@@ -670,6 +670,7 @@
 	provideSeatPictures(() => (watching ? grimoire : undefined));
 	const secret = $derived(watching && !ended); // Nothing is secret once it is over (2026-11-15).
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
+	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);
 	/** The board shown to a player who looks at the Grimoire, from their night step. */
 	let showingGrim = $state(false);
 	/** ⋯'s New game, which asks to end this game first (Trevor, 2026-10-26). */
@@ -794,12 +795,7 @@
 			style:--strip-h={STRIP_H}
 			bind:clientHeight={sizing.stripReserve}
 		></div>
-		<GameBackdrop
-			{game}
-			logo={boardLogo || undefined}
-			watched={watching ? { look: grimoire.look, room: grimoire.room } : undefined}
-			onlook={lookNow.share}
-		/>
+		<GameBackdrop {game} logo={boardLogo || undefined} {watched} onlook={lookNow.share} />
 		{#if toolbar}<BoardToolbar
 				{grimoire}
 				{watching}
@@ -824,6 +820,7 @@
 						details={coverDetails}
 						timer={coverTimer}
 						actions={watching ? undefined : coverActions}
+						backdrop={coverBackdrop}
 						outlined
 					/>
 					<GamePaneButton />
@@ -1174,6 +1171,14 @@
 		{/if}
 	</span>
 {/snippet}
+
+<!-- The board's own background on the cover (Trevor, 2026-11-16). -->
+{#snippet coverBackdrop()}<GameBackdrop
+		{game}
+		logo={boardLogo || undefined}
+		{watched}
+		cover
+	/>{/snippet}
 
 {#snippet coverActions()}<GrimCoverActions view={playerView} />{/snippet}
 
