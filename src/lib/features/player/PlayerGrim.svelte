@@ -266,8 +266,10 @@
 	let titleW = $state(0);
 	let titleH = $state(0);
 	const title = $derived({ w: titleW, h: titleH });
+	let middle = $state<{ w: number; h: number }>(); // The seating ask in the town's middle.
 	const reminderClear = $derived([
 		...toolsClear,
+		...(middle?.w ? [{ x: width / 2, y: height / 2, w: middle.w + 12, h: middle.h + 12 }] : []),
 		...keepClear({ edge: { w: 0, h: 0 }, timer: undefined, title, board: ring })
 	]);
 
@@ -569,6 +571,7 @@
 				/>{/if}
 			{#if player}<PlayerSeating
 					bind:this={seating}
+					bind:middle
 					{player}
 					ring={{ seats, points, size }}
 					{board}
