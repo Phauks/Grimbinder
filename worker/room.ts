@@ -385,8 +385,6 @@ export class Room extends DurableObject<RoomEnv> {
 			const id = who.memberId;
 			if (message.type === 'request') {
 				room = setName(room, id, message);
-			} else if (message.type === 'leave-seat') {
-				room = unseat(room, id);
 			} else if (message.type === 'leave') {
 				// Gone from the room, not turned into a spectator (Trevor, 2026-11-16).
 				for (const socket of memberSockets(this.ctx, id)) closeSocket(socket, 1000, 'Left');
@@ -435,7 +433,11 @@ export class Room extends DurableObject<RoomEnv> {
 				// A refused tap: the hold that beat it was already sent to every phone.
 				if (next === room) return;
 				room = next;
-			} else if (message.type === 'sit' || message.type === 'claim-seat') {
+			} else if (
+				message.type === 'sit' ||
+				message.type === 'claim-seat' ||
+				message.type === 'leave-seat'
+			) {
 				// Passed on to the Storyteller's device, which seats them on the board (plan J38).
 				const wish = sitWish(room, id, message);
 				if (wish) this.toHosts(JSON.stringify(wish));

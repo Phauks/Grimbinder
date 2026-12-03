@@ -7,6 +7,8 @@
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ScriptDetails from '#lib/features/scripts/ScriptDetails.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
+	import ShareControl from '#lib/features/scripts/ShareControl.svelte';
+	import { shareTargetFromHash } from '#lib/features/scripts/share-codes.ts';
 	import type { RoomPlayer } from './player.svelte.ts';
 	import VoteStats from './VoteStats.svelte';
 	import VoteChoice from './VoteChoice.svelte';
@@ -87,6 +89,12 @@
 		detailsOpen = true;
 		void loadOfficialData();
 	}
+
+	/** Share on the open details (Trevor, 2026-12-03), when the Storyteller sent its link. */
+	const shownShare = $derived.by(() => {
+		const hash = shown?.share;
+		return hash ? () => shareTargetFromHash(hash, location.origin) : undefined;
+	});
 
 	const mode = $derived(vote?.subject === 'mode');
 	const rules = $derived(vote?.subject === 'rules');
@@ -200,7 +208,17 @@
 			entries={shown.characters ?? []}
 			data={officialData.current}
 			rated={{ name: shown.name, author: shown.author }}
-		/>
+		>
+			{#snippet actions()}
+				<ShareControl
+					what="script"
+					title={shown!.name}
+					author={shown!.author}
+					logo={shown!.logo}
+					target={shownShare}
+				/>
+			{/snippet}
+		</ScriptDetails>
 	{/if}
 </Dialog>
 

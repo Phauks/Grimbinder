@@ -390,5 +390,21 @@ test('a phone with no seat lands on its Grim with the open seats ringed, and Sel
 	await phone.getByRole('tab', { name: 'Script' }).tap();
 	await expect(phone.getByTestId('players-status')).toBeVisible();
 	await expect(ask).toHaveCount(0);
+
+	// The seat's ⋯ gives it up again (Trevor, 2026-12-03: "Once picked a seat, cannot leave a
+	// seat?"): the seat is open, and the phone, still in the room, may pick one again.
+	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await phone.getByTestId('grim-seat').nth(2).tap();
+	const sheet = phone.getByRole('dialog', { name: 'Seat 3 · Ana' });
+	await sheet.getByRole('button', { name: 'More for this seat' }).tap();
+	await phone.getByRole('menuitem', { name: 'Leave this seat' }).tap();
+	await phone.keyboard.press('Escape');
+	await expect(phone.getByTestId('grim-seat').nth(2)).not.toHaveAttribute(
+		'aria-label',
+		/^Seat 3: Ana/
+	);
+	await expect(offered).toHaveCount(seats - 2);
+	await expect(phone.getByTestId('seating-line')).toHaveText('Tap an open seat');
+	await expectInRoom(phone);
 	await phone.context().close();
 });

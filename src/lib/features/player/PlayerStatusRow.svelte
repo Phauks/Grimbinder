@@ -78,6 +78,14 @@
 		unseatedNames
 	}: Props = $props();
 
+	/**
+	 * Where the game is up to, drawn under any cover so the box keeps the game's size. A game
+	 * the room has but whose board the Storyteller hasn't opened yet (Character selection, New
+	 * game) is in Setup: the box says so rather than standing empty (Trevor, 2026-12-03: "Big
+	 * white on top"). Before any game reaches the room, the stand-in holds that size unseen.
+	 */
+	const STAND_IN: PlayersPhase = { kind: 'setup' };
+	const phase = $derived(parsePlayersPhase(table?.now) ?? (table ? STAND_IN : undefined));
 	const status = $derived(
 		playerStatus({
 			link,
@@ -85,17 +93,11 @@
 			over,
 			character: !!character,
 			selectSeat: !!selectSeat,
-			now: table?.now
+			now: phase
 		})
 	);
 	const characterLeft = timeLeft(() => (status.kind === 'character' ? characterUntil : undefined));
 
-	/**
-	 * Where the game is up to, drawn under any cover so the box keeps the game's size; before
-	 * the game reaches the room, a stand-in holds that size unseen.
-	 */
-	const STAND_IN: PlayersPhase = { kind: 'setup' };
-	const phase = $derived(parsePlayersPhase(table?.now));
 	const shown = $derived(status.kind === 'phase');
 	const timer = $derived(phase ? dayTimers.parsePublicTimer(table?.timer) : undefined);
 	const setupLook = $derived(phase ? parseSetupLook(table?.setupLook) : undefined);

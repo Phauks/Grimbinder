@@ -821,6 +821,13 @@ test('after a game the room votes on the next script, and the next game opens in
 	await expect(details.getByTestId('script-details-name')).toHaveText('Bad Moon Rising');
 	await expect(details.getByText('The Pandemonium Institute')).toBeVisible();
 	await expect(details.getByTestId('script-characters')).toContainText('Grandmother');
+	// Shared from here too (Trevor, 2026-12-03: "There is no share script button when voting
+	// on a script"), by the link the Storyteller's device sent with it.
+	await details.getByRole('button', { name: 'Share script' }).tap();
+	const shareScreen = phone.getByRole('dialog', { name: 'Share', exact: true });
+	await expect(shareScreen.getByTestId('share-url')).toHaveValue(/\/play#e=bmr$/);
+	await phone.keyboard.press('Escape');
+	await expect(shareScreen).toHaveCount(0);
 	await details.getByRole('button', { name: 'Close' }).tap();
 	await expect(details).toHaveCount(0);
 	await expect(ballot).toBeVisible();
