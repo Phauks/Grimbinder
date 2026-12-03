@@ -737,8 +737,18 @@ test('after a game the room votes on the next script, and the next game opens in
 
 	await page.goto('/new');
 	await expect(status).toHaveText('The Storyteller is choosing a script.');
-	// The next game is being set up, so there is nothing to rate (Trevor, 2026-10-26).
-	await expect(rate).toHaveCount(0);
+	// The game that ended can still be rated while the next script is chosen (Trevor,
+	// 2026-12-03: "Storyteller ended game and was picking a new script but I couldn't rate
+	// them").
+	await rate.tap();
+	const rating = phone.getByRole('dialog', { name: 'Game over' });
+	await rating.getByRole('button', { name: 'Star 4' }).tap();
+	await rating.getByRole('button', { name: 'Send' }).tap();
+	await expect(rating).toHaveCount(0);
+	await rate.tap();
+	await expect(rating.getByTestId('feedback-rating')).toHaveText('4 of 5');
+	await rating.getByRole('button', { name: 'Close' }).tap();
+	await expect(rating).toHaveCount(0);
 	// Its own screen (Trevor, 2026-10-26: "voting should be its own screen. Not a popup").
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
