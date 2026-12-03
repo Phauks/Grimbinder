@@ -328,7 +328,7 @@ export function playerView(
 		const { gameId: _game, ...ended } = room.ended;
 		void _game;
 		view.ended = ended;
-		if (!room.choosing && !room.scriptVote) view.endedGameId = room.ended.gameId;
+		view.endedGameId = room.ended.gameId;
 		const mine = room.feedback?.find((f) => f.memberId === memberId);
 		if (mine) view.feedback = mine.feedback;
 	}
