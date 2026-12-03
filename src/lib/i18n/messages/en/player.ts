@@ -44,6 +44,7 @@ export const player = {
 	'player.grim.removeReminder': 'Remove reminder',
 	'player.grim.genericTokens': 'Generic',
 	'player.grim.seatMore': 'More for this seat',
+	'player.grim.leaveSeat': 'Leave this seat',
 	'player.grim.reportPicture': 'Report picture',
 	'player.grim.pictureReported': 'Picture reported',
 	'player.grim.addGeneric': 'Add a generic token',

@@ -23,6 +23,7 @@ import {
 	encodeSharedScript,
 	offlineCode,
 	printedLink,
+	sharedRefFromHash,
 	sharedRefHash,
 	type OfflineCode,
 	type SharePath,
@@ -226,6 +227,42 @@ export async function fetchSharedRef(ref: SharedRef): Promise<FetchedScript> {
 				throw new ScriptFetchError(t(SHARED_LINK_ERRORS[e.reason]));
 			}
 	}
+}
+
+/**
+ * A short share hash for a script offered in a room's vote (Trevor, 2026-12-03: players share a
+ * script from the ballot): its lasting hash when that is at most `max` long, else its share code,
+ * else none (a long script with no internet).
+ */
+export async function voteShareHash(saved: Shareable, max: number): Promise<string | undefined> {
+	const lasting = await lastingHash(saved);
+	if (lasting.length <= max) return lasting;
+	try {
+		return sharedRefHash({ kind: 'code', code: await codeFor(saved) });
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * What Share links to for a script known only by its share hash (`voteShareHash`): the script
+ * is fetched from that hash, then shared as any other.
+ */
+export async function shareTargetFromHash(hash: string, origin: string): Promise<ShareTarget> {
+	const ref = sharedRefFromHash(hash);
+	if (!ref) throw new ScriptFetchError(t('scripts.error.shareDamaged'));
+	if (ref.kind === 'edition') {
+		const saved: Shareable = {
+			edition: ref.edition,
+			json: [ref.edition],
+			source: { kind: 'edition' }
+		};
+		return shareTargetFor(saved, origin);
+	}
+	const fetched = await fetchSharedRef(ref);
+	const json: unknown = JSON.parse(fetched.text);
+	if (!Array.isArray(json)) throw new ScriptFetchError(t('scripts.error.shareDamaged'));
+	return shareTargetFor({ json, source: fetched.source }, origin);
 }
 
 /**

@@ -39,6 +39,12 @@ export function grantSit(
 	const name = members.find((m) => m.memberId === wish.memberId)?.name;
 	if (!name) return;
 	const { seating, seats } = game.game;
+	if (wish.leave) {
+		// Their seat loses their name, as an undoable rename, and is open again.
+		const own = ownSeat(seating, seats, name);
+		if (own) game.run({ type: 'RenameSeat', seatId: own });
+		return;
+	}
 	if (wish.place) {
 		const seat = places && placedSeat(seating, seats, name);
 		if (!seat) return;

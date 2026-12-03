@@ -9,7 +9,9 @@
 	 * in the game, and under ..., put report image"): reports the picture on that seat to the
 	 * Storyteller, who lets it stand or takes it away for the game. Always there, so the header
 	 * never moves; shown but not usable on a seat with no picture, this phone's own seat, or a
-	 * picture it already reported, which the item then says (no success popup).
+	 * picture it already reported, which the item then says (no success popup). On this phone's
+	 * own seat, Leave this seat gives it up (Trevor, 2026-12-03: "Once picked a seat, cannot
+	 * leave a seat?"): the Storyteller's board makes it open, and the phone stays in the room.
 	 */
 	interface Props {
 		room: RoomPlayer;
@@ -31,6 +33,12 @@
 			label: reported ? t('player.grim.pictureReported') : t('player.grim.reportPicture'),
 			disabled: !hash || own || reported,
 			onSelect: () => room.reportPicture(seat.seatId)
+		},
+		{
+			value: 'leave-seat',
+			label: t('player.grim.leaveSeat'),
+			disabled: !own || room.status !== 'open',
+			onSelect: () => room.leaveSeat()
 		}
 	]}
 />
