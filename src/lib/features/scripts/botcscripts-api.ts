@@ -218,6 +218,29 @@ export function readProxiedVersion(json: unknown): BotcScriptsVersion | undefine
 	};
 }
 
+/**
+ * A version's script JSON with the site's name and author filled in where the JSON leaves
+ * them blank. The site keeps both apart from the uploaded JSON, so a script uploaded without
+ * them in its `_meta` would otherwise save with no name and no author. Anything the JSON
+ * already says is kept as it is; content not in the list format is returned unchanged.
+ */
+export function withSiteDetails(
+	version: Pick<BotcScriptsVersion, 'name' | 'author' | 'content'>
+): unknown {
+	const { content } = version;
+	if (!Array.isArray(content)) return content;
+	const details: Record<string, string> = {};
+	if (version.name.trim()) details.name = version.name.trim();
+	if (version.author.trim()) details.author = version.author.trim();
+	const at = content.findIndex((item) => isObject(item) && item.id === '_meta');
+	const meta: Record<string, unknown> = at >= 0 ? (content[at] as Record<string, unknown>) : {};
+	const blank = (key: string) => typeof meta[key] !== 'string' || !(meta[key] as string).trim();
+	const missing = Object.fromEntries(Object.entries(details).filter(([key]) => blank(key)));
+	if (Object.keys(missing).length === 0) return content;
+	const filled = { ...meta, id: '_meta', ...missing };
+	return at >= 0 ? content.map((item, i) => (i === at ? filled : item)) : [filled, ...content];
+}
+
 /** One character entry of a search result, as the script lists it. */
 export interface BotcScriptsEntry {
 	id: string;
