@@ -52,6 +52,7 @@ import {
 	type NightStepOverride
 } from '#lib/core/model/overrides.ts';
 import { pretendTeamSource } from '#lib/core/rules/abilities/pretend.ts';
+import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { borrowedAbilities } from '#lib/core/rules/abilities/borrowed-abilities.ts';
 import { readInfoTokenCharacters } from '#lib/core/data/parts/info-token-characters.ts';
 import { Issues } from '#lib/core/data/validate.ts';
@@ -607,6 +608,23 @@ export function seatNumberNames(game: Game): GameEvent[] {
 			? [{ type: 'SeatRenamed', seatId, playerName: `Seat ${i + 1}` }]
 			: []
 	);
+}
+
+/**
+ * A living player dies. A drunk or poisoned player's ability that acts on dying gives nothing
+ * (`afterDeath`), and one that keeps them alive (`aliveWhileDead`) doesn't, so the death
+ * records it.
+ */
+export function deathEvent(
+	game: Game,
+	seatId: SeatId,
+	cause: DeathCause | undefined,
+	ctx: EngineContext
+): GameEvent {
+	const death: GameEvent = { type: 'DeathSet', seatId, dead: true };
+	if (cause !== undefined) death.cause = cause;
+	if (!abilityState(game, seatId, ctx.characters).works) death.impaired = true;
+	return death;
 }
 
 /**

@@ -7,7 +7,6 @@ import {
 	typeOf
 } from '#lib/core/model/index.ts';
 import { extraEvilPlayers } from '#lib/core/rules/setup/extra-evil.ts';
-import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { cantTurnGood } from '#lib/core/rules/abilities/becomes.ts';
 import { PRETEND_TYPES, pretendTeamSource } from '#lib/core/rules/abilities/pretend.ts';
 import {
@@ -25,6 +24,7 @@ import {
 	characterOf,
 	checkReminder,
 	deathCause,
+	deathEvent,
 	endingOnDeath,
 	refuse,
 	reminderFrom,
@@ -372,12 +372,9 @@ export const CHARACTERS_DECIDERS: Deciders<
 			warn('no-change', command.dead ? 'already dead' : 'already alive');
 			return [];
 		}
-		const death: GameEvent = { type: 'DeathSet', seatId: seat.seatId, dead: command.dead };
-		if (command.dead && cause !== undefined) death.cause = cause;
-		// A drunk or poisoned player's ability that acts on dying gives nothing (`afterDeath`).
-		if (command.dead && !abilityState(game, seat.seatId, ctx.characters).works) {
-			death.impaired = true;
-		}
+		const death: GameEvent = command.dead
+			? deathEvent(game, seat.seatId, cause, ctx)
+			: { type: 'DeathSet', seatId: seat.seatId, dead: false };
 		const events: GameEvent[] = [death];
 		if (command.dead)
 			events.push(

@@ -48,6 +48,7 @@ import {
 	checkNomination,
 	STORYTELLER,
 	checkReminder,
+	deathEvent,
 	endingOnDeath,
 	entryOf,
 	entryOfKind,
@@ -284,7 +285,7 @@ export const DAY_DECIDERS: Deciders<
 		return [
 			...before,
 			{ type: 'DayEntryAdded', entry },
-			{ type: 'DeathSet', seatId: seat.seatId, dead: true, cause: command.cause ?? 'execution' },
+			deathEvent(game, seat.seatId, command.cause ?? 'execution', ctx),
 			...endingOnDeath(game, seat.seatId, ctx)
 		];
 	},
@@ -338,7 +339,7 @@ export const DAY_DECIDERS: Deciders<
 		}
 		return [
 			{ type: 'DayEntryAdded', entry },
-			{ type: 'DeathSet', seatId: seat.seatId, dead: true, cause: 'exile' },
+			deathEvent(game, seat.seatId, 'exile', ctx),
 			...endingOnDeath(game, seat.seatId, ctx)
 		];
 	},

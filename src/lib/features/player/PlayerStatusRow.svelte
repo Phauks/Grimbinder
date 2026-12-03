@@ -37,7 +37,8 @@
 		over?: { winner?: 'good' | 'evil' };
 		/**
 		 * Opens the Game over sheet, where a phone rates the game (Trevor, 2026-11-15: rating
-		 * lives in the status box, no separate button); without it Game over only shows.
+		 * lives in the status box, no separate button), from Game over and from the Storyteller
+		 * choosing the next script after it (Trevor, 2026-12-03); without it the box only shows.
 		 */
 		rate?: () => void;
 		/** Opens Your character (Trevor, 2026-11-03), while players may see theirs. */
@@ -136,11 +137,11 @@
 			{connections}
 			{unseatedNames}
 		/>
-		{#if status.kind === 'over' && rate}<button
+		{#if (status.kind === 'over' || status.kind === 'choosing') && rate}<button
 				type="button"
 				class="cover said"
 				aria-haspopup="dialog"
-				data-team={status.winner}
+				data-team={status.kind === 'over' ? status.winner : undefined}
 				onclick={rate}
 				><span class="summary" role="status" data-testid="join-status">{said}</span><span
 					class="action">{t('room.feedback.rate')}</span

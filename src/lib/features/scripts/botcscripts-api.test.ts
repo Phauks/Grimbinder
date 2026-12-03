@@ -26,7 +26,8 @@ import {
 	parseVersionsPath,
 	readProxiedVersionList,
 	readVersionList,
-	versionsPath
+	versionsPath,
+	withSiteDetails
 } from './botcscripts-api.ts';
 
 /** A small stand-in for the site's `/api/characters`: two base, two Kickstarter, one Carousel. */
@@ -421,5 +422,36 @@ describe('BotC Scripts versions', () => {
 		expect(versionsPath(42)).toBe('/api/botcscripts/versions/42');
 		expect(parseVersionsPath('/api/botcscripts/versions/42')).toBe(42);
 		expect(parseVersionsPath('/api/botcscripts/versions/x')).toBeUndefined();
+	});
+});
+
+describe('withSiteDetails', () => {
+	const site = { name: 'Sects and Violets Remix', author: 'Ann' };
+
+	it('adds a _meta with the site name and author when the JSON has none', () => {
+		expect(withSiteDetails({ ...site, content: ['chef', 'imp'] })).toEqual([
+			{ id: '_meta', name: 'Sects and Violets Remix', author: 'Ann' },
+			'chef',
+			'imp'
+		]);
+	});
+
+	it('fills only the blank fields of an existing _meta, keeping the rest', () => {
+		const content = [{ id: '_meta', name: ' ', logo: 'https://x/l.png' }, 'chef'];
+		expect(withSiteDetails({ ...site, content })).toEqual([
+			{ id: '_meta', name: 'Sects and Violets Remix', author: 'Ann', logo: 'https://x/l.png' },
+			'chef'
+		]);
+	});
+
+	it("keeps the JSON's own name and author", () => {
+		const content = [{ id: '_meta', name: 'Own name', author: 'Own author' }, 'chef'];
+		expect(withSiteDetails({ ...site, content })).toBe(content);
+	});
+
+	it('leaves content alone when the site has no details or it is not a list', () => {
+		expect(withSiteDetails({ name: '', author: '', content: ['chef'] })).toEqual(['chef']);
+		const object = { _meta: {}, characters: [] };
+		expect(withSiteDetails({ ...site, content: object })).toBe(object);
 	});
 });
