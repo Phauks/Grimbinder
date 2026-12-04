@@ -208,7 +208,8 @@ export const settings = {
 	'settings.ownWording': 'Show our own wording',
 	'settings.ownWordingHelp':
 		'Game mode descriptions written for this app. Off, a mode shows its source link instead.',
-	'settings.requireNameHelp': 'A player types their name before they can see the token they drew.',
+	'settings.requireNameHelp':
+		'A player picks or types their name before they can see the token they drew.',
 	'settings.holdToRevealHelp': 'The drawn character shows only while the player holds it down.',
 	'settings.slotMachineHelp':
 		"The drawn token spins through the script's characters before it stops on the player's.",

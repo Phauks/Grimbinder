@@ -84,6 +84,7 @@ export class RoomHost {
 	 */
 	present = $state.raw<readonly string[]>();
 	away = $state.raw<readonly string[]>([]); // Phones asleep or in the background this game.
+	sameName = $state.raw<readonly string[]>([]); // Members whose name another phone also gave.
 	vote = $state.raw<VoteTally>(); // The spectators' open vote and its count (Specters).
 	scriptVote = $state.raw<ScriptVoteTally>(); // The vote on the next script (plan R1).
 	problem = $state(false); // Opening a room failed, e.g. offline.
@@ -563,8 +564,13 @@ export class RoomHost {
 
 	/** Where to load the picture of the player seated at `seatId`, if they have one. */
 	pictureOf(seatId: SeatId): string | undefined {
-		const hash = this.members.find((m) => m.seatId === seatId)?.picture;
-		return hash && this.code ? roomImagePath(this.code, hash) : undefined;
+		const member = this.members.find((m) => m.seatId === seatId);
+		return member && this.memberPicture(member);
+	}
+
+	/** Where to load this member's own picture, if they have one. */
+	memberPicture(member: RoomMember): string | undefined {
+		return member.picture && this.code ? roomImagePath(this.code, member.picture) : undefined;
 	}
 
 	/** Who is connected, for the candles beside Setup: away phones from this game count too. */
@@ -608,6 +614,7 @@ export class RoomHost {
 			this.members = message.members;
 			this.present = message.present;
 			this.away = message.away ?? [];
+			this.sameName = message.sameName ?? [];
 			this.removed = message.removed ?? [];
 			this.grimViewers = message.grimViewers ?? [];
 			this.seatingOpen = !!message.seatingOpen;
@@ -684,6 +691,7 @@ export class RoomHost {
 		this.members = [];
 		this.present = undefined;
 		this.away = [];
+		this.sameName = [];
 		this.removed = [];
 		this.seatingOpen = false;
 		this.countOff = this.travellerPick = undefined;

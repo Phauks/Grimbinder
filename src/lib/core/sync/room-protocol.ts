@@ -234,6 +234,8 @@ export interface HostView {
 	type: 'host-view';
 	/** A name another phone at this game already has comes numbered (room-names.ts). */
 	members: RoomMember[];
+	/** Members whose name another phone at this game also gave, numbered or not (room-names.ts). */
+	sameName?: string[];
 	/** The open vote's count of spectators' choices; absent when no vote is open. */
 	vote?: VoteTally;
 	/** Players' feedback on the ended game, once any has come. */
