@@ -1,8 +1,9 @@
 <script lang="ts">
 	/*
 	 * A player's name, typed or picked from the room's phones (Trevor, 2026-10-19), so picking
-	 * one seats that phone there (phones sit by name). The bag draw's reveal and Add late
-	 * player use it (Trevor, 2026-10-31: "assign it to a phone with the same functionality").
+	 * one seats that phone there (phones sit by name). Add late player uses it (Trevor,
+	 * 2026-10-31: "assign it to a phone with the same functionality"); the bag draw's reveal
+	 * shows the names as seats to tap instead (`RevealNamePick`, Trevor 2026-12-04).
 	 * One typable drop-down (Trevor, 2026-11-02: "i think i like the dropdown idea"): the
 	 * room's names are its list, and any typed name is kept.
 	 */

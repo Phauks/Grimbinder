@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { chooseRulesOnSetup, pickScript, toBoard } from './new-game.ts';
 import { menuButton } from './shell.ts';
@@ -137,6 +137,12 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(new RegExp(`${board}(#setup-reminders)?$`));
 });
+
+/** The names on the reveal to pick from, as read out: name, then what its marks say. */
+const names = (reveal: Locator) =>
+	reveal
+		.getByTestId('reveal-name-choice')
+		.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
 
 const choice = (page: Page, name: string) =>
 	page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'));
@@ -609,7 +615,7 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 	await expect(page.getByRole('dialog', { name: labels[0]! })).toBeVisible();
 });
 
-test('with Require a name, the token stays hidden until a name is typed', async ({ page }) => {
+test('with Require a name, the token stays hidden until a name is given', async ({ page }) => {
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	// One cog: Bag draw, with All settings inside (Trevor, 2026-10-24).
@@ -622,11 +628,15 @@ test('with Require a name, the token stays hidden until a name is typed', async 
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	const reveal = page.getByTestId('reveal');
-	await expect(reveal.getByTestId('reveal-locked')).toBeVisible();
-	await expect(reveal.getByTestId('reveal-name')).toHaveText('');
+	// The names take the token's place (Trevor, 2026-12-04); with no room, only Other.
+	await expect(reveal.getByTestId('reveal-names')).toBeVisible();
+	await expect(reveal.getByTestId('reveal-name-choice')).toHaveCount(0);
+	await expect(reveal.getByTestId('reveal-token')).toHaveCount(0);
+	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
 	const show = page.getByRole('button', { name: 'Reveal' });
 	await expect(show).toBeDisabled();
-	await reveal.getByRole('combobox', { name: 'Name' }).fill('Ana');
+	await reveal.getByRole('textbox', { name: 'Other name' }).fill('Ana');
+	await expect(reveal.getByTestId('reveal-player').getByTestId('player-badge')).toHaveText('Ana');
 	await show.tap();
 	await expect(reveal.getByTestId('reveal-name')).not.toBeEmpty();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
@@ -645,8 +655,12 @@ test('with no room, the draw offers no names, even ones kept by earlier builds',
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
-	await page.getByTestId('reveal').getByRole('combobox', { name: 'Name' }).tap();
-	await expect(page.getByRole('option')).toHaveCount(0);
+	// Nothing to pick and no name needed: the token shows straight away.
+	const reveal = page.getByTestId('reveal');
+	await expect(reveal.getByTestId('reveal-token')).toBeVisible();
+	await reveal.getByRole('button', { name: 'Change your name' }).tap();
+	await expect(reveal.getByTestId('reveal-names')).toBeVisible();
+	await expect(reveal.getByTestId('reveal-name-choice')).toHaveCount(0);
 });
 
 test("the player picks their name from the room's phones", async ({ page, browser }, testInfo) => {
@@ -672,20 +686,22 @@ test("the player picks their name from the room's phones", async ({ page, browse
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	const reveal = page.getByTestId('reveal');
-	// One typable drop-down: the room's names are its list (Trevor, 2026-11-02).
-	const name = reveal.getByRole('combobox', { name: 'Name' });
-	await expect(name).toHaveAttribute('placeholder', 'Pick your name');
-	await name.tap();
-	await expect(page.getByRole('option')).toHaveText(['Alex']);
-	await page.getByRole('option', { name: 'Alex' }).tap();
-	await expect(page.getByRole('option')).toHaveCount(0);
-	await expect(name).toHaveValue('Alex');
+	// The room's names as seats to tap, in the token's place, before it shows (Trevor,
+	// 2026-12-04); Reveal confirms the name.
+	await expect.poll(() => names(reveal)).toEqual(['Alex']);
+	await expect(reveal.getByTestId('reveal-token')).toHaveCount(0);
+	const alex = reveal.getByRole('button', { name: 'Alex', exact: true });
+	await alex.tap();
+	await expect(alex).toHaveAttribute('aria-pressed', 'true');
+	await expect(reveal.getByTestId('reveal-player').getByTestId('player-badge')).toHaveText('Alex');
+	await page.getByRole('button', { name: 'Reveal' }).tap();
+	await expect(reveal.getByTestId('reveal-token')).toBeVisible();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
-	// Alex has a seat now, so the next player has no name to pick.
+	// Alex has a seat now, so the next player has no name to pick: the token shows.
 	await page.getByRole('button', { name: 'Tile 2', exact: true }).tap();
-	await reveal.getByRole('combobox', { name: 'Name' }).tap();
-	await expect(page.getByRole('option')).toHaveCount(0);
+	await expect(reveal.getByTestId('reveal-token')).toBeVisible();
+	await expect(reveal.getByTestId('reveal-names')).toHaveCount(0);
 	await phoneContext.close();
 });
 
@@ -717,21 +733,105 @@ test('the draw starts with no name and offers the open seats and phones', async 
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	const reveal = page.getByTestId('reveal');
-	const name = reveal.getByRole('combobox', { name: 'Name' });
-	await expect(name).toHaveValue('');
-	await expect(name).toHaveAttribute('placeholder', 'Pick your name');
-	await name.tap();
-	await expect(page.getByRole('option')).toHaveText(['Bea', 'Cal', 'Alex']);
+	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
+	// Bea and Cal's seats have no phone here.
+	await expect.poll(() => names(reveal)).toEqual(['Bea, No phone', 'Cal, No phone', 'Alex']);
 	// Cal drew it, so the tile goes to Cal's seat.
-	await page.getByRole('option', { name: 'Cal' }).tap();
-	await expect(name).toHaveValue('Cal');
+	await reveal.getByRole('button', { name: 'Cal, No phone' }).tap();
+	await expect(reveal.getByTestId('reveal-player').getByTestId('player-badge')).toHaveText('Cal');
+	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
 	await page.getByRole('button', { name: 'Tile 2', exact: true }).tap();
-	await expect(name).toHaveValue('');
-	await name.tap();
-	await expect(page.getByRole('option')).toHaveText(['Bea', 'Alex']);
+	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
+	await expect.poll(() => names(reveal)).toEqual(['Bea, No phone', 'Alex']);
 	await phoneContext.close();
+});
+
+test('the names come before the token, marking shared names and phones with no name', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-03: emphasise a player with no name, pick names instead of typing, show
+	// the picture once picked, warn on identical names; 2026-12-04 (look G): no token until a
+	// name is picked, and Reveal confirms it.
+	test.slow(); // Four phones join the room.
+	await selectionFor(page, 5);
+	const setup = new URL(page.url()).pathname;
+	const board = setup.replace(/\/setup$/, '');
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.goto(`${board}/players`);
+	const spectators = page.getByRole('list', { name: 'Spectators' });
+	const phones: Page[] = [];
+	const join = async (name?: string, picture = false) => {
+		const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+		if (picture) {
+			await phone.goto('/');
+			await phone.evaluate(() => {
+				const canvas = document.createElement('canvas');
+				canvas.width = canvas.height = 64;
+				const g = canvas.getContext('2d')!;
+				g.fillStyle = 'teal';
+				g.fillRect(0, 0, 64, 64);
+				localStorage.setItem('grim-games:player-picture:v1', canvas.toDataURL('image/png'));
+			});
+		}
+		await phone.goto(`/join/${code}`);
+		if (name) {
+			await openProfile(phone);
+			await setPlayerName(phone, name);
+			await expect(spectators).toContainText(name);
+		}
+		phones.push(phone);
+	};
+	await join('Maria', true);
+	await join('John');
+	await join('John');
+	await join();
+
+	await page.goto(setup);
+	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
+	const reveal = page.getByTestId('reveal');
+	await expect(reveal.getByTestId('reveal-token')).toHaveCount(0);
+	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
+	// The Storyteller sees the second John numbered (room-names.ts).
+	await expect
+		.poll(() => names(reveal))
+		.toEqual([
+			'Maria',
+			'John, Another player has this name',
+			'John 2, Another player has this name',
+			'No name set on this phone'
+		]);
+	await expect(reveal.getByRole('button', { name: 'No name set on this phone' })).toBeDisabled();
+	const warnings = reveal.getByTestId('reveal-name-warnings');
+	await expect(warnings).toContainText('2 players are called John');
+	await expect(warnings).toContainText('1 phone has no name yet');
+	await expect(page.getByRole('button', { name: 'Reveal' })).toBeEnabled();
+
+	// Picked, the name and the phone's picture go in the top row; Reveal shows the token.
+	await reveal.getByRole('button', { name: 'Maria', exact: true }).tap();
+	const player = reveal.getByTestId('reveal-player');
+	await expect(player.getByTestId('player-badge')).toHaveText('Maria');
+	await expect(player.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await page.getByRole('button', { name: 'Reveal' }).tap();
+	await expect(reveal.getByTestId('reveal-token')).toBeVisible();
+	await expect(reveal.getByTestId('reveal-names')).toHaveCount(0);
+	// The pencil goes back to the names, the pick kept, and hides the token again.
+	await reveal.getByRole('button', { name: 'Change your name' }).tap();
+	await expect(reveal.getByTestId('reveal-token')).toHaveCount(0);
+	await expect(reveal.getByRole('button', { name: 'Maria', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await page.getByRole('button', { name: 'Reveal' }).tap();
+	await page.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByRole('button', { name: 'Tile 1, drawn' })).toBeDisabled();
+	for (const phone of phones) await phone.context().close();
 });
 
 test('a player whose phone sleeps stays in the names list', async ({ page, browser }, testInfo) => {
@@ -764,8 +864,7 @@ test('a player whose phone sleeps stays in the names list', async ({ page, brows
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
-	await page.getByTestId('reveal').getByRole('combobox', { name: 'Name' }).tap();
-	await expect(page.getByRole('option')).toHaveText(['Alex', 'Ben']);
+	await expect.poll(() => names(page.getByTestId('reveal'))).toEqual(['Alex', 'Ben']);
 	await ben.context().close();
 });
 
@@ -851,7 +950,11 @@ test('the draw reveals tiles, keeps a held tile and lands on seats', async ({ pa
 	expect(token.y + token.height).toBeLessThanOrEqual(caption.y + 1);
 	// The name and ability are Character selection's shared row, not their own text (Trevor, 2026-10-31).
 	await expect(reveal.getByTestId('reveal-name').locator('.ring-row')).toHaveCount(1);
-	await reveal.getByRole('combobox', { name: 'Name' }).fill('Ana');
+	// A name given after the token showed: the pencil goes back to the names (Trevor, 2026-12-04).
+	await reveal.getByRole('button', { name: 'Change your name' }).tap();
+	await expect(reveal.getByTestId('reveal-token')).toHaveCount(0);
+	await reveal.getByRole('textbox', { name: 'Other name' }).fill('Ana');
+	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('button', { name: 'Tile 1, drawn' })).toBeDisabled();
 
@@ -864,14 +967,15 @@ test('the draw reveals tiles, keeps a held tile and lands on seats', async ({ pa
 	await expect(page.getByRole('button', { name: 'Tile 2, drawn' })).toBeDisabled();
 	await expect(page.getByText('Held')).toHaveCount(0);
 
-	// The rest are drawn one by one; Enter in the name field closes the keyboard, not the reveal.
+	// The rest are drawn one by one; Enter in the name field reveals, it never confirms.
 	for (let n = 3; n <= 5; n++) {
 		await page.getByRole('button', { name: `Tile ${n}`, exact: true }).tap();
-		const name = reveal.getByRole('combobox', { name: 'Name' });
+		await reveal.getByRole('button', { name: 'Change your name' }).tap();
+		const name = reveal.getByRole('textbox', { name: 'Other name' });
 		await expect(name).toHaveAttribute('enterkeyhint', 'done');
 		await name.fill(`P${n}`);
 		await name.press('Enter');
-		await expect(name).not.toBeFocused();
+		await expect(reveal.getByTestId('reveal-token')).toBeVisible();
 		await expect(reveal).toBeVisible();
 		await page.getByRole('button', { name: 'Confirm' }).tap();
 	}
@@ -940,9 +1044,11 @@ test.describe('in a computer window', () => {
 		await page.keyboard.press('Enter');
 		const reveal = page.getByTestId('reveal');
 		await expect(reveal).toBeVisible();
-		await reveal.getByRole('combobox', { name: 'Name' }).fill('Ana');
+		await reveal.getByRole('button', { name: 'Change your name' }).click();
+		await reveal.getByRole('textbox', { name: 'Other name' }).fill('Ana');
+		// Enter in the name reveals again; Enter once more confirms.
 		await page.keyboard.press('Enter');
-		await expect(reveal.getByRole('combobox', { name: 'Name' })).not.toBeFocused();
+		await expect(reveal.getByTestId('reveal-token')).toBeVisible();
 		await page.keyboard.press('Enter');
 		await expect(reveal).toBeHidden();
 		// Enter takes a tile at random, so any one of them is now drawn.

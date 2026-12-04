@@ -3,7 +3,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { seatsInOrder, type SeatId } from '#lib/core/model/index.ts';
 	import type { RoomMember } from '#lib/core/sync/room.ts';
-	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -79,8 +78,7 @@
 	const inboxCount = (memberId: string) =>
 		host.inbox.items.filter((i) => i.memberId === memberId).length;
 
-	const pictureOf = (m: RoomMember) =>
-		m.picture && host.code ? roomImagePath(host.code, m.picture) : undefined;
+	const pictureOf = (m: RoomMember) => host.memberPicture(m);
 
 	// ── A player opened from the board: their seat's mark, while messages wait, opens their row. ──
 	let openedKey = $state<string>();
