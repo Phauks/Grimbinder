@@ -345,6 +345,44 @@ test('a BotC Scripts number is saved through our Worker', async ({ page }) => {
 	).toHaveAttribute('href', 'https://botcscripts.com/script/42/1.2.0');
 });
 
+// Trevor, 2026-12-13: a BotC Scripts version's Notes carry over as the script's description,
+// shown at the top of its sheet with their bold and lists.
+test("a BotC Scripts version's Notes show as the script's description", async ({ page }) => {
+	await page.route('**/api/botcscripts/script/42', (route) =>
+		route.fulfill({
+			json: {
+				scriptId: 42,
+				versionId: 900,
+				name: 'Storm Front',
+				version: '1.2.0',
+				author: 'Trevor',
+				description: '**How to Run**\n\nA fast script.\n- One\n- Two',
+				content: homebrew
+			}
+		})
+	);
+	await page.goto('/scripts');
+	await page.getByLabel('Search scripts').fill('42');
+	await page.getByRole('button', { name: /^Storm Front/ }).tap();
+	const description = details(page).getByTestId('sheet-description');
+	await expect(description).toHaveText(/How to Run\s+A fast script\.\s+- One\s+- Two/);
+	await expect(description.locator('strong')).toHaveText('How to Run');
+	await expect(details(page).getByRole('button', { name: 'Description' })).toBeVisible();
+});
+
+// No description, no section.
+test('a script without a description has no Description section', async ({ page }) => {
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'plain.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'Plain' }, 'washerwoman', 'imp']))
+	});
+	await expect(page.getByTestId('script-details-name')).toHaveText('Plain');
+	await expect(page.getByTestId('script-copy')).toBeVisible();
+	await expect(page.getByTestId('sheet-description')).toHaveCount(0);
+});
+
 test('a script from a file has no source page: its button stays, disabled, naming the file', async ({
 	page
 }) => {

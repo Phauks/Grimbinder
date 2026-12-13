@@ -2,6 +2,8 @@
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { onMount } from 'svelte';
+	import RichTextField from '#lib/ui/primitives/RichTextField.svelte';
+	import { DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX } from '#lib/core/data/types.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		loadScript,
@@ -180,7 +182,12 @@
 		data
 			? builtScriptJson(
 					d.ids,
-					{ name: d.name, author: d.author, version: d.scriptVersion },
+					{
+						name: d.name,
+						author: d.author,
+						version: d.scriptVersion,
+						description: d.description
+					},
 					data,
 					chosenHomebrew(d)
 				)
@@ -379,6 +386,7 @@
 			name: script.name,
 			author: script.meta.author ?? '',
 			...(script.meta.version ? { scriptVersion: script.meta.version } : {}),
+			...(script.meta.description ? { description: script.meta.description } : {}),
 			...(isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
 				? { teensyville: true as const }
 				: {}),
@@ -444,6 +452,17 @@
 					onName={(v) => draft.setName(v)}
 					onAuthor={(v) => draft.setAuthor(v)}
 					onVersion={(v) => draft.setScriptVersion(v)}
+				/>
+				<!-- What the script is about, carried in its JSON (Trevor, 2026-12-13): the same rich
+				     box as notes, with typed lists. -->
+				<RichTextField
+					label={t('script-builder.description')}
+					value={d.description ?? ''}
+					multiline
+					lists
+					rows={3}
+					maxlength={DESCRIPTION_MAX}
+					oninput={(v) => draft.setDescription(v)}
 				/>
 				<!-- Full or Teensyville (Trevor, 2026-10-18): sets the counts the script is measured by. -->
 				<Toggle

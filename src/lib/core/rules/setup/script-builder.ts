@@ -57,6 +57,8 @@ export interface BuiltScriptDetails {
 	author: string;
 	/** The script's version, such as "1.2"; left out of `_meta` when empty. */
 	version?: string;
+	/** What the script is about (`ScriptMeta.description`); left out of `_meta` when empty. */
+	description?: string;
 }
 
 /**
@@ -74,6 +76,8 @@ export function builtScriptJson(
 	if (author) meta.author = author;
 	const version = details.version?.trim();
 	if (version) meta.version = version;
+	const description = details.description?.trim();
+	if (description) meta.description = description;
 	return [
 		meta,
 		...scriptOrder(ids, data, homebrew).map((id) =>

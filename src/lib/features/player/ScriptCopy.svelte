@@ -119,6 +119,7 @@
 			{rules}
 			{ruleCharacters}
 			{showBreakdown}
+			description={script.meta.description}
 		/>
 	{:else}
 		<p class="muted">{t('player.loading')}</p>

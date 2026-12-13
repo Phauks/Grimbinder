@@ -8,6 +8,7 @@ describe('script builder draft', () => {
 			name: 'Mine',
 			author: 'T',
 			scriptVersion: '1.2',
+			description: 'A **fast** script.',
 			teensyville: true,
 			expected: { demon: 1, outsider: 6 },
 			ids: ['chef', 'lantern'],
@@ -76,6 +77,7 @@ describe('script builder draft', () => {
 		expect(isEmptyDraft({ ...emptyDraft(), name: '  ' })).toBe(true);
 		expect(isEmptyDraft({ ...emptyDraft(), ids: ['chef'] })).toBe(false);
 		expect(isEmptyDraft({ ...emptyDraft(), scriptVersion: '2' })).toBe(false);
+		expect(isEmptyDraft({ ...emptyDraft(), description: 'Mine' })).toBe(false);
 	});
 
 	it('keeps homebrew definitions only for chosen characters', () => {

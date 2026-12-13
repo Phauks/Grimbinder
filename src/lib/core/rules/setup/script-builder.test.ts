@@ -48,6 +48,24 @@ describe('builtScriptJson', () => {
 		});
 	});
 
+	// Trevor, 2026-12-13: our own scripts carry a description too.
+	it('keeps the description when given, and it loads back', () => {
+		const details = { name: 'D', author: '', description: ' A **fast** script.\n- one\n- two ' };
+		const json = builtScriptJson(['chef'], details, data);
+		expect(json[0]).toEqual({
+			id: '_meta',
+			name: 'D',
+			description: 'A **fast** script.\n- one\n- two'
+		});
+		expect(loadScript(json, data).script?.meta.description).toBe(
+			'A **fast** script.\n- one\n- two'
+		);
+		expect(builtScriptJson(['chef'], { ...details, description: '  ' }, data)[0]).toEqual({
+			id: '_meta',
+			name: 'D'
+		});
+	});
+
 	// Trevor, 2026-10-18: a version number can be set in the builder.
 	it('keeps the version when given, and it loads back', () => {
 		const json = builtScriptJson(['chef'], { name: 'V', author: '', version: ' 1.2 ' }, data);

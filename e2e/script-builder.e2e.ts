@@ -449,6 +449,21 @@ test('the version is saved with the script and shown on its player view', async 
 	await expect(page.getByTestId('script-byline')).toHaveText('by Trevor · v1.2');
 });
 
+// Trevor, 2026-12-13: our own scripts carry a description, shown on the players' copy.
+test('the description is saved with the script and shown on its player view', async ({ page }) => {
+	await page.goto('/build-script');
+	await page.getByRole('textbox', { name: 'Name' }).fill('Described');
+	await page.getByRole('textbox', { name: 'Description' }).fill('A fast script.');
+	for (const name of ['Chef', 'Imp']) await character(page, name).tap();
+	await page.getByRole('button', { name: 'Save', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
+	// The draft keeps it too.
+	await page.reload();
+	await expect(page.getByRole('textbox', { name: 'Description' })).toHaveText('A fast script.');
+	await page.goto('/play');
+	await expect(page.getByTestId('sheet-description')).toHaveText('A fast script.');
+});
+
 // Trevor, 2026-10-18: only the chosen characters can be listed, still searchable, as in setup.
 test('Show only selected lists just the chosen characters', async ({ page }) => {
 	await page.goto('/build-script');
