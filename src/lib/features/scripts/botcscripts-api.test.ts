@@ -183,6 +183,12 @@ describe('API responses', () => {
 		expect(pageNotes(notesPage('', 'A rule'))).toBeUndefined();
 	});
 
+	it('leaves nothing tag-like in Notes, even from broken tags', () => {
+		expect(pageNotes(notesPage('<p>a <scr<script>ipt>alert(1)</script> b</p>'))).not.toMatch(
+			/[<>]/
+		);
+	});
+
 	it('keeps Notes to the longest a script keeps', () => {
 		expect(pageNotes(notesPage('<p>abcdef</p>'), 3)).toBe('abc');
 	});

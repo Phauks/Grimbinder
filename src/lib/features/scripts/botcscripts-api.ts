@@ -169,7 +169,9 @@ export function pageNotes(html: string, maxLength = 5000): string | undefined {
 		.replace(/<\/?(strong|b)\b[^>]*>/gi, '**')
 		.replace(/<\/?(em|i)\b[^>]*>/gi, '*')
 		.replace(/<\/?(p|blockquote|pre|hr|table|tr)\b[^>]*>|<\/(ol|ul)>/gi, '\n\n')
-		.replace(/<[^>]*>/g, '');
+		.replace(/<[^>]*>/g, '')
+		// Nothing tag-like is left, even from a broken tag (the words are shown as text anyway).
+		.replace(/[<>]/g, '');
 	const lines = decodeEntities(text)
 		.split('\n')
 		.map((line) => line.replace(/[ \t]+/g, ' ').trim());
