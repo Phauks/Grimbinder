@@ -1,15 +1,17 @@
 import type { Game, GameId } from '#lib/core/model/index.ts';
+import { openSession, type GameStore } from '#lib/core/engine/index.ts';
 import { writeStored } from '#lib/ui/stored.ts';
 
 /**
  * New game from inside a game (Game info, Trevor 2026-10-24: "a way to 'Start A New Game'"):
  * the players to seat in the next game, and the game it replaces. Set while Game info's New
  * game sheet is open; the next game created takes it (OpenGame.create), ending or dropping
- * the old one then, so closing the sheet changes nothing. Device-only.
+ * the old one then, so closing the sheet changes nothing. New game's own screen sets one
+ * with no game to replace, for its Keep seats (Trevor, 2026-12-13). Device-only.
  */
 export interface NextGame {
-	/** The game being replaced. */
-	from: GameId;
+	/** The game being replaced, from the board's New game: none from New game's own screen. */
+	from?: GameId;
 	/** True when nothing of it happened yet: it is dropped, not kept in History. */
 	drop: boolean;
 	/** Player names in seating order; an unnamed seat is undefined. */
@@ -32,6 +34,29 @@ export function carryFrom(game: Game, drop: boolean, now = Date.now()): NextGame
 		names: game.seating.map((id) => game.seats[id]?.playerName),
 		at: now
 	};
+}
+
+/**
+ * The seats of the Storyteller's last game on this device, ended or not, for New game's own
+ * screen (Trevor, 2026-12-13: "retain user seats in case ppl don't move"): undefined when it
+ * named no seat, as there is no one to keep.
+ */
+export async function lastGameSeats(
+	games: Pick<GameStore, 'list' | 'load'>,
+	skip: (gameId: GameId) => boolean = () => false,
+	now = Date.now()
+): Promise<NextGame | undefined> {
+	const newest = (await games.list()).games.find((g) => !skip(g.gameId));
+	const saved = newest && (await games.load(newest.gameId));
+	if (!saved) return undefined;
+	const { game } = openSession(saved.log);
+	const names = game.seating.map((id) => game.seats[id]?.playerName);
+	return names.some(Boolean) ? { drop: false, names, at: now } : undefined;
+}
+
+/** The names left off, for New game's Keep seats turned off: the seat count stays. */
+export function withoutNames(next: NextGame): NextGame {
+	return { ...next, names: next.names.map(() => undefined) };
 }
 
 export function setNextGame(next: NextGame): void {

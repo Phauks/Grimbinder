@@ -52,6 +52,7 @@
 		startLocalTown
 	} from './local-town.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import StorytellerSoundsAsk from '#lib/features/sound/StorytellerSoundsAsk.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -312,9 +313,13 @@
 	let newGameOpen = $state(false);
 	/** Counts the games started here, so the tabs open the new, empty one. */
 	let localGeneration = $state(0);
+	/** Keep seats, as on New game (Trevor, 2026-12-13): the town's seats and names stay. */
+	let keepLocalSeats = $state(true);
+	const localKeepable = $derived(!!key && !!keptLocalTown(key)?.seats.some((s) => s.name));
 	async function startNewLocalGame() {
 		if (!key) return;
-		await startLocalTown(key);
+		const town = keptLocalTown(key);
+		await startLocalTown(key, keepLocalSeats && localKeepable ? town : undefined);
 		localGeneration += 1;
 		tab = 'grim';
 	}
@@ -465,7 +470,14 @@
 	description={t('player.local.newGameBody')}
 	danger
 	onConfirm={() => void startNewLocalGame()}
-/>
+>
+	<Toggle
+		label={t('modes.newGame.keepSeats')}
+		checked={keepLocalSeats && localKeepable}
+		disabled={!localKeepable}
+		onChange={(on) => (keepLocalSeats = on)}
+	/>
+</ConfirmDialog>
 <ScriptCheckDialog
 	bind:open={checkOpen}
 	result={checking}

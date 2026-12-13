@@ -167,18 +167,36 @@ test('New game in the header clears a Local Grim board and its notes', async ({ 
 	await leaveNote(page);
 	await expect.poll(storedNotes(page)).toContain('Sam claims Chef');
 
-	// The header's New game asks first, then opens the new game's empty town.
+	// The header's New game asks first, then opens the new game's town: everyone kept in their
+	// seat while Keep seats is on (Trevor, 2026-12-13: "retain user seats in case ppl don't
+	// move"), the notes gone.
 	await page.getByTestId('local-new-game').tap();
 	const ask = page.getByRole('alertdialog', { name: 'Start a new game?' });
+	const keep = ask.getByRole('checkbox', { name: 'Keep seats' });
+	await expect(keep).toBeChecked();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
 	const seats = page.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(7);
-	await expect(seats.nth(1)).not.toHaveAttribute('aria-label', /Sam/);
+	await expect(seats.nth(1)).toHaveAttribute('aria-label', /Sam/);
 	await openNotes(page);
 	await expect(notes.getByTestId('new-note').first()).toBeVisible();
 	await expect.poll(noteSummaries(notes)).not.toContain('Sam claims Chef');
 	expect(await storedNotes(page)()).not.toContain('Sam claims Chef');
+
+	// Keep seats off: an empty town.
+	await page.getByTestId('local-new-game').tap();
+	await ask.getByText('Keep seats', { exact: true }).tap();
+	await expect(keep).not.toBeChecked();
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
+	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await expect(seats).toHaveCount(7);
+	await expect(seats.nth(1)).not.toHaveAttribute('aria-label', /Sam/);
+	// With no name to keep, Keep seats is off and can't be turned on.
+	await page.getByTestId('local-new-game').tap();
+	await expect(keep).not.toBeChecked();
+	await expect(keep).toBeDisabled();
+	await ask.getByRole('button', { name: 'Cancel' }).tap();
 });
 
 test('a Local Grim seat takes a Traveller from the character list, and gives it back', async ({
