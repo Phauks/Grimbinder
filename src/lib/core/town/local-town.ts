@@ -167,6 +167,17 @@ export function withSeatCount(town: LocalTown, count: number): LocalTown {
 /** A new town: seven empty seats, with no None, since every game has seats. */
 export const startingTown = (): LocalTown => withSeatCount(emptyTown(), LOCAL_TOWN_START_SEATS);
 
+/**
+ * The next game's town with everyone kept in their seat (Trevor, 2026-12-13: "retain user
+ * seats in case ppl don't move"): the same seats, names and places where they were dragged,
+ * with no deaths, ghost votes or Travellers' characters. A town with no seats starts afresh.
+ */
+export function keptSeatsTown(town: LocalTown): LocalTown {
+	if (!town.seats.length) return startingTown();
+	const seats = town.seats.map((s) => seatOf(s.id, s.name ? { name: s.name } : {}));
+	return withPlaces({ v: LOCAL_TOWN_VERSION, seats }, town.placed);
+}
+
 /** The town with one seat changed; unknown seats change nothing. */
 function changeSeat(town: LocalTown, id: string, change: (seat: LocalSeat) => LocalSeat) {
 	return { ...town, seats: town.seats.map((s) => (s.id === id ? change(s) : s)) };

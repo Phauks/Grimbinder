@@ -106,11 +106,12 @@ export class OpenGame {
 	async #takePlayers(store: GameStore): Promise<void> {
 		const next = takeNextGame();
 		if (!next || next.from === this.game.gameId) return;
-		markReplaced(next.from);
 		this.game.seating.forEach((seatId, i) => {
 			const playerName = next.names[i];
 			if (playerName) this.run({ type: 'RenameSeat', seatId, playerName });
 		});
+		if (!next.from) return;
+		markReplaced(next.from);
 		if (next.drop) {
 			await store.delete(next.from);
 			seatLayouts.forget(next.from);

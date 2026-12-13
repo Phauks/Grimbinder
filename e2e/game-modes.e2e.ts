@@ -1819,8 +1819,10 @@ test('Official or Custom: only one kind of script is shown, and the sheet finds 
 	await expect(script.getByRole('radio')).toHaveCount(3);
 	await expect(script).toBeVisible();
 	await expect(field).toBeHidden();
-	// Switching moves nothing below.
+	// Switching moves nothing below. Measured with the switch in view, so the tap scrolls
+	// nothing (Players' Keep seats sits above it, 2026-12-13).
 	const create = page.getByRole('button', { name: 'Create game' });
+	await kinds.scrollIntoViewIfNeeded();
 	const before = await create.boundingBox();
 	await kinds.getByText('Custom', { exact: true }).tap();
 	await expect(custom).toBeChecked();
