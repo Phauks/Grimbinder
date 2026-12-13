@@ -1,4 +1,4 @@
-import { paneIsSheet } from './players.ts';
+import { closePane, openPane, paneIsSheet } from './players.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
@@ -74,6 +74,52 @@ test('the Spy is shown the Grimoire with nothing but the X over it', async ({ pa
 	await expect(nightStep(page, 'Spy')).toBeVisible();
 	// The bar has its controls back, under the step (which hides them from the accessibility tree).
 	await expect(page.locator('[role="toolbar"] button[aria-label="Info tokens"]')).toBeAttached();
+});
+
+/** Chooses the Demon's bluffs in the pane's Bluffs view, then goes back to the board. */
+async function chooseBluffs(page: Page, names: string[]) {
+	const bluffs = (await openPane(page, 'Bluffs')).getByTestId('pane-bluffs');
+	await bluffs.getByRole('button', { name: 'Choose the Demon bluffs' }).tap();
+	const list = page.getByRole('group', { name: 'Bluff characters' });
+	for (const name of names)
+		await list.getByRole('button', { name: new RegExp(`^${name}(, .*)?$`) }).tap();
+	await bluffs.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(bluffs.getByTestId('bluff-set')).toContainText(names[0]);
+	await closePane(page);
+}
+
+test("the Grimoire shown to the Spy has the Demon's bluffs in the bank's place", async ({
+	page
+}) => {
+	await startGame(page);
+	await choose(page, 1, 'Spy');
+	await choose(page, 2, 'Imp');
+	await chooseBluffs(page, ['Chef', 'Monk', 'Saint']);
+	const bank = (await page.getByRole('list', { name: 'Reminder bank' }).boundingBox())!;
+	// Not on the Storyteller's own board, which has the pane's Bluffs view.
+	await expect(page.getByTestId('shown-bluffs')).toHaveCount(0);
+
+	const step = await openStep(page, 'Spy');
+	await step.getByRole('button', { name: 'Show the Grimoire' }).tap();
+	// Trevor, 2026-12-13 (option A): in the bank's frame and place, under its caption.
+	const strip = page.getByTestId('shown-bluffs').getByRole('list', { name: 'Demon bluffs' });
+	await expect(strip).toBeVisible();
+	await expect(page.getByTestId('shown-bluffs')).toContainText('Demon bluffs');
+	for (const name of ['Chef', 'Monk', 'Saint'])
+		await expect(
+			strip.getByRole('img', { name: new RegExp(`^${name} token`) }).first()
+		).toBeVisible();
+	const box = (await strip.boundingBox())!;
+	expect(Math.abs(box.y - bank.y)).toBeLessThan(2);
+	expect(Math.abs(box.height - bank.height)).toBeLessThan(2);
+	// Only to look at: no handle bar to pull it up.
+	await expect(page.getByTestId('shown-bluffs').getByRole('button')).toHaveCount(0);
+
+	await page
+		.getByRole('toolbar', { name: 'Grimoire' })
+		.getByRole('button', { name: 'Close' })
+		.tap();
+	await expect(page.getByTestId('shown-bluffs')).toHaveCount(0);
 });
 
 test('a step whose player does not see the Grimoire does not offer it', async ({ page }) => {

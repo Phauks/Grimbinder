@@ -97,6 +97,7 @@
 	import SeatSheet from '#lib/features/grimoire/seats/SeatSheet.svelte';
 	import SeatProfileDialog from '#lib/features/grimoire/seats/SeatProfileDialog.svelte';
 	import NominationChooser from './NominationChooser.svelte';
+	import ShownBluffs from './ShownBluffs.svelte';
 	import ReminderBank from '#lib/features/grimoire/reminders/ReminderBank.svelte';
 	import { stepFocusOf } from '#lib/features/board/reminders.ts';
 	import { stepFocus } from '#lib/features/board/step-focus.svelte.ts';
@@ -918,8 +919,8 @@
 				>
 					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />{/if}
 				</ReminderBank>
+				{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
 			{/if}
-
 			<!-- Measures the tap target, the height every reminder takes on the board. -->
 			<span class="tap-probe" aria-hidden="true" bind:clientHeight={sizing.tapPx}></span>
 			{#if boardRuleCount(game) > 0}
@@ -1051,7 +1052,6 @@
 />
 
 <ReminderAsk {grimoire} />
-
 <PhaseDialogs {flow} {game} {characters} notStarted={phaseNow.kind === 'setup'} />
 
 <LeaveGuard {game} {watching} />
@@ -1281,7 +1281,7 @@
 		grid-area: 1 / 1;
 		display: flex;
 	}
-	/* Shown to a player: the seats only, with the room for the rest kept so nothing moves. */
+	/* Shown to a player: the seats and bluffs only (ShownBluffs), the rest's room kept so nothing moves. */
 	.board.showing :global(:is([data-tray], [data-testid='night-strip'])),
 	.board.showing .board-timer,
 	.timer-slot.gone {
