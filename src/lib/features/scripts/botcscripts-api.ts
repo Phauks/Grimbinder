@@ -150,7 +150,6 @@ export function pageNotes(html: string, maxLength = 5000): string | undefined {
 	body = body.replace(/<div[^>]*\bclass="alert\b[^>]*>[\s\S]*?<\/div>/, '');
 	let ordered = 0;
 	const text = body
-		.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
 		.replace(/\s*\n\s*/g, '\n')
 		// A loose list wraps each item's words in <p>: keep them on the item's line.
 		.replace(/<li\b[^>]*>\s*<p\b[^>]*>/gi, '<li>')
