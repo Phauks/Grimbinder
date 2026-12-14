@@ -533,8 +533,11 @@
 		min-width: 0;
 	}
 	/* The label at the start, the tools at the end, as one row. */
+	/* On the narrowest screens with the largest text the tools go under the label rather than
+	   past the screen's edge. */
 	.head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
 	}
