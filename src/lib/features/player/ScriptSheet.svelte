@@ -1,6 +1,7 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
+	import InfoTokenText from '#lib/features/info-tokens/InfoTokenText.svelte';
 	import { typeTone, type TypeTone } from '#lib/core/data/character-type.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -55,6 +56,11 @@
 		showBreakdown?: boolean;
 		/** Printing picks whatever fits one page; on screen it is always Normal. */
 		density?: SheetDensity;
+		/**
+		 * What the script is about (`ScriptMeta.description`), as a section above the characters
+		 * (Trevor, 2026-12-13, picked B). Left out, or blank, no section; never printed.
+		 */
+		description?: string;
 	}
 
 	let {
@@ -69,7 +75,8 @@
 		rules = [],
 		ruleCharacters = [],
 		showBreakdown = true,
-		density: fixed
+		density: fixed,
+		description = ''
 	}: Props = $props();
 	const playing = $derived(
 		inPlay || travellers
@@ -144,6 +151,15 @@
 {/snippet}
 
 {#snippet sections()}
+	{#snippet about()}<p class="description" data-testid="sheet-description">
+			<InfoTokenText text={description.trim()} />
+		</p>{/snippet}
+	<!-- No description, no section, as with Jinxes. -->
+	{#if !flat && description.trim()}{@render section(
+			t('player.description'),
+			'play:description',
+			about
+		)}{/if}
 	{#each groups as group (group.type)}
 		{#snippet list()}
 			{#if group.characters.length}
@@ -251,6 +267,15 @@
 		justify-items: start;
 		gap: calc(0.125 * var(--u));
 		align-content: start;
+	}
+	/* The author's own lines and blank lines stay as typed. */
+	.description {
+		margin: 0;
+		padding-left: var(--space-1);
+		font-family: var(--font-ability);
+		line-height: 1.35;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
 	}
 	.ability {
 		margin: 0;

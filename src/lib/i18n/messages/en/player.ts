@@ -80,6 +80,7 @@ export const player = {
 	'player.recommended': 'Recommended',
 	'player.notRecommended': 'Not recommended',
 	'player.jinxes': 'Jinxes',
+	'player.description': 'Description',
 	'player.modeAndRules': 'Game mode and special rules',
 	'player.chooseScript': 'Choose a script',
 	'player.findScript': 'Find a script',

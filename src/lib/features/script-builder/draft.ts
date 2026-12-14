@@ -31,6 +31,8 @@ export interface ScriptDraft {
 	 * before it and builds that don't know it read each other's drafts unchanged.
 	 */
 	scriptVersion?: string;
+	/** What the script is about (`ScriptMeta.description`), as rich text. */
+	description?: string;
 	/**
 	 * A Teensyville script rather than a full one, which sets the counts it is measured against
 	 * (Trevor, 2026-10-18). Optional like `scriptVersion`; absent is a full script. Kept with the
@@ -116,6 +118,7 @@ export function parseDraft(raw: unknown): ScriptDraft {
 		name: text(raw.name),
 		author: text(raw.author),
 		...(text(raw.scriptVersion) ? { scriptVersion: text(raw.scriptVersion) } : {}),
+		...(text(raw.description) ? { description: text(raw.description) } : {}),
 		...(raw.teensyville === true ? { teensyville: true as const } : {}),
 		...(expected ? { expected } : {}),
 		ids: [...new Set(ids)],
@@ -139,7 +142,8 @@ export function isEmptyDraft(draft: ScriptDraft): boolean {
 		draft.ids.length === 0 &&
 		!draft.name.trim() &&
 		!draft.author.trim() &&
-		!draft.scriptVersion?.trim()
+		!draft.scriptVersion?.trim() &&
+		!draft.description?.trim()
 	);
 }
 

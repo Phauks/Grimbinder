@@ -177,6 +177,19 @@ export interface NightSheet {
 }
 
 /** The `_meta` entry of a script (`script-schema.json`). */
+/** The `ScriptMeta` fields that are plain text, read as such from a script's `_meta`. */
+export const TEXT_META_KEYS = [
+	'author',
+	'version',
+	'logo',
+	'background',
+	'almanac',
+	'description'
+] as const;
+
+/** The longest script description (`ScriptMeta.description`) the builder takes, in characters. */
+export const DESCRIPTION_MAX_LENGTH = 5000;
+
 export interface ScriptMeta {
 	name: string;
 	author?: string;
@@ -189,6 +202,12 @@ export interface ScriptMeta {
 	hideTitle?: boolean;
 	background?: string;
 	almanac?: string;
+	/**
+	 * What the script is about, in the rich text of notes (`**bold**`, `*italic*`, typed
+	 * lists). Not in TPI's schema (which allows extra keys): written by the Script builder, or
+	 * carried over from a BotC Scripts version's Notes (Trevor, 2026-12-13).
+	 */
+	description?: string;
 	/** Bootlegger homebrew rules, one per entry. */
 	bootlegger?: string[];
 	/**

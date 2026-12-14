@@ -18,6 +18,7 @@ import { normaliseCharacterId, parseCharacter, parseSpecial } from './parse.ts';
 import {
 	CHARACTER_TYPES,
 	NIGHT_MARKERS,
+	TEXT_META_KEYS,
 	type Character,
 	type CharacterId,
 	type CharacterType,
@@ -653,7 +654,7 @@ function loadMeta(
 	const where = 'Script details';
 	if (!raw) return { name: '' };
 	const meta: ScriptMeta = { name: coerceString(raw.name)?.trim() ?? '' };
-	for (const key of ['author', 'version', 'logo', 'background', 'almanac'] as const) {
+	for (const key of TEXT_META_KEYS) {
 		if (raw[key] === undefined || raw[key] === null) continue;
 		const value = coerceString(raw[key]);
 		if (value === undefined) problems.push(warn(where, `Ignored ${key}: expected text.`));

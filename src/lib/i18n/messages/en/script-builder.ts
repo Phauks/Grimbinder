@@ -8,6 +8,7 @@ export const scriptBuilder = {
 	'script-builder.name': 'Name',
 	'script-builder.author': 'Author',
 	'script-builder.version': 'Version',
+	'script-builder.description': 'Description',
 	'script-builder.teensyville': 'Teensyville',
 	'script-builder.expected': 'Expected counts',
 	'script-builder.expectedReset': 'Back to the usual counts',

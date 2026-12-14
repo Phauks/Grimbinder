@@ -117,6 +117,8 @@ test("a problem's stack names the source files, not the build's minified ones", 
 test('dismissing the card keeps the page as it was', async ({ page }) => {
 	await page.goto('/');
 	const heading = page.getByRole('heading', { level: 1 });
+	// Measured once the fonts are in: a heading font arriving later widens it on its own.
+	await page.evaluate(() => document.fonts.ready);
 	const before = await heading.boundingBox();
 	await page.evaluate(() => {
 		void Promise.reject(new Error('rejected promise'));

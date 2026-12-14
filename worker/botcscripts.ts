@@ -19,6 +19,7 @@ import {
 	readVersion,
 	readVersionList,
 	pageHasPdf,
+	pageNotes,
 	scriptPageUrl,
 	upstreamSearchPath,
 	type BotcScriptsQuery,
@@ -102,22 +103,30 @@ async function handleSearch(query: BotcScriptsQuery, page: number): Promise<Resp
 }
 
 /**
- * Whether the author uploaded a PDF of this version, for Print (Trevor, 2026-10-19). The API
- * leaves it out, so the version's page is read: it links the PDF only when there is one.
- * Unknown counts as no.
+ * What the API leaves out, from the version's page: whether the author uploaded a PDF, for
+ * Print (Trevor, 2026-10-19; the page links it only when there is one), and the version's
+ * Notes as its description (Trevor, 2026-12-13). Unknown counts as no PDF and no Notes.
  */
-async function hasPdf(scriptId: number, version: string): Promise<boolean> {
+async function pageDetails(
+	scriptId: number,
+	version: string
+): Promise<{ pdf?: true; description?: string }> {
 	try {
 		const response = await fetch(scriptPageUrl(scriptId, version), {
 			headers: { Accept: 'text/html' },
 			redirect: 'follow',
 			cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 		});
-		if (!response.ok) return false;
+		if (!response.ok) return {};
 		const html = await response.text();
-		return html.length <= MAX_SEARCH_BYTES && pageHasPdf(html, scriptId, version);
+		if (html.length > MAX_SEARCH_BYTES) return {};
+		const description = pageNotes(html);
+		return {
+			...(pageHasPdf(html, scriptId, version) ? { pdf: true as const } : {}),
+			...(description ? { description } : {})
+		};
 	} catch {
-		return false;
+		return {};
 	}
 }
 
@@ -170,10 +179,13 @@ export async function handleBotcScripts(url: URL): Promise<Response> {
 		}
 		const version = readVersion(await getJson(`/api/scripts/${versionId}/`));
 		if (!version) throw new LookupError(502, 'BotC Scripts returned something unexpected.');
-		const pdf = await hasPdf(version.scriptId, version.version);
-		return Response.json(pdf ? { ...version, pdf } : version, {
-			headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` }
-		});
+		const details = await pageDetails(version.scriptId, version.version);
+		return Response.json(
+			{ ...version, ...details },
+			{
+				headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` }
+			}
+		);
 	} catch (error) {
 		if (error instanceof LookupError) {
 			return Response.json({ error: error.message }, { status: error.status });

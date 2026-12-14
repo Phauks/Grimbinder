@@ -31,6 +31,8 @@ export interface BotcScriptsVersion {
 	content: unknown;
 	/** Whether the author uploaded a PDF of this version (`scriptPdfUrl`). */
 	pdf?: boolean;
+	/** The version's Notes, as rich text (`pageNotes`); left out when it has none. */
+	description?: string;
 }
 
 const ID = /^\d{1,9}$/;
@@ -107,6 +109,94 @@ export function scriptPdfUrl(scriptId: number, version: string): string {
 /** Whether a version's page offers its uploaded PDF (the page links it only then). */
 export function pageHasPdf(html: string, scriptId: number, version: string): boolean {
 	return html.includes(`/script/${scriptId}/${encodeURIComponent(version)}/download_pdf"`);
+}
+
+const ENTITIES: Record<string, string> = {
+	amp: '&',
+	lt: '<',
+	gt: '>',
+	quot: '"',
+	apos: "'",
+	nbsp: ' '
+};
+
+function decodeEntities(text: string): string {
+	return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
+		if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? whole;
+		const code =
+			name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+		return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+	});
+}
+
+/**
+ * A version's Notes from its page, as the rich text our notes use: paragraphs and headings
+ * split by a blank line, list items as typed lists ("- ", "1. "), bold and italic as `**` and
+ * `*`, and every other tag dropped (links keep their words). The API leaves Notes out
+ * (`VersionSerializer`), so the page is read: the site renders them as Markdown in the Notes
+ * tab (`id="notes"`), after the Bootlegger rules, which the script's `_meta` already has.
+ * Undefined when the page has no Notes. Never HTML: the result is shown as text.
+ */
+/**
+ * The words outside every tag, read one character at a time: nothing from `<` to the next
+ * `>` is kept, and no `<` or `>` at all, so even a broken or nested tag leaves nothing
+ * tag-like (the words are shown as text anyway).
+ */
+function dropTags(html: string): string {
+	let words = '';
+	let inTag = false;
+	for (const ch of html) {
+		if (ch === '<') inTag = true;
+		else if (ch === '>') inTag = false;
+		else if (!inTag) words += ch;
+	}
+	return words;
+}
+
+/** As long as a script keeps a description (`DESCRIPTION_MAX_LENGTH`; the Worker can't import it). */
+export function pageNotes(html: string, maxLength = 5000): string | undefined {
+	const start = html.search(/<div[^>]*\bid="notes"[^>]*>/);
+	if (start < 0) return undefined;
+	const open = html.indexOf('>', start) + 1;
+	const rest = html.slice(open);
+	// The Characters tab comes next.
+	const end = rest.search(/<div[^>]*\bclass="tab-pane\b/);
+	let body = end >= 0 ? rest.slice(0, end) : rest;
+	// The Bootlegger rules box holds no other <div>.
+	body = body.replace(/<div[^>]*\bclass="alert\b[^>]*>[\s\S]*?<\/div>/, '');
+	let ordered = 0;
+	const marked = body
+		.replace(/\s*\n\s*/g, '\n')
+		// A loose list wraps each item's words in <p>: keep them on the item's line.
+		.replace(/<li\b[^>]*>\s*<p\b[^>]*>/gi, '<li>')
+		.replace(/<\/p>\s*<\/li>/gi, '</li>')
+		// One pass, in page order, so each item knows the list it is in.
+		.replace(/<(ol|ul|li)\b[^>]*>/gi, (_tag, name: string) => {
+			const kind = name.toLowerCase();
+			if (kind === 'li') return ordered ? `\n${ordered++}. ` : '\n- ';
+			ordered = kind === 'ol' ? 1 : 0;
+			return '\n\n';
+		})
+		.replace(/<br\s*\/?>/gi, '\n')
+		// A heading is a bold line of its own.
+		.replace(/<h[1-6]\b[^>]*>/gi, '\n\n**')
+		.replace(/<\/h[1-6]>/gi, '**\n\n')
+		.replace(/<\/?(strong|b)\b[^>]*>/gi, '**')
+		.replace(/<\/?(em|i)\b[^>]*>/gi, '*')
+		.replace(/<\/?(p|blockquote|pre|hr|table|tr)\b[^>]*>|<\/(ol|ul)>/gi, '\n\n');
+	const lines = decodeEntities(dropTags(marked))
+		.split('\n')
+		.map((line) => line.replace(/[ \t]+/g, ' ').trim());
+	let notes = lines
+		.join('\n')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+	// Items of one list stay on following lines, without a blank line between them.
+	for (const loose of [/^(- [^\n]*)\n\n(?=- )/m, /^(\d+\. [^\n]*)\n\n(?=\d+\. )/m]) {
+		while (loose.test(notes)) notes = notes.replace(loose, '$1\n');
+	}
+	if (!notes) return undefined;
+	return notes.length > maxLength ? notes.slice(0, maxLength).trimEnd() : notes;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -214,24 +304,28 @@ export function readProxiedVersion(json: unknown): BotcScriptsVersion | undefine
 		version,
 		author,
 		content,
-		...(json.pdf === true ? { pdf: true } : {})
+		...(json.pdf === true ? { pdf: true } : {}),
+		...(typeof json.description === 'string' && json.description.trim()
+			? { description: json.description }
+			: {})
 	};
 }
 
 /**
- * A version's script JSON with the site's name and author filled in where the JSON leaves
- * them blank. The site keeps both apart from the uploaded JSON, so a script uploaded without
- * them in its `_meta` would otherwise save with no name and no author. Anything the JSON
+ * A version's script JSON with the site's name, author and Notes (as `description`, Trevor
+ * 2026-12-13) filled in where the JSON leaves them blank. The site keeps them apart from the
+ * uploaded JSON, so a script uploaded without them in its `_meta` would otherwise save without. Anything the JSON
  * already says is kept as it is; content not in the list format is returned unchanged.
  */
 export function withSiteDetails(
-	version: Pick<BotcScriptsVersion, 'name' | 'author' | 'content'>
+	version: Pick<BotcScriptsVersion, 'name' | 'author' | 'content' | 'description'>
 ): unknown {
 	const { content } = version;
 	if (!Array.isArray(content)) return content;
 	const details: Record<string, string> = {};
 	if (version.name.trim()) details.name = version.name.trim();
 	if (version.author.trim()) details.author = version.author.trim();
+	if (version.description?.trim()) details.description = version.description.trim();
 	const at = content.findIndex((item) => isObject(item) && item.id === '_meta');
 	const meta: Record<string, unknown> = at >= 0 ? (content[at] as Record<string, unknown>) : {};
 	const blank = (key: string) => typeof meta[key] !== 'string' || !(meta[key] as string).trim();

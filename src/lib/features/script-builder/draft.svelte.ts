@@ -37,6 +37,10 @@ class ScriptBuilderDraft {
 		this.#set({ ...this.#draft, scriptVersion });
 	}
 
+	setDescription(description: string): void {
+		this.#set({ ...this.#draft, description });
+	}
+
 	setTeensyville(teensyville: boolean): void {
 		const next: ScriptDraft = { ...this.#draft };
 		if (teensyville) next.teensyville = true;
