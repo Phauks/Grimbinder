@@ -137,6 +137,22 @@ function decodeEntities(text: string): string {
  * tab (`id="notes"`), after the Bootlegger rules, which the script's `_meta` already has.
  * Undefined when the page has no Notes. Never HTML: the result is shown as text.
  */
+/**
+ * The words outside every tag, read one character at a time: nothing from `<` to the next
+ * `>` is kept, and no `<` or `>` at all, so even a broken or nested tag leaves nothing
+ * tag-like (the words are shown as text anyway).
+ */
+function dropTags(html: string): string {
+	let words = '';
+	let inTag = false;
+	for (const ch of html) {
+		if (ch === '<') inTag = true;
+		else if (ch === '>') inTag = false;
+		else if (!inTag) words += ch;
+	}
+	return words;
+}
+
 /** As long as a script keeps a description (`DESCRIPTION_MAX_LENGTH`; the Worker can't import it). */
 export function pageNotes(html: string, maxLength = 5000): string | undefined {
 	const start = html.search(/<div[^>]*\bid="notes"[^>]*>/);
@@ -149,7 +165,7 @@ export function pageNotes(html: string, maxLength = 5000): string | undefined {
 	// The Bootlegger rules box holds no other <div>.
 	body = body.replace(/<div[^>]*\bclass="alert\b[^>]*>[\s\S]*?<\/div>/, '');
 	let ordered = 0;
-	const text = body
+	const marked = body
 		.replace(/\s*\n\s*/g, '\n')
 		// A loose list wraps each item's words in <p>: keep them on the item's line.
 		.replace(/<li\b[^>]*>\s*<p\b[^>]*>/gi, '<li>')
@@ -167,11 +183,8 @@ export function pageNotes(html: string, maxLength = 5000): string | undefined {
 		.replace(/<\/h[1-6]>/gi, '**\n\n')
 		.replace(/<\/?(strong|b)\b[^>]*>/gi, '**')
 		.replace(/<\/?(em|i)\b[^>]*>/gi, '*')
-		.replace(/<\/?(p|blockquote|pre|hr|table|tr)\b[^>]*>|<\/(ol|ul)>/gi, '\n\n')
-		.replace(/<[^>]*>/g, '')
-		// Nothing tag-like is left, even from a broken tag (the words are shown as text anyway).
-		.replace(/[<>]/g, '');
-	const lines = decodeEntities(text)
+		.replace(/<\/?(p|blockquote|pre|hr|table|tr)\b[^>]*>|<\/(ol|ul)>/gi, '\n\n');
+	const lines = decodeEntities(dropTags(marked))
 		.split('\n')
 		.map((line) => line.replace(/[ \t]+/g, ' ').trim());
 	let notes = lines
