@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { STANDARD } from '#lib/core/modes/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { allModes } from '#lib/features/modes/custom-modes.svelte.ts';
+	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { allRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { scriptChoices, searchableScripts } from '#lib/features/modes/script-choices.svelte.ts';
 	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
@@ -41,12 +40,7 @@
 		return all.filter((c, i) => all.findIndex((d) => d.value === c.value) === i);
 	});
 	/** New game's modes, Standard first (Trevor, 2026-10-23). */
-	const modes = $derived(
-		[STANDARD, ...allModes().filter((m) => m.id !== STANDARD.id)].map((m) => ({
-			value: m.id,
-			label: m.name
-		}))
-	);
+	const modes = $derived(modeOptions());
 
 	/** New game's special rules, built-in first (Trevor, 2026-10-26). */
 	const rules = $derived(allRules().map((r) => ({ value: r.id, label: r.name })));

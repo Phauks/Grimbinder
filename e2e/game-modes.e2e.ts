@@ -22,8 +22,13 @@ const modesPanel = (page: Page) => page.getByRole('main');
 async function chooseMode(page: Page, name: string) {
 	const modes = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
 	await modes.tap();
-	await page.getByRole('option', { name, exact: true }).tap();
-	await expect(modes).toContainText(name);
+	await page.getByRole('option', { name: betaName(name), exact: true }).tap();
+	await expect(modes).toContainText(betaName(name));
+}
+
+/** Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16). */
+function betaName(name: string) {
+	return name === 'Standard' ? name : `${name} (Beta)`;
 }
 
 /** Character selection's Special rules sheet for a new Standard game (Trevor, 2026-10-29). */
@@ -51,6 +56,14 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	const mode = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
 	await expect(mode).toContainText('Standard');
 	await expect(page.getByRole('tab')).toHaveCount(0);
+	// Trevor, 2026-12-16: "mark alternative (non-standard) game modes as Beta".
+	await mode.tap();
+	await expect(page.getByRole('option', { name: 'Standard', exact: true })).toBeVisible();
+	await expect(
+		page.getByRole('option', { name: 'Sushi Buffet (Beta)', exact: true })
+	).toBeVisible();
+	await expect(page.getByRole('option', { name: /^Standard \(Beta\)/ })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	// Standard has its About too, crediting The Pandemonium Institute (Trevor, 2026-10-18).
 	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	// Trevor's own wording (2026-10-19), so it shows without our own wording on.
@@ -1309,7 +1322,9 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(modes).not.toContainText('Tiny Buffet');
 	await modes.tap();
-	await expect(page.getByRole('option', { name: 'Tiny Buffet', exact: true })).toHaveCount(0);
+	await expect(
+		page.getByRole('option', { name: betaName('Tiny Buffet'), exact: true })
+	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await noSidewaysScroll(page);
 });

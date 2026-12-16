@@ -61,7 +61,8 @@ async function setChoice(
 	}
 	if (parts.mode) {
 		await dialog.getByRole('combobox', { name: 'Game mode' }).tap();
-		await page.getByRole('option', { name: parts.mode, exact: true }).tap();
+		// Every mode but Standard is marked Beta (Trevor, 2026-12-16).
+		await page.getByRole('option', { name: `${parts.mode} (Beta)`, exact: true }).tap();
 	}
 	for (const rule of parts.rules ?? []) await flip(rule);
 }
@@ -1072,7 +1073,10 @@ test('New game opens a room for the vote before any game or script', async ({
 	await setChoice(page, choice2, { script: null, mode: 'Sushi Buffet' });
 	await expect(choice2.getByTestId('vote-choice-label')).toHaveText(/Sushi Buffet/);
 	await choice2.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(slots).toHaveText([/^1\s*Trouble Brewing · \+1\s*$/, /^2\s*Sushi Buffet\s*$/]);
+	await expect(slots).toHaveText([
+		/^1\s*Trouble Brewing · \+1\s*$/,
+		/^2\s*Sushi Buffet \(Beta\)\s*$/
+	]);
 	await sheet.getByRole('button', { name: 'Open vote' }).tap();
 	const mixedBallot = phone.getByTestId('ballot-screen');
 	await expect(mixedBallot.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();

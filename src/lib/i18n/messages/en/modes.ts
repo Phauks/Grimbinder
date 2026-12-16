@@ -7,6 +7,8 @@ import { APP_NAME } from '#lib/core/app-name.ts';
  */
 export const modes = {
 	'modes.label': 'Game mode',
+	/** A mode other than Standard in the Game mode drop-down (Trevor, 2026-12-16). */
+	'modes.beta': '{name} (Beta)',
 	'modes.info.title': 'Game info',
 	'modes.info.script': 'Script',
 	'modes.info.author': 'Author',
