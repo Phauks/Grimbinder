@@ -724,13 +724,17 @@
 		border-top: 1px solid var(--border);
 	}
 	/* A computer window: the preview sits to the right and scrolls on its own, held at the
-	   top of the screen as Page's side column is. */
+	   top of the screen as Page's side column is. Its own length never sets the row's height
+	   (size containment), so the page scrolls only when the settings beside it need to and
+	   the preview's scrollbar is the only one (Trevor, 2026-12-16). */
 	@media (min-width: 75rem) {
 		.new-game {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			align-items: start;
 		}
 		.preview {
+			align-self: stretch;
+			contain: size;
 			position: sticky;
 			top: calc(var(--app-top) + var(--space-2));
 			max-height: calc(100dvh - var(--app-top) - var(--space-4));
