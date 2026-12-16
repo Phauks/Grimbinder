@@ -273,6 +273,11 @@ test('picks where a character wakes from the night stages', async ({ page }) => 
 	const stage = (name: string) => other.getByRole('button', { name: new RegExp(`^${name}`) });
 	// It doesn't wake without night text.
 	await expect(stage('Minions')).toBeDisabled();
+	// Minion info and Demon info are each one row: the step and the stage that adds to it.
+	const first = page.getByTestId('night-place-first');
+	await expect(first.getByText('Minion info', { exact: true })).toHaveCount(1);
+	await expect(first.getByText('Demon info', { exact: true })).toHaveCount(1);
+	await expect(first.getByText('Dusk', { exact: true })).toHaveCount(1);
 
 	await page.getByRole('textbox', { name: 'Other nights text' }).fill('Wake the Night Guard.');
 	// Placed from its ability until a place is picked.
