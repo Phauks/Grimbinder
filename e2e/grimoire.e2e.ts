@@ -7904,8 +7904,8 @@ test('a game mode that sets a night step adds it to the night, headed by the mod
 	await pickScript(page, 'Trouble Brewing');
 	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
 	await modes.tap();
-	await page.getByRole('option', { name: 'Dead Wake', exact: true }).tap();
-	await expect(modes).toContainText('Dead Wake');
+	await page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true }).tap();
+	await expect(modes).toContainText('Dead Wake (Beta)');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const sheet = await openSeat(page, 1);
