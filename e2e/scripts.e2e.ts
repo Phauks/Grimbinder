@@ -31,8 +31,6 @@ const SOURCE_NAMES = [
 	'BotC Scripts',
 	'BOTC HomeBrew Wiki',
 	'Bloodstar Clocktica',
-	'Official custom scripts',
-	'Scripts of the Month',
 	'Carousel Script Collection',
 	'World Cup 2023',
 	'World Cup 2025'
@@ -68,7 +66,6 @@ test.beforeEach(async ({ page }) => {
 	await page.route(/\/api\/botcscripts\/search\?/, (route) =>
 		route.fulfill({ json: { page: 1, count: 0, hasMore: false, results: [] } })
 	);
-	await page.route('**/api/curated', (route) => route.fulfill({ json: { scripts: [] } }));
 	await page.route('**/api/collections/*', (route) => route.fulfill({ json: { scripts: [] } }));
 	await page.route('**/api/homebrew-scripts', (route) => route.fulfill({ json: { scripts: [] } }));
 	await page.route('**/api/bloodstar', (route) => route.fulfill({ json: { scripts: [] } }));
@@ -82,14 +79,6 @@ test.beforeEach(async ({ page }) => {
 async function addScript(page: Page) {
 	await page.goto('/library');
 	await page.getByRole('button', { name: 'Add script' }).tap();
-}
-
-/** Taps a row of the list, then Save in its details. */
-async function pick(page: Page, name: string) {
-	await page.getByRole('button', { name: new RegExp(`^${name}`) }).tap();
-	await expect(detailsName(page)).toHaveText(name);
-	await saveToggle(page).tap();
-	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'true');
 }
 
 /** Saves a script file from the Library, then opens Search, which shows the latest saved. */
@@ -130,15 +119,9 @@ test('Search finds scripts: saved ones stay in the Library, off its list', async
 });
 
 test('Save is one toggle: un-saving asks first, and the script stays shown', async ({ page }) => {
-	await page.route('**/api/curated', (route) =>
-		route.fulfill({
-			json: {
-				scripts: [{ section: 'recommended', link: scriptToolLink(homebrew), json: homebrew }]
-			}
-		})
-	);
+	await collectionWith(page, homebrew);
 	await page.goto('/scripts');
-	await chooseSource(page, 'Official custom scripts');
+	await chooseSource(page, 'Carousel Script Collection');
 	await page.getByRole('button', { name: /^Storm Front/ }).tap();
 	await expect(detailsName(page)).toHaveText('Storm Front');
 	await expect(details(page)).toBeVisible();
@@ -147,16 +130,16 @@ test('Save is one toggle: un-saving asks first, and the script stays shown', asy
 	await expect(sheet).toContainText('Storm Warden');
 	await expect(sheet).toContainText('they are safe from the Demon tonight');
 	await expect(sheet.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
-	// Its source stays Official, saved or not: the Save toggle shows it is saved (Trevor,
+	// Its source stays as listed, saved or not: the Save toggle shows it is saved (Trevor,
 	// 2026-10-19).
 	const rows = page.getByRole('row').filter({ hasText: 'Storm Front' });
 	await expect(rows).toHaveCount(1);
-	await expect(rows).toContainText('Official');
+	await expect(rows).toContainText('Collection');
 	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'false');
 	await saveToggle(page).tap();
 	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'true');
 	await expect(rows).toHaveCount(1);
-	await expect(rows).toContainText('Official');
+	await expect(rows).toContainText('Collection');
 	await expect(rows).not.toContainText('Saved');
 	await noSidewaysScroll(page);
 
@@ -172,7 +155,7 @@ test('Save is one toggle: un-saving asks first, and the script stays shown', asy
 	expect(await size()).toEqual(before);
 	await expect(detailsName(page)).toHaveText('Storm Front');
 	await expect(rows).toHaveCount(1);
-	await expect(rows).toContainText('Official');
+	await expect(rows).toContainText('Collection');
 	await expect(details(page).getByRole('button', { name: 'Share script' })).toBeEnabled();
 
 	// Saved again from the same details.
@@ -224,15 +207,9 @@ test('hand-edited script JSON with comments and trailing commas is saved', async
 
 test('script checks name setup changes and partners missing from the script', async ({ page }) => {
 	const handMade = [{ id: '_meta', name: 'Hand Made' }, 'chef', 'choirboy', 'baron', 'imp'];
-	await page.route('**/api/curated', (route) =>
-		route.fulfill({
-			json: {
-				scripts: [{ section: 'recommended', link: scriptToolLink(handMade), json: handMade }]
-			}
-		})
-	);
+	await collectionWith(page, handMade);
 	await page.goto('/scripts');
-	await chooseSource(page, 'Official custom scripts');
+	await chooseSource(page, 'Carousel Script Collection');
 	await page.getByRole('button', { name: /^Hand Made/ }).tap();
 	await expect(page.getByTestId('script-sheet')).toContainText('Chef');
 	// The Baron changes setup; the Choirboy needs the King, who isn't here.
@@ -744,6 +721,23 @@ function scriptToolLink(script: unknown[]): string {
 	return `https://script.bloodontheclocktower.com/?script=${encodeURIComponent(payload)}`;
 }
 
+/** A Carousel Script Collection entry holding this script. */
+function collectionEntry(json: unknown[]) {
+	const name = (json[0] as { name: string }).name;
+	return {
+		link: `https://drive.google.com/file/d/${encodeURIComponent(name)}/view`,
+		page: `https://docs.google.com/document/d/x/edit#heading=${encodeURIComponent(name)}`,
+		json
+	};
+}
+
+/** The Carousel Script Collection lists these scripts. */
+async function collectionWith(page: Page, ...scripts: unknown[][]) {
+	await page.route('**/api/collections/*', (route) =>
+		route.fulfill({ json: { scripts: scripts.map(collectionEntry) } })
+	);
+}
+
 const teensy = [
 	{ id: '_meta', name: 'Little Hamlet', author: 'Someone Small' },
 	'chef',
@@ -766,117 +760,10 @@ const bigTown = [
 	...['butler', 'drunk', 'recluse', 'saint', 'poisoner', 'spy', 'scarletwoman', 'baron', 'imp']
 ];
 
-// Teensyville, so the Type filter set earlier in the test still lists them.
-const monthly = (name: string) => [
-	{ id: '_meta', name, author: 'Someone Monthly' },
-	...teensy.slice(1)
-];
-
-test("the official site's custom scripts are a source of their own, and saved", async ({
-	page
-}) => {
-	let asked = 0;
-	await page.route('**/api/curated', (route) => {
-		asked++;
-		return route.fulfill({
-			json: {
-				scripts: [
-					{ section: 'teensyville', link: scriptToolLink(teensy), json: teensy },
-					{ section: 'recommended', link: scriptToolLink(bigTown), json: bigTown },
-					{
-						section: 'month',
-						link: scriptToolLink(monthly('Autumn Fair')),
-						json: monthly('Autumn Fair'),
-						seen: '2026-10'
-					},
-					{
-						section: 'month',
-						link: scriptToolLink(monthly('Summer Fete')),
-						json: monthly('Summer Fete'),
-						seen: '2026-09',
-						past: true
-					}
-				]
-			}
-		});
-	});
-	await page.goto('/scripts');
-	// Only fetched once chosen; then the choice is remembered on the device.
-	await expect(page.getByTestId('picker-status')).toHaveText('None');
-	expect(asked).toBe(0);
-	await chooseSource(page, 'Official custom scripts');
-	await expect(page.getByTestId('picker-status')).toHaveText('2 scripts');
-	expect(asked).toBe(1);
-	await page.reload();
-	await expect(sourcePicker(page)).toContainText('Official custom scripts');
-	await expect(page.getByTestId('picker-status')).toHaveText('2 scripts');
-	const table = page.getByRole('table', { name: 'Scripts' });
-	// No Likes or No. columns: only BotC Scripts has them.
-	await expect(table.getByRole('columnheader', { name: /^Likes/ })).toHaveCount(0);
-	await expect(table).toContainText('Little Hamlet');
-	await expect(table).toContainText('Teensyville');
-
-	// Sorting by name, then the other way round.
-	const name = table.getByRole('columnheader', { name: 'Name' });
-	await name.getByRole('button', { name: /^Name/ }).tap();
-	await expect(name).toHaveAttribute('aria-sort', 'ascending');
-	await expect(table.locator('tbody tr').first()).toContainText('Big Town');
-	await name.getByRole('button', { name: /^Name/ }).tap();
-	await expect(name).toHaveAttribute('aria-sort', 'descending');
-	await expect(table.locator('tbody tr').first()).toContainText('Little Hamlet');
-
-	// Anywhere in a row selects its script, not just the name (Trevor).
-	await table.getByRole('cell', { name: 'Someone Big' }).tap();
-	await expect(detailsName(page)).toHaveText('Big Town');
-	await backToList(page);
-	await table
-		.locator('tbody tr')
-		.filter({ hasText: 'Little Hamlet' })
-		.locator('[data-col="kind"]')
-		.tap();
-	await expect(detailsName(page)).toHaveText('Little Hamlet');
-	await backToList(page);
-
-	// Teensyville only, from the funnel in the Type column's header (its own column on phones too).
-	const typeFilter = table.getByRole('button', { name: 'Filter Type', exact: true });
-	await typeFilter.tap();
-	await page.getByRole('dialog', { name: 'Filter Type' }).getByLabel('Teensyville').tap();
-	await expect(page.getByTestId('picker-status')).toHaveText('1 script');
-
-	await pick(page, 'Little Hamlet');
-	await expect(detailsName(page)).toHaveText('Little Hamlet');
-	// Its Source, the section it is listed in, opens the official page that lists it.
-	await expect(details(page).getByRole('link', { name: 'Teensyville' })).toHaveAttribute(
-		'href',
-		'https://bloodontheclocktower.com/pages/custom-scripts'
-	);
-	// Not saved, yet shown as the players' script, abilities and all.
-	await expect(page.getByTestId('script-sheet')).toContainText('pairs of evil players');
-	// Script checks: characters per type, no setup changes, nothing missing.
-	const checks = page.getByTestId('script-checks');
-	await expect(checks.locator('[data-type="townsfolk"]')).toHaveText('5');
-	await expect(checks.locator('[data-type="outsider"]')).toHaveText('2');
-	await expect(page.getByTestId('script-warnings')).toHaveCount(0);
-	await noSidewaysScroll(page);
-
-	// Scripts of the Month are a source of their own, past months kept, newest first.
-	await backToList(page);
-	await chooseSource(page, 'Scripts of the Month');
-	await expect(page.getByTestId('picker-status')).toHaveText('2 scripts');
-	await expect(table.locator('tbody tr').first()).toContainText('Autumn Fair');
-	await expect(table.locator('tbody tr').nth(1)).toContainText('Summer Fete');
-	// Each named by the month our copy first saw it.
-	await expect(table.getByRole('button', { name: 'Summer Fete September 2026' })).toBeVisible();
-});
-
 test('Play starts a new game with a found script, without saving it', async ({ page }) => {
-	await page.route('**/api/curated', (route) =>
-		route.fulfill({
-			json: { scripts: [{ section: 'recommended', link: scriptToolLink(bigTown), json: bigTown }] }
-		})
-	);
+	await collectionWith(page, bigTown);
 	await page.goto('/scripts');
-	await chooseSource(page, 'Official custom scripts');
+	await chooseSource(page, 'Carousel Script Collection');
 	await page.getByRole('button', { name: /^Big Town/ }).tap();
 	await expect(detailsName(page)).toHaveText('Big Town');
 	await details(page).getByRole('button', { name: 'Play', exact: true }).tap();
@@ -1682,10 +1569,10 @@ test('Sources: All Sources by default, each group behind its caret, every source
 	await menu.getByText('Bloodstar Clocktica', { exact: true }).tap();
 	await expect(menu.getByRole('checkbox', { name: 'Bloodstar Clocktica' })).toBeChecked();
 	await page.keyboard.press('Escape');
-	// Five collections and Bloodstar; remembered on the device.
-	await expect(sourcePicker(page)).toContainText('6 sources');
+	// Three collections and Bloodstar; remembered on the device.
+	await expect(sourcePicker(page)).toContainText('4 sources');
 	await page.reload();
-	await expect(sourcePicker(page)).toContainText('6 sources');
+	await expect(sourcePicker(page)).toContainText('4 sources');
 	await noSidewaysScroll(page);
 });
 
@@ -1721,24 +1608,12 @@ test('Search lists every source on in one table, once they have all answered', a
 			}
 		});
 	});
-	await page.route('**/api/curated', (route) =>
-		route.fulfill({
-			json: {
-				scripts: [
-					{
-						section: 'recommended',
-						link: scriptToolLink(hamletScript),
-						json: hamletScript
-					}
-				]
-			}
-		})
-	);
+	await collectionWith(page, hamletScript);
 	await page.route('**/api/bloodstar', (route) => route.fulfill({ status: 503 }));
 	await page.goto('/scripts');
 	await chooseSource(page, 'BotC Scripts');
 	await openSources(page);
-	for (const name of ['Official custom scripts', 'Bloodstar Clocktica']) {
+	for (const name of ['Carousel Script Collection', 'Bloodstar Clocktica']) {
 		await sourceMenu(page).getByText(name, { exact: true }).tap();
 	}
 	await page.keyboard.press('Escape');
@@ -1756,7 +1631,7 @@ test('Search lists every source on in one table, once they have all answered', a
 	// Source gives way on a phone, like Chars.
 	if (testInfo.project.name !== 'phone') {
 		const hamlet = table.locator('tbody tr', { hasText: 'Little Hamlet' });
-		await expect(hamlet.locator('[data-col="source"]')).toHaveText('Official');
+		await expect(hamlet.locator('[data-col="source"]')).toHaveText('Collection');
 		const site = table.locator('tbody tr', { hasText: 'From The Site' });
 		await expect(site.locator('[data-col="source"]')).toHaveText('BotC Scripts');
 	}
@@ -1805,25 +1680,23 @@ test('turning on a source with a list kept from an earlier visit shows it, witho
 		'washerwoman',
 		'imp'
 	];
-	const kept = {
-		scripts: [{ section: 'recommended', link: scriptToolLink(hamletScript), json: hamletScript }]
-	};
+	const kept = { scripts: [collectionEntry(hamletScript)] };
 	await page.addInitScript(
-		(list) => localStorage.setItem('grim-games.curated-scripts', JSON.stringify(list)),
+		(list) => localStorage.setItem('grim-games.collection-carousel', JSON.stringify(list)),
 		kept
 	);
-	await page.route('**/api/curated', (route) => route.fulfill({ json: kept }));
+	await page.route('**/api/collections/*', (route) => route.fulfill({ json: kept }));
 	await page.goto('/scripts');
 	await expect(page.getByTestId('picker-status')).toHaveText('None');
 	await openSources(page);
-	await sourceMenu(page).getByText('Official custom scripts', { exact: true }).tap();
+	await sourceMenu(page).getByText('Carousel Script Collection', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('table', { name: 'Scripts' })).toContainText('Little Hamlet');
 	expect(errors).toEqual([]);
 });
 
-test('saving and un-saving an official script leaves its source as it was', async ({ page }) => {
-	// Written as the official site writes them: objects and old ids, which saving rewrites.
+test('saving and un-saving a found script leaves its source as it was', async ({ page }) => {
+	// Written with objects and old ids, as some sites write them, which saving rewrites.
 	const json = [
 		{ id: '_meta', name: 'Probe Script', author: 'Someone' },
 		{ id: 'washerwoman' },
@@ -1831,22 +1704,18 @@ test('saving and un-saving an official script leaves its source as it was', asyn
 		'fortune_teller',
 		{ id: 'imp' }
 	];
-	await page.route('**/api/curated', (route) =>
-		route.fulfill({
-			json: { scripts: [{ section: 'recommended', link: scriptToolLink(json), json }] }
-		})
-	);
+	await collectionWith(page, json);
 	await page.goto('/scripts');
-	await chooseSource(page, 'Official custom scripts');
+	await chooseSource(page, 'Carousel Script Collection');
 	await page.getByRole('button', { name: /^Probe Script/ }).tap();
 	// The heading and every fact above the characters (Source among them).
 	const summary = async () => {
 		const text = await page.getByTestId('script-details').innerText();
 		return text.slice(0, text.indexOf('Characters'));
 	};
-	await expect(details(page).getByRole('link', { name: 'Recommended' })).toBeVisible();
+	await expect(detailsName(page)).toHaveText('Probe Script');
 	const before = await summary();
-	expect(before).toContain('Official');
+	expect(before).toContain('Collection');
 
 	await saveToggle(page).tap();
 	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'true');
@@ -1981,13 +1850,9 @@ test.describe('beside the list', () => {
 		const tb = ['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller'];
 		tb.push('undertaker', 'monk', 'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor');
 		const json = [{ id: '_meta', name: 'Long Townsfolk', author: 'Someone' }, ...tb, 'imp'];
-		await page.route('**/api/curated', (route) =>
-			route.fulfill({
-				json: { scripts: [{ section: 'recommended', link: scriptToolLink(json), json }] }
-			})
-		);
+		await collectionWith(page, json);
 		await page.goto('/scripts');
-		await chooseSource(page, 'Official custom scripts');
+		await chooseSource(page, 'Carousel Script Collection');
 		await page.getByRole('button', { name: /^Long Townsfolk/ }).click();
 		const band = page
 			.getByTestId('script-sheet')

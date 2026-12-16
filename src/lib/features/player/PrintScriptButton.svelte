@@ -9,9 +9,8 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { tick } from 'svelte';
-	import { scriptLogo, scriptToJson, type LoadedScript } from '#lib/core/data/index.ts';
+	import { scriptLogo, type LoadedScript } from '#lib/core/data/index.ts';
 	import type { PublicRule } from '#lib/core/sync/public-projection.ts';
-	import { scriptToolLink } from '#lib/features/scripts/script-tool-link.ts';
 	import {
 		printLinkFor,
 		scriptShareable,
@@ -34,8 +33,7 @@
 
 	/**
 	 * Print opens the ways to print a script (Trevor, 2026-10-19: routes 1, 3 and 4 of
-	 * print-routes.md): the source's own files, linked and never copied; TPI's Script Tool by a
-	 * plain link; and our own sheet, which works offline (front: characters; back: night order
+	 * print-routes.md): the source's own files, linked and never copied, and our own sheet, which works offline (front: characters; back: night order
 	 * and player counts, or what the reader picks). How many to print is the print dialog's
 	 * choice (Trevor, 2026-10-29). Used by /play, the board's Script and the Scripts page.
 	 */
@@ -55,7 +53,6 @@
 
 	let { script, version, sourcePrints = [], labelled = false, rules = [], share }: Props = $props();
 	let choosing = $state(false);
-	let toolLink = $state<string>();
 	let printing = $state(false);
 	/** The off-screen sheet is being pictured for a PDF, so it must be visible to the copy. */
 	let capturing = $state(false);
@@ -80,13 +77,10 @@
 		if (from === script) qrLink = link ?? null;
 	}
 
-	async function choose() {
+	function choose() {
 		if (!script) return;
 		choosing = true;
 		qrMade = makeQrLink(script);
-		toolLink = undefined;
-		const json = JSON.stringify(scriptToJson(script));
-		toolLink = await scriptToolLink(json).catch(() => undefined);
 	}
 
 	// Our sheet opens its settings beside a live preview first (Trevor, 2026-10-19).
@@ -243,7 +237,7 @@
 
 <Dialog bind:open={choosing} title={t('player.print')}>
 	<ul class="routes" data-testid="print-routes">
-		<!-- External pages: the source's own files and TPI's tool, never app routes. -->
+		<!-- External pages: the source's own files, never app routes. -->
 		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		{#each sourcePrints as file (file.url)}
 			<li>
@@ -252,18 +246,6 @@
 				</a>
 			</li>
 		{/each}
-		<li>
-			<a
-				class="route"
-				href={toolLink}
-				aria-disabled={toolLink ? undefined : 'true'}
-				target="_blank"
-				rel="noopener noreferrer"
-				data-testid="print-script-tool"
-			>
-				<Icon name="wiki" /><span>{t('player.printScriptTool')}</span>
-			</a>
-		</li>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<li>
 			<button type="button" class="route" onclick={openSettings} data-testid="print-here">
@@ -380,10 +362,6 @@
 		text-decoration: none;
 		cursor: pointer;
 		touch-action: manipulation;
-	}
-	.route[aria-disabled='true'] {
-		opacity: 0.5;
-		pointer-events: none;
 	}
 	@media (hover: hover) {
 		.route:hover {

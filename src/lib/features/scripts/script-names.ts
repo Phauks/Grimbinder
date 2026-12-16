@@ -35,16 +35,3 @@ export function nameFromListing(json: readonly unknown[], listed: string | undef
 		? withScriptName(json, title)
 		: [...json];
 }
-
-/**
- * Official scripts whose JSON writes their name differently from how TPI lists it
- * (bloodontheclocktower.com/pages/custom-scripts, checked 2026-10-18).
- */
-const OFFICIAL_NAMES: Readonly<Record<string, string>> = {
-	'One in one out': 'One In One Out'
-};
-
-export function officialName(json: readonly unknown[]): unknown[] {
-	const fixed = OFFICIAL_NAMES[scriptJsonName(json)];
-	return fixed ? withScriptName(json, fixed) : [...json];
-}
