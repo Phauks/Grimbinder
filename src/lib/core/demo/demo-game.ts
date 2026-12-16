@@ -1,5 +1,5 @@
 /**
- * The demo game the Features page opens (plan M94, Trevor 2026-12-16: "see a game in progress
+ * The demo game the Features page opens (plan M95, Trevor 2026-12-16: "see a game in progress
  * without having to figure out how to set it all up"): Trouble Brewing with eight players,
  * played to the middle of day 2, then a copy played on to the end. It is a list of the
  * engine's own commands, so it is saved, opened and changed like any other game.

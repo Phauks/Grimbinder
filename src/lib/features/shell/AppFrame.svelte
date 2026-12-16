@@ -8,7 +8,7 @@
 
 	/**
 	 * The app in a frame on one of its own pages, kept for every target: the Character
-	 * Analyzer's game (plan M37) and the Features page's demo (plan M94). Each new target opens
+	 * Analyzer's game (plan M37) and the Features page's demo (plan M95). Each new target opens
 	 * inside the app already running in it, about four times faster than loading the app again
 	 * (load timing, 2026-11-06). Until that app says it is listening (it is still starting), the
 	 * frame loads the target's address afresh, and opens the target again once it listens, so a

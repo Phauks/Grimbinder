@@ -36,7 +36,7 @@
 			{#snippet lead()}
 				<LastGameRow />
 				<Button icon="add" variant="accent" href={resolve('/new')}>{t('shell.navNewGame')}</Button>
-				<!-- What the app does, in a demo game (plan M94). -->
+				<!-- What the app does, in a demo game (plan M95). -->
 				<Button icon="preview" href={resolve('/features')}>{t('shell.navFeatures')}</Button>
 			{/snippet}
 			{#snippet aside()}<HomeProfile />{/snippet}

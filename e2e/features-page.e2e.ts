@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The Features page (plan M94, Trevor 2026-12-16: "one page people can go to to see all the
+// The Features page (plan M95, Trevor 2026-12-16: "one page people can go to to see all the
 // features", option A): a list of the app's parts and the real app beside it (above it on a
 // phone), showing a demo game under way: Trouble Brewing, eight players, day 2
 // (src/lib/core/demo/demo-game.ts).

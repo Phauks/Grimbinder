@@ -8,7 +8,7 @@ import { PANE_VIEWS, sidePane, type PaneView } from '#lib/features/room/side-pan
 
 /**
  * The app inside a frame on another page of the app: the Character Analyzer's game (plan
- * M37) and the Features page's demo (plan M94). The page around it asks the frame, with a
+ * M37) and the Features page's demo (plan M95). The page around it asks the frame, with a
  * message, to open a game (and turn its pane to one view) or one of the menu's pages, inside
  * the app already running there, instead of loading the whole app again (load timing,
  * 2026-11-06: a fresh frame took about half a second of a 0.67 s load). The frame's app says

@@ -4,7 +4,7 @@ import type { NavItem } from '#lib/features/shell/nav.ts';
 import type { PaneView } from '#lib/features/room/side-pane.svelte.ts';
 
 /**
- * The Features page's list (plan M94, Trevor 2026-12-16: "one page people can go to to see all
+ * The Features page's list (plan M95, Trevor 2026-12-16: "one page people can go to to see all
  * the features"): each row opens a place in the real app beside it, a view of the demo game
  * or a page of the menu, so the page never shows anything the app doesn't.
  */

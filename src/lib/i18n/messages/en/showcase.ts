@@ -1,5 +1,5 @@
 /**
- * The Features page (plan M94, src/lib/features/showcase): every part of the app in a list,
+ * The Features page (plan M95, src/lib/features/showcase): every part of the app in a list,
  * each shown in the real app beside it, in a demo game or on its own page.
  */
 export const showcase = {

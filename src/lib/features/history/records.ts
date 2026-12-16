@@ -12,7 +12,7 @@ import { endedGames } from '#lib/features/board/device-notes.ts';
 export async function loadGameRecords(): Promise<GameRecord[]> {
 	const [data, { games }] = await Promise.all([loadOfficialData(), gameStore().list()]);
 	const ended = endedGames.read();
-	// The games the app made for its own pages never count (plans M37, M94).
+	// The games the app made for its own pages never count (plans M37, M95).
 	const records = await Promise.all(
 		games
 			.filter((g) => ended[g.gameId] && !isSideGame(g.gameId))

@@ -7,7 +7,7 @@ import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 /**
- * The Features page's demo games (plan M94), kept on this device apart from the person's own:
+ * The Features page's demo games (plan M95), kept on this device apart from the person's own:
  * never in Join game's list, the menu's last game or History (`isSideGame`). The page builds
  * them afresh each time it opens, so whatever was changed in them last time is gone, and
  * deletes the ones before.

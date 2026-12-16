@@ -6,7 +6,7 @@ import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { DEMO_EDITION, DEMO_END, DEMO_SEATS, demoGameSteps } from './demo-game.ts';
 
-// The Features page's demo game (plan M94) is played through the engine's own commands, so it
+// The Features page's demo game (plan M95) is played through the engine's own commands, so it
 // must run from start to finish with none refused.
 
 const data = committedGameData();

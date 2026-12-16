@@ -16,7 +16,7 @@
 	import { SHOWCASE_GROUPS, type ShowcaseItem } from './showcase-items.ts';
 
 	/**
-	 * The Features page (plan M94, Trevor 2026-12-16: option A): every part of the app in a
+	 * The Features page (plan M95, Trevor 2026-12-16: option A): every part of the app in a
 	 * list, and the real app beside it showing the one picked, in a demo game under way or on
 	 * its own page. A computer or a tablet held sideways has the list on the left and the app on
 	 * the right; a phone has the app on top and the list under it, each scrolling by itself.
