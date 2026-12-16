@@ -42,7 +42,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import AddModeDialog from './AddModeDialog.svelte';
-	import { allModes, customModes, findMode } from './custom-modes.svelte.ts';
+	import { customModes, findMode, modeOptions } from './custom-modes.svelte.ts';
 	import { findRule } from './custom-rules.svelte.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
@@ -160,8 +160,6 @@
 		if (draft.modeScript) script = draft.modeScript;
 	});
 
-	// Standard first, then every mode (Trevor, 2026-10-18: one screen, modes in a drop-down).
-	const modes = $derived([STANDARD, ...allModes().filter((m) => m.id !== STANDARD.id)]);
 	const storyteller = $derived(storytellerName.current);
 	const isStandard = $derived(modeId === STANDARD.id);
 	const custom = $derived(customModes.list.some((m) => m.id === modeId));
@@ -430,7 +428,7 @@
 					label={t('modes.label')}
 					hideLabel
 					value={modeId}
-					options={modes.map((m) => ({ value: m.id, label: m.name }))}
+					options={modeOptions()}
 					onChange={(v) => {
 						modeId = v;
 						restrictions = NO_RESTRICTIONS;

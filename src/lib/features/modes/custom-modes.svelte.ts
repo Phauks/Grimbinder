@@ -6,7 +6,14 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
-import { GAME_MODES, gameModeById, parseGameMode, type GameMode } from '#lib/core/modes/index.ts';
+import {
+	GAME_MODES,
+	gameModeById,
+	parseGameMode,
+	STANDARD,
+	type GameMode
+} from '#lib/core/modes/index.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 
 const KEY = 'grim-games:custom-modes:v1';
 
@@ -62,4 +69,16 @@ export function findMode(id: string): GameMode | undefined {
 /** Built-in modes then this device's own, for the Game modes tab. */
 export function allModes(): readonly GameMode[] {
 	return [...GAME_MODES, ...list];
+}
+
+/**
+ * The Game mode drop-down's options, Standard first: New game's own and the room vote's.
+ * Every mode but Standard is marked Beta (Trevor, 2026-12-16: "mark alternative
+ * (non-standard) game modes as Beta"), in its name, so the closed drop-down says so too.
+ */
+export function modeOptions(): { value: string; label: string }[] {
+	return [STANDARD, ...allModes().filter((m) => m.id !== STANDARD.id)].map((m) => ({
+		value: m.id,
+		label: m.id === STANDARD.id ? m.name : t('modes.beta', { name: m.name })
+	}));
 }
