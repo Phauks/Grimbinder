@@ -30,7 +30,7 @@ export const errors = {
 	'errors.diag.copiedDetail': 'Diagnostics are on your clipboard.',
 	'errors.diag.download': 'Download diagnostics',
 	'errors.diag.refresh': 'Refresh',
-	'errors.diag.report': 'Report an issue',
+	'errors.diag.report': 'Submit feedback',
 	'errors.diag.problems': 'Problems',
 	'errors.diag.problemCount': { one: '{count} problem', other: '{count} problems' },
 	'errors.diag.yes': 'Yes',

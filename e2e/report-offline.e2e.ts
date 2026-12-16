@@ -4,7 +4,7 @@ import { theMenu } from './shell.ts';
 import type { ReportList } from '../src/lib/features/reports/reports-protocol.ts';
 
 async function openReportForm(page: Page) {
-	await (await theMenu(page)).getByRole('button', { name: 'Report an issue' }).tap();
+	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await expect(form).toBeVisible();
 	return form;
