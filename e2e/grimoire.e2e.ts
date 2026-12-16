@@ -5684,8 +5684,8 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 		/^Game settings (Game info )?(Character selection )?End game$/
 	);
 	await closePane(page);
-	// Submit feedback opens the one Report form over the board (Trevor, 2026-10-20).
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	// Report an issue opens the one Report form over the board (Trevor, 2026-10-20).
+	await (await theMenu(page)).getByRole('button', { name: 'Report an issue' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
@@ -7904,6 +7904,7 @@ test('a game mode that sets a night step adds it to the night, headed by the mod
 	await pickScript(page, 'Trouble Brewing');
 	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
 	await modes.tap();
+	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
 	await page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true }).tap();
 	await expect(modes).toContainText('Dead Wake (Beta)');
 	await page.getByRole('button', { name: 'Create game' }).tap();
