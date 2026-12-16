@@ -22,7 +22,6 @@ import type { BloodstarScript } from './bloodstar-api.ts';
 import type { HomebrewScript } from './homebrew-scripts-api.ts';
 import type { WorldCupStage, WorldCupYear } from './world-cup.ts';
 import type { WorldCupScript } from './world-cup.svelte.ts';
-import { CURATED_PAGE, type CuratedScript } from './curated-api.ts';
 import {
 	bloodstarRow,
 	botcRow,
@@ -68,7 +67,6 @@ export interface ScriptListing {
 /** Everything the local providers read. */
 export interface LocalContext {
 	data: GameData;
-	curated: readonly CuratedScript[];
 	/** The Carousel Script Collection (`collection-api.ts`). */
 	collection?: readonly CollectionScript[];
 	/** The BOTC HomeBrew Wiki's scripts (`homebrew-scripts-api.ts`). */
@@ -77,10 +75,6 @@ export interface LocalContext {
 	bloodstar?: readonly BloodstarScript[];
 	recent: readonly SavedScript[];
 	profile: readonly ProfileScriptEntry[];
-	/** Names a curated section in the app's words. */
-	curatedLabel: (section: string) => string;
-	/** Names the month a Script of the Month was first seen ("2026-10"). */
-	monthLabel?: (seen: string | undefined) => string;
 	/** Says where a saved script came from. */
 	describe: (source: ScriptSource) => string;
 	/** The World Cups' scripts loaded so far (`world-cup.svelte.ts`). */
@@ -125,53 +119,6 @@ const officialProvider: LocalProvider = {
 					]
 				: [];
 		})
-};
-
-/**
- * The official site's scripts, apart from its Scripts of the Month (Trevor, 2026-10-17: kept
- * apart from the ones it recommends), which `monthProvider` lists, past months included.
- */
-function curatedListings(id: 'curated' | 'month'): LocalProvider['listings'] {
-	return ({ data, curated, curatedLabel, monthLabel }) =>
-		curated.flatMap((entry, i) => {
-			if ((entry.section === 'month') !== (id === 'month')) return [];
-			const script = loadScript(entry.json, data).script;
-			const note =
-				id === 'month'
-					? (monthLabel?.(entry.seen) ?? entry.seen ?? '')
-					: curatedLabel(entry.section);
-			return script
-				? [
-						{
-							row: {
-								...pickerRow(script, `${id}:${i}`, id, note),
-								page: entry.botc ? entry.link : CURATED_PAGE
-							},
-							target: {
-								kind: 'json',
-								json: entry.json,
-								source: entry.botc
-									? { kind: 'botcscripts', ...entry.botc }
-									: { kind: 'link', url: entry.link, page: CURATED_PAGE }
-							},
-							identity: { json: scriptToJson(script) }
-						}
-					]
-				: [];
-		});
-}
-
-const curatedProvider: LocalProvider = {
-	kind: 'local',
-	id: 'curated',
-	listings: curatedListings('curated')
-};
-
-/** Every Script of the Month our copy has seen, this month's first (`mergeCurated`). */
-const monthProvider: LocalProvider = {
-	kind: 'local',
-	id: 'month',
-	listings: curatedListings('month')
 };
 
 const collectionProvider: LocalProvider = {
@@ -315,15 +262,12 @@ export const profileProvider: LocalProvider = {
 /** Local sources in the order the table lists them. */
 const LOCAL_PROVIDERS: readonly LocalProvider[] = [
 	officialProvider,
-	curatedProvider,
 	recentProvider,
 	profileProvider
 ];
 
 /** The Scripts page leaves out the base three: they are always in New game (Trevor, 2026-10-16). */
 export const SCRIPTS_PAGE_PROVIDERS: readonly LocalProvider[] = [
-	curatedProvider,
-	monthProvider,
 	collectionProvider,
 	worldCup2023Provider,
 	worldCup2025Provider,
