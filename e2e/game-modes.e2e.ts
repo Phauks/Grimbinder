@@ -90,6 +90,26 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await toBoard(page);
 });
 
+test('on a computer only the script preview scrolls when the settings fit the window', async ({
+	page
+}) => {
+	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
+	await page.setViewportSize({ width: 1920, height: 1200 });
+	await page.goto('/new');
+	const preview = page.getByTestId('script-preview');
+	await expect(preview.getByRole('listitem').first()).toBeVisible();
+	const sizes = await page.evaluate(() => {
+		const aside = document.querySelector<HTMLElement>('[data-testid="script-preview"]')!;
+		const doc = document.scrollingElement!;
+		return {
+			page: doc.scrollHeight - doc.clientHeight,
+			preview: aside.scrollHeight - aside.clientHeight
+		};
+	});
+	expect(sizes.page).toBeLessThanOrEqual(0);
+	expect(sizes.preview).toBeGreaterThan(0);
+});
+
 test('a mode’s own settings sit under Game mode settings, each with its description', async ({
 	page
 }) => {
