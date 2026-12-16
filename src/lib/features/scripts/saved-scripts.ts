@@ -18,7 +18,6 @@ import {
 } from '#lib/core/data/index.ts';
 import { scriptPageUrl } from './botcscripts-api.ts';
 import { CAROUSEL_COLLECTION, collectionDocUrl } from './collection-api.ts';
-import { CURATED_PAGE } from './curated-api.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
 
 export const SAVED_SCRIPT_VERSION = 1;
@@ -122,7 +121,6 @@ export function describeSource(source: ScriptSource): string {
 			if (source.page?.startsWith(collectionDocUrl(CAROUSEL_COLLECTION))) {
 				return t('scripts.picker.source.collection');
 			}
-			if (source.page === CURATED_PAGE) return t('scripts.picker.source.curated');
 			if (source.page?.startsWith(`${HOMEBREW_ORIGIN}/`))
 				return t('scripts.picker.source.homebrew');
 			if (source.page?.startsWith(`${BLOODSTAR_ORIGIN}/`))
