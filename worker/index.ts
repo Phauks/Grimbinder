@@ -5,7 +5,6 @@ import { handleProfiles } from './friends/scripts.ts';
 import { bloodstarSource, handleBloodstarScript } from './bloodstar.ts';
 import { handleBotcScripts } from './botcscripts.ts';
 import { collectionSource } from './collections.ts';
-import { curatedSource } from './curated.ts';
 import { handleHomebrewScripts } from './homebrew-scripts.ts';
 import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import { Room, type RoomEnv } from './room.ts';
@@ -49,11 +48,10 @@ export interface Env
 
 /** The routes that answer from another site (or our copy of one), for OTHER_SITES. */
 const OTHER_SITE_ROUTES =
-	/^\/api\/(botcscripts|homebrew-wiki|homebrew-scripts|bloodstar|curated|collections|world-cups)(\/|$)/;
+	/^\/api\/(botcscripts|homebrew-wiki|homebrew-scripts|bloodstar|collections|world-cups)(\/|$)/;
 
 /** The sources we keep our own copy of (`mirror.ts`), refreshed nightly. */
 const MIRRORED_SOURCES: readonly MirroredSource[] = [
-	curatedSource,
 	...COLLECTIONS.map(collectionSource),
 	worldCupSource('2023'),
 	worldCupSource('2025'),
@@ -100,10 +98,6 @@ export default {
 		if (url.pathname.startsWith('/api/bloodstar/')) {
 			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 			return handleBloodstarScript(url);
-		}
-		if (url.pathname === '/api/curated') {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return serveMirrored(env, ctx, curatedSource);
 		}
 		const collectionId = url.pathname.match(/^\/api\/collections\/([a-z0-9-]+)$/)?.[1];
 		if (collectionId) {

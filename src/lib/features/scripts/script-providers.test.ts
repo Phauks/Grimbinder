@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { CAROUSEL_COLLECTION, collectionHeadingUrl, driveViewUrl } from './collection-api.ts';
-import { CURATED_PAGE } from './curated-api.ts';
 import { WORLD_CUPS } from './world-cup.ts';
 import {
 	isSpecificPage,
@@ -37,10 +36,8 @@ function record(overrides: Partial<SavedScript> = {}): SavedScript {
 function context(recent: SavedScript[]): LocalContext {
 	return {
 		data,
-		curated: [],
 		recent,
 		profile: [],
-		curatedLabel: (section) => section,
 		describe: (source) => source.kind
 	};
 }
@@ -54,12 +51,12 @@ describe('script providers', () => {
 
 	it('finds the saved record for a row from any source', () => {
 		const saved = record();
-		const curated: ScriptListing = {
+		const listing: ScriptListing = {
 			...localListings(context([saved]), SCRIPTS_PAGE_PROVIDERS)[0],
 			saved: undefined
 		};
-		expect(findSaved([saved], curated)).toBe(saved);
-		expect(findSaved([record({ json: ['chef'] })], curated)).toBeUndefined();
+		expect(findSaved([saved], listing)).toBe(saved);
+		expect(findSaved([record({ json: ['chef'] })], listing)).toBeUndefined();
 	});
 
 	it('matches a BotC Scripts row by script number and version', () => {
@@ -100,9 +97,6 @@ describe('source pages (Trevor, 2026-10-16: every script links to its own source
 						source: { kind: 'botcscripts', scriptId: 42, version: '1.2.0' }
 					})
 				]),
-				curated: [
-					{ section: 'recommended', link: 'https://script.bloodontheclocktower.com/?x', json }
-				],
 				collection: [
 					{
 						link: driveViewUrl('1AVrIxWsrBMlATsoU-2M5X03jGeBaJYJb'),
@@ -123,7 +117,6 @@ describe('source pages (Trevor, 2026-10-16: every script links to its own source
 			listed.map((l) => [l.row.key.split(':')[0] + ':' + l.row.source, l.row.page])
 		);
 		expect(pages).toEqual({
-			'curated:curated': CURATED_PAGE,
 			'collection:collection': doc,
 			'worldcup2025:worldcup2025': 'https://botcscripts.com/script/6687/1.0.1',
 			'recent:recent': expect.any(String)

@@ -1,4 +1,3 @@
-import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { openCustomSheet, toBoard } from './new-game.ts';
 
@@ -15,15 +14,18 @@ const bigTown = [
 	...['butler', 'drunk', 'recluse', 'saint', 'poisoner', 'spy', 'scarletwoman', 'baron', 'imp']
 ];
 
-function scriptToolLink(script: unknown[]): string {
-	const payload = gzipSync(Buffer.from(JSON.stringify(script))).toString('base64');
-	return `https://script.bloodontheclocktower.com/?script=${encodeURIComponent(payload)}`;
-}
-
 test.beforeEach(async ({ page }) => {
-	await page.route('**/api/curated', (route) =>
+	await page.route('**/api/collections/*', (route) =>
 		route.fulfill({
-			json: { scripts: [{ section: 'recommended', link: scriptToolLink(bigTown), json: bigTown }] }
+			json: {
+				scripts: [
+					{
+						link: 'https://drive.google.com/file/d/big/view',
+						page: 'https://docs.google.com/document/d/x/edit#heading=h.big',
+						json: bigTown
+					}
+				]
+			}
 		})
 	);
 });
@@ -47,7 +49,7 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	// This device's scripts first: none saved yet.
 	await expect(sheet(page).getByRole('combobox', { name: 'Where' })).toHaveText(/On this device/);
 	await expect(sheet(page)).toContainText('None');
-	await lookIn(page, 'Official custom scripts');
+	await lookIn(page, 'Carousel Script Collection');
 	await sheet(page).getByRole('button').filter({ hasText: 'Big Town' }).tap();
 	await expect(sheet(page)).toBeHidden();
 	await expect(page).toHaveURL(/\/new$/);
@@ -85,7 +87,7 @@ test('Add script opens from the sheet', async ({ page }) => {
 test("/play's Custom opens the same sheet, and a pick plays at once", async ({ page }) => {
 	await page.goto('/play');
 	await page.getByRole('button', { name: 'Custom' }).tap({ timeout: 15_000 });
-	await lookIn(page, 'Official custom scripts');
+	await lookIn(page, 'Carousel Script Collection');
 	await sheet(page).getByRole('button').filter({ hasText: 'Big Town' }).tap();
 	await expect(sheet(page)).toBeHidden();
 	await expect(page.getByRole('heading', { name: 'Big Town', level: 1 })).toBeVisible();
