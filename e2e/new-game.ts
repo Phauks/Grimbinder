@@ -10,11 +10,12 @@ async function pickOption(page: Page, trigger: Locator, name: string): Promise<v
 	if ((await trigger.textContent())?.trim() === name) return;
 	const option = page.getByRole('option', { name, exact: true });
 	// A tap straight after the page loads can land before the drop-down listens: try again.
+	// Taps, not clicks: a click leaves the mouse where a later toast shows, pausing it there.
 	await expect(async () => {
-		if (!(await option.isVisible())) await trigger.click();
+		if (!(await option.isVisible())) await trigger.tap();
 		await expect(option).toBeVisible({ timeout: 2000 });
 	}).toPass();
-	await option.click();
+	await option.tap();
 	await expect(trigger).toHaveText(name);
 }
 
@@ -68,10 +69,10 @@ export async function openCustomSheet(page: Page, scope: Page | Locator = page) 
 	const trigger = scope.getByTestId('script-collection').filter({ visible: true }).first();
 	const find = page.getByRole('option', { name: 'Find more scripts' });
 	await expect(async () => {
-		if (!(await find.isVisible())) await trigger.click();
+		if (!(await find.isVisible())) await trigger.tap();
 		await expect(find).toBeVisible({ timeout: 2000 });
 	}).toPass();
-	await find.click();
+	await find.tap();
 	await expect(page.getByTestId('script-sheet')).toBeVisible();
 	return scope.getByTestId('script-choice').filter({ visible: true }).first();
 }
