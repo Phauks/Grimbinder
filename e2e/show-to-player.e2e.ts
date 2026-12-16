@@ -171,18 +171,18 @@ test('a custom info token keeps its bold words and survives a reload', async ({ 
 	await expect(card).toHaveCount(0);
 });
 
-test('the Standard and Custom sections collapse and stay that way', async ({ page }) => {
+test('the Info and Custom sections collapse and stay that way', async ({ page }) => {
 	await page.goto('/info-tokens');
-	const toggle = page.getByRole('button', { name: 'Standard' });
+	const toggle = page.getByRole('button', { name: 'Info', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await toggle.tap();
 	await expect(page.getByRole('button', { name: 'You are', exact: true })).toBeHidden();
 	await page.reload();
-	await expect(page.getByRole('button', { name: 'Standard' })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Info', exact: true })).toHaveAttribute(
 		'aria-expanded',
 		'false'
 	);
-	await page.getByRole('button', { name: 'Standard' }).tap();
+	await page.getByRole('button', { name: 'Info', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'You are', exact: true })).toBeVisible();
 });
 

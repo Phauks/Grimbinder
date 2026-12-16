@@ -1,49 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ASKED_CHARACTERS, STANDARD_INFO_TOKENS } from './info-tokens.ts';
+import { INFO_TOKEN_GROUPS, MAX_ASKED_CHARACTERS, STANDARD_INFO_TOKENS } from './info-tokens.ts';
 
 const byId = (id: string) => STANDARD_INFO_TOKENS.find((t) => t.id === id);
 
 describe('info tokens', () => {
-	it('has the eight base cards with unique ids, none tied to a character', () => {
-		const base = STANDARD_INFO_TOKENS.filter((t) => !t.extra && !t.characterId);
-		expect(base).toHaveLength(8);
+	it('has unique ids, with "This is the Demon" among them', () => {
 		expect(new Set(STANDARD_INFO_TOKENS.map((t) => t.id)).size).toBe(STANDARD_INFO_TOKENS.length);
 		// Wiki Glossary: "This is the Demon" is the named example of an info token.
 		expect(STANDARD_INFO_TOKENS.map((t) => t.text)).toContain('This is the Demon');
 	});
 
-	it("marks Trevor's additions as extras, listed after the base cards", () => {
-		const extras = STANDARD_INFO_TOKENS.filter((t) => t.extra).map((t) => t.text);
-		expect(extras).toEqual([
+	it('lists the shared cards as Questions, Actions and Info, by what each does', () => {
+		// Trevor (2026-12-16): "separate info tokens from standard and enhanced to questions,
+		// actions, info".
+		expect(INFO_TOKEN_GROUPS).toEqual(['questions', 'actions', 'info']);
+		const shared = STANDARD_INFO_TOKENS.filter((t) => !t.characterId);
+		const texts = (group: string) => shared.filter((t) => t.group === group).map((t) => t.text);
+		expect(texts('questions')).toEqual([
+			'Did you nominate today?',
+			'Did you vote today?',
+			'What are you bluffing?',
+			'Use your ability?',
+			'Are you sure?'
+		]);
+		expect(texts('actions')).toEqual([
+			'Select a player',
+			'Select a character',
+			'Please choose again'
+		]);
+		expect(texts('info')).toEqual([
+			'This is the Demon',
+			'These are your Minions',
+			'These characters are not in play',
+			'You are',
+			'This player is',
+			'This character selected you',
 			'Your number is',
 			'Yes/No',
 			'True/False',
-			'What are you bluffing?',
-			'Use your ability?',
-			'Select a player',
-			'Select a character',
-			'Please choose again',
-			'Are you sure?',
 			'This character is in play'
 		]);
-		const shared = STANDARD_INFO_TOKENS.filter((t) => !t.characterId);
-		const firstExtra = shared.findIndex((t) => t.extra);
-		expect(shared.slice(firstExtra).every((t) => t.extra)).toBe(true);
 	});
 
-	it("lists the Harlot's question as the Harlot's own card, not an enhanced one", () => {
+	it("lists the Harlot's question as the Harlot's own card", () => {
 		// Trevor (2026-11-05): "sleep with the harlot is a character specific info token".
 		const harlot = STANDARD_INFO_TOKENS.find((t) => t.id === 'sleep-with-harlot');
 		expect(harlot).toMatchObject({ text: 'Sleep with the Harlot?', characterId: 'harlot' });
-		expect(harlot?.extra).toBeUndefined();
 	});
 
-	it('lists "You are mad as" as the Cerenovus\'s own card, not an enhanced one', () => {
+	it('lists "You are mad as" as the Cerenovus\'s own card', () => {
 		// Trevor (2026-11-05): "you are mad as could be cerenovus only, unless there are multiple
 		// characters you could be who use that". No other rules file offers it.
 		const madAs = STANDARD_INFO_TOKENS.find((t) => t.id === 'mad-as');
 		expect(madAs).toMatchObject({ text: 'You are mad as', characterId: 'cerenovus' });
-		expect(madAs?.extra).toBeUndefined();
 	});
 
 	it('asks for exactly the three bluffs with "not in play", and one character with "You are"', () => {
@@ -59,7 +68,7 @@ describe('info tokens', () => {
 		expect(byId('in-play')).toMatchObject({
 			text: 'This character is in play',
 			asks: { characters: 1 },
-			extra: true
+			group: 'info'
 		});
 		expect(byId('in-play')?.characterId).toBeUndefined();
 	});
