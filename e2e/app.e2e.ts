@@ -207,30 +207,36 @@ test('a game in progress hides the sidebar, so a stray tap cannot leave it', asy
 	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
 });
 
-// Join game and the player view are app pages, not game screens (Trevor, 2026-10-24: "join
-// game page appears to use different left sidebar", then the same of the player's Grim): the
-// same sidebar where it shows, the same hamburger otherwise.
-test('Join game and the player view have the same sidebar and menu as the other pages', async ({
+// Join game's code form is an app page, with the sidebar (Trevor, 2026-10-24: "join game page
+// appears to use different left sidebar"). The player view, on /play or a room's link, is a
+// game's own screen like the Storyteller's board (Trevor, 2026-12-16: "as opposed to being it's
+// own screen like when you play a real game"): no sidebar at any width, only the hamburger
+// before its title, which opens the same drawer.
+test('Join game keeps the sidebar; the player view is its own screen with the menu', async ({
 	page
 }) => {
 	const sidebar = page.getByRole('navigation', { name: 'Menu', exact: true });
-	for (const [path, current] of [
-		['/join', 'Join game'],
-		['/join/123456', 'Join game'],
-		['/play', undefined]
+	for (const [path, current, gameScreen] of [
+		['/join', 'Join game', false],
+		['/join/123456', 'Join game', true],
+		['/play', undefined, true]
 	] as const) {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto(path);
-		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-		await expect(sidebar).toBeVisible();
-		if (current)
+		const title = page.getByRole('heading', { level: 1 });
+		await expect(title).toBeVisible();
+		await expect(sidebar).toBeVisible({ visible: !gameScreen });
+		await expect(page.locator('.app-body.bare')).toHaveCount(gameScreen ? 1 : 0);
+		// One hamburger: the sidebar's, or the one before the title on a game's screen.
+		await expect(menuButton(page)).toHaveCount(1);
+		if (gameScreen) {
+			const [m, h] = [(await menuButton(page).boundingBox())!, (await title.boundingBox())!];
+			expect(h.x).toBeGreaterThanOrEqual(m.x + m.width);
+		} else if (current)
 			await expect(sidebar.getByRole('link', { name: current })).toHaveAttribute(
 				'aria-current',
 				'page'
 			);
-		// One hamburger: the sidebar's, none before the title.
-		await expect(menuButton(page)).toHaveCount(1);
-		await expect(page.locator('.app-body.bare')).toHaveCount(0);
 
 		// Narrow, the hamburger sits where every app page has it and opens the same drawer.
 		await page.setViewportSize({ width: 400, height: 800 });
