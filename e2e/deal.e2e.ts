@@ -357,6 +357,11 @@ test('a Traveller’s phone holds to see only "You are Evil"', async ({
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '1');
 	await expect(phone.getByRole('button', { name: 'Settings: Sam' })).toBeVisible();
 	await page.goto(`${board}/players`);
+	// The Storyteller's page is back in the room once it lists Sam's phone; the warning reads
+	// the room's phones, so it waits for them.
+	await expect(
+		page.getByTestId('room-player').first().getByTestId('room-player-phone')
+	).toHaveAttribute('data-phone', 'here');
 	await page.getByTestId('roles-show').tap();
 	// No seat has a character yet, and only Sam's has a phone (Trevor, 2026-10-31).
 	const warning = page.getByRole('alertdialog', { name: 'Not every player will see a character' });
