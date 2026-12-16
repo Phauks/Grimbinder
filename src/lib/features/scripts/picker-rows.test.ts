@@ -17,7 +17,7 @@ const tb = pickerRow(editionScript('tb', data)!, 'tb', 'official');
 const small = pickerRow(
 	custom('Tiny Town', 'Zed', ['chef', 'empath', 'saint', 'poisoner', 'imp']),
 	'tiny',
-	'curated',
+	'collection',
 	'Teensyville'
 );
 const anon = pickerRow(
@@ -26,7 +26,7 @@ const anon = pickerRow(
 	'recent'
 );
 const rows: PickerRow[] = [tb, small, anon];
-const ALL = ['official', 'curated', 'recent', 'profile', 'botc'] as const;
+const ALL = ['official', 'collection', 'recent', 'profile', 'botc'] as const;
 
 describe('pickerRow', () => {
 	it('counts Townsfolk, Outsiders, Minions and Demons, and calls small scripts Teensyville', () => {
