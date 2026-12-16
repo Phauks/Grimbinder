@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nameFromListing, officialName, scriptJsonName, withScriptName } from './script-names.ts';
+import { nameFromListing, scriptJsonName, withScriptName } from './script-names.ts';
 
 describe('script names from listings', () => {
 	it('takes the listing’s name when the script names itself nothing', () => {
@@ -23,13 +23,7 @@ describe('script names from listings', () => {
 		expect(nameFromListing(json, undefined)).toEqual(json);
 	});
 
-	it('writes official names as TPI lists them', () => {
-		const json = [{ id: '_meta', author: 'Baron von Klutz', name: 'One in one out' }, 'steward'];
-		expect(officialName(json)).toEqual([
-			{ id: '_meta', author: 'Baron von Klutz', name: 'One In One Out' },
-			'steward'
-		]);
-		expect(officialName(['imp'])).toEqual(['imp']);
+	it('adds a _meta when a script has none', () => {
 		expect(withScriptName(['imp'], 'A')).toEqual([{ id: '_meta', name: 'A' }, 'imp']);
 	});
 });
