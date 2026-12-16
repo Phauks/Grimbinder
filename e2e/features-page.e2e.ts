@@ -5,8 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 // phone), showing a demo game under way: Trouble Brewing, eight players, day 2
 // (src/lib/core/demo/demo-game.ts).
 
-const frameOf = (page: Page) =>
-	page.getByTestId('showcase-frame').locator('iframe').contentFrame();
+const frameOf = (page: Page) => page.getByTestId('showcase-frame').locator('iframe').contentFrame();
 
 async function pick(page: Page, id: string) {
 	const row = page.locator(`[data-showcase="${id}"]`);
