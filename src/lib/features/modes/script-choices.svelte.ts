@@ -124,23 +124,20 @@ export const collectionChoiceValue = (scriptId: number): ScriptChoice => `collec
 
 /** Every collection script, once each (a script can sit in two collections). */
 export function collectionChoices(): ScriptChoiceOption[] {
-	const seen = new Map<string, ScriptChoiceOption>();
-	for (const collection of SCRIPT_COLLECTIONS) {
-		for (const s of collectionScripts(collection)) {
-			const value = collectionChoiceValue(s.scriptId);
-			if (seen.has(value)) continue;
+	const all = SCRIPT_COLLECTIONS.flatMap(collectionScripts);
+	return all
+		.filter((s, i) => all.findIndex((o) => o.scriptId === s.scriptId) === i)
+		.map((s) => {
 			const author = savedAuthor({ json: s.json });
-			seen.set(value, {
-				value,
+			return {
+				value: collectionChoiceValue(s.scriptId),
 				label: scriptJsonName(s.json) || String(s.scriptId),
 				...(author ? { author } : {}),
 				version: s.version,
 				source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version },
 				json: s.json
-			});
-		}
-	}
-	return [...seen.values()];
+			};
+		});
 }
 
 /** The character ids a script in TPI's format lists, in order. */
