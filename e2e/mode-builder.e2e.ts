@@ -97,7 +97,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 	await page.goto('/new');
 	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
 	await modes.tap();
-	await expect(page.getByRole('option', { name: 'Dead Wake', exact: true })).toBeVisible();
+	await expect(page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true })).toBeVisible();
 });
 
 test('a problem keeps Save off and is listed with where it is', async ({ page }) => {
