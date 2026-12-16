@@ -368,10 +368,12 @@ test('a phone or tablet shows the game as its own screen, upright and clear of t
 	await page.goto('/character-analyzer');
 	await lock(page, 'Philosopher');
 	await loadGame(page);
-	await labSeats(page);
-	const viewport = page.viewportSize()!;
+	// Load game brings the game into view by itself, from the bar at the bottom (Trevor,
+	// 2026-12-16: "scroll in character analyuzer has issues at different sizes for screens").
 	const frame = page.getByTestId('lab-frame').locator('iframe');
-	await page.getByTestId('lab-frame').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+	await expect(frame.contentFrame().getByTestId('seat').first()).toBeAttached();
+	const viewport = page.viewportSize()!;
+	await expect(page.getByTestId('lab-frame')).toBeInViewport({ ratio: 0.95 });
 	// The game lays out as this device does: as wide as the page, taller than it is wide.
 	const inner = await frame
 		.contentFrame()
@@ -386,4 +388,33 @@ test('a phone or tablet shows the game as its own screen, upright and clear of t
 	expect(box.x).toBeGreaterThanOrEqual(0);
 	expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
 	expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1);
+});
+
+// Trevor, 2026-12-16: "scroll in character analyuzer has issues at different sizes for
+// screens". A tall Storyteller screen (a phone, a tablet upright) beside the table fits the
+// window's height, so the settings under it stay in reach instead of sitting under the game.
+test('a computer window fits a tall Storyteller screen, its settings in view under it', async ({
+	page
+}) => {
+	test.skip(test.info().project.name !== 'tablet', 'one window size is enough');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/character-analyzer');
+	await lock(page, 'Philosopher');
+	const panel = page.getByTestId('lab-panel');
+	await panel.getByRole('combobox', { name: 'Storyteller screen' }).tap();
+	await page.getByRole('option', { name: /^Pixel 8/ }).tap();
+	await panel.getByRole('button', { name: 'Load game' }).tap();
+	const frame = page.getByTestId('lab-frame');
+	await expect(frame.locator('iframe').contentFrame().getByTestId('seat').first()).toBeAttached();
+	await panel.evaluate((el) => el.closest('aside')?.scrollTo(0, 0));
+	const box = (await frame.boundingBox())!;
+	expect(box.height).toBeLessThanOrEqual(900 * 0.6 + 1);
+	await expect(frame).toBeInViewport({ ratio: 0.99 });
+	// Scrolled to the end of the lab, its controls clear the pinned game and take a tap.
+	await panel.getByTestId('lab-jinxes').scrollIntoViewIfNeeded();
+	const load = panel.getByRole('button', { name: 'Load game' });
+	const pinned = (await frame.boundingBox())!;
+	const loadBox = (await load.boundingBox())!;
+	expect(loadBox.y).toBeGreaterThanOrEqual(pinned.y + pinned.height - 1);
+	await load.tap({ trial: true });
 });
