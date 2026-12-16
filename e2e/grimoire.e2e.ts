@@ -7904,7 +7904,7 @@ test('a game mode that sets a night step adds it to the night, headed by the mod
 	await pickScript(page, 'Trouble Brewing');
 	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
 	await modes.tap();
-	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16, #1646).
+	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
 	await page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true }).tap();
 	await expect(modes).toContainText('Dead Wake (Beta)');
 	await page.getByRole('button', { name: 'Create game' }).tap();

@@ -97,7 +97,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 	await page.goto('/new');
 	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
 	await modes.tap();
-	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16, #1646).
+	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
 	await expect(page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true })).toBeVisible();
 });
 
