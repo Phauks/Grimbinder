@@ -1,7 +1,7 @@
 import { deriveGameRecord, type GameRecord } from '#lib/core/stats/index.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { gameStore } from '#lib/features/game/session.svelte.ts';
-import { labGameId } from '#lib/features/character-lab/lab-store.svelte.ts';
+import { isSideGame } from '#lib/features/game/side-games.ts';
 import { endedGames } from '#lib/features/board/device-notes.ts';
 
 /**
@@ -12,11 +12,10 @@ import { endedGames } from '#lib/features/board/device-notes.ts';
 export async function loadGameRecords(): Promise<GameRecord[]> {
 	const [data, { games }] = await Promise.all([loadOfficialData(), gameStore().list()]);
 	const ended = endedGames.read();
-	// The Character Lab's own game never counts (plan M37).
-	const lab = labGameId();
+	// The games the app made for its own pages never count (plans M37, M94).
 	const records = await Promise.all(
 		games
-			.filter((g) => ended[g.gameId] && g.gameId !== lab)
+			.filter((g) => ended[g.gameId] && !isSideGame(g.gameId))
 			.map(async (g) => {
 				const saved = await gameStore()
 					.load(g.gameId)

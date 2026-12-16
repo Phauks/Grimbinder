@@ -37,7 +37,7 @@
 		withoutNames,
 		type NextGame
 	} from '#lib/features/game/next-game.ts';
-	import { labGameId } from '#lib/features/character-lab/lab-store.svelte.ts';
+	import { isSideGame } from '#lib/features/game/side-games.ts';
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -141,7 +141,7 @@
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
 		try {
-			lastSeats = await lastGameSeats(gameStore(), (id) => id === labGameId());
+			lastSeats = await lastGameSeats(gameStore(), isSideGame);
 		} catch (e) {
 			reportError(e, { area: 'grimoire', notify: false });
 		}

@@ -26,6 +26,7 @@ export interface NavItem {
 		| '/game-history'
 		| '/test-room'
 		| '/accounts'
+		| '/features'
 		| '/about'
 		| '/credits'
 		| '/support'
@@ -184,6 +185,8 @@ export const ACCOUNTS_ITEM: NavItem = {
  * Report an issue follows them as a button (NavList), and the build line under that.
  */
 export const APP_ITEMS: readonly NavItem[] = [
+	// Every part of the app, shown in a demo game (plan M94, Trevor 2026-12-16).
+	{ id: 'features', path: '/features', label: 'shell.navFeatures', icon: 'preview' },
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
 	// Its own page, out of About (Trevor, 2026-10-28).
 	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },

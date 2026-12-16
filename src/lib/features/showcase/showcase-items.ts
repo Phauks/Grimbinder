@@ -1,0 +1,214 @@
+import type { MessageKey } from '#lib/i18n/catalog.ts';
+import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+import type { NavItem } from '#lib/features/shell/nav.ts';
+import type { PaneView } from '#lib/features/room/side-pane.svelte.ts';
+
+/**
+ * The Features page's list (plan M94, Trevor 2026-12-16: "one page people can go to to see all
+ * the features"): each row opens a place in the real app beside it, a view of the demo game
+ * or a page of the menu, so the page never shows anything the app doesn't.
+ */
+export type ShowcaseTarget =
+	{ demo: 'day' | 'over'; view: PaneView | 'board' } | { page: NavItem['path'] };
+
+export interface ShowcaseItem {
+	id: string;
+	icon: IconSlot;
+	title: MessageKey;
+	line: MessageKey;
+	target: ShowcaseTarget;
+}
+
+export interface ShowcaseGroup {
+	id: string;
+	title: MessageKey;
+	items: readonly ShowcaseItem[];
+}
+
+export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
+	{
+		id: 'game',
+		title: 'showcase.groupGame',
+		items: [
+			{
+				id: 'grimoire',
+				icon: 'grimoire',
+				title: 'showcase.grimoire',
+				line: 'showcase.grimoireLine',
+				target: { demo: 'day', view: 'board' }
+			},
+			{
+				id: 'night',
+				icon: 'night',
+				title: 'showcase.night',
+				line: 'showcase.nightLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
+				id: 'day',
+				icon: 'day',
+				title: 'showcase.day',
+				line: 'showcase.dayLine',
+				target: { demo: 'day', view: 'day' }
+			},
+			{
+				id: 'bluffs',
+				icon: 'demon',
+				title: 'showcase.bluffs',
+				line: 'showcase.bluffsLine',
+				target: { demo: 'day', view: 'bluffs' }
+			},
+			{
+				id: 'players',
+				icon: 'players',
+				title: 'showcase.players',
+				line: 'showcase.playersLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
+				id: 'notes',
+				icon: 'notes',
+				title: 'showcase.notes',
+				line: 'showcase.notesLine',
+				target: { demo: 'day', view: 'notes' }
+			},
+			{
+				id: 'history',
+				icon: 'history',
+				title: 'showcase.history',
+				line: 'showcase.historyLine',
+				target: { demo: 'day', view: 'history' }
+			},
+			{
+				id: 'seats',
+				icon: 'arrange',
+				title: 'showcase.seats',
+				line: 'showcase.seatsLine',
+				target: { demo: 'day', view: 'seats' }
+			},
+			{
+				id: 'sounds',
+				icon: 'sound',
+				title: 'showcase.sounds',
+				line: 'showcase.soundsLine',
+				target: { demo: 'day', view: 'sounds' }
+			},
+			{
+				id: 'theme',
+				icon: 'appearance',
+				title: 'showcase.theme',
+				line: 'showcase.themeLine',
+				target: { demo: 'day', view: 'theme' }
+			},
+			{
+				id: 'over',
+				icon: 'feedback',
+				title: 'showcase.over',
+				line: 'showcase.overLine',
+				target: { demo: 'over', view: 'board' }
+			}
+		]
+	},
+	{
+		id: 'before',
+		title: 'showcase.groupBefore',
+		items: [
+			{
+				id: 'new',
+				icon: 'add',
+				title: 'showcase.newGame',
+				line: 'showcase.newGameLine',
+				target: { page: '/new' }
+			},
+			{
+				id: 'join',
+				icon: 'join',
+				title: 'showcase.join',
+				line: 'showcase.joinLine',
+				target: { page: '/join' }
+			},
+			{
+				id: 'scripts',
+				icon: 'search',
+				title: 'showcase.scripts',
+				line: 'showcase.scriptsLine',
+				target: { page: '/scripts' }
+			},
+			{
+				id: 'library',
+				icon: 'library',
+				title: 'showcase.library',
+				line: 'showcase.libraryLine',
+				target: { page: '/library' }
+			}
+		]
+	},
+	{
+		id: 'create',
+		title: 'showcase.groupCreate',
+		items: [
+			{
+				id: 'build-script',
+				icon: 'buildScript',
+				title: 'showcase.buildScript',
+				line: 'showcase.buildScriptLine',
+				target: { page: '/build-script' }
+			},
+			{
+				id: 'build-character',
+				icon: 'buildCharacter',
+				title: 'showcase.buildCharacter',
+				line: 'showcase.buildCharacterLine',
+				target: { page: '/build-character' }
+			},
+			{
+				id: 'build-mode',
+				icon: 'buildMode',
+				title: 'showcase.buildMode',
+				line: 'showcase.buildModeLine',
+				target: { page: '/build-mode' }
+			},
+			{
+				id: 'info-tokens',
+				icon: 'info',
+				title: 'showcase.infoTokens',
+				line: 'showcase.infoTokensLine',
+				target: { page: '/info-tokens' }
+			},
+			{
+				id: 'analyzer',
+				icon: 'reference',
+				title: 'showcase.analyzer',
+				line: 'showcase.analyzerLine',
+				target: { page: '/character-analyzer' }
+			}
+		]
+	},
+	{
+		id: 'you',
+		title: 'showcase.groupYou',
+		items: [
+			{
+				id: 'games-history',
+				icon: 'history',
+				title: 'showcase.gamesHistory',
+				line: 'showcase.gamesHistoryLine',
+				target: { page: '/history' }
+			},
+			{
+				id: 'friends',
+				icon: 'friends',
+				title: 'showcase.friends',
+				line: 'showcase.friendsLine',
+				target: { page: '/friends' }
+			},
+			{
+				id: 'account',
+				icon: 'account',
+				title: 'showcase.account',
+				line: 'showcase.accountLine',
+				target: { page: '/account' }
+			}
+		]
+	}
+];
