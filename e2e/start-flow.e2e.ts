@@ -19,9 +19,7 @@ test('a plain game goes to Character selection, and Back returns to New game as 
 
 	await setupBar(page).getByRole('button', { name: 'New game' }).tap();
 	await expect(page).toHaveURL(/\/new#back$/);
-	await expect(
-		page.getByRole('radiogroup', { name: 'Script' }).getByRole('radio', { name: 'Bad Moon Rising' })
-	).toBeChecked();
+	await expect(page.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
 	// The count chosen on Character selection comes back with the next game (Trevor, 2026-10-28).
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page.getByTestId('player-count')).toHaveText('9');

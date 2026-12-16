@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseScript } from './new-game.ts';
 
 // Home (plan M69, Trevor 2026-11-06: option A, with the room code typed on Home itself).
 test('Home starts a game, takes a room code and links the Prepare and Create pages', async ({
@@ -41,7 +42,7 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 	// No game yet: no row.
 	await expect(page.getByRole('main').getByTestId('last-game')).toHaveCount(0);
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	const game = new URL(page.url()).pathname.replace(/\/setup$/, '');

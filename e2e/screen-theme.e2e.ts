@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 /** Follows an in-app link, so the app moves without loading the page again. */
 async function moveTo(page: Page, path: string) {
@@ -50,10 +50,7 @@ test("the Storyteller's player view takes the sheet background as a whole", asyn
 	);
 	const html = page.locator('html');
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(html).toHaveAttribute('data-theme', 'grimoire');

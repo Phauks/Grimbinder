@@ -14,7 +14,7 @@ import {
 import { openCogSettings, openPlayerSettings, openProfile, setPlayerName } from './player-name.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
@@ -1075,10 +1075,7 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	// The Storyteller opens a room on another device.
 	const st = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await st.goto('/new');
-	await st
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing', st);
 	await st.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(st);
 	await st.goto(`${new URL(st.url()).pathname}/room`);

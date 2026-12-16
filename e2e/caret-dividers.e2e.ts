@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { animationsSettled } from './settled.ts';
 
 // Trevor (2026-10-27): "There should always be a delineator between anything that has a carrot
@@ -120,7 +120,7 @@ test('every caret has a line between it and what is above it', async ({ page }) 
 	seen.push(...(await unlined(page, 'settings')));
 	// The board: the day's sections and the board's Script sheet.
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	seen.push(...(await unlined(page, 'board')));

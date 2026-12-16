@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { walkName, walkNext } from './night-step.ts';
 import { pickNumber } from './number-select.ts';
 import { tapStartGame } from './start-game.ts';
@@ -26,10 +26,7 @@ async function choose(page: Page, n: number, name: string) {
 
 test("the Fortune Teller's players are picked by tapping their seats", async ({ page }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);

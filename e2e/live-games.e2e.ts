@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { theMenu } from './shell.ts';
 import { openPane, paneButton } from './players.ts';
 
@@ -10,10 +10,7 @@ import { openPane, paneButton } from './players.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

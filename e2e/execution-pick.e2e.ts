@@ -1,7 +1,7 @@
 import { startExecution } from './execution.ts';
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 
 // The day's Execution on the board (Trevor, 2026-11-06: "make the storyteller pick the player
@@ -18,7 +18,7 @@ test.describe.configure({ timeout: 90_000 });
 /** A started game: one Imp, so the bank offers Start game, and the first night under way. */
 async function startedGame(page: Page, script = 'Trouble Brewing', demon = 'Imp', second?: string) {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText(script, { exact: true }).tap();
+	await chooseScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);

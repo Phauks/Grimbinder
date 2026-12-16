@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { closePane, openPane, openPlayers, paneButton } from './players.ts';
 
 // Players is one column of pill sections (Trevor, 2026-11-17, "A"): Players with Show's eye on
@@ -10,10 +10,7 @@ import { closePane, openPane, openPlayers, paneButton } from './players.ts';
 
 test('Player feedback is in Session once the game is over, never on Players', async ({ page }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const gameId = new URL(page.url()).pathname.split('/').at(-1)!;

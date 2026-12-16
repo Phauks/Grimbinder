@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { closePane } from './players.ts';
 import { openBand, openBoardTheme, openTheme } from './theme.ts';
 
@@ -13,10 +13,7 @@ const rootStyle = (page: Page, name: string) =>
 /** A Trouble Brewing game with these characters in seats 1, 2 and on. */
 async function boardWith(page: Page, characters: string[]) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');

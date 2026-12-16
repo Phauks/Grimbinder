@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 
 // Test room (Trevor, 2026-10-30: "a place where i fully control the fake game, and have access
@@ -9,10 +9,7 @@ import { pickNumber } from './number-select.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/room`);
@@ -80,9 +77,8 @@ test('the Storyteller screen’s room closes from the Test room, and the screens
 	// part of it can sit below the page's fold at the frame's zoom.
 	const press = (target: Locator) => target.evaluate((el: HTMLElement) => el.click());
 	await screen.goto('/new');
-	await press(
-		frame.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing', { exact: true })
-	);
+	// Trouble Brewing, from Starter, is chosen on a new device.
+	await expect(frame.getByTestId('script-choice')).toHaveText('Trouble Brewing');
 	await press(frame.getByRole('button', { name: 'Create game' }));
 	await press(frame.getByTestId('setup-to-board'));
 	await expect.poll(() => screen.url()).toMatch(/\/grimoire\/[\w-]+$/);
