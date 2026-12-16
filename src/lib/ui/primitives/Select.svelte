@@ -288,6 +288,12 @@
 		cursor: pointer;
 		touch-action: manipulation;
 	}
+	/* Shown but not usable: faded as a disabled Button or TextField is, so it never reads as a
+	   drop-down you can change (Trevor, 2026-12-16). */
+	:global([data-scope='select'][data-part='trigger'][data-disabled]:not(.icon-button)) {
+		opacity: 0.5;
+		cursor: default;
+	}
 	:global([data-scope='select'][data-part='trigger'][data-state='open']:not(.icon-button)) {
 		border-color: var(--choice-selected-border);
 	}

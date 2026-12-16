@@ -15,7 +15,7 @@
 		type SetupPart
 	} from '#lib/core/rules/abilities/ability-parts.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
+	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import SetupPartDialog from './SetupPartDialog.svelte';
@@ -41,7 +41,9 @@
 	/** The Select's value for an ability that opens with none of the phrases. */
 	const NONE = 'none';
 
-	let addOpen = $state(false);
+	let partOpen = $state(false);
+	/** The place of the clause being changed; absent: adding one. */
+	let editing = $state<number>();
 
 	const findByName = (text: string) => {
 		const c = characters.find((x) => x.name.toLowerCase() === text.trim().toLowerCase());
@@ -61,6 +63,23 @@
 
 	function setSetup(setup: SetupPart[]) {
 		onchange(withSetup(ability, setup, name));
+	}
+
+	function addPart() {
+		editing = undefined;
+		partOpen = true;
+	}
+
+	function changePart(i: number) {
+		editing = i;
+		partOpen = true;
+	}
+
+	function savePart(part: SetupPart) {
+		const i = editing;
+		setSetup(
+			i === undefined ? [...parts.setup, part] : parts.setup.map((p, j) => (j === i ? part : p))
+		);
 	}
 </script>
 
@@ -95,16 +114,27 @@
 	<section class="setup" aria-label={t('character-builder.setupChanges')}>
 		<div class="setup-head">
 			<h3>{t('character-builder.setupChanges')}</h3>
-			<Button onclick={() => (addOpen = true)}>{t('character-builder.addSetupChange')}</Button>
+			<Button onclick={addPart}>{t('character-builder.addSetupChange')}</Button>
 		</div>
 		<ul data-testid="setup-parts">
 			{#each parts.setup as part, i (i)}
 				{@const text = setupPartText(part, name)}
 				<li>
 					<span>{text}</span>
-					<DeleteButton
-						label={t('character-builder.removeSetupChange', { text })}
-						onclick={() => setSetup(parts.setup.filter((_, j) => j !== i))}
+					<Menu
+						label={t('character-builder.setupChangeMenu', { text })}
+						items={[
+							{
+								value: 'edit',
+								label: t('character-builder.changeRule'),
+								onSelect: () => changePart(i)
+							},
+							{
+								value: 'remove',
+								label: t('character-builder.removeRule'),
+								onSelect: () => setSetup(parts.setup.filter((_, j) => j !== i))
+							}
+						]}
 					/>
 				</li>
 			{:else}
@@ -115,10 +145,11 @@
 </div>
 
 <SetupPartDialog
-	bind:open={addOpen}
+	bind:open={partOpen}
 	self={name}
 	{characters}
-	onAdd={(part) => setSetup([...parts.setup, part])}
+	editing={editing === undefined ? undefined : parts.setup[editing]}
+	onSave={savePart}
 />
 
 <style>
@@ -149,8 +180,12 @@
 	}
 	li {
 		display: flex;
+		gap: var(--space-2);
 		justify-content: space-between;
 		align-items: center;
 		min-height: var(--tap-target);
+	}
+	li + li {
+		border-top: 1px solid var(--border);
 	}
 </style>
