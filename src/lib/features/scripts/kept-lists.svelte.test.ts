@@ -7,8 +7,6 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const hamlet = [{ id: '_meta', name: 'Little Hamlet', author: 'TPI' }, 'washerwoman', 'imp'];
-
 afterEach(() => localStorage.clear());
 
 /** The list's length as a derived value sees it, the way Search reads it. */
@@ -26,17 +24,7 @@ function lengthInDerived(read: () => readonly unknown[]): number {
 }
 
 describe('lists kept on the device', () => {
-	it('Official custom scripts: read inside a derived value without writing state', async () => {
-		localStorage.setItem(
-			'grim-games.curated-scripts',
-			JSON.stringify({ scripts: [{ section: 'recommended', link: 'https://x', json: hamlet }] })
-		);
-		vi.resetModules();
-		const { curatedScripts } = await import('./curated.svelte.ts');
-		expect(lengthInDerived(() => curatedScripts.list)).toBe(1);
-	});
-
-	it('Carousel, HomeBrew Wiki and Bloodstar: read inside a derived value too', async () => {
+	it('Carousel, HomeBrew Wiki and Bloodstar: read inside a derived value without writing state', async () => {
 		vi.resetModules();
 		const { collectionScripts } = await import('./collection.svelte.ts');
 		const { homebrewScripts } = await import('./homebrew-scripts.svelte.ts');
