@@ -352,6 +352,22 @@ describe('publicProjection', () => {
 		);
 		expect(publicProjection(s.game).seats.some((seat) => 'traveller' in seat)).toBe(false);
 	});
+
+	// Werewolf shows the dead player's card to everyone (Plotkin: "He reveals his card, showing
+	// what he was", https://www.eblong.com/zarf/werewolf.html); Blood on the Clocktower doesn't.
+	it("shows a dead player's character only when the game reveals it", () => {
+		const s = busyGame();
+		expect(publicProjection(s.game).seats.some((seat) => 'revealed' in seat)).toBe(false);
+		const meta = { ...s.game.script.meta, name: 'Classic Werewolf', ruleset: 'werewolf' };
+		const shown = publicProjection({ ...s.game, script: { ...s.game.script, meta } });
+		expect(shown.seats.map((seat) => [seat.dead, seat.revealed])).toEqual(
+			s.game.seating.map((id, i) => {
+				const dead = shown.seats[i].dead;
+				return [dead, dead ? s.game.seats[id].characterId : undefined];
+			})
+		);
+		expect(shown.seats.some((seat) => seat.revealed)).toBe(true);
+	});
 });
 
 describe('the shared look', () => {

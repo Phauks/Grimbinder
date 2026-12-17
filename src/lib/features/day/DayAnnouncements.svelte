@@ -17,6 +17,7 @@
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { DayPort } from './day-port.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 
 	/** The day's Announcements section: who died or came back, and what to read out (moved from DayPanel). */
@@ -39,10 +40,15 @@
 	 */
 	function spokenDeath(seatId: SeatId): string {
 		const seat = g.seating.indexOf(seatId) + 1;
-		return g.seats[seatId].playerName
+		const said = g.seats[seatId].playerName
 			? t('day.announce.died', { name: slot('player'), seat })
 			: t('day.announce.diedUnnamed', { seat });
+		return reveals && g.seats[seatId].characterId
+			? `${said} ${t('day.announce.revealed', { character: slot('character') })}`
+			: said;
 	}
+	/** The game shows a dead player's character to the town (Werewolf, Mafia; Trevor, 2026-12-17). */
+	const reveals = $derived(rulesetOf(g.script).death.reveal === 'character');
 	function spokenRevival(seatId: SeatId): string {
 		const seat = g.seating.indexOf(seatId) + 1;
 		return g.seats[seatId].playerName
@@ -199,7 +205,9 @@
 
 <!-- What to say aloud, the player's name as their badge. -->
 {#snippet spoken(text: string, seatId: SeatId)}<Sentence {text}
-		>{#snippet fill()}<SeatBadge game={game.game} {seatId} />{/snippet}</Sentence
+		>{#snippet fill(name)}{#if name === 'character'}{@render badge(
+					g.seats[seatId].characterId
+				)}{:else}<SeatBadge game={game.game} {seatId} />{/if}{/snippet}</Sentence
 	>{/snippet}
 
 <!-- A character as a badge; false inside a button, so it does not open the character. -->

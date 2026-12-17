@@ -30,6 +30,7 @@ export const player = {
 		other: '{count} votes per nomination'
 	},
 	'player.grim.traveller': 'Traveller: {name}',
+	'player.grim.revealed': 'Was the {name}',
 	'player.grim.guess': 'your guess: {name}',
 	'player.grim.guesses': 'Guesses',
 	'player.grim.offScript': 'Off-script characters',

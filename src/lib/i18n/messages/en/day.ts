@@ -243,6 +243,7 @@ export const day = {
 	'day.voteNotes.secret': 'Votes are secret',
 	'day.announce.died': '{name}, in seat {seat}, died in the night.',
 	'day.announce.diedUnnamed': 'The player in seat {seat} died in the night.',
+	'day.announce.revealed': 'They were the {character}.',
 	'day.announce.custom': 'Custom characters: not every announcement may be listed here.',
 	'day.announce.revived': '{name}, in seat {seat}, is alive.',
 	'day.announce.revivedUnnamed': 'The player in seat {seat} is alive.',
