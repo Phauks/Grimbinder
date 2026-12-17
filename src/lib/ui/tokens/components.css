@@ -109,6 +109,9 @@
 	--ghost-vote-badge: rgb(16 12 20);
 	/* A name over a face in the call (online play): the theme's surface, seen through. */
 	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
+	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
+	   it", no glow): one bright green frame, the same on every theme. */
+	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
 
 	/* Printed paper is light whatever the theme: dark text on white (ScriptPrintSheet). */
 	--print-paper: white;

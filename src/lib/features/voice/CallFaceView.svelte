@@ -70,11 +70,10 @@
 			box-shadow var(--duration-fast) var(--ease-out),
 			scale var(--duration-fast) var(--ease-out);
 	}
-	/* Talking: a gold edge and a touch bigger, over its neighbours (Trevor, 2026-12-17). */
+	/* Talking: a bright green frame, no glow, and a touch bigger, over its neighbours (Trevor,
+	   2026-12-17: "the enlarge is fine, but we should do a bright single color"). */
 	.face[data-speaking] {
-		box-shadow:
-			inset 0 0 0 calc(0.2 * var(--u)) var(--heading),
-			0 0 calc(0.6 * var(--u)) var(--heading);
+		box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 		scale: 1.05;
 		z-index: var(--z-above);
 	}

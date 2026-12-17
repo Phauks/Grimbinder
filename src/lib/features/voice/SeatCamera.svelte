@@ -85,15 +85,13 @@
 	video.mirror {
 		transform: scaleX(-1);
 	}
-	/* Talking: a gold ring round the whole seat, whether it shows a face or not. */
+	/* Talking: a bright green ring round the whole seat, no glow, whether it shows a face or not. */
 	.seat-camera[data-speaking]::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 		border-radius: 50%;
-		box-shadow:
-			0 0 0 calc(0.2 * var(--u)) var(--heading),
-			0 0 var(--u) calc(0.2 * var(--u)) var(--heading);
+		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 	}
 	.seat-camera[data-speaking]:not([data-covers])::after {
 		inset: auto;
