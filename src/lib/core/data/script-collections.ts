@@ -53,3 +53,18 @@ export function collectionScriptKey(script: CollectionScript): string {
 export function collectionScripts(collection: ScriptCollection): readonly CollectionScript[] {
 	return 'scripts' in collection ? collection.scripts : [];
 }
+
+/**
+ * The game a collection's scripts play (New game's Game drop-down, Trevor 2026-12-17): the
+ * ruleset its scripts' `_meta` names, or Blood on the Clocktower when none names one.
+ */
+export function collectionGame(collection: ScriptCollection): string {
+	for (const script of collectionScripts(collection)) {
+		for (const entry of script.json) {
+			if (typeof entry !== 'object' || entry === null) continue;
+			const { id, ruleset } = entry as { id?: unknown; ruleset?: unknown };
+			if (id === '_meta' && typeof ruleset === 'string') return ruleset;
+		}
+	}
+	return 'botc';
+}

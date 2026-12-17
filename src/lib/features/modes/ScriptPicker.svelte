@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
+		collectionGame,
 		collectionScripts,
 		editionWikiUrl,
 		loadScript,
@@ -38,9 +39,14 @@
 		label: string;
 		value: ScriptChoice;
 		onChange: (value: ScriptChoice) => void;
+		/**
+		 * Only the collections whose scripts play this game (New game's Game drop-down, Trevor
+		 * 2026-12-17); Saved stays in every game. Left out, every collection.
+		 */
+		game?: string;
 	}
 
-	let { label, value, onChange }: Props = $props();
+	let { label, value, onChange, game }: Props = $props();
 
 	const editions = OFFICIAL_EDITIONS.map((e) => ({ value: e.id as ScriptChoice, label: e.name }));
 	const isEdition = (v: ScriptChoice) => editions.some((e) => e.value === v);
@@ -55,10 +61,12 @@
 	const others = $derived(searchableScripts());
 	const bundled = collectionChoices();
 	const collectionOptions = $derived([
-		...SCRIPT_COLLECTIONS.map((c) => ({
-			value: c.id,
-			label: t(`modes.collection.${c.id}`)
-		})),
+		...SCRIPT_COLLECTIONS.filter((c) => game === undefined || collectionGame(c) === game).map(
+			(c) => ({
+				value: c.id,
+				label: t(`modes.collection.${c.id}`)
+			})
+		),
 		{ value: SAVED, label: t('modes.collection.saved') }
 	]);
 	/** Each collection's scripts, as choices. */

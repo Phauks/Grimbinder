@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseCollection, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -18,6 +18,7 @@ test('New game offers only the chosen game’s modes', async ({ page }) => {
 	).toBeVisible();
 	await page.keyboard.press('Escape');
 	// Werewolf has no modes of its own yet, so only Standard, which changes nothing, is offered.
+	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await modes.tap();
