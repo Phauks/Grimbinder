@@ -15,8 +15,11 @@ export type AlignmentId = string;
  * One thing an alignment needs for its win; it wins when every condition holds.
  * - `eliminatedTag`: every player whose character carries this tag is dead (good: the Demon).
  * - `aliveAtMost`: no more than this many players live (evil: two).
+ * - `matchesOthers`: its living players are at least as many as everyone else alive (the
+ *   werewolves, once they equal the villagers).
  */
-export type WinCondition = { eliminatedTag: string } | { aliveAtMost: number };
+export type WinCondition =
+	{ eliminatedTag: string } | { aliveAtMost: number } | { matchesOthers: true };
 
 /**
  * A side of the game. Its win condition is what its players play for (Trevor, 2026-12-17: "it's
@@ -37,6 +40,7 @@ export interface AlignmentRule {
  * (Fabled, Loric). Types are listed in the order the app shows them.
  */
 export interface TypeRule extends Word {
+	/** One of the engine's character types (`data/types.ts`), named in this game's words. */
 	id: string;
 	alignment?: AlignmentId;
 }
@@ -54,12 +58,13 @@ export type SetupRule = {
 
 /**
  * The day vote. `block`: nominations, where at least half the living puts a nominee on the block
- * and a later one needs more votes than the one there. `votes`: how the votes are taken
+ * and a later one needs more votes than the one there. `majority`: more than half the living
+ * must vote to eliminate. `votes`: how the votes are taken
  * (Trevor, 2026-12-17: "In clocktower, votes are counted in sequence. In other games, it may be
  * at a single instance of time"): `sequence` goes round the circle one player at a time, `together`
  * takes every hand at the same moment.
  */
-export type DayRule = { kind: 'block'; votes: 'sequence' | 'together' };
+export type DayRule = { kind: 'block' | 'majority'; votes: 'sequence' | 'together' };
 
 /** One word in its two forms, as people read it: "1 Outsider", "3 Outsiders". */
 export interface Word {
@@ -89,10 +94,10 @@ export interface Ruleset {
 	alignments: AlignmentRule[];
 	setup: SetupRule;
 	day: DayRule;
-	/** What everyone sees when a player dies. */
-	reveal: 'none';
-	/** What the dead may do. */
-	dead: { speak: boolean; vote: 'once' };
+	/** What everyone sees when a player dies: nothing, or their character. */
+	reveal: 'none' | 'character';
+	/** What the dead may do: vote once more, or not at all. */
+	dead: { speak: boolean; vote: 'once' | 'none' };
 	/** `host`: the host decides what happens at night and what each player learns. */
 	night: 'host';
 }

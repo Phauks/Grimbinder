@@ -17,11 +17,16 @@ export function setupCounts(
 	return ruleset.setup.counts[players];
 }
 
-/** Votes needed to put the first nominee of the day on the block (`block`: half, rounded up). */
+/**
+ * Votes needed to put the first nominee of the day on the block: half the living, rounded up
+ * (`block`), or more than half of them (`majority`).
+ */
 export function votesToBlock(ruleset: Ruleset, alive: number): number {
 	switch (ruleset.day.kind) {
 		case 'block':
 			return Math.ceil(alive / 2);
+		case 'majority':
+			return Math.floor(alive / 2) + 1;
 	}
 }
 
@@ -31,6 +36,12 @@ export function winsAtAlive(ruleset: Ruleset, alignment: AlignmentId): number | 
 		if ('aliveAtMost' in condition) return condition.aliveAtMost;
 	}
 	return undefined;
+}
+
+/** Whether `alignment` wins once its living players are as many as everyone else alive. */
+export function winsMatchingOthers(ruleset: Ruleset, alignment: AlignmentId): boolean {
+	const rule = ruleset.alignments.find((a) => a.id === alignment);
+	return rule?.win.some((condition) => 'matchesOthers' in condition) ?? false;
 }
 
 /** A character type's name in the ruleset's words; an unknown type reads as its id. */

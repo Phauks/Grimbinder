@@ -496,7 +496,7 @@
 						"id": "_meta",
 						"logo": "https://herrrichter.de/BotC/BotCGlock.png",
 						"name": "The Clocktower",
-						"author": "\ud83e\udd9d",
+						"author": "🦝",
 						"almanac": "https://www.reddit.com/r/BotC_Ravenswood/comments/1ue6kxf/willkommen_in_ravenswood_bluffs_skripte_und/",
 						"_creator": "www.HerrRichter.de",
 						"hideTitle": true,
@@ -1208,6 +1208,92 @@
 					"shabaloth",
 					"vigormortis",
 					"vortox"
+				]
+			}
+		]
+	},
+	{
+		"id": "werewolf",
+		"scripts": [
+			{
+				"id": "classic-werewolf",
+				"json": [
+					{
+						"id": "_meta",
+						"name": "Classic Werewolf",
+						"author": "Andrew Plotkin",
+						"ruleset": "werewolf"
+					},
+					{
+						"id": "villager",
+						"name": "Villager",
+						"team": "townsfolk",
+						"ability": "You have no ability.",
+						"rules": {},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-duplicate"
+							}
+						]
+					},
+					{
+						"id": "seer",
+						"name": "Seer",
+						"team": "townsfolk",
+						"ability": "Each night, choose a player: you learn if they are a Werewolf.",
+						"rules": {
+							"learns": {
+								"measure": "any-of",
+								"choose": 1,
+								"types": ["demon"]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns"
+								},
+								"other": {
+									"stage": "learns"
+								}
+							}
+						},
+						"firstNightReminder": "The Seer points to a player. Nod if that player is a Werewolf; shake your head if not.",
+						"otherNightReminder": "The Seer points to a player. Nod if that player is a Werewolf; shake your head if not."
+					},
+					{
+						"id": "werewolf",
+						"name": "Werewolf",
+						"team": "demon",
+						"ability": "Each night, the Werewolves choose a player together: they die.",
+						"rules": {
+							"kills": {
+								"by": "demon"
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"oneNightStep": true,
+							"evilInfo": {
+								"none": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "demon-kills"
+								},
+								"other": {
+									"stage": "demon-kills"
+								}
+							}
+						},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-duplicate"
+							}
+						],
+						"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player. That player dies.",
+						"otherNightReminder": "The Werewolves wake. Together, they point to a player. That player dies."
+					}
 				]
 			}
 		]

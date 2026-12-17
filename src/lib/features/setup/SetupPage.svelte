@@ -77,7 +77,6 @@
 	let replaceOpen = $state(false);
 	let errorsOpen = $state(false);
 	let query = $state('');
-
 	onMount(() => void loadOfficialData());
 
 	const game = $derived(port.game);
@@ -252,6 +251,7 @@
 	const duplicatesAllowed = $derived(game ? duplicatesAllowedIn(game.gameId) : undefined);
 	const analysis = $derived(
 		analyseSelection({
+			script,
 			players: s.players,
 			selection: s.selection,
 			ruleCharacters: game?.ruleCharacters,
@@ -568,6 +568,7 @@
 				players={s.players}
 				onChange={(n) => setupSelection.setPlayers(n)}
 				maxPlayers={script ? scriptMaxPlayers(script.characters) : undefined}
+				ruleset={analysis.ruleset}
 			/>
 			<!-- Under the Setup sheet: both are the technical side of the setup (Trevor, 2026-10-20). -->
 			{#if ready && !dealt}

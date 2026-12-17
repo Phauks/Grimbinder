@@ -11,8 +11,11 @@ import {
 	startingAlignment,
 	typeWord,
 	votesToBlock,
-	winsAtAlive
+	winsAtAlive,
+	winsMatchingOthers
 } from './ports.ts';
+import { rulesetOf } from './index.ts';
+import { WEREWOLF } from './werewolf.ts';
 
 describe('Blood on the Clocktower ruleset', () => {
 	it('deals characters to 5 to 15 players by the setup sheet', () => {
@@ -52,5 +55,37 @@ describe('Blood on the Clocktower ruleset', () => {
 	it('names each type in one and many', () => {
 		expect(typeWord(BOTC, 'outsider')).toEqual({ one: 'Outsider', many: 'Outsiders' });
 		expect(typeWord(BOTC, 'unknown')).toEqual({ one: 'unknown', many: 'unknown' });
+	});
+
+	it('evil does not win by matching good in numbers', () => {
+		expect(winsMatchingOthers(BOTC, 'evil')).toBe(false);
+	});
+});
+
+describe('Werewolf ruleset', () => {
+	// https://www.eblong.com/zarf/werewolf.html: a lynch needs a majority of the players, and the
+	// werewolves win once they are as many as the villagers.
+	it('a lynch needs more than half of the living', () => {
+		expect(votesToBlock(WEREWOLF, 7)).toBe(4);
+		expect(votesToBlock(WEREWOLF, 6)).toBe(4);
+	});
+
+	it('the Werewolves win by matching the Villagers, not at two alive', () => {
+		expect(winsMatchingOthers(WEREWOLF, 'evil')).toBe(true);
+		expect(winsAtAlive(WEREWOLF, 'evil')).toBeUndefined();
+	});
+
+	it('names its own types', () => {
+		expect(typeWord(WEREWOLF, 'demon')).toEqual({ one: 'Werewolf', many: 'Werewolves' });
+		expect(startingAlignment(WEREWOLF, 'demon')).toBe('evil');
+	});
+});
+
+describe('rulesetOf', () => {
+	it('is the game a script names, else Blood on the Clocktower', () => {
+		expect(rulesetOf({ meta: { ruleset: 'werewolf' } }).id).toBe('werewolf');
+		expect(rulesetOf({ meta: {} }).id).toBe('botc');
+		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
+		expect(rulesetOf(undefined).id).toBe('botc');
 	});
 });

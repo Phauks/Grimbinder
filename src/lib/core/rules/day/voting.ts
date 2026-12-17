@@ -8,6 +8,8 @@
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, inPlay, registersAsDead } from '#lib/core/model/selectors.ts';
@@ -36,12 +38,15 @@ export function blockThreshold(full: Game, characters: CharacterLookup): BlockTh
 	const alive = game.seating.filter((s) => !game.seats[s].dead).length;
 	const mostVotes = characters && mostVotesWins(full, characters);
 	if (mostVotes) return { alive, needed: 1, mostVotes };
-	return { alive, needed: neededToBlock(alive) };
+	return { alive, needed: neededToBlock(rulesetOf(full.script), alive) };
 }
 
-/** Votes needed to put the first nominee on the block: the ruleset's day vote (half the living, rounded up). */
-function neededToBlock(alive: number): number {
-	return votesToBlock(BOTC, alive);
+/**
+ * Votes needed to put the first nominee on the block: the game's day vote (half the living,
+ * rounded up, or a majority of them).
+ */
+function neededToBlock(ruleset: Ruleset, alive: number): number {
+	return votesToBlock(ruleset, alive);
 }
 
 /**
@@ -101,7 +106,8 @@ export function townCounts(all: readonly TownSeat[], table: TownVoting = {}): To
 	const counts: TownCounts = {
 		alive,
 		total: seats.length,
-		needed: table.noMajority ? 1 : neededToBlock(alive),
+		// A phone has no game, so it counts as Blood on the Clocktower does for now.
+		needed: table.noMajority ? 1 : neededToBlock(BOTC, alive),
 		ghostVotes
 	};
 	if (seats.some((s) => s.traveller && !s.dead)) counts.exile = neededToExile(seats.length);

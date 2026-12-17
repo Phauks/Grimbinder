@@ -4,11 +4,13 @@
  * mode with its own scripts (Two Towns) loads them from their links instead.
  */
 import {
+	collectionScriptKey,
 	collectionScripts,
 	editionScript,
 	loadScript,
 	OFFICIAL_EDITIONS,
 	SCRIPT_COLLECTIONS,
+	type CollectionScript,
 	type GameData,
 	type LoadedScript,
 	type Script
@@ -120,21 +122,27 @@ export function searchableScripts(): ScriptChoiceOption[] {
 }
 
 /** A bundled collection script's choice value (`script-collections.ts`). */
-export const collectionChoiceValue = (scriptId: number): ScriptChoice => `collection:${scriptId}`;
+export const collectionChoiceValue = (script: CollectionScript): ScriptChoice =>
+	`collection:${collectionScriptKey(script)}`;
 
 /** Every collection script, once each (a script can sit in two collections). */
 export function collectionChoices(): ScriptChoiceOption[] {
 	const all = SCRIPT_COLLECTIONS.flatMap(collectionScripts);
+	const keys = all.map(collectionScriptKey);
 	return all
-		.filter((s, i) => all.findIndex((o) => o.scriptId === s.scriptId) === i)
+		.filter((s, i) => keys.indexOf(keys[i]) === i)
 		.map((s) => {
 			const author = savedAuthor({ json: s.json });
 			return {
-				value: collectionChoiceValue(s.scriptId),
-				label: scriptJsonName(s.json) || String(s.scriptId),
+				value: collectionChoiceValue(s),
+				label: scriptJsonName(s.json) || collectionScriptKey(s),
 				...(author ? { author } : {}),
-				version: s.version,
-				source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version },
+				...('scriptId' in s
+					? {
+							version: s.version,
+							source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version } as const
+						}
+					: { source: { kind: 'bundled' } as const }),
 				json: s.json
 			};
 		});
