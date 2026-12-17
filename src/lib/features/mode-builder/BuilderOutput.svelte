@@ -48,10 +48,10 @@
 		kind === 'game'
 			? t('modes.builder.labelGame', { version: version ?? 1 })
 			: kind === 'game-mode'
-			? t('modes.builder.labelMode', {
-					parts: because.map((p) => modeLabel('part', p)).join(', ')
-				})
-			: t('modes.builder.makes.special-rule')
+				? t('modes.builder.labelMode', {
+						parts: because.map((p) => modeLabel('part', p)).join(', ')
+					})
+				: t('modes.builder.makes.special-rule')
 	);
 
 	const setupValue = $derived(

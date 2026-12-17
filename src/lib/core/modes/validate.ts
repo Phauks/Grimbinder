@@ -82,7 +82,10 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 }
 
 /** The parts of its game a mode or rule changes, each checked against its own spec. */
-function checkGameParts(value: Record<string, unknown>, add: (path: string, message: string) => void) {
+function checkGameParts(
+	value: Record<string, unknown>,
+	add: (path: string, message: string) => void
+) {
 	if (value.game === undefined) return;
 	const read = new Issues();
 	readGameParts(value.game, 'game', read, false);
@@ -202,7 +205,8 @@ function checkFile(
 	if (typeof value.id !== 'string' || !ID.test(value.id))
 		add('id', 'must be lower-case letters, digits and dashes');
 	if (typeof value.name !== 'string' || !value.name.trim()) add('name', 'must be a name');
-	checkGames(value.games, add);
+	// A game of its own changes no other game (`parseGame`).
+	if (fileKind(value) !== 'game') checkGames(value.games, add);
 	if (value.about !== undefined && typeof value.about !== 'string') add('about', 'must be text');
 	if (value.revision !== undefined && !Number.isInteger(value.revision))
 		add('revision', 'must be a whole number');

@@ -90,15 +90,17 @@
 	);
 
 	/**
-	 * The game the file is for (Trevor picked one form with a Game drop-down, 2026-12-17): a
-	 * built-in game or one of this device's own, whose parts show beside the file's, or none,
-	 * when the file is a game of its own.
+	 * The game the file is for (Trevor picked one form with a Game drop-down, 2026-12-17): a game
+	 * the app plays, whose parts show beside the file's, or none, when the file is a game of its
+	 * own.
 	 */
 	type BaseGame = { id: string; name: string; version: number; parts: Record<string, unknown> };
-	const games = $derived<BaseGame[]>([
-		...ALL_RULESETS.map((r) => ({ id: r.id, name: r.name, version: r.version, parts: r })),
-		...customGames.list.map((g) => ({ id: g.id, name: g.name, version: g.version, parts: g.game }))
-	]);
+	const games: BaseGame[] = ALL_RULESETS.map((r) => ({
+		id: r.id,
+		name: r.name,
+		version: r.version,
+		parts: r
+	}));
 	/** The option for a game of one's own. */
 	const NEW_GAME = 'new-game';
 	const firstGame = $derived(
@@ -106,9 +108,7 @@
 			? (file.games[0] as { id?: unknown }).id
 			: undefined
 	);
-	const baseGame = $derived(
-		kind === 'game' ? undefined : games.find((g) => g.id === firstGame)
-	);
+	const baseGame = $derived(kind === 'game' ? undefined : games.find((g) => g.id === firstGame));
 	const gameChoice = $derived(kind === 'game' ? NEW_GAME : baseGame?.id);
 	const gameOptions = $derived([
 		...games.map((g) => ({
@@ -116,7 +116,11 @@
 			label: g.name,
 			description: t('modes.builder.gameVersion', { version: g.version })
 		})),
-		{ value: NEW_GAME, label: t('modes.builder.newGame'), description: t('modes.builder.newGameAbout') }
+		{
+			value: NEW_GAME,
+			label: t('modes.builder.newGame'),
+			description: t('modes.builder.newGameAbout')
+		}
 	]);
 	const gameParts = $derived(
 		typeof file.game === 'object' && file.game !== null
@@ -486,7 +490,9 @@
 		<span class="open-row">
 			<span>{m.name}</span>
 			<span class="muted"
-				>{t(`modes.builder.makes.${m.kind ?? 'game-mode'}`)}{isOwn(m) ? '' : ` · ${t('modes.builder.builtIn')}`}</span
+				>{t(`modes.builder.makes.${m.kind ?? 'game-mode'}`)}{isOwn(m)
+					? ''
+					: ` · ${t('modes.builder.builtIn')}`}</span
 			>
 		</span>
 	{/snippet}

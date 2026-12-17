@@ -95,14 +95,14 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 
 export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: readonly string[] };
 
-/** `raw` as a bundled game file (`botc.json`): its id, name and source, then its parts. */
+/** `raw` as a bundled game file (`botc.json`): its id, name, version and source, then its parts. */
 export function readGame(raw: unknown): GameRead {
 	const issues = new Issues();
 	if (!isObject(raw)) {
 		issues.add('', 'expected an object');
 		return { ok: false, issues: issues.list };
 	}
-	const { id, name, source, ...rest } = raw;
+	const { id, name, version, source, ...rest } = raw;
 	const top = { id, name, source };
 	for (const [key, value] of Object.entries(top)) {
 		if (typeof value !== 'string' || !value) {
@@ -112,9 +112,19 @@ export function readGame(raw: unknown): GameRead {
 	if (typeof id === 'string' && !/^[a-z0-9-]+$/.test(id)) {
 		issues.add('id', 'must be lower-case letters, digits and dashes');
 	}
+	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+		issues.add('version', 'must be a whole number from 1');
+	}
 	const parts = readGameParts(rest, '', issues, true);
 	return parts && issues.list.length === 0
-		? { ok: true, ruleset: { ...(top as Pick<Ruleset, 'id' | 'name' | 'source'>), ...parts } }
+		? {
+				ok: true,
+				ruleset: {
+					...(top as Pick<Ruleset, 'id' | 'name' | 'source'>),
+					version: version as number,
+					...parts
+				}
+			}
 		: { ok: false, issues: issues.list };
 }
 
