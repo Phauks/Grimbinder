@@ -22,10 +22,12 @@
 	});
 	onDestroy(() => meter.stop());
 
+	/** Started by the call's keeper, which knows when the browser holds sound back for a tap. */
 	function play(stream: MediaStream) {
 		return (audio: HTMLAudioElement) => {
-			audio.srcObject = stream;
+			const release = call.keeper.play(audio, stream);
 			return () => {
+				release();
 				audio.srcObject = null;
 			};
 		};

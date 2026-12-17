@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseCollection, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 
 /**
@@ -9,6 +9,7 @@ import { pickNumber } from './number-select.ts';
  */
 test('Classic Mafia starts from New game with a third of the players Mafiosi', async ({ page }) => {
 	await page.goto('/new');
+	await chooseGame(page, 'Mafia');
 	await chooseCollection(page, 'Mafia');
 	await chooseScript(page, 'Classic Mafia');
 	await page.getByRole('button', { name: 'Create game' }).tap();

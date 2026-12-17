@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildParts, partFields, topFields } from '#lib/core/modes/index.ts';
+import { buildParts, GAME_GUIDE_SECTIONS, partFields, topFields } from '#lib/core/modes/index.ts';
 import { en } from '#lib/i18n/messages/en.ts';
 
 /** Every part, kind and field the Mode builder draws from the guide has a label of its own. */
@@ -10,7 +10,7 @@ describe('Mode builder labels', () => {
 		const missing = new Set<string>();
 		for (const f of topFields()) if (!has('field', f.name)) missing.add(`field ${f.name}`);
 		const { any, wholeGame } = buildParts();
-		for (const p of [...any, ...wholeGame]) {
+		for (const p of [...any, ...wholeGame, ...GAME_GUIDE_SECTIONS]) {
 			if (!has('part', p.part)) missing.add(`part ${p.part}`);
 			for (const k of p.kinds) if (!has('kind', k.kind)) missing.add(`kind ${k.kind}`);
 			for (const k of [undefined, ...p.kinds.map((x) => x.kind)])

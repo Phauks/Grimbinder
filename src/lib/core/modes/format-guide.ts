@@ -14,3 +14,4 @@ export {
 } from './guide-fields.ts';
 export * from './mode-guide.ts';
 export * from './rule-guide.ts';
+export * from './game-guide.ts';

@@ -24,6 +24,8 @@ import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
+import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
+import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
@@ -56,35 +58,10 @@ export interface RemoteMedia {
  * spotlights that face. A camera that gives more is scaled down before sending.
  */
 const CAMERA_FPS = 15;
-/** What the camera is asked for: the large picture's size, at most CAMERA_FPS. */
-const CAMERA = {
-	width: { ideal: 640 },
-	height: { ideal: 480 },
-	frameRate: { ideal: CAMERA_FPS, max: CAMERA_FPS }
-};
 const PICTURES = [
 	{ rid: LAYERS.large, width: 640, height: 480, maxBitrate: 500_000 },
 	{ rid: LAYERS.small, width: 320, height: 240, maxBitrate: 250_000 }
 ] as const;
-
-/**
- * The microphone, and the camera when asked: without the camera when it is refused or missing,
- * and nothing when the microphone is too (the device then listens only).
- */
-async function media(camera: boolean): Promise<MediaStream | undefined> {
-	if (camera) {
-		try {
-			return await navigator.mediaDevices.getUserMedia({ audio: true, video: CAMERA });
-		} catch {
-			// No camera, or it was refused: the microphone alone, below.
-		}
-	}
-	try {
-		return await navigator.mediaDevices.getUserMedia({ audio: true });
-	} catch {
-		return undefined;
-	}
-}
 
 /** How much to shrink a camera picture of `width` to `target`; 1 when it is small enough. */
 function scaleTo(width: number | undefined, target: number): number {
@@ -110,7 +87,7 @@ function gathered(pc: RTCPeerConnection): Promise<void> {
 	});
 }
 
-export class VoiceCall {
+export class VoiceCall implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
 	/** Why voice can't be used here, when `status` is `unavailable` or `failed`. */
 	problem = $state<string>();
@@ -160,6 +137,15 @@ export class VoiceCall {
 	spotlit = $state<string>();
 	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
 	reported = $state<string[]>([]);
+	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
+	mirrored = $state<string[]>([]);
+	/**
+	 * Keeps this device in the call through network changes, sleep and headsets coming and going,
+	 * and holds the microphone and camera choice (call-keeper.svelte.ts).
+	 */
+	readonly keeper: CallKeeper;
+	/** How this device joined, while it means to be in the call: rejoins join the same way. */
+	#want: { listenOnly: boolean } | undefined;
 
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
@@ -185,6 +171,7 @@ export class VoiceCall {
 	 */
 	constructor(socket: VoiceSocket, role: 'host' | 'player', code?: string) {
 		this.#role = role;
+		this.keeper = new CallKeeper(this);
 		this.#code = code;
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
@@ -232,6 +219,11 @@ export class VoiceCall {
 		this.#send(member ? { type: 'voice-move', room, member } : { type: 'voice-move', room });
 	}
 
+	/** KeptCall: Mirror my camera changed; the others are told while this device is in the call. */
+	mirrorChanged(mirrored: boolean): void {
+		if (this.status === 'in' && this.local) this.#send({ type: 'voice-mirror', mirrored });
+	}
+
 	/** Shows `speaker`'s face big here, or none: everyone else stays small. */
 	spotlight(speaker: string | undefined): void {
 		this.spotlit = speaker;
@@ -258,56 +250,160 @@ export class VoiceCall {
 	 * Joins the call (Trevor, 2026-12-17: no Join, being in the room is being in the call):
 	 * asks for the microphone, and the camera when `camera`, then sends what is on. Either can
 	 * be turned on later, as a camera's place is held even while it is off. Without a microphone
-	 * (refused, or none) it listens only.
+	 * (refused, or none) it listens only and says why, rather than asking again.
 	 */
 	async join({ mic, camera }: { mic: boolean; camera: boolean }): Promise<void> {
 		if (this.status !== 'ready' || this.moderation.removed) return;
 		this.status = 'joining';
+		this.problem = undefined;
 		this.muted = { audio: !mic, video: !camera };
 		try {
 			const pc = this.#connection();
-			const stream = await media(camera);
+			let stream: MediaStream | undefined;
+			try {
+				const opened = await openMedia({
+					audio: true,
+					video: camera,
+					mic: this.keeper.deviceFor('audio'),
+					camera: this.keeper.deviceFor('video')
+				});
+				if (opened.cameraProblem) {
+					this.problem = problemText(opened.cameraProblem, ['video'], thisPlatform());
+					this.muted = { ...this.muted, video: true };
+				}
+				stream = opened.stream;
+			} catch (error) {
+				if (!(error instanceof MediaOpenError)) throw error;
+				this.problem = problemText(error.problem, error.kinds, thisPlatform());
+			}
+			this.#want = { listenOnly: !stream };
 			if (!stream) {
-				this.camera = false;
 				this.#send({ type: 'voice-join' });
 				return;
 			}
-			this.local = stream;
-			this.camera = true;
-			const [audio] = stream.getAudioTracks();
-			const [video] = stream.getVideoTracks();
-			if (audio && !mic) audio.enabled = false;
-			const width = video?.getSettings().width ?? CAMERA.width.ideal;
-			const sent = [
-				{ kind: 'audio' as const, t: pc.addTransceiver(audio!, { direction: 'sendonly' }) },
-				{
-					kind: 'video' as const,
-					t: pc.addTransceiver(video ?? 'video', {
-						direction: 'sendonly',
-						sendEncodings: PICTURES.map((picture) => ({
-							rid: picture.rid,
-							maxBitrate: picture.maxBitrate,
-							maxFramerate: CAMERA_FPS,
-							scaleResolutionDownBy: scaleTo(width, picture.width)
-						}))
-					})
-				}
-			];
-			this.#senders = { audio: sent[0].t.sender, video: sent[1].t.sender };
-			if (!mic) await sent[0].t.sender.replaceTrack(null);
-			await pc.setLocalDescription(await pc.createOffer());
-			await gathered(pc);
-			const tracks: LocalTrack[] = sent.map(({ kind, t }) => ({
-				mid: t.mid ?? '',
-				name: kind === 'audio' ? 'mic' : 'cam',
-				kind
-			}));
-			this.#send({ type: 'voice-join', sdp: pc.localDescription?.sdp ?? '', tracks });
-			if (!video) this.#send({ type: 'voice-camera', on: false });
+			await this.#publish(pc, stream);
 		} catch (error) {
+			this.#want = undefined;
+			this.#closeConnection();
 			this.status = 'failed';
 			this.problem = error instanceof Error ? error.message : String(error);
 		}
+	}
+
+	/** Whether the person means to be in the call (joined, not left), for the keeper. */
+	get wanted(): boolean {
+		return this.#want !== undefined;
+	}
+
+	get connectionState(): RTCPeerConnectionState | undefined {
+		return this.#pc?.connectionState;
+	}
+
+	/**
+	 * Joins again with a new connection and session, sending the same microphone and camera (or
+	 * listening only): after a network change or sleep (call-keeper.svelte.ts). No new
+	 * permission prompt while the tracks are still live.
+	 */
+	rejoin(): void {
+		const want = this.#want;
+		if (!want) return;
+		const kept = this.local?.getTracks().every((t) => t.readyState === 'live')
+			? this.local
+			: undefined;
+		const spotlit = this.spotlit;
+		const pc = this.#connection(kept);
+		// The room forgot this phone's big face with its old session: asked for again once joined.
+		this.spotlit = spotlit;
+		if (want.listenOnly) {
+			this.#send({ type: 'voice-join' });
+			return;
+		}
+		this.#queue(async () => {
+			const stream =
+				kept ??
+				(
+					await openMedia({
+						audio: true,
+						video: !this.muted.video,
+						mic: this.keeper.deviceFor('audio'),
+						camera: this.keeper.deviceFor('video')
+					})
+				).stream;
+			if (pc === this.#pc) await this.#publish(pc, stream);
+			// Another rejoin started meanwhile: let go of a microphone opened only for this one.
+			else if (stream !== kept && stream !== this.local)
+				for (const track of stream.getTracks()) track.stop();
+		});
+	}
+
+	/**
+	 * Sends `track` in place of the one of its kind (KeptCall: a headset came or went, or another
+	 * device was picked), keeping it off if it was: an off one is held, never sent.
+	 */
+	async replaceTrack(track: MediaStreamTrack): Promise<void> {
+		const kind = track.kind as MediaKind;
+		const off = this.muted[kind];
+		if (off && kind === 'video') {
+			// An off camera stays let go, its light off: the new one opens when turned on.
+			track.stop();
+			return;
+		}
+		track.enabled = !off;
+		await this.#senders[kind]?.replaceTrack(off ? null : track);
+		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
+		for (const t of old) t.stop();
+		const others = this.local?.getTracks().filter((t) => t.kind !== kind) ?? [];
+		this.local = new MediaStream([...others, track]);
+	}
+
+	/**
+	 * Publishes `stream` on `pc`: an offer to the room, which answers with `voice-joined`. A
+	 * place for the camera is always sent, so it can be turned on later without a new offer;
+	 * what is off sends nothing (its track taken away), and the room is told the camera is off.
+	 */
+	async #publish(pc: RTCPeerConnection, stream: MediaStream): Promise<void> {
+		this.local = stream;
+		this.camera = true;
+		const [audio] = stream.getAudioTracks();
+		const [video] = stream.getVideoTracks();
+		if (video && this.muted.video) {
+			video.stop();
+			this.local = new MediaStream(stream.getAudioTracks());
+		}
+		const sentVideo = video && !this.muted.video ? video : undefined;
+		if (audio) audio.enabled = !this.muted.audio;
+		const width = sentVideo?.getSettings().width;
+		const sent = [
+			{ kind: 'audio' as const, t: pc.addTransceiver(audio ?? 'audio', { direction: 'sendonly' }) },
+			{
+				kind: 'video' as const,
+				t: pc.addTransceiver(sentVideo ?? 'video', {
+					direction: 'sendonly',
+					sendEncodings: PICTURES.map((picture) => ({
+						rid: picture.rid,
+						maxBitrate: picture.maxBitrate,
+						maxFramerate: CAMERA_FPS,
+						scaleResolutionDownBy: scaleTo(width ?? picture.width, picture.width)
+					}))
+				})
+			}
+		];
+		this.#senders = { audio: sent[0].t.sender, video: sent[1].t.sender };
+		if (this.muted.audio) await sent[0].t.sender.replaceTrack(null);
+		await pc.setLocalDescription(await pc.createOffer());
+		await gathered(pc);
+		const tracks: LocalTrack[] = sent.map(({ kind, t }) => ({
+			mid: t.mid ?? '',
+			name: kind === 'audio' ? 'mic' : 'cam',
+			kind
+		}));
+		this.#send({
+			type: 'voice-join',
+			sdp: pc.localDescription?.sdp ?? '',
+			tracks,
+			...(this.keeper.picked.mirror && { mirrored: true as const })
+		});
+		if (!sentVideo) this.#send({ type: 'voice-camera', on: false });
 	}
 
 	/**
@@ -344,9 +440,7 @@ export class VoiceCall {
 			for (const track of local.getVideoTracks()) track.stop();
 			this.local = new MediaStream(local.getAudioTracks());
 		} else if (!local.getVideoTracks().length) {
-			const [track] = (
-				await navigator.mediaDevices.getUserMedia({ video: CAMERA })
-			).getVideoTracks();
+			const track = await openTrack('video', this.keeper.deviceFor('video'));
 			if (!track) return;
 			// Turned off again while the camera was starting.
 			if (this.muted.video || this.local !== local) return track.stop();
@@ -369,6 +463,8 @@ export class VoiceCall {
 	}
 
 	leave(): void {
+		this.#want = undefined;
+		this.keeper.left();
 		this.#send({ type: 'voice-leave' });
 		this.#closeConnection();
 		this.status = 'ready';
@@ -376,28 +472,34 @@ export class VoiceCall {
 
 	/** Leaves the call, if in it, and stops hearing the room's voice messages. */
 	stop(): void {
+		this.#want = undefined;
+		this.keeper.left();
 		if (this.#pc || this.local) this.#send({ type: 'voice-leave' });
 		this.#closeConnection();
 		this.#release();
 		this.#own?.stop();
 	}
 
-	#closeConnection(): void {
+	/** Closes the connection; the microphone and camera too, unless `keep` is the stream to keep. */
+	#closeConnection(keep?: MediaStream): void {
 		this.#pc?.close();
 		this.#pc = undefined;
-		for (const track of this.local?.getTracks() ?? []) track.stop();
-		this.local = undefined;
-		this.camera = false;
+		if (!keep) {
+			for (const track of this.local?.getTracks() ?? []) track.stop();
+			this.local = undefined;
+			this.camera = false;
+		}
 		this.#senders = {};
 		this.spotlit = undefined;
 		this.remote = [];
 		this.#incoming = {};
 	}
 
-	#connection(): RTCPeerConnection {
-		this.#closeConnection();
+	#connection(keep?: MediaStream): RTCPeerConnection {
+		this.#closeConnection(keep);
 		const pc = new RTCPeerConnection({ iceServers: this.#ice, bundlePolicy: 'max-bundle' });
 		pc.addEventListener('track', (event) => {
+			if (pc !== this.#pc) return;
 			const mid = event.transceiver.mid;
 			const incoming = mid ? this.#incoming[mid] : undefined;
 			if (!mid || !incoming) return;
@@ -410,12 +512,11 @@ export class VoiceCall {
 			this.remote = [...this.remote.filter((r) => r.mid !== mid), media];
 		});
 		pc.addEventListener('connectionstatechange', () => {
+			if (pc !== this.#pc) return;
 			// The SFU adds others' tracks to this connection only once it is up.
 			if (pc.connectionState === 'connected') this.#send({ type: 'voice-connected' });
-			if (pc.connectionState === 'failed') {
-				this.status = 'failed';
-				this.problem = 'The connection to the call failed.';
-			}
+			// A drop joins again (call-keeper.svelte.ts) rather than ending the call.
+			this.keeper.signal({ type: 'connection', state: pc.connectionState });
 		});
 		this.#pc = pc;
 		return pc;
@@ -427,7 +528,7 @@ export class VoiceCall {
 		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
 		if (scope === this.#scope) return;
 		this.#scope = scope;
-		this.chat = [];
+		if (!view?.chatKept) this.chat = [];
 	}
 
 	#queue(step: () => Promise<void>): void {
@@ -445,6 +546,13 @@ export class VoiceCall {
 			case 'voice-unavailable':
 				this.status = 'unavailable';
 				this.problem = UNAVAILABLE[message.reason];
+				// The room turned down a join or a rejoin (voice off, call full, allowance used up):
+				// stop trying until the call is open to this device again.
+				if (this.#want) {
+					this.#want = undefined;
+					this.#closeConnection();
+					this.keeper.left();
+				}
 				return;
 			case 'voice-cameras-off':
 				this.problem = 'Cameras are off for now: this month’s video allowance is nearly used up.';
@@ -452,12 +560,21 @@ export class VoiceCall {
 			case 'voice-ice':
 				this.#ice = message.iceServers;
 				if (this.status === 'connecting') this.status = 'ready';
+				// Sent after every (re)connect of the room socket: the room forgot this device's session.
+				this.keeper.signal({ type: 'socket-back' });
 				return;
 			case 'voice-view':
 				// The Storyteller ended the call: out of it, ready to be in it again when it restarts.
 				if (!message.on && this.on && (this.#pc || this.local)) {
+					this.#want = undefined;
+					this.keeper.left();
 					this.#closeConnection();
 					this.status = 'ready';
+				}
+				// Started again after the room turned this device down while it was off: in again.
+				if (message.on && this.status === 'unavailable' && this.#ice.length) {
+					this.status = 'ready';
+					this.problem = undefined;
 				}
 				this.on = message.on;
 				this.view = message.view;
@@ -485,6 +602,9 @@ export class VoiceCall {
 					if (message.sdp)
 						await this.#pc?.setRemoteDescription({ type: 'answer', sdp: message.sdp });
 					this.status = 'in';
+					this.keeper.joined();
+					// After a rejoin: the face this phone showed big stays big.
+					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 				});
 				return;
 			case 'voice-offer':
@@ -500,6 +620,9 @@ export class VoiceCall {
 				return;
 			case 'voice-history':
 				this.moves = message.moves;
+				return;
+			case 'voice-mirrors':
+				this.mirrored = message.speakers;
 				return;
 			case 'voice-closed':
 				this.remote = this.remote.filter((r) => !message.mids.includes(r.mid));

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseCollection, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 
 /**
@@ -46,6 +46,7 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	);
 	const create = page.getByRole('button', { name: 'Create game' });
 	await expect(create).toBeDisabled();
+	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await expect(page.getByTestId('host-hint')).toContainText('reads each night step aloud');
