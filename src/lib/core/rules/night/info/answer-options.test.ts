@@ -64,7 +64,7 @@ describe('answer options', () => {
 		]);
 	});
 
-	it('a poisoned Undertaker may be shown any other character on the script', () => {
+	it('a poisoned Undertaker may be shown any other character, picked on a blank card', () => {
 		const got = options(
 			['undertaker', 'poisoner', 'imp', 'chef', 'slayer'],
 			0,
@@ -72,9 +72,11 @@ describe('answer options', () => {
 			poison(0)
 		);
 		expect(got[0]).toEqual({ reason: 'true', value: { kind: 'character', value: 'slayer' } });
-		expect(got[1].reason).toBe('unreliable');
-		expect(got[1].otherCharacters).toContain('imp');
-		expect(got[1].otherCharacters).not.toContain('slayer');
+		expect(got[1]).toEqual({
+			reason: 'unreliable',
+			value: { kind: 'character', value: 'slayer' },
+			anyOther: true
+		});
 	});
 
 	it('a poisoned Flowergirl may hear the other answer', () => {

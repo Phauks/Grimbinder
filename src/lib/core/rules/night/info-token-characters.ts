@@ -15,6 +15,7 @@ import {
 import {
 	cardWords,
 	infoTokensNamedIn,
+	MAX_ASKED_CHARACTERS,
 	NUMBER_INFO_TOKEN,
 	STANDARD_INFO_TOKENS,
 	type InfoToken
@@ -343,6 +344,29 @@ export function blankCard(filled: FilledInfoToken): FilledInfoToken {
 		...(filled.shuffle ? { shuffle: true as const } : {}),
 		...(filled.goodFirst ? { goodFirst: true as const } : {})
 	};
+}
+
+/**
+ * The blank card behind "Any other" on a step that shows characters with no card of its own
+ * (the Washerwoman's Townsfolk, the Undertaker's character, the Godfather's Outsiders): no
+ * words, as the true rows show the tokens alone, and nothing filled in.
+ */
+export const BLANK_CHARACTERS_TOKEN: InfoToken = {
+	id: 'blank-characters',
+	text: '',
+	source: 'standard',
+	asks: { characters: 1 }
+};
+
+/**
+ * "Any other" for information that may be false (Trevor, 2026-12-17: "any role that receives
+ * multi-faceted information, when they could or would receive poisoned/drunk information,
+ * needs a blank card"): `count` places, between 1 and the most a card shows, every character
+ * free to pick.
+ */
+export function blankCharacters(count = 1): Required<StepCard> {
+	const upTo = Math.min(Math.max(count, 1), MAX_ASKED_CHARACTERS);
+	return { token: BLANK_CHARACTERS_TOKEN, filled: { characterIds: [], upTo } };
 }
 
 /** `ids` in random order (`random` returns [0, 1)), for a card that shuffles them. */
