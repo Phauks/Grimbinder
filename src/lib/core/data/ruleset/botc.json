@@ -6,18 +6,18 @@
 		"host": "Storyteller",
 		"elimination": "Execution",
 		"role": "Character",
-		"board": "Binder",
-		"types": {
-			"townsfolk": { "one": "Citizen", "many": "Citizens" },
-			"outsider": { "one": "Outcast", "many": "Outcasts" },
-			"minion": { "one": "Henchman", "many": "Henchmen" },
-			"demon": { "one": "Beast", "many": "Beasts" },
-			"traveller": { "one": "Stranger", "many": "Strangers" },
-			"fabled": { "one": "Omen", "many": "Omens" },
-			"loric": { "one": "Edict", "many": "Edicts" }
-		}
+		"board": "Grimoire"
 	},
-	"factions": [
+	"types": [
+		{ "id": "townsfolk", "one": "Townsfolk", "many": "Townsfolk", "alignment": "good" },
+		{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
+		{ "id": "minion", "one": "Minion", "many": "Minions", "alignment": "evil" },
+		{ "id": "demon", "one": "Demon", "many": "Demons", "alignment": "evil" },
+		{ "id": "traveller", "one": "Traveller", "many": "Travellers" },
+		{ "id": "fabled", "one": "Fabled", "many": "Fabled" },
+		{ "id": "loric", "one": "Loric", "many": "Loric" }
+	],
+	"alignments": [
 		{ "id": "good", "name": "Good", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
 		{ "id": "evil", "name": "Evil", "informed": true, "win": [{ "aliveAtMost": 2 }] }
 	],

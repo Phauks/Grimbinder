@@ -50,7 +50,7 @@ describe('buildErrors', () => {
 
 	it('flags a missing Demon and the wrong bag size', () => {
 		const errors = check(5, ['washerwoman', 'empath', 'monk', 'poisoner']);
-		expect(errors.some((e) => /Beast/.test(e))).toBe(true);
+		expect(errors.some((e) => /Demon/.test(e))).toBe(true);
 		expect(errors.some((e) => /4 characters chosen for 5 players/.test(e))).toBe(true);
 	});
 

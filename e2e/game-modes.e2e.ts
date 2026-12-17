@@ -589,10 +589,10 @@ test('Sushi Buffet deals Legion to most players once one drafts it', async ({ pa
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	// Five players: 3 or 4 Legion, more than half and at least one good player.
 	const ask = page.getByRole('dialog', { name: 'Setup change' });
-	await expect(ask).toContainText('How many Beasts in all?');
+	await expect(ask).toContainText('How many Demons in all?');
 	await expect(ask.getByRole('button', { name: /^\d$/ })).toHaveText(['3', '4']);
 	await ask.getByRole('button', { name: '3', exact: true }).tap();
-	await expect(ask).toContainText('How many Outcasts in all?');
+	await expect(ask).toContainText('How many Outsiders in all?');
 	await ask.getByRole('button', { name: /^\d$/ }).first().tap();
 	await expect(ask).toBeHidden();
 	let forced = 0;
@@ -706,7 +706,7 @@ test('Sushi Buffet ends with a drafted Lord of Typhon’s two neighbours becomin
 	const names: string[] = [];
 	for (const seat of ['Seat 2', 'Seat 5']) {
 		await expect(pickFrom.getByText(seat, { exact: true })).toBeVisible();
-		await expect(pickFrom.getByText(/Choose a Henchman instead/)).toBeVisible();
+		await expect(pickFrom.getByText(/Choose a Minion instead/)).toBeVisible();
 		// Not the Lord of Typhon's badge in the prompt.
 		const offered = pickFrom.locator('.list button[data-character-id]');
 		await expect(offered).toHaveCount(3);
@@ -786,7 +786,7 @@ test('Sushi Buffet asks the Storyteller for a drafted Godfather’s Outsiders be
 	}, `grim-games:mode-deal:v1:${gameId}`);
 	await page.reload();
 	const ask = page.getByRole('dialog', { name: 'Setup change' });
-	await expect(ask).toContainText('How many Outcasts in all?');
+	await expect(ask).toContainText('How many Outsiders in all?');
 	await expect(ask.getByText('Godfather')).toBeVisible();
 	await ask.getByRole('button', { name: '1', exact: true }).tap();
 	await expect(ask).toBeHidden();
@@ -821,7 +821,7 @@ test('Sushi Buffet lets the last player draft again, offered one character type'
 	const kept = await keepFirst(page);
 	await again.tap();
 	const dialog = page.getByTestId('redraft');
-	await dialog.getByRole('button', { name: 'Henchman', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'Minion', exact: true }).tap();
 	await expect(dialog).toBeHidden();
 	// Their tile is back with them: it opens the new offer.
 	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
@@ -1034,7 +1034,7 @@ test('Whale Buffet deals a type from the tile bag and each player chooses; the S
 	await startIn(page, 'Whale Buffet');
 	await expect(page.getByRole('heading', { name: 'Choose characters', level: 1 })).toBeVisible();
 	await drawTile(page);
-	await expect(page.getByText(/^Choose a (Citizen|Henchman|Beast)$/)).toBeVisible();
+	await expect(page.getByText(/^Choose a (Townsfolk|Minion|Demon)$/)).toBeVisible();
 	await expect(page.locator('button[data-character-id="drunk"]')).toHaveCount(0);
 	await keepFirst(page);
 	await page.getByRole('button', { name: 'Choose again' }).tap();
@@ -1376,10 +1376,10 @@ test('A Script of Infinite Possibilities rolls hidden characters from off the sc
 	const extras = page.getByTestId('extras').locator('li');
 	// Up to four, one of each type (Trevor, 2026-10-19).
 	await expect(extras).toHaveCount(4);
-	await expect(extras.nth(0)).toContainText('Citizen');
-	await expect(extras.nth(1)).toContainText('Outcast');
-	await expect(extras.nth(2)).toContainText('Henchman');
-	await expect(extras.nth(3)).toContainText('Beast');
+	await expect(extras.nth(0)).toContainText('Townsfolk');
+	await expect(extras.nth(1)).toContainText('Outsider');
+	await expect(extras.nth(2)).toContainText('Minion');
+	await expect(extras.nth(3)).toContainText('Demon');
 	// Any range that holds the real number, within 1 to 4 (Trevor, 2026-10-19).
 	const fewest = page.getByRole('combobox', { name: 'Fewest hidden characters to tell the table' });
 	const most = page.getByRole('combobox', { name: 'Most hidden characters to tell the table' });
@@ -1393,16 +1393,16 @@ test('A Script of Infinite Possibilities rolls hidden characters from off the sc
 		extras.nth(0).getByRole('button', { name: /^Roll again instead of / })
 	).not.toHaveAttribute('aria-label', before!);
 	// The Storyteller can choose the character, or leave a row empty.
-	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outcast' }).tap();
-	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outcast' });
+	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outsider' }).tap();
+	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outsider' });
 	await picker.getByRole('searchbox').fill('Goon');
 	await picker.getByRole('button', { name: /^Goon\b/ }).tap();
 	await expect(picker).toBeHidden();
 	await expect(extras.nth(1)).toContainText('Goon');
 	// A long name ends in "…" in its badge; the row's tools keep their place (Trevor,
 	// 2026-10-23: "long name pushes rest of stuff to side").
-	await extras.nth(2).getByRole('button', { name: 'Choose a hidden Henchman' }).tap();
-	const minions = page.getByRole('dialog', { name: 'Choose a hidden Henchman' });
+	await extras.nth(2).getByRole('button', { name: 'Choose a hidden Minion' }).tap();
+	const minions = page.getByRole('dialog', { name: 'Choose a hidden Minion' });
 	await minions.getByRole('searchbox').fill('Devil');
 	await minions.getByRole('button', { name: /^Devil.s Advocate\b/ }).tap();
 	await expect(minions).toBeHidden();
@@ -1469,7 +1469,7 @@ test('with no hidden character, Infinite Possibilities says how many are needed'
 		extras.getByRole('button', { name: /^Roll again instead of / }).first()
 	).toBeVisible();
 	// One row of each type (Trevor, 2026-10-19).
-	for (const [i, type] of ['Citizen', 'Outcast', 'Henchman', 'Beast'].entries()) {
+	for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
 		const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
 		if (await clear.isEnabled()) await clear.tap();
 	}
@@ -2108,7 +2108,7 @@ test('+1 with May be none needs no character from off the script', async ({ page
 	await dialog.getByRole('button', { name: 'Close' }).tap();
 	await expect(dialog).toBeHidden();
 	const extras = page.getByTestId('extras').locator('li');
-	for (const [i, type] of ['Citizen', 'Outcast', 'Henchman', 'Beast'].entries()) {
+	for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
 		const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
 		if (await clear.isEnabled()) await clear.tap();
 	}
@@ -2134,7 +2134,7 @@ test('+1 adds exactly one character from off the script', async ({ page }) => {
 	const needed = page.getByTestId('extras-needed');
 	await expect(needed).toBeHidden();
 	// A second one is too many.
-	for (const [i, type] of ['Citizen', 'Outcast', 'Henchman', 'Beast'].entries()) {
+	for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
 		const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
 		if (await clear.isEnabled()) await clear.tap();
 	}
@@ -2142,13 +2142,13 @@ test('+1 adds exactly one character from off the script', async ({ page }) => {
 	await expect(needed).toBeVisible();
 	const build = page.getByTestId('setup-next');
 	await expect(build).toBeDisabled();
-	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outcast' }).tap();
-	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outcast' });
+	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outsider' }).tap();
+	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outsider' });
 	await picker.getByRole('searchbox').fill('Goon');
 	await picker.getByRole('button', { name: /^Goon\b/ }).tap();
 	await expect(needed).toBeHidden();
-	await extras.nth(2).getByRole('button', { name: 'Choose a hidden Henchman' }).tap();
-	const minions = page.getByRole('dialog', { name: 'Choose a hidden Henchman' });
+	await extras.nth(2).getByRole('button', { name: 'Choose a hidden Minion' }).tap();
+	const minions = page.getByRole('dialog', { name: 'Choose a hidden Minion' });
 	await minions.getByRole('searchbox').fill('Witch');
 	await minions.getByRole('button', { name: /^Witch\b/ }).tap();
 	await expect(needed).toBeVisible();
@@ -2176,12 +2176,12 @@ test('Game info’s Special rules opens the screen once the game is set up', asy
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	const extras = page.getByTestId('extras').locator('li');
-	for (const [i, type] of ['Citizen', 'Outcast', 'Henchman', 'Beast'].entries()) {
+	for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
 		const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
 		if (await clear.isEnabled()) await clear.tap();
 	}
-	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outcast' }).tap();
-	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outcast' });
+	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outsider' }).tap();
+	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outsider' });
 	await picker.getByRole('searchbox').fill('Goon');
 	await picker.getByRole('button', { name: /^Goon\b/ }).tap();
 	await pickNumber(page, 'Players', 5);

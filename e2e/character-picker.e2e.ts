@@ -15,7 +15,7 @@ test('the seat character picker has collapsible type groups; search shows every 
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
 
-	const townsfolk = picker.getByRole('button', { name: 'Citizens', exact: true });
+	const townsfolk = picker.getByRole('button', { name: 'Townsfolk', exact: true });
 	const washerwoman = picker.getByRole('button', { name: 'Washerwoman', exact: true });
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'true');
 	await townsfolk.tap();

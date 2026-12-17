@@ -39,7 +39,7 @@ describe('Balloonist + Marionette jinx', () => {
 		const others = ['imp', 'chef', 'empath', 'monk', 'butler', 'saint'];
 		const mismatch = (s: typeof base) =>
 			tableSetup(s).warnings.filter(
-				(w) => w.code === 'count-mismatch' && w.message.includes('Outcast')
+				(w) => w.code === 'count-mismatch' && w.message.includes('Outsider')
 			);
 		const base = marionetteAs('balloonist', others);
 

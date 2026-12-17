@@ -5,7 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BOTC } from './botc.ts';
-import { dealtRange, setupCounts, votesToBlock, winsAtAlive } from './ports.ts';
+import {
+	dealtRange,
+	setupCounts,
+	startingAlignment,
+	typeWord,
+	votesToBlock,
+	winsAtAlive
+} from './ports.ts';
 
 describe('Blood on the Clocktower ruleset', () => {
 	it('deals characters to 5 to 15 players by the setup sheet', () => {
@@ -30,5 +37,20 @@ describe('Blood on the Clocktower ruleset', () => {
 	it('evil wins with two players alive; good wins another way', () => {
 		expect(winsAtAlive(BOTC, 'evil')).toBe(2);
 		expect(winsAtAlive(BOTC, 'good')).toBeUndefined();
+	});
+
+	// https://wiki.bloodontheclocktower.com/Character_Types: Townsfolk and Outsiders start good,
+	// Minions and Demons start evil, and a Traveller's alignment is the Storyteller's choice.
+	it('each character type starts good or evil, and Travellers start with neither', () => {
+		expect(startingAlignment(BOTC, 'townsfolk')).toBe('good');
+		expect(startingAlignment(BOTC, 'outsider')).toBe('good');
+		expect(startingAlignment(BOTC, 'minion')).toBe('evil');
+		expect(startingAlignment(BOTC, 'demon')).toBe('evil');
+		expect(startingAlignment(BOTC, 'traveller')).toBeUndefined();
+	});
+
+	it('names each type in one and many', () => {
+		expect(typeWord(BOTC, 'outsider')).toEqual({ one: 'Outsider', many: 'Outsiders' });
+		expect(typeWord(BOTC, 'unknown')).toEqual({ one: 'unknown', many: 'unknown' });
 	});
 });

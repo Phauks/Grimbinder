@@ -83,7 +83,7 @@ test("the Storyteller's player view after Game over covers nothing", async ({ pa
 	const view = page.getByRole('dialog', { name: 'Trouble Brewing' });
 	const status = view.getByRole('status').filter({ hasText: 'Game over: Good won' });
 	await expect(status).toBeVisible();
-	await expect(view.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
+	await expect(view.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
 	await expectNothingCovered(page, view);
 
 	const scroll = view.getByTestId('script-scroll');
@@ -107,7 +107,7 @@ test('the players’ screen covers nothing, on paper or the theme', async ({ pag
 		}
 		// The script stays chosen across the reload.
 		if (!paper) await page.getByRole('button', { name: 'Trouble Brewing', exact: true }).tap();
-		await expect(page.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
 		await expectNothingCovered(page);
 		await page.getByRole('tab', { name: 'Night' }).tap();
 		await expectNothingCovered(page);

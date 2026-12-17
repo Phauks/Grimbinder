@@ -114,8 +114,8 @@ describe('[bracketed] setup modifiers', () => {
 		const result = analyse(7, get('chef', 'empath', 'monk', 'soldier', 'mayor', 'baron', 'imp'));
 		expect(result.chosen).toEqual({ townsfolk: 5, outsider: 0, minion: 1, demon: 1 });
 		expect(result.warnings.map((w) => w.message)).toEqual([
-			'5 Citizens chosen; expected 3 for 7 players.',
-			'0 Outcasts chosen; expected 2 for 7 players (Baron: +2 Outsiders).'
+			'5 Townsfolk chosen; expected 3 for 7 players.',
+			'0 Outsiders chosen; expected 2 for 7 players (Baron: +2 Outsiders).'
 		]);
 	});
 

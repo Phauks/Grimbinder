@@ -2,7 +2,7 @@
  * What the rules read from a ruleset's ports (types.ts). Each function answers for whichever
  * module the ruleset names, so the rules never ask which game is being played.
  */
-import type { FactionId, Ruleset, Word } from './types.ts';
+import type { AlignmentId, Ruleset, Word } from './types.ts';
 
 /** The players a ruleset's setup deals characters to: its smallest and largest table. */
 export function dealtRange(ruleset: Ruleset): { min: number; max: number } {
@@ -25,9 +25,9 @@ export function votesToBlock(ruleset: Ruleset, alive: number): number {
 	}
 }
 
-/** The most players alive at which `faction` wins (`aliveAtMost`), if it wins that way. */
-export function winsAtAlive(ruleset: Ruleset, faction: FactionId): number | undefined {
-	for (const condition of ruleset.factions.find((f) => f.id === faction)?.win ?? []) {
+/** The most players alive at which `alignment` wins (`aliveAtMost`), if it wins that way. */
+export function winsAtAlive(ruleset: Ruleset, alignment: AlignmentId): number | undefined {
+	for (const condition of ruleset.alignments.find((a) => a.id === alignment)?.win ?? []) {
 		if ('aliveAtMost' in condition) return condition.aliveAtMost;
 	}
 	return undefined;
@@ -35,5 +35,11 @@ export function winsAtAlive(ruleset: Ruleset, faction: FactionId): number | unde
 
 /** A character type's name in the ruleset's words; an unknown type reads as its id. */
 export function typeWord(ruleset: Ruleset, type: string): Word {
-	return ruleset.terms.types[type] ?? { one: type, many: type };
+	const rule = ruleset.types.find((t) => t.id === type);
+	return rule ? { one: rule.one, many: rule.many } : { one: type, many: type };
+}
+
+/** The alignment a type's characters start with, if the ruleset gives it one. */
+export function startingAlignment(ruleset: Ruleset, type: string): AlignmentId | undefined {
+	return ruleset.types.find((t) => t.id === type)?.alignment;
 }

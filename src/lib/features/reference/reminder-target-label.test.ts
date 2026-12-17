@@ -18,11 +18,11 @@ describe('reminder target labels', () => {
 		// https://wiki.bloodontheclocktower.com/Washerwoman: shown a Townsfolk, who may be
 		// themself (Trevor, 2026-10-23).
 		expect(reminderTargetLabel(committedCharacter('washerwoman'), 'Townsfolk', nameOf)).toBe(
-			'Citizens'
+			'Townsfolk'
 		);
 		// https://wiki.bloodontheclocktower.com/Professor: never brings themself back.
 		expect(reminderTargetLabel(committedCharacter('professor'), 'Alive', nameOf)).toBe(
-			'Dead Citizens, not self'
+			'Dead Townsfolk, not self'
 		);
 	});
 
@@ -41,17 +41,17 @@ describe('reminder target labels', () => {
 		expect(describeTarget({ life: 'dead', alignment: 'evil' }, nameOf)).toBe('Dead evil players');
 		expect(describeTarget({ characters: ['imp', 'recluse'] }, nameOf)).toBe('Imp or Recluse');
 		expect(describeTarget({ types: ['minion', 'demon'], alignment: 'opposite' }, nameOf)).toBe(
-			'Henchmen or Beasts, opposite alignment'
+			'Minions or Demons, opposite alignment'
 		);
 		expect(
 			describeTarget({ neighbour: { of: 'self', alive: true }, withLabel: 'Safe' }, nameOf)
 		).toBe('Players, neighbours, skipping the dead, with Safe');
 		// https://wiki.bloodontheclocktower.com/No_Dashii: its nearest Townsfolk each way round.
 		expect(reminderTargetLabel(committedCharacter('nodashii'), 'Poisoned', nameOf)).toBe(
-			'Citizens, nearest each side'
+			'Townsfolk, nearest each side'
 		);
 		expect(describeTarget({ neighbour: { of: 'self', type: 'outsider' } }, nameOf)).toBe(
-			'Players, nearest Outcasts each side'
+			'Players, nearest Outsiders each side'
 		);
 		expect(describeTarget({ notWithLabel: 'Poisoned' }, nameOf)).toBe('Players, not with Poisoned');
 	});

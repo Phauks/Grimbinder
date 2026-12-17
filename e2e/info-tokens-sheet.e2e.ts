@@ -216,9 +216,9 @@ test('"not in play" on the info tokens page uses the bluff picker, with its togg
 	// On from the start (Trevor, 2026-10-20).
 	await expect(page.getByRole('checkbox', { name: 'Not in play only' })).toBeChecked();
 	// Good characters only: no evil type is listed.
-	await expect(page.getByRole('heading', { name: 'Henchmen' })).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Beasts' })).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Citizens' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Minions' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Demons' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Townsfolk' })).toBeVisible();
 	await page.getByRole('button', { name: 'Random', exact: true }).tap();
 	const chosen = page.getByRole('list', { name: 'Chosen' });
 	await expect(chosen.locator('[data-character-id]')).toHaveCount(3);
@@ -421,8 +421,8 @@ test('type headers scroll under the search and the chosen place, never over them
 	// empty place, and the band's ends showed beside the search.
 	await openSheet(page);
 	await page.getByRole('button', { name: 'You are', exact: true }).tap();
-	await page.getByRole('button', { name: 'Outcasts' }).tap();
-	const head = page.locator('.collapsible > .head', { hasText: 'Outcasts' });
+	await page.getByRole('button', { name: 'Outsiders' }).tap();
+	const head = page.locator('.collapsible > .head', { hasText: 'Outsiders' });
 	const slot = page.getByRole('list', { name: 'Chosen' }).locator('li').first();
 	const search = page.getByRole('searchbox', { name: 'Search characters' });
 	for (const target of [slot, search]) {

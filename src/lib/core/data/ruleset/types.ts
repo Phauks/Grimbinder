@@ -9,21 +9,36 @@
  * A port has only the modules some ruleset uses: a new game adds its own kind beside these.
  */
 
-export type FactionId = string;
+export type AlignmentId = string;
 
 /**
- * One thing a faction needs for its win; it wins when every condition holds.
+ * One thing an alignment needs for its win; it wins when every condition holds.
  * - `eliminatedTag`: every player whose character carries this tag is dead (good: the Demon).
  * - `aliveAtMost`: no more than this many players live (evil: two).
  */
 export type WinCondition = { eliminatedTag: string } | { aliveAtMost: number };
 
-export interface Faction {
-	id: FactionId;
+/**
+ * A side of the game. Its win condition is what its players play for (Trevor, 2026-12-17: "it's
+ * just a question of alignment is what is their win condition").
+ */
+export interface AlignmentRule {
+	id: AlignmentId;
 	name: string;
 	/** Its players learn each other at the start. */
 	informed: boolean;
 	win: WinCondition[];
+}
+
+/**
+ * One character type, in the game's own words, and the alignment its characters start with
+ * (Trevor, 2026-12-17: each type is its own group, and alignment sets the win condition). No
+ * alignment: the host chooses one when it is dealt (Travellers), or it is no player's character
+ * (Fabled, Loric). Types are listed in the order the app shows them.
+ */
+export interface TypeRule extends Word {
+	id: string;
+	alignment?: AlignmentId;
 }
 
 /**
@@ -43,26 +58,21 @@ export type SetupRule = {
  */
 export type DayRule = { kind: 'block' };
 
-/** One word in its two forms, as people read it: "1 Citizen", "3 Citizens". */
+/** One word in its two forms, as people read it: "1 Outsider", "3 Outsiders". */
 export interface Word {
 	one: string;
 	many: string;
 }
 
 export interface Terms {
-	/** Who runs the game (Storyteller). */
+	/** Who runs the game. */
 	host: string;
-	/** The day's elimination (Execution). */
+	/** The day's elimination. */
 	elimination: string;
-	/** What a player is dealt (Character). */
+	/** What a player is dealt. */
 	role: string;
-	/** The host's board of seats and tokens (Binder). */
+	/** The host's board of seats and tokens. */
 	board: string;
-	/**
-	 * Each character type's name, by the type's id. Trevor's picks for Blood on the Clocktower
-	 * (2026-12-16, the IP-free names): Citizen, Outcast, Henchman, Beast, Stranger, Omen, Edict.
-	 */
-	types: Record<string, Word>;
 }
 
 export interface Ruleset {
@@ -70,9 +80,10 @@ export interface Ruleset {
 	name: string;
 	/** Where the rules come from. */
 	source: string;
-	/** The game's own words, shown wherever the app names these parts. */
+	/** The game's own words, shown wherever the app names these parts: each game brings its own. */
 	terms: Terms;
-	factions: Faction[];
+	types: TypeRule[];
+	alignments: AlignmentRule[];
 	setup: SetupRule;
 	day: DayRule;
 	/** What everyone sees when a player dies. */

@@ -1900,8 +1900,8 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	const guessSheet = phone.getByRole('dialog', { name: 'Seat 3 · Seat 3' });
 	await guessSheet.locator('[data-guess-key="type:townsfolk"]').tap();
 	await phone.keyboard.press('Escape');
-	await expect(seats.nth(2)).toHaveAttribute('aria-label', 'Seat 3: Seat 3, your guess: Citizen');
-	const generic = seats.nth(2).getByRole('img', { name: 'Citizen' });
+	await expect(seats.nth(2)).toHaveAttribute('aria-label', 'Seat 3: Seat 3, your guess: Townsfolk');
+	const generic = seats.nth(2).getByRole('img', { name: 'Townsfolk' });
 	await expect(generic).toBeVisible();
 	// The longest type's word fits the token whole, not cut to "Towns…" (2026-10-28), and the
 	// guess's dashed ring is the seat's round one only, not square edges round the token's own
@@ -1966,7 +1966,7 @@ test("a Traveller's seat on the players' Grim takes only Good or Evil", async ({
 	const sheet = phone.getByRole('dialog', { name: 'Seat 2 · Seat 2' });
 	// Good and Evil, and nothing else to guess.
 	await expect(sheet.locator('[data-guess-key]')).toHaveCount(2);
-	await expect(sheet.getByRole('button', { name: 'Henchman', exact: true })).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: 'Minion', exact: true })).toHaveCount(0);
 	await expect(sheet.getByRole('searchbox')).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Evil', exact: true }).tap();
 	await expect(seat).toHaveAttribute(
@@ -2407,7 +2407,7 @@ test("a seat's three guesses share its token in thirds, and a tap on it opens th
 	await sheet.locator('[data-guess-key="type:townsfolk"]').tap();
 	await phone.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-	const word = slices.first().getByRole('img', { name: 'Citizen' });
+	const word = slices.first().getByRole('img', { name: 'Townsfolk' });
 	await expect(word).toBeVisible();
 	await expect(slices.first().locator('[data-token-face]')).toHaveCount(0);
 	const wordBox = (await word.boundingBox())!;
