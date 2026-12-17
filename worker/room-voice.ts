@@ -42,7 +42,7 @@ import { canChat, canSpectatorChat } from '../src/lib/core/sync/room-chat.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import { voiceBudget } from './voice-budget.ts';
-import { hasRoom, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
+import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
@@ -383,9 +383,17 @@ export function voiceMessage(
 				const budget = await voiceBudget(host.env);
 				if (budget.level === 'stop')
 					return send(ws, { type: 'voice-unavailable', reason: 'budget' });
-				const others = Object.keys((await loadSfu(ctx)).pubs).filter((s) => s !== speaker);
-				if (!hasRoom(others.length, budget.limits))
-					return send(ws, { type: 'voice-unavailable', reason: 'full' });
+				// Seats and the Storyteller always get in; spectators have a limit of their own.
+				const roster = rosterOf(room);
+				const watching = (who: string) =>
+					who !== STORYTELLER && !roster.find((m) => m.memberId === who)?.seated;
+				if (watching(speaker)) {
+					const watchers = Object.keys((await loadSfu(ctx)).pubs).filter(
+						(s) => s !== speaker && watching(s)
+					);
+					if (!hasRoomToWatch(watchers.length, budget.limits))
+						return send(ws, { type: 'voice-unavailable', reason: 'full' });
+				}
 				await drop(host, sfu, room, speaker);
 				const sessionId = await sfu.newSession();
 				const tracks = message.tracks ?? [];

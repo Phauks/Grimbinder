@@ -5,7 +5,8 @@
  * (developers.cloudflare.com/realtime/sfu/platform/pricing/). Cloudflare can only email about
  * spend; nothing on its side stops Realtime at a limit, so the room does.
  *
- * Two guards: each room takes a set number of devices into its call, and the whole account's
+ * Two guards: each room's call takes a set number of watchers (spectators, who have no seat),
+ * while the Storyteller and everyone with a seat always get in; and the whole account's
  * Realtime data this month (measured by Cloudflare, read by the Worker) first turns cameras
  * off for everyone and then ends calls before the free allowance runs out.
  */
@@ -14,8 +15,8 @@
 export const FREE_GB_PER_MONTH = 1000;
 
 export interface VoiceLimits {
-	/** Devices one room's call takes; the next one is told the call is full. */
-	callers: number;
+	/** Spectators one room's call takes; the next one is told it is full. Seats never count. */
+	watchers: number;
 	/** Account-wide GB this month at which cameras stop being sent; voice carries on. */
 	audioOnlyGb: number;
 	/** Account-wide GB this month at which calls end and no new ones start. */
@@ -23,13 +24,13 @@ export interface VoiceLimits {
 }
 
 /**
- * The limits when the Worker sets none. 24 callers: the most seats a game has (15 players and
- * 5 Travellers), the Storyteller, and a few more. Video is about nine tenths of the data
+ * The limits when the Worker sets none. 100 watchers: each one only receives, and costs what
+ * it receives (a two-hour game of 12 speakers: about 0.35 GB voice, 3.4 GB with cameras). Video is about nine tenths of the data
  * (13 people for 2 hours: about 4.5 GB voice, 40 GB video), so it goes first, well before the
  * free allowance, and calls stop with room to spare for data Cloudflare hasn't counted yet.
  */
 export const DEFAULT_VOICE_LIMITS: VoiceLimits = {
-	callers: 24,
+	watchers: 100,
 	audioOnlyGb: FREE_GB_PER_MONTH - 200,
 	stopGb: FREE_GB_PER_MONTH - 50
 };
@@ -46,9 +47,9 @@ export function budgetLevel(usedGb: number | undefined, limits: VoiceLimits): Bu
 	return 'ok';
 }
 
-/** Whether one more device fits in a room's call that has `callers` in it now. */
-export function hasRoom(callers: number, limits: VoiceLimits): boolean {
-	return callers < limits.callers;
+/** Whether one more watcher fits in a room's call that has `watchers` in it now. */
+export function hasRoomToWatch(watchers: number, limits: VoiceLimits): boolean {
+	return watchers < limits.watchers;
 }
 
 /**
@@ -56,7 +57,7 @@ export function hasRoom(callers: number, limits: VoiceLimits): boolean {
  * anything else is ignored. `stopGb` never falls below `audioOnlyGb`.
  */
 export function voiceLimitsFrom(settings: {
-	callers?: string;
+	watchers?: string;
 	audioOnlyGb?: string;
 	stopGb?: string;
 }): VoiceLimits {
@@ -64,10 +65,10 @@ export function voiceLimitsFrom(settings: {
 		const n = Number(value);
 		return value !== undefined && value.trim() !== '' && Number.isFinite(n) && n > 0 ? n : fallback;
 	};
-	const callers = Math.floor(read(settings.callers, DEFAULT_VOICE_LIMITS.callers));
+	const watchers = Math.floor(read(settings.watchers, DEFAULT_VOICE_LIMITS.watchers));
 	const audioOnlyGb = read(settings.audioOnlyGb, DEFAULT_VOICE_LIMITS.audioOnlyGb);
 	const stopGb = Math.max(audioOnlyGb, read(settings.stopGb, DEFAULT_VOICE_LIMITS.stopGb));
-	return { callers: Math.max(1, callers), audioOnlyGb, stopGb };
+	return { watchers: Math.max(1, watchers), audioOnlyGb, stopGb };
 }
 
 /** The first moment of `now`'s calendar month in UTC, where the month's use is counted from. */
