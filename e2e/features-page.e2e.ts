@@ -49,10 +49,15 @@ test('each row shows its place: a view of the game, the ended game, or a page', 
 test('the demo games stay out of the games to resume and History', async ({ page }) => {
 	await page.goto('/features');
 	await expect(frameOf(page).getByTestId('seat')).toHaveCount(8);
+	// Each list says None once it has read this device's games (not just before it has).
 	await page.goto('/join');
-	await expect(page.getByText('As Storyteller')).toHaveCount(0);
+	const saved = page.getByRole('region', { name: 'Saved games' });
+	await expect(saved.getByText('None', { exact: true })).toBeVisible();
+	await expect(saved.getByRole('link')).toHaveCount(0);
 	await page.goto('/history');
-	await expect(page.getByText('Trouble Brewing')).toHaveCount(0);
+	const past = page.getByRole('region', { name: 'Games' });
+	await expect(past.getByText('None', { exact: true })).toBeVisible();
+	await expect(past.getByRole('link')).toHaveCount(0);
 });
 
 test('Home and the menu lead to it', async ({ page }) => {
