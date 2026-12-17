@@ -24,6 +24,9 @@ import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 
+/** What the call needs of a room socket. */
+export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
+
 /** Why voice can't be used, in words. */
 const UNAVAILABLE: Record<
 	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
@@ -122,7 +125,10 @@ export class VoiceCall {
 	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
 	reported = $state<string[]>([]);
 
-	readonly #socket: RoomSocket;
+	readonly #socket: VoiceSocket;
+	readonly #release: () => void;
+	/** The socket this call opened for itself (the test bench's), stopped with it. */
+	#own: RoomSocket | undefined;
 	#pc: RTCPeerConnection | undefined;
 	#ice: RTCIceServer[] = [];
 	/** Who each incoming `mid` belongs to, from the room's offers. */
@@ -133,16 +139,26 @@ export class VoiceCall {
 	/** Where this device's words go now (room-chat.ts chatScope). */
 	#scope: string | undefined;
 
-	/** Joins room `code` with `key`, as the Storyteller (`host`) or a player. */
-	constructor(code: string, key: string, role: 'host' | 'player') {
+	/**
+	 * The call of the room `socket` is open to, as the Storyteller (`host`) or a player: it rides
+	 * that socket, so the device stays one member with one socket (room-socket.svelte.ts).
+	 */
+	constructor(socket: VoiceSocket, role: 'host' | 'player') {
 		this.#role = role;
+		this.#socket = socket;
+		this.#release = socket.listenForVoice({
+			receive: (message) => this.#receive(message),
+			opened: () => this.#send({ type: 'voice-ready' })
+		});
+	}
+
+	/** A call on a socket of its own, for the test bench (/spikes/voice). */
+	static standalone(code: string, key: string, role: 'host' | 'player'): VoiceCall {
 		const hello = { type: 'hello', role, key, protocol: ROOM_PROTOCOL, builtAt: buildInfo.builtAt };
-		this.#socket = new RoomSocket(
-			code,
-			hello as ClientMessage,
-			(message) => this.#receive(message),
-			() => this.#send({ type: 'voice-ready' })
-		);
+		const socket = new RoomSocket(code, hello as ClientMessage, () => {});
+		const call = new VoiceCall(socket, role);
+		call.#own = socket;
+		return call;
 	}
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
@@ -204,6 +220,7 @@ export class VoiceCall {
 	async join(video: boolean, listenOnly = false): Promise<void> {
 		if (this.status !== 'ready' || this.moderation.removed) return;
 		this.status = 'joining';
+		this.muted = { audio: false, video: false };
 		try {
 			const pc = this.#connection();
 			if (listenOnly) {
@@ -278,9 +295,12 @@ export class VoiceCall {
 		this.status = 'ready';
 	}
 
+	/** Leaves the call, if in it, and stops hearing the room's voice messages. */
 	stop(): void {
+		if (this.#pc || this.local) this.#send({ type: 'voice-leave' });
 		this.#closeConnection();
-		this.#socket.stop();
+		this.#release();
+		this.#own?.stop();
 	}
 
 	#closeConnection(): void {

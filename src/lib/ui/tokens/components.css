@@ -107,6 +107,8 @@
 	--ghost-vote: rgb(244 236 218);
 	--ghost-vote-rim: rgb(232 222 200);
 	--ghost-vote-badge: rgb(16 12 20);
+	/* A name over a face in the call (online play): the theme's surface, seen through. */
+	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
 
 	/* Printed paper is light whatever the theme: dark text on white (ScriptPrintSheet). */
 	--print-paper: white;

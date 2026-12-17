@@ -560,6 +560,11 @@ export class RoomHost {
 		);
 	}
 
+	/** The room's socket, for online play's call to ride (features/voice); none before a room. */
+	get voiceSocket(): Pick<RoomSocket, 'send' | 'listenForVoice'> | undefined {
+		return this.#socket;
+	}
+
 	/** Whether this member's phone is connected now (every member, from a room that doesn't say). */
 	isHere(memberId: string): boolean {
 		return this.present?.includes(memberId) ?? true;

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
-	import { attachRoom } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
+	import CallAudio from '#lib/features/voice/CallAudio.svelte';
+	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
+	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
 	import { resolve } from '$app/paths';
 	import type { GameId } from '#lib/core/model/index.ts';
@@ -29,6 +32,11 @@
 	// the Storyteller PIN (Trevor, 2026-10-19).
 	const locked = $derived(drawLock.isLocked(gameId));
 	let pinOpen = $state(false);
+	// Online play's call rides the room's own socket (features/voice); none in an app frame,
+	// which never opens a room.
+	const host = roomHost();
+	const gameCall = followGameCall(() => (host.framed ? undefined : host.voiceSocket), 'host');
+	watchModeration(() => gameCall.call);
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);
 
@@ -73,6 +81,7 @@
 				<div class="board-page"><GrimoireBoard grimoire={board} /></div>
 				<!-- Players, their notes, messages and reported pictures, from ⋯ (Trevor, 2026-10-29). -->
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
+				{#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
 			</ErrorBoundary>
 		{/if}
 	{/snippet}

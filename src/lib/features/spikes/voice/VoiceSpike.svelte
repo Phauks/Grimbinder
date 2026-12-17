@@ -73,7 +73,7 @@
 		if (!room) return;
 		call?.stop();
 		const host = hosted?.code === room;
-		call = new VoiceCall(room, host ? hosted.key : deviceKey(), host ? 'host' : 'player');
+		call = VoiceCall.standalone(room, host ? hosted.key : deviceKey(), host ? 'host' : 'player');
 	}
 
 	function attach(stream: MediaStream) {

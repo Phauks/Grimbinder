@@ -4,6 +4,27 @@
  * only (Trevor, 2026-12-17: mockups OK'd, "Storyteller only" for reports).
  */
 export const voice = {
+	// The call bar and camera tiles in a game (Trevor, 2026-12-17: "i meant actual in-game";
+	// the tiles beside the board as mocked, picked "Build as mocked").
+	'voice.call.title': 'Call',
+	'voice.call.on': 'Voice and video',
+	'voice.call.town': 'Town',
+	'voice.call.storyteller': 'Storyteller',
+	'voice.call.withStoryteller': 'With the Storyteller',
+	'voice.call.here': { one: '{count} here', other: '{count} here' },
+	'voice.call.you': '{name} (You)',
+	'voice.call.youAlone': 'You',
+	'voice.call.join': 'Join call',
+	'voice.call.joinAudio': 'Join with microphone only',
+	'voice.call.micOff': 'Turn microphone off',
+	'voice.call.micOn': 'Turn microphone on',
+	'voice.call.cameraOff': 'Turn camera off',
+	'voice.call.cameraOn': 'Turn camera on',
+	'voice.call.leave': 'Leave the call',
+	'voice.call.notIn': 'Not in the call',
+	'voice.call.spotlight': 'Show {name} big',
+	'voice.call.spotlit': 'Showing {name} big',
+	'voice.call.backToSmall': 'Back to small',
 	'voice.moderation.menu': '{name} in the call',
 	'voice.moderation.mute': 'Mute',
 	'voice.moderation.unmute': 'Unmute',

@@ -114,12 +114,7 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
-import {
-	voiceMessage,
-	voiceRosterChanged,
-	voiceRosterKey,
-	voiceSocketGone
-} from './room-voice.ts';
+import { voiceMessage, voiceRosterChanged, voiceRosterKey, voiceSocketGone } from './room-voice.ts';
 import type { RealtimeEnv } from './realtime-sfu.ts';
 
 export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv {
