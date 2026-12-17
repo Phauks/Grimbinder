@@ -55,10 +55,11 @@
 		 */
 		onShowChosen?: (seatId: SeatId, characterId: CharacterId) => void;
 		/**
-		 * Show the step's card blank, with no character filled in (the Dreamer's "This player
-		 * is" while they are drunk): for "Any other".
+		 * "Any other" while the information may be false (Trevor, 2026-12-17: every role given
+		 * drunk or poisoned information gets "a blank card"): the step's own card with nothing
+		 * filled in (the Dreamer's "This player is"), else a card of `count` characters to pick.
 		 */
-		onShowBlank?: () => void;
+		onShowBlank?: (count?: number) => void;
 		/** A picker's row was shown to the player: record it (`record-shown.ts`). */
 		onRecord?: (picker: InfoPicker, choice: InfoChoice) => void;
 	}
@@ -176,13 +177,13 @@
 		if (id) onRecord?.(p, { seats, characterId: id });
 	}
 	/**
-	 * The characters "Any other" may show, for a role picker with no card to show blank: every
-	 * character on the script of the type it learns, or every one when it learns any.
+	 * How many characters a blank card for "Any other" has room for: one, or for a set (the
+	 * Godfather's Outsiders) every one of its type on the script.
 	 */
-	const otherRoles = (p: InfoPicker): CharacterId[] =>
-		scriptCharacterIds(game.script).filter(
-			(id) => !p.characterType || characters.get(id)?.type === p.characterType
-		);
+	const blankCount = (v: AnswerValue): number =>
+		v.kind === 'characters'
+			? scriptCharacterIds(game.script).filter((id) => characters.get(id)?.type === v.type).length
+			: 1;
 	const shownRole = (p: InfoPicker, row: LearnedRole): CharacterId | undefined =>
 		row.characterIds.length === 1 ? row.characterIds[0] : shownAs[rowKey(p, row)];
 	/**
@@ -364,18 +365,9 @@
 
 <!-- One answer that may be given, with Show to player for a number or a character. -->
 {#snippet answerRow(a: NightAnswer, o: AnswerOption, i: number)}
-	{@const key = `${a.seatId}:other`}
-	{@const id = o.otherCharacters
-		? shownAs[key]
-		: o.value.kind === 'character'
-			? o.value.value
-			: undefined}
 	<li data-reason={o.reason}>
 		<span class="main option">
-			{#if o.otherCharacters}
-				<strong>Any other</strong>
-				{@render shownAsSelect(key, id, o.otherCharacters)}
-			{:else if o.anyOther}
+			{#if o.anyOther}
 				<strong>Any other</strong>
 			{:else if o.value.kind === 'character'}
 				{@render badge(o.value.value)}
@@ -389,15 +381,21 @@
 				>{/if}
 		</span>
 		<NightReasonTag {grimoire} reason={o.reason} source={a} />
-		{#if o.value.kind === 'number' && onShowNumber}
+		{#if o.anyOther}
+			{#if onShowBlank}
+				{@const count = blankCount(o.value)}
+				<ShowToPlayerButton onclick={() => onShowBlank(count)} />
+			{/if}
+		{:else if o.value.kind === 'number' && onShowNumber}
 			{@const n = o.value.value}
 			<ShowToPlayerButton onclick={() => onShowNumber(n)} />
 		{:else if o.value.kind === 'yes-no' && onShowAnswer}
 			{@const text = answerValueText(o.value)}
 			<ShowToPlayerButton onclick={() => onShowAnswer(text)} />
 		{:else if o.value.kind === 'character' && onShow}
-			<ShowToPlayerButton onclick={() => showOrPick(key, id)} />
-		{:else if o.value.kind === 'characters' && !o.anyOther && onShowCharacters}
+			{@const id = o.value.value}
+			<ShowToPlayerButton onclick={() => onShow(id)} />
+		{:else if o.value.kind === 'characters' && onShowCharacters}
 			{@const v = o.value}
 			<ShowToPlayerButton onclick={() => onShowCharacters(v)} />
 		{/if}
@@ -522,7 +520,7 @@
 								{#each marked.length > 0 ? marked : rest as row (rowKey(p, row))}
 									{@render roleRow(p, row)}
 								{/each}
-								{#if marked.length === 0}{@render roleExtras(p, roles)}{/if}
+								{#if marked.length === 0}{@render roleExtras(roles)}{/if}
 							</ul>
 							{#if marked.length > 0 && others > 0}
 								<Collapsible
@@ -533,7 +531,7 @@
 								>
 									<ul class="valid" data-eye-rows aria-label="Other valid information">
 										{#each rest as row (rowKey(p, row))}{@render roleRow(p, row)}{/each}
-										{@render roleExtras(p, roles)}
+										{@render roleExtras(roles)}
 									</ul>
 								</Collapsible>
 							{/if}
@@ -589,7 +587,7 @@
 {/if}
 
 <!-- The rows after the roles: "None" (no Outsiders) and "Any other", never marked. -->
-{#snippet roleExtras(p: InfoPicker, roles: LearnedRoles)}
+{#snippet roleExtras(roles: LearnedRoles)}
 	{#if roles.none}
 		<li data-reason={roles.none}>
 			<span class="main option"><strong>None</strong></span>
@@ -600,23 +598,13 @@
 		</li>
 	{/if}
 	{#if roles.anyOther}
-		{@const key = `${p.seatId}:any-other`}
-		{@const id = shownAs[key]}
 		<li data-reason={roles.anyOther}>
-			<span class="main option"
-				><strong>Any other</strong>{#if !onShowBlank}{@render shownAsSelect(
-						key,
-						id,
-						otherRoles(p)
-					)}{/if}</span
-			>
+			<span class="main option"><strong>Any other</strong></span>
 			<NightReasonTag {grimoire} reason={roles.anyOther} />
-			<!-- The step's card blank, every character free to pick (Trevor, 2026-12-17: "a blank
-			     version of whatever token would be used"), else the character picked here. -->
+			<!-- A blank card, every character free to pick (Trevor, 2026-12-17: "a blank version of
+			     whatever token would be used"). -->
 			{#if onShowBlank}
 				<ShowToPlayerButton onclick={() => onShowBlank()} />
-			{:else if onShow}
-				<ShowToPlayerButton onclick={() => showOrPick(key, id)} />
 			{/if}
 		</li>
 	{/if}

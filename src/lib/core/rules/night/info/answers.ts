@@ -5,7 +5,7 @@
  */
 import type { Answers } from '#lib/core/data/character-rules.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
-import { type CharacterLookup, scriptCharacterIds } from '#lib/core/model/characters.ts';
+import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { AbnormalCause, Game, SeatId } from '#lib/core/model/types.ts';
 import type { Night } from '#lib/core/model/overrides.ts';
 import { causesOf } from '#lib/core/rules/night/night-deaths.ts';
@@ -105,9 +105,10 @@ export interface AnswerOption {
 	 */
 	reason: ValidReason | 'invalid' | 'judgement';
 	value: AnswerValue;
-	/** Any other character (`value` is the true one): the script's, to pick from. */
-	otherCharacters?: CharacterId[];
-	/** Any other set of characters (`value` is the true one): the Storyteller picks them. */
+	/**
+	 * Any other character, or set of characters (`value` is the true one): the Storyteller
+	 * picks them on a blank card.
+	 */
 	anyOther?: true;
 }
 
@@ -156,17 +157,7 @@ export function answerOptions(
 				add({ kind: 'number', value: n });
 			}
 			break;
-		case 'character': {
-			const shown = new Set(truthful.flatMap((v) => (v.kind === 'character' ? [v.value] : [])));
-			const others = scriptCharacterIds(game.script).filter((id) => {
-				const type = characters.get(id)?.type;
-				return !shown.has(id) && type !== 'fabled' && type !== 'loric';
-			});
-			if (others.length > 0) {
-				out.push({ reason: loose, value: answerValue(a), otherCharacters: others });
-			}
-			break;
-		}
+		case 'character':
 		case 'characters':
 			out.push({ reason: loose, value: answerValue(a), anyOther: true });
 			break;
