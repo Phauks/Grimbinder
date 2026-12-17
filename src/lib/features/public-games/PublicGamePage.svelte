@@ -63,7 +63,7 @@
 	}
 </script>
 
-<Page title={game?.listing.name ?? t('publicGames.title')} iconActions>
+<Page title={game?.listing.name ?? t('public-games.title')} iconActions>
 	{#snippet subtitle()}
 		{#if game}<span class="sub">{[game.script, game.game.name].filter(Boolean).join(' · ')}</span
 			>{/if}
@@ -71,7 +71,7 @@
 	{#snippet actions()}
 		<IconButton
 			icon="share"
-			label={t('publicGames.share')}
+			label={t('public-games.share')}
 			disabled={!game}
 			onclick={() => (sharing = true)}
 		/>
@@ -80,24 +80,24 @@
 		{#if game}
 			<div class="side">
 				<Button variant="accent" icon="join" onclick={join} data-testid="public-game-join"
-					>{t('publicGames.join')}</Button
+					>{t('public-games.join')}</Button
 				>
 				<ListingFacts {game} {ping} {now} />
 			</div>
 		{/if}
 	{/snippet}
 	{#if missing}
-		<NoneState text={t(missing === 'gone' ? 'publicGames.gone' : 'publicGames.loadFailed')} />
-		<Button icon="players" href={resolve('/public-games')}>{t('publicGames.backToList')}</Button>
+		<NoneState text={t(missing === 'gone' ? 'public-games.gone' : 'public-games.loadFailed')} />
+		<Button icon="players" href={resolve('/public-games')}>{t('public-games.backToList')}</Button>
 	{:else if game}
-		<PageSection title={t('publicGames.about')}>
+		<PageSection title={t('public-games.about')}>
 			{#if game.listing.description}<p class="about">{game.listing.description}</p>{/if}
 			{#if game.listing.tags.length}<ListingTags tags={game.listing.tags} />{/if}
 			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
 		</PageSection>
-		<PageSection title={t('publicGames.seats')}>
+		<PageSection title={t('public-games.seats')}>
 			{#snippet aside()}<span class="sub"
-					>{t('publicGames.seatedOf', {
+					>{t('public-games.seatedOf', {
 						seated: seatedCount(game!),
 						seats: game!.seats.length
 					})}</span
@@ -108,13 +108,13 @@
 </Page>
 
 <SignInDialog bind:open={signIn} />
-<Dialog bind:open={sharing} title={t('publicGames.share')}>
+<Dialog bind:open={sharing} title={t('public-games.share')}>
 	<SharePanel
 		{url}
-		title={game?.listing.name ?? t('publicGames.title')}
+		title={game?.listing.name ?? t('public-games.title')}
 		qrLabel={t('room.qrLabel')}
 		pending=""
-		code={{ label: t('publicGames.joinCode'), value: formatRoomCode(code) }}
+		code={{ label: t('public-games.joinCode'), value: formatRoomCode(code) }}
 	/>
 </Dialog>
 

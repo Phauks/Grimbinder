@@ -90,11 +90,11 @@
 	});
 
 	const gameOptions = $derived([
-		{ value: '', label: t('publicGames.allGames') },
+		{ value: '', label: t('public-games.allGames') },
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }))
 	]);
 	const languageOptions = $derived([
-		{ value: '', label: t('publicGames.anyLanguage') },
+		{ value: '', label: t('public-games.anyLanguage') },
 		...PUBLIC_LANGUAGES.map((l) => ({ value: l, label: languageName(l) }))
 	]);
 
@@ -108,7 +108,7 @@
 	const columns = $derived<DataColumn<Column, PublicGame>[]>([
 		{
 			id: 'name',
-			label: t('publicGames.game'),
+			label: t('public-games.game'),
 			rowHeader: true,
 			flush: true,
 			width: 'minmax(17rem, 1fr)',
@@ -116,7 +116,7 @@
 		},
 		{
 			id: 'host',
-			label: t('publicGames.colHost'),
+			label: t('public-games.colHost'),
 			flush: true,
 			wide: true,
 			width: '7.5rem',
@@ -124,7 +124,7 @@
 		},
 		{
 			id: 'code',
-			label: t('publicGames.colCode'),
+			label: t('public-games.colCode'),
 			flush: true,
 			wide: true,
 			width: '5.5rem',
@@ -132,7 +132,7 @@
 		},
 		{
 			id: 'seats',
-			label: t('publicGames.colSeats'),
+			label: t('public-games.colSeats'),
 			flush: true,
 			wide: true,
 			width: '5.5rem',
@@ -140,7 +140,7 @@
 		},
 		{
 			id: 'starts',
-			label: t('publicGames.colStarts'),
+			label: t('public-games.colStarts'),
 			flush: true,
 			wide: true,
 			width: '6.5rem',
@@ -148,7 +148,7 @@
 		},
 		{
 			id: 'tags',
-			label: t('publicGames.tags'),
+			label: t('public-games.tags'),
 			flush: true,
 			wide: true,
 			wider: true,
@@ -157,7 +157,7 @@
 		},
 		{
 			id: 'ping',
-			label: t('publicGames.colPing'),
+			label: t('public-games.colPing'),
 			flush: true,
 			wide: true,
 			width: '6rem',
@@ -170,53 +170,53 @@
 	}
 </script>
 
-<Page title={t('publicGames.title')} iconActions={!wide.current}>
+<Page title={t('public-games.title')} iconActions={!wide.current}>
 	{#snippet actions()}
-		{#if wide.current}<Button icon="add" href={hostHref}>{t('publicGames.host')}</Button
-			>{:else}<IconButton icon="add" label={t('publicGames.host')} href={hostHref} />{/if}
+		{#if wide.current}<Button icon="add" href={hostHref}>{t('public-games.host')}</Button
+			>{:else}<IconButton icon="add" label={t('public-games.host')} href={hostHref} />{/if}
 	{/snippet}
 	{#snippet toolbar()}
 		<div class="filters" class:wide={wide.current}>
 			<SearchField
-				label={t('publicGames.search')}
-				placeholder={wide.current ? t('publicGames.searchHint') : t('publicGames.search')}
+				label={t('public-games.search')}
+				placeholder={wide.current ? t('public-games.searchHint') : t('public-games.search')}
 				bind:value={search}
 			/>
 			{#if wide.current}
 				<Select
-					label={t('publicGames.game')}
+					label={t('public-games.game')}
 					hideLabel
 					value={game}
 					options={gameOptions}
 					onChange={(v) => (game = v)}
 				/>
 				<Select
-					label={t('publicGames.language')}
+					label={t('public-games.language')}
 					hideLabel
 					value={language}
 					options={languageOptions}
 					onChange={(v) => (language = v as PublicLanguage | '')}
 				/>
 				<Toggle
-					label={t('publicGames.freeSeat')}
+					label={t('public-games.freeSeat')}
 					checked={freeSeat}
 					onChange={(v) => (freeSeat = v)}
 				/>
 			{:else}
 				<IconButton
 					icon="filter"
-					label={t('publicGames.filters')}
+					label={t('public-games.filters')}
 					onclick={() => (filters = true)}
 				/>
 			{/if}
 		</div>
 	{/snippet}
 	{#if failed && !games}
-		<NoneState text={t('publicGames.loadFailed')} />
+		<NoneState text={t('public-games.loadFailed')} />
 	{:else}
 		<div class="list">
 			<DataTable
-				label={t('publicGames.title')}
+				label={t('public-games.title')}
 				{columns}
 				rows={shown}
 				key={(g) => g.code}
@@ -244,7 +244,7 @@
 									<span class="fig"><PingBars ms={pings.get(g.code)} bare /> {seatsText(g)}</span>
 									<span class="sub"
 										>{g.playing
-											? t('publicGames.playingPhase', { phase: phaseText(g.playing) })
+											? t('public-games.playingPhase', { phase: phaseText(g.playing) })
 											: startText(g.listing.startsAt, now)}</span
 									>
 								</span>
@@ -256,7 +256,7 @@
 								>
 							{:else if column.id === 'starts'}
 								{#if g.playing}<span class="stack"
-										><span>{t('publicGames.playing')}</span><span class="sub"
+										><span>{t('public-games.playing')}</span><span class="sub"
 											>{phaseText(g.playing)}</span
 										></span
 									>{:else}{startText(g.listing.startsAt, now)}{/if}
@@ -274,32 +274,36 @@
 	{/if}
 </Page>
 
-<BottomSheet bind:open={filters} title={t('publicGames.filters')}>
+<BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
 		<Select
-			label={t('publicGames.game')}
+			label={t('public-games.game')}
 			value={game}
 			options={gameOptions}
 			onChange={(v) => (game = v)}
 		/>
 		<Select
-			label={t('publicGames.language')}
+			label={t('public-games.language')}
 			value={language}
 			options={languageOptions}
 			onChange={(v) => (language = v as PublicLanguage | '')}
 		/>
 		<fieldset class="tag-pick">
-			<legend>{t('publicGames.tags')}</legend>
+			<legend>{t('public-games.tags')}</legend>
 			{#each PUBLIC_TAGS as tag (tag)}<Chip
 					pressed={tags.includes(tag)}
 					onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
 				>{/each}
 		</fieldset>
-		<Toggle label={t('publicGames.freeSeat')} checked={freeSeat} onChange={(v) => (freeSeat = v)} />
+		<Toggle
+			label={t('public-games.freeSeat')}
+			checked={freeSeat}
+			onChange={(v) => (freeSeat = v)}
+		/>
 	</div>
 	{#snippet actions()}
 		<Button variant="accent" onclick={() => (filters = false)}
-			>{t('publicGames.show', { count: shown.length })}</Button
+			>{t('public-games.show', { count: shown.length })}</Button
 		>
 	{/snippet}
 </BottomSheet>
@@ -363,6 +367,11 @@
 		white-space: nowrap;
 	}
 	.host {
+		display: block;
+		max-inline-size: 100%;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 		color: var(--on-surface);
 		text-decoration: underline;
 		text-underline-offset: 0.2em;

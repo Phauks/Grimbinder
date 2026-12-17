@@ -8,7 +8,7 @@
 	 */
 	let { ms, bare = false }: { ms: number | undefined; bare?: boolean } = $props();
 	const label = $derived(
-		ms === undefined ? t('publicGames.pingUnknown') : t('publicGames.ms', { ms })
+		ms === undefined ? t('public-games.pingUnknown') : t('public-games.ms', { ms })
 	);
 </script>
 

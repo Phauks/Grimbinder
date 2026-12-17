@@ -133,7 +133,7 @@
 			data-testid="menu-public-listing"
 			onclick={() => act(() => (sessionDialogs.listing = true))}
 		>
-			{t('publicGames.listing')}
+			{t('public-games.listing')}
 		</Button>
 	{/if}
 	<!-- New game takes End game's place once the game has ended (Trevor, 2026-10-26). -->

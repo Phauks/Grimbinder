@@ -10,7 +10,7 @@
 <ul class="seats">
 	{#each seats as name, i (i)}
 		<li class:open={name === null}>
-			{#if name === null}{t('publicGames.open')}{:else}<PlayerBadge
+			{#if name === null}{t('public-games.open')}{:else}<PlayerBadge
 					name={name as PlayerName}
 				/>{/if}
 		</li>

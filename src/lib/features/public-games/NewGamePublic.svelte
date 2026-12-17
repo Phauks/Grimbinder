@@ -68,14 +68,14 @@
 	}
 </script>
 
-<PageSection title={t('publicGames.title')}>
+<PageSection title={t('public-games.title')}>
 	{#snippet aside()}
 		<Button variant="quiet" icon="edit" {disabled} onclick={() => (editing = true)}
-			>{t('publicGames.listing')}</Button
+			>{t('public-games.listing')}</Button
 		>
 	{/snippet}
 	<Toggle
-		label={t('publicGames.listOnStart')}
+		label={t('public-games.listOnStart')}
 		checked={on && !disabled}
 		{disabled}
 		onChange={turn}

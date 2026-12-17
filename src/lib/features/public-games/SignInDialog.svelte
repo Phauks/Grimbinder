@@ -9,13 +9,13 @@
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 </script>
 
-<Dialog bind:open title={t('publicGames.signInTitle')}>
-	<p>{t('publicGames.signInBody')}</p>
+<Dialog bind:open title={t('public-games.signInTitle')}>
+	<p>{t('public-games.signInBody')}</p>
 	{#snippet actions()}
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={() => void goto(resolve('/account'))}
-			confirmLabel={t('publicGames.signIn')}
+			confirmLabel={t('public-games.signIn')}
 			confirmIcon="account"
 		/>
 	{/snippet}

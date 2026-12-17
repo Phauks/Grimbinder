@@ -25,22 +25,22 @@
 				inline
 			/>{/if}
 	</dd>
-	<dt>{t('publicGames.starts')}</dt>
+	<dt>{t('public-games.starts')}</dt>
 	<dd>{startsText(game, now)}</dd>
-	<dt>{t('publicGames.seats')}</dt>
+	<dt>{t('public-games.seats')}</dt>
 	<dd>{seatsText(game)}</dd>
-	<dt>{t('publicGames.joinCode')}</dt>
+	<dt>{t('public-games.joinCode')}</dt>
 	<dd class="num" data-testid="public-game-code">{formatRoomCode(game.code)}</dd>
-	<dt>{t('publicGames.talk')}</dt>
+	<dt>{t('public-games.talk')}</dt>
 	<dd>{talkText(game)}</dd>
-	<dt>{t('publicGames.language')}</dt>
+	<dt>{t('public-games.language')}</dt>
 	<dd>{languageName(game.listing.language)}</dd>
-	<dt>{t('publicGames.connection')}</dt>
+	<dt>{t('public-games.connection')}</dt>
 	<dd class="row">
 		<PingBars ms={ping} />{#if game.country}<span class="muted">{regionName(game.country)}</span
 			>{/if}
 	</dd>
-	<dt>{t('publicGames.data')}</dt>
+	<dt>{t('public-games.data')}</dt>
 	<dd>{dataText(game)}</dd>
 </dl>
 

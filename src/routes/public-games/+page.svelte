@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>{`${t('publicGames.title')} · ${APP_NAME}`}</title>
+	<title>{`${t('public-games.title')} · ${APP_NAME}`}</title>
 </svelte:head>
 
 <PublicGamesPage />

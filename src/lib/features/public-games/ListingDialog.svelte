@@ -62,8 +62,8 @@
 	// The room turned the listing down: say why.
 	$effect(() => {
 		const refused = host.listing.refused;
-		if (refused === 'sign-in') toast(t('publicGames.listRefusedSignIn'));
-		else if (refused === 'invalid') toast(t('publicGames.listRefusedInvalid'));
+		if (refused === 'sign-in') toast(t('public-games.listRefusedSignIn'));
+		else if (refused === 'invalid') toast(t('public-games.listRefusedInvalid'));
 	});
 
 	const off = $derived(inGame && !listed);
@@ -94,30 +94,30 @@
 		kept.listing.description = kept.listing.description.trim();
 		writeListingDraft(kept);
 		if (inGame && !host.listing.set(listed ? draftListing(kept, Date.now()) : null)) {
-			toast(t('publicGames.listOffline'));
+			toast(t('public-games.listOffline'));
 		}
 		open = false;
 		onSave?.();
 	}
 </script>
 
-<Dialog bind:open title={t('publicGames.listing')} size={wide.current ? 'wide' : 'max'} scroll>
+<Dialog bind:open title={t('public-games.listing')} size={wide.current ? 'wide' : 'max'} scroll>
 	{#if inGame}
 		<div class="listed">
-			<Toggle label={t('publicGames.listed')} checked={listed} onChange={(v) => (listed = v)} />
+			<Toggle label={t('public-games.listed')} checked={listed} onChange={(v) => (listed = v)} />
 		</div>
 	{/if}
 	<div class="form">
 		<section>
-			<h3>{t('publicGames.aboutGame')}</h3>
+			<h3>{t('public-games.aboutGame')}</h3>
 			<TextField
-				label={t('publicGames.name')}
+				label={t('public-games.name')}
 				bind:value={draft.listing.name}
 				maxlength={MAX_LISTING_NAME}
 				disabled={off}
 			/>
 			<TextField
-				label={t('publicGames.description')}
+				label={t('public-games.description')}
 				multiline
 				rows={3}
 				bind:value={draft.listing.description}
@@ -125,7 +125,7 @@
 				disabled={off}
 			/>
 			<fieldset class="tag-pick" disabled={off}>
-				<legend>{t('publicGames.tags')}</legend>
+				<legend>{t('public-games.tags')}</legend>
 				{#each PUBLIC_TAGS as tag (tag)}<Chip
 						pressed={draft.listing.tags.includes(tag)}
 						onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
@@ -133,23 +133,23 @@
 			</fieldset>
 		</section>
 		<section>
-			<h3>{t('publicGames.table')}</h3>
+			<h3>{t('public-games.table')}</h3>
 			<Select
-				label={t('publicGames.starts')}
+				label={t('public-games.starts')}
 				value={String(draft.startsIn)}
 				options={startsOptions}
 				disabled={off}
 				onChange={(v) => (draft.startsIn = (v === 'now' ? 'now' : Number(v)) as StartsIn)}
 			/>
 			<Select
-				label={t('publicGames.language')}
+				label={t('public-games.language')}
 				value={draft.listing.language}
 				options={languageOptions}
 				disabled={off}
 				onChange={(v) => (draft.listing.language = v as PublicLanguage)}
 			/>
 			<Toggle
-				label={t('publicGames.video')}
+				label={t('public-games.video')}
 				checked={draft.listing.talk === 'video'}
 				disabled={off}
 				onChange={(v) => (draft.listing.talk = v ? 'video' : 'voice')}
