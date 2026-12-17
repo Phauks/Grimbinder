@@ -56,6 +56,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
 	| { type: 'voice-spectators'; on: boolean }
+	/** The game's room chat rule, from its chat part: kept on moving, or forgotten. */
+	| { type: 'voice-chat-kept'; on: boolean }
 	/** Transcription for the game, with names a model should spell right (spike). */
 	| { type: 'voice-transcribe'; on: boolean; words?: string[] };
 
@@ -136,6 +138,7 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-spectators',
+	'voice-chat-kept',
 	'voice-transcribe',
 	'voice-transcribe-me'
 ]);

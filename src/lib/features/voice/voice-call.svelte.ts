@@ -274,13 +274,14 @@ export class VoiceCall {
 		return pc;
 	}
 
-	/** Forgets room chat when this device's words start going somewhere else. */
+	/** Forgets room chat when this device's words start going somewhere else, unless the game's
+	 * rules keep it. */
 	#rescope(view: VoiceView | undefined): void {
 		const storytellerCalls = this.#role === 'host' && (view?.call?.length ?? 0) > 0;
 		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
 		if (scope === this.#scope) return;
 		this.#scope = scope;
-		this.chat = [];
+		if (!view?.chatKept) this.chat = [];
 	}
 
 	#queue(step: () => Promise<void>): void {
