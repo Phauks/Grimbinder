@@ -369,6 +369,8 @@ export const modes = {
 	'modes.field.types.one': 'One',
 	'modes.field.types.many': 'Many',
 	'modes.field.types.alignment': 'Starts as',
+	'modes.field.alignments.id': 'Alignment id',
+	'modes.field.alignments.name': 'Shown as',
 	'modes.field.alignments.informed': 'Learn each other',
 	'modes.field.alignments.win': 'Wins when',
 	'modes.field.setup.counts': 'Counts by player count',

@@ -169,7 +169,7 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 	await builder.getByRole('textbox', { name: /^Id/ }).fill('block-werewolf');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Werewolf on the block');
 
-	await builder.getByRole('combobox', { name: 'Game' }).tap();
+	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Werewolf/ }).tap();
 	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Werewolf’s parts');
 	const day = builder.locator('[data-part="day"]');
@@ -189,7 +189,7 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 
 	const settings = page.getByRole('tab', { name: 'Settings' });
 	if (await settings.isVisible()) await settings.tap();
-	await builder.getByRole('combobox', { name: 'Game' }).tap();
+	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^None, a new game/ }).tap();
 	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Game parts');
 	if (await output.isVisible()) await output.tap();
