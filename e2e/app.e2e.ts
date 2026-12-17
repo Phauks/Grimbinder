@@ -71,13 +71,9 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(build).toContainText(/v\d+\.\d+\.\d+ · [0-9a-f]{7}/);
 	const commit = build.getByRole('link', { name: /^[0-9a-f]{7}$/ });
 	expect(await commit.getAttribute('href')).toMatch(/\/commit\/[0-9a-f]{40}$/);
-	// The Community Created Content logo is last (Trevor, 2026-10-17 and 2026-10-22).
-	const logo = menu.getByRole('img', { name: /Community Created Content/ });
-	await expect(logo).toBeVisible();
-	await expect
-		.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
-		.toBeGreaterThan(0);
-	expect((await logo.boundingBox())!.y).toBeGreaterThan((await build.boundingBox())!.y);
+	// No Community Created Content logo: the app is not a Blood on the Clocktower product
+	// (Trevor, 2026-12-17).
+	await expect(menu.getByRole('img', { name: /Community Created Content/ })).toHaveCount(0);
 
 	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
@@ -142,22 +138,16 @@ test('the menu links the privacy policy page', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
 });
 
-// Trevor (2026-10-20): every notice that the app is not official links the official site.
-test("the 'not official' notice links the official site, in Credits and the privacy policy", async ({
-	page
-}) => {
-	const official = 'https://bloodontheclocktower.com';
-	await page.goto('/privacy');
-	await expect(
-		page.getByRole('main').getByRole('link', { name: 'Blood on the Clocktower', exact: true })
-	).toHaveAttribute('href', official);
-
-	await page.goto('/credits');
-	const notice = page.getByRole('main').locator('.official-notice');
-	await expect(notice).toContainText('Not affiliated with The Pandemonium Institute.');
-	await expect(
-		notice.getByRole('link', { name: 'Blood on the Clocktower', exact: true })
-	).toHaveAttribute('href', official);
+// Trevor (2026-12-17): no Blood on the Clocktower branding, so no affiliation notice.
+test('Credits and the privacy policy carry no affiliation notice', async ({ page }) => {
+	for (const route of ['/privacy', '/credits']) {
+		await page.goto(route);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect(page.getByRole('main')).not.toContainText('Pandemonium Institute');
+		await expect(
+			page.getByRole('main').getByRole('link', { name: 'Blood on the Clocktower' })
+		).toHaveCount(0);
+	}
 });
 
 // About is its own page in the menu, not a Settings section, since it holds no settings
