@@ -341,8 +341,11 @@
 	iconActions
 	titleBelow
 	actionSlots={5}
+	wide
+	gameMenu
 >
-	<!-- The app's sidebar and hamburger, as on every app page (Trevor, 2026-10-24). -->
+	<!-- A game's own screen, as the Storyteller's board is (Trevor, 2026-12-16): no sidebar, the
+	     whole window's width, and the hamburger before the title opens the drawer. -->
 	<!-- The script's logo before its name, when it has one; nothing in its place otherwise
 	     (Trevor, 2026-10-23). -->
 	{#snippet lead()}

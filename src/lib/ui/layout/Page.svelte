@@ -51,6 +51,11 @@
 		/** Uses the whole window's width, with no page maximum (the Character Analyzer). */
 		wide?: boolean;
 		/**
+		 * A game's own screen built as a page, which no sidebar heads (the player view, Trevor
+		 * 2026-12-16): the hamburger stays before the title at every width and opens the drawer.
+		 */
+		gameMenu?: boolean;
+		/**
 		 * The content fills the rest of the window and scrolls inside itself, so the window
 		 * never scrolls and no scrollbar runs down the screen's edge (Trevor, 2026-11-06: the
 		 * Library's scrollbar belongs inside the Library).
@@ -73,13 +78,14 @@
 		sideFlow = false,
 		columns = false,
 		wide = false,
+		gameMenu = false,
 		fill = false,
 		children
 	}: Props = $props();
 
 	// Before the title: the page's own `start`, else the hamburger while no sidebar shows
 	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22).
-	const showMenu = $derived(navDrawer.pageButton);
+	const showMenu = $derived(navDrawer.pageButton || (gameMenu && !navDrawer.sidebarMounted));
 	let row = $state<HTMLElement>();
 	// A byline with no words yet (the player screen's line kept free for the script's author)
 	// stays under the band's line, so every page's band ends after its title or its byline
@@ -109,7 +115,7 @@
 	</h1>
 {/snippet}
 <main class="page" class:wide class:fill>
-	<PageMenuButton />
+	<PageMenuButton show={showMenu} />
 	<div class="head" class:visually-hidden={hideTitle}>
 		<header class="head-grid" class:buttons-below={buttonsBelow}>
 			{#if !hideTitle}<span
@@ -181,6 +187,9 @@
 		padding: var(--menu-inset) var(--page-gutter) var(--space-6);
 	}
 	.page.wide {
+		/* Nothing beyond the gutter, so a pane beside the content may reach over it to the
+		   screen's edge (BesidePane). */
+		--beside-edge: var(--page-gutter);
 		max-width: none;
 	}
 	/* The window's height under the status bar, the content taking what the title leaves. */

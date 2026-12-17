@@ -139,6 +139,13 @@
 		padding-inline-start: var(--space-3);
 		border-inline-start: 1px solid var(--border); /* px-ok: a hairline, as the bar's */
 	}
+	/* Over the host's side margin (--beside-edge, a wide Page's gutter) to the screen's edge, so
+	   its scroll bar runs down the edge rather than boxed inside the page (Trevor, 2026-12-16:
+	   "constrained right scrollbar area"). A host that keeps no margin there sets none. */
+	.beside[data-beside='side'] > .pane {
+		margin-inline-end: calc(-1 * var(--beside-edge, 0rem));
+		padding-inline-end: min(var(--beside-edge, 0rem), var(--space-3));
+	}
 	/* Under, the pane keeps its two fifths and the content above gives up what the keyboard
 	   covers, so the pane sits just above the keyboard. */
 	.beside[data-beside='under'] {
@@ -184,6 +191,11 @@
 	.beside[data-beside='side'][data-own-scroll] > .pane {
 		position: static;
 		height: auto;
+	}
+	/* Each column scrolls itself, so the screen never does: the room the page keeps for its own
+	   scroll bar (base.css) would only stand empty beside the pane's. */
+	:global(html:has(.beside[data-beside='side'][data-own-scroll])) {
+		scrollbar-gutter: auto;
 	}
 	/* A solid pane fills a pinned header with its own colour, not the page's backdrop, which
 	   showed as a dark box round a pill once the pane scrolled (Trevor, 2026-11-19). */
