@@ -33,8 +33,15 @@ export function readRuleset(raw: unknown, warn: (message: string) => void): stri
 	return undefined;
 }
 
-/** The ruleset a script plays: the one its `_meta` names, else Blood on the Clocktower. */
-export function rulesetOf(script: { meta?: { ruleset?: string } } | undefined): Ruleset {
+/**
+ * The ruleset a script plays: the whole game it carries (`meta.game`, a game changed by a mode
+ * or one of one's own), else the bundled game its `meta.ruleset` names, else Blood on the
+ * Clocktower.
+ */
+export function rulesetOf(
+	script: { meta?: { ruleset?: string; game?: Ruleset } } | undefined
+): Ruleset {
+	if (script?.meta?.game) return script.meta.game;
 	const id = script?.meta?.ruleset;
 	return (id && RULESETS[id]) || BOTC;
 }
