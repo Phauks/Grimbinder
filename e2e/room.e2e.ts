@@ -2241,6 +2241,10 @@ test("a player puts generic tokens with numbers or notes on their own Grim's sea
 	page,
 	browser
 }, testInfo) => {
+	// Storyteller and phone both load, then six token taps and edits, with no single slow step:
+	// on CI's tablet project the walk takes 26-29 s of its 30 s (PR #1673's run 50141410235 timed
+	// out on both tries, after its last check had passed).
+	test.slow();
 	// Trevor (2026-10-26): "Give them access to the generic token reminders for those 1/2/3
 	// custom note ones". The Storyteller's ∞ token, as many as wanted, each with its own text.
 	const board = await startGame(page);

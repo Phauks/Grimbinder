@@ -7,9 +7,10 @@ import type { ServerMessage } from '../src/lib/core/sync/room.ts';
  * Storyteller and the phones never know it is there.
  */
 export type Attachment =
-	| { role: 'host' }
+	/** `voice`: this socket is in the room's voice call (room-voice.ts), or about to join it. */
+	| { role: 'host'; voice?: true }
 	/** `showing`: the app is on the phone's screen, so Back to town isn't pushed to it too. */
-	| { role: 'player'; memberId: string; showing?: boolean }
+	| { role: 'player'; memberId: string; showing?: boolean; voice?: true }
 	| { role: 'town' }
 	| { role: 'admin' }
 	/** A device typing a transfer code (room-transfer.ts), by its new host key's hash. */
