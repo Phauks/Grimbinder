@@ -142,6 +142,13 @@ test('opens a built-in mode as a copy to start from', async ({ page }) => {
 	const builder = page.getByTestId('mode-builder');
 	await expect(builder.getByRole('textbox', { name: /^Id/ })).toHaveValue(/-copy$/);
 	await expect(builder.getByRole('textbox', { name: /^Name/ })).toHaveValue('Whale Buffet');
+	// The output lists the app's own modes and rules it conflicts with, played together
+	// (Trevor, 2026-12-17: they stack, and the conflicts are shown).
+	const clashes = page.getByTestId('mode-builder-clashes');
+	if (!(await clashes.isVisible())) await page.getByRole('tab', { name: /^Output/ }).tap();
+	await expect(clashes.locator('li').filter({ hasText: 'Sushi Buffet' })).toContainText(
+		'Both change'
+	);
 });
 
 // Request feature (Trevor, 2026-11-01): the Report form opens as an enhancement request
