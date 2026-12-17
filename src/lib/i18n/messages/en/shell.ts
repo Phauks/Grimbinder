@@ -54,6 +54,7 @@ export const shell = {
 	'shell.cccAlt': 'Community Created Content: not an official Blood on the Clocktower product',
 	'shell.changelog': 'Changelog',
 	'shell.privacy': 'Privacy',
+	'shell.navFeatures': 'Features',
 	'shell.about': 'About',
 	'shell.credits': 'Credits',
 	'shell.support': 'Support',

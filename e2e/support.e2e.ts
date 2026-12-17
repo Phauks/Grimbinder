@@ -7,7 +7,15 @@ test('Support sits beneath About and holds the Ko-fi button', async ({ page }) =
 	await page.goto('/');
 	const menu = await theMenu(page);
 	const app = menu.getByRole('list', { name: 'App', exact: true }).getByRole('link');
-	await expect(app).toHaveText(['About', 'Credits', 'Support', 'Changelog', 'Roadmap', 'Privacy']);
+	await expect(app).toHaveText([
+		'Features',
+		'About',
+		'Credits',
+		'Support',
+		'Changelog',
+		'Roadmap',
+		'Privacy'
+	]);
 	await app.filter({ hasText: 'Support' }).click();
 	await expect(page).toHaveURL(/\/support$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Support' })).toBeVisible();

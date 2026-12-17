@@ -193,6 +193,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'desktop.e2e.ts',
 			'dialog-scroll.e2e.ts',
 			'errors.e2e.ts',
+			'features-page.e2e.ts',
 			'focus-ring.e2e.ts',
 			'frames.e2e.ts',
 			'home.e2e.ts',
@@ -231,6 +232,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'errors',
 			'offline',
 			'reports',
+			'showcase',
 			'spikes'
 		]
 	},

@@ -59,6 +59,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 	const menu = await theMenu(page);
 	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
+		'Features',
 		'About',
 		'Credits',
 		'Support',

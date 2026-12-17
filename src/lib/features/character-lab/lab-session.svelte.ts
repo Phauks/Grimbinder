@@ -4,7 +4,6 @@
  * "the whole lock system is weird ... Just allow setting what the core one is on the left
  * side, start empty"). This holds what the page, the lab panel and the phone's bar share.
  */
-import { resolve } from '$app/paths';
 import type { Character, CharacterId, Jinx } from '#lib/core/data/index.ts';
 import {
 	labOpponents,
@@ -38,10 +37,6 @@ export class LabSession {
 
 	/** The jinx between the core character and the one shown. */
 	readonly pairJinxes: Jinx[] = $derived(this.current?.jinxes ?? []);
-
-	readonly gamePath = $derived(
-		this.setup.gameId ? resolve('/grimoire/[gameId]', { gameId: this.setup.gameId }) : undefined
-	);
 
 	byId = (id: CharacterId): Character | undefined => this.data?.byId.get(id);
 
