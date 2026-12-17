@@ -29,8 +29,6 @@ describe('token appearance', () => {
 			reminderScale: 2
 		});
 		expect(parseTokenAppearance(null)).toEqual(DEFAULT_TOKEN_APPEARANCE);
-		expect(parseTokenAppearance({ boardNames: true }).boardNames).toBe(true);
-		expect(parseTokenAppearance({ boardNames: 'yes' }).boardNames).toBe(false);
 		expect(parseTokenAppearance({ nightLeaves: 'off', nightBadgeScale: 1.33 })).toMatchObject({
 			nightLeaves: 'off',
 			nightBadgeScale: 1.35

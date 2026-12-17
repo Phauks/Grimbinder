@@ -5,11 +5,10 @@
 	import TokenFace from '#lib/ui/token/TokenFace.svelte';
 	import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
-	import { preferences } from '#lib/ui/preferences.svelte.ts';
 
 	/**
 	 * Below this size a token is an icon in a list, with its name printed beside it, so the
-	 * name on the token is left off whatever the setting.
+	 * name on the token is left off unless asked for.
 	 */
 	const NAME_MIN_SIZE = 56;
 
@@ -20,9 +19,9 @@
 		/** Fixed size in px. */
 		size?: number;
 		/**
-		 * Writes the character's name on the token. Follows the user's setting by default, so
-		 * the board, Show to player and the seat sheet all match (Trevor, 2026-10-18); the
-		 * settings preview passes its unsaved value.
+		 * Writes the character's name on the token: always on grimoire tokens, now that the icon
+		 * is an emoji (Trevor, 2026-12-17: "characters on the grim need to have the name of the
+		 * character on the token, not just the icon"). By default only tokens big enough to read it.
 		 */
 		showName?: boolean;
 		/** Night order numbers for the side leaves' badges (Theme > Board and Character tokens). */
@@ -31,9 +30,7 @@
 
 	let { character, alignment, size = 56, showName, nightNumbers }: Props = $props();
 
-	const named = $derived(
-		showName ?? (preferences.current.tokenAppearance.boardNames && size >= NAME_MIN_SIZE)
-	);
+	const named = $derived(showName ?? size >= NAME_MIN_SIZE);
 
 	// Its own reminders only: the Hermit's stand-in 1, 2 and 3 are never used (own-reminders.ts).
 	const own = $derived(ownReminders(character));

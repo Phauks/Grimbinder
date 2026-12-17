@@ -538,6 +538,7 @@
 								character={shown}
 								alignment={shown === known ? team : undefined}
 								{size}
+								showName
 							/>{/if}
 					{/snippet}
 				</svelte:element>

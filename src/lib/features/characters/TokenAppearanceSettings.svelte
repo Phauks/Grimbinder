@@ -62,7 +62,6 @@
 {#if shows('token')}<SettingGroup title={t('characters.group.token')}>
 		<TokenAppearanceRow key="tokenScale" {value} {onChange} />
 		<TokenAppearanceRow key="tokenIconScale" {value} {onChange} />
-		<TokenAppearanceRow key="boardNames" {value} {onChange} />
 		<!-- The side leaves and their night order numbers, one setting (Trevor, 2026-10-22). -->
 		<SettingRow label={t('characters.nightLeaves')} description={t('characters.nightLeavesHelp')}>
 			{#snippet control(labelId)}<Select

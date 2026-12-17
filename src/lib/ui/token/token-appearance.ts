@@ -109,8 +109,6 @@ export interface TokenAppearance {
 	/** The character's icon on character tokens and on reminder tokens, on ICON_SCALE. */
 	tokenIconScale: number;
 	reminderIconScale: number;
-	/** The character's name curved along the bottom of grimoire tokens (Trevor, 2026-10-16). */
-	boardNames: boolean;
 	/**
 	 * The side leaves that mark a character who acts on the first night (left) and other
 	 * nights (right), and whether night order numbers sit on them in badges (Trevor,
@@ -173,7 +171,6 @@ export const DEFAULT_TOKEN_APPEARANCE: TokenAppearance = {
 	reminderScale: 1,
 	tokenIconScale: 1,
 	reminderIconScale: 1,
-	boardNames: false,
 	nightLeaves: 'leaves',
 	nightBadgeScale: 1,
 	reminderLabelWidth: 1.5,
@@ -215,9 +212,6 @@ export function parseTokenAppearance(raw: unknown): TokenAppearance {
 		reminderScale: parseScale(input.reminderScale),
 		tokenIconScale: parseIconScale(input.tokenIconScale),
 		reminderIconScale: parseIconScale(input.reminderIconScale),
-		// Earlier builds' `namePlacement` and `playerNamePlacement` are dropped: the character
-		// name always curves along the edge and the player name is always a badge.
-		boardNames: input.boardNames === true,
 		// Earlier builds' `nightNumbers` switch: on became Leaves and numbers.
 		nightLeaves: oneOf(
 			NIGHT_LEAVES,
