@@ -382,6 +382,8 @@ export const modes = {
 	'modes.field.death.speak': 'The dead speak',
 	'modes.field.death.vote': 'The dead vote',
 	'modes.field.night.narrated': 'The app can run it',
+	'modes.part.chat': 'Room chat',
+	'modes.field.chat.onMove': 'When a player moves rooms',
 	'modes.field.cite': 'Source',
 	'modes.field.instructions': 'Storyteller instructions',
 	'modes.field.types': 'Types',
