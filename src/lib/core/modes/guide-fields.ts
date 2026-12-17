@@ -2,6 +2,7 @@
  * The pieces the game mode and special rule guides are written with (format-guide.ts): the
  * guide's own shapes, the fields every part has, and the format's revision.
  */
+import type { GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import type { ModeSection, RuleOnlySection } from './types.ts';
 
 /**
@@ -10,7 +11,7 @@ import type { ModeSection, RuleOnlySection } from './types.ts';
  * for in `revision`; from `KEPT_FROM_REVISION` on it is upgraded as it is read (kept-files.ts),
  * so raising this needs that file's step too.
  */
-export const GAME_MODE_REVISION = 22;
+export const GAME_MODE_REVISION = 23;
 
 /** The first revision whose files every later build reads (kept-files.ts, Trevor 2026-12-17). */
 export const KEPT_FROM_REVISION = 22;
@@ -33,7 +34,8 @@ export interface GuideKind {
 }
 
 export interface GuideSection {
-	part: ModeSection | RuleOnlySection;
+	/** A setup section, or a part of the game (`data/ruleset/parts/`). */
+	part: ModeSection | RuleOnlySection | GamePartKey;
 	/** One object, or a list of them. */
 	list: boolean;
 	about: string;
