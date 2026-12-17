@@ -99,6 +99,8 @@ export class VoiceCall {
 	moderation = $state<ModerationView>({});
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
+	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
+	reported = $state<string[]>([]);
 
 	readonly #socket: RoomSocket;
 	#pc: RTCPeerConnection | undefined;
@@ -138,8 +140,9 @@ export class VoiceCall {
 		this.#send({ type: 'voice-moderate', member, action, on });
 	}
 
-	/** Reports `member`'s camera to the Storyteller. */
+	/** Reports `member`'s camera to the Storyteller: once per phone, which the room enforces too. */
 	reportCamera(member: string): void {
+		if (!this.reported.includes(member)) this.reported = [...this.reported, member];
 		this.#send({ type: 'voice-camera-report', member });
 	}
 

@@ -201,6 +201,22 @@ export function moderationView(
 	return view;
 }
 
+/** What the Storyteller holds against one member, read from the Storyteller's view. */
+export interface Held {
+	muted: boolean;
+	cameraOff: boolean;
+	removed: boolean;
+}
+
+export function heldOf(view: ModerationView, member: string): Held {
+	const all = view.all;
+	return {
+		muted: all?.muted.includes(member) ?? false,
+		cameraOff: all?.cameraOff.includes(member) ?? false,
+		removed: all?.removed.includes(member) ?? false
+	};
+}
+
 /** Moderation messages, on the room socket beside the call's own (room-voice-protocol.ts). */
 export type ModerationClientMessage =
 	/** The Storyteller's: turn `action` on or off for `member`. */

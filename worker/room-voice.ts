@@ -356,11 +356,9 @@ export function voiceMessage(
 			if (message.type === 'voice-ready') {
 				ws.serializeAttachment({ ...who, voice: true } satisfies Attachment);
 				if (!sfu) {
-					// No call here, but room chat still works.
+					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
-					return tellViews(ctx, voice, room);
-				}
-				send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
+				} else send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				tellViews(ctx, voice, room);
 				tellModeration(await loadModeration(ctx), rosterOf(room), [{ ws, speaker }]);
 				return;

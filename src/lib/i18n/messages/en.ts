@@ -30,6 +30,7 @@ import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
+import { voice } from '#lib/i18n/messages/en/voice.ts';
 
 /**
  * The English catalog: the source of truth for message keys and their placeholders.
@@ -71,5 +72,6 @@ export const en = {
 	...savant,
 	...storytellers,
 	...lab,
-	...showcase
+	...showcase,
+	...voice
 } as const satisfies Catalog;

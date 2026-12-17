@@ -4,6 +4,7 @@ import {
 	allowCamera,
 	allowedTracks,
 	applyModeration,
+	heldOf,
 	isRemoved,
 	moderate,
 	moderationAllows,
@@ -179,6 +180,19 @@ describe('call moderation: what each device is told', () => {
 			muted: ['ann'],
 			cameraOff: ['ann'],
 			removed: ['bob']
+		});
+	});
+
+	it("reads one member's switches from the Storyteller's view, and none from a player's", () => {
+		let mod: VoiceModeration = moderate(newModeration(), members, 'ann', 'mute', true);
+		mod = moderate(mod, members, 'bob', 'remove', true);
+		const view = moderationView(mod, members, STORYTELLER);
+		expect(heldOf(view, 'ann')).toEqual({ muted: true, cameraOff: false, removed: false });
+		expect(heldOf(view, 'bob')).toEqual({ muted: false, cameraOff: false, removed: true });
+		expect(heldOf(moderationView(mod, members, 'ann'), 'ann')).toEqual({
+			muted: false,
+			cameraOff: false,
+			removed: false
 		});
 	});
 });

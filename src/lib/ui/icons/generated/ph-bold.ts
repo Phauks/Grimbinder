@@ -155,6 +155,7 @@ import ph_mask_happy_bold from '~icons/ph/mask-happy-bold';
 import ph_mask_sad_bold from '~icons/ph/mask-sad-bold';
 import ph_megaphone_bold from '~icons/ph/megaphone-bold';
 import ph_megaphone_simple_bold from '~icons/ph/megaphone-simple-bold';
+import ph_microphone_slash_bold from '~icons/ph/microphone-slash-bold';
 import ph_minus_bold from '~icons/ph/minus-bold';
 import ph_minus_circle_bold from '~icons/ph/minus-circle-bold';
 import ph_monitor_bold from '~icons/ph/monitor-bold';
@@ -173,6 +174,7 @@ import ph_pen_nib_bold from '~icons/ph/pen-nib-bold';
 import ph_pencil_simple_bold from '~icons/ph/pencil-simple-bold';
 import ph_pencil_simple_line_bold from '~icons/ph/pencil-simple-line-bold';
 import ph_person_simple_walk_bold from '~icons/ph/person-simple-walk-bold';
+import ph_phone_x_bold from '~icons/ph/phone-x-bold';
 import ph_play_bold from '~icons/ph/play-bold';
 import ph_play_circle_bold from '~icons/ph/play-circle-bold';
 import ph_plus_bold from '~icons/ph/plus-bold';
@@ -243,11 +245,13 @@ import ph_user_circle_bold from '~icons/ph/user-circle-bold';
 import ph_user_focus_bold from '~icons/ph/user-focus-bold';
 import ph_user_gear_bold from '~icons/ph/user-gear-bold';
 import ph_user_list_bold from '~icons/ph/user-list-bold';
+import ph_user_minus_bold from '~icons/ph/user-minus-bold';
 import ph_user_plus_bold from '~icons/ph/user-plus-bold';
 import ph_user_switch_bold from '~icons/ph/user-switch-bold';
 import ph_users_bold from '~icons/ph/users-bold';
 import ph_users_four_bold from '~icons/ph/users-four-bold';
 import ph_users_three_bold from '~icons/ph/users-three-bold';
+import ph_video_camera_slash_bold from '~icons/ph/video-camera-slash-bold';
 import ph_warning_bold from '~icons/ph/warning-bold';
 import ph_warning_circle_bold from '~icons/ph/warning-circle-bold';
 import ph_wine_bold from '~icons/ph/wine-bold';
@@ -412,6 +416,7 @@ const icons: IconMap = {
 	'ph:mask-sad-bold': ph_mask_sad_bold,
 	'ph:megaphone-bold': ph_megaphone_bold,
 	'ph:megaphone-simple-bold': ph_megaphone_simple_bold,
+	'ph:microphone-slash-bold': ph_microphone_slash_bold,
 	'ph:minus-bold': ph_minus_bold,
 	'ph:minus-circle-bold': ph_minus_circle_bold,
 	'ph:monitor-bold': ph_monitor_bold,
@@ -430,6 +435,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-bold': ph_pencil_simple_bold,
 	'ph:pencil-simple-line-bold': ph_pencil_simple_line_bold,
 	'ph:person-simple-walk-bold': ph_person_simple_walk_bold,
+	'ph:phone-x-bold': ph_phone_x_bold,
 	'ph:play-bold': ph_play_bold,
 	'ph:play-circle-bold': ph_play_circle_bold,
 	'ph:plus-bold': ph_plus_bold,
@@ -500,11 +506,13 @@ const icons: IconMap = {
 	'ph:user-focus-bold': ph_user_focus_bold,
 	'ph:user-gear-bold': ph_user_gear_bold,
 	'ph:user-list-bold': ph_user_list_bold,
+	'ph:user-minus-bold': ph_user_minus_bold,
 	'ph:user-plus-bold': ph_user_plus_bold,
 	'ph:user-switch-bold': ph_user_switch_bold,
 	'ph:users-bold': ph_users_bold,
 	'ph:users-four-bold': ph_users_four_bold,
 	'ph:users-three-bold': ph_users_three_bold,
+	'ph:video-camera-slash-bold': ph_video_camera_slash_bold,
 	'ph:warning-bold': ph_warning_bold,
 	'ph:warning-circle-bold': ph_warning_circle_bold,
 	'ph:wine-bold': ph_wine_bold,

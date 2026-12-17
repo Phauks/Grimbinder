@@ -1,11 +1,19 @@
 <script lang="ts">
+	import type { PlayerName } from '#lib/core/data/index.ts';
+	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
-	import type { ModerationAction } from '#lib/core/sync/room-voice-moderation.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import CallMarks from '#lib/features/voice/moderation/CallMarks.svelte';
+	import CallModerationMenu from '#lib/features/voice/moderation/CallModerationMenu.svelte';
+	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
+	import CallRemovedState from '#lib/features/voice/moderation/CallRemovedState.svelte';
+	import CameraReports from '#lib/features/voice/moderation/CameraReports.svelte';
+	import ReportCameraButton from '#lib/features/voice/moderation/ReportCameraButton.svelte';
+	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 
-	// Spike test bench for the Storyteller's call moderation (core/sync/room-voice-moderation.ts):
-	// bare buttons to check it in Cloudflare. The real controls come after Trevor's pick of the
-	// mockups (/mnt/project-files/online-play/moderation-mockups/).
+	// Spike test bench for the Storyteller's call moderation: the real controls
+	// (features/voice/moderation/) on bare lists, until the Rooms pane and camera tiles are built
+	// (mockups OK'd by Trevor 2026-12-17: /mnt/project-files/online-play/moderation-mockups/).
 	interface Props {
 		call: VoiceCall;
 		isStoryteller: boolean;
@@ -13,15 +21,8 @@
 		nameOf: (id: string) => string;
 	}
 	let { call, isStoryteller, people, nameOf }: Props = $props();
+	watchModeration(() => call);
 
-	const all = $derived(call.moderation.all);
-	const has = (action: ModerationAction, id: string) => {
-		const list =
-			action === 'mute' ? all?.muted : action === 'camera' ? all?.cameraOff : all?.removed;
-		return list?.includes(id) ?? false;
-	};
-	const flip = (id: string, action: ModerationAction) =>
-		call.moderate(id, action, !has(action, id));
 	/** What the Storyteller did to this device, in words. */
 	const mine = $derived(
 		[
@@ -35,42 +36,28 @@
 <section data-testid="voice-moderation">
 	<h2>Moderation</h2>
 	{#if isStoryteller}
-		<ul>
-			{#each people as id (id)}
+		<ul data-testid="call-people">
+			{#each people.filter((id) => !heldOf(call.moderation, id).removed) as id (id)}
+				{@const held = heldOf(call.moderation, id)}
 				<li data-member={id}>
-					<strong>{nameOf(id)}</strong>
-					<Button onclick={() => flip(id, 'mute')}>{has('mute', id) ? 'Unmute' : 'Mute'}</Button>
-					<Button onclick={() => flip(id, 'camera')}
-						>{has('camera', id) ? 'Camera back on' : 'Turn off camera'}</Button
-					>
-					<Button onclick={() => flip(id, 'remove')}
-						>{has('remove', id) ? 'Let back in' : 'Take out of the call'}</Button
-					>
+					<PlayerBadge name={nameOf(id) as PlayerName} />
+					<CallMarks muted={held.muted} cameraOff={held.cameraOff} />
+					<CallModerationMenu {call} member={id} name={nameOf(id)} />
 				</li>
 			{/each}
 		</ul>
+		<h3>Out of the call</h3>
+		<CallOutList {call} {nameOf} />
 		<h3>Reported cameras</h3>
-		<ul data-testid="voice-camera-reports">
-			{#each call.moderation.reports ?? [] as report (report.memberId)}
-				<li data-member={report.memberId}>
-					<strong>{nameOf(report.memberId)}</strong>
-					<span>{report.count}</span>
-					<Button onclick={() => call.allowCamera(report.memberId)}>Let it stand</Button>
-					<Button onclick={() => call.moderate(report.memberId, 'camera', true)}
-						>Turn off camera</Button
-					>
-				</li>
-			{:else}
-				<li>None</li>
-			{/each}
-		</ul>
+		<CameraReports {call} {nameOf} />
 	{:else}
 		<p data-testid="voice-moderated">{mine.length ? mine.join(', ') : 'None'}</p>
+		<CallRemovedState {call} />
 		<ul>
 			{#each people as id (id)}
 				<li data-member={id}>
-					<strong>{nameOf(id)}</strong>
-					<Button onclick={() => call.reportCamera(id)}>Report camera</Button>
+					<PlayerBadge name={nameOf(id) as PlayerName} />
+					<ReportCameraButton {call} member={id} name={nameOf(id)} />
 				</li>
 			{/each}
 		</ul>
@@ -87,7 +74,6 @@
 	}
 	li {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1);
 	}

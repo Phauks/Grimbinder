@@ -155,6 +155,7 @@ import ph_mask_happy_fill from '~icons/ph/mask-happy-fill';
 import ph_mask_sad_fill from '~icons/ph/mask-sad-fill';
 import ph_megaphone_fill from '~icons/ph/megaphone-fill';
 import ph_megaphone_simple_fill from '~icons/ph/megaphone-simple-fill';
+import ph_microphone_slash_fill from '~icons/ph/microphone-slash-fill';
 import ph_minus_fill from '~icons/ph/minus-fill';
 import ph_minus_circle_fill from '~icons/ph/minus-circle-fill';
 import ph_monitor_fill from '~icons/ph/monitor-fill';
@@ -173,6 +174,7 @@ import ph_pen_nib_fill from '~icons/ph/pen-nib-fill';
 import ph_pencil_simple_fill from '~icons/ph/pencil-simple-fill';
 import ph_pencil_simple_line_fill from '~icons/ph/pencil-simple-line-fill';
 import ph_person_simple_walk_fill from '~icons/ph/person-simple-walk-fill';
+import ph_phone_x_fill from '~icons/ph/phone-x-fill';
 import ph_play_fill from '~icons/ph/play-fill';
 import ph_play_circle_fill from '~icons/ph/play-circle-fill';
 import ph_plus_fill from '~icons/ph/plus-fill';
@@ -243,11 +245,13 @@ import ph_user_circle_fill from '~icons/ph/user-circle-fill';
 import ph_user_focus_fill from '~icons/ph/user-focus-fill';
 import ph_user_gear_fill from '~icons/ph/user-gear-fill';
 import ph_user_list_fill from '~icons/ph/user-list-fill';
+import ph_user_minus_fill from '~icons/ph/user-minus-fill';
 import ph_user_plus_fill from '~icons/ph/user-plus-fill';
 import ph_user_switch_fill from '~icons/ph/user-switch-fill';
 import ph_users_fill from '~icons/ph/users-fill';
 import ph_users_four_fill from '~icons/ph/users-four-fill';
 import ph_users_three_fill from '~icons/ph/users-three-fill';
+import ph_video_camera_slash_fill from '~icons/ph/video-camera-slash-fill';
 import ph_warning_fill from '~icons/ph/warning-fill';
 import ph_warning_circle_fill from '~icons/ph/warning-circle-fill';
 import ph_wine_fill from '~icons/ph/wine-fill';
@@ -412,6 +416,7 @@ const icons: IconMap = {
 	'ph:mask-sad-fill': ph_mask_sad_fill,
 	'ph:megaphone-fill': ph_megaphone_fill,
 	'ph:megaphone-simple-fill': ph_megaphone_simple_fill,
+	'ph:microphone-slash-fill': ph_microphone_slash_fill,
 	'ph:minus-fill': ph_minus_fill,
 	'ph:minus-circle-fill': ph_minus_circle_fill,
 	'ph:monitor-fill': ph_monitor_fill,
@@ -430,6 +435,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-fill': ph_pencil_simple_fill,
 	'ph:pencil-simple-line-fill': ph_pencil_simple_line_fill,
 	'ph:person-simple-walk-fill': ph_person_simple_walk_fill,
+	'ph:phone-x-fill': ph_phone_x_fill,
 	'ph:play-fill': ph_play_fill,
 	'ph:play-circle-fill': ph_play_circle_fill,
 	'ph:plus-fill': ph_plus_fill,
@@ -500,11 +506,13 @@ const icons: IconMap = {
 	'ph:user-focus-fill': ph_user_focus_fill,
 	'ph:user-gear-fill': ph_user_gear_fill,
 	'ph:user-list-fill': ph_user_list_fill,
+	'ph:user-minus-fill': ph_user_minus_fill,
 	'ph:user-plus-fill': ph_user_plus_fill,
 	'ph:user-switch-fill': ph_user_switch_fill,
 	'ph:users-fill': ph_users_fill,
 	'ph:users-four-fill': ph_users_four_fill,
 	'ph:users-three-fill': ph_users_three_fill,
+	'ph:video-camera-slash-fill': ph_video_camera_slash_fill,
 	'ph:warning-fill': ph_warning_fill,
 	'ph:warning-circle-fill': ph_warning_circle_fill,
 	'ph:wine-fill': ph_wine_fill,
