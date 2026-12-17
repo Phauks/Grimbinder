@@ -52,8 +52,8 @@ describe('characterData', () => {
 
 	it('names the icon files', () => {
 		expect(piece('washerwoman', 'icons').data).toEqual({
-			good: 'tb/washerwoman_g.webp',
-			evil: 'tb/washerwoman_e.webp'
+			good: 'tb/washerwoman_g.svg',
+			evil: 'tb/washerwoman_e.svg'
 		});
 	});
 });

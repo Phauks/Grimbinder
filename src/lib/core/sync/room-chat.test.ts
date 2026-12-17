@@ -5,10 +5,12 @@ import {
 	CHAT_WINDOW_MS,
 	MAX_CHAT_TEXT,
 	canChat,
+	canSpectatorChat,
 	chatRate,
 	chatRecipients,
 	chatScope,
-	cleanChatText
+	cleanChatText,
+	spectatorRecipients
 } from './room-chat.ts';
 import {
 	moveTo,
@@ -110,6 +112,34 @@ describe('room chat: who may type', () => {
 		expect(canChat(called, members, 'ann')).toBe(true);
 		expect(canChat(called, members, 'bob')).toBe(false);
 		expect(canChat(called, members, STORYTELLER)).toBe(true);
+	});
+});
+
+describe("spectators' chat", () => {
+	const crowd: VoiceMember[] = [...members, { memberId: 'spec2', seated: false }];
+	const all = [...everyone, 'spec2'];
+
+	it('reaches the Storyteller and every spectator, never a seat', () => {
+		expect(spectatorRecipients(crowd, all)).toEqual([STORYTELLER, 'spec', 'spec2']);
+	});
+
+	it('lets spectators and the Storyteller type, and no player', () => {
+		expect(canSpectatorChat(crowd, 'spec')).toBe(true);
+		expect(canSpectatorChat(crowd, STORYTELLER)).toBe(true);
+		expect(canSpectatorChat(crowd, 'ann')).toBe(false);
+		expect(canSpectatorChat(crowd, 'stranger')).toBe(false);
+	});
+
+	it("doesn't follow the voice rules: open at night and when spectators may not speak", () => {
+		// It is decided by seats alone, so night and the room's switches don't change it.
+		expect(canChat(setPhase(newVoiceState(), 'night'), crowd, 'spec')).toBe(false);
+		expect(canSpectatorChat(crowd, 'spec')).toBe(true);
+	});
+
+	it('closes for someone who takes a seat', () => {
+		const seated = crowd.map((m) => (m.memberId === 'spec' ? { ...m, seated: true } : m));
+		expect(canSpectatorChat(seated, 'spec')).toBe(false);
+		expect(spectatorRecipients(seated, all)).toEqual([STORYTELLER, 'spec2']);
 	});
 });
 

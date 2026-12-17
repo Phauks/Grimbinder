@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import {
-		BASE_DISTRIBUTION,
-		MAX_DEALT_PLAYERS,
-		splitPlayers
-	} from '#lib/core/rules/setup/distribution.ts';
-	import { SEATED_TYPES } from '#lib/core/data/types.ts';
+	import { dealtTypes, distribution, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+	import { dealtRange } from '#lib/core/data/ruleset/ports.ts';
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 	interface Props {
 		/**
@@ -26,15 +24,22 @@
 		 * tinted blue and evil rows red, in ink a printer keeps (Trevor, 2026-11-16).
 		 */
 		printed?: boolean;
+		/** The game whose table this is; Blood on the Clocktower's when not given. */
+		ruleset?: Ruleset;
 	}
 
-	let { players, onPick, maxPlayers, printed = false }: Props = $props();
+	let { players, onPick, maxPlayers, printed = false, ruleset = BOTC }: Props = $props();
 	const tooMany = (n: number) => maxPlayers !== undefined && n > maxPlayers;
 
-	const columns = Object.keys(BASE_DISTRIBUTION).map(Number);
-	// Beyond 15 the extra players are Travellers, so the 15 column still applies.
+	const rows = $derived(distribution(ruleset));
+	const columns = $derived(Object.keys(rows).map(Number));
+	const top = $derived(dealtRange(ruleset).max);
+	const types = $derived(dealtTypes(ruleset));
+	// Beyond the table the extra players are Travellers, so its last column still applies.
 	const current = $derived(
-		players === undefined ? undefined : Math.min(splitPlayers(players).dealt, MAX_DEALT_PLAYERS)
+		players === undefined
+			? undefined
+			: Math.min(splitPlayers(players, undefined, ruleset).dealt, top)
 	);
 </script>
 
@@ -62,15 +67,15 @@
 								? `${t('common.players', { count: n })}, ${t('setup.tooManyPlayers')}`
 								: t('common.players', { count: n })}
 							aria-pressed={n === current}
-							onclick={() => onPick(n)}>{n === MAX_DEALT_PLAYERS ? `${n}+` : n}</button
+							onclick={() => onPick(n)}>{n === top ? `${n}+` : n}</button
 						>
-					{:else}{n === MAX_DEALT_PLAYERS ? `${n}+` : n}{/if}
+					{:else}{n === top ? `${n}+` : n}{/if}
 				</th>
 			{/each}
 		</tr>
 	</thead>
 	<tbody>
-		{#each SEATED_TYPES as type (type)}
+		{#each types as type (type)}
 			<tr data-type={type}>
 				<th scope="row">{TYPE_PLURALS[type]}</th>
 				{#each columns as n (n)}
@@ -81,7 +86,7 @@
 						data-too-many={tooMany(n) ? '' : undefined}
 						onclick={() => onPick?.(n)}
 					>
-						{BASE_DISTRIBUTION[n][type]}
+						{rows[n][type]}
 					</td>
 				{/each}
 			</tr>

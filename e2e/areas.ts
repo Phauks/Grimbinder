@@ -91,6 +91,9 @@ export const E2E_AREAS: E2eArea[] = [
 			'lord-of-typhon-setup.e2e.ts',
 			'lunatic.e2e.ts',
 			'madness.e2e.ts',
+			'mafia.e2e.ts',
+			'mode-games.e2e.ts',
+			'narrator.e2e.ts',
 			'night-walk-own-wake.e2e.ts',
 			'not-in-play.e2e.ts',
 			'philosopher.e2e.ts',
@@ -101,10 +104,11 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-sheet-rules.e2e.ts',
 			'setup.e2e.ts',
 			'setup-note.e2e.ts',
+			'werewolf.e2e.ts',
 			'wiki-gap-controls.e2e.ts',
 			'zenomancer.e2e.ts'
 		],
-		features: ['characters', 'setup', 'modes', 'savant']
+		features: ['characters', 'setup', 'modes', 'savant', 'narrator']
 	},
 	// Rooms, joining and playing on a phone, friends, accounts, sharing, sounds.
 	{

@@ -20,6 +20,7 @@
 	let call = $state<VoiceCall>();
 	let roomName = $state('');
 	let chatText = $state('');
+	let spectatorText = $state('');
 	const isStoryteller = $derived(call !== undefined && hosted?.code === normaliseRoomCode(code));
 	const people = $derived(Object.keys(call?.names ?? {}).filter((id) => id !== STORYTELLER));
 	const nameOf = (id: string) => call?.names[id] ?? id.slice(0, 6);
@@ -55,6 +56,14 @@
 		if (!text || !call?.canChat) return false;
 		call.say(text);
 		chatText = '';
+		return false;
+	}
+
+	function sayToSpectators(): boolean {
+		const text = spectatorText.trim();
+		if (!text || !call?.canSpectatorChat) return false;
+		call.sayToSpectators(text);
+		spectatorText = '';
 		return false;
 	}
 
@@ -311,6 +320,36 @@
 				{call.chatRefused ? 'Your last message was not sent.' : ''}
 			</p>
 		</section>
+
+		{#if call.canSpectatorChat}
+			<section>
+				<h2>Spectators</h2>
+				<ol class="chat" data-testid="voice-spectator-chat">
+					{#each call.spectatorChat as message (message.id)}
+						<li data-from={message.from} data-scope={message.scope}>
+							<strong>{nameOf(message.from)}</strong>
+							<span class="hint">{timeOf(message.at)}</span>
+							<p>{message.text}</p>
+						</li>
+					{:else}
+						<li class="hint">None</li>
+					{/each}
+				</ol>
+				<div class="row">
+					<TextField
+						label="Message to spectators"
+						bind:value={spectatorText}
+						maxlength={MAX_CHAT_TEXT}
+						enterkeyhint="send"
+						oncommit={sayToSpectators}
+					/>
+					<Button onclick={sayToSpectators} disabled={!spectatorText.trim()}>Send</Button>
+				</div>
+				<p class="hint" aria-live="polite" data-testid="voice-spectator-chat-refused">
+					{call.spectatorChatRefused ? 'Your last message was not sent.' : ''}
+				</p>
+			</section>
+		{/if}
 	{/if}
 </main>
 

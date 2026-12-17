@@ -1,3 +1,4 @@
+import { everyGame } from '../games.ts';
 import { GAME_MODE_FORMAT, type GameMode } from '../types.ts';
 
 const TPI = 'https://bloodontheclocktower.com/';
@@ -11,6 +12,7 @@ export const STANDARD: GameMode = {
 	format: GAME_MODE_FORMAT,
 	id: 'standard',
 	name: 'Standard',
+	games: everyGame(),
 	about: 'Normal rules for Blood on the Clocktower',
 	sources: [
 		{

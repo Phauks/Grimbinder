@@ -11,6 +11,7 @@ import {
 	reminderHolders
 } from '#lib/core/rules/abilities/borrowed-abilities.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { actsTwice } from '#lib/core/rules/abilities/acts-twice.ts';
 import { gainedAbilities } from '#lib/core/rules/abilities/gained-abilities.ts';
 import { reminderOffered } from '#lib/core/rules/reminders/reminder-targets.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
@@ -132,9 +133,14 @@ export function reminderCopies(
 
 /** The copies the game gives, before any extra the Storyteller added (`reminderCopies`). */
 function listedCopies(game: Game, characters: CharacterLookup): Map<string, number> {
-	// Each seat holding the character, and each with its ability besides their own (M68).
+	// Each seat holding the character, and each with its ability besides their own (M68). A
+	// player whose ability works twice tonight has a second set (the Barista's Acts Twice:
+	// the Cerenovus makes two players mad, Trevor 2026-12-17).
 	const inPlay = new Map<string, number>(
-		[...reminderHolders(game, characters)].map(([id, seats]) => [id, seats.length])
+		[...reminderHolders(game, characters)].map(([id, seats]) => [
+			id,
+			seats.length + seats.filter((s) => actsTwice(game, s, characters)).length
+		])
 	);
 	for (const id of game.ruleCharacters) inPlay.set(id, (inPlay.get(id) ?? 0) + 1);
 

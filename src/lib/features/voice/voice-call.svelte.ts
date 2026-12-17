@@ -12,11 +12,22 @@ import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
-import { CALL, type ChatMessage } from '#lib/core/sync/room-chat.ts';
+import { CALL, SPECTATORS, type ChatMessage } from '#lib/core/sync/room-chat.ts';
 import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
+
+/** Why voice can't be used, in words. */
+const UNAVAILABLE: Record<
+	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
+	string
+> = {
+	'not-set-up': 'Voice is not set up on this server.',
+	off: 'The Storyteller has not started voice.',
+	full: 'This call has no room for more spectators.',
+	budget: 'Voice and video are off for now: this month’s allowance is used up.'
+};
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
@@ -86,6 +97,15 @@ export class VoiceCall {
 	canChat = $state(false);
 	/** Room chat's last message didn't go (not allowed now, or too fast). */
 	chatRefused = $state(false);
+	/**
+	 * The spectators' chat, oldest first: spectators and the Storyteller only, never a player.
+	 * Kept on this device while it stays in the call; moving rooms doesn't clear it.
+	 */
+	spectatorChat = $state<ChatMessage[]>([]);
+	/** This device reads and types in the spectators' chat (a spectator or the Storyteller). */
+	canSpectatorChat = $state(false);
+	/** The spectators' chat's last message didn't go. */
+	spectatorChatRefused = $state(false);
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
 
@@ -136,6 +156,12 @@ export class VoiceCall {
 	say(text: string): void {
 		this.chatRefused = false;
 		this.#send({ type: 'voice-chat', text });
+	}
+
+	/** Types `text` in the spectators' chat, to the spectators and the Storyteller. */
+	sayToSpectators(text: string): void {
+		this.spectatorChatRefused = false;
+		this.#send({ type: 'voice-chat', text, channel: SPECTATORS });
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -269,10 +295,10 @@ export class VoiceCall {
 		switch (message.type) {
 			case 'voice-unavailable':
 				this.status = 'unavailable';
-				this.problem =
-					message.reason === 'not-set-up'
-						? 'Voice is not set up on this server.'
-						: 'The Storyteller has not started voice.';
+				this.problem = UNAVAILABLE[message.reason];
+				return;
+			case 'voice-cameras-off':
+				this.problem = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 				return;
 			case 'voice-ice':
 				this.#ice = message.iceServers;
@@ -283,10 +309,14 @@ export class VoiceCall {
 				this.view = message.view;
 				this.names = message.names;
 				this.canChat = message.chat === true;
+				this.canSpectatorChat = message.spectatorChat === true;
+				if (!this.canSpectatorChat) this.spectatorChat = [];
 				this.#rescope(message.view);
 				return;
 			case 'voice-chat':
-				this.chat = [...this.chat, message.message].slice(-CHAT_KEPT);
+				if (message.message.scope === SPECTATORS)
+					this.spectatorChat = [...this.spectatorChat, message.message].slice(-CHAT_KEPT);
+				else this.chat = [...this.chat, message.message].slice(-CHAT_KEPT);
 				return;
 			case 'voice-joined':
 				this.#queue(async () => {
@@ -316,6 +346,10 @@ export class VoiceCall {
 			case 'voice-error':
 				if (message.reason === 'voice-chat') {
 					this.chatRefused = true;
+					return;
+				}
+				if (message.reason === 'voice-chat-spectators') {
+					this.spectatorChatRefused = true;
 					return;
 				}
 				this.problem = `The room could not do that (${message.reason}).`;

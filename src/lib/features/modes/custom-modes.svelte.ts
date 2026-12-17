@@ -8,12 +8,14 @@ import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import {
 	GAME_MODES,
+	gameFit,
 	gameModeById,
 	parseGameMode,
 	STANDARD,
 	type GameMode
 } from '#lib/core/modes/index.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { betaName } from './game-fit.ts';
 
 const KEY = 'grim-games:custom-modes:v1';
 
@@ -75,10 +77,15 @@ export function allModes(): readonly GameMode[] {
  * The Game mode drop-down's options, Standard first: New game's own and the room vote's.
  * Every mode but Standard is marked Beta (Trevor, 2026-12-16: "mark alternative
  * (non-standard) game modes as Beta"), in its name, so the closed drop-down says so too.
+ * Given the game being set up, only modes written for it are offered (`keep` stays, marked, so
+ * the drop-down still shows the chosen one), each marked when written for other rules.
  */
-export function modeOptions(): { value: string; label: string }[] {
-	return [STANDARD, ...allModes().filter((m) => m.id !== STANDARD.id)].map((m) => ({
-		value: m.id,
-		label: m.id === STANDARD.id ? m.name : t('modes.beta', { name: m.name })
-	}));
+export function modeOptions(ruleset?: Ruleset, keep?: string): { value: string; label: string }[] {
+	const modes = [STANDARD, ...allModes().filter((m) => m.id !== STANDARD.id)];
+	return modes
+		.filter((m) => !ruleset || m.id === keep || gameFit(m, ruleset) !== 'other-game')
+		.map((m) => ({
+			value: m.id,
+			label: m.id === STANDARD.id ? m.name : betaName(m, ruleset)
+		}));
 }
