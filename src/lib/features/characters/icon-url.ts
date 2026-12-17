@@ -14,7 +14,7 @@ import {
  * alignment of the player whose character it is (Trevor, 2026-10-16: a reminder's icon shows
  * the alignment of the player who put it down, so a good character turned evil goes red).
  * Without one, the character type's starting alignment is used. Homebrew uses the script's
- * own images (the second as its flipped-alignment icon), or TPI's generic icon for its type
+ * own images (the second as its flipped-alignment icon), or the generic icon for its type
  * when it has none.
  */
 export function iconUrl(character: Character, alignment?: Alignment): string | undefined {
@@ -29,7 +29,7 @@ export function iconUrl(character: Character, alignment?: Alignment): string | u
 		);
 		if (own) return own;
 	}
-	return tpiIcon(character, team);
+	return ownIcon(character, team);
 }
 
 /**
@@ -45,14 +45,14 @@ export function reminderIconUrl(
 
 /**
  * What to show instead when a character's icon fails to load (a dead link, a host that refuses
- * us, or offline): TPI's generic icon for its type, as when a homebrew character has no image
+ * us, or offline): the generic icon for its type, as when a homebrew character has no image
  * (Trevor, 2026-10-19). Official characters get it too, so a token never shows a broken image.
  */
 export function fallbackIconUrl(character: Character, alignment?: Alignment): string | undefined {
 	return iconFile(genericIcons(character.type), alignment ?? defaultAlignment(character.type));
 }
 
-function tpiIcon(character: Character, team: Alignment | undefined): string | undefined {
+function ownIcon(character: Character, team: Alignment | undefined): string | undefined {
 	return iconFile(characterIcons(character) ?? genericIcons(character.type), team);
 }
 

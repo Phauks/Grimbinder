@@ -68,28 +68,28 @@ const BUILD = [...immutable, ...assets].map(
 // Only what a game needs is stored at install; the rest is stored on first use.
 const ASSETS = [SHELL, ...BUILD.filter(precached)];
 
-/** Marks which icon data the runtime cache holds (`fetchedAt` of `/data/manifest.json`). */
+/** Marks which icon set the runtime cache holds (`hash` of `/data/icons/index.json`). */
 const ICON_DATA_KEY = '/__icon-data';
 /** Names the precache of the build that is active, so the next build knows which it replaces. */
 const ACTIVE_BUILD_KEY = '/__active-build';
 
 /**
- * Icons are not hashed, so when a build brings newly synced icon data, the icons already
+ * Icon file names carry no hash, so when a build brings changed icons, the icons already
  * stored are fetched again. This runs at install, which happens online.
  */
 async function refreshIcons(cache: Cache): Promise<void> {
-	const manifest = await cache.match('/data/manifest.json');
-	if (!manifest) return;
-	const { fetchedAt } = (await manifest.json()) as { fetchedAt?: string };
+	const index = await cache.match('/data/icons/index.json');
+	if (!index) return;
+	const { hash } = (await index.json()) as { hash?: string };
 	const runtime = await caches.open(RUNTIME_CACHE);
 	const marker = await runtime.match(ICON_DATA_KEY);
-	if (marker && (await marker.text()) === fetchedAt) return;
+	if (marker && (await marker.text()) === hash) return;
 	const icons = (await runtime.keys())
 		.map((request) => new URL(request.url))
 		.filter((url) => url.origin === sw.location.origin && url.pathname.startsWith('/data/icons/'))
 		.map((url) => url.pathname);
 	await Promise.all(icons.map((path) => store(runtime, path)));
-	await runtime.put(ICON_DATA_KEY, new Response(fetchedAt ?? ''));
+	await runtime.put(ICON_DATA_KEY, new Response(hash ?? ''));
 }
 
 /** A JSON file of this build, straight from the network; `{}` when it can't be read. */

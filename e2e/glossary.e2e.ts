@@ -150,7 +150,7 @@ test('a "see …" link in the wiki wording opens that entry, with Back, and char
 	const details = page.getByRole('dialog', { name: 'Poisoner', exact: true });
 	const icon = details.locator('.character .ring img');
 	await expect(icon).toBeVisible();
-	await expect(icon).toHaveAttribute('src', /poisoner_e\.webp$/);
+	await expect(icon).toHaveAttribute('src', /poisoner_e\.svg$/);
 	// The image may still be loading when it first shows: wait for it to decode.
 	await expect
 		.poll(() => icon.evaluate((img: HTMLImageElement) => img.naturalWidth))
