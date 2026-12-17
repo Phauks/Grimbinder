@@ -29,8 +29,7 @@ import {
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
-import { readRuleset } from './ruleset/index.ts';
-import { readGame } from './ruleset/read.ts';
+import { readScriptGame } from './ruleset/index.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
 
 export type ScriptProblemSeverity = 'error' | 'warning' | 'info';
@@ -664,17 +663,10 @@ function loadMeta(
 		else meta[key] = value;
 	}
 	if (typeof raw.hideTitle === 'boolean') meta.hideTitle = raw.hideTitle;
-	const game = raw.game === undefined ? undefined : readGame(raw.game);
-	if (game && !game.ok) {
-		problems.push(warn(where, `Ignored the game it carries: ${game.issues.join('; ')}.`));
-	}
-	if (game?.ok) {
-		meta.game = game.ruleset;
-		meta.ruleset = game.ruleset.id;
-	} else {
-		const ruleset = readRuleset(raw.ruleset, (message) => problems.push(warn(where, message)));
-		if (ruleset) meta.ruleset = ruleset;
-	}
+	Object.assign(
+		meta,
+		readScriptGame(raw, (message) => problems.push(warn(where, message)))
+	);
 	loadBootlegger(raw, meta, (message) => problems.push(warn(where, message)));
 	for (const key of ['firstNight', 'otherNight'] as const) {
 		if (raw[key] === undefined) continue;

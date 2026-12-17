@@ -4,6 +4,7 @@
  */
 import { BOTC } from './botc.ts';
 import { MAFIA } from './mafia.ts';
+import { readGame } from './read.ts';
 import type { Ruleset } from './types.ts';
 import { WEREWOLF } from './werewolf.ts';
 
@@ -31,6 +32,22 @@ export function readRuleset(raw: unknown, warn: (message: string) => void): stri
 	const name = typeof raw === 'string' ? `“${raw}”` : 'that is not text';
 	warn(`Ignored the game ${name}: not one this app plays.`);
 	return undefined;
+}
+
+/**
+ * A script's game (`_meta`): the whole game it carries (`game`, a game changed by a mode or one
+ * of one's own), else the bundled game `ruleset` names. A carried game that doesn't read is
+ * ignored with a warning, as is a name the app doesn't play.
+ */
+export function readScriptGame(
+	raw: { game?: unknown; ruleset?: unknown },
+	warn: (message: string) => void
+): { game?: Ruleset; ruleset?: string } {
+	const game = raw.game === undefined ? undefined : readGame(raw.game);
+	if (game?.ok) return { game: game.ruleset, ruleset: game.ruleset.id };
+	if (game) warn(`Ignored the game it carries: ${game.issues.join('; ')}.`);
+	const ruleset = readRuleset(raw.ruleset, warn);
+	return ruleset ? { ruleset } : {};
 }
 
 /**
