@@ -4,6 +4,7 @@
  * Storyteller app without voice never sends them, and ignores the room's replies, so no
  * protocol version bump is needed while this is a spike.
  */
+import { MAX_CHAT_TEXT, type ChatMessage } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { VoicePhase, VoiceView } from './room-voice.ts';
@@ -26,6 +27,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-leave' }
 	/** Go to a room (or `town`). The Storyteller may name a `member` to move them. */
 	| { type: 'voice-move'; room: string; member?: string }
+	/** Room chat (room-chat.ts): to everyone who would hear this device speak now. */
+	| { type: 'voice-chat'; text: string }
 	// The Storyteller's only:
 	| { type: 'voice-on'; on: boolean }
 	| { type: 'voice-phase'; phase: VoicePhase }
@@ -66,7 +69,16 @@ export type VoiceServerMessage =
 	/** Tracks the room stopped sending, by `mid`. */
 	| { type: 'voice-closed'; mids: string[] }
 	/** The voice room as this device may know it, with the names of the people in it. */
-	| { type: 'voice-view'; on: boolean; view?: VoiceView; names: Record<string, string> }
+	| {
+			type: 'voice-view';
+			on: boolean;
+			view?: VoiceView;
+			names: Record<string, string>;
+			/** This device may type in room chat now. */
+			chat?: true;
+	  }
+	/** A room chat message for this device, its own included. */
+	| { type: 'voice-chat'; message: ChatMessage }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	| { type: 'voice-error'; reason: string };
@@ -78,6 +90,7 @@ const CLIENT_TYPES = new Set([
 	'voice-answer',
 	'voice-leave',
 	'voice-move',
+	'voice-chat',
 	'voice-on',
 	'voice-phase',
 	'voice-open-room',
@@ -135,6 +148,11 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return typeof m.member === 'string'
 				? { type: 'voice-move', room: m.room, member: m.member }
 				: { type: 'voice-move', room: m.room };
+		case 'voice-chat':
+			// Cleaned and cut by the room (cleanChatText); only clearly oversized text is refused here.
+			return typeof m.text === 'string' && m.text.length <= 4 * MAX_CHAT_TEXT
+				? { type: 'voice-chat', text: m.text }
+				: null;
 		case 'voice-phase':
 			return m.phase === 'day' || m.phase === 'night'
 				? { type: 'voice-phase', phase: m.phase }
@@ -177,6 +195,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-join',
 		'voice-answer',
 		'voice-leave',
-		'voice-move'
+		'voice-move',
+		'voice-chat'
 	].includes(message.type);
 }

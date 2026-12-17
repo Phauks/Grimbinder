@@ -30,7 +30,8 @@
 			and settings stay on your device. Our server stores a custom script only when you share it, a live
 			room's public table only while it is open (and the whole grimoire only while its view-only link
 			is on or an admin watches), a short record of each game played in a live room with no names in it
-			(below), a report only when you send one, and your account only if you sign in.
+			(below), a report only when you send one, and your account only if you sign in. Voice, video and
+			room chat in online play are passed on, never recorded or stored.
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -209,6 +210,42 @@
 			<li>
 				Our server limits how many rooms one IP address can open or join each minute, using
 				Cloudflare's rate limiter. We do not store the address.
+			</li>
+		</ul>
+	</PageSection>
+	<PageSection title="Voice, video and room chat (online play)">
+		<p>
+			Online play is off until the Storyteller turns it on for their live room. Then you choose
+			whether to join the call with your microphone, with your camera too, or to listen only. You
+			can turn your microphone or camera off at any time.
+		</p>
+		<p>
+			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
+			them on, encrypted on the way, to the devices the room allows: the people in the same room as
+			you, or in the Storyteller's call. The room decides this, not the other phones. We do not
+			record voice or video, store it, or ask Cloudflare to. Cloudflare sees each device's IP
+			address to connect the call (<a
+				href="https://www.cloudflare.com/privacypolicy/"
+				target="_blank"
+				rel="noreferrer">Cloudflare's privacy policy</a
+			>). When a network blocks a direct connection, the call goes through Cloudflare's relay (TURN)
+			instead, using a password the room makes for your device that stops working after six hours.
+		</p>
+		<p>
+			Room chat goes through the room to the same people who would hear you speak at that moment.
+			Our server passes each message on and keeps none of them. Your device keeps the messages only
+			while you stay where they were said, and forgets them when you move to another room, join or
+			leave the Storyteller's call, or close the app.
+		</p>
+		<ul>
+			<li>
+				While online play is on, the room holds who is in which room, who the Storyteller is talking
+				with, the rooms' names and settings, and a list of who went where by day, which only the
+				Storyteller sees. Turning online play off deletes all of it, and so does closing the room.
+			</li>
+			<li>
+				Our server limits how fast one person can send chat messages; it keeps the recent times in
+				memory only.
 			</li>
 		</ul>
 	</PageSection>

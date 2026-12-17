@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { CALL, MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
 	import { MAX_ROOMS, STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { STORAGE_KEY, type StoredRoom } from '#lib/features/room/host-storage.ts';
@@ -18,6 +19,7 @@
 	let code = $state(hosted?.code ?? lastRoom() ?? '');
 	let call = $state<VoiceCall>();
 	let roomName = $state('');
+	let chatText = $state('');
 	const isStoryteller = $derived(call !== undefined && hosted?.code === normaliseRoomCode(code));
 	const people = $derived(Object.keys(call?.names ?? {}).filter((id) => id !== STORYTELLER));
 	const nameOf = (id: string) => call?.names[id] ?? id.slice(0, 6);
@@ -40,6 +42,20 @@
 	function whereIs(id: string): string {
 		const people = call?.view?.people ?? {};
 		return Object.keys(people).find((room) => people[room].includes(id)) ?? TOWN;
+	}
+
+	/** Where a chat message was said: Town, a room's name, or the Storyteller's call. */
+	function scopeName(scope: string): string {
+		if (scope === CALL) return 'Call';
+		return call?.view?.rooms.find((room) => room.id === scope)?.name ?? 'Town';
+	}
+
+	function say(): boolean {
+		const text = chatText.trim();
+		if (!text || !call?.canChat) return false;
+		call.say(text);
+		chatText = '';
+		return false;
 	}
 
 	function connect(): void {
@@ -250,6 +266,35 @@
 				{/each}
 			</ul>
 		</section>
+
+		<section>
+			<h2>Room chat</h2>
+			<ol class="chat" data-testid="voice-chat">
+				{#each call.chat as message (message.id)}
+					<li data-from={message.from} data-scope={message.scope}>
+						<strong>{nameOf(message.from)}</strong>
+						<span class="hint">{scopeName(message.scope)}, {timeOf(message.at)}</span>
+						<p>{message.text}</p>
+					</li>
+				{:else}
+					<li class="hint">None</li>
+				{/each}
+			</ol>
+			<div class="row">
+				<TextField
+					label="Message"
+					bind:value={chatText}
+					maxlength={MAX_CHAT_TEXT}
+					disabled={!call.canChat}
+					enterkeyhint="send"
+					oncommit={say}
+				/>
+				<Button onclick={say} disabled={!call.canChat || !chatText.trim()}>Send</Button>
+			</div>
+			<p class="hint" aria-live="polite" data-testid="voice-chat-refused">
+				{call.chatRefused ? 'Your last message was not sent.' : ''}
+			</p>
+		</section>
 	{/if}
 </main>
 
@@ -271,6 +316,7 @@
 	}
 	.rooms,
 	.moves,
+	.chat,
 	.tiles {
 		list-style: none;
 		padding: 0;
@@ -281,6 +327,10 @@
 		display: flex;
 		gap: var(--u);
 		align-items: center;
+	}
+	.chat p {
+		margin: 0;
+		white-space: pre-wrap;
 	}
 	.tiles {
 		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
