@@ -2,7 +2,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character, CharacterType, ReminderLabel } from '#lib/core/data/index.ts';
-	import { fallbackIconUrl, iconUrl } from './icon-url.ts';
+	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 
 	interface Props {
@@ -64,7 +64,7 @@
 			src={icon}
 			alt=""
 			referrerpolicy="no-referrer"
-			{@attach iconFallback(character && fallbackIconUrl(character, alignment))}
+			{@attach iconFallback(character && FALLBACK_ICON_URL)}
 		/>{/if}<span class="words"
 		>{label ?? t('characters.reminder')}{#if count > 1}<span class="count"
 				><CountBadge {count} times /></span
