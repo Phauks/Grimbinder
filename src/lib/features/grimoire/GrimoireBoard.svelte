@@ -284,7 +284,7 @@
 		stepWakes(game, step, characters, { abilitiesRule, ...sinceNewDay });
 	const nightNumbers = $derived.by(() => {
 		const data = officialData.current;
-		if (!data || preferences.current.tokenAppearance.nightLeaves !== 'numbers') return undefined;
+		if (!data || !preferences.current.tokenAppearance.nightBadges) return undefined;
 		const counts = wakes;
 		return {
 			first: stepNightNumbers(
