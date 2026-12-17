@@ -7,6 +7,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import StorytellerPane from './StorytellerPane.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
 	import HistoryDialog from '#lib/features/grimoire/HistoryDialog.svelte';
@@ -71,7 +72,7 @@
 		label={t('room.players.pane')}
 		room="var(--board-room)"
 		solid
-		pane={beside ? pane : undefined}>{@render children()}</BesidePane
+		pane={beside ? pane : undefined}><CallBeside>{@render children()}</CallBeside></BesidePane
 	>
 </div>
 

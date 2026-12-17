@@ -77,6 +77,8 @@ export const ICON_SLOTS = {
 	/** The call bar in a game (online play, Trevor 2026-12-17: "i meant actual in-game"). */
 	mic: { label: 'Microphone on', choices: ['ph:microphone'] },
 	camera: { label: 'Camera', choices: ['ph:video-camera'] },
+	/** Where this device shows the call's faces (Trevor, 2026-12-17: "We need options, alternative views"). */
+	cameraView: { label: 'Where faces show', choices: ['ph:squares-four', 'ph:sidebar-simple'] },
 	/**
 	 * Back to town (plan U2): the Storyteller calls the players back, on the day timer (Trevor,
 	 * 2026-11-01). Its own icon, not the timer's sound.

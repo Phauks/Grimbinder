@@ -218,6 +218,7 @@ import ph_speaker_high_fill from '~icons/ph/speaker-high-fill';
 import ph_spinner_fill from '~icons/ph/spinner-fill';
 import ph_square_fill from '~icons/ph/square-fill';
 import ph_square_split_horizontal_fill from '~icons/ph/square-split-horizontal-fill';
+import ph_squares_four_fill from '~icons/ph/squares-four-fill';
 import ph_stamp_fill from '~icons/ph/stamp-fill';
 import ph_star_fill from '~icons/ph/star-fill';
 import ph_star_half_fill from '~icons/ph/star-half-fill';
@@ -481,6 +482,7 @@ const icons: IconMap = {
 	'ph:spinner-fill': ph_spinner_fill,
 	'ph:square-fill': ph_square_fill,
 	'ph:square-split-horizontal-fill': ph_square_split_horizontal_fill,
+	'ph:squares-four-fill': ph_squares_four_fill,
 	'ph:stamp-fill': ph_stamp_fill,
 	'ph:star-fill': ph_star_fill,
 	'ph:star-half-fill': ph_star_half_fill,

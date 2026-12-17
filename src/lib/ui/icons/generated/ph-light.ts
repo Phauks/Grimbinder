@@ -218,6 +218,7 @@ import ph_speaker_high_light from '~icons/ph/speaker-high-light';
 import ph_spinner_light from '~icons/ph/spinner-light';
 import ph_square_light from '~icons/ph/square-light';
 import ph_square_split_horizontal_light from '~icons/ph/square-split-horizontal-light';
+import ph_squares_four_light from '~icons/ph/squares-four-light';
 import ph_stamp_light from '~icons/ph/stamp-light';
 import ph_star_light from '~icons/ph/star-light';
 import ph_star_half_light from '~icons/ph/star-half-light';
@@ -481,6 +482,7 @@ const icons: IconMap = {
 	'ph:spinner-light': ph_spinner_light,
 	'ph:square-light': ph_square_light,
 	'ph:square-split-horizontal-light': ph_square_split_horizontal_light,
+	'ph:squares-four-light': ph_squares_four_light,
 	'ph:stamp-light': ph_stamp_light,
 	'ph:star-light': ph_star_light,
 	'ph:star-half-light': ph_star_half_light,

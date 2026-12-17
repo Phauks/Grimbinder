@@ -3,11 +3,22 @@
  * in-game"): the Storyteller's in the room they host, a player's in the room they joined. It
  * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
  */
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, untrack } from 'svelte';
+import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
+import { callSettings } from './call-settings.svelte.ts';
+import { facesOf } from './faces-of.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+
+const NONE: ReadonlyMap<string, CallFace> = new Map();
 
 export class GameCall {
 	call = $state.raw<VoiceCall>();
+	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
+	readonly onSeats = $derived(
+		this.call?.on && callSettings.current.view === 'seats'
+			? seatFaces(callFaces(facesOf(this.call), false))
+			: NONE
+	);
 }
 
 const KEY = Symbol('game-call');
@@ -31,6 +42,14 @@ export function followGameCall(
 			call.stop();
 			if (held.call === call) held.call = undefined;
 		};
+	});
+	// In the room is in the call, whenever the game has it on (Trevor, 2026-12-17: "leave the
+	// call doesn't seem like a necessary thing. Because you would just leave the room"): no Join.
+	// The microphone and camera start as this device last left them (CallControls).
+	$effect(() => {
+		const call = held.call;
+		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
+		void call.join(untrack(() => callSettings.current));
 	});
 	return held;
 }

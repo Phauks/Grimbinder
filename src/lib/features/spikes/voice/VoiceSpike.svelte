@@ -238,9 +238,11 @@
 			<h2>Call</h2>
 			{#if call.status === 'ready'}
 				<div class="row">
-					<Button onclick={() => call?.join(false)}>Join with microphone</Button>
-					<Button onclick={() => call?.join(true)}>Join with camera</Button>
-					<Button onclick={() => call?.join(false, true)}>Listen only</Button>
+					<Button onclick={() => call?.join({ mic: true, camera: false })}
+						>Join with microphone</Button
+					>
+					<Button onclick={() => call?.join({ mic: true, camera: true })}>Join with camera</Button>
+					<Button onclick={() => call?.join({ mic: false, camera: false })}>Microphone off</Button>
 				</div>
 			{:else if call.status === 'in'}
 				<div class="row">

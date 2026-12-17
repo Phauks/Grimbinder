@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-import { callFaces, YOU, type FacesOf } from './call-faces.ts';
+import { callFaces, ownFace, seatFaces, YOU, type FacesOf } from './call-faces.ts';
 import type { RemoteMedia } from './voice-call.svelte.ts';
 
 /** A stand-in stream: callFaces only passes remote ones on and asks the local one for video. */
@@ -46,5 +46,29 @@ describe('callFaces', () => {
 		const [own] = callFaces(call([], { you: 'c', local: stream(), cameraOff: true }), true);
 		expect(own.video).toBeUndefined();
 		expect(own.picture).toBe('/api/room/ABC/image/c');
+	});
+});
+
+describe('seatFaces', () => {
+	it('puts everyone else seated on their seat, and neither you nor the Storyteller', () => {
+		const remote = [media(STORYTELLER, 'video'), media('a', 'audio'), media('b', 'video')];
+		const faces = callFaces(
+			call(remote, { seats: { a: 'seat-1', c: 'seat-3' }, you: 'c', local: stream() }),
+			true
+		);
+		const onSeats = seatFaces(faces);
+		expect([...onSeats.keys()]).toEqual(['seat-1']);
+		expect(onSeats.get('seat-1')?.name).toBe('Bea');
+	});
+});
+
+describe('ownFace', () => {
+	it('is there before you join, by your name in the room, with your picture', () => {
+		expect(ownFace(call([], { you: 'c' }))).toMatchObject({
+			id: YOU,
+			you: true,
+			name: 'Cy',
+			picture: '/api/room/ABC/image/c'
+		});
 	});
 });

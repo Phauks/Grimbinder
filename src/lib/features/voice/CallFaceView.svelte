@@ -73,8 +73,8 @@
 	/* Talking: a gold edge and a touch bigger, over its neighbours (Trevor, 2026-12-17). */
 	.face[data-speaking] {
 		box-shadow:
-			inset 0 0 0 calc(0.2 * var(--u)) var(--accent),
-			0 0 calc(0.6 * var(--u)) var(--accent);
+			inset 0 0 0 calc(0.2 * var(--u)) var(--heading),
+			0 0 calc(0.6 * var(--u)) var(--heading);
 		scale: 1.05;
 		z-index: var(--z-above);
 	}

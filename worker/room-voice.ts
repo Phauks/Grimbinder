@@ -106,6 +106,13 @@ function namesOf(room: RoomState): Record<string, string> {
 	return names;
 }
 
+/** Where each seated speaker sits, so a device can put their face on their seat. */
+function seatsOf(room: RoomState): Record<string, string> {
+	const seats: Record<string, string> = {};
+	for (const member of room.members) if (member.seatId) seats[member.memberId] = member.seatId;
+	return seats;
+}
+
 /** Each speaker's own picture, by hash: a member's, and the Storyteller's from the table. */
 function picturesOf(room: RoomState): Record<string, string> {
 	const pictures: Record<string, string> = {};
@@ -146,9 +153,10 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 	const roster = rosterOf(room);
 	const names = namesOf(room);
 	const pictures = picturesOf(room);
+	const seats = seatsOf(room);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
 		if (!voice) {
-			send(ws, { type: 'voice-view', on: false, names, pictures, you: speaker });
+			send(ws, { type: 'voice-view', on: false, names, pictures, seats, you: speaker });
 			continue;
 		}
 		const view = voiceView(voice, roster, speaker);
@@ -158,6 +166,7 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			view,
 			names,
 			pictures,
+			seats,
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
 			...(canSpectatorChat(roster, speaker) && { spectatorChat: true as const })
@@ -552,7 +561,7 @@ export function voiceMessage(
  * only their own camera, a player saw both).
  */
 export function voiceRosterKey(room: RoomState): string {
-	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room)]);
+	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room), seatsOf(room)]);
 }
 
 /** Someone joined, left, took a seat or was renamed: the call follows, while voice is on. */

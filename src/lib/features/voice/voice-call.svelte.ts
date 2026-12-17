@@ -67,6 +67,25 @@ const PICTURES = [
 	{ rid: LAYERS.small, width: 320, height: 240, maxBitrate: 250_000 }
 ] as const;
 
+/**
+ * The microphone, and the camera when asked: without the camera when it is refused or missing,
+ * and nothing when the microphone is too (the device then listens only).
+ */
+async function media(camera: boolean): Promise<MediaStream | undefined> {
+	if (camera) {
+		try {
+			return await navigator.mediaDevices.getUserMedia({ audio: true, video: CAMERA });
+		} catch {
+			// No camera, or it was refused: the microphone alone, below.
+		}
+	}
+	try {
+		return await navigator.mediaDevices.getUserMedia({ audio: true });
+	} catch {
+		return undefined;
+	}
+}
+
 /** How much to shrink a camera picture of `width` to `target`; 1 when it is small enough. */
 function scaleTo(width: number | undefined, target: number): number {
 	return width && width > target ? width / target : 1;
@@ -101,9 +120,11 @@ export class VoiceCall {
 	names = $state<Record<string, string>>({});
 	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
 	pictures = $state<Record<string, string>>({});
+	/** Each seated speaker's seat, as the room last said. */
+	seats = $state<Record<string, string>>({});
 	/** This device's own speaker id, from the room: its face shows its own name and picture. */
 	you = $state<string>();
-	/** This device joined with a camera, so it can turn it off and on again. */
+	/** This device sends in the call (it has a microphone), so its camera can be turned on and off. */
 	camera = $state(false);
 	/** Who is talking now, by speaker id (CallAudio measures it): their face lights up. */
 	speaking = $state<readonly string[]>([]);
@@ -234,51 +255,55 @@ export class VoiceCall {
 	}
 
 	/**
-	 * Joins the call: with the microphone, the camera too when `video`, or listening only when
-	 * `listenOnly` (no microphone asked for).
+	 * Joins the call (Trevor, 2026-12-17: no Join, being in the room is being in the call):
+	 * asks for the microphone, and the camera when `camera`, then sends what is on. Either can
+	 * be turned on later, as a camera's place is held even while it is off. Without a microphone
+	 * (refused, or none) it listens only.
 	 */
-	async join(video: boolean, listenOnly = false): Promise<void> {
+	async join({ mic, camera }: { mic: boolean; camera: boolean }): Promise<void> {
 		if (this.status !== 'ready' || this.moderation.removed) return;
 		this.status = 'joining';
-		this.muted = { audio: false, video: false };
+		this.muted = { audio: !mic, video: !camera };
 		try {
 			const pc = this.#connection();
-			if (listenOnly) {
+			const stream = await media(camera);
+			if (!stream) {
+				this.camera = false;
 				this.#send({ type: 'voice-join' });
 				return;
 			}
-			const stream = await navigator.mediaDevices.getUserMedia({
-				audio: true,
-				video: video && CAMERA
-			});
 			this.local = stream;
-			this.camera = stream.getVideoTracks().length > 0;
-			const transceivers = stream.getTracks().map((track) => ({
-				track,
-				t: pc.addTransceiver(track, {
-					direction: 'sendonly',
-					sendEncodings:
-						track.kind === 'video'
-							? PICTURES.map((picture) => ({
-									rid: picture.rid,
-									maxBitrate: picture.maxBitrate,
-									maxFramerate: CAMERA_FPS,
-									scaleResolutionDownBy: scaleTo(track.getSettings().width, picture.width)
-								}))
-							: undefined
-				})
-			}));
-			this.#senders = Object.fromEntries(
-				transceivers.map(({ track, t }) => [track.kind, t.sender])
-			) as Partial<Record<MediaKind, RTCRtpSender>>;
+			this.camera = true;
+			const [audio] = stream.getAudioTracks();
+			const [video] = stream.getVideoTracks();
+			if (audio && !mic) audio.enabled = false;
+			const width = video?.getSettings().width ?? CAMERA.width.ideal;
+			const sent = [
+				{ kind: 'audio' as const, t: pc.addTransceiver(audio!, { direction: 'sendonly' }) },
+				{
+					kind: 'video' as const,
+					t: pc.addTransceiver(video ?? 'video', {
+						direction: 'sendonly',
+						sendEncodings: PICTURES.map((picture) => ({
+							rid: picture.rid,
+							maxBitrate: picture.maxBitrate,
+							maxFramerate: CAMERA_FPS,
+							scaleResolutionDownBy: scaleTo(width, picture.width)
+						}))
+					})
+				}
+			];
+			this.#senders = { audio: sent[0].t.sender, video: sent[1].t.sender };
+			if (!mic) await sent[0].t.sender.replaceTrack(null);
 			await pc.setLocalDescription(await pc.createOffer());
 			await gathered(pc);
-			const tracks: LocalTrack[] = transceivers.map(({ track, t }) => ({
+			const tracks: LocalTrack[] = sent.map(({ kind, t }) => ({
 				mid: t.mid ?? '',
-				name: track.kind === 'audio' ? 'mic' : 'cam',
-				kind: track.kind as MediaKind
+				name: kind === 'audio' ? 'mic' : 'cam',
+				kind
 			}));
 			this.#send({ type: 'voice-join', sdp: pc.localDescription?.sdp ?? '', tracks });
+			if (!video) this.#send({ type: 'voice-camera', on: false });
 		} catch (error) {
 			this.status = 'failed';
 			this.problem = error instanceof Error ? error.message : String(error);
@@ -429,6 +454,11 @@ export class VoiceCall {
 				if (this.status === 'connecting') this.status = 'ready';
 				return;
 			case 'voice-view':
+				// The Storyteller ended the call: out of it, ready to be in it again when it restarts.
+				if (!message.on && this.on && (this.#pc || this.local)) {
+					this.#closeConnection();
+					this.status = 'ready';
+				}
 				this.on = message.on;
 				this.view = message.view;
 				this.names = message.names;
@@ -439,6 +469,7 @@ export class VoiceCall {
 						this.#code ? roomImagePath(this.#code, hash) : ''
 					])
 				);
+				this.seats = message.seats ?? {};
 				this.canChat = message.chat === true;
 				this.canSpectatorChat = message.spectatorChat === true;
 				if (!this.canSpectatorChat) this.spectatorChat = [];

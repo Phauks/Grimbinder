@@ -147,6 +147,8 @@
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
+	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 
 	interface Props {
 		grimoire: Grimoire;
@@ -179,6 +181,8 @@
 		over,
 		watchedHistory = false
 	}: Props = $props();
+	/** The room's call (online play), when this board hosts one: its middle shows your face. */
+	const gameCall = gameCallOf();
 	/** Spectators on this game's view-only link, as the room reports them; none for a viewer. */
 	const watcherCount = $derived(!watching && roomHost().code ? roomHost().watchers : 0);
 
@@ -855,6 +859,9 @@
 						: undefined}
 				/>
 			{/if}
+			<!-- The call's middle (online play, On the seats): the Storyteller's own face, with
+			     their microphone and camera on it. -->
+			{#if gameCall?.call && !watching}<BoardCentreCall call={gameCall.call} />{/if}
 			<BoardSeats
 				{grimoire}
 				{shown}

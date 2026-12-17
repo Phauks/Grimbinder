@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { closePane, openPane } from './players.ts';
 
-// The call in a game (online play, Trevor 2026-12-17: "i meant actual in-game"; the camera
-// tiles as mocked, his pick "Build as mocked"). The Storyteller starts it from More's Session,
-// and each phone in the room gets the call over its own room connection. CI has no Realtime SFU,
-// so the call says it is not set up and Join stays off; media itself is tested in Cloudflare.
+// The call in a game (online play, Trevor 2026-12-17: video is part of the game, no Join or
+// Leave; his pick "A: Faces on the seats", with Beside the board as another view). The
+// Storyteller starts it from More's Session, and each phone in the room is in it over its own
+// room connection. CI has no Realtime SFU, so the call says it is not set up and the microphone
+// and camera stay off; media itself is tested in Cloudflare.
 
-test('the Storyteller starts and ends the call; a player sees it on their Grim tab', async ({
+test('the Storyteller starts and ends the call; faces show on the board or beside it', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -28,7 +29,8 @@ test('the Storyteller starts and ends the call; a player sees it on their Grim t
 	await phone.getByRole('tab', { name: 'Grim' }).tap();
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	// No call until the Storyteller starts one: the board is as it always was.
-	await expect(phone.getByTestId('call-panel')).toHaveCount(0);
+	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
+	await expect(phone.getByTestId('call-views')).toBeVisible();
 
 	const session = await openPane(page, 'Session');
 	const callSwitch = session.getByRole('checkbox', { name: 'Voice and video' });
@@ -37,24 +39,33 @@ test('the Storyteller starts and ends the call; a player sees it on their Grim t
 	await expect(callSwitch).toBeChecked();
 	await closePane(page);
 
-	// The phone: where it is, its controls, and why it can't join here.
-	const call = phone.getByTestId('call-panel');
-	await expect(call).toBeVisible();
-	await expect(call.getByTestId('call-place')).toHaveText('Town');
-	await expect(call.getByTestId('call-problem')).toHaveText('Voice is not set up on this server.');
-	await expect(call.getByTestId('call-join')).toBeDisabled();
+	// On the seats: your own face in the middle of the board, your microphone and camera on it,
+	// off here as there is no call service.
+	const centre = phone.getByTestId('board-centre-call');
+	await expect(centre).toBeVisible();
+	await expect(centre.getByTestId('call-own-face')).toBeVisible();
+	await expect(centre.getByTestId('call-mic')).toBeDisabled();
+	await expect(centre.getByTestId('call-camera')).toBeDisabled();
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
+	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
-	// The Storyteller's tiles head their pane while the call is on.
-	const pane = await openPane(page);
-	await expect(pane.getByTestId('call-panel')).toBeVisible();
-	await expect(pane.getByTestId('call-place')).toHaveText('Town');
+	// Beside the board: the faces move to a column, which says why there is no call here.
+	await phone.getByTestId('call-views').tap();
+	await phone.getByRole('menuitem', { name: 'Beside the board' }).tap();
+	const beside = phone.getByTestId('call-beside');
+	await expect(beside).toBeVisible();
+	await expect(beside.getByTestId('call-problem')).toHaveText(
+		'Voice is not set up on this server.'
+	);
+	await expect(centre).toHaveCount(0);
+	await expect(beside.getByTestId('grim-seat').first()).toBeVisible();
 
 	// Off again: the call goes from every screen.
 	const again = await openPane(page, 'Session');
 	await again.getByText('Voice and video', { exact: true }).tap();
 	await expect(again.getByRole('checkbox', { name: 'Voice and video' })).not.toBeChecked();
-	await expect(phone.getByTestId('call-panel')).toHaveCount(0);
-	await expect(again.getByTestId('call-panel')).toHaveCount(0);
+	await expect(phone.getByTestId('call-beside')).toHaveCount(0);
+	await closePane(page);
+	await expect(page.getByTestId('board-centre-call')).toHaveCount(0);
 	await context.close();
 });

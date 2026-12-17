@@ -15,6 +15,8 @@ export interface CallFace {
 	video?: MediaStream;
 	/** Their own picture, shown while there is no camera (Trevor, 2026-12-17: not a black screen). */
 	picture?: string;
+	/** The seat they sit in, when they have one: where the board puts their face. */
+	seatId?: string;
 	you?: true;
 }
 
@@ -26,6 +28,8 @@ export interface FacesOf {
 	remote: readonly RemoteMedia[];
 	names: Readonly<Record<string, string>>;
 	pictures: Readonly<Record<string, string>>;
+	/** Each seated speaker's seat. */
+	seats?: Readonly<Record<string, string>>;
 	/** This device's own speaker id, when the room has said. */
 	you?: string;
 	local?: MediaStream;
@@ -40,12 +44,8 @@ export interface FacesOf {
  */
 export function callFaces(call: FacesOf, joined: boolean): CallFace[] {
 	const faces = new Map<string, CallFace>();
-	const face = (id: string): CallFace => {
-		const picture = call.pictures[id];
-		return { id, name: call.names[id] ?? '', ...(picture ? { picture } : {}) };
-	};
 	for (const media of call.remote) {
-		const one = faces.get(media.speaker) ?? face(media.speaker);
+		const one = faces.get(media.speaker) ?? faceOf(call, media.speaker);
 		if (media.kind === 'video') one.video = media.stream;
 		faces.set(media.speaker, one);
 	}
@@ -53,8 +53,41 @@ export function callFaces(call: FacesOf, joined: boolean): CallFace[] {
 		(a, b) =>
 			Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
 	);
-	if (!joined) return others;
-	const own: CallFace = { ...(call.you ? face(call.you) : { name: '' }), id: YOU, you: true };
+	return joined ? [...others, ownFace(call)] : others;
+}
+
+function faceOf(call: FacesOf, id: string): CallFace {
+	const picture = call.pictures[id];
+	const seatId = call.seats?.[id];
+	return {
+		id,
+		name: call.names[id] ?? '',
+		...(picture ? { picture } : {}),
+		...(seatId ? { seatId } : {})
+	};
+}
+
+/**
+ * This device's own face, by its name and picture in the room: always there, joined or not,
+ * as it carries this device's microphone and camera (OwnFace).
+ */
+export function ownFace(call: FacesOf): CallFace {
+	const own: CallFace = {
+		...(call.you ? faceOf(call, call.you) : { name: '' }),
+		id: YOU,
+		you: true
+	};
 	if (call.local?.getVideoTracks().length && !call.cameraOff) own.video = call.local;
-	return [...others, own];
+	return own;
+}
+
+/**
+ * The faces on the board's seats (the On the seats view, Trevor's pick 2026-12-17: "A"), by
+ * seat id: everyone else seated. Your own face, with your microphone and camera on it, and the
+ * Storyteller's, who has no seat, sit in the middle of the board instead (BoardCentreCall).
+ */
+export function seatFaces(faces: readonly CallFace[]): ReadonlyMap<string, CallFace> {
+	return new Map(
+		faces.flatMap((face) => (face.seatId && !face.you ? [[face.seatId, face] as const] : []))
+	);
 }

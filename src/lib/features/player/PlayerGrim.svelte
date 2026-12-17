@@ -17,6 +17,9 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
+	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
@@ -115,6 +118,8 @@
 	}
 
 	let { script, town, display = false, fullScreen = false, corner, localKey }: Props = $props();
+	/** This phone's call (online play): faces on the seats and in the middle of the town. */
+	const gameCall = gameCallOf();
 
 	// svelte-ignore state_referenced_locally
 	const code = town ? (town.roomCode ?? town.guessKey) : lastRoom();
@@ -476,6 +481,9 @@
 					onfail={() => (logoFailed = true)}
 				/>
 			{/if}
+			<!-- The call's middle, over the logo (online play, On the seats): the Storyteller's
+			     face and your own, with your microphone and camera. -->
+			{#if gameCall?.call && !display}<BoardCentreCall call={gameCall.call} />{/if}
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
@@ -521,7 +529,9 @@
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						marks={notes[seat.seatId] ? marks : undefined}
+						camera={gameCall?.onSeats.has(seat.seatId) ? camera : undefined}
 					/>
+					{#snippet camera(covers: boolean)}<SeatCamera seatId={seat.seatId} {covers} />{/snippet}
 					{#snippet marks()}
 						<!-- The board's own mark (SeatNoteMark): tapping it opens the note, as on the board. -->
 						<SeatNoteMark />
@@ -618,6 +628,7 @@
 		/>{/if}{/snippet}
 {#snippet grimTools(placed: boolean)}<PlayerGrimTools
 		{placed}
+		cameraViews={!!gameCall?.call}
 		seats={local ? townSeatCount : undefined}
 		matchShape={!local}
 		bind:width={toolsW}

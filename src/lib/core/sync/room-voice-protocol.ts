@@ -93,6 +93,8 @@ export type VoiceServerMessage =
 			names: Record<string, string>;
 			/** Each speaker's own picture in the room, by its hash (room-images.ts), when they have one. */
 			pictures?: Record<string, string>;
+			/** Each seated speaker's seat id, so their face can sit on their seat. */
+			seats?: Record<string, string>;
 			/** This device's own speaker id, for its own face. */
 			you?: string;
 			/** This device may type in room chat now. */

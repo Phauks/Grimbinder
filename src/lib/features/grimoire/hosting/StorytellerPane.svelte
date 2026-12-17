@@ -1,7 +1,5 @@
 <script lang="ts">
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
-	import CallPanel from '#lib/features/voice/CallPanel.svelte';
-	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -64,8 +62,6 @@
 	const live = $derived(new LiveDay(game));
 
 	const host = roomHost();
-	/** The Storyteller's call (online play): its tiles head the pane while it is on. */
-	const gameCall = gameCallOf();
 	const unread = $derived(host.code ? host.inbox.unread : 0);
 
 	const labels: Record<PaneView, string> = {
@@ -122,11 +118,6 @@
 	     screen on the top"); which day it is, game info already says. On a phone they are in the
 	     sheet's header instead (BoardPane). -->
 	{#if sidePane.beside}<div class="game-line"><DayCounts game={live} onBoard /></div>{/if}
-	<!-- The call's tiles stay in view whichever view is open (Trevor, 2026-12-17: built as the
-	     mockup's column of tiles; started from More's Session). -->
-	{#if !watching && gameCall?.call?.on}<div class="call">
-			<CallPanel call={gameCall.call} layout="column" />
-		</div>{/if}
 	<Tabs
 		bind:value={() => subject, (value) => (sidePane.subject = value)}
 		tabs={subjects}
@@ -177,10 +168,6 @@
 </div>
 
 <style>
-	.call {
-		flex: none;
-		margin-block-end: var(--space-2);
-	}
 	/* The tabs fill the pane, so Players' list and chosen player each scroll on their own. */
 	.storyteller-pane {
 		display: flex;

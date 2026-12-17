@@ -474,7 +474,6 @@
 					rules={roomTable.rules}
 					ruleCharacters={roomTable.ruleCharacters}
 					notesKey={key}
-					call={gameCall.call}
 					bind:tab
 				/>{/await}{/key}
 	{/if}

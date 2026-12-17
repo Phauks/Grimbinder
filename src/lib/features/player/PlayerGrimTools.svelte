@@ -7,6 +7,7 @@
 	import HideContentsButton from '#lib/ui/primitives/HideContentsButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import MatchShapeButton from './MatchShapeButton.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
 
@@ -32,6 +33,8 @@
 			table?: Pick<PublicGameState, 'storytellerName' | 'storyteller' | 'corner'>;
 			roomCode?: string;
 		};
+		/** In a call (online play): where its faces show, beside the eye. */
+		cameraViews?: boolean;
 		/** A players-only game's seat count (plan M55), first in the row. */
 		seats?: Snippet;
 		/**
@@ -53,6 +56,7 @@
 		onFinal,
 		info,
 		seats,
+		cameraViews = false,
 		matchShape = true,
 		placed = false,
 		width = $bindable(0),
@@ -75,6 +79,7 @@
 					onChange={onFinal}
 				/></span
 			>{/if}
+		{#if cameraViews}<span class="corner-button"><CameraViewMenu /></span>{/if}
 		<span class="corner-button"
 			><HideContentsButton
 				hidden={playerSettings.current.hideGuesses}
