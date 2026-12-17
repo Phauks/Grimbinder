@@ -1,0 +1,132 @@
+/**
+ * Reads a game's parts, each against its own spec (`parts/`). A whole game must set every
+ * required part, and every optional part it leaves out plays as that part's fallback; a mode
+ * sets only the parts it changes. Each problem is listed with its path (`day.votes`), as the
+ * mode reader does, so a file can be fixed in one go.
+ */
+import { readSpec } from '#lib/core/data/read-spec.ts';
+import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
+import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
+import type { GameParts, Ruleset } from './types.ts';
+
+const PART_KEYS = Object.keys(GAME_PARTS) as GamePartKey[];
+const at = (path: string, key: string) => (path ? `${path}.${key}` : key);
+
+/**
+ * The parts of a game `raw` sets, read under `path`. `whole`: a whole game, so a required part
+ * left out is a problem, an optional one plays as its fallback, and the parts must agree with
+ * each other. Otherwise only the parts it sets, as a mode changes them. Undefined on a problem.
+ */
+export function readGameParts(
+	raw: unknown,
+	path: string,
+	issues: Issues,
+	whole: true
+): GameParts | undefined;
+export function readGameParts(
+	raw: unknown,
+	path: string,
+	issues: Issues,
+	whole: false
+): Partial<GameParts> | undefined;
+export function readGameParts(
+	raw: unknown,
+	path: string,
+	issues: Issues,
+	whole: boolean
+): Partial<GameParts> | undefined {
+	if (!isObject(raw)) {
+		issues.add(path, `expected object, got ${describe(raw)}`);
+		return undefined;
+	}
+	const before = issues.list.length;
+	for (const key of Object.keys(raw)) {
+		if (!(key in GAME_PARTS)) issues.add(at(path, key), 'unknown part');
+	}
+	const parts: Record<string, unknown> = {};
+	for (const key of PART_KEYS) {
+		const part = GAME_PARTS[key];
+		if (raw[key] === undefined) {
+			if (!whole) continue;
+			if (part.fallback === undefined) issues.add(at(path, key), 'missing');
+			else parts[key] = part.fallback;
+			continue;
+		}
+		parts[key] = readSpec(part.spec, raw[key], at(path, key), issues, undefined);
+	}
+	if (whole && issues.list.length === before) checkGame(parts as GameParts, path, issues);
+	return issues.list.length > before ? undefined : parts;
+}
+
+/** What the parts must agree on between them: the names one part gives that another uses. */
+function checkGame(game: GameParts, path: string, issues: Issues): void {
+	const add = (key: string, message: string) => issues.add(at(path, key), message);
+	const alignments = new Set(game.alignments.map((a) => a.id));
+	const types = new Set<string>(game.types.map((t) => t.id));
+	if (alignments.size !== game.alignments.length) add('alignments', 'two share an id');
+	if (types.size !== game.types.length) add('types', 'two share an id');
+	game.types.forEach((type, i) => {
+		if (type.alignment !== undefined && !alignments.has(type.alignment)) {
+			add(`types[${i}].alignment`, `no alignment “${type.alignment}”`);
+		}
+	});
+	game.alignments.forEach((alignment, i) => {
+		if (alignment.win.length === 0) add(`alignments[${i}].win`, 'no way to win');
+	});
+	const { min, max, counts } = game.setup;
+	if (min > max) add('setup.min', 'more than setup.max');
+	for (let players = min; players <= max; players++) {
+		const row = counts[players];
+		if (!row) {
+			add(`setup.counts.${players}`, 'missing');
+			continue;
+		}
+		const total = Object.values(row).reduce((sum, n) => sum + n, 0);
+		if (total !== players) {
+			add(`setup.counts.${players}`, `deals ${total} characters to ${players} players`);
+		}
+	}
+	for (const [players, row] of Object.entries(counts)) {
+		for (const type of Object.keys(row)) {
+			if (!types.has(type)) add(`setup.counts.${players}.${type}`, 'not one of the types');
+		}
+	}
+}
+
+export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: readonly string[] };
+
+/** `raw` as a bundled game file (`botc.json`): its id, name, version and source, then its parts. */
+export function readGame(raw: unknown): GameRead {
+	const issues = new Issues();
+	if (!isObject(raw)) {
+		issues.add('', 'expected an object');
+		return { ok: false, issues: issues.list };
+	}
+	const { id, name, version, source, ...rest } = raw;
+	const top = { id, name, version, source };
+	for (const [key, value] of Object.entries({ id, name, source })) {
+		if (typeof value !== 'string' || !value) {
+			issues.add(key, value === undefined ? 'missing' : 'expected text');
+		}
+	}
+	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+		issues.add('version', version === undefined ? 'missing' : 'expected a whole number from 1');
+	}
+	if (typeof id === 'string' && !/^[a-z0-9-]+$/.test(id)) {
+		issues.add('id', 'must be lower-case letters, digits and dashes');
+	}
+	const parts = readGameParts(rest, '', issues, true);
+	return parts && issues.list.length === 0
+		? {
+				ok: true,
+				ruleset: { ...(top as Pick<Ruleset, 'id' | 'name' | 'version' | 'source'>), ...parts }
+			}
+		: { ok: false, issues: issues.list };
+}
+
+/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
+export function bundledGame(raw: unknown): Ruleset {
+	const read = readGame(raw);
+	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
+	return read.ruleset;
+}

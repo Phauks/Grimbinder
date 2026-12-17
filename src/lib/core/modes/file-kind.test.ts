@@ -9,9 +9,10 @@ import { STANDARD } from './registry.ts';
 import type { GameMode, SpecialRule } from './types.ts';
 
 const mode = (setup: GameMode['setup'], extra: Partial<GameMode> = {}): GameMode => ({
-	format: 1,
+	format: 2,
 	id: 'mine',
 	name: 'Mine',
+	games: [{ id: 'botc', version: 1 }],
 	sources: [],
 	setup,
 	...extra
@@ -22,9 +23,10 @@ const rule = (
 	extra: Partial<SpecialRule> = {}
 ): SpecialRule => ({
 	kind: 'special-rule',
-	format: 1,
+	format: 2,
 	id,
 	name: id,
+	games: [{ id: 'botc', version: 1 }],
 	sources: [],
 	setup,
 	...extra
@@ -40,9 +42,10 @@ describe('a game mode that sets rule parts', () => {
 	it('gives them to the screens that read a rules list, as a rule of its own', () => {
 		expect(modeRule(own)).toEqual({
 			kind: 'special-rule',
-			format: 1,
+			format: 2,
 			id: 'mine',
 			name: 'Mine',
+			games: [{ id: 'botc', version: 1 }],
 			sources: [],
 			setup: { text: ['The dead wake.'] },
 			rules: { nightWakes: [wake] }

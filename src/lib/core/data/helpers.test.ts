@@ -62,16 +62,16 @@ describe('characterIcons', () => {
 
 	it('uses TPI file names for each type', () => {
 		expect(characterIcons({ ...base, id: 'chef' })).toEqual({
-			good: 'tb/chef_g.webp',
-			evil: 'tb/chef_e.webp'
+			good: 'tb/chef_g.svg',
+			evil: 'tb/chef_e.svg'
 		});
 		expect(characterIcons({ ...base, id: 'thief', type: 'traveller' })).toEqual({
-			unaligned: 'tb/thief.webp',
-			good: 'tb/thief_g.webp',
-			evil: 'tb/thief_e.webp'
+			unaligned: 'tb/thief.svg',
+			good: 'tb/thief_g.svg',
+			evil: 'tb/thief_e.svg'
 		});
 		expect(characterIcons({ ...base, id: 'angel', type: 'fabled', edition: 'fabled' })).toEqual({
-			unaligned: 'fabled/angel.webp'
+			unaligned: 'fabled/angel.svg'
 		});
 		expect(characterIcons({ ...base, edition: undefined })).toBeUndefined();
 	});

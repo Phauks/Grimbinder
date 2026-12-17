@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/trained-killer/';
@@ -14,6 +16,7 @@ export const TRAINED_KILLER: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'trained-killer',
 	name: 'Trained Killer',
+	games: [currentGame(BOTC)],
 	// Our own wording, approved 2026-10-22 with its instructions (approved-about.ts).
 	about:
 		'The Demon doesn’t choose who to attack. Each night after the first, it attacks the next living in-play character in script order.',

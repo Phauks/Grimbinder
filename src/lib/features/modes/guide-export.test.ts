@@ -9,7 +9,7 @@ describe('guideText', () => {
 		expect(md).toMatch(/^# Writing a mode file\n/);
 		for (const p of GUIDE_SECTIONS) expect(md).toContain(`(\`${p.part}\`)`);
 		expect(md).toContain('| Field | Type | Required | About |');
-		expect(md).toContain('```json\n{\n  "format": 1');
+		expect(md).toContain('```json\n{\n  "format": 2');
 	});
 
 	it('writes the same guide as plain text, with no Markdown marks', () => {

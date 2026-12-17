@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://schnauzerclub.neocities.org/scripts/thephantomdetectives';
@@ -13,6 +15,7 @@ export const PHANTOM_DETECTIVES: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'phantom-detectives',
 	name: 'The Phantom Detectives',
+	games: [currentGame(BOTC)],
 	aliases: ['Phantom Detectives'],
 	// Our own wording, approved 2026-10-22 with its instructions (approved-about.ts).
 	about:

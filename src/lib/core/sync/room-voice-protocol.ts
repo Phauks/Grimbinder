@@ -4,7 +4,7 @@
  * Storyteller app without voice never sends them, and ignores the room's replies, so no
  * protocol version bump is needed while this is a spike.
  */
-import { MAX_CHAT_TEXT, type ChatMessage } from './room-chat.ts';
+import { MAX_CHAT_TEXT, SPECTATORS, type ChatChannel, type ChatMessage } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { VoicePhase, VoiceView } from './room-voice.ts';
@@ -29,8 +29,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-move'; room: string; member?: string }
 	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
 	| { type: 'voice-spotlight'; speaker?: string }
-	/** Room chat (room-chat.ts): to everyone who would hear this device speak now. */
-	| { type: 'voice-chat'; text: string }
+	/**
+	 * Room chat (room-chat.ts): to everyone who would hear this device speak now, or with
+	 * `channel` spectators, to the spectators and the Storyteller.
+	 */
+	| { type: 'voice-chat'; text: string; channel?: ChatChannel }
 	// The Storyteller's only:
 	| { type: 'voice-on'; on: boolean }
 	| { type: 'voice-phase'; phase: VoicePhase }
@@ -84,6 +87,8 @@ export type VoiceServerMessage =
 			names: Record<string, string>;
 			/** This device may type in room chat now. */
 			chat?: true;
+			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
+			spectatorChat?: true;
 	  }
 	/** A room chat message for this device, its own included. */
 	| { type: 'voice-chat'; message: ChatMessage }
@@ -159,7 +164,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				: { type: 'voice-move', room: m.room };
 		case 'voice-chat':
 			// Cleaned and cut by the room (cleanChatText); only clearly oversized text is refused here.
-			return typeof m.text === 'string' && m.text.length <= 4 * MAX_CHAT_TEXT
+			if (typeof m.text !== 'string' || m.text.length > 4 * MAX_CHAT_TEXT) return null;
+			if (m.channel === SPECTATORS)
+				return { type: 'voice-chat', text: m.text, channel: SPECTATORS };
+			return m.channel === undefined || m.channel === 'room'
 				? { type: 'voice-chat', text: m.text }
 				: null;
 		case 'voice-spotlight':

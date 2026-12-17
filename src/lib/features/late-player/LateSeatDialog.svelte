@@ -156,6 +156,7 @@
 	};
 	const after = $derived(
 		analyseSelection({
+			script: game.script,
 			players: dealt + extra,
 			selection: selectionOf([...seatedAfter, ...bag, ...drawn.unseated]),
 			ruleCharacters,

@@ -124,26 +124,30 @@ export function stepInfoCards(
 		const entries = ruleEntries(rules[token.id]);
 		if (entries.length === 0) return [{ token }];
 		if (entries.every((e) => e.omit)) return [];
-		return entries.map((entry) => {
+		return entries.flatMap((entry): StepCard[] => {
+			if (entry.whileMarked && !marks(character.id, entry.whileMarked, context.game)) return [];
 			const filled = fill(token, entry);
 			const lead = entry.after ? STANDARD_INFO_TOKENS.find((t) => t.id === entry.after) : undefined;
-			const leadEntry = lead ? ruleEntries(rules[lead.id])[0] : undefined;
-			const leadFilled = lead && leadEntry ? fill(lead, leadEntry) : undefined;
-			return {
-				token,
-				...(filled
-					? {
-							filled: lead
-								? {
-										...filled,
-										before: { token: lead, characterIds: leadFilled?.characterIds ?? [] }
-									}
-								: filled
-						}
-					: {})
-			};
+			if (!lead) return [filled ? { token, filled } : { token }];
+			const leadEntry = ruleEntries(rules[lead.id])[0];
+			const leadFilled = leadEntry ? fill(lead, leadEntry) : undefined;
+			// A card with no characters of its own still carries the card shown before it.
+			const own = filled ?? { characterIds: [], upTo: 0 };
+			return [
+				{
+					token,
+					filled: { ...own, before: { token: lead, characterIds: leadFilled?.characterIds ?? [] } }
+				}
+			];
 		});
 	});
+}
+
+/** Whether `characterId`'s reminder `label` is on a player in `game`. */
+function marks(characterId: CharacterId, label: string, game: Game | undefined): boolean {
+	return !!game?.seating.some((s) =>
+		game.seats[s]?.reminders.some((r) => r.characterId === characterId && r.label === label)
+	);
 }
 
 /**
@@ -160,30 +164,44 @@ export function stepNumberCard(cards: readonly StepCard[]): InfoToken {
  * A step's cards placed on the night text lines that name them (Trevor, 2026-11-06: "tie the
  * show info tokens to those lines"): each info token a line names takes the first card for
  * that token not yet placed, in reading order, so the Snake Charmer's two "You are" lines get
- * its two cards in turn. A card no line names joins the line of the card shown just before it
- * (`before`: the Cerenovus's "You are mad as" after "This character selected you"), else the
- * first line (Trevor, 2026-11-09: "if a token would be applied, it should showcase in that
- * step"). `rest` holds cards only when there are no lines.
+ * its two cards in turn. A card shown just after another (`before`: the Cerenovus's "You are
+ * mad as" after "This character selected you") takes that card's place, as its one eye shows
+ * both (Trevor, 2026-12-17: the Cerenovus's two eyes, "one of them is unnecessary"); a card
+ * no line names goes on the first line (Trevor, 2026-11-09: "if a token would be applied, it
+ * should showcase in that step"). `rest` holds cards only when there are no lines.
  */
 export function cardsOnLines(
 	lines: readonly NightTextLine[],
 	cards: readonly StepCard[]
 ): { onLine: StepCard[][]; rest: StepCard[] } {
-	const left = [...cards];
+	const left = withFollowers(cards);
+	// A card that stands for the one it follows is found by that card's words.
+	const words = (c: StepCard) => cardWords((c.filled?.before?.token ?? c.token).text);
 	const onLine = lines.map((line) =>
 		line.flatMap((s) => {
 			if (s.kind !== 'info') return [];
-			const at = left.findIndex((c) => cardWords(c.token.text) === cardWords(s.label));
-			return at < 0 ? [] : left.splice(at, 1);
+			const label = cardWords(s.label);
+			const at = left.findIndex((c) => words(c) === label);
+			if (at < 0) return [];
+			// Every card that stands for this token: the Barista's two, one per effect.
+			const first = left[at];
+			const same = left.filter((c) => c === first || (first.filled?.before && words(c) === label));
+			for (const c of same) left.splice(left.indexOf(c), 1);
+			return same;
 		})
 	);
 	if (lines.length === 0) return { onLine, rest: left };
-	for (const card of left) {
-		const lead = card.filled?.before?.token;
-		const at = lead ? onLine.findIndex((l) => l.some((c) => c.token.id === lead.id)) : -1;
-		onLine[Math.max(at, 0)].push(card);
-	}
+	for (const card of left) onLine[0].push(card);
 	return { onLine, rest: [] };
+}
+
+/**
+ * `cards` with each card that another is shown just after (`before`) left out where that
+ * other card takes its place, as the other shows both.
+ */
+function withFollowers(cards: readonly StepCard[]): StepCard[] {
+	const led = new Set(cards.flatMap((c) => (c.filled?.before ? [c.filled.before.token.id] : [])));
+	return cards.filter((c) => c.filled?.before || !led.has(c.token.id));
 }
 
 /**
@@ -221,12 +239,17 @@ function markedBy(game: Game, characterId: CharacterId, token: string): Characte
 	return seat ? game.seats[seat]?.characterId : undefined;
 }
 
-/** The character the player carrying `characterId`'s `token` is mad as (`madAs` on it). */
+/**
+ * The character the player carrying `characterId`'s `token` is mad as (`madAs` on it). With
+ * two tokens mad as different characters (a Cerenovus acting twice) the card is left for the
+ * Storyteller to fill, as the game can't tell which player is being woken.
+ */
 function madAsBy(game: Game, characterId: CharacterId, token: string): CharacterId | undefined {
+	const found = new Set<CharacterId>();
 	for (const s of game.seating)
 		for (const r of game.seats[s]?.reminders ?? [])
-			if (r.characterId === characterId && r.label === token && r.madAs) return r.madAs;
-	return undefined;
+			if (r.characterId === characterId && r.label === token && r.madAs) found.add(r.madAs);
+	return found.size === 1 ? [...found][0] : undefined;
 }
 
 /** The character whose ability `characterId` gave a player (`givesAbility`), first in seating. */
@@ -290,14 +313,7 @@ export function withChosen(
 	mustBeFalse = false
 ): FilledInfoToken {
 	if (filled.chosenAt === undefined) return filled;
-	if (mustBeFalse) {
-		return {
-			characterIds: filled.characterIds,
-			upTo: filled.upTo,
-			...(filled.shuffle ? { shuffle: true as const } : {}),
-			...(filled.goodFirst ? { goodFirst: true as const } : {})
-		};
-	}
+	if (mustBeFalse) return blankCard(filled);
 	const ids = [...filled.characterIds];
 	ids.splice(filled.chosenAt, 0, chosen.id);
 	const alignment = defaultAlignment(chosen.type);
@@ -310,6 +326,22 @@ export function withChosen(
 		...(filled.othersOpposite && alignment
 			? { othersAlignment: alignment === 'good' ? ('evil' as const) : ('good' as const) }
 			: {})
+	};
+}
+
+/**
+ * `filled` blank: the chosen player's true character left out and every other character free
+ * to pick, for information that may be false (Trevor, 2026-12-17, the drunk Dreamer: "it should
+ * give me a blank choice", so no custom card is made on the side). What the rules fill besides
+ * the chosen player stays, and so does how the card is ordered and what it is shown after.
+ */
+export function blankCard(filled: FilledInfoToken): FilledInfoToken {
+	return {
+		characterIds: filled.characterIds,
+		upTo: filled.upTo,
+		...(filled.before ? { before: filled.before } : {}),
+		...(filled.shuffle ? { shuffle: true as const } : {}),
+		...(filled.goodFirst ? { goodFirst: true as const } : {})
 	};
 }
 

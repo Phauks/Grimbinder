@@ -26,8 +26,8 @@
  */
 import type { EndKind } from '#lib/core/data/parts/game-end.ts';
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { winsAtAlive } from '#lib/core/data/ruleset/ports.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { winsAtAlive, winsMatchingOthers } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, inPlay, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -95,7 +95,13 @@ import { rulesFor } from '#lib/core/rules/rules-for.ts';
  *   the game (`jinxEnds`, a custom script's jinx, M44; `seats`: the executed player).
  */
 export type GameEndRule =
-	'demon-dead' | 'two-alive' | 'demon-executed' | 'partner-stops' | 'jinx-executed' | EndKind;
+	| 'demon-dead'
+	| 'two-alive'
+	| 'matches-others'
+	| 'demon-executed'
+	| 'partner-stops'
+	| 'jinx-executed'
+	| EndKind;
 
 /**
  * Why the game may go on: a character's `gameEnd.holds` kind, `extra-day` (the Demon died by
@@ -334,20 +340,37 @@ function extraDay(
 	return hold;
 }
 
-function twoAlive(game: Game, characters: CharacterLookup): GameEnd[] {
+/**
+ * Evil's wins by who is left alive, as the game's ruleset gives them: just two alive (Blood on
+ * the Clocktower), or as many evil players alive as everyone else (Werewolf).
+ */
+function aliveWins(game: Game, characters: CharacterLookup): GameEnd[] {
+	const ruleset = rulesetOf(game.script);
 	const alive = aliveNonTravellers(game, characters);
-	const most = winsAtAlive(BOTC, 'evil');
-	if (most === undefined || alive.length > most) return [];
-	return [
-		{
+	const out: GameEnd[] = [];
+	const most = winsAtAlive(ruleset, 'evil');
+	if (most !== undefined && alive.length <= most) {
+		out.push({
 			key: 'two-alive',
 			rule: 'two-alive',
 			winner: 'evil',
 			seats: alive,
 			wiki: `${W}Glossary`,
 			holds: []
-		}
-	];
+		});
+	}
+	const evil = alive.filter((seatId) => alignmentOf(game, seatId) === 'evil');
+	if (winsMatchingOthers(ruleset, 'evil') && evil.length > 0 && evil.length * 2 >= alive.length) {
+		out.push({
+			key: 'matches-others',
+			rule: 'matches-others',
+			winner: 'evil',
+			seats: evil,
+			wiki: ruleset.source,
+			holds: []
+		});
+	}
+	return out;
 }
 
 /**
@@ -418,8 +441,8 @@ function cultJoined(game: Game, characters: CharacterLookup): GameEnd[] {
 }
 
 /**
- * An ability's first logged use names a player who is `on`, so the team of the player who
- * used it loses (`used-on-loses`): the Klutz choosing an evil player
+ * An ability's first logged use, or a second by a player acting twice (`again`), names a
+ * player who is `on`, so the team of the player who used it loses (`used-on-loses`): the Klutz choosing an evil player
  * (https://wiki.bloodontheclocktower.com/Klutz), held as a gained ability too (the Hermit); a
  * Minion guessing the Damsel (https://wiki.bloodontheclocktower.com/Damsel). When its rules
  * mark the ability spent with a token of its own, only the use that placed it counts: one
@@ -438,7 +461,8 @@ function usedOnLoses(game: Game, characters: CharacterLookup): GameEnd[] {
 			);
 			if (!rule || !game.seats[seatId] || !game.seats[on]) continue;
 			const use = `${seatId}:${characterId}`;
-			if (counted.has(use)) continue;
+			// Its second use by a player acting twice counts too (the Klutz choosing two players).
+			if (counted.has(use) && !entry.again) continue;
 			counted.add(use);
 			const spent = rules?.dayUse?.spentToken ?? 'No Ability';
 			const spends = characters.get(characterId)?.reminders.includes(spent) ?? false;
@@ -561,7 +585,7 @@ export function gameEnds(
 		...condition('condition')
 	);
 	// A dead Demon wins it for good before "just 2 alive" can.
-	if (demon.length === 0) out.push(...twoAlive(game, characters));
+	if (demon.length === 0) out.push(...aliveWins(game, characters));
 
 	const flip = inverter(game, characters);
 	if (!flip) return out;

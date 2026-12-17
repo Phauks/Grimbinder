@@ -32,6 +32,7 @@ import {
 	replacementReminder,
 	type AnyDuplicates
 } from './bag-characters.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 
 /** Copies of each selected character (a missing id or 0 is not selected). */
 export type BagSelection = Readonly<Record<CharacterId, number>>;
@@ -220,6 +221,8 @@ export function planBag(input: BagPlanInput): BagPlan {
 }
 
 export interface SelectionAnalysisInput {
+	/** The script being played, for the game it plays (`rulesetOf`). */
+	script?: { meta?: { ruleset?: string } };
 	/**
 	 * The players: those beyond 15 are Travellers, and each Traveller selected beyond them is
 	 * one more player, so the other counts stay as they are.
@@ -274,6 +277,7 @@ export function analyseSelection(input: SelectionAnalysisInput): SetupAnalysis {
 		input.homebrewJinxes
 	);
 	const analysis = analyseSetup({
+		ruleset: rulesetOf(input.script),
 		players,
 		travellers,
 		inPlay: characters,

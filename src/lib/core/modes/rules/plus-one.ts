@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 /**
@@ -11,6 +13,7 @@ export const PLUS_ONE: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'plus-one',
 	name: '+1',
+	games: [currentGame(BOTC)],
 	// Trevor's own wording (2026-10-22).
 	about:
 		'1 Character not on the script is added to the bag. This character may or may not be announced.',

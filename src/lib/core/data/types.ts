@@ -217,6 +217,12 @@ export interface ScriptMeta {
 	 * the lines stay the text people read and other tools still load the script.
 	 */
 	bootleggerRules?: CharacterRules;
+	/**
+	 * The game the script plays (`data/ruleset/index.ts`), such as "werewolf". Not in TPI's
+	 * schema (which allows extra keys): an app extension. Left out, the script plays Blood on the
+	 * Clocktower.
+	 */
+	ruleset?: string;
 	/** Custom night order for this script (ids and night markers). */
 	firstNight?: string[];
 	otherNight?: string[];

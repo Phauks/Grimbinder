@@ -14,10 +14,15 @@ import {
 import type { Character, CharacterId, CharacterName } from '#lib/core/data/types.ts';
 import { splitPlayers, type TypeCounts } from './distribution.ts';
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { setupModifierFor, type SetupModifier } from './setup-modifiers.ts';
 import { type CountOp } from '#lib/core/data/parts/setup-modifier.ts';
 
 export interface SetupInput {
+	/** The game being set up; Blood on the Clocktower when left out. */
+	ruleset?: Ruleset;
 	/** Everyone playing, Travellers included. */
 	players: number;
 	/** Players who are Travellers. Defaults to everyone beyond 15. */
@@ -70,6 +75,8 @@ export interface SetupWarning {
 }
 
 export interface SetupAnalysis {
+	/** The game being set up, whose setup table this follows. */
+	ruleset: Ruleset;
 	players: number;
 	/** Players dealt a character from the bag. */
 	dealt: number;
@@ -101,15 +108,9 @@ export interface SetupAnalysis {
 	notes: string[];
 }
 
-const TYPE_LABEL: Record<SeatedType, [string, string]> = {
-	townsfolk: ['Townsfolk', 'Townsfolk'],
-	outsider: ['Outsider', 'Outsiders'],
-	minion: ['Minion', 'Minions'],
-	demon: ['Demon', 'Demons']
-};
-
-function plural(type: SeatedType, n: number): string {
-	return `${n} ${TYPE_LABEL[type][n === 1 ? 0 : 1]}`;
+function plural(ruleset: Ruleset, type: SeatedType, n: number): string {
+	const word = typeWord(ruleset, type);
+	return `${n} ${n === 1 ? word.one : word.many}`;
 }
 
 function listValues(values: readonly number[]): string {
@@ -134,7 +135,8 @@ function addAll(a: ReadonlySet<number>, b: readonly number[]): Set<number> {
 }
 
 export function analyseSetup(input: SetupInput): SetupAnalysis {
-	const split = splitPlayers(input.players, input.travellers);
+	const ruleset = input.ruleset ?? BOTC;
+	const split = splitPlayers(input.players, input.travellers, ruleset);
 	const { dealt } = split;
 	const warnings: SetupWarning[] = split.warnings.map((message) => ({
 		code: 'player-count',
@@ -344,7 +346,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 			if (expected[type].includes(chosen[type])) continue;
 			warnings.push({
 				code: 'count-mismatch',
-				message: `${plural(type, chosen[type])} chosen; expected ${listValues(expected[type])} for ${dealt} players${because[type].length ? ` (${because[type].join('; ')})` : ''}.`
+				message: `${plural(ruleset, type, chosen[type])} chosen; expected ${listValues(expected[type])} for ${dealt} players${because[type].length ? ` (${because[type].join('; ')})` : ''}.`
 			});
 		}
 		if (total !== tokens) {
@@ -379,6 +381,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	}
 
 	return {
+		ruleset,
 		players: split.dealt + split.travellers,
 		dealt,
 		tokens,
