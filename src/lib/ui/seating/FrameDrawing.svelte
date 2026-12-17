@@ -11,7 +11,17 @@
 	 * the light over the player's picture (Trevor, 2026-11-16).
 	 * Purely decorative: the seat's label says everything, so it is hidden from screen readers.
 	 */
-	let { frame }: { frame: Frame } = $props();
+	interface Props {
+		frame: Frame;
+		/**
+		 * Regrow draws the laurel in once and then stays, rather than every few seconds. In a
+		 * profile, where the arrival means nothing (Trevor, 2026-12-16: "when viewing user
+		 * profile, don't auto refresh the join animation").
+		 */
+		once?: boolean;
+	}
+
+	let { frame, once = false }: Props = $props();
 
 	/** Where Twinkle's sparkles sit round the ring: degrees from the top, and a delay. */
 	const SPARKLES = [20, 95, 150, 215, 270, 330].map((degrees, i) => {
@@ -66,7 +76,12 @@
 		/>{/if}
 {/snippet}
 
-<span class="frame-drawing" data-motion={frame.motion} aria-hidden="true">
+<span
+	class="frame-drawing"
+	data-motion={frame.motion}
+	data-once={once || undefined}
+	aria-hidden="true"
+>
 	<svg class="frame" viewBox="0 0 100 100" data-frame={frame.id}>
 		{#each frame.drawing as part, index (index)}
 			{#if part.shape === 'circle'}
@@ -235,6 +250,9 @@
 			currentColor calc(360deg - var(--regrow-sweep))
 		);
 		animation: frame-regrow 7s ease-out infinite;
+	}
+	.frame-drawing[data-motion='regrow'][data-once] {
+		animation-iteration-count: 1;
 	}
 	@keyframes frame-regrow {
 		0% {

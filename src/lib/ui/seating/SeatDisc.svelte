@@ -59,8 +59,9 @@
 		/** The seat a dragged reminder is being moved from (Trevor, 2026-10-20): a dashed ring. */
 		from?: boolean;
 		/**
-		 * Whether a new laurel grows in. Off where the player is picking one (the Profile),
-		 * since the arrival means nothing there (Trevor, 2026-11-16).
+		 * Whether a new laurel grows in. Off in a profile, where the player picks one or someone
+		 * looks at theirs, since the arrival means nothing there (Trevor, 2026-11-16). There a
+		 * Regrow laurel draws in once, not again every few seconds (Trevor, 2026-12-16).
 		 */
 		growIn?: boolean;
 	}
@@ -130,7 +131,7 @@
 			>{#if frame && framed}<span
 					class="frame-layer"
 					data-growing={growing || undefined}
-					onanimationend={() => (growing = false)}><FrameDrawing {frame} /></span
+					onanimationend={() => (growing = false)}><FrameDrawing {frame} once={!growIn} /></span
 				>{/if}</span
 		>
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->

@@ -94,7 +94,7 @@
 						<!-- A phone shows the game under the table, on this page (Trevor, 2026-11-06:
 						     "loads game on another page ... only to show it beneath"). -->
 						<div class="phone-game" bind:clientWidth={phoneWidth}>
-							<LabFrame {session} device={thisScreen} room={phoneWidth} />
+							<LabFrame {session} device={thisScreen} room={phoneWidth} reveal />
 						</div>
 					{/if}
 				</div>

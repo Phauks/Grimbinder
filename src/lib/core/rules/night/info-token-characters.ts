@@ -15,6 +15,7 @@ import {
 import {
 	cardWords,
 	infoTokensNamedIn,
+	NUMBER_INFO_TOKEN,
 	STANDARD_INFO_TOKENS,
 	type InfoToken
 } from '#lib/core/data/info-tokens.ts';
@@ -143,6 +144,16 @@ export function stepInfoCards(
 			};
 		});
 	});
+}
+
+/**
+ * The card a step that gives a number shows that number on (Trevor, 2026-10-18: a number
+ * instead of fingers): one its rules offer that asks for a number, such as the Duchess's
+ * "Evil visitors" (Trevor, 2026-12-16), else the standard "Your number is".
+ */
+export function stepNumberCard(cards: readonly StepCard[]): InfoToken {
+	const own = cards.find((c) => c.token.asks?.value?.kind === 'number')?.token;
+	return own ?? NUMBER_INFO_TOKEN;
 }
 
 /**

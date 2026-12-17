@@ -18,9 +18,16 @@
 		device: Device;
 		/** The width it may fill. */
 		room: number;
+		/** The most height it may take; none without it. */
+		roomHeight?: number;
+		/**
+		 * Brings the frame into view when it shows a new game (a phone or tablet, where the game
+		 * sits under the table and Load game is in the bar at the bottom).
+		 */
+		reveal?: boolean;
 	}
 
-	let { session, device, room }: Props = $props();
+	let { session, device, room, roomHeight, reveal = false }: Props = $props();
 
 	let frame = $state<HTMLIFrameElement>();
 	let src = $state(untrack(() => session.gamePath ?? '/'));
@@ -44,6 +51,10 @@
 			listening = false;
 			src = path;
 		}
+		// Whole above the bar: the frame is as tall as the room there (ReferencePage). After the
+		// Lab dialog has closed and handed focus back, so that doesn't scroll it away again.
+		if (reveal)
+			requestAnimationFrame(() => frame?.parentElement?.scrollIntoView({ block: 'start' }));
 	});
 </script>
 
@@ -57,6 +68,7 @@
 	{src}
 	zoom={1}
 	{room}
+	{roomHeight}
 	square
 	testid="lab-frame"
 />

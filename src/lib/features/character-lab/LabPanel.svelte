@@ -50,6 +50,13 @@
 		label: `${s.name} · ${s.width}×${s.height}`
 	}));
 	let width = $state(0);
+	let windowHeight = $state(0);
+	/**
+	 * The game never takes more of the window's height than the column is wide at most (60dvh,
+	 * ReferencePage), so a tall screen (Pixel 8, iPad upright) leaves its settings in view under
+	 * it instead of running past the window and covering them.
+	 */
+	const frameHeight = $derived(Math.round(windowHeight * 0.6));
 
 	/** First night, then each day: Day 1 to Day 3. */
 	const startOptions = [0, 1, 2, 3].map((day) => ({
@@ -75,12 +82,14 @@
 		frame ? void session.load(session.at + by) : session.show(session.at + by);
 </script>
 
+<svelte:window bind:innerHeight={windowHeight} />
+
 <section class="lab" aria-label={t('lab.title')} bind:clientWidth={width} data-testid="lab-panel">
 	{#if frame}
 		<!-- Pinned at the top right while the settings and partners scroll under it (Trevor,
 		     2026-11-05: "pin mock game on the top right"). -->
 		<div class="pinned">
-			<LabFrame {session} device={screen} room={width} />
+			<LabFrame {session} device={screen} room={width} roomHeight={frameHeight} />
 		</div>
 	{/if}
 

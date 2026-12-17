@@ -308,6 +308,13 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
 		true
 	);
+	// Out to the screen's right edge, so their scroll bar runs down the edge, not boxed inside
+	// the page (Trevor, 2026-12-16: "constrained right scrollbar area").
+	expect(
+		await notes.evaluate((el) =>
+			Math.abs(el.getBoundingClientRect().right - document.documentElement.clientWidth)
+		)
+	).toBeLessThan(1);
 	await expectNotes(notes, ['Day 1: Seat 3 claims Chef']);
 
 	// Off again, and remembered: a reload keeps the choice.
