@@ -254,7 +254,7 @@ export const day = {
 	'day.announce.noCause': 'no cause recorded',
 	'day.announce.executed': 'executed',
 	'day.announce.exiled': 'exiled',
-	'day.announce.demon': 'killed by the Demon',
+	'day.announce.demon': 'killed by the {demon}',
 	'day.announce.other': 'something else',
 	'day.announce.killedBy': 'killed by {killer}',
 	'day.logNomination': '{nominator} nominated {nominee}',

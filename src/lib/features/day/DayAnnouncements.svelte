@@ -17,6 +17,7 @@
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { DayPort } from './day-port.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 
 	/** The day's Announcements section: who died or came back, and what to read out (moved from DayPanel). */
 	interface Props {
@@ -57,7 +58,7 @@
 					: cause === 'exile'
 						? t('day.announce.exiled')
 						: cause === 'demon'
-							? t('day.announce.demon')
+							? t('day.announce.demon', { demon: typeLabel('demon') })
 							: cause === 'other'
 								? t('day.announce.other')
 								: t('day.announce.killedBy', { killer: slot('cause') });
