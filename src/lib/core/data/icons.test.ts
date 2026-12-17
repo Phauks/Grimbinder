@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { genericIcons, homebrewImage } from './icons.ts';
+import { GENERIC_ICON, homebrewImage } from './icons.ts';
 
 // TPI's script schema (static/data/script-schema.json, `image`): a list holds the regular icon,
 // then the flipped-alignment one; a Traveller's holds unaligned, good, then evil.
@@ -30,12 +30,8 @@ describe('homebrewImage', () => {
 	});
 });
 
-describe('genericIcons', () => {
-	it('names TPI’s generic icon for each type', () => {
-		expect(genericIcons('minion')).toEqual({
-			good: 'generic/minion_g.svg',
-			evil: 'generic/minion_e.svg'
-		});
-		expect(genericIcons('fabled')).toEqual({ unaligned: 'generic/fabled.svg' });
+describe('GENERIC_ICON', () => {
+	it('is one face for every type', () => {
+		expect(GENERIC_ICON).toBe('generic/character.svg');
 	});
 });
