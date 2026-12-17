@@ -13,9 +13,16 @@
 		device: Device;
 		/** The width it may fill. */
 		room: number;
+		/** The most height it may take; none without it. */
+		roomHeight?: number;
+		/**
+		 * Brings the frame into view when it shows a new game (a phone or tablet, where the game
+		 * sits under the table and Load game is in the bar at the bottom).
+		 */
+		reveal?: boolean;
 	}
 
-	let { session, device, room }: Props = $props();
+	let { session, device, room, roomHeight, reveal = false }: Props = $props();
 
 	// A new object on each load, so the frame opens the new game even at the same address.
 	const target = $derived.by(() => {
@@ -25,4 +32,12 @@
 	});
 </script>
 
-<AppFrame {target} {device} {room} title={t('lab.storyteller')} testid="lab-frame" />
+<AppFrame
+	{target}
+	{device}
+	{room}
+	{roomHeight}
+	{reveal}
+	title={t('lab.storyteller')}
+	testid="lab-frame"
+/>

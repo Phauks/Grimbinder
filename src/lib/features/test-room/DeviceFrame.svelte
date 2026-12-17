@@ -19,6 +19,11 @@
 		zoom: number | string;
 		/** The width of the area the frame sits in, in CSS pixels; 0 or absent for no limit. */
 		room?: number;
+		/**
+		 * The most height the frame may take, in CSS pixels; 0 or absent for no limit. A tall
+		 * screen (a phone, a tablet upright) then shrinks to fit it rather than run past it.
+		 */
+		roomHeight?: number;
 		testid?: string;
 		iframe?: HTMLIFrameElement;
 		/** Text or controls after the caption, on its line. */
@@ -38,6 +43,7 @@
 		name,
 		zoom,
 		room,
+		roomHeight,
 		testid,
 		iframe = $bindable(),
 		aside,
@@ -50,6 +56,7 @@
 	style:--h={device.height}
 	style:--zoom={zoom}
 	style:--room={room || undefined}
+	style:--room-height={roomHeight || undefined}
 	style:--inset={square ? 6 : undefined}
 	data-testid={testid}
 >
@@ -62,9 +69,14 @@
 <style>
 	/* The zoom picked, or less where the screen would be wider than the area (Trevor's Pixel,
 	   2026-10-31: a tablet screen at 50% ran off the side of the phone): the area's width less
-	   its padding and a frame's border, in CSS pixels. */
+	   its padding and a frame's border, in CSS pixels; and less again where it would be taller
+	   than the height it may take. */
 	figure {
-		--fit: min(var(--zoom), (var(--room, 100000) - var(--inset, 80)) / var(--w));
+		--fit: min(
+			var(--zoom),
+			(var(--room, 100000) - var(--inset, 80)) / var(--w),
+			(var(--room-height, 100000) - var(--inset, 80)) / var(--h)
+		);
 		margin: 0;
 		display: grid;
 		gap: var(--space-1);
@@ -85,7 +97,9 @@
 		border-radius: 1rem;
 		background: var(--surface);
 	}
+	/* Narrower than the area only when its height holds it back: centred, so it looks placed. */
 	.screen.square {
+		justify-self: center;
 		border-radius: 0;
 	}
 	iframe {

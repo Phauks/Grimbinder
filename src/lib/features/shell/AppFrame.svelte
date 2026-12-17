@@ -20,11 +20,15 @@
 		device: Pick<Device, 'width' | 'height'>;
 		/** The width it may fill. */
 		room: number;
+		/** The most height it may take; none without it. */
+		roomHeight?: number;
+		/** Brings the frame into view each time it is sent somewhere new. */
+		reveal?: boolean;
 		title: string;
 		testid: string;
 	}
 
-	let { target, device, room, title, testid }: Props = $props();
+	let { target, device, room, roomHeight, reveal = false, title, testid }: Props = $props();
 
 	const pathOf = (to: FrameTarget | undefined): string =>
 		!to
@@ -59,6 +63,10 @@
 	$effect(() => {
 		const to = target;
 		untrack(() => send(to));
+		// Whole in view: after a dialog that sent it here has closed and handed focus back, so
+		// that doesn't scroll it away again.
+		if (to && untrack(() => reveal))
+			requestAnimationFrame(() => frame?.parentElement?.scrollIntoView({ block: 'start' }));
 	});
 </script>
 
@@ -72,6 +80,7 @@
 	{src}
 	zoom={1}
 	{room}
+	{roomHeight}
 	square
 	{testid}
 />

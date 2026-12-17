@@ -413,3 +413,31 @@ test("the Profile's seat changes laurel without the arrival grow-in", async ({ p
 	await expect(dialog.getByTestId('profile-preview').locator('svg[data-frame]')).toBeAttached();
 	expect(await page.evaluate(() => (window as unknown as { grew: boolean }).grew)).toBe(false);
 });
+
+test('in a profile, a Regrow laurel draws in once rather than again every few seconds', async ({
+	page
+}) => {
+	// Trevor, 2026-12-16: "when viewing user profile, don't auto refresh the join animation".
+	// Seats on a board keep Regrow going (FrameDrawing).
+	await page.goto('/');
+	const dialog = await openProfile(page);
+	await choose(page, 'Your laurel', 'Olive');
+	await choose(page, 'Motion', 'Regrow');
+	/** How many times each Regrow laurel inside `within` draws itself in. */
+	const repeats = (within: string) =>
+		page.evaluate(
+			(selector) =>
+				[...document.querySelectorAll(`${selector} .frame-drawing[data-motion='regrow']`)].map(
+					(drawing) => getComputedStyle(drawing).animationIterationCount
+				),
+			within
+		);
+	// The pinned seat and every form tile, all drawn in Regrow.
+	const own = await repeats('[data-testid="profile"]');
+	expect(own.length).toBeGreaterThan(2);
+	expect(new Set(own)).toEqual(new Set(['1']));
+	// The profile as others see it.
+	await dialog.getByRole('button', { name: 'See your profile as others do' }).tap();
+	await expect(page.getByTestId('player-profile').locator('[data-motion="regrow"]')).toBeAttached();
+	expect(await repeats('[data-testid="player-profile"]')).toEqual(['1']);
+});
