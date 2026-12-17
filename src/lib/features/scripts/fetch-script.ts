@@ -11,6 +11,7 @@ import {
 	readProxiedVersion,
 	scriptPdfUrl,
 	searchPath,
+	withSiteDetails,
 	type BotcScriptsQuery,
 	type BotcScriptsRef,
 	type BotcScriptsSearchPage
@@ -92,7 +93,7 @@ async function fetchBotcScripts(ref: BotcScriptsRef): Promise<FetchedScript> {
 	const version = readProxiedVersion(body);
 	if (!version) throw new ScriptFetchError(t('scripts.error.botcUnexpected'));
 	return {
-		text: JSON.stringify(version.content),
+		text: JSON.stringify(withSiteDetails(version)),
 		source: { kind: 'botcscripts', scriptId: version.scriptId, version: version.version },
 		...(version.pdf ? { pdf: scriptPdfUrl(version.scriptId, version.version) } : {})
 	};

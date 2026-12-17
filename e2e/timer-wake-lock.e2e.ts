@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // The screen stays on while the day timer runs, so a phone doesn't lock mid-day (Trevor,
 // 2026-10-19). The Screen Wake Lock API is stubbed to count what is held.
@@ -25,10 +25,7 @@ test('the day timer keeps the screen on while it runs, by a switch', async ({ pa
 	});
 	const held = () => page.evaluate(() => (window as unknown as { held: number }).held);
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	// The board's timer, the only one since the Day moved beside the board (Trevor, 2026-11-16).

@@ -38,6 +38,11 @@ export class CharacterBuilderDraft {
 		this.#set({ ...this.#draft, fields: { ...this.#draft.fields, ...change } });
 	}
 
+	/** Sets every field at once, such as one a change leaves out. */
+	setFields(fields: CharacterFields): void {
+		this.#set({ ...this.#draft, fields });
+	}
+
 	/** Clears a field that can be absent (night positions, setup, rules). */
 	unset(key: 'firstNight' | 'otherNight' | 'setup' | 'rules'): void {
 		const fields = { ...this.#draft.fields };

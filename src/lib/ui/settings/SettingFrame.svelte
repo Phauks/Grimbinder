@@ -27,7 +27,8 @@
 	 * as a plain dot, not the laurel drawn in it, which was hard to see (Trevor, 2026-10-28).
 	 * Every fixed frame is a form too (2026-10-27) and any form takes any colour (2026-10-28).
 	 * Colour and motion are there for None too, their tiles disabled, so nothing moves.
-	 * Offers only unlocked forms (all of them while the app is in beta).
+	 * Offers only unlocked forms (all of them while the app is in beta). Regrow draws each tile's
+	 * laurel in once, not again every few seconds (Trevor, 2026-12-16).
 	 */
 	interface Props {
 		label: string;
@@ -77,7 +78,7 @@
 				{#if frame?.drawing.length}<span
 						class="drawn"
 						style:inset="calc((1 - {50 / (frame.faceRadius ?? FACE_RADIUS)}) * 50%)"
-						><FrameDrawing {frame} /></span
+						><FrameDrawing {frame} once /></span
 					>{/if}
 			</span></span
 		>

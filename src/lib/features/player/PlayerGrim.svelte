@@ -24,7 +24,12 @@
 	import { drawnLook } from '#lib/features/board/shared-look.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { screenTheme, themeColours } from '#lib/ui/themes/screen-theme.svelte.ts';
-	import { cornerFit, cornerObstacles, nameBoxes } from '#lib/features/board/board-geometry.ts';
+	import {
+		cornerFit,
+		cornerObstacles,
+		keepClear,
+		nameBoxes
+	} from '#lib/features/board/board-geometry.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import PlayerSeatReminders from './PlayerSeatReminders.svelte';
 	import PlayerSeating from './PlayerSeating.svelte';
@@ -256,6 +261,17 @@
 		cornerObstacles(ringPoints, names, size, boardLooks.current.nameOffset, ring)
 	);
 	const fitCorner = $derived(cornerFit(cornerBoxes, ring));
+	// The player's reminders keep off the controls and the corner's script name, as on the
+	// board (Trevor, 2026-12-03: tokens were under the tray and the name).
+	let titleW = $state(0);
+	let titleH = $state(0);
+	const title = $derived({ w: titleW, h: titleH });
+	let middle = $state<{ w: number; h: number }>(); // The seating ask in the town's middle.
+	const reminderClear = $derived([
+		...toolsClear,
+		...(middle?.w ? [{ x: width / 2, y: height / 2, w: middle.w + 12, h: middle.h + 12 }] : []),
+		...keepClear({ edge: { w: 0, h: 0 }, timer: undefined, title, board: ring })
+	]);
 
 	/** The characters this player guessed on any seat, and the Travellers the town knows. */
 	const firstReminders = $derived([
@@ -537,7 +553,8 @@
 				{names}
 				{characterOf}
 				bind:held
-				clear={toolsClear}
+				clear={reminderClear}
+				area={ring}
 				{gestures}
 			/>
 			{#if !display}<PlayerReminderBin
@@ -554,6 +571,7 @@
 				/>{/if}
 			{#if player}<PlayerSeating
 					bind:this={seating}
+					bind:middle
 					{player}
 					ring={{ seats, points, size }}
 					{board}
@@ -576,6 +594,8 @@
 				watching
 				townInfo={display ? undefined : { roomCode: friendRoom, storyteller: table?.storyteller }}
 				fitRoom={fitCorner}
+				bind:titleW
+				bind:titleH
 				{width}
 				{rootFont}
 			/>

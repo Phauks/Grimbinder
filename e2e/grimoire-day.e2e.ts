@@ -3,7 +3,7 @@ import { paneDay, closePane, boardTimer, paneIsSheet, paneButton, openPane } fro
 import { walkThrough } from './night-step.ts';
 import { chooseExecution, pickExecuted, startExecution, toDayOne } from './execution.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { pickScript, toBoard } from './new-game.ts';
+import { pickScript, toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { putReminder } from './reminder-bank.ts';
 import { addSeat } from './seating.ts';
@@ -13,7 +13,7 @@ import { addSeat } from './seating.ts';
 
 async function startGame(page: Page, players = 8, script = 'Trouble Brewing') {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText(script, { exact: true }).tap();
+	await chooseScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', players);
@@ -513,25 +513,20 @@ test('the day timer starts at 30 seconds per living player and signals time up',
 		})
 	).toEqual(['none', '1']);
 	expect(await page.evaluate(() => (window as unknown as { vibrated: number }).vibrated)).toBe(1);
-	// The finishing sound is the Storyteller's choice, kept as a setting, in the Timer sheet.
+	// The finishing sound is the Storyteller's choice, kept as a setting, in the Timer sheet:
+	// None, then every game sound, made first (Trevor, 2026-11-19: one list for every moment).
 	const sounds = page.getByTestId('timer-sheet');
-	await sounds.getByRole('combobox', { name: 'Timer sound' }).tap();
-	// No None: silence is its own switch (Trevor, 2026-11-15).
-	await expect(page.getByRole('option')).toHaveText([
-		'Bell',
-		'Chime',
-		'Clock tower chimes',
-		'Buzzer'
-	]);
+	const timerSound = sounds.getByRole('combobox', { name: 'Timer sound' });
+	await timerSound.tap();
+	await expect(page.getByRole('option').first()).toHaveText('None');
+	await expect(page.getByRole('option', { name: 'Clock tower chimes' })).toBeVisible();
+	await expect(page.getByRole('option', { name: 'Gallows trap' })).toBeAttached();
 	await page.getByRole('option', { name: 'Chime', exact: true }).tap();
-	await expect(sounds.getByRole('combobox', { name: 'Timer sound' })).toContainText('Chime');
-	// "When timer is over, don't always make noise" (Trevor, 2026-11-15): a switch, which greys
-	// the sound in place when off.
-	const soundOn = sounds.getByRole('checkbox', { name: 'Sound when time is up' });
-	await expect(soundOn).toBeChecked();
-	await sounds.getByText('Sound when time is up', { exact: true }).tap();
-	await expect(soundOn).not.toBeChecked();
-	await expect(sounds.getByRole('combobox', { name: 'Timer sound' })).toBeDisabled();
+	await expect(timerSound).toContainText('Chime');
+	// "When timer is over, don't always make noise" (Trevor, 2026-11-15): None.
+	await timerSound.tap();
+	await page.getByRole('option', { name: 'None', exact: true }).tap();
+	await expect(timerSound).toContainText('None');
 	// Reset: back to 30 seconds per living player (7 alive).
 	await timer.getByRole('button', { name: 'Reset timer' }).tap();
 	await expect(clock).toHaveText('3:30');
@@ -540,8 +535,7 @@ test('the day timer starts at 30 seconds per living player and signals time up',
 	await expect(sounds).toBeHidden();
 	await page.reload();
 	await boardTimer(page);
-	await expect(sounds.getByRole('combobox', { name: 'Timer sound' })).toContainText('Chime');
-	await expect(sounds.getByRole('checkbox', { name: 'Sound when time is up' })).not.toBeChecked();
+	await expect(sounds.getByRole('combobox', { name: 'Timer sound' })).toContainText('None');
 });
 
 // Trevor, 2026-10-17: the timer can count up instead, past its target.
@@ -830,6 +824,11 @@ test("Executed in a seat's status during the day asks as Execution does; a Sailo
 	await expect(pane.getByTestId('history')).toContainText(
 		'Seat 3 has been executed and does not die'
 	);
+	// History by stage, newest first (Trevor, 2026-11-19): the execution is Day 1's, the
+	// Sailor chosen in Setup.
+	const bands = pane.getByTestId('history').getByRole('button', { name: /^(Setup|Night|Day)/ });
+	await expect(bands.first()).toHaveAccessibleName(/^Day 1/);
+	await expect(bands.last()).toHaveAccessibleName(/^Setup/);
 });
 
 test("Execution's Saved by applies the Pacifist the Storyteller picks", async ({ page }) => {

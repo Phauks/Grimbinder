@@ -139,8 +139,9 @@ export function livesWhileDead(game: Game, seatId: SeatId, characters: Character
 }
 
 /**
- * Alive for the game's end. Marked dead isn't always dead, while sober (`aliveWhileDead`):
- * the Zombuul's first death, a Lleech whose host lives.
+ * Alive for the game's end. Marked dead isn't always dead (`aliveWhileDead`): the Zombuul's
+ * first death while sober (it stays alive if drunk or poisoned later), a sober Lleech whose
+ * host lives.
  */
 export function aliveForEnd(game: Game, seatId: SeatId, characters: CharacterLookup): boolean {
 	if (isAliveForWin(game, seatId)) return !diesWithCarrier(game, seatId, characters);
@@ -149,7 +150,12 @@ export function aliveForEnd(game: Game, seatId: SeatId, characters: CharacterLoo
 	const characterId = trueCharacter(game, seatId, characters);
 	const rule = gameEndRules(game, characterId, characters)?.aliveWhileDead;
 	if (!characterId || !rule) return false;
-	if (abilityState(game, seatId, characters).impairments.length > 0) return false;
+	// An `untilToken` ability worked when its player died (the Zombuul's first death), so being
+	// drunk or poisoned afterwards changes nothing; a `whileCarrierAlive` one must keep working.
+	const impaired = rule.untilToken
+		? !!seat.impairedAtDeath
+		: abilityState(game, seatId, characters).impairments.length > 0;
+	if (impaired) return false;
 	if (
 		rule.untilToken &&
 		seat.reminders.some((r) => r.characterId === characterId && r.label === rule.untilToken)

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // A laptop draws the page's scrollbar beside the page, not over it (Trevor, 2026-10-30): the
 // board's scrollbar flickered in and out, and /play's tabs and candles moved between Grim and
@@ -39,7 +39,7 @@ test.describe('on a laptop with a scrollbar beside the page', () => {
 	}) => {
 		test.skip(test.info().project.name !== 'tablet', 'one laptop run is enough');
 		await page.goto('/new');
-		await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').click();
+		await chooseScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).click();
 		await toBoard(page);
 		// A sliver past the bottom, as a rounding on a scaled laptop screen left.

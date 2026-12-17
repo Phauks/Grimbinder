@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openPlayers } from './players.ts';
 
 // Leaving a game in progress shows the game as Join game lists it (Trevor, 2026-11-06,
@@ -22,7 +22,7 @@ const homeLast = (page: Page) => page.getByRole('main').getByTestId('last-game')
 
 test('a Storyteller leaving the board sees the game, then finds it on Home', async ({ page }) => {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
@@ -76,7 +76,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 
 async function newGame(page: Page) {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	await page.goto('/');
@@ -120,10 +120,7 @@ test('a phone leaves the room from Leave the game, and the Storyteller no longer
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

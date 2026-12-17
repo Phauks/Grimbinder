@@ -40,6 +40,10 @@
 	"infoTokenCharacters": {
 		"selected-you": {
 			"characters": ["self"]
+		},
+		"evil-visitors": {
+			"characters": [],
+			"offer": true
 		}
 	},
 	"answers": {

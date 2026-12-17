@@ -8,7 +8,7 @@
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import StepPiece from '#lib/features/grimoire/night/StepPiece.svelte';
-	import type { NamedStep } from '#lib/features/grimoire/night/night-steps.ts';
+	import { stepName, type NamedStep } from '#lib/features/grimoire/night/night-steps.ts';
 
 	/**
 	 * Where a custom character wakes on one night (M59, Trevor 2026-11-06: mockup C): the
@@ -37,6 +37,21 @@
 		data ? (night === 'first' ? data.nightSheet.firstNight : data.nightSheet.otherNight) : []
 	);
 	const parts = $derived(data ? nightStages(list, night, data.characters) : []);
+	/**
+	 * The rows shown: a marker step goes unlisted when the stage right after it has its name
+	 * (Minion info, then what adds to Minion info), as that stage's row stands for both (Trevor,
+	 * 2026-12-16: it showed twice). `before` still counts it, so a pick there goes after it.
+	 */
+	const rows = $derived(
+		parts.filter((part, i) => {
+			const next = parts[i + 1];
+			return !(
+				part.kind === 'marker' &&
+				next?.kind === 'stage' &&
+				stepName({ id: part.id, kind: 'marker' }) === stageName(next.stage)
+			);
+		})
+	);
 	const suggested = $derived(
 		data && character.ability
 			? suggestedNightPlace(character, night, data.nightSheet, data.byId)
@@ -86,7 +101,7 @@
 <div class="field" class:disabled data-testid={`night-place-${night}`}>
 	<span class="label">{label}</span>
 	<ol class="order" aria-label={label}>
-		{#each parts as part (part.kind === 'marker' ? part.id : part.stage)}
+		{#each rows as part (part.kind === 'marker' ? part.id : part.stage)}
 			{#if part.kind === 'marker'}
 				<li class="marker">
 					<StepPiece step={{ id: part.id, kind: 'marker' }} template="name" interactive={false} />

@@ -2,13 +2,9 @@
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { trueCharacter, type SeatId } from '#lib/core/model/index.ts';
+	import { scriptCharacterIds } from '#lib/core/model/characters.ts';
 	import type { AnswerOption } from '#lib/core/rules/night/info/answers.ts';
-	import type {
-		AnswerValue,
-		NightAnswer,
-		Reliability,
-		Why
-	} from '#lib/core/rules/night/info/reliability.ts';
+	import type { AnswerValue, NightAnswer, Why } from '#lib/core/rules/night/info/reliability.ts';
 	import type {
 		ChosenPlayers,
 		ChosenPlayersRow
@@ -32,7 +28,7 @@
 	import NightWhy from './NightWhy.svelte';
 	import CharacterSet from '#lib/features/grimoire/seats/CharacterSet.svelte';
 	import DayMarkAnswer from './DayMarkAnswer.svelte';
-	import { answerValueText } from './night-steps.ts';
+	import { answerValueText, flags, type Flag } from './night-steps.ts';
 
 	/**
 	 * What the game says for a night step (Trevor, 2026-10-16), from core's `withNightInfo`: the
@@ -58,6 +54,12 @@
 		 * (the Dreamer's "This player is"), where the other token is picked too.
 		 */
 		onShowChosen?: (seatId: SeatId, characterId: CharacterId) => void;
+		/**
+		 * "Any other" while the information may be false (Trevor, 2026-12-17: every role given
+		 * drunk or poisoned information gets "a blank card"): the step's own card with nothing
+		 * filled in (the Dreamer's "This player is"), else a card of `count` characters to pick.
+		 */
+		onShowBlank?: (count?: number) => void;
 		/** A picker's row was shown to the player: record it (`record-shown.ts`). */
 		onRecord?: (picker: InfoPicker, choice: InfoChoice) => void;
 	}
@@ -71,6 +73,7 @@
 		onShowNumber,
 		onShowAnswer,
 		onShowChosen,
+		onShowBlank,
 		onRecord
 	}: Props = $props();
 	const headingId = $props.id();
@@ -79,35 +82,6 @@
 	const characters = $derived(grimoire.open.characters);
 	const assistance = $derived(preferences.current.assistance);
 	const info = $derived(step.info);
-	/**
-	 * Why an answer may not be the truth: the Vortox, registration. Allowed values are drawn after
-	 * the text, so their characters show as badges. Who made the player drunk or poisoned is the
-	 * step's Status, not repeated here (Trevor, 2026-10-27).
-	 */
-	interface Flag {
-		text: string;
-		/** A rule that changes what may be given (the Vortox), drawn as a warning. */
-		warn?: boolean;
-		/** The character it is about, shown before the text (the Vortox). */
-		character?: CharacterId;
-		/** Players named after the text, each with their character. */
-		seats?: readonly SeatId[];
-		allowed?: readonly AnswerValue[];
-	}
-	function flags(r: Reliability & { possible?: AnswerValue[] }, listed = false): Flag[] {
-		const out: Flag[] = [];
-		// A listed answer's rows already say which values the Vortox allows.
-		if (r.falseBy && !listed) out.push({ text: 'must be false', warn: true, character: r.falseBy });
-		// The rows say it when listed (NightReasonTag); a lone answer says it here (the Fibbin).
-		if (r.mayBeFalse && !r.unreliable && !listed)
-			out.push({ text: 'might be false', warn: true, character: r.mayBeFalse });
-		if (r.misregister.length > 0)
-			out.push({ text: 'Might register falsely:', seats: r.misregister });
-		if (r.possible && r.possible.length > 1 && !listed)
-			out.push({ text: 'Allowed:', allowed: r.possible });
-		return out;
-	}
-
 	/**
 	 * Every answer that may be given while the player is drunk, poisoned or under the Vortox
 	 * (Trevor, 2026-10-27: "when poisoned, need to offer alternative information"), from core's
@@ -202,6 +176,14 @@
 		const seats = row.other ? [row.target, row.other] : [row.target];
 		if (id) onRecord?.(p, { seats, characterId: id });
 	}
+	/**
+	 * How many characters a blank card for "Any other" has room for: one, or for a set (the
+	 * Godfather's Outsiders) every one of its type on the script.
+	 */
+	const blankCount = (v: AnswerValue): number =>
+		v.kind === 'characters'
+			? scriptCharacterIds(game.script).filter((id) => characters.get(id)?.type === v.type).length
+			: 1;
 	const shownRole = (p: InfoPicker, row: LearnedRole): CharacterId | undefined =>
 		row.characterIds.length === 1 ? row.characterIds[0] : shownAs[rowKey(p, row)];
 	/**
@@ -383,18 +365,9 @@
 
 <!-- One answer that may be given, with Show to player for a number or a character. -->
 {#snippet answerRow(a: NightAnswer, o: AnswerOption, i: number)}
-	{@const key = `${a.seatId}:other`}
-	{@const id = o.otherCharacters
-		? shownAs[key]
-		: o.value.kind === 'character'
-			? o.value.value
-			: undefined}
 	<li data-reason={o.reason}>
 		<span class="main option">
-			{#if o.otherCharacters}
-				<strong>Any other</strong>
-				{@render shownAsSelect(key, id, o.otherCharacters)}
-			{:else if o.anyOther}
+			{#if o.anyOther}
 				<strong>Any other</strong>
 			{:else if o.value.kind === 'character'}
 				{@render badge(o.value.value)}
@@ -408,15 +381,21 @@
 				>{/if}
 		</span>
 		<NightReasonTag {grimoire} reason={o.reason} source={a} />
-		{#if o.value.kind === 'number' && onShowNumber}
+		{#if o.anyOther}
+			{#if onShowBlank}
+				{@const count = blankCount(o.value)}
+				<ShowToPlayerButton onclick={() => onShowBlank(count)} />
+			{/if}
+		{:else if o.value.kind === 'number' && onShowNumber}
 			{@const n = o.value.value}
 			<ShowToPlayerButton onclick={() => onShowNumber(n)} />
 		{:else if o.value.kind === 'yes-no' && onShowAnswer}
 			{@const text = answerValueText(o.value)}
 			<ShowToPlayerButton onclick={() => onShowAnswer(text)} />
 		{:else if o.value.kind === 'character' && onShow}
-			<ShowToPlayerButton onclick={() => showOrPick(key, id)} />
-		{:else if o.value.kind === 'characters' && !o.anyOther && onShowCharacters}
+			{@const id = o.value.value}
+			<ShowToPlayerButton onclick={() => onShow(id)} />
+		{:else if o.value.kind === 'characters' && onShowCharacters}
 			{@const v = o.value}
 			<ShowToPlayerButton onclick={() => onShowCharacters(v)} />
 		{/if}
@@ -622,6 +601,11 @@
 		<li data-reason={roles.anyOther}>
 			<span class="main option"><strong>Any other</strong></span>
 			<NightReasonTag {grimoire} reason={roles.anyOther} />
+			<!-- A blank card, every character free to pick (Trevor, 2026-12-17: "a blank version of
+			     whatever token would be used"). -->
+			{#if onShowBlank}
+				<ShowToPlayerButton onclick={() => onShowBlank()} />
+			{/if}
 		</li>
 	{/if}
 {/snippet}

@@ -13,6 +13,7 @@
 		type Script
 	} from '#lib/core/data/index.ts';
 	import { MAX_PLAYERS, MAX_SEATS, MIN_PLAYERS } from '#lib/core/engine/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import {
 		bannedIn,
 		campaignRule,
@@ -42,7 +43,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import AddModeDialog from './AddModeDialog.svelte';
-	import { allModes, customModes, findMode } from './custom-modes.svelte.ts';
+	import { customModes, findMode, modeOptions } from './custom-modes.svelte.ts';
 	import { findRule } from './custom-rules.svelte.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
@@ -160,8 +161,6 @@
 		if (draft.modeScript) script = draft.modeScript;
 	});
 
-	// Standard first, then every mode (Trevor, 2026-10-18: one screen, modes in a drop-down).
-	const modes = $derived([STANDARD, ...allModes().filter((m) => m.id !== STANDARD.id)]);
 	const storyteller = $derived(storytellerName.current);
 	const isStandard = $derived(modeId === STANDARD.id);
 	const custom = $derived(customModes.list.some((m) => m.id === modeId));
@@ -306,6 +305,11 @@
 			return [];
 		}
 	});
+	/**
+	 * The game the chosen script plays: the Game mode drop-down offers only modes written for
+	 * it (Trevor, 2026-12-17: modes are checked against the game and its version).
+	 */
+	const ruleset = $derived(rulesetOf(previewBases[0]));
 	const previews = $derived.by((): LoadedScript[] => {
 		if (!data) return [];
 		const campaignScript: Script | undefined = continuing?.games[Number(versionValue)]?.script;
@@ -430,7 +434,7 @@
 					label={t('modes.label')}
 					hideLabel
 					value={modeId}
-					options={modes.map((m) => ({ value: m.id, label: m.name }))}
+					options={modeOptions(ruleset, modeId)}
 					onChange={(v) => {
 						modeId = v;
 						restrictions = NO_RESTRICTIONS;
@@ -559,12 +563,7 @@
 			{:else}
 				<PageSection title={t('modes.script')}>
 					{#if scriptKind === 'one'}
-						<ScriptPicker
-							label={t('modes.script')}
-							hideLabel
-							value={script}
-							onChange={(v) => (script = v)}
-						/>
+						<ScriptPicker label={t('modes.script')} value={script} onChange={(v) => (script = v)} />
 					{:else if scriptKind === 'per-town'}
 						{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
 							<Select
@@ -724,13 +723,17 @@
 		border-top: 1px solid var(--border);
 	}
 	/* A computer window: the preview sits to the right and scrolls on its own, held at the
-	   top of the screen as Page's side column is. */
+	   top of the screen as Page's side column is. Its own length never sets the row's height
+	   (size containment), so the page scrolls only when the settings beside it need to and
+	   the preview's scrollbar is the only one (Trevor, 2026-12-16). */
 	@media (min-width: 75rem) {
 		.new-game {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			align-items: start;
 		}
 		.preview {
+			align-self: stretch;
+			contain: size;
 			position: sticky;
 			top: calc(var(--app-top) + var(--space-2));
 			max-height: calc(100dvh - var(--app-top) - var(--space-4));

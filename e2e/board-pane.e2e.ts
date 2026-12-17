@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane, storytellerPane } from './players.ts';
 
@@ -22,10 +22,7 @@ test("a seated player's message marks their seat, and the mark opens them in Pla
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -92,10 +89,7 @@ test("a seated player's message marks their seat, and the mark opens them in Pla
 
 test('beside the board, the pane ends above the on-screen keyboard', async ({ page }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const pane = await openPane(page, 'Notes');

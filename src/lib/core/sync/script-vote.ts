@@ -41,6 +41,12 @@ export interface ScriptVoteOption {
 	 * from a game-mode vote and from apps before it.
 	 */
 	characters?: ScriptVoteCharacter[];
+	/**
+	 * The script's share link hash (`#e=`, `#bs=`, `#c=` or a short `#s=`), so a player can
+	 * share a script on the ballot (Trevor, 2026-12-03: "There is no share script button when
+	 * voting on a script"). Absent when the Storyteller's device could make none.
+	 */
+	share?: string;
 }
 
 /** Someone counted in the vote: their name, if they gave one, and whether they have voted. */
@@ -114,6 +120,15 @@ export interface ScriptVoteTally {
 }
 
 const MAX_LOGO = 500;
+/** The longest share hash a ballot carries: a longer script goes by its share code. */
+export const MAX_VOTE_SHARE = 2000;
+const SHARE_HASH = /^#(?:e|bs|c|s)=[\w./-]+$/;
+
+/** A share link's hash as share.ts makes one, or undefined for anything else. */
+function shareOf(value: unknown): string | undefined {
+	if (typeof value !== 'string' || value.length > MAX_VOTE_SHARE) return undefined;
+	return SHARE_HASH.test(value) ? value : undefined;
+}
 
 /** A logo as script-logo.ts gives one: a synced edition logo, or an author's https link. */
 function logoOf(value: unknown): string | undefined {
@@ -160,7 +175,7 @@ export function newScriptVote(
 	const seen = new Set<string>();
 	const clean: ScriptVoteOption[] = [];
 	for (const raw of options) {
-		const { id, name, author, logo, characters } = (raw ?? {}) as Record<string, unknown>;
+		const { id, name, author, logo, characters, share } = (raw ?? {}) as Record<string, unknown>;
 		if (typeof id !== 'string' || !id || id.length > MAX_ID || seen.has(id)) continue;
 		const shown = text(name);
 		if (!shown) continue;
@@ -168,12 +183,14 @@ export function newScriptVote(
 		const by = text(author);
 		const image = logoOf(logo);
 		const cast = charactersOf(characters);
+		const link = shareOf(share);
 		clean.push({
 			id,
 			name: shown,
 			...(by ? { author: by } : {}),
 			...(image ? { logo: image } : {}),
-			...(cast ? { characters: cast } : {})
+			...(cast ? { characters: cast } : {}),
+			...(link ? { share: link } : {})
 		});
 	}
 	if (clean.length < MIN_SCRIPT_VOTE_OPTIONS || clean.length > MAX_SCRIPT_VOTE_OPTIONS) return;

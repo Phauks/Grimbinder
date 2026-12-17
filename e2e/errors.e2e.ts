@@ -117,6 +117,8 @@ test("a problem's stack names the source files, not the build's minified ones", 
 test('dismissing the card keeps the page as it was', async ({ page }) => {
 	await page.goto('/');
 	const heading = page.getByRole('heading', { level: 1 });
+	// Measured once the fonts are in: a heading font arriving later widens it on its own.
+	await page.evaluate(() => document.fonts.ready);
 	const before = await heading.boundingBox();
 	await page.evaluate(() => {
 		void Promise.reject(new Error('rejected promise'));
@@ -139,9 +141,9 @@ test('an unknown address shows the Fool and ways out, without reporting an error
 	await expect(notFound.getByRole('img', { name: 'Fool' })).toBeVisible();
 	await expect(notFound).toContainText("The first time you visit this page, it doesn't exist.");
 	await expect(page.getByTestId('error-notice')).toBeHidden();
-	for (const name of ['Library', 'Report an issue', 'Home']) {
+	for (const name of ['Library', 'Submit feedback', 'Home']) {
 		const box = await main
-			.getByRole(name === 'Report an issue' ? 'button' : 'link', { name })
+			.getByRole(name === 'Submit feedback' ? 'button' : 'link', { name })
 			.boundingBox();
 		expect(box!.height).toBeGreaterThanOrEqual(44);
 	}
@@ -152,8 +154,8 @@ test('an unknown address shows the Fool and ways out, without reporting an error
 		true
 	);
 
-	// Report an issue opens the Report form, already titled; the address goes with it.
-	await main.getByRole('button', { name: 'Report an issue' }).tap();
+	// Submit feedback opens the Report form, already titled; the address goes with it.
+	await main.getByRole('button', { name: 'Submit feedback' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Page not found');
 	await expect(form).toContainText('/no-such-page');
@@ -335,10 +337,10 @@ test('Diagnostics gathers build, device and problems on the device, without game
 	await expect(about.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0);
 	await expect(panel.getByRole('button', { name: /Copy|Download/ })).toHaveCount(0);
 
-	// About has no Report an issue of its own (2026-10-24): the menu's, reachable everywhere,
+	// About has no Submit feedback of its own (2026-10-24): the menu's, reachable everywhere,
 	// attaches the same diagnostics.
-	await expect(about.getByRole('button', { name: 'Report an issue' })).toHaveCount(0);
-	await (await theMenu(page)).getByRole('button', { name: 'Report an issue' }).tap();
+	await expect(about.getByRole('button', { name: 'Submit feedback' })).toHaveCount(0);
+	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
 	const sent = await sendReport(page);
 	expect(sent.details).toContain('diagnostics test at example.com/room');
 	expect(JSON.stringify(sent)).not.toContain('SECRET');

@@ -405,8 +405,8 @@ describe('feedback after a game', () => {
 		// The phone sends feedback for the game that ended.
 		expect(playerView(room, 'sam').endedGameId).toBe('g1');
 		expect(playerView(roomWith('sam'), 'sam').endedGameId).toBeUndefined();
-		// Not once the Storyteller is setting up the next game.
-		expect(playerView(setChoosing(room, true), 'sam').endedGameId).toBeUndefined();
+		// Still while the Storyteller chooses the next script (Trevor, 2026-12-03).
+		expect(playerView(setChoosing(room, true), 'sam').endedGameId).toBe('g1');
 		expect(playerView(room, 'alex').feedback).toEqual(rated);
 	});
 

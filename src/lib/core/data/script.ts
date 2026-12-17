@@ -18,6 +18,7 @@ import { normaliseCharacterId, parseCharacter, parseSpecial } from './parse.ts';
 import {
 	CHARACTER_TYPES,
 	NIGHT_MARKERS,
+	TEXT_META_KEYS,
 	type Character,
 	type CharacterId,
 	type CharacterType,
@@ -28,6 +29,7 @@ import {
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
+import { readRuleset } from './ruleset/index.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
 
 export type ScriptProblemSeverity = 'error' | 'warning' | 'info';
@@ -404,7 +406,8 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	if (!seatable.some((c) => c.type === 'demon')) {
 		problems.push(warn('Script', 'The script has no Demon.'));
 	}
-	if (homebrew.some((id) => !data.byId.has(id)) && !seen.has('bootlegger')) {
+	// Another game's own characters are not Blood on the Clocktower homebrew.
+	if (!meta.ruleset && homebrew.some((id) => !data.byId.has(id)) && !seen.has('bootlegger')) {
 		problems.push(
 			info(
 				'Script',
@@ -653,13 +656,15 @@ function loadMeta(
 	const where = 'Script details';
 	if (!raw) return { name: '' };
 	const meta: ScriptMeta = { name: coerceString(raw.name)?.trim() ?? '' };
-	for (const key of ['author', 'version', 'logo', 'background', 'almanac'] as const) {
+	for (const key of TEXT_META_KEYS) {
 		if (raw[key] === undefined || raw[key] === null) continue;
 		const value = coerceString(raw[key]);
 		if (value === undefined) problems.push(warn(where, `Ignored ${key}: expected text.`));
 		else meta[key] = value;
 	}
 	if (typeof raw.hideTitle === 'boolean') meta.hideTitle = raw.hideTitle;
+	const ruleset = readRuleset(raw.ruleset, (message) => problems.push(warn(where, message)));
+	if (ruleset) meta.ruleset = ruleset;
 	loadBootlegger(raw, meta, (message) => problems.push(warn(where, message)));
 	for (const key of ['firstNight', 'otherNight'] as const) {
 		if (raw[key] === undefined) continue;

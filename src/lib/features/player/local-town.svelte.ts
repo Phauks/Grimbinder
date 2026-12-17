@@ -9,6 +9,7 @@ import {
 	setVoteUsed,
 	parseLocalTown,
 	startingTown,
+	keptSeatsTown,
 	type LocalTown
 } from '#lib/core/town/local-town.ts';
 import type { Character, LoadedScript } from '#lib/core/data/index.ts';
@@ -150,19 +151,33 @@ export function recordLocalVisit(visit: LocalTownVisit): void {
  * A new players-only game on `notesKey`'s script: a clear board of seven empty seats, with the
  * last game's guesses, reminders and seat notes taken off (Trevor, 2026-11-10: a new game on
  * the same script kept the old board). The Notes tab's notes and scratch pads go too ("they
- * are usually associated with actions in a game").
+ * are usually associated with actions in a game"). With `keepSeats` (Trevor, 2026-12-13) the
+ * seats, names and places of `keepSeats` stay for the new game.
  */
-export async function startLocalTown(notesKey: string): Promise<void> {
+export async function startLocalTown(notesKey: string, keepSeats?: LocalTown): Promise<void> {
 	const kept = localGuessKey(notesKey);
 	forgetGuesses(kept);
 	forgetPlayerReminders(kept);
 	forgetSeatNotes(kept);
-	saveLocalTown(notesKey, startingTown());
+	saveLocalTown(notesKey, keepSeats ? keptSeatsTown(keepSeats) : startingTown());
 	for (const result of await Promise.allSettled([
 		deleteNotebook(notesKey),
 		removePads(`player:${notesKey}`)
 	]))
 		if (result.status === 'rejected') reportError(result.reason, { area: 'play', notify: false });
+}
+
+/**
+ * The town the last players-only game on this phone was played in, for New game's Keep seats:
+ * the newest one Join game lists, when it has a named seat.
+ */
+export function lastLocalTown(): LocalTown | undefined {
+	for (const visit of localTownVisits()) {
+		const town = keptLocalTown(visit.key);
+		if (!town?.seats.length) continue;
+		return town.seats.some((s) => s.name) ? town : undefined;
+	}
+	return undefined;
 }
 
 /** Opened from New game or Join game: /play turns to its Grim tab, where the town is. */

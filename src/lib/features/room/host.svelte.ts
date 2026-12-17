@@ -67,7 +67,7 @@ import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
 import { applyTravellerPicks } from './host-traveller-pick.ts';
-import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { RolesShown } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { applySeats, boardPlaces, grantSit } from './host-seating.ts';
@@ -84,10 +84,13 @@ export class RoomHost {
 	 */
 	present = $state.raw<readonly string[]>();
 	away = $state.raw<readonly string[]>([]); // Phones asleep or in the background this game.
+	sameName = $state.raw<readonly string[]>([]); // Members whose name another phone also gave.
 	vote = $state.raw<VoteTally>(); // The spectators' open vote and its count (Specters).
 	scriptVote = $state.raw<ScriptVoteTally>(); // The vote on the next script (plan R1).
 	problem = $state(false); // Opening a room failed, e.g. offline.
 	opening = $state(false); // A room is being opened.
+	/** In the Character Analyzer's or Features page's frame: no room is ever opened here. */
+	readonly framed = inAppFrame();
 	removed = $state.raw<readonly RemovedMember[]>([]); // Phones removed this game (plan J37).
 	/**
 	 * Members the Storyteller gave Grim view (Trevor, 2026-11-16: a switch per person on
@@ -160,8 +163,9 @@ export class RoomHost {
 		return this.#socket?.refusedReason;
 	}
 
-	/** Opens a new room for this device. */
+	/** Opens a new room for this device; never in a frame (host-storage.ts). */
 	open(): Promise<void> {
+		if (this.framed) return Promise.resolve();
 		this.#openingRoom ??= this.#open().finally(() => {
 			this.#openingRoom = undefined;
 			this.opening = false;
@@ -563,8 +567,13 @@ export class RoomHost {
 
 	/** Where to load the picture of the player seated at `seatId`, if they have one. */
 	pictureOf(seatId: SeatId): string | undefined {
-		const hash = this.members.find((m) => m.seatId === seatId)?.picture;
-		return hash && this.code ? roomImagePath(this.code, hash) : undefined;
+		const member = this.members.find((m) => m.seatId === seatId);
+		return member && this.memberPicture(member);
+	}
+
+	/** Where to load this member's own picture, if they have one. */
+	memberPicture(member: RoomMember): string | undefined {
+		return member.picture && this.code ? roomImagePath(this.code, member.picture) : undefined;
 	}
 
 	/** Who is connected, for the candles beside Setup: away phones from this game count too. */
@@ -608,6 +617,7 @@ export class RoomHost {
 			this.members = message.members;
 			this.present = message.present;
 			this.away = message.away ?? [];
+			this.sameName = message.sameName ?? [];
 			this.removed = message.removed ?? [];
 			this.grimViewers = message.grimViewers ?? [];
 			this.seatingOpen = !!message.seatingOpen;
@@ -684,6 +694,7 @@ export class RoomHost {
 		this.members = [];
 		this.present = undefined;
 		this.away = [];
+		this.sameName = [];
 		this.removed = [];
 		this.seatingOpen = false;
 		this.countOff = this.travellerPick = undefined;

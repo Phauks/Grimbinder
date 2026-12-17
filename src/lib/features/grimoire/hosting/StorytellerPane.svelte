@@ -4,7 +4,7 @@
 	import type { Command } from '#lib/core/engine/index.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import NoteList from '#lib/ui/notes/NoteList.svelte';
+	import StorytellerNotes from '#lib/features/room/StorytellerNotes.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import PlayersPanel from '#lib/features/room/PlayersPanel.svelte';
@@ -22,11 +22,11 @@
 	 * the board where there is room and in a full-screen sheet on a phone. Three subjects, each
 	 * with a smaller rail of its own views under it (Trevor, 2026-11-18: "i like nav with
 	 * sub-nav"; "only game, players, and more"): Game, the day and night; Players, them and the
-	 * notes; More, what the board's ⋯ menu held. History is in More, as it shouldn't be touched
-	 * often (Trevor, 2026-11-18). Players counts what waits from them.
+	 * notes; More, what the board's ⋯ menu held. History is Game's last view, so More fits a
+	 * phone without its own ⋯ (Trevor, 2026-11-19). Players counts what waits from them.
 	 *
-	 * A spectator gets the same pane, to read (Trevor, 2026-11-18): Game's Day and Bluffs, and
-	 * More's History and Session, without the night's steps, the players, the seats or sounds.
+	 * A spectator gets the same pane, to read (Trevor, 2026-11-18): Game's Day, Bluffs and
+	 * History, and More's Session, without the night's steps, the players, the seats or sounds.
 	 */
 	interface Props {
 		game: OpenGame;
@@ -36,8 +36,6 @@
 		day: Snippet;
 		/** The Night's contents, from the board; a spectator's pane has none. */
 		night?: Snippet;
-		/** The game is over: Players' feedback opens. */
-		ended?: boolean;
 		/** The Demon's bluffs; none in a mode without them (Sushi Buffet, Whale Buffet). */
 		bluffs?: Snippet;
 		/** More's views, from the board; a spectator's pane has no Seats or Sounds. */
@@ -54,7 +52,6 @@
 		run = (command) => game.run(command).ok,
 		day,
 		night,
-		ended = false,
 		bluffs,
 		seats,
 		sounds,
@@ -65,8 +62,6 @@
 	const live = $derived(new LiveDay(game));
 
 	const host = roomHost();
-	const notes = $derived(game.game.notes ?? []);
-	const viewOnly = $derived(game.viewOnly);
 	const unread = $derived(host.code ? host.inbox.unread : 0);
 
 	const labels: Record<PaneView, string> = {
@@ -119,6 +114,10 @@
 </script>
 
 <div class="storyteller-pane" data-testid="storyteller-pane">
+	<!-- The day's counts head the pane on every view (Trevor, 2026-11-20: "they should be on every
+	     screen on the top"); which day it is, game info already says. On a phone they are in the
+	     sheet's header instead (BoardPane). -->
+	{#if sidePane.beside}<div class="game-line"><DayCounts game={live} onBoard /></div>{/if}
 	<Tabs
 		bind:value={() => subject, (value) => (sidePane.subject = value)}
 		tabs={subjects}
@@ -137,13 +136,7 @@
 				>
 					{#snippet panel(view)}
 						{#if view === 'day'}
-							<!-- The day's counts head the Day only (Trevor, 2026-11-18: "the pills should just
-							     be in day view"); which day it is, game info already says. -->
 							<div class="phase" data-testid="pane-day">
-								<!-- On a phone they are in the sheet's header instead (BoardPane). -->
-								{#if sidePane.beside}<div class="game-line">
-										<DayCounts game={live} onBoard />
-									</div>{/if}
 								{@render day()}
 							</div>
 						{:else if view === 'night'}
@@ -151,18 +144,10 @@
 						{:else if view === 'bluffs'}
 							<div class="phase">{@render bluffs?.()}</div>
 						{:else if view === 'players'}
-							<div class="players"><PlayersPanel {game} {run} {ended} /></div>
+							<div class="players"><PlayersPanel {game} {run} /></div>
 						{:else if view === 'notes'}
 							<!-- Each written where it sits (Trevor, 2026-11-02). -->
-							<div class="notes" data-testid="game-notes">
-								<NoteList
-									{notes}
-									readonly={viewOnly}
-									onSave={(note) => !viewOnly && run({ type: 'SetGameNote', ...note })}
-									onDelete={(noteId) => !viewOnly && run({ type: 'DeleteGameNote', noteId })}
-									hideable={false}
-								/>
-							</div>
+							<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>
 						{:else if view === 'seats'}
 							<div class="phase">{@render seats?.()}</div>
 						{:else if view === 'sounds'}
@@ -191,6 +176,7 @@
 		min-height: 0;
 	}
 	.game-line {
+		flex: none;
 		display: flex;
 		align-items: center;
 		gap: var(--space-1);

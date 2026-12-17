@@ -88,6 +88,7 @@ describe('TPI script shapes', () => {
 					logo: 'https://example.com/logo.png',
 					background: 'https://example.com/bg.png',
 					almanac: 'https://example.com/almanac',
+					description: 'A **fast** script.',
 					hideTitle: true,
 					bootlegger: ['Rule one'],
 					firstNight: ['dusk', 'minioninfo', 'demoninfo', 'poisoner', 'dawn'],
@@ -105,11 +106,22 @@ describe('TPI script shapes', () => {
 			logo: 'https://example.com/logo.png',
 			background: 'https://example.com/bg.png',
 			almanac: 'https://example.com/almanac',
+			description: 'A **fast** script.',
 			hideTitle: true,
 			bootlegger: ['Rule one'],
 			firstNight: ['dusk', 'minioninfo', 'demoninfo', 'poisoner', 'dawn'],
 			otherNight: ['dusk', 'poisoner', 'imp', 'dawn']
 		});
+	});
+
+	it('reads the game a script plays, and ignores one the app does not play', () => {
+		const werewolf = loadScript([{ id: '_meta', name: 'W', ruleset: 'werewolf' }, 'imp'], data);
+		expect(werewolf.script?.meta.ruleset).toBe('werewolf');
+		const unknown = loadScript([{ id: '_meta', name: 'U', ruleset: 'chess' }, 'imp'], data);
+		expect(unknown.script?.meta.ruleset).toBeUndefined();
+		expect(unknown.problems.map((p) => p.message)).toContain(
+			'Ignored the game “chess”: not one this app plays.'
+		);
 	});
 
 	it('treats night number 0 as not waking', () => {

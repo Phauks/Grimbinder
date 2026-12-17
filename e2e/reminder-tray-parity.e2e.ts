@@ -188,3 +188,42 @@ test("holding a reminder, the bank's + New token takes it as a copy, as a player
 	await expect(page.getByTestId('reminder-note')).toBeHidden();
 	await expect(page.getByTestId('reminder-bin')).toBeHidden();
 });
+
+/** Whether two boxes overlap by more than a hairline. */
+const overlaps = (a: Box, b: Box) =>
+	a.x < b.x + b.width - 1 &&
+	b.x < a.x + a.width - 1 &&
+	a.y < b.y + b.height - 1 &&
+	b.y < a.y + a.height - 1;
+type Box = { x: number; y: number; width: number; height: number };
+
+test("a player's tokens on the lowest seats stay clear of the tray and the script's name", async ({
+	page
+}) => {
+	// Trevor, 2026-12-03: "Tokens are beneath the token bank", and under the corner's name.
+	await page.goto('/play#e=tb');
+	await page.getByRole('tab', { name: 'Grim' }).tap();
+	const seats = page.getByTestId('grim-seat');
+	const boxes = await Promise.all((await seats.all()).map((s) => s.boundingBox()));
+	// The seats at the foot of the ring, lowest first, the left one first of equals.
+	const order = boxes
+		.map((box, i) => ({ box: box!, i }))
+		.sort((a, b) => b.box.y - a.box.y || a.box.x - b.box.x)
+		.slice(0, 2);
+	const tray = page.locator('[data-tray]');
+	const tokens = tray.getByTestId('board-reminder');
+	for (const { i } of order)
+		for (let k = 0; k < 4; k++) {
+			await tokens.nth(k).tap();
+			await seats.nth(i).tap();
+		}
+	const placed = page.locator('[data-testid="board-reminder"]:not([data-tray] *)');
+	await expect(placed).toHaveCount(8);
+	const trayTop = (await tray.boundingBox())!.y;
+	const title = (await page.getByTestId('script-title').boundingBox())!;
+	for (const token of await placed.all()) {
+		const box = (await token.boundingBox())!;
+		expect(box.y + box.height).toBeLessThanOrEqual(trayTop + 1);
+		expect(overlaps(box, title)).toBe(false);
+	}
+});

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { nameStoryteller, toBoard } from './new-game.ts';
+import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 
 // Friends' e2e helpers (plan F1): two accounts, each in its own browser. Local runs use the
 // preview email sender, so each sign-in code is shown on screen.
@@ -53,10 +53,7 @@ export async function liveRoom(
 	storyteller?: string
 ): Promise<{ board: string; code: string }> {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await toBoard(page);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openSettingsDialog } from './shell.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openBand, openTheme } from './theme.ts';
 
 test('an info token is shown full screen and only the close button hides it', async ({ page }) => {
@@ -171,18 +171,18 @@ test('a custom info token keeps its bold words and survives a reload', async ({ 
 	await expect(card).toHaveCount(0);
 });
 
-test('the Standard and Custom sections collapse and stay that way', async ({ page }) => {
+test('the Info and Custom sections collapse and stay that way', async ({ page }) => {
 	await page.goto('/info-tokens');
-	const toggle = page.getByRole('button', { name: 'Standard' });
+	const toggle = page.getByRole('button', { name: 'Info', exact: true });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await toggle.tap();
 	await expect(page.getByRole('button', { name: 'You are', exact: true })).toBeHidden();
 	await page.reload();
-	await expect(page.getByRole('button', { name: 'Standard' })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Info', exact: true })).toHaveAttribute(
 		'aria-expanded',
 		'false'
 	);
-	await page.getByRole('button', { name: 'Standard' }).tap();
+	await page.getByRole('button', { name: 'Info', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'You are', exact: true })).toBeVisible();
 });
 
@@ -616,10 +616,7 @@ test("Share blurs what is behind it, on setup's Characters screen as on the boar
 	// Trevor, 2026-10-26 (playtest): players look at the join code, so nothing behind it may be
 	// read. The player view itself is already opaque.
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const blurred = () =>

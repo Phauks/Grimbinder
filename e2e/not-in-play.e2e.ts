@@ -1,7 +1,7 @@
 import { paneDay, closePane, closeStep, paneIsSheet } from './players.ts';
 import { chooseExecution, startExecution } from './execution.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { addSeat } from './seating.ts';
 import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
@@ -13,10 +13,7 @@ import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 8);

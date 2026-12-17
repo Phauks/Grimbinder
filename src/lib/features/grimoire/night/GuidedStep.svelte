@@ -26,7 +26,7 @@
 	import TravellerAlignment from '#lib/features/grimoire/seats/TravellerAlignment.svelte';
 	import SetupAlignmentStep from './SetupAlignmentStep.svelte';
 	import TravellerJoins from '#lib/features/grimoire/seats/TravellerJoins.svelte';
-	import { STANDARD_INFO_TOKENS, type CharacterId } from '#lib/core/data/index.ts';
+	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { believesDemon } from '#lib/core/rules/night/evil-info.ts';
 	import { falseInfoSource } from '#lib/core/rules/night/info/reliability.ts';
 	import {
@@ -53,9 +53,11 @@
 	import {
 		cardsOnLines,
 		stepInfoCards,
+		stepNumberCard,
 		withChosen,
-		type FilledInfoToken,
-		type StepCard
+		blankCard,
+		blankCharacters,
+		type FilledInfoToken
 	} from '#lib/core/rules/night/info-token-characters.ts';
 	import { trueCharacter } from '#lib/core/model/index.ts';
 	import { infoTokensNamedIn, type InfoToken } from '#lib/core/data/info-tokens.ts';
@@ -67,7 +69,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { seatMisfits } from '#lib/features/grimoire/board.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
-	import { givesNumber, seatName, stepName } from './night-steps.ts';
+	import { cardLabel, givesNumber, seatName, stepName } from './night-steps.ts';
 	import { stepHolders } from '#lib/core/rules/night/board-steps.ts';
 	import { reminderCopies, stepTokenCharacter, tokenRows } from '#lib/features/board/reminders.ts';
 	import SeatChooser from '#lib/features/grimoire/seats/SeatChooser.svelte';
@@ -273,26 +275,28 @@
 				)
 			: []
 	);
-	/** The step's cards, each on the line naming it. */
+	/**
+	 * A step that gives a number offers its number card (Trevor, 2026-10-18), starting at the
+	 * suggested number when the game knows one: the character's own (the Duchess's, Trevor
+	 * 2026-12-16), else "Your number is".
+	 */
+	const numberStep = $derived(!!step && givesNumber(step));
+	const numberToken = $derived(stepNumberCard(stepCards));
+	const numberCard = $derived(numberToken.text);
+	const numberMax = $derived(
+		numberToken.asks?.value?.kind === 'number' ? numberToken.asks.value.max : undefined
+	);
+	/** The step's cards, each on the line naming it; its number card has its own row below. */
 	const placedCards = $derived(
-		cardsOnLines(textLines ? nightTextStepLines(textLines) : [], stepCards)
+		cardsOnLines(
+			textLines ? nightTextStepLines(textLines) : [],
+			numberStep ? stepCards.filter((c) => c.token !== numberToken) : stepCards
+		)
 	);
 	/** Each row under the line naming its token; the rest under Reminders (M75). */
 	/** Valid Information sits on the first line of a step with text, not Minion or Demon info's. */
 	const infoOnLine = $derived(!!textLines && !evilStep);
 	const rowsPlaced = $derived(rowsOnLines(textLines, rows));
-	/** A line's eye, named for its card as the card's tile is ("You are (Imp)"). */
-	function cardLabel(card: StepCard): string {
-		const owners = (card.filled?.characterIds ?? []).flatMap((id) => {
-			const c = characters.get(id);
-			return c ? [c.name] : [];
-		});
-		const name = owners.length
-			? // eslint-disable-next-line grim/names-as-badges -- the eye's spoken name, never shown
-				t('info-tokens.cardFor', { card: card.token.text, name: owners.join(', ') })
-			: card.token.text;
-		return `${t('show.toPlayer')}: ${name}`;
-	}
 	/** The lines whose card was shown at this step, drawn as marked; forgotten on a new step. */
 	let shownLines = $state<readonly number[]>([]);
 	$effect.pre(() => {
@@ -308,6 +312,13 @@
 	 * the other token is picked too, never the one character alone.
 	 */
 	const chosenCard = $derived(stepCards.find((c) => c.filled?.chosenAt !== undefined));
+	/**
+	 * The chosen card blank, for "Any other" while the information may be false; a step with
+	 * no such card shows a blank card of characters (`blankCharacters`).
+	 */
+	const blank = $derived(
+		chosenCard?.filled && { ...chosenCard, filled: blankCard(chosenCard.filled) }
+	);
 	function showChosen(seatId: SeatId, shownAs: CharacterId) {
 		if (!chosenCard?.filled) return;
 		asking = { token: chosenCard.token, filled: chosenCard.filled };
@@ -322,12 +333,6 @@
 		shownId ? characters.get(shownId) : (step?.character ?? undefined)
 	);
 
-	/**
-	 * A step that gives a number offers the "Your number is" info token (Trevor, 2026-10-18),
-	 * starting at the suggested number when the game knows one.
-	 */
-	const numberCard = STANDARD_INFO_TOKENS.find((t) => t.id === 'number')?.text ?? '';
-	const numberStep = $derived(!!step && givesNumber(step));
 	let number = $state(0);
 	$effect.pre(() => {
 		const answer = step?.info?.kind === 'answer' ? step.info.answers[0] : undefined;
@@ -469,6 +474,10 @@
 					onShowAnswer={showAnswer}
 					onRecord={record}
 					onShowChosen={chosenCard ? showChosen : undefined}
+					onShowBlank={(count) => {
+						const card = blank ?? blankCharacters(count);
+						onInfoTokens(card.token, card.filled);
+					}}
 					onShow={(id) => {
 						// Over the open step: closing the step in the same update threw inside the
 						// dialog library (an effect scheduled outside a batch, from the Undertaker's
@@ -537,7 +546,7 @@
 						{#snippet lineEnd(
 							i
 						)}{#each placedCards.onLine[i] ?? [] as card, c (c)}<ShowToPlayerButton
-									aria-label={cardLabel(card)}
+									aria-label={cardLabel(card, characters)}
 									onclick={() => {
 										if (!shownLines.includes(i)) shownLines = [...shownLines, i];
 										chooseCard(card.token, card.filled);
@@ -649,7 +658,7 @@
 				<InfoNumberToken
 					bind:number
 					card={numberCard}
-					max={Math.max(game.seating.length, 1)}
+					max={numberMax ?? Math.max(game.seating.length, 1)}
 					onShow={showNumber}
 				/>
 			{/if}

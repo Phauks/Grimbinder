@@ -49,76 +49,118 @@ export interface InfoToken {
 	asks?: InfoTokenAsks;
 	/** Only what was filled in is shown, without the card's own words (Yes/No). */
 	answerOnly?: true;
-	/** Not one of the base game's cards: Trevor's own additions (2026-10-18), marked apart. */
-	extra?: true;
 	/**
 	 * The one character it belongs to: listed under Character-Specific with that character,
-	 * not with the standard or enhanced cards (Trevor, 2026-11-05: the Harlot's question).
+	 * not in the Questions, Actions and Info sections (Trevor, 2026-11-05: the Harlot's question).
 	 */
 	characterId?: string;
 	/** Each typed line kept whole when shown, not wrapped to fill the card (a quick card). */
 	nowrap?: true;
 }
 
+/**
+ * What a built-in card does, the section it is listed in (Trevor, 2026-12-16): asks the
+ * player something, tells them to do something, or tells them something.
+ */
+export type InfoTokenGroup = 'questions' | 'actions' | 'info';
+
+/** The order the sections are listed in, as Trevor named them (2026-12-16). */
+export const INFO_TOKEN_GROUPS: readonly InfoTokenGroup[] = ['questions', 'actions', 'info'];
+
+/** A built-in card, always in one of the sections. */
+export interface StandardInfoToken extends InfoToken {
+	source: 'standard';
+	group: InfoTokenGroup;
+}
+
 /** The most characters a card can ask for: the Demon's three bluffs, with room to spare. */
 export const MAX_ASKED_CHARACTERS = 6;
 
-export const STANDARD_INFO_TOKENS: readonly InfoToken[] = [
-	{ id: 'this-is-the-demon', text: 'This is the Demon', source: 'standard' },
-	{ id: 'these-are-your-minions', text: 'These are your Minions', source: 'standard' },
+/**
+ * A number instead of fingers, chosen when shown (Trevor's own card and wording, 2026-10-18):
+ * the card a step that gives a number shows, unless its character has its own.
+ */
+export const NUMBER_INFO_TOKEN: StandardInfoToken = {
+	id: 'number',
+	text: 'Your number is',
+	source: 'standard',
+	group: 'info',
+	asks: { value: { kind: 'number', min: 0 } }
+};
+
+export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = [
+	{ id: 'this-is-the-demon', text: 'This is the Demon', source: 'standard', group: 'info' },
+	{
+		id: 'these-are-your-minions',
+		text: 'These are your Minions',
+		source: 'standard',
+		group: 'info'
+	},
 	// Always the Demon's three bluffs, as are the Minions' with a Snitch in play
 	// (https://wiki.bloodontheclocktower.com/Glossary, https://wiki.bloodontheclocktower.com/Snitch).
 	{
 		id: 'not-in-play',
 		text: 'These characters are not in play',
 		source: 'standard',
+		group: 'info',
 		asks: { characters: 3, exactly: true, notInPlay: true }
 	},
-	{ id: 'you-are', text: 'You are', source: 'standard', asks: { characters: 1 } },
+	{ id: 'you-are', text: 'You are', source: 'standard', group: 'info', asks: { characters: 1 } },
 	// May name several, such as the Dreamer's good and evil pair (Trevor, 2026-10-16).
-	{ id: 'this-player-is', text: 'This player is', source: 'standard', asks: { characters: 3 } },
+	{
+		id: 'this-player-is',
+		text: 'This player is',
+		source: 'standard',
+		group: 'info',
+		asks: { characters: 3 }
+	},
 	{
 		id: 'selected-you',
 		text: 'This character selected you',
 		source: 'standard',
+		group: 'info',
 		asks: { characters: 1 }
 	},
-	{ id: 'did-you-nominate', text: 'Did you nominate today?', source: 'standard' },
-	{ id: 'did-you-vote', text: 'Did you vote today?', source: 'standard' },
-	// Trevor's own additions and wording (2026-10-18), listed apart from the base game's.
-	// A number instead of fingers, and Yes or No, chosen when shown (Trevor, 2026-10-18).
 	{
-		id: 'number',
-		text: 'Your number is',
+		id: 'did-you-nominate',
+		text: 'Did you nominate today?',
 		source: 'standard',
-		asks: { value: { kind: 'number', min: 0 } },
-		extra: true
+		group: 'questions'
 	},
+	{ id: 'did-you-vote', text: 'Did you vote today?', source: 'standard', group: 'questions' },
+	// Trevor's own additions and wording (2026-10-18).
+	NUMBER_INFO_TOKEN,
+	// Yes or No, chosen when shown (Trevor, 2026-10-18).
 	{
 		id: 'yes-no',
 		text: 'Yes/No',
 		source: 'standard',
+		group: 'info',
 		asks: { value: { kind: 'choices', options: ['Yes', 'No'] } },
-		answerOnly: true,
-		extra: true
+		answerOnly: true
 	},
 	// True or False, chosen when shown, like Yes/No (Trevor, 2026-10-18).
 	{
 		id: 'true-false',
 		text: 'True/False',
 		source: 'standard',
+		group: 'info',
 		asks: { value: { kind: 'choices', options: ['True', 'False'] } },
-		answerOnly: true,
-		extra: true
+		answerOnly: true
 	},
-	{ id: 'what-are-you-bluffing', text: 'What are you bluffing?', source: 'standard', extra: true },
-	{ id: 'use-your-ability', text: 'Use your ability?', source: 'standard', extra: true },
+	{
+		id: 'what-are-you-bluffing',
+		text: 'What are you bluffing?',
+		source: 'standard',
+		group: 'questions'
+	},
+	{ id: 'use-your-ability', text: 'Use your ability?', source: 'standard', group: 'questions' },
 	// Asks the player to choose; nothing is filled in (Trevor, 2026-10-18).
-	{ id: 'select-a-player', text: 'Select a player', source: 'standard', extra: true },
-	{ id: 'select-a-character', text: 'Select a character', source: 'standard', extra: true },
-	{ id: 'choose-again', text: 'Please choose again', source: 'standard', extra: true },
+	{ id: 'select-a-player', text: 'Select a player', source: 'standard', group: 'actions' },
+	{ id: 'select-a-character', text: 'Select a character', source: 'standard', group: 'actions' },
+	{ id: 'choose-again', text: 'Please choose again', source: 'standard', group: 'actions' },
 	// Trevor's wording (2026-10-25).
-	{ id: 'are-you-sure', text: 'Are you sure?', source: 'standard', extra: true },
+	{ id: 'are-you-sure', text: 'Are you sure?', source: 'standard', group: 'questions' },
 	// The character whose token a player is woken to see (`shownTo`): the Damsel at Minion info
 	// ("All Minions know a Damsel is in play", https://wiki.bloodontheclocktower.com/Damsel) and
 	// the Widow's Know player (https://wiki.bloodontheclocktower.com/Widow). Trevor's own card
@@ -127,16 +169,17 @@ export const STANDARD_INFO_TOKENS: readonly InfoToken[] = [
 		id: 'in-play',
 		text: 'This character is in play',
 		source: 'standard',
-		asks: { characters: 1 },
-		extra: true
+		group: 'info',
+		asks: { characters: 1 }
 	},
 	// Asked of the player the Harlot chose; with a yes, the Harlot learns their character
 	// (Trevor's wording, 2026-11-02; https://wiki.bloodontheclocktower.com/Harlot). The
-	// Harlot's own card, so Character-Specific, not Enhanced (Trevor, 2026-11-05).
+	// Harlot's own card, so Character-Specific (Trevor, 2026-11-05).
 	{
 		id: 'sleep-with-harlot',
 		text: 'Sleep with the Harlot?',
 		source: 'standard',
+		group: 'questions',
 		characterId: 'harlot'
 	},
 	// The character a player must be mad about, after "This character selected you" for the
@@ -146,8 +189,37 @@ export const STANDARD_INFO_TOKENS: readonly InfoToken[] = [
 		id: 'mad-as',
 		text: 'You are mad as',
 		source: 'standard',
+		group: 'info',
 		asks: { characters: 1 },
 		characterId: 'cerenovus'
+	},
+	// The number each Duchess visitor learns, for the finger signal: "show them fingers (0, 1,
+	// 2, or 3)" (https://wiki.bloodontheclocktower.com/Duchess). Trevor's ask (2026-12-16);
+	// the words are ours, as TPI only says to give a finger signal.
+	{
+		id: 'evil-visitors',
+		text: 'Evil visitors',
+		source: 'standard',
+		group: 'info',
+		asks: { value: { kind: 'number', min: 0, max: 3 } },
+		characterId: 'duchess'
+	},
+	// Which of its two effects the Barista gave, after "This character selected you": "They
+	// learn which" (https://wiki.bloodontheclocktower.com/Barista; TPI gives a finger signal).
+	// Trevor's ask (2026-12-17); the words are the ability's own, said to the player.
+	{
+		id: 'barista-sober',
+		text: 'You are sober, healthy & get true info',
+		source: 'standard',
+		group: 'info',
+		characterId: 'barista'
+	},
+	{
+		id: 'barista-twice',
+		text: 'Your ability works twice',
+		source: 'standard',
+		group: 'info',
+		characterId: 'barista'
 	}
 ];
 

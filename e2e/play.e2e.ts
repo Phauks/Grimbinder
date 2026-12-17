@@ -14,7 +14,7 @@ import {
 import { openCogSettings, openPlayerSettings, openProfile, setPlayerName } from './player-name.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
@@ -308,6 +308,13 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
 		true
 	);
+	// Out to the screen's right edge, so their scroll bar runs down the edge, not boxed inside
+	// the page (Trevor, 2026-12-16: "constrained right scrollbar area").
+	expect(
+		await notes.evaluate((el) =>
+			Math.abs(el.getBoundingClientRect().right - document.documentElement.clientWidth)
+		)
+	).toBeLessThan(1);
 	await expectNotes(notes, ['Day 1: Seat 3 claims Chef']);
 
 	// Off again, and remembered: a reload keeps the choice.
@@ -1075,10 +1082,7 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	// The Storyteller opens a room on another device.
 	const st = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await st.goto('/new');
-	await st
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing', st);
 	await st.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(st);
 	await st.goto(`${new URL(st.url()).pathname}/room`);

@@ -49,8 +49,16 @@
 		gestures: TrayGestures;
 		/** The seat whose token or reminder a finger is on, for "While held" lines. */
 		held?: string;
-		/** Boxes every reminder keeps clear of, in px: the controls in the top right. */
+		/**
+		 * Boxes every reminder keeps clear of, in px: the controls in the top right and the
+		 * script's name lower left.
+		 */
 		clear?: readonly Box[];
+		/**
+		 * The part of the town reminders stay inside, from its top: the ring above the tray, so
+		 * none sits under the tray (Trevor, 2026-12-03). The whole town when left out.
+		 */
+		area?: { width: number; height: number };
 	}
 
 	let {
@@ -63,7 +71,8 @@
 		characterOf,
 		gestures,
 		held = $bindable(),
-		clear = []
+		clear = [],
+		area
 	}: Props = $props();
 
 	/** The token under a finger, as on the board (Trevor, 2026-11-01). */
@@ -93,10 +102,11 @@
 	const chip = $derived(reminderChip(size, preferences.current.tokenAppearance.reminderScale));
 	const fan = $derived.by(() => {
 		if (board.width <= 0 || board.height <= 0) return seats.map(() => []);
+		const room = area && area.height > 0 ? area : board;
 		return fitReminders(
 			seats.map((seat, i) => ({
 				seat: toPx(points[i], board),
-				middle: { x: board.width / 2, y: board.height / 2 },
+				middle: { x: room.width / 2, y: room.height / 2 },
 				count: stacks[i]?.length ?? 0,
 				size,
 				chip,
@@ -110,7 +120,7 @@
 				})
 			})),
 			clear,
-			board
+			room
 		).at.map((spots) => spots.map((p) => toPercent(p, board)));
 	});
 </script>

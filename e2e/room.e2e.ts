@@ -6,7 +6,7 @@ import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { renderSVG } from 'uqr';
-import { nameStoryteller, openGameInfo, toBoard } from './new-game.ts';
+import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
@@ -54,14 +54,12 @@ async function setChoice(
 			.tap();
 	if (parts.script === null) await flip('Script');
 	else if (parts.script) {
-		await dialog
-			.getByRole('radiogroup', { name: 'Script' })
-			.getByText(parts.script, { exact: true })
-			.tap();
+		await chooseScript(page, parts.script, dialog);
 	}
 	if (parts.mode) {
 		await dialog.getByRole('combobox', { name: 'Game mode' }).tap();
-		await page.getByRole('option', { name: parts.mode, exact: true }).tap();
+		// Every mode but Standard is marked Beta (Trevor, 2026-12-16).
+		await page.getByRole('option', { name: `${parts.mode} (Beta)`, exact: true }).tap();
 	}
 	for (const rule of parts.rules ?? []) await flip(rule);
 }
@@ -131,10 +129,7 @@ async function nameSeat(page: Page, number: number, name: string) {
 
 async function startGame(page: Page, storyteller?: string, players = 8) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', players);
@@ -474,7 +469,10 @@ test('after End game a phone rates the game in half stars and sends accolades', 
 
 	// The Storyteller reads it from the ended game's menu; it is saved with the game on this
 	// device, so it is still there after a reload (Trevor, 2026-10-25).
-	const feedback = page.getByTestId('game-feedback');
+	// The dialog's: beside the board, More's Session shows the same feedback.
+	const feedback = page
+		.getByRole('dialog', { name: 'Player feedback' })
+		.getByTestId('game-feedback');
 	async function openFeedback() {
 		await page.getByTestId('game-over').tap();
 		await page.getByRole('menuitem', { name: 'Player feedback' }).tap();
@@ -546,9 +544,9 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	const seats = await page.getByTestId('seat').count();
 	await openPane(page, 'Session');
 	await expect(menu.getByRole('button', { name: 'Reopen game' })).toBeVisible();
-	await expect(
-		menu.getByRole('button', { name: /Share grim|Export game|Player feedback/ })
-	).toHaveCount(0);
+	await expect(menu.getByRole('button', { name: /Share grim|Export game/ })).toHaveCount(0);
+	// Player feedback is under Session once the game is over (Trevor, 2026-11-19).
+	await expect(menu.getByRole('button', { name: /^Player feedback/ })).toBeVisible();
 	await closePane(page);
 	await page.getByTestId('game-over').tap();
 	await expect(page.getByRole('menuitem')).toHaveText([
@@ -734,8 +732,18 @@ test('after a game the room votes on the next script, and the next game opens in
 
 	await page.goto('/new');
 	await expect(status).toHaveText('The Storyteller is choosing a script.');
-	// The next game is being set up, so there is nothing to rate (Trevor, 2026-10-26).
-	await expect(rate).toHaveCount(0);
+	// The game that ended can still be rated while the next script is chosen (Trevor,
+	// 2026-12-03: "Storyteller ended game and was picking a new script but I couldn't rate
+	// them").
+	await rate.tap();
+	const rating = phone.getByRole('dialog', { name: 'Game over' });
+	await rating.getByRole('button', { name: 'Star 4' }).tap();
+	await rating.getByRole('button', { name: 'Send' }).tap();
+	await expect(rating).toHaveCount(0);
+	await rate.tap();
+	await expect(rating.getByTestId('feedback-rating')).toHaveText('4 of 5');
+	await rating.getByRole('button', { name: 'Close' }).tap();
+	await expect(rating).toHaveCount(0);
 	// Its own screen (Trevor, 2026-10-26: "voting should be its own screen. Not a popup").
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
@@ -808,6 +816,13 @@ test('after a game the room votes on the next script, and the next game opens in
 	await expect(details.getByTestId('script-details-name')).toHaveText('Bad Moon Rising');
 	await expect(details.getByText('The Pandemonium Institute')).toBeVisible();
 	await expect(details.getByTestId('script-characters')).toContainText('Grandmother');
+	// Shared from here too (Trevor, 2026-12-03: "There is no share script button when voting
+	// on a script"), by the link the Storyteller's device sent with it.
+	await details.getByRole('button', { name: 'Share script' }).tap();
+	const shareScreen = phone.getByRole('dialog', { name: 'Share', exact: true });
+	await expect(shareScreen.getByTestId('share-url')).toHaveValue(/\/play#e=bmr$/);
+	await phone.keyboard.press('Escape');
+	await expect(shareScreen).toHaveCount(0);
 	await details.getByRole('button', { name: 'Close' }).tap();
 	await expect(details).toHaveCount(0);
 	await expect(ballot).toBeVisible();
@@ -924,9 +939,7 @@ test('after a game the room vote runs over the board, without leaving the game s
 	await results.filter({ hasText: 'Bad Moon Rising' }).getByRole('button', { name: 'Play' }).tap();
 	await expect(sheet).toHaveCount(0);
 	await expect(ballot).toHaveCount(0);
-	await expect(
-		newGame.getByRole('radiogroup', { name: 'Script' }).getByRole('radio', { checked: true })
-	).toHaveAccessibleName('Bad Moon Rising');
+	await expect(newGame.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 	await newGame.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -1052,7 +1065,10 @@ test('New game opens a room for the vote before any game or script', async ({
 	await setChoice(page, choice2, { script: null, mode: 'Sushi Buffet' });
 	await expect(choice2.getByTestId('vote-choice-label')).toHaveText(/Sushi Buffet/);
 	await choice2.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(slots).toHaveText([/^1\s*Trouble Brewing · \+1\s*$/, /^2\s*Sushi Buffet\s*$/]);
+	await expect(slots).toHaveText([
+		/^1\s*Trouble Brewing · \+1\s*$/,
+		/^2\s*Sushi Buffet \(Beta\)\s*$/
+	]);
 	await sheet.getByRole('button', { name: 'Open vote' }).tap();
 	const mixedBallot = phone.getByTestId('ballot-screen');
 	await expect(mixedBallot.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
@@ -1600,16 +1616,18 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	).toHaveText(['Game', 'More']);
 	await expect(
 		pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
-	).toHaveText(['Day', 'Bluffs']);
+	).toHaveText(['Day', 'Bluffs', 'History']);
 	const bluffs = pane.getByTestId('pane-bluffs');
 	await expect(bluffs.getByTestId('bluff-set').first()).toBeVisible();
 	await expect(bluffs.getByRole('button', { name: /^Choose|^Show|^Clear|^Add a set/ })).toHaveCount(
 		0
 	);
 	await openPane(viewer, 'History');
+	await expect(pane.getByTestId('history')).toBeVisible();
+	await openPane(viewer, 'Session');
 	await expect(
 		pane.getByRole('tablist', { name: 'More views', exact: true }).getByRole('tab')
-	).toHaveText(['Theme', 'History', 'Session']);
+	).toHaveText(['Theme', 'Session']);
 	await expect(pane.getByRole('button', { name: 'End game' })).toHaveCount(0);
 	await closePane(viewer);
 	const timer = viewer.getByTestId('day-timer');

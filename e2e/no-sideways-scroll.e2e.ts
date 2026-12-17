@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // Trevor (2026-10-16): no horizontal scrolling on mobile. Every route, at the narrowest phone
 // widths, with the smallest and the largest text, icon, token and reminder sizes.
@@ -74,7 +74,7 @@ async function overflow(page: Page) {
 
 async function startGame(page: Page): Promise<string> {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;

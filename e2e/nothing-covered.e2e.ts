@@ -2,7 +2,7 @@ import { openNotes } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNothingCovered } from './occlusion.ts';
 import { pickNumber } from './number-select.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { paneButton } from './players.ts';
 
 // Nothing on the key screens is drawn under anything else (Trevor, 2026-11-06: "their biggest
@@ -30,10 +30,7 @@ const BOARD_KNOWN: Record<string, { rest: string[]; ended: string[] }> = {
 /** A Trouble Brewing game on the board, as a Storyteller would start one. */
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 8);

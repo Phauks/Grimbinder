@@ -6,7 +6,7 @@
 import type { SavedGameSummary, UnreadableGame } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { gamePhase } from '#lib/core/rules/game-phase.ts';
-import { labGameId } from '#lib/features/character-lab/lab-store.svelte.ts';
+import { isSideGame } from '#lib/features/game/side-games.ts';
 import { gameStore } from '#lib/features/game/session.svelte.ts';
 import {
 	endedGames,
@@ -18,7 +18,7 @@ import {
 import { phaseText } from './phase-text.ts';
 
 export interface StorytellerGames {
-	/** Every saved game, ended ones too, without the Character Lab's own (plan M37). */
+	/** Every saved game, ended ones too, without those the app made for its pages (isSideGame). */
 	all: SavedGameSummary[];
 	unreadable: UnreadableGame[];
 	ended: Record<string, EndedGame>;
@@ -26,8 +26,7 @@ export interface StorytellerGames {
 
 export async function storytellerGames(): Promise<StorytellerGames> {
 	const { games, unreadable } = await gameStore().list();
-	const lab = labGameId();
-	return { all: games.filter((g) => g.gameId !== lab), unreadable, ended: endedGames.read() };
+	return { all: games.filter((g) => !isSideGame(g.gameId)), unreadable, ended: endedGames.read() };
 }
 
 /** Where a game is up to: the board's phase (gamePhase), so the list and the board agree. */

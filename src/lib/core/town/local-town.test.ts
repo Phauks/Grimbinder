@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	LOCAL_TOWN_MAX_SEATS,
 	emptyTown,
+	keptSeatsTown,
 	localPublicSeats,
 	moveSeat,
 	parseLocalTown,
@@ -127,5 +128,28 @@ describe('local town', () => {
 		expect(withSeatCount(on, 5).offScript).toBe(true);
 		expect('offScript' in setOffScript(on, false)).toBe(false);
 		expect(parseLocalTown({ v: 1, seats: [], offScript: 'yes' }).offScript).toBeUndefined();
+	});
+
+	it('keeps seats, names and places for the next game, and nothing that happened in it', () => {
+		// Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't move".
+		let town = withSeatCount(emptyTown(), 5);
+		town = renameSeat(town, 's1', 'Ana');
+		town = renameSeat(town, 's4', 'Ben');
+		town = setDead(town, 's1', true);
+		town = setVoteUsed(town, 's1', true);
+		town = setTraveller(town, 's4', 'beggar');
+		town = setOffScript(town, true);
+		town = placeSeats(town, { s4: { x: 10, y: 20 } });
+		const next = keptSeatsTown(town);
+		expect(next.seats).toEqual([
+			{ id: 's1', name: 'Ana' },
+			{ id: 's2' },
+			{ id: 's3' },
+			{ id: 's4', name: 'Ben' },
+			{ id: 's5' }
+		]);
+		expect(next.placed).toEqual({ s4: { x: 10, y: 20 } });
+		expect(next.offScript).toBeUndefined();
+		expect(keptSeatsTown(emptyTown())).toEqual(startingTown());
 	});
 });

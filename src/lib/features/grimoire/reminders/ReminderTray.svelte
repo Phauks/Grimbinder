@@ -58,6 +58,11 @@
 		row?: HTMLElement;
 		/** The whole tray, for its holder to take taps on it. */
 		el?: HTMLElement;
+		/**
+		 * False: a strip to look at only, with no handle bar to pull it up and not a place for
+		 * tokens (`data-tray`): the Demon bluffs on the Grimoire shown to a player (ShownBluffs).
+		 */
+		handle?: boolean;
 	}
 
 	let {
@@ -79,7 +84,8 @@
 		run,
 		children,
 		row = $bindable(),
-		el = $bindable()
+		el = $bindable(),
+		handle = true
 	}: Props = $props();
 
 	interface Entry {
@@ -292,7 +298,7 @@
 	class:lowered={tall && lowered}
 	class:running={!!run}
 	class:inside={!!inside}
-	data-tray
+	data-tray={handle ? '' : undefined}
 	bind:this={el}
 	style:--reach={tall ? `${pullH ?? openH}px` : undefined}
 	style:--below={tall ? `${below}px` : undefined}
@@ -362,9 +368,9 @@
 	<!-- The handle bar in the middle of its top edge: pulls it up over the board, or back down
 	     (Trevor, 2026-10-30). Clear of the run button (Trevor, 2026-10-29: "a drag above the
 	     red button is bad placement"). -->
-	<div class="grab" bind:clientWidth={grabW}>
-		<SheetHandle label={handleLabel} expanded={open} onToggle={toggle} onPull={pull} />
-	</div>
+	{#if handle}<div class="grab" bind:clientWidth={grabW}>
+			<SheetHandle label={handleLabel} expanded={open} onToggle={toggle} onPull={pull} />
+		</div>{/if}
 	{@render run?.()}
 	<!-- Over the board's foot, above the handle bar (Trevor, 2026-10-30). -->
 	{@render children?.()}

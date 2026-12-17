@@ -1,5 +1,5 @@
 import { expect, test, type WebSocketRoute } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 
 // One status box over the player screen's tabs, one thing at a time (Trevor, 2026-11-16:
@@ -11,10 +11,7 @@ test('a phone that drops mid-game says Offline in the game status box, which kee
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

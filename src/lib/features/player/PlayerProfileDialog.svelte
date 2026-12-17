@@ -63,6 +63,7 @@
 						{avatar}
 						{picture}
 						frame={seatFrame(frame)}
+						growIn={false}
 					/>{/if}
 			</div>
 			{#if words?.tagline}<p class="tagline" data-testid="player-profile-tagline">

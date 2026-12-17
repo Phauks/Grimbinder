@@ -1,6 +1,7 @@
+import { seatingTools } from './seating.ts';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { paneButton } from './players.ts';
 
 // Count off (plan J40; Trevor, 2026-10-30: "a count off, ppl select, and call it a day if it
@@ -8,10 +9,7 @@ import { paneButton } from './players.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -54,10 +52,7 @@ async function lockFirst(page: Page, name: string) {
 
 async function startCountOff(page: Page) {
 	await paneButton(page, 'Seats', 'Seating');
-	await page
-		.getByRole('toolbar', { name: 'Grimoire' })
-		.getByRole('button', { name: 'Count off' })
-		.tap();
+	await seatingTools(page).getByRole('button', { name: 'Count off' }).tap();
 	return page.getByTestId('count-off-host');
 }
 
@@ -111,7 +106,7 @@ test('the table counts off round the clock, and Done seats everyone in that orde
 	await expect(sheet).toBeHidden();
 	await expect(ana.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
 	// Seating's own Done leaves the mode, and its controls with it.
-	const toolbar = page.getByRole('toolbar', { name: 'Grimoire' });
+	const toolbar = seatingTools(page);
 	await toolbar.getByRole('button', { name: 'Done' }).tap();
 	await expect(toolbar.getByRole('button', { name: 'Count off' })).toHaveCount(0);
 

@@ -115,7 +115,6 @@
 		<div class="script" class:off={!withScript} inert={!withScript}>
 			<ScriptPicker
 				label={t('room.scriptVote.subject.script')}
-				hideLabel
 				value={script}
 				onChange={(v) => (script = v)}
 			/>

@@ -1,7 +1,7 @@
 import { expectInRoom } from './player-status.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './admin.ts';
-import { nameStoryteller, toBoard } from './new-game.ts';
+import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { paneButton } from './players.ts';
 
 // Players' feedback is kept on the Storyteller's account (Trevor, 2026-11-16: "Server should
@@ -38,10 +38,7 @@ test("a player's feedback reaches the Storyteller's account and their other devi
 	await signIn(page, email);
 
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await nameStoryteller(page, 'Trevor');

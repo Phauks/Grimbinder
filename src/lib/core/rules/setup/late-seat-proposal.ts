@@ -103,6 +103,7 @@ export function proposeLateSeat(input: LateSeatProposalInput): LateSeatProposal 
 	const dealt = seen.length + bag.length;
 	const analysis = (players: number) =>
 		analyseSelection({
+			script: game.script,
 			players,
 			selection,
 			ruleCharacters: input.ruleCharacters,

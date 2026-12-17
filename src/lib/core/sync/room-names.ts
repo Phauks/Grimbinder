@@ -16,11 +16,7 @@ export function numberedNames(
 	room: RoomState,
 	present?: ReadonlySet<string>
 ): Record<string, string> {
-	const atGame = room.members.filter(
-		(m) =>
-			m.name !== undefined &&
-			(m.seatId !== undefined || !present || present.has(m.memberId) || m.game === room.gameId)
-	);
+	const atGame = namedAtGame(room, present);
 	// A seated player keeps their name: a phone coming back later never renames their seat.
 	atGame.sort((a, b) => Number(a.seatId === undefined) - Number(b.seatId === undefined));
 	const used = new Set(atGame.map((m) => key(m.name!)));
@@ -45,4 +41,25 @@ export function numberedNames(
 export function withNumberedNames(room: RoomState, present?: ReadonlySet<string>): RoomMember[] {
 	const numbered = numberedNames(room, present);
 	return room.members.map((m) => (numbered[m.memberId] ? { ...m, name: numbered[m.memberId] } : m));
+}
+
+/**
+ * The members at this game whose name another phone there also gave, the first of them too,
+ * by member id: the bag draw's names warn about them (Trevor, 2026-12-03: "some sort of
+ * warning ... when two players have identical screen names").
+ */
+export function sameNameIds(room: RoomState, present?: ReadonlySet<string>): string[] {
+	const atGame = namedAtGame(room, present);
+	const count = new Map<string, number>();
+	for (const m of atGame) count.set(key(m.name!), (count.get(key(m.name!)) ?? 0) + 1);
+	return atGame.flatMap((m) => ((count.get(key(m.name!)) ?? 0) > 1 ? [m.memberId] : []));
+}
+
+/** The named phones at this game: seated, connected now (`present`), or connected during it. */
+function namedAtGame(room: RoomState, present?: ReadonlySet<string>): RoomMember[] {
+	return room.members.filter(
+		(m) =>
+			m.name !== undefined &&
+			(m.seatId !== undefined || !present || present.has(m.memberId) || m.game === room.gameId)
+	);
 }

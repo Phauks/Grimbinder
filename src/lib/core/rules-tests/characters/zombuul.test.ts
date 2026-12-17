@@ -155,6 +155,36 @@ describe('Zombuul', () => {
 		});
 	});
 
+	describe('drunk or poisoned (https://wiki.bloodontheclocktower.com/Zombuul#Summary, M92)', () => {
+		const cast = ['zombuul', 'goon', 'chef', 'empath', 'poisoner'];
+
+		it('still lives when a "dead" Zombuul becomes drunk, as by choosing the Goon', () => {
+			// Wiki: "If a "dead" Zombuul becomes drunk or poisoned, do not announce that the player is
+			// alive."
+			const s = scenario(cast)
+				.newDay()
+				.execute('zombuul')
+				.newDay()
+				.reminder('zombuul', 'goon', 'Drunk');
+			expect(livesWhileDead(s.game, s.seat('zombuul'), s.characters)).toBe(true);
+			expect(gameEnds(s.game, s.characters)).toEqual([]);
+			expect(gameEnds(s.poisoned('zombuul').game, s.characters)).toEqual([]);
+		});
+
+		it('dies for real when it dies while drunk or poisoned', () => {
+			// Wiki: "If a drunk or poisoned Zombuul dies, good wins."
+			const drunk = scenario(cast).newDay().reminder('zombuul', 'goon', 'Drunk').execute('zombuul');
+			expect(livesWhileDead(drunk.game, drunk.seat('zombuul'), drunk.characters)).toBe(false);
+			expect(gameEnds(drunk.game, drunk.characters)).toMatchObject([
+				{ rule: 'demon-dead', winner: 'good' }
+			]);
+			const poisoned = scenario(cast).newDay().poisoned('zombuul').dies('zombuul', 'demon');
+			expect(gameEnds(poisoned.game, poisoned.characters)).toMatchObject([
+				{ rule: 'demon-dead', winner: 'good' }
+			]);
+		});
+	});
+
 	describe('the execution marks the executed player Died Today (M70)', () => {
 		const cast = ['zombuul', 'chef', 'empath', 'monk', 'poisoner'];
 		const diedToday = (s: ReturnType<typeof scenario>, ref: string) =>

@@ -2,7 +2,15 @@ import { paneDay } from './players.ts';
 import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseRulesOnSetup, openGameInfo, pickScript, toBoard } from './new-game.ts';
+import {
+	chooseCollection,
+	chooseRulesOnSetup,
+	chooseScript,
+	openCustomSheet,
+	openGameInfo,
+	pickScript,
+	toBoard
+} from './new-game.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
 import { openSettingsDialog } from './shell.ts';
@@ -22,8 +30,13 @@ const modesPanel = (page: Page) => page.getByRole('main');
 async function chooseMode(page: Page, name: string) {
 	const modes = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
 	await modes.tap();
-	await page.getByRole('option', { name, exact: true }).tap();
-	await expect(modes).toContainText(name);
+	await page.getByRole('option', { name: betaName(name), exact: true }).tap();
+	await expect(modes).toContainText(betaName(name));
+}
+
+/** Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16). */
+function betaName(name: string) {
+	return name === 'Standard' ? name : `${name} (Beta)`;
 }
 
 /** Character selection's Special rules sheet for a new Standard game (Trevor, 2026-10-29). */
@@ -51,6 +64,14 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	const mode = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
 	await expect(mode).toContainText('Standard');
 	await expect(page.getByRole('tab')).toHaveCount(0);
+	// Trevor, 2026-12-16: "mark alternative (non-standard) game modes as Beta".
+	await mode.tap();
+	await expect(page.getByRole('option', { name: 'Standard', exact: true })).toBeVisible();
+	await expect(
+		page.getByRole('option', { name: 'Sushi Buffet (Beta)', exact: true })
+	).toBeVisible();
+	await expect(page.getByRole('option', { name: /^Standard \(Beta\)/ })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	// Standard has its About too, crediting The Pandemonium Institute (Trevor, 2026-10-18).
 	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	// Trevor's own wording (2026-10-19), so it shows without our own wording on.
@@ -75,6 +96,26 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
+});
+
+test('on a computer only the script preview scrolls when the settings fit the window', async ({
+	page
+}) => {
+	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
+	await page.setViewportSize({ width: 1920, height: 1200 });
+	await page.goto('/new');
+	const preview = page.getByTestId('script-preview');
+	await expect(preview.getByRole('listitem').first()).toBeVisible();
+	const sizes = await page.evaluate(() => {
+		const aside = document.querySelector<HTMLElement>('[data-testid="script-preview"]')!;
+		const doc = document.scrollingElement!;
+		return {
+			page: doc.scrollHeight - doc.clientHeight,
+			preview: aside.scrollHeight - aside.clientHeight
+		};
+	});
+	expect(sizes.page).toBeLessThanOrEqual(0);
+	expect(sizes.preview).toBeGreaterThan(0);
 });
 
 test('a mode’s own settings sit under Game mode settings, each with its description', async ({
@@ -131,7 +172,8 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	await dialog.getByRole('button', { name: 'Mode file', exact: true }).tap();
 	await expect(dialog.locator('pre')).toContainText('"id": "whale-buffet"');
 	// JSON is coloured by kind of piece (Trevor, 2026-10-19).
-	await expect(dialog.locator('pre .key', { hasText: '"id"' })).toBeVisible();
+	// The mode's own id comes first; each of its games has an id too.
+	await expect(dialog.locator('pre .key', { hasText: '"id"' }).first()).toBeVisible();
 	await expect(dialog.locator('pre .string', { hasText: '"whale-buffet"' })).toBeVisible();
 	// Download sits beside Copy and saves the file under the mode's name.
 	const [download] = await Promise.all([
@@ -201,8 +243,9 @@ async function startIn(page: Page, mode: string, setting?: string) {
 	await chooseMode(page, mode);
 	const panel = modesPanel(page);
 	// Whale Buffet plays every character, so it has no script to choose.
-	const script = panel.getByRole('radiogroup', { name: 'Script' });
-	if (await script.count()) await script.getByText('Trouble Brewing').tap();
+	if (await panel.getByTestId('script-choice').count()) {
+		await chooseScript(page, 'Trouble Brewing', panel);
+	}
 	await pickNumber(panel, 'Players', 5);
 	if (setting) await panel.locator('[data-setting]').getByText(setting, { exact: true }).tap();
 	await panel.getByRole('button', { name: 'Create game' }).tap();
@@ -890,7 +933,7 @@ test('Sushi Buffet has no script to choose: it drafts from every official charac
 }) => {
 	await page.goto('/new');
 	await chooseMode(page, 'Sushi Buffet');
-	await expect(modesPanel(page).getByRole('radiogroup', { name: 'Script' })).toHaveCount(0);
+	await expect(modesPanel(page).getByTestId('script-choice')).toHaveCount(0);
 	// Its About names the source, with Trevor's approved description (2026-10-18).
 	const about = modesPanel(page).getByTestId('mode-about');
 	await expect(about.getByTestId('inspect-about')).toContainText('three drafted characters');
@@ -1071,7 +1114,11 @@ test('Two games at once: one setup for both bags, then one token for both games'
 		await expect(reveal.getByTestId('reveal-face')).toHaveCount(2);
 		await expect(reveal).toContainText('Town 1');
 		await expect(reveal).toContainText('Town 2');
-		if (n === 1) await reveal.getByRole('combobox', { name: 'Name' }).fill('Ana');
+		if (n === 1) {
+			await reveal.getByRole('button', { name: 'Change your name' }).tap();
+			await reveal.getByRole('textbox', { name: 'Other name' }).fill('Ana');
+			await page.getByRole('button', { name: 'Reveal' }).tap();
+		}
 		await page.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(reveal).toBeHidden();
 	}
@@ -1229,7 +1276,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	// How to write one (Trevor, 2026-10-18): every part, with the rolling revision.
 	await dialog.getByRole('button', { name: 'How to write a mode file' }).tap();
 	const guide = page.getByRole('dialog', { name: 'Writing a mode file' });
-	await expect(guide.getByTestId('mode-guide-version')).toContainText(/Format 1, revision \d+/);
+	await expect(guide.getByTestId('mode-guide-version')).toContainText(/Format 2, revision \d+/);
 	// Two panes: the sections listed, the chosen one beside them (Trevor, 2026-10-18); a phone
 	// lists them behind Back.
 	const sections = guide.getByRole('navigation', { name: 'Sections' });
@@ -1254,16 +1301,17 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	expect(download.suggestedFilename()).toBe('writing-a-mode-file.md');
 	await guide.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(guide).toBeHidden();
-	await dialog.getByTestId('mode-file').fill('{"format": 1, "id": "Bad Id"}');
+	await dialog.getByTestId('mode-file').fill('{"format": 2, "id": "Bad Id"}');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog.getByRole('status')).toContainText('id: must be lower-case');
 	await expect(dialog.getByRole('status')).toContainText('sources: must be a list of links');
 
 	const mine = {
-		format: 1,
+		format: 2,
 		revision: 8,
 		id: 'tiny-buffet',
 		name: 'Tiny Buffet',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -1305,7 +1353,9 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(modes).not.toContainText('Tiny Buffet');
 	await modes.tap();
-	await expect(page.getByRole('option', { name: 'Tiny Buffet', exact: true })).toHaveCount(0);
+	await expect(
+		page.getByRole('option', { name: betaName('Tiny Buffet'), exact: true })
+	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await noSidewaysScroll(page);
 });
@@ -1319,7 +1369,7 @@ test('A Script of Infinite Possibilities rolls hidden characters from off the sc
 	await page.addInitScript(() => (Math.random = () => 0.99));
 	await page.goto('/new');
 	const panel = modesPanel(page);
-	await panel.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'A Script of Infinite Possibilities');
 	// Picked on Character selection, no step of their own (Trevor, 2026-10-29).
@@ -1440,7 +1490,7 @@ test('Flesh and Bone runs a campaign: the next game adds a Demon once the curren
 	const panel = modesPanel(page);
 	// No campaign yet: a new one starts from the chosen script.
 	await expect(panel.getByRole('combobox', { name: 'Campaign' })).toHaveCount(0);
-	await panel.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
 	const { campaignId, gameId } = await page.evaluate(() => {
@@ -1505,7 +1555,7 @@ test('Flesh and Bone runs a campaign: the next game adds a Demon once the curren
 	await expect(campaign).toContainText('New campaign');
 	await campaign.tap();
 	await page.getByRole('option', { name: /Trouble Brewing/ }).tap();
-	await expect(panel.getByRole('radiogroup', { name: 'Script' })).toHaveCount(0);
+	await expect(panel.getByTestId('script-choice')).toHaveCount(0);
 	const version = panel.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toContainText('Game 2');
 	await version.tap();
@@ -1523,7 +1573,7 @@ test('Specters: spectators vote on their phones and the Storyteller sees the cou
 	// https://www.youtube.com/watch?v=-R34QbIgDh8
 	await page.goto('/new');
 	const panel = modesPanel(page);
-	await panel.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'Specters');
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
@@ -1612,17 +1662,14 @@ test('New game shows each script’s author under its name, and its versions in 
 		);
 	});
 	await page.goto('/new');
-	const custom = page
-		.getByRole('radiogroup', { name: 'Official or custom' })
-		.getByText('Custom', { exact: true });
 	// Under the picker once chosen, on a line that was already there (Trevor, 2026-10-19):
-	// Custom chooses the most recent custom script. Its version is a drop-down, kept in
+	// Saved chooses the most recent saved script. Its version is a drop-down, kept in
 	// place but hidden while an official script is chosen (Trevor, 2026-11-15).
 	const line = page.getByTestId('chosen-script');
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toBeHidden();
 	const before = await line.boundingBox();
-	await custom.tap();
+	await chooseCollection(page, 'Saved');
 	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
 		'by Test Author'
 	);
@@ -1631,14 +1678,13 @@ test('New game shows each script’s author under its name, and its versions in 
 	// In the Choose a script sheet's list too, on Standard and in a mode alike.
 	const sheet = page.getByTestId('script-sheet');
 	const option = sheet.getByRole('button').filter({ hasText: 'Byline Test' });
-	await page.getByTestId('custom-script').tap();
+	await openCustomSheet(page);
 	await expect(option).toContainText('by Test Author');
 	await expect(option).toContainText('2.1');
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await chooseMode(page, 'Flesh and Bone');
-	await custom.tap();
-	await page.getByTestId('custom-script').tap();
+	await openCustomSheet(page);
 	await expect(option).toContainText('by Test Author');
 });
 
@@ -1683,10 +1729,7 @@ test('a BotC Scripts script offers every version it has, and Game info links its
 		)
 	);
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Official or custom' })
-		.getByText('Custom', { exact: true })
-		.tap();
+	await chooseCollection(page, 'Saved');
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toContainText('v2.1');
 	await version.tap();
@@ -1759,7 +1802,7 @@ test('Game info opens a special rule in full when tapped, and a base script shar
 test('a base script opens its wiki page from New game', async ({ page }) => {
 	// Trevor, 2026-10-23: the base three link the BotC wiki as their source.
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Bad Moon Rising').tap();
+	await chooseScript(page, 'Bad Moon Rising');
 	await expect(
 		page.getByTestId('chosen-script').getByRole('link', { name: "Open the script's source page" })
 	).toHaveAttribute('href', 'https://wiki.bloodontheclocktower.com/Bad_Moon_Rising');
@@ -1785,11 +1828,8 @@ test('a custom script without a version shows N/A as its version', async ({ page
 	await page.goto('/new');
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toBeHidden();
-	await page
-		.getByRole('radiogroup', { name: 'Official or custom' })
-		.getByText('Custom', { exact: true })
-		.tap();
-	await expect(page.getByTestId('custom-script')).toHaveText('No Version Test');
+	await chooseCollection(page, 'Saved');
+	await expect(page.getByTestId('script-choice')).toHaveText('No Version Test');
 	await expect(version).toHaveText('N/A');
 	await expect(version).toBeDisabled();
 	// A file has no page: the source button stays in place, disabled, naming the file.
@@ -1798,34 +1838,45 @@ test('a custom script without a version shows N/A as its version', async ({ page
 	).toBeDisabled();
 });
 
-test('Official or Custom: only one kind of script is shown, and the sheet finds the rest', async ({
+test('a collection, then a script: nothing moves, and Find more scripts opens the sheet', async ({
 	page
 }) => {
-	// Trevor, 2026-11-15: "make it official and custom one of those controls where only one
-	// can be selected"; 2026-11-06, option B: one sheet with this device's scripts, online
-	// sources and Add script, never leaving New game.
+	// Trevor, 2026-12-16: script collections in place of Official or Custom (option B, two
+	// drop-downs side by side); 2026-11-06, option B: one sheet with this device's scripts,
+	// online sources and Add script, never leaving New game.
 	await page.goto('/new');
-	const kinds = page.getByRole('radiogroup', { name: 'Official or custom' });
-	await expect(kinds.getByRole('radio')).toHaveCount(2);
-	const official = kinds.getByRole('radio', { name: 'Official' });
-	const custom = kinds.getByRole('radio', { name: 'Custom' });
-	const script = page.getByRole('radiogroup', { name: 'Script' });
-	const field = page.getByTestId('custom-script');
-	await expect(official).toBeChecked();
-	await expect(script.getByRole('radio')).toHaveCount(3);
-	await expect(script).toBeVisible();
-	await expect(field).toBeHidden();
-	// Switching moves nothing below.
+	const collection = page.getByTestId('script-collection');
+	const script = page.getByTestId('script-choice');
+	await expect(collection).toHaveText('Starter');
+	await expect(script).toHaveText('Trouble Brewing');
+	await collection.tap();
+	await expect(page.getByRole('option')).toHaveText([
+		'Starter',
+		'First games',
+		'Crowd favourites',
+		'Teensy',
+		'Bloodbath',
+		'Werewolf',
+		'Mafia',
+		'Saved',
+		'Find more scripts'
+	]);
+	await page.keyboard.press('Escape');
+	// Another collection chooses its first script; nothing below moves.
 	const create = page.getByRole('button', { name: 'Create game' });
+	await collection.scrollIntoViewIfNeeded();
 	const before = await create.boundingBox();
-	await kinds.getByText('Custom', { exact: true }).tap();
-	await expect(custom).toBeChecked();
-	await expect(script).toBeHidden();
-	await expect(field).toHaveText('None');
+	await chooseCollection(page, 'Crowd favourites');
+	await expect(script).toHaveText('Catfishing');
+	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
+		'by Emily'
+	);
 	expect(await create.boundingBox()).toEqual(before);
-	await field.tap();
+	// Saved with nothing saved: its Script drop-down says None.
+	await chooseCollection(page, 'Saved');
+	await expect(script).toHaveText('None');
+	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
-	await expect(sheet).toBeVisible();
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill('no such script');
 	await expect(sheet).toContainText('None');
 	// Nothing in the list leaves New game.
@@ -1838,9 +1889,8 @@ test('Official or Custom: only one kind of script is shown, and the sheet finds 
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await expect(page).toHaveURL(/\/new$/);
-	// Official goes back to the official script chosen last.
-	await kinds.getByText('Official', { exact: true }).tap();
-	await expect(script.getByRole('radio', { name: 'Trouble Brewing' })).toBeChecked();
+	await chooseScript(page, 'Trouble Brewing');
+	await expect(collection).toHaveText('Starter');
 });
 
 test('special rules stack on a mode: two at once, a conflict warns, and the game starts anyway', async ({
@@ -2045,7 +2095,7 @@ test('+1 with May be none needs no character from off the script', async ({ page
 	// "would be beneficial to be built". Asked to build on 2026-11-12.
 	await page.goto('/new');
 	const panel = modesPanel(page);
-	await panel.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, '+1');
 	await page.getByTestId('setup-special-rules').tap();
@@ -2075,7 +2125,7 @@ test('+1 adds exactly one character from off the script', async ({ page }) => {
 	// Trevor (2026-10-22): the chosen script plus exactly one off-script character in play.
 	await page.goto('/new');
 	const panel = modesPanel(page);
-	await panel.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, '+1');
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
@@ -2124,7 +2174,7 @@ test('Game info’s Special rules opens the screen once the game is set up', asy
 	await trackSaves(page);
 	await page.goto('/new');
 	const panel = modesPanel(page);
-	await panel.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, '+1');
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
@@ -2185,7 +2235,7 @@ test('Duplicate Characters lets any character but a Demon be chosen twice and si
 }) => {
 	await page.goto('/new');
 	const panel = modesPanel(page);
-	await panel.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'Duplicate Characters');
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
@@ -2337,10 +2387,7 @@ test('New game previews the script as it will play, beside the settings', async 
 	await expect(preview.getByRole('heading', { name: 'Script preview' })).toBeVisible();
 	await expect(preview).toContainText('Washerwoman');
 	await expect(preview).not.toContainText('One seat is dealt a character but has no player');
-	await modesPanel(page)
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Bad Moon Rising', { exact: true })
-		.tap();
+	await chooseScript(page, 'Bad Moon Rising', modesPanel(page));
 	await expect(preview).toContainText('Grandmother');
 	await expect(preview).not.toContainText('Washerwoman');
 	// A mode with two towns previews each town's script.
@@ -2497,9 +2544,10 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 
 	const rule = {
 		kind: 'special-rule',
-		format: 1,
+		format: 2,
 		id: 'house-rule',
 		name: 'Our House Rule',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/house' }],
 		setup: { text: ['Our house rule.'] }
 	};
@@ -2539,9 +2587,10 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 	const add = page.getByRole('dialog', { name: 'Add a game mode' });
 	await add.getByTestId('mode-file').fill(
 		JSON.stringify({
-			format: 1,
+			format: 2,
 			id: 'tiny-mode',
 			name: 'Tiny Mode',
+			games: [{ id: 'botc', version: 1 }],
 			sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 			// Dealt from the bag: a whole-game part, so the file is a game mode (2026-11-01).
 			setup: { assignment: { kind: 'bag' }, restricted: { banned: ['pithag'] } }

@@ -19,7 +19,6 @@ import { collectionScripts } from './collection.svelte.ts';
 import { bloodstarScripts } from './bloodstar.svelte.ts';
 import { homebrewScripts } from './homebrew-scripts.svelte.ts';
 import { fetchRemote, remotePreviews } from './remote-previews.svelte.ts';
-import { curatedScripts } from './curated.svelte.ts';
 import { worldCupScripts } from './world-cup.svelte.ts';
 import { recentScripts } from './current-script.svelte.ts';
 import { searchBotcScripts } from './fetch-script.ts';
@@ -35,7 +34,6 @@ import {
 	type LocalContext,
 	type ScriptListing
 } from './script-providers.ts';
-import { CURATED_SECTIONS } from './script-tool-link.ts';
 
 export type BotcFilters = Omit<BotcScriptsQuery, 'term'>;
 
@@ -51,23 +49,6 @@ function noFilters(): BotcFilters {
 	const blank: Partial<BotcScriptsQuery> = { ...EMPTY_QUERY };
 	delete blank.term;
 	return blank as BotcFilters;
-}
-
-/** The official site's known sections in the app's words; any other heading as written. */
-function curatedSectionLabel(section: string): string {
-	return CURATED_SECTIONS.some((known) => known === section)
-		? t(`scripts.curated.${section as (typeof CURATED_SECTIONS)[number]}`)
-		: section;
-}
-
-/** The month a Script of the Month was first listed, e.g. "October 2026". */
-function monthLabel(seen: string | undefined): string {
-	if (!seen || !/^\d{4}-\d{2}$/.test(seen)) return t('scripts.curated.month');
-	return new Date(`${seen}-01T12:00:00Z`).toLocaleDateString(locale.current, {
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
 }
 
 function listState(status: string, kept: number): SourceState {
@@ -113,7 +94,6 @@ export class ScriptSearch {
 			const wanted = this.sources;
 			// Untracked: a failed load must not re-run this and try again in a loop.
 			untrack(() => {
-				if (wanted.includes('curated') || wanted.includes('month')) void curatedScripts.load();
 				if (wanted.includes('collection')) void collectionScripts.load();
 				if (wanted.includes('homebrew')) void homebrewScripts.load();
 				if (wanted.includes('bloodstar')) void bloodstarScripts.load();
@@ -147,14 +127,11 @@ export class ScriptSearch {
 		return (
 			data && {
 				data,
-				curated: curatedScripts.list,
 				collection: collectionScripts.list,
 				homebrew: homebrewScripts.list,
 				bloodstar: bloodstarScripts.list,
 				recent: recentScripts.list,
 				profile: [],
-				curatedLabel: curatedSectionLabel,
-				monthLabel,
 				describe: describeSource,
 				worldCups: { '2023': worldCupScripts.list('2023'), '2025': worldCupScripts.list('2025') },
 				worldCupLabel: (year, stage) =>
@@ -272,9 +249,6 @@ export class ScriptSearch {
 		switch (source) {
 			case 'botc':
 				return this.#botcState;
-			case 'curated':
-			case 'month':
-				return listState(curatedScripts.status, curatedScripts.list.length);
 			case 'collection':
 				return listState(collectionScripts.status, collectionScripts.list.length);
 			case 'homebrew':

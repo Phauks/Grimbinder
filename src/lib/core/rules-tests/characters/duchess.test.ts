@@ -20,7 +20,7 @@ import { nightStepInfo } from '#lib/core/rules/night/info/steps.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { dayReminders, dayStateFromGame } from '#lib/core/rules/day/day-reminders.ts';
 import { renderReminder } from '#lib/core/testing/plain-text.ts';
-import { stepInfoCards } from '#lib/core/rules/night/info-token-characters.ts';
+import { stepInfoCards, stepNumberCard } from '#lib/core/rules/night/info-token-characters.ts';
 import { reminderTargetMisses } from '#lib/core/rules/reminders/reminder-targets.ts';
 
 describe('Duchess', () => {
@@ -179,8 +179,24 @@ describe('Duchess', () => {
 			expect(woken(marked)).toEqual([marked.seat('chef'), marked.seat('monk'), marked.seat('imp')]);
 			const duchess = s.characters.get('duchess')!;
 			expect(stepInfoCards(duchess, duchess.otherNightReminder)).toMatchObject([
-				{ token: { id: 'selected-you' }, filled: { characterIds: ['duchess'] } }
+				{ token: { id: 'selected-you' }, filled: { characterIds: ['duchess'] } },
+				{ token: { id: 'evil-visitors' } }
 			]);
+		});
+
+		it('shows each visitor their number, 0 to 3, on the Duchess’s own card', () => {
+			// Wiki: "If the woken player is marked VISITOR, show them fingers (0, 1, 2, or 3)
+			// equaling the number of evil players who are marked either VISITOR or FALSE INFO."
+			const duchess = committedCharacter('duchess');
+			const card = stepNumberCard(stepInfoCards(duchess, duchess.otherNightReminder));
+			expect(card).toMatchObject({
+				id: 'evil-visitors',
+				characterId: 'duchess',
+				asks: { value: { kind: 'number', min: 0, max: 3 } }
+			});
+			// A character with no number card of its own keeps "Your number is".
+			const chef = committedCharacter('chef');
+			expect(stepNumberCard(stepInfoCards(chef, chef.firstNightReminder)).id).toBe('number');
 		});
 
 		it('takes the Duchess and its day reminder out of play when it is removed', () => {

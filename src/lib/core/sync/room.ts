@@ -26,7 +26,7 @@ import {
 	type RoomPictures
 } from './room-pictures.ts';
 import { mayMessage, withoutMessages, type PlayerMessage } from './room-messages.ts';
-import { numberedNames, withNumberedNames } from './room-names.ts';
+import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
@@ -238,6 +238,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 		view.feedbackGameId = room.ended.gameId;
 	}
 	if (room.scriptVote) view.scriptVote = scriptVoteCount(room, present);
+	const sameName = sameNameIds(room, present);
+	if (sameName.length) view.sameName = sameName;
 	if (present) {
 		view.present = room.members.flatMap((m) => (present.has(m.memberId) ? [m.memberId] : []));
 		view.away = awayInGame(room, present);
@@ -328,7 +330,7 @@ export function playerView(
 		const { gameId: _game, ...ended } = room.ended;
 		void _game;
 		view.ended = ended;
-		if (!room.choosing && !room.scriptVote) view.endedGameId = room.ended.gameId;
+		view.endedGameId = room.ended.gameId;
 		const mine = room.feedback?.find((f) => f.memberId === memberId);
 		if (mine) view.feedback = mine.feedback;
 	}

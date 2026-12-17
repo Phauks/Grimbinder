@@ -16,7 +16,7 @@ import {
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { DAY_MARKS, type DayMark } from '#lib/core/data/parts/day-mark.ts';
-import { dayUsesAllowed } from '#lib/core/rules/abilities/acts-twice.ts';
+import { actsTwice, dayUsesAllowed } from '#lib/core/rules/abilities/acts-twice.ts';
 import {
 	dayMarkSeats,
 	dayMarkValue,
@@ -48,6 +48,7 @@ import {
 	checkNomination,
 	STORYTELLER,
 	checkReminder,
+	deathEvent,
 	endingOnDeath,
 	entryOf,
 	entryOfKind,
@@ -284,7 +285,7 @@ export const DAY_DECIDERS: Deciders<
 		return [
 			...before,
 			{ type: 'DayEntryAdded', entry },
-			{ type: 'DeathSet', seatId: seat.seatId, dead: true, cause: command.cause ?? 'execution' },
+			deathEvent(game, seat.seatId, command.cause ?? 'execution', ctx),
 			...endingOnDeath(game, seat.seatId, ctx)
 		];
 	},
@@ -338,7 +339,7 @@ export const DAY_DECIDERS: Deciders<
 		}
 		return [
 			{ type: 'DayEntryAdded', entry },
-			{ type: 'DeathSet', seatId: seat.seatId, dead: true, cause: 'exile' },
+			deathEvent(game, seat.seatId, 'exile', ctx),
 			...endingOnDeath(game, seat.seatId, ctx)
 		];
 	},
@@ -376,6 +377,8 @@ export const DAY_DECIDERS: Deciders<
 			(e): e is Extract<DayEntry, { kind: 'ability' }> =>
 				e.kind === 'ability' && e.seatId === seat.seatId && e.characterId === character.id
 		);
+		// A second use counts as a use of its own while the player acts twice (M15c).
+		if (usesToday.length > 0 && actsTwice(game, seat.seatId, ctx.characters)) entry.again = true;
 		// The token that marks it spent: "No Ability", or its own (the Golem's May Not Nominate).
 		const spent =
 			rulesFor(game, character.id, ctx.characters)?.dayUse?.spentToken ?? NO_ABILITY_LABEL;

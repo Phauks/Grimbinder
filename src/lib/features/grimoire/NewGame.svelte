@@ -8,9 +8,11 @@
 		quickPlayScript,
 		restoreScripts
 	} from '#lib/features/scripts/current-script.svelte.ts';
-	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
-	import { OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -29,7 +31,18 @@
 	import { holdChoosing } from '#lib/features/room/choosing.ts';
 	import { takeVotePick, type VotePick } from '#lib/features/room/vote-pick.ts';
 	import { openedByBack, readDraft, saveDraft } from '#lib/features/modes/new-game-draft.ts';
-	import { readNextGame } from '#lib/features/game/next-game.ts';
+	import {
+		clearNextGame,
+		lastGameSeats,
+		readNextGame,
+		setNextGame,
+		withoutNames,
+		type NextGame
+	} from '#lib/features/game/next-game.ts';
+	import { isSideGame } from '#lib/features/game/side-games.ts';
+	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
+	import type { LocalTown } from '#lib/core/town/local-town.ts';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	interface Props {
@@ -70,6 +83,9 @@
 		void loadOfficialData();
 		// From a game, its seat count; Play on the Search page chooses that script.
 		const carried = compact ? readNextGame()?.names.length : undefined;
+		// New game's own screen offers the last game's seats (Trevor, 2026-12-13).
+		if (compact) carriedNames = readNextGame()?.names;
+		else void findLastSeats();
 		// Played from the room vote's screen (Trevor, 2026-10-26), over what Back put back.
 		const voted = takeVotePick();
 		applyVote(voted);
@@ -103,7 +119,61 @@
 	 * difference between setup for a storyteller or player on the first screen"); only where
 	 * Create game goes changes.
 	 */
-	let host = $state<'storyteller' | 'local'>('storyteller');
+	let host = $state<'storyteller' | 'local' | 'app'>('storyteller');
+	/**
+	 * The game the chosen script plays: only a game that needs no Storyteller can have the app
+	 * run it (Host: The app, Trevor 2026-12-17).
+	 */
+	const chosenGame = $derived.by(() => {
+		const data = officialData.current;
+		if (!data) return undefined;
+		try {
+			return rulesetOf(loadScriptChoice(edition, data));
+		} catch {
+			return undefined;
+		}
+	});
+	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
+
+	/**
+	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
+	 * move", option A): the next game starts with the last one's seats and names, so phones sit
+	 * where they sat. Over a game's board that is the game it replaces; on this screen, the
+	 * Storyteller's last game here, or the last Local Grim town for Local Grim. On until turned
+	 * off; with no named seat to keep it stays in place, off and disabled.
+	 */
+	let keepSeats = $state(true);
+	/** The Storyteller's last game's seats, on this screen. */
+	let lastSeats = $state.raw<NextGame>();
+	/** The last Local Grim town, on this screen. */
+	let lastTown = $state.raw<LocalTown>();
+	/** Over a game's board, the names of the game it replaces. */
+	let carriedNames = $state.raw<(string | undefined)[]>();
+	const canKeep = $derived(
+		compact ? !!carriedNames?.some(Boolean) : host === 'local' ? !!lastTown : !!lastSeats
+	);
+	const seatsKept = $derived(keepSeats && canKeep);
+
+	async function findLastSeats() {
+		lastTown = lastLocalTown();
+		try {
+			lastSeats = await lastGameSeats(gameStore(), isSideGame);
+		} catch (e) {
+			reportError(e, { area: 'grimoire', notify: false });
+		}
+	}
+
+	/** The players for the game about to be created, as Keep seats says. */
+	function carrySeats(): number | undefined {
+		if (compact) {
+			const next = readNextGame();
+			if (next && !seatsKept) setNextGame(withoutNames(next));
+			return undefined;
+		}
+		if (!seatsKept || !lastSeats) return undefined;
+		setNextGame(lastSeats);
+		return lastSeats.names.length;
+	}
 	/** Each choice with the line that says when to use it, under Host and in its list. */
 	const hostOptions = $derived([
 		{
@@ -115,6 +185,11 @@
 			value: 'local' as const,
 			label: t('player.local.localGrim'),
 			description: t('player.local.localGrimHint')
+		},
+		{
+			value: 'app' as const,
+			label: t('narrator.hostApp'),
+			description: t('narrator.hostAppHint')
 		}
 	]);
 
@@ -123,7 +198,10 @@
 		saveDraft({ edition, players });
 		try {
 			const loaded = loadScriptChoice(choice, await loadOfficialData());
-			await openPlayersOnly(loaded, scriptChoiceSource(choice), { fresh: true });
+			await openPlayersOnly(loaded, scriptChoiceSource(choice), {
+				fresh: true,
+				...(seatsKept && lastTown ? { keepSeats: lastTown } : {})
+			});
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });
 		} finally {
@@ -137,8 +215,10 @@
 		try {
 			const data = await loadOfficialData();
 			const loaded = loadScriptChoice(edition, data);
-			// The default 8, or fewer for a script made for fewer (Teensyville: 6).
-			const count = players ?? Math.min(8, scriptMaxPlayers(loaded.characters) ?? 8);
+			// The kept seats, else the default 8, or fewer for a script made for fewer
+			// (Teensyville: 6).
+			const count =
+				carrySeats() ?? players ?? Math.min(8, scriptMaxPlayers(loaded.characters) ?? 8);
 			const storyteller = storytellerName.current;
 			if (rules.length) {
 				// Special rules on a Standard game: kept beside the game, as a mode's are.
@@ -163,9 +243,13 @@
 				storyteller
 			);
 			saveDraft({ gameId: open.game.gameId });
+			// The app runs it: its board is the narrator, never the grimoire.
+			if (host === 'app') gameSettings.set(open.game.gameId, { narrated: true });
 			// On to Character selection, where Game settings opens (Trevor, 2026-10-29).
 			await goto(setupHref(open.game.gameId));
 		} catch (e) {
+			// A carry set here is the next game's only: none is left for a later one.
+			if (!compact) clearNextGame();
 			reportError(e, { area: 'grimoire' });
 		} finally {
 			starting = false;
@@ -178,7 +262,7 @@
 	<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 	<GameModesPanel
 		standardScript={edition}
-		standardPlayers={players ?? 8}
+		standardPlayers={(!compact && seatsKept ? lastSeats?.names.length : undefined) ?? players ?? 8}
 		bind:modeId
 		bind:ruleIds
 		local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
@@ -198,9 +282,19 @@
 					<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
 					     lines are kept, so nothing below moves when the choice changes. -->
 					<p class="host-hint" data-testid="host-hint">
-						{hostOptions.find((o) => o.value === host)?.description}
+						{appCannotRun && chosenGame
+							? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
+							: hostOptions.find((o) => o.value === host)?.description}
 					</p>
 				</PageSection>{/if}
+			<PageSection title={t('modes.players')}>
+				<Toggle
+					label={t('modes.newGame.keepSeats')}
+					checked={seatsKept}
+					disabled={!canKeep}
+					onChange={(on) => (keepSeats = on)}
+				/>
+			</PageSection>
 		{/snippet}
 		{#snippet standard(rules, begin)}
 			<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
@@ -216,12 +310,12 @@
 						onclick={onRoomVote}>{t('room.scriptVote.button')}</Button
 					>
 				{/snippet}
-				<ScriptPicker label="Script" hideLabel value={edition} onChange={(v) => (edition = v)} />
+				<ScriptPicker label="Script" value={edition} onChange={(v) => (edition = v)} />
 			</PageSection>
 			<Button
 				variant="accent"
 				icon="grimoire"
-				disabled={starting}
+				disabled={starting || appCannotRun}
 				onclick={() => (host === 'local' ? void startPlayersOnly() : begin(() => start(rules)))}
 				>{t('modes.start')}</Button
 			>

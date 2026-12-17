@@ -1,6 +1,9 @@
-import { paneDay, closePane, paneButton } from './players.ts';
+import { paneDay, closePane, paneButton, paneIsSheet } from './players.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
+import { chooseExecution } from './execution.ts';
+import { nightStep, openWalkStep, walkThrough } from './night-step.ts';
+import { putReminder } from './reminder-bank.ts';
 
 /**
  * Fabled whose ability players use by day (M15d): any living player may use the Doomsayer once
@@ -8,9 +11,9 @@ import { pickScript, toBoard } from './new-game.ts';
  * alignment, who dies by it (https://wiki.bloodontheclocktower.com/Doomsayer).
  */
 
-async function startGame(page: Page) {
+async function startGame(page: Page, script = 'Sects & Violets') {
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -77,4 +80,74 @@ test('any living player uses the Doomsayer once, and their ally dies by it', asy
 	await closePane(page);
 	await expect(boardSeat(page, 'Seat 2')).toHaveAccessibleName(/dead/);
 	await expect(boardSeat(page, 'Seat 1')).not.toHaveAccessibleName(/dead/);
+});
+
+async function walkTo(page: Page, title: string) {
+	const strip = walkThrough(page);
+	const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
+	if (!(await strip.isVisible())) {
+		await bank.getByRole('button', { name: /^(Start game|Run Night Order)$/ }).tap();
+		const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
+		await expect(strip.or(ask)).toBeVisible();
+		if (await ask.isVisible())
+			await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	}
+	const name = strip.locator('[data-walk-name]');
+	await expect(name).toBeVisible();
+	const next = strip.getByRole('button', { name: 'Next step' });
+	for (let i = 0; i < 30 && (await name.textContent()) !== title; i++) await next.tap();
+	await expect(name).toHaveText(title);
+}
+
+/** Ends the first night, then the day with no execution, into the second night. */
+async function toNightTwo(page: Page) {
+	await walkTo(page, 'Dusk');
+	const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
+	await bank.getByRole('button', { name: 'End night', exact: true }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'End the night?' })
+		.getByRole('button', { name: 'Confirm', exact: true })
+		.tap();
+	await closePane(page);
+	if (await paneIsSheet(page)) await expect(page.getByTestId('pane-day')).toBeHidden();
+	await bank.getByRole('button', { name: 'Execution', exact: true }).tap();
+	await chooseExecution(page);
+}
+
+test('each Duchess visitor is shown their number on the Evil visitors card', async ({ page }) => {
+	// Wiki (https://wiki.bloodontheclocktower.com/Duchess): "If the woken player is marked
+	// VISITOR, show them fingers (0, 1, 2, or 3) equaling the number of evil players who are
+	// marked either VISITOR or FALSE INFO." The card is Trevor's (2026-12-16).
+	test.slow();
+	await startGame(page, 'Trouble Brewing');
+	await choose(page, 1, 'Chef');
+	await choose(page, 2, 'Empath');
+	await choose(page, 3, 'Poisoner');
+	await choose(page, 4, 'Imp');
+	await addFabled(page, 'Duchess');
+	await toNightTwo(page);
+	await putReminder(page, 'Visitor', 1);
+	await putReminder(page, 'Visitor', 3);
+	await putReminder(page, 'False Info', 2);
+
+	await walkTo(page, 'Duchess');
+	await openWalkStep(page);
+	const step = nightStep(page, 'Duchess');
+	await expect(step).toBeVisible();
+	// The step's number row is the Duchess's own card, 0 to 3, not "Your number is".
+	const number = step.getByTestId('step-number');
+	await expect(number).toContainText('Evil visitors');
+	await expect(step).not.toContainText('Your number is');
+	await page.screenshot({ path: `test-results/duchess-step-${test.info().project.name}.png` });
+
+	// A Visitor's row shows the true count: one evil visitor, the Poisoner.
+	await step
+		.getByRole('list', { name: 'Valid information' })
+		.getByRole('button', { name: 'Show to player' })
+		.first()
+		.tap();
+	const shown = page.locator('[data-testid="show-to-player"][open]');
+	await expect(shown.locator('h2.title')).toHaveText('Evil visitors');
+	await expect(shown.locator('.detail')).toHaveText('1');
+	await page.screenshot({ path: `test-results/duchess-card-${test.info().project.name}.png` });
 });

@@ -11,9 +11,10 @@ export const room = {
 	'room.callTownWhat': 'Notify Players to return to their seats.',
 	'room.callTownFailed': 'Couldn’t reach the players’ phones.',
 	// The sound Back to town sends (Trevor, 2026-11-06), with the timer's sound names.
-	'room.callTownSound': 'Sound',
 	'room.back': 'Grimoire',
 	'room.openingRoom': 'Opening a room…',
+	'room.framedNoRoom':
+		'This game stays on this device, so it has no room. Start a game of your own for players to join.',
 	'room.openFailed': 'Could not open a room. Check the connection and try again.',
 	'room.joinCode': 'Join code',
 	'room.qrLabel': 'QR code to join the room',
@@ -55,6 +56,8 @@ export const room = {
 	'room.pane.history': 'History',
 	'room.pane.session': 'Session',
 	'room.pane.views': '{subject} views',
+	'room.notes.owner': 'Whose note',
+	'room.notes.game': 'Game',
 	'room.players.notesHeading': 'Notes',
 	'room.players.hasNotes': 'Has notes',
 	'room.players.notes': {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numberedNames } from './room-names.ts';
+import { numberedNames, sameNameIds } from './room-names.ts';
 import { hostView, join, markHere, newRoom, playerView, publish, seat, setName } from './room.ts';
 import type { RoomState } from './room.ts';
 
@@ -21,6 +21,20 @@ describe('numbered names (Trevor, 2026-10-27)', () => {
 		);
 		expect(numberedNames(room)).toEqual({ c: 'john 2', d: 'JOHN 3' });
 		expect(hostView(room).members.map((m) => m.name)).toEqual(['John', 'Ana', 'john 2', 'JOHN 3']);
+	});
+
+	it('lists every phone sharing a name, the first one too (Trevor, 2026-12-03)', () => {
+		const room = named(
+			publish(newRoom('hash'), 'g1', table),
+			['a', 'John'],
+			['b', 'Ana'],
+			['c', ' john ']
+		);
+		expect(sameNameIds(room)).toEqual(['a', 'c']);
+		expect(hostView(room).sameName).toEqual(['a', 'c']);
+		expect(hostView(named(publish(newRoom('hash'), 'g1', table), ['a', 'Ana'])).sameName).toBe(
+			undefined
+		);
 	});
 
 	it("skips a number another player's own name already has", () => {

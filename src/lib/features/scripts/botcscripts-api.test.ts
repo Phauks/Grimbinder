@@ -19,6 +19,7 @@ import {
 	scriptPageUrl,
 	scriptPdfUrl,
 	pageHasPdf,
+	pageNotes,
 	editionFilter,
 	readCharacterEditions,
 	type BotcEditionGroup,
@@ -26,7 +27,8 @@ import {
 	parseVersionsPath,
 	readProxiedVersionList,
 	readVersionList,
-	versionsPath
+	versionsPath,
+	withSiteDetails
 } from './botcscripts-api.ts';
 
 /** A small stand-in for the site's `/api/characters`: two base, two Kickstarter, one Carousel. */
@@ -146,6 +148,49 @@ describe('API responses', () => {
 		// An uploaded PDF, and only a plain yes counts.
 		expect(readProxiedVersion({ ...version, pdf: true })).toEqual({ ...version, pdf: true });
 		expect(readProxiedVersion({ ...version, pdf: 'yes' })).toEqual(version);
+		// The version's Notes, when it has any (Trevor, 2026-12-13).
+		expect(readProxiedVersion({ ...version, description: 'Notes' })).toEqual({
+			...version,
+			description: 'Notes'
+		});
+		expect(readProxiedVersion({ ...version, description: ' ' })).toEqual(version);
+		expect(readProxiedVersion({ ...version, description: 3 })).toEqual(version);
+	});
+
+	// The site's script page, as script.html renders it: Bootlegger rules, then the Notes as
+	// Markdown, then the Characters tab.
+	const notesPage = (notes: string, bootlegger = '') =>
+		`<ul class="nav nav-tabs"><li><a id="notes-tab" href="#notes">Notes</a></li></ul>` +
+		`<div class="tab-content"><div class="tab-pane fade show active col-sm-6" id="notes" role="tabpanel">` +
+		(bootlegger
+			? `<div class="alert mb-3 bg-loric"><strong>Bootlegger Rules:</strong><ul class="mb-0 mt-2"><li><p>${bootlegger}</p></li></ul></div>`
+			: '') +
+		`${notes}</div><div class="tab-pane fade col-sm-6" id="characters" role="tabpanel"><p>Chef</p></div></div>`;
+
+	it("reads a version's Notes from its page as rich text", () => {
+		const page = notesPage(
+			'<h3>How to Run</h3>\n<p>A <strong>fast</strong> script &amp; a <em>fun</em> one.\nSee <a href="https://x">this</a>.</p>\n' +
+				'<ul>\n<li>One</li>\n<li><p>Two</p></li>\n</ul>\n<ol>\n<li>First</li>\n<li>Second</li>\n</ol>\n<p>End&#39;s here</p>',
+			'The Chef learns 1 more.'
+		);
+		expect(pageNotes(page)).toBe(
+			"**How to Run**\n\nA **fast** script & a *fun* one.\nSee this.\n\n- One\n- Two\n\n1. First\n2. Second\n\nEnd's here"
+		);
+	});
+
+	it('has no Notes when the page has none, or only Bootlegger rules', () => {
+		expect(pageNotes('<div class="tab-pane" id="characters"></div>')).toBeUndefined();
+		expect(pageNotes(notesPage('', 'A rule'))).toBeUndefined();
+	});
+
+	it('leaves nothing tag-like in Notes, even from broken tags', () => {
+		expect(pageNotes(notesPage('<p>a <scr<script>ipt>alert(1)</script> b</p>'))).not.toMatch(
+			/[<>]/
+		);
+	});
+
+	it('keeps Notes to the longest a script keeps', () => {
+		expect(pageNotes(notesPage('<p>abcdef</p>'), 3)).toBe('abc');
 	});
 
 	it("finds a version's uploaded PDF from the link on its page", () => {
@@ -421,5 +466,46 @@ describe('BotC Scripts versions', () => {
 		expect(versionsPath(42)).toBe('/api/botcscripts/versions/42');
 		expect(parseVersionsPath('/api/botcscripts/versions/42')).toBe(42);
 		expect(parseVersionsPath('/api/botcscripts/versions/x')).toBeUndefined();
+	});
+});
+
+describe('withSiteDetails', () => {
+	const site = { name: 'Sects and Violets Remix', author: 'Ann' };
+
+	it('adds a _meta with the site name and author when the JSON has none', () => {
+		expect(withSiteDetails({ ...site, content: ['chef', 'imp'] })).toEqual([
+			{ id: '_meta', name: 'Sects and Violets Remix', author: 'Ann' },
+			'chef',
+			'imp'
+		]);
+	});
+
+	it('fills only the blank fields of an existing _meta, keeping the rest', () => {
+		const content = [{ id: '_meta', name: ' ', logo: 'https://x/l.png' }, 'chef'];
+		expect(withSiteDetails({ ...site, content })).toEqual([
+			{ id: '_meta', name: 'Sects and Violets Remix', author: 'Ann', logo: 'https://x/l.png' },
+			'chef'
+		]);
+	});
+
+	it("keeps the JSON's own name and author", () => {
+		const content = [{ id: '_meta', name: 'Own name', author: 'Own author' }, 'chef'];
+		expect(withSiteDetails({ ...site, content })).toBe(content);
+	});
+
+	it("adds the site's Notes as the description, unless the JSON has one", () => {
+		const description = 'A **fast** script.';
+		expect(withSiteDetails({ ...site, description, content: ['chef'] })).toEqual([
+			{ id: '_meta', name: 'Sects and Violets Remix', author: 'Ann', description },
+			'chef'
+		]);
+		const own = [{ id: '_meta', name: 'N', author: 'A', description: 'Own' }, 'chef'];
+		expect(withSiteDetails({ ...site, description, content: own })).toBe(own);
+	});
+
+	it('leaves content alone when the site has no details or it is not a list', () => {
+		expect(withSiteDetails({ name: '', author: '', content: ['chef'] })).toEqual(['chef']);
+		const object = { _meta: {}, characters: [] };
+		expect(withSiteDetails({ ...site, content: object })).toBe(object);
 	});
 });

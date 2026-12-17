@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { menuButton, openSettingsDialog, theMenu } from './shell.ts';
 
@@ -50,7 +50,7 @@ test('the Worker answers its health check and rejects bad room codes', async ({ 
 });
 
 /** The menu: the sidebar where it shows, else the drawer, opened. */
-// No footer (2026-10-23): its pages, Report an issue and the build line moved to the end of the
+// No footer (2026-10-23): its pages, Submit feedback and the build line moved to the end of the
 // menu, the build line just above the CCC logo (Trevor's pick: the menu's bottom).
 test('the menu ends with App, the build line and the CCC logo; there is no footer', async ({
 	page
@@ -59,6 +59,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 	const menu = await theMenu(page);
 	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
+		'Features',
 		'About',
 		'Credits',
 		'Support',
@@ -70,15 +71,11 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(build).toContainText(/v\d+\.\d+\.\d+ · [0-9a-f]{7}/);
 	const commit = build.getByRole('link', { name: /^[0-9a-f]{7}$/ });
 	expect(await commit.getAttribute('href')).toMatch(/\/commit\/[0-9a-f]{40}$/);
-	// The Community Created Content logo is last (Trevor, 2026-10-17 and 2026-10-22).
-	const logo = menu.getByRole('img', { name: /Community Created Content/ });
-	await expect(logo).toBeVisible();
-	await expect
-		.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
-		.toBeGreaterThan(0);
-	expect((await logo.boundingBox())!.y).toBeGreaterThan((await build.boundingBox())!.y);
+	// No Community Created Content logo: the app is not a Blood on the Clocktower product
+	// (Trevor, 2026-12-17).
+	await expect(menu.getByRole('img', { name: /Community Created Content/ })).toHaveCount(0);
 
-	await menu.getByRole('button', { name: 'Report an issue' }).tap();
+	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
@@ -141,22 +138,16 @@ test('the menu links the privacy policy page', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
 });
 
-// Trevor (2026-10-20): every notice that the app is not official links the official site.
-test("the 'not official' notice links the official site, in Credits and the privacy policy", async ({
-	page
-}) => {
-	const official = 'https://bloodontheclocktower.com';
-	await page.goto('/privacy');
-	await expect(
-		page.getByRole('main').getByRole('link', { name: 'Blood on the Clocktower', exact: true })
-	).toHaveAttribute('href', official);
-
-	await page.goto('/credits');
-	const notice = page.getByRole('main').locator('.official-notice');
-	await expect(notice).toContainText('Not affiliated with The Pandemonium Institute.');
-	await expect(
-		notice.getByRole('link', { name: 'Blood on the Clocktower', exact: true })
-	).toHaveAttribute('href', official);
+// Trevor (2026-12-17): no Blood on the Clocktower branding, so no affiliation notice.
+test('Credits and the privacy policy carry no affiliation notice', async ({ page }) => {
+	for (const route of ['/privacy', '/credits']) {
+		await page.goto(route);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect(page.getByRole('main')).not.toContainText('Pandemonium Institute');
+		await expect(
+			page.getByRole('main').getByRole('link', { name: 'Blood on the Clocktower' })
+		).toHaveCount(0);
+	}
 });
 
 // About is its own page in the menu, not a Settings section, since it holds no settings
@@ -195,7 +186,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 // app menu, and leaving asks first (src/lib/features/shell/shell.ts).
 test('a game in progress hides the sidebar, so a stray tap cannot leave it', async ({ page }) => {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
@@ -207,30 +198,36 @@ test('a game in progress hides the sidebar, so a stray tap cannot leave it', asy
 	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
 });
 
-// Join game and the player view are app pages, not game screens (Trevor, 2026-10-24: "join
-// game page appears to use different left sidebar", then the same of the player's Grim): the
-// same sidebar where it shows, the same hamburger otherwise.
-test('Join game and the player view have the same sidebar and menu as the other pages', async ({
+// Join game's code form is an app page, with the sidebar (Trevor, 2026-10-24: "join game page
+// appears to use different left sidebar"). The player view, on /play or a room's link, is a
+// game's own screen like the Storyteller's board (Trevor, 2026-12-16: "as opposed to being it's
+// own screen like when you play a real game"): no sidebar at any width, only the hamburger
+// before its title, which opens the same drawer.
+test('Join game keeps the sidebar; the player view is its own screen with the menu', async ({
 	page
 }) => {
 	const sidebar = page.getByRole('navigation', { name: 'Menu', exact: true });
-	for (const [path, current] of [
-		['/join', 'Join game'],
-		['/join/123456', 'Join game'],
-		['/play', undefined]
+	for (const [path, current, gameScreen] of [
+		['/join', 'Join game', false],
+		['/join/123456', 'Join game', true],
+		['/play', undefined, true]
 	] as const) {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto(path);
-		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-		await expect(sidebar).toBeVisible();
-		if (current)
+		const title = page.getByRole('heading', { level: 1 });
+		await expect(title).toBeVisible();
+		await expect(sidebar).toBeVisible({ visible: !gameScreen });
+		await expect(page.locator('.app-body.bare')).toHaveCount(gameScreen ? 1 : 0);
+		// One hamburger: the sidebar's, or the one before the title on a game's screen.
+		await expect(menuButton(page)).toHaveCount(1);
+		if (gameScreen) {
+			const [m, h] = [(await menuButton(page).boundingBox())!, (await title.boundingBox())!];
+			expect(h.x).toBeGreaterThanOrEqual(m.x + m.width);
+		} else if (current)
 			await expect(sidebar.getByRole('link', { name: current })).toHaveAttribute(
 				'aria-current',
 				'page'
 			);
-		// One hamburger: the sidebar's, none before the title.
-		await expect(menuButton(page)).toHaveCount(1);
-		await expect(page.locator('.app-body.bare')).toHaveCount(0);
 
 		// Narrow, the hamburger sits where every app page has it and opens the same drawer.
 		await page.setViewportSize({ width: 400, height: 800 });
@@ -327,7 +324,7 @@ test("every screen's backdrop fades into the phone's bars", async ({ page }) => 
 	expect(await layer()).toContain(await surface());
 
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toBeVisible();

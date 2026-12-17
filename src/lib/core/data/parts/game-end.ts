@@ -198,9 +198,10 @@ const HOLD_PRESETS = presetTable<Exclude<HoldKind, 'condition'>, HoldsGame, Hold
 
 /**
  * - `ends` / `holds`: above;
- * - `aliveWhileDead`: marked dead, its player is still alive for the game's end while sober:
- *   until its `untilToken` marks the real death (the Zombuul's "Dead"), or while the player with
- *   its `whileCarrierAlive` token lives (the Lleech's host, "Poisoned");
+ * - `aliveWhileDead`: marked dead, its player is still alive for the game's end: if sober when
+ *   marked dead, until its `untilToken` marks the real death (the Zombuul's "Dead"; drunk or
+ *   poisoned later, it still lives), or while sober and the player with its
+ *   `whileCarrierAlive` token lives (the Lleech's host, "Poisoned");
  * - `invertWinner`: whoever wins loses, even if its player is dead, unless drunk or poisoned
  *   (the Heretic);
  * - `decidedByStoryteller`: the ability can decide the game through a public claim, guess or

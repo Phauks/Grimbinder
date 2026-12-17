@@ -14,6 +14,7 @@ import {
 } from './room.ts';
 import {
 	MAX_SCRIPT_VOTE_OPTIONS,
+	MAX_VOTE_SHARE,
 	cleanBallot,
 	newScriptVote,
 	rankedRunoff,
@@ -49,6 +50,23 @@ describe('a vote on the next script', () => {
 		expect(vote.options.map((o) => o.logo)).toEqual([
 			'/data/logos/tb.webp',
 			'https://example.com/a.png',
+			undefined,
+			undefined
+		]);
+	});
+
+	it("keeps each script's share link, only as a share hash (Trevor, 2026-12-03)", () => {
+		const vote = newScriptVote('v1', 'single', [
+			{ id: 'tb', name: 'Trouble Brewing', share: '#e=tb' },
+			{ id: 'a', name: 'A', share: '#bs=123/1.0.2' },
+			{ id: 'b', name: 'B', share: '#c=ABCD-EFGH' },
+			{ id: 'c', name: 'C', share: 'https://evil.example/#e=tb' },
+			{ id: 'd', name: 'D', share: `#s=1.${'a'.repeat(MAX_VOTE_SHARE)}` }
+		])!;
+		expect(vote.options.map((o) => o.share)).toEqual([
+			'#e=tb',
+			'#bs=123/1.0.2',
+			'#c=ABCD-EFGH',
 			undefined,
 			undefined
 		]);

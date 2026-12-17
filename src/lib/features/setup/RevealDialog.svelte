@@ -11,7 +11,13 @@
 	import { untrack } from 'svelte';
 	import { spinReel } from './reel.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
-	import PlayerNameInput from './PlayerNameInput.svelte';
+	import RevealNamePick from './RevealNamePick.svelte';
+	import { nameChoices } from './name-choices.ts';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import HoldToSee from '#lib/ui/primitives/HoldToSee.svelte';
 	import { noLongPress } from '#lib/ui/no-long-press.ts';
 	import { iconUrl } from '#lib/features/characters/icon-url.ts';
@@ -82,10 +88,23 @@
 			: [{ label: '', character: shows }]
 	);
 
+	const host = roomHost();
+	/** The room's phones and the open seats' names, to pick from before the token shows. */
+	const choices = $derived(nameChoices(seatNames, host.unseatedInGame, taken, host.sameName));
+
 	let name = $state('');
 	let alignment = $state<Alignment | ''>('');
-	/** False while the player still has to type their name to see the token. */
+	/** False while the player picks their name, in the token's place (Trevor, 2026-12-04). */
 	let revealed = $state(true);
+	/** A name is needed before Reveal (Require a name before drawing). */
+	const canReveal = $derived(!gameSettings.current.requireName || name.trim() !== '');
+	const fold = (n: string) => n.trim().toLocaleLowerCase();
+	/** The phone whose name is picked, for its picture beside the name. */
+	const pickedPhone = $derived(
+		name.trim() === ''
+			? undefined
+			: choices.find((c) => c.member && c.name !== undefined && fold(c.name) === fold(name))?.member
+	);
 	/** Hold to reveal: held now, and seen at least once (Confirm waits for that). */
 	let held = $state(false);
 	let seen = $state(false);
@@ -93,7 +112,11 @@
 		if (open) {
 			name = playerName;
 			alignment = '';
-			revealed = !gameSettings.current.requireName || playerName.trim() !== '';
+			// Names first whenever there are names to pick or a name is needed; a confirmed
+			// draw opened again goes straight to the token.
+			revealed =
+				playerName.trim() !== '' ||
+				(!gameSettings.current.requireName && untrack(() => choices.length) === 0);
 			held = false;
 			seen = false;
 		}
@@ -155,7 +178,13 @@
 		event.preventDefault();
 		if (canConfirm) confirm();
 		else if (revealed) return;
-		else if (name.trim() !== '') revealed = true;
+		else if (canReveal) revealed = true;
+	}
+
+	/** Back to the names: the token hides until Reveal again. */
+	function changeName() {
+		held = false;
+		revealed = false;
 	}
 </script>
 
@@ -170,45 +199,75 @@
 	<div class="reveal" data-testid="reveal">
 		<!-- The seat and the name share the top row; the token gets the middle (Trevor, 2026-11-02).
 		     Confirm stays a separate tap from Enter in the name. -->
+		<!-- No name yet is marked loud (Trevor, 2026-12-03: "more heavily emphasize"); a picked
+		     phone shows its picture beside the name. -->
 		<div class="top">
 			<span class="seat">{seatLabel}</span>
-			<PlayerNameInput bind:value={name} {taken} {seatNames} hideLabel />
+			{#if name.trim() !== ''}
+				<span class="picked" data-testid="reveal-player">
+					{#if pickedPhone}<span class="picture"
+							><AvatarFace
+								avatar={pickedPhone.avatar ?? 'initials'}
+								{name}
+								picture={host.memberPicture(pickedPhone)}
+							/></span
+						>{/if}
+					<PlayerBadge {name} />
+				</span>
+			{:else}
+				<span class="ask" data-testid="reveal-player"
+					><Icon name="warning" />{t('setup.reveal.pickName')}</span
+				>
+			{/if}
+			{#if revealed}<IconButton
+					icon="edit"
+					label={t('setup.reveal.change')}
+					onclick={changeName}
+				/>{/if}
 		</div>
-		<!-- Hidden until a name is entered when that's required; the space stays reserved. -->
-		<!-- No long-press anywhere on the faces, held or not: Chrome's long press on the token's
+		{#if !revealed}
+			<div class="names">
+				<RevealNamePick
+					bind:value={name}
+					{choices}
+					oncommit={() => canReveal && (revealed = true)}
+				/>
+			</div>
+		{:else}
+			<!-- No long-press anywhere on the faces, held or not: Chrome's long press on the token's
 		     image or the ability's text buzzes too (Trevor, 2026-10-25: "let's just remove it"). -->
-		<div class="faces" class:pair={!!pair} {@attach noLongPress}>
-			{#each faces as face, i (i)}
-				<div class="face" data-testid="reveal-face">
-					{#if face.label}<p class="town">{face.label}</p>{/if}
-					{#if holdToReveal && revealed}
-						<HoldToSee
-							label={t('setup.reveal.hold')}
-							testid="reveal-hold"
-							bind:held
-							preload={[iconUrl(face.character)]}
-							onhold={(on) => on && (seen = true)}
-						>
-							<CharacterToken character={spinning ?? face.character} size={pair ? 140 : 240} />
-						</HoldToSee>
-					{:else}
-						<div class="token" data-testid="reveal-token" data-spinning={spinning ? '' : undefined}>
-							{#if revealed}<CharacterToken
-									character={spinning ?? face.character}
-									size={pair ? 140 : 240}
-								/>{:else}<span class="hidden-token" data-testid="reveal-locked"
-									>{t('setup.reveal.locked')}</span
-								>{/if}
+			<div class="faces" class:pair={!!pair} {@attach noLongPress}>
+				{#each faces as face, i (i)}
+					<div class="face" data-testid="reveal-face">
+						{#if face.label}<p class="town">{face.label}</p>{/if}
+						{#if holdToReveal}
+							<HoldToSee
+								label={t('setup.reveal.hold')}
+								testid="reveal-hold"
+								bind:held
+								preload={[iconUrl(face.character)]}
+								onhold={(on) => on && (seen = true)}
+							>
+								<CharacterToken character={spinning ?? face.character} size={pair ? 140 : 240} />
+							</HoldToSee>
+						{:else}
+							<div
+								class="token"
+								data-testid="reveal-token"
+								data-spinning={spinning ? '' : undefined}
+							>
+								<CharacterToken character={spinning ?? face.character} size={pair ? 140 : 240} />
+							</div>
+						{/if}
+						<!-- The character as Character selection shows it: the shared row (Trevor,
+					     2026-10-31); its place stays reserved while the token is held or spins. -->
+						<div class="row" data-testid="reveal-name">
+							{#if visible}<CharacterPiece template="row" character={face.character} info />{/if}
 						</div>
-					{/if}
-					<!-- The character as Character selection shows it: the shared row (Trevor,
-					     2026-10-31); its place stays reserved while the token is locked. -->
-					<div class="row" data-testid="reveal-name">
-						{#if visible}<CharacterPiece template="row" character={face.character} info />{/if}
 					</div>
-				</div>
-			{/each}
-		</div>
+				{/each}
+			</div>
+		{/if}
 		<!-- A Traveller's alignment, under its row. Only a Traveller's reveal has it, and that never
 		     changes while the reveal is open, so the token stays centred everywhere else. -->
 		{#if needsAlignment}
@@ -230,7 +289,7 @@
 		{#if revealed}
 			<ModalActions onConfirm={confirm} disabled={!canConfirm} />
 		{:else}
-			<Button variant="accent" disabled={name.trim() === ''} onclick={() => (revealed = true)}
+			<Button variant="accent" disabled={!canReveal} onclick={() => (revealed = true)}
 				>{t('setup.reveal.reveal')}</Button
 			>
 		{/if}
@@ -250,10 +309,45 @@
 	}
 	.top {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
 		gap: var(--space-3);
 		width: min(100%, 28rem);
+		min-height: var(--tap-target);
+		text-align: start;
+	}
+	.picked {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-width: 0;
+		font-size: 1.15rem;
+	}
+	.picture {
+		flex: none;
+		width: calc(1.75 * var(--u));
+		height: calc(1.75 * var(--u));
+		border-radius: 50%;
+		overflow: hidden;
+	}
+	.picture :global(> *) {
+		width: 100%;
+		height: 100%;
+	}
+	.ask {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--accent);
+		font-weight: 700;
+	}
+	/* The names take the token's place, centred in it like the token. */
+	.names {
+		display: grid;
+		flex: 1;
+		align-content: center;
+		justify-items: center;
+		width: 100%;
 	}
 	.faces {
 		display: grid;
@@ -298,23 +392,6 @@
 	.pair .token {
 		min-width: calc(9 * var(--u));
 		min-height: calc(9 * var(--u));
-	}
-	.hidden-token {
-		display: grid;
-		place-items: center;
-		width: calc(15 * var(--u));
-		height: calc(15 * var(--u));
-		padding: var(--space-3);
-		box-sizing: border-box;
-		border-radius: 50%;
-		background: var(--token-face);
-		color: var(--on-token);
-		box-shadow: inset 0 0 0 3px var(--token-rim);
-		font-size: 0.9rem;
-	}
-	.pair .hidden-token {
-		width: calc(9 * var(--u));
-		height: calc(9 * var(--u));
 	}
 	/*
 	 * The row's place is a fixed height, the ring plus a line of room, kept while the token is

@@ -115,6 +115,18 @@ describe('sitWish', () => {
 		expect(sitWish(room(), 'ana', claim('s2'))).toBeUndefined();
 		expect(sitWish(setSeatingOpen(room(), true), 'bo', claim('s2'))).toBeUndefined();
 	});
+
+	it('passes on leaving a seat, from a phone that has one (Trevor, 2026-12-03)', () => {
+		// Trevor, 2026-12-03: "Once picked a seat, cannot leave a seat?"
+		const leave = { type: 'leave-seat' } as const;
+		expect(sitWish(room(), 'ana', leave)).toEqual({ type: 'sit', memberId: 'ana', leave: true });
+		expect(sitWish(setSeatingOpen(room(), true), 'ana', leave)).toEqual({
+			type: 'sit',
+			memberId: 'ana',
+			leave: true
+		});
+		expect(sitWish(room(), 'bo', leave)).toBeUndefined();
+	});
 });
 
 describe('sitCommands', () => {

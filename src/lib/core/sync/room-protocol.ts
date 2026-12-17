@@ -234,6 +234,8 @@ export interface HostView {
 	type: 'host-view';
 	/** A name another phone at this game already has comes numbered (room-names.ts). */
 	members: RoomMember[];
+	/** Members whose name another phone at this game also gave, numbered or not (room-names.ts). */
+	sameName?: string[];
 	/** The open vote's count of spectators' choices; absent when no vote is open. */
 	vote?: VoteTally;
 	/** Players' feedback on the ended game, once any has come. */
@@ -298,8 +300,9 @@ export interface PlayerView {
 	/** The feedback this phone sent on the ended game. */
 	feedback?: GameFeedback;
 	/**
-	 * The game that ended, for the feedback a phone sends on it; left out once the Storyteller
-	 * is setting up the next game, since that one has nothing to rate yet (Trevor, 2026-10-26).
+	 * The game that ended, for the feedback a phone sends on it. It stays while the Storyteller
+	 * chooses the next script (Trevor, 2026-12-03: "Storyteller ended game and was picking a new
+	 * script but I couldn't rate them"), until the next game starts.
 	 */
 	endedGameId?: string;
 	/** The name the Storyteller sees for this phone while another player has its name. */

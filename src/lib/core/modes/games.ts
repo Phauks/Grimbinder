@@ -1,0 +1,61 @@
+/**
+ * The games a mode or special rule is written for, each at a version (Trevor, 2026-12-17:
+ * "modes will need to be verified against a version number of the game, in case there are
+ * updates"). A file names every game it changes in `games`, with the version of that game's
+ * ruleset (`data/ruleset/`) it was written and checked against. New game offers a file only for
+ * a game it names; one written for another version of that game is still offered, marked, since
+ * the Storyteller decides (warn, never lock).
+ */
+import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { isObject } from '#lib/core/data/validate.ts';
+
+/** One game a file is written for: a ruleset's id and the version it was checked against. */
+export interface GameVersion {
+	id: string;
+	version: number;
+}
+
+/** A ruleset as a file names it today: its id and current version. */
+export const currentGame = (ruleset: Ruleset): GameVersion => ({
+	id: ruleset.id,
+	version: ruleset.version
+});
+
+/** Every game the app plays, each at its current version: a file that changes no game's rules. */
+export const everyGame = (): GameVersion[] => ALL_RULESETS.map(currentGame);
+
+/**
+ * How a file fits a game: written for this version (`fits`), for an older or newer version of
+ * it, or not for this game at all.
+ */
+export type GameFit = 'fits' | 'older' | 'newer' | 'other-game';
+
+export function gameFit(file: { games: readonly GameVersion[] }, ruleset: Ruleset): GameFit {
+	const named = file.games.find((g) => g.id === ruleset.id);
+	if (!named) return 'other-game';
+	if (named.version === ruleset.version) return 'fits';
+	return named.version < ruleset.version ? 'older' : 'newer';
+}
+
+/** Reads a file's `games`, adding each problem under its path. */
+export function checkGames(value: unknown, add: (path: string, message: string) => void): void {
+	if (!Array.isArray(value) || value.length === 0) {
+		add('games', 'must name at least one game, each { "id": …, "version": … }');
+		return;
+	}
+	const seen = new Set<string>();
+	value.forEach((game, i) => {
+		const at = `games[${i}]`;
+		if (!isObject(game)) return add(at, 'must be { "id": …, "version": … }');
+		if (typeof game.id !== 'string' || !rulesetById(game.id))
+			add(
+				`${at}.id`,
+				`must be a game this app plays (${ALL_RULESETS.map((r) => r.id).join(', ')})`
+			);
+		else if (seen.has(game.id)) add(`${at}.id`, `names ${game.id} twice`);
+		else seen.add(game.id);
+		if (typeof game.version !== 'number' || !Number.isInteger(game.version) || game.version < 1)
+			add(`${at}.version`, 'must be a whole number from 1');
+	});
+}

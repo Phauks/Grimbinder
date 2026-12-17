@@ -1,0 +1,46 @@
+{
+	"id": "botc",
+	"name": "Blood on the Clocktower",
+	"version": 1,
+	"source": "https://wiki.bloodontheclocktower.com/Rules_Explanation",
+	"terms": {
+		"host": "Storyteller",
+		"elimination": "Execution",
+		"role": "Character",
+		"board": "Grimoire"
+	},
+	"types": [
+		{ "id": "townsfolk", "one": "Townsfolk", "many": "Townsfolk", "alignment": "good" },
+		{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
+		{ "id": "minion", "one": "Minion", "many": "Minions", "alignment": "evil" },
+		{ "id": "demon", "one": "Demon", "many": "Demons", "alignment": "evil" },
+		{ "id": "traveller", "one": "Traveller", "many": "Travellers" },
+		{ "id": "fabled", "one": "Fabled", "many": "Fabled" },
+		{ "id": "loric", "one": "Loric", "many": "Loric" }
+	],
+	"alignments": [
+		{ "id": "good", "name": "Good", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
+		{ "id": "evil", "name": "Evil", "informed": true, "win": [{ "aliveAtMost": 2 }] }
+	],
+	"setup": {
+		"kind": "table",
+		"min": 5,
+		"max": 15,
+		"counts": {
+			"5": { "townsfolk": 3, "outsider": 0, "minion": 1, "demon": 1 },
+			"6": { "townsfolk": 3, "outsider": 1, "minion": 1, "demon": 1 },
+			"7": { "townsfolk": 5, "outsider": 0, "minion": 1, "demon": 1 },
+			"8": { "townsfolk": 5, "outsider": 1, "minion": 1, "demon": 1 },
+			"9": { "townsfolk": 5, "outsider": 2, "minion": 1, "demon": 1 },
+			"10": { "townsfolk": 7, "outsider": 0, "minion": 2, "demon": 1 },
+			"11": { "townsfolk": 7, "outsider": 1, "minion": 2, "demon": 1 },
+			"12": { "townsfolk": 7, "outsider": 2, "minion": 2, "demon": 1 },
+			"13": { "townsfolk": 9, "outsider": 0, "minion": 3, "demon": 1 },
+			"14": { "townsfolk": 9, "outsider": 1, "minion": 3, "demon": 1 },
+			"15": { "townsfolk": 9, "outsider": 2, "minion": 3, "demon": 1 }
+		}
+	},
+	"day": { "kind": "block", "votes": "sequence" },
+	"death": { "reveal": "none", "speak": true, "vote": "once" },
+	"night": { "kind": "host" }
+}

@@ -79,6 +79,9 @@ export const ICON_SLOTS = {
 	/** Holds the soundboard and day and night sound where they are (Trevor, 2026-10-27). */
 	soundPause: { label: 'Pause sound', choices: ['ph:pause', 'ph:pause-circle'] },
 	soundResume: { label: 'Resume sound', choices: ['ph:play', 'ph:play-circle'] },
+	/** Plays the sound picked in the pane's Sounds, and stops it (Trevor, 2026-11-19). */
+	soundPlay: { label: 'Play sound', choices: ['ph:play-circle', 'ph:play'] },
+	soundStop: { label: 'Stop sound', choices: ['ph:stop-circle', 'ph:stop'] },
 	home: { label: 'Home', choices: ['ph:house', 'ph:house-simple'] },
 	settings: { label: 'Settings', choices: ['ph:gear', 'ph:gear-six', 'ph:sliders'] },
 	account: { label: 'Account', choices: ['ph:user-circle', 'ph:user'] },
@@ -164,6 +167,11 @@ export const ICON_SLOTS = {
 	arrange: { label: 'Seating', choices: ['ph:arrows-out-cardinal', 'ph:hand-grabbing'] },
 	more: { label: 'More actions', choices: ['ph:dots-three', 'ph:dots-three-vertical'] },
 	history: { label: 'History', choices: ['ph:clock-counter-clockwise', 'ph:list-bullets'] },
+	/** A History line's Restore: the history symbol, not a word (Trevor, 2026-11-19). */
+	restore: {
+		label: 'Restore',
+		choices: ['ph:clock-counter-clockwise', 'ph:arrow-counter-clockwise']
+	},
 	join: { label: 'Join game', choices: ['ph:sign-in', 'ph:door-open'] },
 	/** Share grim, once the game is over: not Share, which is the room's join link (Trevor, 2026-11-15). */
 	shareGrim: { label: 'Share grim', choices: ['ph:paper-plane-tilt', 'ph:book-open'] },

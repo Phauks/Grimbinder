@@ -1,7 +1,7 @@
 import { paneDay, closePane, paneIsSheet } from './players.ts';
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Locator } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openBoardTheme } from './theme.ts';
 
 // The Storyteller's player view shows what phones show (Trevor, 2026-10-27: "storyteller view
@@ -12,10 +12,7 @@ test("the Storyteller's player view has the players' status row and day timer", 
 	page
 }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
@@ -166,10 +163,7 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -289,10 +283,7 @@ async function grimLayout(screen: Locator) {
 // from the normal grim screen").
 test("the grim cover's Player view is the board's Script, seat for seat", async ({ page }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	// Over a background, where the toolbar's buttons get a backing that the cover, a dialog

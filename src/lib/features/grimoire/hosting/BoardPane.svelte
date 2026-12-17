@@ -31,8 +31,6 @@
 		day: Snippet;
 		/** The Night tab's contents; none for a spectator. */
 		night?: Snippet;
-		/** The game is over: Players' feedback opens. */
-		ended?: boolean;
 		/** The game's mode gives the Demon bluffs, so the pane has a Bluffs view. */
 		bluffs?: boolean;
 		/** More's Seats and Session, from the board; a spectator has no Seats. */
@@ -48,7 +46,6 @@
 		beside = $bindable(),
 		day,
 		night,
-		ended = false,
 		bluffs = false,
 		seats,
 		session,
@@ -79,8 +76,11 @@
 </div>
 
 {#snippet bluffsView()}
+	<!-- Shown again, it starts on the sets: leaving the view drops an edit left open (Trevor,
+	     2026-11-19). -->
 	<BluffsSheet
 		inline
+		open={sidePane.view === 'bluffs' && (!!beside || sidePane.open)}
 		readOnly={watching}
 		game={grimoire.game}
 		characters={grimoire.open.characters}
@@ -94,7 +94,6 @@
 		run={(command) => grimoire.run(command)}
 		{day}
 		{night}
-		{ended}
 		{watching}
 		bluffs={bluffs ? bluffsView : undefined}
 		{seats}
@@ -105,9 +104,10 @@
 {/snippet}
 {#snippet historyView()}<HistoryDialog inline {grimoire} />{/snippet}
 
-<!-- On a phone the Day's counts sit small in the sheet's header, so the Day gains a row (Trevor,
-     2026-11-19, "B Header, compact"), in the title's place, from the left ("You can remove "game"
-     in header and only have the pills, left aligned"). The title is still read out. -->
+<!-- On a phone the day's counts sit small in the sheet's header, so the views gain a row
+     (Trevor, 2026-11-19, "B Header, compact"), on every view, in the title's place, from the left
+     (2026-11-20: "they should be on every screen on the top"; "Remove "Game" From header"). The
+     title is still read out. -->
 {#snippet dayCounts()}<DayCounts game={new LiveDay(grimoire.open)} compact />{/snippet}
 
 {#snippet pane()}
@@ -121,8 +121,8 @@
 	title={t('room.players.pane')}
 	size="full"
 	scroll={false}
-	headActions={sidePane.view === 'day' ? dayCounts : undefined}
-	titleHidden={sidePane.view === 'day'}
+	headActions={dayCounts}
+	titleHidden
 >
 	<div class="sheet-pane">
 		{@render paneBody()}

@@ -29,6 +29,11 @@ export interface GameSettings {
 	holdToReveal: boolean;
 	tileOrderRandom: boolean;
 	slotMachine: boolean;
+	/**
+	 * The app runs the game, nobody hosts (Host: The app, Trevor 2026-12-17): its board shows
+	 * the narrator, never the grimoire. Chosen on New game only, never in Settings.
+	 */
+	narrated: boolean;
 }
 
 export type GameSettingKey = keyof GameSettings;
@@ -45,7 +50,8 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		requireName: prefs.requireName,
 		holdToReveal: prefs.holdToReveal,
 		tileOrderRandom: prefs.tileOrderRandom,
-		slotMachine: prefs.slotMachine
+		slotMachine: prefs.slotMachine,
+		narrated: false
 	};
 }
 
@@ -54,7 +60,8 @@ export function asPreferences(
 	change: Partial<GameSettings>,
 	prefs: Preferences
 ): Partial<Preferences> {
-	const { trackNominations, ...rest } = change;
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- New game's own, never Settings'
+	const { trackNominations, narrated, ...rest } = change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -83,6 +90,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		requireName: bool(r.requireName, fallback.requireName),
 		holdToReveal: bool(r.holdToReveal, fallback.holdToReveal),
 		tileOrderRandom: bool(r.tileOrderRandom, fallback.tileOrderRandom),
-		slotMachine: bool(r.slotMachine, fallback.slotMachine)
+		slotMachine: bool(r.slotMachine, fallback.slotMachine),
+		narrated: bool(r.narrated, fallback.narrated)
 	};
 }

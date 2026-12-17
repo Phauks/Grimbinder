@@ -23,6 +23,11 @@ export interface SitWish {
 	place?: { x: number; y: number };
 	/** Seating locked: sit in this open seat. */
 	seatId?: SeatId;
+	/**
+	 * Leave the phone's seat, which becomes open (Trevor, 2026-12-03: "Once picked a seat, cannot
+	 * leave a seat?"); the phone stays in the room without one.
+	 */
+	leave?: true;
 }
 
 /** Opens seating, or locks it; a new game locks it again (`publish`). */
@@ -45,9 +50,13 @@ export function sitWish(
 	message:
 		| { type: 'sit'; onto?: unknown; after?: unknown; place?: unknown }
 		| { type: 'claim-seat'; seatId: unknown }
+		| { type: 'leave-seat' }
 ): SitWish | undefined {
 	const member = room.members.find((m) => m.memberId === memberId);
 	if (!member?.name || !room.public) return undefined;
+	if (message.type === 'leave-seat') {
+		return member.seatId ? { type: 'sit', memberId, leave: true } : undefined;
+	}
 	const seats = room.public.seats;
 	if (message.type === 'sit') {
 		const at = (id: unknown) => seats.some((s) => s.seatId === id);

@@ -1,7 +1,7 @@
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 /*
  * The Atheist's fake evil team (M26b, https://wiki.bloodontheclocktower.com/Atheist): with the
@@ -46,10 +46,7 @@ test('the Storyteller fakes a seat as a Minion, marked on the board and woken at
 	page
 }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);

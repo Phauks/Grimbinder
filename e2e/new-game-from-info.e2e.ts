@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openGameInfo, pickScript, toBoard } from './new-game.ts';
+import { openGameInfo, pickScript, toBoard, chooseScript } from './new-game.ts';
 import { paneButton, openPane, closePane } from './players.ts';
+import { nameSeat } from './seat-name.ts';
+import { expectInRoom } from './player-status.ts';
+import { openProfile, setPlayerName } from './player-name.ts';
 
 // A new script means a new game, never a change mid-game (Trevor, 2026-10-24): New game in
 // the board's menu, now the pane's Session, opens "a tiny modal version of the new game screen",
@@ -22,11 +25,21 @@ async function newGameFromMenu(page: Page) {
 	await paneButton(page, 'Session', 'New game');
 }
 
-async function startTroubleBrewing(page: Page) {
+async function startTroubleBrewing(page: Page, { keepSeats }: { keepSeats?: boolean } = {}) {
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
+	if (keepSeats !== undefined) await setKeepSeats(page, keepSeats);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
+}
+
+/** New game's Keep seats (Trevor, 2026-12-13), once it has found the last game's seats. */
+async function setKeepSeats(page: Page, on: boolean) {
+	const keep = page.getByRole('checkbox', { name: 'Keep seats' });
+	await expect(keep).toBeEnabled();
+	if ((await keep.isChecked()) !== on) await page.getByText('Keep seats', { exact: true }).tap();
+	if (on) await expect(keep).toBeChecked();
+	else await expect(keep).not.toBeChecked();
 }
 
 test('New game in the board menu, once the game ends, starts the next game with the same players', async ({
@@ -70,10 +83,7 @@ test('New game in the board menu, once the game ends, starts the next game with 
 	await expect(vote).toHaveCount(0);
 	const preview = newGame.getByTestId('script-preview');
 	await expect(preview).toContainText('Washerwoman');
-	await newGame
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Bad Moon Rising', { exact: true })
-		.tap();
+	await chooseScript(page, 'Bad Moon Rising', newGame);
 	await expect(preview).toContainText('Grandmother');
 	await newGame.getByRole('button', { name: 'Create game' }).tap();
 
@@ -126,11 +136,80 @@ test('players carry only into the game started from that sheet, never a later on
 	await expect(page.getByRole('dialog', { name: 'New game' })).toBeVisible();
 	await page.reload();
 
-	// A brand-new game from New game starts with no names, and the old game stays as it was.
-	await startTroubleBrewing(page);
+	// A brand-new game from New game with Keep seats off starts with no names, and the old
+	// game stays as it was.
+	await startTroubleBrewing(page, { keepSeats: false });
 	expect(page.url()).not.toBe(board);
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1:"]')).toBeAttached();
 	await expect(page.locator('[data-testid="seat"][aria-label*="Ana"]')).toHaveCount(0);
 	await page.goto(board);
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
+});
+
+test("Keep seats on New game keeps the last game's seats, from the board or from Home", async ({
+	page
+}) => {
+	// Trevor, 2026-12-13: "Upon creating a new game, allow storytellers to retain user seats in
+	// case ppl don't move"; in a day of games "seats had to be resat" between them.
+	await page.goto('/new');
+	// No game yet: nothing to keep, so the switch is off and can't be turned on.
+	const keep = page.getByRole('checkbox', { name: 'Keep seats' });
+	await expect(keep).not.toBeChecked();
+	await expect(keep).toBeDisabled();
+	await startTroubleBrewing(page);
+	await nameSeat(page, 1, 'Ana');
+	await nameSeat(page, 3, 'Ben');
+
+	// From Home's New game, without ending the game: on by default, the same seats and names.
+	await startTroubleBrewing(page, { keepSeats: true });
+	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1: Ana"]')).toBeAttached();
+	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 3: Ben"]')).toBeAttached();
+
+	// From the board's New game with Keep seats off: the seat count stays, the names go.
+	await endGame(page);
+	await newGameFromMenu(page);
+	const newGame = page.getByRole('dialog', { name: 'New game' });
+	const sheetKeep = newGame.getByRole('checkbox', { name: 'Keep seats' });
+	await expect(sheetKeep).toBeChecked();
+	await newGame.getByText('Keep seats', { exact: true }).tap();
+	await expect(sheetKeep).not.toBeChecked();
+	await newGame.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(page.getByTestId('seat')).toHaveCount(8);
+	await expect(page.locator('[data-testid="seat"][aria-label*="Ana"]')).toHaveCount(0);
+});
+
+test("a phone in the room keeps its seat in a new game from Home's New game", async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-13: "the room was always the same, but between the same scripts or
+	// different scripts, seats had to be resat".
+	test.setTimeout(90_000);
+	await startTroubleBrewing(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await expectInRoom(phone);
+	await openProfile(phone);
+	await setPlayerName(phone, 'Alex');
+	await phone.keyboard.press('Escape');
+	await page.goto(board);
+	await nameSeat(page, 3, 'Alex');
+	const status = phone.getByTestId('player-status-row');
+	await expect(status).toHaveAttribute('data-seat', '3');
+
+	// Another script, from Home's New game.
+	await page.goto('/new');
+	await pickScript(page, 'Bad Moon Rising');
+	await setKeepSeats(page, true);
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(phone.getByRole('heading', { name: 'Bad Moon Rising', level: 1 })).toBeVisible();
+	await expect(status).toHaveAttribute('data-seat', '3');
+	await phoneContext.close();
 });

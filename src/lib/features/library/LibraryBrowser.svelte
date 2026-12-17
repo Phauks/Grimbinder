@@ -151,10 +151,8 @@
 		return localListings(
 			{
 				data,
-				curated: [],
 				recent: recentScripts.list,
 				profile,
-				curatedLabel: (s) => s,
 				describe: describeSource
 			},
 			[recentProvider, profileProvider]

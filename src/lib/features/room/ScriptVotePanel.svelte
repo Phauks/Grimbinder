@@ -6,6 +6,7 @@
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import {
 		MAX_SCRIPT_VOTE_OPTIONS,
+		MAX_VOTE_SHARE,
 		MIN_SCRIPT_VOTE_OPTIONS,
 		SCRIPT_VOTE_KINDS,
 		SCRIPT_VOTE_MINUTES,
@@ -23,6 +24,7 @@
 	} from '#lib/core/sync/vote-choice.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { readEntries } from '#lib/features/scripts/botcscripts-api.ts';
+	import { voteShareHash } from '#lib/features/scripts/share-codes.ts';
 	import type { ScriptChoiceOption } from '#lib/features/modes/script-choices.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import AddRow from '#lib/ui/primitives/AddRow.svelte';
@@ -148,30 +150,48 @@
 	);
 	const full = $derived(picked.length >= MAX_SCRIPT_VOTE_OPTIONS);
 
-	function openVote() {
-		const options = picked.map((choice) => {
-			const id = choiceId(choice);
-			const name = labelOf(choice);
-			const script = choice.script && choices.find((c) => c.value === choice.script);
-			if (!script) return { id, name };
-			// The script's author, logo and characters, for its details on the ballot.
-			const logo = editionLogo(script.value) ?? logoInScriptJson(script.json);
-			const edition = editionOf(script);
-			const author = script.author ?? edition?.meta?.author;
-			const characters = script.json
-				? readEntries(script.json)
-				: (edition?.characters.map((c): ScriptVoteCharacter => ({ id: c.id })) ?? []);
-			return {
-				id,
-				name,
-				...(author ? { author } : {}),
-				...(logo ? { logo } : {}),
-				...(characters.length ? { characters } : {})
-			};
-		});
-		const limit = minutes === NO_LIMIT ? undefined : Number(minutes);
-		const subject = subjectOf(picked) ?? 'script';
-		if (host.openScriptVote(kind, options, limit, subject, showTally)) picked = [];
+	/** The vote is being opened: share links are being made. */
+	let opening = $state(false);
+	async function openVote() {
+		opening = true;
+		try {
+			const options = await Promise.all(picked.map(optionOf));
+			const limit = minutes === NO_LIMIT ? undefined : Number(minutes);
+			const subject = subjectOf(picked) ?? 'script';
+			if (host.openScriptVote(kind, options, limit, subject, showTally)) picked = [];
+		} finally {
+			opening = false;
+		}
+	}
+
+	/** A choice as the ballot offers it. */
+	async function optionOf(choice: VoteChoice): Promise<ScriptVoteOption> {
+		const id = choiceId(choice);
+		const name = labelOf(choice);
+		const script = choice.script && choices.find((c) => c.value === choice.script);
+		if (!script) return { id, name };
+		// The script's author, logo and characters, for its details on the ballot, and its
+		// share link, so players can share it from there (Trevor, 2026-12-03).
+		const logo = editionLogo(script.value) ?? logoInScriptJson(script.json);
+		const edition = editionOf(script);
+		const author = script.author ?? edition?.meta?.author;
+		const characters = script.json
+			? readEntries(script.json)
+			: (edition?.characters.map((c): ScriptVoteCharacter => ({ id: c.id })) ?? []);
+		const share = await voteShareHash(
+			script.json && script.source
+				? { json: script.json, source: script.source }
+				: { edition: script.value, json: [script.value], source: { kind: 'edition' } },
+			MAX_VOTE_SHARE
+		).catch(() => undefined);
+		return {
+			id,
+			name,
+			...(author ? { author } : {}),
+			...(logo ? { logo } : {}),
+			...(characters.length ? { characters } : {}),
+			...(share ? { share } : {})
+		};
 	}
 
 	/** One of the base three, for its author and characters in its details on the ballot. */
@@ -270,7 +290,7 @@
 			class="vote"
 			onsubmit={(e) => {
 				e.preventDefault();
-				if (!tally && ready) openVote();
+				if (!tally && ready && !opening) void openVote();
 			}}
 		>
 			<div class="scripts">
@@ -373,7 +393,7 @@
 						<Button variant="accent" onclick={playRules}>{t('room.scriptVote.playRules')}</Button>
 					{/if}
 				{:else}
-					<Button type="submit" variant="accent" disabled={!ready || !host.code}
+					<Button type="submit" variant="accent" disabled={!ready || !host.code || opening}
 						>{t('room.scriptVote.open')}</Button
 					>
 				{/if}

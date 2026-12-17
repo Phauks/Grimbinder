@@ -7,6 +7,20 @@ import { APP_NAME } from '#lib/core/app-name.ts';
  */
 export const modes = {
 	'modes.label': 'Game mode',
+	/** A mode other than Standard in the Game mode drop-down (Trevor, 2026-12-16). */
+	'modes.beta': '{name} (Beta)',
+	/**
+	 * A mode or rule written for another version of the game's rules, or for another game
+	 * (Trevor, 2026-12-17: modes "verified against a version number of the game").
+	 */
+	'modes.fit.beta': '{name} (Beta, {note})',
+	'modes.fit.named': '{name} ({note})',
+	'modes.fit.older': 'for older rules',
+	'modes.fit.newer': 'for newer rules',
+	'modes.fit.otherGame': 'for another game',
+	'modes.games': 'Games',
+	'modes.gameVersion': '{game}, version {version}',
+	'modes.gameVersionNow': '{game}, version {version} (this app plays version {current})',
 	'modes.info.title': 'Game info',
 	'modes.info.script': 'Script',
 	'modes.info.author': 'Author',
@@ -15,6 +29,7 @@ export const modes = {
 	'modes.info.players': 'Players',
 	'modes.newGame.ask': 'Start a new game?',
 	'modes.newGame.askText': 'The room and players stay.',
+	'modes.newGame.keepSeats': 'Keep seats',
 	'modes.info.watchers': 'Watching',
 	'modes.info.phase': 'Game phase',
 	'modes.info.onBoard': '{line} on the board',
@@ -25,8 +40,16 @@ export const modes = {
 	'modes.preview': 'Script preview',
 	'modes.scriptSearch.label': 'Find a script',
 	'modes.scriptSearch.custom': 'Custom',
-	'modes.scriptKind.label': 'Official or custom',
-	'modes.scriptKind.official': 'Official',
+	'modes.collection.label': 'Collection',
+	'modes.collection.starter': 'Starter',
+	'modes.collection.first-games': 'First games',
+	'modes.collection.favourites': 'Crowd favourites',
+	'modes.collection.teensy': 'Teensy',
+	'modes.collection.bloodbath': 'Bloodbath',
+	'modes.collection.werewolf': 'Werewolf',
+	'modes.collection.mafia': 'Mafia',
+	'modes.collection.saved': 'Saved',
+	'modes.collection.findMore': 'Find more scripts',
 	'modes.scriptSearch.version': 'Script version',
 	'modes.scriptSearch.loadingVersion': 'Loading this version…',
 	'modes.scriptSearch.noVersion': 'N/A',
@@ -418,6 +441,7 @@ export const modes = {
 	'modes.value.one-night': 'One night',
 	'modes.field.id': 'Id',
 	'modes.field.name': 'Name',
+	'modes.field.games': 'Games',
 	'modes.field.aliases': 'Other names',
 	'modes.field.about': 'About',
 	'modes.field.sources': 'Sources',

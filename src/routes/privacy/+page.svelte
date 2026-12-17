@@ -6,7 +6,6 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
-	import OfficialNotice from '#lib/features/about/OfficialNotice.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
 		day: 'numeric',
@@ -362,7 +361,7 @@
 	</PageSection>
 	<PageSection title="Reports">
 		<p>
-			"Report an issue", "Report a problem" and the problem log open a report form in the app.
+			"Submit feedback", "Report a problem" and the problem log open a report form in the app.
 			Nothing is sent until you tap Send. A report holds:
 		</p>
 		<ul>
@@ -460,10 +459,9 @@
 	<PageSection title="Changes">
 		<p>
 			We will update this page before the app starts sending or storing anything new. Questions can
-			be asked through Report an issue.
+			be asked through Submit feedback.
 		</p>
 	</PageSection>
-	<OfficialNotice />
 </Page>
 
 <style>

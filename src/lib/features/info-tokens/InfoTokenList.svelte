@@ -10,7 +10,11 @@
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
-	import { STANDARD_INFO_TOKENS, type InfoToken } from '#lib/core/data/info-tokens.ts';
+	import {
+		INFO_TOKEN_GROUPS,
+		STANDARD_INFO_TOKENS,
+		type InfoToken
+	} from '#lib/core/data/info-tokens.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -37,7 +41,7 @@
 	interface Props {
 		/** A card was tapped; `detail` is what was filled into a fill-in card. */
 		onchoose: (token: InfoToken, detail?: string) => void;
-		/** Heading level of the Standard and Custom sections. */
+		/** Heading level of the sections. */
 		level?: 2 | 3;
 		/**
 		 * Cards that belong to characters (the Mezepheles's secret word), each with its
@@ -92,9 +96,11 @@
 		[...tokens].sort((a, b) => byWords(a.text, b.text));
 	// A built-in card that belongs to one character sits under Character-Specific instead.
 	const shared = STANDARD_INFO_TOKENS.filter((token) => !token.characterId);
-	const standard = alphabetical(shared.filter((token) => !token.extra));
-	// Trevor's own additions, listed apart so they read as not the base game's (2026-10-18).
-	const extras = alphabetical(shared.filter((token) => token.extra));
+	// Questions, Actions and Info, by what each card does (Trevor, 2026-12-16).
+	const groups = INFO_TOKEN_GROUPS.map((group) => ({
+		group,
+		tokens: alphabetical(shared.filter((token) => token.group === group))
+	}));
 
 	/**
 	 * A card that asks for something to fill in (words, a number or one of its answers) asks
@@ -296,45 +302,28 @@
 <div class="sections">
 	<SectionStack>
 		{#if !only}
-			<Collapsible
-				band="fill"
-				title={t('info-tokens.standard')}
-				storageKey="info-tokens-standard"
-				{level}
-				count={standard.length}
-			>
-				<ul class="cards">
-					{#each standard as token (token.id)}
-						<InfoTokenTile
-							text={token.text}
-							asks={token.asks}
-							onchoose={() => ask(token)}
-							onadd={onadd && (() => ask(token, true))}
-						/>
-					{:else}
-						<NoneState as="li" />
-					{/each}
-				</ul>
-			</Collapsible>
-			<!-- Trevor's own additions, apart from the base game's (2026-10-18). -->
-			<Collapsible
-				band="fill"
-				title={t('info-tokens.extras')}
-				storageKey="info-tokens-enhanced"
-				{level}
-				count={extras.length}
-			>
-				<ul class="cards">
-					{#each extras as token (token.id)}
-						<InfoTokenTile
-							text={token.text}
-							asks={token.asks}
-							onchoose={() => ask(token)}
-							onadd={onadd && (() => ask(token, true))}
-						/>
-					{/each}
-				</ul>
-			</Collapsible>
+			{#each groups as { group, tokens } (group)}
+				<Collapsible
+					band="fill"
+					title={t(`info-tokens.group.${group}`)}
+					storageKey={`info-tokens-${group}`}
+					{level}
+					count={tokens.length}
+				>
+					<ul class="cards">
+						{#each tokens as token (token.id)}
+							<InfoTokenTile
+								text={token.text}
+								asks={token.asks}
+								onchoose={() => ask(token)}
+								onadd={onadd && (() => ask(token, true))}
+							/>
+						{:else}
+							<NoneState as="li" />
+						{/each}
+					</ul>
+				</Collapsible>
+			{/each}
 		{/if}
 
 		<!-- Not one of the saved cards, so in a space of its own (Trevor, 2026-10-18). -->

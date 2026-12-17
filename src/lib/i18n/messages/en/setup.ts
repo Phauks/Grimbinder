@@ -261,7 +261,18 @@ export const setup = {
 
 	'setup.reveal.name': 'Name',
 	'setup.reveal.pickName': 'Pick your name',
-	'setup.reveal.locked': 'Enter your name to see your character',
+	'setup.reveal.other': 'Other: type a name',
+	'setup.reveal.otherLabel': 'Other name',
+	'setup.reveal.noName': 'No name',
+	'setup.reveal.noNameMark': 'No name set on this phone',
+	'setup.reveal.sameNameMark': 'Another player has this name',
+	'setup.reveal.noPhoneMark': 'No phone',
+	'setup.reveal.sameName': '{count} players are called {name}',
+	'setup.reveal.nameless': {
+		one: '{count} phone has no name yet',
+		other: '{count} phones have no name yet'
+	},
+	'setup.reveal.change': 'Change your name',
 	'setup.reveal.alignment': 'Alignment',
 	'setup.reveal.good': 'Good',
 	'setup.reveal.evil': 'Evil',

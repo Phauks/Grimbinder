@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/the-ballad-of-seat-7/';
@@ -13,6 +15,7 @@ export const SEAT_7: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'seat-7',
 	name: 'The Ballad of Seat 7',
+	games: [currentGame(BOTC)],
 	// Our own wording, approved by Trevor 2026-10-19 (approved-about.ts).
 	about:
 		'One seat is dealt a character as usual, but no one plays it. Its choices are arbitrary, and once per game the Storyteller may speak for it.',

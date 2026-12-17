@@ -28,11 +28,11 @@
 	import {
 		boardRuleCount,
 		charactersInPlay,
-		scriptCharacterIds,
 		type ReminderId,
 		type SeatId
 	} from '#lib/core/model/index.ts';
 	import InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
+	import { infoSheetCharacters } from '#lib/features/info-tokens/character-cards.ts';
 	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
@@ -56,6 +56,7 @@
 	import SoundboardLink from '#lib/features/sound/SoundboardLink.svelte';
 	import PaneSeats from './hosting/PaneSeats.svelte';
 	import PaneSession from './hosting/PaneSession.svelte';
+	import PlayerFeedbackSection from '#lib/features/room/PlayerFeedbackSection.svelte';
 	import SessionDialogs from './hosting/SessionDialogs.svelte';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import { showableBluffSets } from '#lib/features/bluffs/bluffs.ts';
@@ -96,6 +97,7 @@
 	import SeatSheet from '#lib/features/grimoire/seats/SeatSheet.svelte';
 	import SeatProfileDialog from '#lib/features/grimoire/seats/SeatProfileDialog.svelte';
 	import NominationChooser from './NominationChooser.svelte';
+	import ShownBluffs from './ShownBluffs.svelte';
 	import ReminderBank from '#lib/features/grimoire/reminders/ReminderBank.svelte';
 	import { stepFocusOf } from '#lib/features/board/reminders.ts';
 	import { stepFocus } from '#lib/features/board/step-focus.svelte.ts';
@@ -374,21 +376,25 @@
 		rules?.details(character);
 	}
 
-	// ── Notes: the game's and every player's, on Players (Trevor, 2026-10-29) ──
+	// ── Notes: the game's and every player's, on Notes (Trevor, 2026-11-19) ──
 	/**
-	 * A seat's note mark opens that player's sheet on Players, with their notes and messages.
+	 * A seat's mark opens Notes at that player's notes, or, while they have sent messages not yet
+	 * read, their row on Players with the messages. The seat's ⋯ Notes always opens Notes.
 	 * After the tap's click, so it doesn't land in the field.
 	 */
-	function editNote(seatId: SeatId) {
+	function editNote(seatId: SeatId, fromMark = false) {
 		// Beside the board, the pane is under no sheet: the seat's sheet steps aside for it.
 		if (paneAt) sheetOpen = false;
-		setTimeout(() => playersDialog.showSeat(seatId));
+		const host = roomHost();
+		const member = host.code ? host.members.find((m) => m.seatId === seatId) : undefined;
+		const messages = fromMark && !!member && host.inbox.waitingFrom(member.memberId).count > 0;
+		setTimeout(() => playersDialog[messages ? 'showPlayer' : 'showSeat'](seatId));
 	}
 	/** A tap on a seat: its avatar opens the profile, its note and gavel their own asks. */
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
-		else if (part === 'note') editNote(seatId);
+		else if (part === 'note') editNote(seatId, true);
 		else if (part === 'nominate') askNomination(seatId);
 		else openSeat(seatId);
 	}
@@ -583,9 +589,11 @@
 	let exportOpen = $state(false);
 	/** Players' feedback on the finished game, saved on this device (Trevor, 2026-10-25). */
 	let feedbackOpen = $state(false);
-	/** Export's picture: the board and its game info only (Trevor, 2026-10-26, 2026-11-01). */
 	/** Where Game notes and Players show beside the board (plan M86), if they can. */
 	let paneAt = $state<BesidePlacement>();
+	$effect(() => void (paneAt && (sizing.timerW = sizing.timerH = 0))); // The toolbar's, beside.
+	const keepTimer = () => !ended || !sizing.timerW; // Game over takes its room: no seat moves.
+	/** Export's picture: the board and its game info only (Trevor, 2026-10-26, 2026-11-01). */
 	let grimoireEl = $state<HTMLElement>();
 	const capture = (type?: 'image/png' | 'image/jpeg') => {
 		if (!grimoireEl || !board) throw new Error('the board is not shown');
@@ -671,9 +679,7 @@
 	let infoSheet = $state<ReturnType<typeof InfoTokensSheet>>();
 	/** Where closing the info sheet goes back to, when something other than the toolbar opened it. */
 	let infoReturn: (() => void) | undefined;
-	const infoCharacters = $derived(
-		scriptCharacterIds(game.script).flatMap((id) => characters.get(id) ?? [])
-	);
+	const infoCharacters = $derived(infoSheetCharacters(game, characters));
 	// "These characters are not in play" shows a bluff set (Trevor, 2026-10-16).
 	const infoBluffSets = $derived(showableBluffSets(game, characters));
 	// ── The corner and the phones: where the game is up to (board-status.svelte.ts) ──
@@ -777,8 +783,7 @@
 		night={watching ? undefined : nightPane}
 		bluffs={gameHasDemonBluffs(game.gameId)}
 		seats={watching ? undefined : seatsView}
-		session={sessionView}
-		ended={!!ended}>{@render boardBody()}</BoardPane
+		session={sessionView}>{@render boardBody()}</BoardPane
 	>{/if}
 {#snippet boardBody()}
 	<div class="grimoire" class:fill={!toolbar} bind:this={grimoireEl}>
@@ -812,7 +817,7 @@
 				onShare={() => (phonesOpen = true)}
 			>
 				<!-- The grim cover beside ☰, never in a menu (Trevor, 2026-10-26); a spectator's too. -->
-				{#snippet timer()}{@render toolbarTimer()}{/snippet}
+				{#snippet timer()}{#if paneAt}{@render toolbarTimer()}{/if}{/snippet}
 				{#snippet lead()}
 					<CoverButton
 						gameId={game.gameId}
@@ -912,8 +917,8 @@
 				>
 					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />{/if}
 				</ReminderBank>
+				{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
 			{/if}
-
 			<!-- Measures the tap target, the height every reminder takes on the board. -->
 			<span class="tap-probe" aria-hidden="true" bind:clientHeight={sizing.tapPx}></span>
 			{#if boardRuleCount(game) > 0}
@@ -940,6 +945,13 @@
 			></BoardCorner>
 			<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
 			{#if secret}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
+			<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
+					class="board-timer"
+					bind:clientWidth={() => sizing.timerW, (w) => keepTimer() && (sizing.timerW = w)}
+					bind:clientHeight={() => sizing.timerH, (h) => keepTimer() && (sizing.timerH = h)}
+				>
+					{@render toolbarTimer()}
+				</div>{/if}
 		</div>
 	</div>
 {/snippet}
@@ -958,8 +970,9 @@
 {/if}
 
 {#snippet seatsView()}
-	<PaneSeats onAddRule={() => rules?.add()} onArrange={() => enterSeating(seatArr)} />
+	<PaneSeats {grimoire} {seatArr} {onAddSeat} onAddRule={() => rules?.add()} />
 {/snippet}
+{#snippet playerFeedback()}<PlayerFeedbackSection game={grimoire.open} ended />{/snippet}
 {#snippet sessionView()}
 	<PaneSession
 		{watching}
@@ -975,6 +988,7 @@
 		onReopen={() => (reopenOpen = true)}
 		newGame={newGameSheet}
 		onEnd={() => (endOpen = true)}
+		feedback={ended && !watching ? playerFeedback : undefined}
 	/>
 {/snippet}
 {#if !watching}<NewGameSheet
@@ -1036,7 +1050,6 @@
 />
 
 <ReminderAsk {grimoire} />
-
 <PhaseDialogs {flow} {game} {characters} notStarted={phaseNow.kind === 'setup'} />
 
 <LeaveGuard {game} {watching} />
@@ -1246,9 +1259,12 @@
 		height: var(--tap-target);
 		pointer-events: none;
 	}
-	/* Shown to a player: the seats only, with the room for the rest kept so nothing moves. */
-	.board.showing :global(:is([data-tray], [data-testid='night-strip'])) {
-		visibility: hidden;
+	.board-timer {
+		position: absolute;
+		top: var(--space-1);
+		right: var(--space-1);
+		z-index: var(--z-above-2);
+		display: flex;
 	}
 	/* The timer and, once the game ends, Game over in one cell, right-aligned: the cell is as
 	   wide as the wider, so the timer's hidden room holds Game over without covering Share. */
@@ -1263,6 +1279,9 @@
 		grid-area: 1 / 1;
 		display: flex;
 	}
+	/* Shown to a player: the seats and bluffs only (ShownBluffs), the rest's room kept so nothing moves. */
+	.board.showing :global(:is([data-tray], [data-testid='night-strip'])),
+	.board.showing .board-timer,
 	.timer-slot.gone {
 		visibility: hidden;
 	}

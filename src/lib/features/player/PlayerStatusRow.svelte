@@ -37,7 +37,8 @@
 		over?: { winner?: 'good' | 'evil' };
 		/**
 		 * Opens the Game over sheet, where a phone rates the game (Trevor, 2026-11-15: rating
-		 * lives in the status box, no separate button); without it Game over only shows.
+		 * lives in the status box, no separate button), from Game over and from the Storyteller
+		 * choosing the next script after it (Trevor, 2026-12-03); without it the box only shows.
 		 */
 		rate?: () => void;
 		/** Opens Your character (Trevor, 2026-11-03), while players may see theirs. */
@@ -77,6 +78,14 @@
 		unseatedNames
 	}: Props = $props();
 
+	/**
+	 * Where the game is up to, drawn under any cover so the box keeps the game's size. A game
+	 * the room has but whose board the Storyteller hasn't opened yet (Character selection, New
+	 * game) is in Setup: the box says so rather than standing empty (Trevor, 2026-12-03: "Big
+	 * white on top"). Before any game reaches the room, the stand-in holds that size unseen.
+	 */
+	const STAND_IN: PlayersPhase = { kind: 'setup' };
+	const phase = $derived(parsePlayersPhase(table?.now) ?? (table ? STAND_IN : undefined));
 	const status = $derived(
 		playerStatus({
 			link,
@@ -84,17 +93,11 @@
 			over,
 			character: !!character,
 			selectSeat: !!selectSeat,
-			now: table?.now
+			now: phase
 		})
 	);
 	const characterLeft = timeLeft(() => (status.kind === 'character' ? characterUntil : undefined));
 
-	/**
-	 * Where the game is up to, drawn under any cover so the box keeps the game's size; before
-	 * the game reaches the room, a stand-in holds that size unseen.
-	 */
-	const STAND_IN: PlayersPhase = { kind: 'setup' };
-	const phase = $derived(parsePlayersPhase(table?.now));
 	const shown = $derived(status.kind === 'phase');
 	const timer = $derived(phase ? dayTimers.parsePublicTimer(table?.timer) : undefined);
 	const setupLook = $derived(phase ? parseSetupLook(table?.setupLook) : undefined);
@@ -136,11 +139,11 @@
 			{connections}
 			{unseatedNames}
 		/>
-		{#if status.kind === 'over' && rate}<button
+		{#if (status.kind === 'over' || status.kind === 'choosing') && rate}<button
 				type="button"
 				class="cover said"
 				aria-haspopup="dialog"
-				data-team={status.winner}
+				data-team={status.kind === 'over' ? status.winner : undefined}
 				onclick={rate}
 				><span class="summary" role="status" data-testid="join-status">{said}</span><span
 					class="action">{t('room.feedback.rate')}</span

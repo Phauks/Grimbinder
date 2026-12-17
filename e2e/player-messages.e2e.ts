@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { closePane, openPlayers, openPlayerSheet, paneIsSheet } from './players.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 
 // Players' messages to the Storyteller (Trevor, 2026-10-27): "Unilateral messaging to
@@ -13,10 +13,7 @@ test('a player messages the Storyteller, who reads it on Players; the cover show
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

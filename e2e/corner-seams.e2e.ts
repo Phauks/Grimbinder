@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 /*
  * Trevor (2026-11-05, the jinx pair): "i can see line delineating the two different parts". When
@@ -196,7 +196,7 @@ test('no rounded corner shows its parent as a line round its edge', async ({ pag
 	}
 
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	seen.push(...(await seams(page, 'board')));

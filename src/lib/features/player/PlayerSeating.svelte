@@ -35,9 +35,12 @@
 		shape: { aspect: number | undefined; fit: boolean; area: { width: number; height: number } };
 		/** A tap on the player's own disc, which opens their seat as before. */
 		onTap: (seat: PublicSeat) => void;
+		/** The size of the ask or line in the town's middle while one shows, for reminders to keep off. */
+		middle?: { w: number; h: number };
 	}
 
-	let { player, ring, board, town, nameOf, shape, onTap }: Props = $props();
+	// eslint-disable-next-line no-useless-assignment -- bindable: the grim reads it
+	let { player, ring, board, town, nameOf, shape, onTap, middle = $bindable() }: Props = $props();
 
 	const me = $derived(player.view?.me);
 	const open = $derived(!!player.view?.seatingOpen && !!me?.name);
@@ -58,6 +61,13 @@
 	 */
 	const nameless = $derived(!!player.view && !me?.name && seatToPick(player.view));
 	let naming = $state(false);
+	let askW = $state(0);
+	let askH = $state(0);
+	let lineW = $state(0);
+	let lineH = $state(0);
+	$effect(() => {
+		middle = nameless ? { w: askW, h: askH } : offered.length ? { w: lineW, h: lineH } : undefined;
+	});
 	const index = $derived(ring.seats.findIndex((s) => s.seatId === me?.seatId));
 	const own = $derived(index >= 0 ? ring.seats[index] : undefined);
 	/** Where the disc sits when not held: its seat, or the middle for a phone with no seat. */
@@ -169,10 +179,16 @@
 		data-testid="seating-offered"
 		data-seat={s.seatNumber}
 	></span>{/each}
-{#if offered.length}<p class="line" role="status" data-testid="seating-line">
+{#if offered.length}<p
+		class="line"
+		role="status"
+		data-testid="seating-line"
+		bind:clientWidth={lineW}
+		bind:clientHeight={lineH}
+	>
 		{t('player.seating.tapOpen')}
 	</p>{/if}
-{#if nameless}<div class="ask">
+{#if nameless}<div class="ask" bind:clientWidth={askW} bind:clientHeight={askH}>
 		<Button variant="accent" onclick={() => (naming = true)}>{t('player.seating.setName')}</Button>
 	</div>{/if}
 <PlayerNameDialog bind:open={naming} {player} />
