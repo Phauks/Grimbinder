@@ -82,3 +82,13 @@ describe('files kept readable across revisions', () => {
 		expect(stampRevision({ id: 'x', revision: 3 }).revision).toBe(GAME_MODE_REVISION);
 	});
 });
+
+describe('reading a stamped file', () => {
+	it('leaves the stamp off the mode or rule it reads, so kept rules compare equal', () => {
+		const rule = JSON.parse(
+			readFileSync(new URL(`revision-${KEPT_FROM_REVISION}.json`, DIR), 'utf8')
+		).rules[0];
+		const read = readSpecialRuleFile(stampRevision(rule));
+		expect(read.ok && 'revision' in read.rule).toBe(false);
+	});
+});

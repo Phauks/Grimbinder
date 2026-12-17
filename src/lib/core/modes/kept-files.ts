@@ -63,14 +63,25 @@ export function stampRevision<T extends object>(file: T): T & { revision: number
 	return { ...file, revision: GAME_MODE_REVISION };
 }
 
+/**
+ * The upgraded file without its `revision`: a stamp on the file as saved or shared, not part of
+ * the mode or rule, so a game's kept rules compare equal to the same rules chosen again.
+ */
+function unstamped(file: unknown): unknown {
+	if (!isObject(file) || file.revision === undefined) return file;
+	const rest: Record<string, unknown> = { ...file };
+	delete rest.revision;
+	return rest;
+}
+
 /** `parseGameMode` of the file upgraded to the current revision. */
 export function readGameModeFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedMode {
 	const up = upgradeFile(value);
-	return up.ok ? parseGameMode(up.file, known) : up;
+	return up.ok ? parseGameMode(unstamped(up.file), known) : up;
 }
 
 /** `parseSpecialRule` of the file upgraded to the current revision. */
 export function readSpecialRuleFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedRule {
 	const up = upgradeFile(value);
-	return up.ok ? parseSpecialRule(up.file, known) : up;
+	return up.ok ? parseSpecialRule(unstamped(up.file), known) : up;
 }
