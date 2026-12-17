@@ -88,7 +88,8 @@ export function setupProblem(
 	if (names.length < MIN_IMPOSTER_PLAYERS || names.length > MAX_IMPOSTER_PLAYERS) return 'players';
 	if (names.some((n) => !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length)
 		return 'names';
-	if (setup.list === OWN_WORDS) return cleanWords(setup.ownWords ?? []).length ? undefined : 'words';
+	if (setup.list === OWN_WORDS)
+		return cleanWords(setup.ownWords ?? []).length ? undefined : 'words';
 	return WORD_LISTS.some((l) => l.id === setup.list) ? undefined : 'list';
 }
 
@@ -227,6 +228,7 @@ export function nextRound(game: ImposterGame, random: Random = Math.random): Imp
 export function readImposter(raw: unknown): ImposterGame | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
 	const game = raw as Partial<ImposterGame>;
-	if (game.format !== IMPOSTER_FORMAT || !Array.isArray(game.players) || !game.round) return undefined;
+	if (game.format !== IMPOSTER_FORMAT || !Array.isArray(game.players) || !game.round)
+		return undefined;
 	return game as ImposterGame;
 }
