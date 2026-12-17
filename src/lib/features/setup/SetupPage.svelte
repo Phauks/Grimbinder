@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -85,6 +86,8 @@
 	const data = $derived(officialData.current);
 	// The game's own script, so a homebrew character is found even if the Scripts page moved on.
 	const script = $derived(game && data ? fromScript(game.script, data).script : undefined);
+	/** The game being played (Werewolf, Mafia), named apart from its script. */
+	const gameName = $derived(game ? rulesetOf(game.script).name : undefined);
 	$effect(() => {
 		if (game) setupSelection.open(game.gameId, game.seating.length);
 	});
@@ -551,7 +554,12 @@
 			seatingDisabled={!ready}
 		/>{/snippet}
 	{#snippet subtitle()}<span class="script"
-			><span class="label">{t('setup.script')}</span>
+			><!-- The game, apart from its script (Trevor, 2026-12-17: "we need to denote game
+			     separate from script"). --><span
+				class="label">{t('setup.game')}</span
+			><span class="game" data-testid="setup-game-name">{gameName}</span><span class="label"
+				>{t('setup.script')}</span
+			>
 			<!-- With its logo, as every script's name (Trevor, 2026-10-31). -->
 			<ScriptName
 				name={script?.name}
@@ -782,11 +790,19 @@
 	.off {
 		opacity: 0.4;
 	}
+	/* The game, then the script: a label and its value a row each, the values lined up. */
 	.script {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
 		min-width: 0;
 		align-items: center;
-		gap: var(--space-2);
+		gap: var(--space-1) var(--space-2);
+	}
+	.script .game {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.script .label {
 		color: var(--on-surface-muted);
