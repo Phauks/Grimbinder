@@ -1,0 +1,92 @@
+/**
+ * `/api/workshop/*` (src/lib/core/workshop/workshop.ts): anyone may list items, open an item's
+ * page and download it; publishing, favourites and taking an item down need an account, and
+ * publishing a username, since Search names the author.
+ */
+import {
+	parseItemPath,
+	readPublish,
+	WORKSHOP_API,
+	WORKSHOP_LIST_API,
+	WORKSHOP_MINE_API,
+	WORKSHOP_PUBLISH_API,
+	type WorkshopList
+} from '../src/lib/core/workshop/workshop.ts';
+import { getUser, readBody, sameOriginJson } from './account/routes.ts';
+import { fail, json, type FriendsEnv } from './friends/routes.ts';
+import { allowed, type ShareEnv } from './share.ts';
+import { workshop } from './workshop.ts';
+
+export type WorkshopRoutesEnv = FriendsEnv &
+	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'>;
+
+const TOO_MANY = 'Too many tries. Wait a minute and try again.';
+
+/** Handles `/api/workshop` and below; undefined for any other path. */
+export async function handleWorkshop(
+	request: Request,
+	env: WorkshopRoutesEnv,
+	url: URL
+): Promise<Response | undefined> {
+	const path = url.pathname;
+	if (!path.startsWith(`${WORKSHOP_API}/`)) return undefined;
+	const method = request.method;
+	if (method !== 'GET' && !sameOriginJson(request, url)) {
+		return fail(403, 'This request must come from the app.');
+	}
+	const store = workshop(env);
+	if (!store) return fail(503, 'The Workshop is not available on this site.');
+
+	if (path === WORKSHOP_LIST_API) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		return json({ items: await store.list() } satisfies WorkshopList);
+	}
+
+	const target = parseItemPath(path);
+	if (target && !target.action) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		const auth = await getUser(request, env);
+		const page = await store.page(target.id, auth?.userId);
+		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
+	}
+
+	if (target?.action === 'download') {
+		if (method !== 'POST') return fail(405, 'Method not allowed');
+		// Rate limits key on the caller's address; it is not stored or logged by us.
+		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+		const download = await store.download(target.id);
+		return download ? json(download) : fail(404, 'This is no longer in the Workshop.');
+	}
+
+	if (method !== 'GET' && method !== 'POST') return fail(405, 'Method not allowed');
+	const auth = await getUser(request, env);
+	if (!auth) return fail(401, 'Sign in first.');
+	const accountId = auth.userId;
+
+	if (path === WORKSHOP_MINE_API && method === 'GET') return json(await store.mine(accountId));
+
+	if (path === WORKSHOP_PUBLISH_API && method === 'POST') {
+		if (!auth.user.username) return fail(409, 'Choose a username first.');
+		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
+		const item = readPublish(await readBody(request));
+		if (!item) return fail(400, 'This cannot be published.');
+		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
+	}
+
+	if (target?.action === 'favourite' && method === 'POST') {
+		const on = (await readBody(request))?.on;
+		if (typeof on !== 'boolean') return fail(400, 'Bad favourite.');
+		const favourites = await store.favourite(accountId, target.id, on);
+		if (favourites === undefined) return fail(404, 'This is no longer in the Workshop.');
+		return json({ favourite: on, favourites });
+	}
+
+	if (target?.action === 'remove' && method === 'POST') {
+		return (await store.remove(accountId, target.id))
+			? json({ ok: true })
+			: fail(404, 'This is no longer in the Workshop.');
+	}
+
+	return fail(404, 'Not found');
+}

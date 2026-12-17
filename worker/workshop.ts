@@ -1,0 +1,323 @@
+/**
+ * The Workshop's items (src/lib/core/workshop/workshop.ts): one object in the shared data
+ * Worker (worker/data-service.ts), so production and every preview publish to and search one
+ * list. Each item keeps its versions' notes and the files of its newest few, its download count
+ * and who favourited it. Authors are kept by account id, with the username they had when they
+ * last published for Search to show.
+ */
+import { DurableObject } from 'cloudflare:workers';
+import {
+	allNeeds,
+	KEPT_FILES,
+	MAX_ITEMS_PER_AUTHOR,
+	type WorkshopDownload,
+	type WorkshopItem,
+	type WorkshopMine,
+	type WorkshopPage,
+	type WorkshopPublish,
+	type WorkshopPublishResult,
+	type WorkshopVersion
+} from '../src/lib/core/workshop/workshop.ts';
+import { remote, type DataBinding } from './shared-data.ts';
+
+export interface WorkshopEnv {
+	DATA?: DataBinding;
+}
+
+/** The one Workshop, in the shared data Worker; undefined where that Worker isn't bound. */
+export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
+	return env.DATA ? remote<WorkshopApi>(env.DATA, 'workshop', 'all') : undefined;
+}
+
+/** What the app Worker calls; each call goes over the service binding as plain data. */
+export interface WorkshopApi {
+	list(): Promise<WorkshopItem[]>;
+	page(id: string, account?: string): Promise<WorkshopPage | undefined>;
+	download(id: string): Promise<WorkshopDownload | undefined>;
+	publish(
+		author: string,
+		authorName: string,
+		item: WorkshopPublish,
+		now: number
+	): Promise<WorkshopPublishResult>;
+	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
+	remove(author: string, id: string): Promise<boolean>;
+	mine(account: string): Promise<WorkshopMine>;
+	forget(account: string): Promise<void>;
+}
+
+/** The most items Search gets at once. */
+const LIST_LIMIT = 1000;
+
+interface ItemRow extends Record<string, SqlStorageValue> {
+	id: string;
+	kind: string;
+	name: string;
+	about: string;
+	game: string | null;
+	players: string | null;
+	tags: string;
+	author: string;
+	author_name: string;
+	version: number;
+	published: number;
+	updated: number;
+	downloads: number;
+	favourites: number;
+	listed: number;
+	needs: string;
+}
+
+function toItem(row: ItemRow): WorkshopItem {
+	return {
+		id: row.id,
+		kind: row.kind as WorkshopItem['kind'],
+		name: row.name,
+		about: row.about,
+		...(row.game === null ? {} : { game: row.game }),
+		...(row.players === null ? {} : { players: JSON.parse(row.players) }),
+		tags: JSON.parse(row.tags),
+		author: row.author_name,
+		version: row.version,
+		published: row.published,
+		updated: row.updated,
+		downloads: row.downloads,
+		favourites: row.favourites,
+		listed: row.listed === 1,
+		needs: JSON.parse(row.needs)
+	};
+}
+
+/** A new item id: ten lower-case letters and digits. */
+function newId(): string {
+	const letters = 'abcdefghijklmnopqrstuvwxyz0123456789';
+	return [...crypto.getRandomValues(new Uint8Array(10))]
+		.map((byte) => letters[byte % letters.length])
+		.join('');
+}
+
+export class Workshop extends DurableObject implements WorkshopApi {
+	private readonly sql: SqlStorage;
+
+	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+		super(ctx, env);
+		this.sql = ctx.storage.sql;
+		this.sql.exec(`
+			CREATE TABLE IF NOT EXISTS item (
+				id TEXT PRIMARY KEY,
+				kind TEXT NOT NULL,
+				name TEXT NOT NULL,
+				about TEXT NOT NULL,
+				game TEXT,
+				players TEXT,
+				tags TEXT NOT NULL,
+				author TEXT NOT NULL,
+				author_name TEXT NOT NULL,
+				version INTEGER NOT NULL,
+				published INTEGER NOT NULL,
+				updated INTEGER NOT NULL,
+				downloads INTEGER NOT NULL DEFAULT 0,
+				favourites INTEGER NOT NULL DEFAULT 0,
+				listed INTEGER NOT NULL,
+				needs TEXT NOT NULL
+			);
+			CREATE INDEX IF NOT EXISTS item_author ON item (author);
+			CREATE TABLE IF NOT EXISTS version (
+				item TEXT NOT NULL,
+				version INTEGER NOT NULL,
+				at INTEGER NOT NULL,
+				notes TEXT NOT NULL,
+				file TEXT,
+				PRIMARY KEY (item, version)
+			);
+			CREATE TABLE IF NOT EXISTS favourite (
+				account TEXT NOT NULL,
+				item TEXT NOT NULL,
+				PRIMARY KEY (account, item)
+			);
+			CREATE INDEX IF NOT EXISTS favourite_item ON favourite (item);
+		`);
+	}
+
+	private row(id: string): ItemRow | undefined {
+		return this.sql.exec<ItemRow>('SELECT * FROM item WHERE id = ?', id).toArray()[0];
+	}
+
+	async list(): Promise<WorkshopItem[]> {
+		return this.sql
+			.exec<ItemRow>(
+				'SELECT * FROM item WHERE listed = 1 ORDER BY downloads DESC, updated DESC LIMIT ?',
+				LIST_LIMIT
+			)
+			.toArray()
+			.map(toItem);
+	}
+
+	async page(id: string, account?: string): Promise<WorkshopPage | undefined> {
+		const row = this.row(id);
+		if (!row) return undefined;
+		const versions = this.sql
+			.exec<{ version: number; at: number; notes: string; kept: number }>(
+				`SELECT version, at, notes, file IS NOT NULL AS kept FROM version
+					WHERE item = ? ORDER BY version DESC`,
+				id
+			)
+			.toArray()
+			.map((v): WorkshopVersion => ({ ...v, kept: v.kept === 1 }));
+		const rows = new Map<string, ItemRow | undefined>();
+		const needsOf = (need: string) => {
+			if (!rows.has(need)) rows.set(need, this.row(need));
+			const found = rows.get(need);
+			return found ? (JSON.parse(found.needs) as string[]) : undefined;
+		};
+		const needs = allNeeds(id, needsOf).map((need) => toItem(rows.get(need) as ItemRow));
+		const favourite =
+			account !== undefined &&
+			this.sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, id).toArray()
+				.length > 0;
+		return { item: toItem(row), versions, needs, favourite, mine: row.author === account };
+	}
+
+	/** The newest version's file, counted as one download. */
+	async download(id: string): Promise<WorkshopDownload | undefined> {
+		const found = this.sql
+			.exec<{ version: number; file: string }>(
+				`SELECT version.version, version.file FROM item JOIN version
+					ON version.item = item.id AND version.version = item.version WHERE item.id = ?`,
+				id
+			)
+			.toArray()[0];
+		if (!found) return undefined;
+		this.sql.exec('UPDATE item SET downloads = downloads + 1 WHERE id = ?', id);
+		return { id, version: found.version, file: JSON.parse(found.file) };
+	}
+
+	async publish(
+		author: string,
+		authorName: string,
+		item: WorkshopPublish,
+		now: number
+	): Promise<WorkshopPublishResult> {
+		const missing = item.needs.some((need) => !this.row(need));
+		if (missing) return { ok: false, reason: 'needs-missing' };
+		const shared = [
+			item.name,
+			item.about,
+			item.game ?? null,
+			item.players ? JSON.stringify(item.players) : null,
+			JSON.stringify(item.tags),
+			authorName,
+			item.listed ? 1 : 0,
+			JSON.stringify(item.needs)
+		];
+
+		let id = item.id;
+		let version = 1;
+		if (id === undefined) {
+			const count = this.sql
+				.exec<{ n: number }>('SELECT COUNT(*) AS n FROM item WHERE author = ?', author)
+				.one().n;
+			if (count >= MAX_ITEMS_PER_AUTHOR) return { ok: false, reason: 'full' };
+			do id = newId();
+			while (this.row(id));
+			this.sql.exec(
+				`INSERT INTO item (id, kind, name, about, game, players, tags, author_name, listed,
+					needs, author, version, published, updated)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+				id,
+				item.kind,
+				...shared,
+				author,
+				now,
+				now
+			);
+		} else {
+			const row = this.row(id);
+			if (!row) return { ok: false, reason: 'not-found' };
+			if (row.author !== author) return { ok: false, reason: 'not-yours' };
+			if (row.kind !== item.kind) return { ok: false, reason: 'kind-changed' };
+			version = row.version + 1;
+			this.sql.exec(
+				`UPDATE item SET name = ?, about = ?, game = ?, players = ?, tags = ?, author_name = ?,
+					listed = ?, needs = ?, version = ?, updated = ? WHERE id = ?`,
+				...shared,
+				version,
+				now,
+				id
+			);
+		}
+		this.sql.exec(
+			'INSERT INTO version (item, version, at, notes, file) VALUES (?, ?, ?, ?, ?)',
+			id,
+			version,
+			now,
+			item.notes,
+			JSON.stringify(item.file)
+		);
+		// Older versions keep their notes; only the newest few keep their files.
+		this.sql.exec(
+			'UPDATE version SET file = NULL WHERE item = ? AND version <= ?',
+			id,
+			version - KEPT_FILES
+		);
+		return { ok: true, id, version };
+	}
+
+	/** Adds or takes away one favourite; the item's new count, or undefined when it is gone. */
+	async favourite(account: string, id: string, on: boolean): Promise<number | undefined> {
+		if (!this.row(id)) return undefined;
+		const had =
+			this.sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, id).toArray()
+				.length > 0;
+		if (on && !had) {
+			this.sql.exec('INSERT INTO favourite (account, item) VALUES (?, ?)', account, id);
+			this.sql.exec('UPDATE item SET favourites = favourites + 1 WHERE id = ?', id);
+		} else if (!on && had) {
+			this.sql.exec('DELETE FROM favourite WHERE account = ? AND item = ?', account, id);
+			this.sql.exec('UPDATE item SET favourites = favourites - 1 WHERE id = ?', id);
+		}
+		return this.row(id)?.favourites;
+	}
+
+	/** Takes an author's item down, with its versions and favourites. */
+	async remove(author: string, id: string): Promise<boolean> {
+		const row = this.row(id);
+		if (!row || row.author !== author) return false;
+		this.drop(id);
+		return true;
+	}
+
+	async mine(account: string): Promise<WorkshopMine> {
+		return {
+			published: this.sql
+				.exec<ItemRow>('SELECT * FROM item WHERE author = ? ORDER BY updated DESC', account)
+				.toArray()
+				.map(toItem),
+			favourites: this.sql
+				.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
+				.toArray()
+				.map((row) => row.item)
+		};
+	}
+
+	/** A deleted account: its items and its favourites go. */
+	async forget(account: string): Promise<void> {
+		const own = this.sql
+			.exec<{ id: string }>('SELECT id FROM item WHERE author = ?', account)
+			.toArray();
+		for (const { id } of own) this.drop(id);
+		const favourited = this.sql
+			.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
+			.toArray();
+		for (const { item } of favourited) {
+			this.sql.exec('UPDATE item SET favourites = favourites - 1 WHERE id = ?', item);
+		}
+		this.sql.exec('DELETE FROM favourite WHERE account = ?', account);
+	}
+
+	private drop(id: string): void {
+		this.sql.exec('DELETE FROM item WHERE id = ?', id);
+		this.sql.exec('DELETE FROM version WHERE item = ?', id);
+		this.sql.exec('DELETE FROM favourite WHERE item = ?', id);
+	}
+}
