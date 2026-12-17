@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findColourFunctions, findHexColours, findNamedColours } from './check-colors.ts';
 import { counted, lineCount, lineProblems, MAX_LINES } from './check-lines.ts';
@@ -6,6 +7,7 @@ import { findPxSizes, svelteStyles } from './check-px.ts';
 import { findInScript, findInSvelte } from './check-separators.ts';
 import { previewsToDelete } from './delete-old-previews.ts';
 import { annotationText, flakyTests, pageSnapshot, summaryMarkdown } from './flaky-summary.ts';
+import { generatedIcons, ICONS_DIR } from './generate-character-icons.ts';
 import { generatedFiles, missingIcons } from './generate-icons.ts';
 import { catalogue } from './generate-parts-catalogue.ts';
 import { compare, findings } from './check-knip-prod.ts';
@@ -22,6 +24,29 @@ describe('generate-icons', () => {
 			);
 			expect(onDisk.toString(), name).toBe(content);
 		}
+	});
+});
+
+describe('generate-character-icons', () => {
+	const icons = generatedIcons();
+
+	it('the committed character icons match their emoji (run `npm run icons:characters`)', () => {
+		const onDisk = (readdirSync(ICONS_DIR, { recursive: true }) as string[])
+			.map((file) => file.split(path.sep).join('/'))
+			.filter((file) => file.includes('.'))
+			.sort();
+		expect(onDisk).toEqual([...icons.keys()].sort());
+		for (const [file, content] of icons) {
+			expect(readFileSync(path.join(ICONS_DIR, file), 'utf8'), file).toBe(content);
+		}
+	});
+
+	it('gives every character its own emoji', () => {
+		const emoji = JSON.parse(
+			readFileSync(new URL('../src/lib/core/data/character-emoji.json', import.meta.url), 'utf8')
+		) as Record<string, string>;
+		const names = Object.values(emoji);
+		expect(new Set(names).size).toBe(names.length);
 	});
 });
 

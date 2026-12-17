@@ -3,6 +3,7 @@
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import SetupTable from './SetupTable.svelte';
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { MAX_SELECT_PLAYERS, MIN_SELECT_PLAYERS } from './selection.svelte.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 
@@ -22,6 +23,8 @@
 		testid?: string;
 		/** The most players the script is made for (Teensyville: 6); more are greyed out. */
 		maxPlayers?: number;
+		/** The game whose setup table is shown; Blood on the Clocktower's when not given. */
+		ruleset?: Ruleset;
 	}
 
 	let {
@@ -32,7 +35,8 @@
 		title,
 		storageKey = 'setup:sheet',
 		testid = 'player-count',
-		maxPlayers
+		maxPlayers,
+		ruleset
 	}: Props = $props();
 
 	function set(n: number) {
@@ -61,7 +65,7 @@
 				/>
 			</div>
 		{/snippet}
-		<SetupTable {players} onPick={set} {maxPlayers} />
+		<SetupTable {players} onPick={set} {maxPlayers} {ruleset} />
 	</Collapsible>
 </section>
 

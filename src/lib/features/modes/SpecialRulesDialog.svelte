@@ -19,7 +19,9 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { customRules, findRule } from './custom-rules.svelte.ts';
+	import { fitName, forGame } from './game-fit.ts';
 	import { modeLabel } from './labels.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import ShareModeDialog from './ShareModeDialog.svelte';
@@ -45,6 +47,8 @@
 	interface Props {
 		open: boolean;
 		mode: GameMode;
+		/** The game being set up: only rules written for it are listed (game-fit.ts). */
+		ruleset: Ruleset;
 		/** The chosen rules' ids, in the order chosen. */
 		ruleIds: readonly string[];
 		onChange: (ids: string[]) => void;
@@ -66,6 +70,7 @@
 	let {
 		open = $bindable(),
 		mode,
+		ruleset,
 		ruleIds,
 		onChange,
 		choices,
@@ -102,8 +107,8 @@
 				.includes(q)
 		);
 	}
-	const shown = $derived(matching(SPECIAL_RULES, term));
-	const shownCustom = $derived(matching(customRules.list, term));
+	const shown = $derived(matching(forGame(SPECIAL_RULES, ruleset), term));
+	const shownCustom = $derived(matching(forGame(customRules.list, ruleset), term));
 
 	/** A conflict's side: the game mode, or a rule (switchable here). */
 	const sideOf = (id: string): GameMode | SpecialRule =>
@@ -129,7 +134,7 @@
 {#snippet ruleRow(rule: SpecialRule, custom: boolean, listed: boolean)}
 	<div class="row">
 		<Toggle
-			label={rule.name}
+			label={fitName(rule, ruleset)}
 			description={description(rule)}
 			checked={ruleIds.includes(rule.id)}
 			onChange={(on) => toggle(rule.id, on)}
@@ -268,7 +273,7 @@
 		<section aria-labelledby="custom-rules-title">
 			<h3 id="custom-rules-title">
 				{t('modes.customRules')}
-				<CountBadge count={customRules.list.length} />
+				<CountBadge count={forGame(customRules.list, ruleset).length} />
 			</h3>
 			<ul role="list" class="rule-list" data-testid="custom-rules">
 				{#each shownCustom as rule (rule.id)}

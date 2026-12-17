@@ -33,9 +33,9 @@ describe('homebrewImage', () => {
 describe('genericIcons', () => {
 	it('names TPI’s generic icon for each type', () => {
 		expect(genericIcons('minion')).toEqual({
-			good: 'generic/minion_g.webp',
-			evil: 'generic/minion_e.webp'
+			good: 'generic/minion_g.svg',
+			evil: 'generic/minion_e.svg'
 		});
-		expect(genericIcons('fabled')).toEqual({ unaligned: 'generic/fabled.webp' });
+		expect(genericIcons('fabled')).toEqual({ unaligned: 'generic/fabled.svg' });
 	});
 });

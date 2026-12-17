@@ -35,11 +35,13 @@
 	);
 	const statusText = $derived(
 		!host.code
-			? host.problem
-				? t('room.openFailed')
-				: host.opening
-					? t('room.openingRoom')
-					: ''
+			? host.framed
+				? t('room.framedNoRoom')
+				: host.problem
+					? t('room.openFailed')
+					: host.opening
+						? t('room.openingRoom')
+						: ''
 			: host.refusedReason === 'too-old'
 				? t('room.tooOld')
 				: host.status === 'open'
@@ -109,12 +111,16 @@
 		{target}
 		room={host.code}
 		hosting={{
-			pending: host.problem ? t('room.openFailed') : t('room.openingRoom'),
+			pending: host.framed
+				? t('room.framedNoRoom')
+				: host.problem
+					? t('room.openFailed')
+					: t('room.openingRoom'),
 			text: message || undefined,
 			status: connection,
 			refresh: {
 				label: t('room.refresh'),
-				disabled: host.opening,
+				disabled: host.opening || host.framed,
 				// No Open or Close room (Trevor, 2026-10-20): a room is just there while the
 				// game is, and a new code replaces it, deleting the old room.
 				onclick: () => (host.code ? (refreshOpen = true) : void host.open())

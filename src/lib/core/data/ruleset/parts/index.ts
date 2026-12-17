@@ -1,0 +1,24 @@
+/**
+ * Every part a game can set, in the order the format guide and the Mode builder show them.
+ * Each is one file in this folder (`part.ts`): adding a part is a new file and a line here,
+ * and the reader (`read.ts`), the `Ruleset` type and the builder take it up from this list.
+ */
+import { ALIGNMENTS } from './alignments.ts';
+import { DAY } from './day.ts';
+import { DEATH } from './death.ts';
+import { NIGHT } from './night.ts';
+import { SETUP } from './setup.ts';
+import { TERMS } from './terms.ts';
+import { TYPES } from './types.ts';
+
+export const GAME_PARTS = {
+	terms: TERMS,
+	types: TYPES,
+	alignments: ALIGNMENTS,
+	setup: SETUP,
+	day: DAY,
+	death: DEATH,
+	night: NIGHT
+} as const;
+
+export type GamePartKey = keyof typeof GAME_PARTS;
