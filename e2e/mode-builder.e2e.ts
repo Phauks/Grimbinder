@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openModesAndRules } from './new-game.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
@@ -95,10 +96,11 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 		'dead-wake'
 	);
 	await page.goto('/new');
-	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
-	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
-	await expect(page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true })).toBeVisible();
+	// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
+	const picks = await openModesAndRules(page);
+	await expect(
+		picks.getByRole('checkbox', { name: 'Dead Wake (Beta)', includeHidden: true })
+	).toHaveCount(1);
 });
 
 test('a problem keeps Save off and is listed with where it is', async ({ page }) => {

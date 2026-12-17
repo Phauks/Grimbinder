@@ -186,3 +186,34 @@ export async function chooseRulesOnSetup(page: Page, ...names: string[]): Promis
 	await expect(dialog).toBeHidden();
 	await expect(button).toHaveText(`Special rules ${names.length}`);
 }
+
+/** New game's Modes and rules button (Trevor, 2026-12-17: one button, one dialog). */
+export const modesAndRules = (page: Page): Locator =>
+	page.getByRole('main').getByTestId('modes-and-rules');
+
+/** Opens New game's Modes and rules dialog. */
+export async function openModesAndRules(page: Page): Promise<Locator> {
+	await modesAndRules(page).tap();
+	const dialog = page.getByRole('dialog', { name: 'Modes and rules' });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/**
+ * Picks exactly these game modes on New game, in this order (the first is the game's, each
+ * other stacks on it), each named as the dialog shows it: `Whale Buffet (Beta)`. None is
+ * Standard.
+ */
+export async function pickModes(page: Page, ...labels: string[]): Promise<void> {
+	const dialog = await openModesAndRules(page);
+	const list = dialog.getByTestId('game-modes');
+	const on = list.getByRole('checkbox', { checked: true, includeHidden: true });
+	// Each switch's label holds its hidden checkbox: tap the label to turn it off.
+	while ((await on.count()) > 0) await on.first().locator('xpath=ancestor::label[1]').tap();
+	for (const name of labels) {
+		await list.getByText(name, { exact: true }).tap();
+		await expect(list.getByRole('checkbox', { name, includeHidden: true })).toBeChecked();
+	}
+	await dialog.getByRole('button', { name: 'Close' }).tap();
+	await expect(dialog).toBeHidden();
+}

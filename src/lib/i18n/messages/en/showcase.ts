@@ -78,6 +78,7 @@ export const showcase = {
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
+		'Pick a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a Storyteller, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',

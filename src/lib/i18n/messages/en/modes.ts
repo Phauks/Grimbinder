@@ -244,6 +244,17 @@ export const modes = {
 	'modes.copyRuleFile': 'Copy rule file',
 	'modes.specialRules': 'Special rules',
 	'modes.specialRulesTitle': 'Special rules',
+	/**
+	 * Trevor, 2026-12-17: modes and special rules stack in one framework; New game picks both in
+	 * one dialog (option A).
+	 */
+	'modes.modesAndRules': 'Modes and rules',
+	'modes.modesList': 'Game modes',
+	'modes.searchModesAndRules': 'Search modes and rules',
+	'modes.pickedNone': 'Standard',
+	'modes.conflictsLine': { one: '{count} conflict: {first}', other: '{count} conflicts: {first}' },
+	'modes.conflictLine': '{first} and {second} both change “{part}”',
+	'modes.conflictListedLine': '{second} isn’t meant to be played with {first}',
 	'modes.inspectRule': 'Inspect {name}',
 	'modes.deleteRule': 'Delete {name}',
 	'modes.switch.namedOne': '{Host} announces character',

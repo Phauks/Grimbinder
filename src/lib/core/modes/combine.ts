@@ -1,10 +1,14 @@
 /**
- * One game mode with any number of special rules on top (Trevor, 2026-10-18: rules stack,
- * modes don't mix). Lists join, count changes add up, steps run in order (the mode's, then
- * each rule's in the order chosen), and a part only one file can set becomes a conflict when
- * two set it differently. Conflicts are warnings: the Storyteller can start anyway.
- * Design: /mnt/project-files/world-cup-rules/format-design.md.
+ * One game mode with any number of picks on top: special rules, and other game modes too
+ * (Trevor, 2026-12-17: "allow stacking rules until there is potential unavoidable overlap, and
+ * show storytellers the conflicts"; until then modes didn't mix). Lists join, count changes add
+ * up, steps run in order (the mode's, then each pick's in the order chosen), and a part only
+ * one file can set becomes a conflict when two set it differently: the earlier pick keeps it.
+ * Conflicts are warnings: the Storyteller can start anyway.
+ * Design: /mnt/project-files/world-cup-rules/format-design.md; stacking,
+ * https://claude.ai/artifact/9n7gkcmyuvPDbMiieXGy1S.
  */
+import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 import type {
 	CombinedSetup,
 	ForcedRule,
@@ -19,14 +23,20 @@ export interface RuleConflict {
 	/** The mode's or rule's ids, the earlier one first. */
 	ids: [string, string];
 	/**
-	 * The part both set differently, or `rules.<part>` for a part of both rules blocks; absent
-	 * when a rule lists the other in `conflictsWith`.
+	 * The part both set differently, `rules.<part>` for a part of both rules blocks, or
+	 * `game.<part>` for a part of the game both change; absent when a rule lists the other in
+	 * `conflictsWith`.
 	 */
-	part?: keyof CombinedSetup | `rules.${string}`;
+	part?: keyof CombinedSetup | `rules.${string}` | `game.${string}`;
 }
+
+/** What can go on top of a game's mode: a special rule, or another game mode. */
+export type StackedPick = GameMode | SpecialRule;
 
 export interface Combined {
 	setup: CombinedSetup;
+	/** The parts of the game the mode and picks change, each the earliest file's. */
+	game?: Partial<GameParts>;
 	conflicts: RuleConflict[];
 }
 
@@ -58,7 +68,7 @@ const LISTS = [
 	'text'
 ] as const satisfies readonly (keyof CombinedSetup)[];
 
-export function combineRules(mode: GameMode, rules: readonly SpecialRule[]): Combined {
+export function combineRules(mode: GameMode, rules: readonly StackedPick[]): Combined {
 	const setup: CombinedSetup = { ...mode.setup };
 	const conflicts: RuleConflict[] = [];
 	// Who set each single-answer part, for naming a conflict.
@@ -100,6 +110,22 @@ export function combineRules(mode: GameMode, rules: readonly SpecialRule[]): Com
 				conflicts.push({ ids: [earlier.id, file.id], part: `rules.${key}` });
 		}
 
+	// A part of the game (`game`, a mode's only) is one answer per game too.
+	let game: Partial<GameParts> | undefined;
+	const gameSetBy = new Map<string, string>();
+	for (const file of [mode, ...rules]) {
+		if (file.kind === 'special-rule' || !file.game) continue;
+		for (const [key, value] of Object.entries(file.game)) {
+			if (value === undefined) continue;
+			const earlier = gameSetBy.get(key);
+			if (earlier === undefined) {
+				game = { ...game, [key]: value };
+				gameSetBy.set(key, file.id);
+			} else if (!same(game?.[key as keyof GameParts], value))
+				conflicts.push({ ids: [earlier, file.id], part: `game.${key}` });
+		}
+	}
+
 	const chosen = [mode, ...rules];
 	for (const file of chosen) {
 		const listed = [...(file.conflictsWith?.modes ?? []), ...(file.conflictsWith?.rules ?? [])];
@@ -111,7 +137,7 @@ export function combineRules(mode: GameMode, rules: readonly SpecialRule[]): Com
 				conflicts.push({ ids });
 		}
 	}
-	return { setup, conflicts };
+	return { setup, ...(game ? { game } : {}), conflicts };
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -152,10 +178,15 @@ function joinForced(a: ForcedRule | undefined, b: ForcedRule): ForcedRule {
 	};
 }
 
-/** The mode as the game plays it: its setup with the rules folded in (conflicts aside). */
+/**
+ * The mode as the game plays it: its setup and game parts with the picks folded in (conflicts
+ * aside).
+ */
 export function withRules(
 	mode: GameMode,
-	rules: readonly SpecialRule[]
+	rules: readonly StackedPick[]
 ): GameMode & { setup: CombinedSetup } {
-	return rules.length ? { ...mode, setup: combineRules(mode, rules).setup } : mode;
+	if (!rules.length) return mode;
+	const { setup, game } = combineRules(mode, rules);
+	return { ...mode, setup, ...(game ? { game } : {}) };
 }
