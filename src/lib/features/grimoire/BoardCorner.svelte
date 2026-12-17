@@ -14,8 +14,8 @@
 	import { phaseText } from '#lib/features/game/phase-text.ts';
 
 	/**
-	 * The board's lower left corner (Trevor, 2026-10-17): the script's name, small and clear of
-	 * the seats, with the game's mode and rules, the author, the Storyteller, the join code and
+	 * The board's lower left corner (Trevor, 2026-10-17): the game being played (Trevor,
+	 * 2026-12-17), then the script's name, small and clear of the seats, with the game's mode and rules, the author, the Storyteller, the join code and
 	 * Game time under it, and who watches above it. A player's grim shows the same corner
 	 * (plan J13), from its script and the lines the Storyteller's board sends (corner-lines.ts);
 	 * its name opens a read-only Game info (TownGameInfo) and nothing is shared.
@@ -239,6 +239,9 @@
 					></span
 				></span
 			>{/if}
+		<!-- The game being played, above its script's name (Trevor, 2026-12-17: "we need to
+		     include the game name, Werewolf, Mafia"). -->
+		{#if corner?.game}<span class="author" data-testid="board-game">{corner.game}</span>{/if}
 		<!-- A mode's name opens its actions (Alternative game modes, Trevor 2026-10-18). -->
 		{#if game}<ModeMenu
 				{game}
