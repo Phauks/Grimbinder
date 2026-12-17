@@ -12,8 +12,11 @@ import { chromiumPath } from '../scripts/lib/chromium-path.ts';
  */
 
 // Fake devices, but no fake prompt: a test allows the microphone by granting it, and one that
-// doesn't is turned down, as when a person taps Block.
+// doesn't is turned down, as when a person taps Block. The full Chromium (`channel`): the
+// headless shell Playwright uses by default has no getUserMedia ("NotSupportedError", CI on
+// 2026-12-17).
 test.use({
+	channel: 'chromium',
 	launchOptions: { executablePath: chromiumPath(), args: ['--use-fake-device-for-media-stream'] }
 });
 

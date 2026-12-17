@@ -15,7 +15,7 @@ import { isIos, type BrowserInfo } from '../install/install-route.ts';
  *   AbortError, old Chrome's TrackStartError).
  * - `gone`: the chosen one is no longer there (OverconstrainedError on its deviceId).
  * - `insecure`: the page isn't on https, or the browser has no getUserMedia at all, as in some
- *   apps' own web views (SecurityError, or no `navigator.mediaDevices`).
+ *   apps' own web views (SecurityError, NotSupportedError, or no `navigator.mediaDevices`).
  * - `failed`: anything else.
  */
 export type MediaProblem =
@@ -38,6 +38,7 @@ export function mediaProblem(name: string | undefined, message = ''): MediaProbl
 		case 'ConstraintNotSatisfiedError':
 			return 'gone';
 		case 'SecurityError':
+		case 'NotSupportedError':
 		case 'NoMediaDevices':
 			return 'insecure';
 		default:

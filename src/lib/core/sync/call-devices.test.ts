@@ -26,6 +26,7 @@ describe('mediaProblem', () => {
 		expect(mediaProblem('AbortError')).toBe('in-use');
 		expect(mediaProblem('OverconstrainedError')).toBe('gone');
 		expect(mediaProblem('SecurityError')).toBe('insecure');
+		expect(mediaProblem('NotSupportedError')).toBe('insecure');
 		expect(mediaProblem('NoMediaDevices')).toBe('insecure');
 		expect(mediaProblem('TypeError')).toBe('failed');
 		expect(mediaProblem(undefined)).toBe('failed');
