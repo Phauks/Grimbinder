@@ -8,7 +8,12 @@ import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { currentGame } from './games.ts';
 import { FILE_SECTIONS, GAME_MODE_FORMAT, MODE_SECTIONS, WHOLE_GAME_SECTIONS } from './types.ts';
 import { guideSection } from './setup-guide.ts';
-import { GAME_MODE_REVISION, type GuideField, type GuideSection } from './guide-fields.ts';
+import {
+	GAME_MODE_REVISION,
+	KEPT_FROM_REVISION,
+	type GuideField,
+	type GuideSection
+} from './guide-fields.ts';
 
 export const GUIDE_INTRO = [
 	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Add mode, or make one in the Mode builder. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
@@ -32,7 +37,7 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'revision',
 		type: 'whole number',
 		required: false,
-		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). Read either way; it helps say why an older file fails.`
+		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). A file from revision ${KEPT_FROM_REVISION} on is upgraded as it is read; an older one is read as it is.`
 	},
 	{
 		name: 'id',

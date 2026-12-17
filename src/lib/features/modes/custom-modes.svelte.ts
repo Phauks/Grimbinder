@@ -2,7 +2,8 @@
  * Game modes people add themselves (Trevor, 2026-10-17: every part of a mode can be
  * inspected "to make it easier for ppl to add their own"): a mode file pasted or uploaded
  * on New game, checked with parseGameMode and kept on this device. The key carries a
- * version; a stored mode that no longer reads is dropped, never half-used.
+ * version; a stored mode is upgraded from the revision it was saved in (kept-files.ts), and
+ * one that still doesn't read is dropped, never half-used.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -10,11 +11,11 @@ import {
 	GAME_MODES,
 	gameFit,
 	gameModeById,
-	parseGameMode,
 	STANDARD,
 	type GameMode
 } from '#lib/core/modes/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { readGameModeFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { betaName } from './game-fit.ts';
 
 const KEY = 'grim-games:custom-modes:v1';
@@ -23,7 +24,7 @@ function read(): GameMode[] {
 	const raw = readStored(KEY);
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((m) => {
-		const parsed = parseGameMode(m);
+		const parsed = readGameModeFile(m);
 		return parsed.ok && !gameModeById(parsed.mode.id) ? [parsed.mode] : [];
 	});
 }
@@ -51,11 +52,11 @@ export const customModes = {
 		} catch (e) {
 			return { ok: false, issues: [`(file): ${e instanceof Error ? e.message : 'not JSON'}`] };
 		}
-		const parsed = parseGameMode(value, known);
+		const parsed = readGameModeFile(value, known);
 		if (!parsed.ok) return parsed;
 		if (gameModeById(parsed.mode.id))
 			return { ok: false, issues: ['id: is a built-in mode; give your mode its own id'] };
-		write([...list.filter((m) => m.id !== parsed.mode.id), parsed.mode]);
+		write([...list.filter((m) => m.id !== parsed.mode.id), stampRevision(parsed.mode)]);
 		return parsed;
 	},
 	remove(id: string): void {

@@ -5,12 +5,8 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
-import {
-	parseSpecialRule,
-	SPECIAL_RULES,
-	specialRuleById,
-	type SpecialRule
-} from '#lib/core/modes/index.ts';
+import { readSpecialRuleFile, stampRevision } from '#lib/core/modes/kept-files.ts';
+import { SPECIAL_RULES, specialRuleById, type SpecialRule } from '#lib/core/modes/index.ts';
 
 const KEY = 'grim-games:custom-rules:v1';
 
@@ -18,7 +14,7 @@ function read(): SpecialRule[] {
 	const raw = readStored(KEY);
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((r) => {
-		const parsed = parseSpecialRule(r);
+		const parsed = readSpecialRuleFile(r);
 		return parsed.ok && !specialRuleById(parsed.rule.id) ? [parsed.rule] : [];
 	});
 }
@@ -37,11 +33,11 @@ export const customRules = {
 	},
 	/** Saves a checked rule file, replacing one of the same id. */
 	add(value: unknown, known?: ReadonlySet<CharacterId>) {
-		const parsed = parseSpecialRule(value, known);
+		const parsed = readSpecialRuleFile(value, known);
 		if (!parsed.ok) return parsed;
 		if (specialRuleById(parsed.rule.id))
 			return { ok: false as const, issues: ['id: is a built-in rule; give your rule its own id'] };
-		write([...list.filter((r) => r.id !== parsed.rule.id), parsed.rule]);
+		write([...list.filter((r) => r.id !== parsed.rule.id), stampRevision(parsed.rule)]);
 		return parsed;
 	},
 	remove(id: string): void {

@@ -25,7 +25,7 @@
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import { campaignOf } from './campaigns.ts';
 	import { findMode } from './custom-modes.svelte.ts';
-	import { readGameMode } from './game-mode-store.ts';
+	import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 	import { seedInPlay } from './in-play.ts';
 	import GameInfoSheet, { type GameInfoRow } from './GameInfoSheet.svelte';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
@@ -91,7 +91,7 @@
 	const record = $derived(readGameMode(gameId));
 	/** The mode itself, when it isn't Standard. */
 	const base = $derived.by(() => {
-		const found = record ? findMode(record.modeId) : undefined;
+		const found = record ? modeOfRecord(record) : undefined;
 		return found && found.id !== STANDARD.id ? found : undefined;
 	});
 	const rules = $derived(record?.rules ?? []);
