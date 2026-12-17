@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
-import { APP_NAME } from '../src/lib/core/brand.ts';
+import { APP_NAME, REPOSITORY_URL } from '../src/lib/core/brand.ts';
 import { menuButton, openSettingsDialog, theMenu } from './shell.ts';
 
 test('home page renders on a touch device', async ({ page }) => {
@@ -113,7 +113,10 @@ test('the menu links the changelog page, which lists merged changes by day', asy
 	// Each change opens its PR or commit on GitHub, under the day it landed.
 	await expect(main.getByRole('heading', { level: 3 }).first()).toBeVisible();
 	const change = main.getByTestId('update-changes').getByRole('link').first();
-	await expect(change).toHaveAttribute('href', /^https:\/\/github\.com\/Phauks\/Grim-Games\//);
+	await expect(change).toHaveAttribute(
+		'href',
+		new RegExp(`^${REPOSITORY_URL.replaceAll('.', '\\.')}/`)
+	);
 	// A line between changes, none above the first.
 	const rows = main.getByTestId('update-changes').first().getByRole('listitem');
 	await expect(rows.first()).toHaveCSS('border-top-width', '0px');
