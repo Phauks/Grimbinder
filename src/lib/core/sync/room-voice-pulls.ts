@@ -16,6 +16,12 @@ export interface PublishedTrack {
 export interface Publication {
 	sessionId: string;
 	tracks: PublishedTrack[];
+	/**
+	 * The device said its connection to the SFU is up. Until then the SFU refuses to add
+	 * tracks to its session ("Session is not ready yet", HTTP 425) and has none of its media
+	 * to send anyone.
+	 */
+	connected?: true;
 }
 
 /** A track a phone receives: whose, which, and where it arrives on its connection (`mid`). */
@@ -44,8 +50,8 @@ export function wantedTracks(
 	for (const kind of ['audio', 'video'] as const) {
 		const heard = new Set(heardBy(voice, members, listener, speakers, kind));
 		for (const speaker of speakers) {
-			if (!heard.has(speaker)) continue;
 			const publication = publications[speaker];
+			if (!heard.has(speaker) || !publication.connected) continue;
 			for (const track of publication.tracks) {
 				if (track.kind === kind) {
 					wanted.push({ speaker, track: track.name, sessionId: publication.sessionId });
@@ -54,6 +60,14 @@ export function wantedTracks(
 		}
 	}
 	return wanted;
+}
+
+/**
+ * Whether the room may add tracks to a device's session now: once its connection is up, or
+ * before it has any connection at all (a listen-only device, whose first tracks open it).
+ */
+export function canReceive(publication: Publication, pulls: readonly Pull[]): boolean {
+	return publication.connected === true || (!publication.tracks.length && !pulls.length);
 }
 
 /** What to change on a phone's session: tracks to add, and pulls to close. */

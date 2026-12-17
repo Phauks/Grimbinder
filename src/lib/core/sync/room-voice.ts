@@ -197,6 +197,52 @@ export function openRoom(voice: VoiceState, id: string, name: unknown, cap?: unk
 	return { ...voice, rooms: [...voice.rooms, room] };
 }
 
+/**
+ * The Storyteller sets how many rooms there are besides Town (Trevor, 2026-12-17: "Storytellers
+ * can delineate how many rooms"), at most MAX_ROOMS. The first rooms stay; extra ones close and
+ * their people go back to Town; new ones get `nameOf(n)`, n counting from 1 past the last kept.
+ */
+export function setRoomCount(
+	voice: VoiceState,
+	count: number,
+	newId: () => string,
+	nameOf: (n: number) => string
+): VoiceState {
+	if (!Number.isInteger(count)) return voice;
+	const want = Math.max(0, Math.min(MAX_ROOMS, count));
+	if (want === voice.rooms.length) return voice;
+	if (want < voice.rooms.length) {
+		const kept = voice.rooms.slice(0, want);
+		const ids = new Set(kept.map((room) => room.id));
+		const at = Object.fromEntries(Object.entries(voice.at).filter(([, room]) => ids.has(room)));
+		return { ...voice, rooms: kept, at };
+	}
+	const rooms = [...voice.rooms];
+	while (rooms.length < want) {
+		const id = newId();
+		if (id === TOWN || rooms.some((room) => room.id === id)) return voice;
+		rooms.push({ id, name: cleanRoomName(nameOf(rooms.length + 1)) ?? id });
+	}
+	return { ...voice, rooms };
+}
+
+/**
+ * The Storyteller sets how many people a room holds (Trevor, 2026-12-17: "if rooms have a
+ * capacity"), at least 2; `undefined` lets anyone in. Those already in it stay.
+ */
+export function setRoomCap(voice: VoiceState, id: string, cap: number | undefined): VoiceState {
+	if (cap !== undefined && (!Number.isInteger(cap) || cap < 2)) return voice;
+	if (!voice.rooms.some((room) => room.id === id)) return voice;
+	const rooms = voice.rooms.map((room) => {
+		if (room.id !== id) return room;
+		const next = { ...room };
+		if (cap === undefined) delete next.cap;
+		else next.cap = cap;
+		return next;
+	});
+	return { ...voice, rooms };
+}
+
 /** The Storyteller closes a room; everyone in it goes back to Town. */
 export function closeRoom(voice: VoiceState, id: string): VoiceState {
 	if (!voice.rooms.some((room) => room.id === id)) return voice;

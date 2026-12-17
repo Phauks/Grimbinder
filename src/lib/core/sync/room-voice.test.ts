@@ -11,13 +11,21 @@ import {
 	setCall,
 	setMovementLocked,
 	setPhase,
+	setRoomCap,
+	setRoomCount,
 	STORYTELLER,
 	TOWN,
 	voiceView,
 	type VoiceMember,
 	type VoiceState
 } from './room-voice.ts';
-import { noChanges, pullChanges, wantedTracks, type Publication } from './room-voice-pulls.ts';
+import {
+	canReceive,
+	noChanges,
+	pullChanges,
+	wantedTracks,
+	type Publication
+} from './room-voice-pulls.ts';
 
 const members: VoiceMember[] = [
 	{ memberId: 'ann', seated: true },
@@ -123,6 +131,33 @@ describe('moving between rooms', () => {
 		expect(moveTo(voice, members, 'ann', 'lib')).toBe(voice);
 	});
 
+	it('the Storyteller sets how many rooms there are; extra rooms send their people to Town', () => {
+		let n = 0;
+		const newId = () => `r${++n}`;
+		const name = (i: number) => `Room ${i}`;
+		let voice = setRoomCount(newVoiceState(), 3, newId, name);
+		expect(voice.rooms.map((room) => room.name)).toEqual(['Room 1', 'Room 2', 'Room 3']);
+		voice = moveTo(voice, members, 'ann', 'r3');
+		voice = moveTo(voice, members, 'bob', 'r1');
+		voice = setRoomCount(voice, 1, newId, name);
+		expect(voice.rooms.map((room) => room.id)).toEqual(['r1']);
+		expect(roomOf(voice, 'ann')).toBe(TOWN);
+		expect(roomOf(voice, 'bob')).toBe('r1');
+		expect(setRoomCount(voice, 99, newId, name).rooms).toHaveLength(12);
+		expect(setRoomCount(voice, 2.5, newId, name)).toBe(voice);
+	});
+
+	it('a room can hold a set number of people; the Storyteller can still move someone in', () => {
+		let voice = setRoomCap(withLibrary(), 'lib', 2);
+		voice = moveTo(voice, members, 'ann', 'lib');
+		voice = moveTo(voice, members, 'bob', 'lib');
+		expect(roomOf(moveTo(voice, members, 'cat', 'lib'), 'cat')).toBe(TOWN);
+		expect(roomOf(moveTo(voice, members, 'cat', 'lib', true), 'cat')).toBe('lib');
+		expect(setRoomCap(voice, 'lib', 1)).toBe(voice);
+		const open = setRoomCap(voice, 'lib', undefined);
+		expect(roomOf(moveTo(open, members, 'cat', 'lib'), 'cat')).toBe('lib');
+	});
+
 	it('a room name is trimmed and an empty one is refused', () => {
 		const voice = newVoiceState();
 		expect(openRoom(voice, 'x', '   ')).toBe(voice);
@@ -190,10 +225,15 @@ describe('tracks each phone receives', () => {
 			tracks: [
 				{ name: 'mic', kind: 'audio' },
 				{ name: 'cam', kind: 'video' }
-			]
+			],
+			connected: true
 		},
-		bob: { sessionId: 's-bob', tracks: [{ name: 'mic', kind: 'audio' }] },
-		[STORYTELLER]: { sessionId: 's-st', tracks: [{ name: 'mic', kind: 'audio' }] }
+		bob: { sessionId: 's-bob', tracks: [{ name: 'mic', kind: 'audio' }], connected: true },
+		[STORYTELLER]: {
+			sessionId: 's-st',
+			tracks: [{ name: 'mic', kind: 'audio' }],
+			connected: true
+		}
 	};
 
 	it('a phone receives the tracks of everyone it hears, never its own', () => {
@@ -212,6 +252,21 @@ describe('tracks each phone receives', () => {
 		const changes = pullChanges(have, wantedTracks(voice, members, publications, 'bob'));
 		expect(changes.add).toEqual([]);
 		expect(changes.close.map((p) => p.mid)).toEqual(['1', '2', '3']);
+	});
+
+	it('tracks come only from devices whose connection is up, and go only to those', () => {
+		const joining = {
+			...publications,
+			cat: { sessionId: 's-cat', tracks: publications.bob.tracks }
+		};
+		const want = wantedTracks(newVoiceState(), members, joining, 'ann');
+		expect(want.map((t) => t.speaker)).toEqual(['bob', STORYTELLER]);
+		expect(canReceive(joining.cat, [])).toBe(false);
+		expect(canReceive(publications.bob, [])).toBe(true);
+		// A listen-only device has no connection until the room's first offer opens one.
+		const listening: Publication = { sessionId: 's-l', tracks: [] };
+		expect(canReceive(listening, [])).toBe(true);
+		expect(canReceive(listening, [{ speaker: 'ann', track: 'mic', mid: '1' }])).toBe(false);
 	});
 
 	it('nothing changes when the phone already has what it should', () => {

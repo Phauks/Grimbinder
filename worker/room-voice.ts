@@ -16,11 +16,15 @@ import {
 	openRoom,
 	setCall,
 	setPhase,
+	setRoomCap,
+	setRoomCount,
 	voiceView,
 	type VoiceMember,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
+import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
 import {
+	canReceive,
 	noChanges,
 	pullChanges,
 	wantedTracks,
@@ -34,7 +38,7 @@ import {
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { iceServers, sfuOf, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
+import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
@@ -51,6 +55,7 @@ interface SfuState {
 
 const VOICE_KEY = 'voice';
 const SFU_KEY = 'voice-sfu';
+const MOVES_KEY = 'voice-moves';
 
 export interface VoiceHost {
 	ctx: DurableObjectState;
@@ -142,6 +147,8 @@ async function syncOne(
 		return;
 	}
 	const have = state.pulls[speaker] ?? [];
+	// Its `voice-connected` brings it back here once its connection is up.
+	if (!canReceive(pub, have)) return;
 	const changes = pullChanges(have, wantedTracks(voice, roster, state.pubs, speaker));
 	if (noChanges(changes)) return;
 	if (changes.close.length) {
@@ -177,7 +184,9 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 			try {
 				await syncOne(host.ctx, sfu, state, voice, roster, speaker);
 			} catch (error) {
-				console.error('voice sync', speaker, String(error));
+				// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
+				if (!(error instanceof SfuError && error.status === 425))
+					console.error('voice sync', speaker, String(error));
 			}
 		}
 	}
@@ -220,6 +229,15 @@ function changed(
 			return openRoom(voice, crypto.randomUUID().slice(0, 8), message.name, message.cap);
 		case 'voice-close-room':
 			return closeRoom(voice, message.room);
+		case 'voice-rooms':
+			return setRoomCount(
+				voice,
+				message.count,
+				() => crypto.randomUUID().slice(0, 8),
+				(n) => `Room ${n}`
+			);
+		case 'voice-room-cap':
+			return setRoomCap(voice, message.room, message.cap);
 		case 'voice-lock-room':
 			return lockRoom(voice, message.room, message.locked);
 		case 'voice-all-to-town':
@@ -263,7 +281,7 @@ export function voiceMessage(
 			if (message.type === 'voice-on') {
 				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceState());
 				if (!message.on && voice) {
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY]);
+					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY]);
 				}
 				tellViews(ctx, await ctx.storage.get<VoiceState>(VOICE_KEY), room);
 				return;
@@ -292,6 +310,22 @@ export function voiceMessage(
 				await syncAll(host, sfu, room);
 				return;
 			}
+			if (message.type === 'voice-connected') {
+				const state = await loadSfu(ctx);
+				const pub = state.pubs[speaker];
+				if (!pub || pub.connected) return;
+				pub.connected = true;
+				await ctx.storage.put(SFU_KEY, state);
+				await syncAll(host, sfu, room);
+				return;
+			}
+			if (message.type === 'voice-history') {
+				send(ws, {
+					type: 'voice-history',
+					moves: (await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? []
+				});
+				return;
+			}
 			if (message.type === 'voice-answer') {
 				const state = await loadSfu(ctx);
 				const offered = state.pending[speaker];
@@ -314,6 +348,13 @@ export function voiceMessage(
 			if (!next || next === voice) return;
 			await ctx.storage.put(VOICE_KEY, next);
 			tellViews(ctx, next, room);
+			const by = speaker === STORYTELLER ? 'storyteller' : 'self';
+			const moves = movesBetween(voice, next, Date.now(), by);
+			if (moves.length) {
+				const history = withMoves((await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? [], moves);
+				await ctx.storage.put(MOVES_KEY, history);
+				toSpeaker(ctx, STORYTELLER, { type: 'voice-history', moves: history });
+			}
 			await syncAll(host, sfu, room);
 		} catch (error) {
 			console.error('voice', message.type, String(error));

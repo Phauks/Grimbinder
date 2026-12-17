@@ -13,6 +13,7 @@ import type {
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
@@ -52,6 +53,8 @@ export class VoiceCall {
 	remote = $state<RemoteMedia[]>([]);
 	local = $state<MediaStream>();
 	muted = $state<Record<MediaKind, boolean>>({ audio: false, video: false });
+	/** Who went where by day (the Storyteller's only), oldest first. */
+	moves = $state<VoiceMove[]>([]);
 
 	readonly #socket: RoomSocket;
 	#pc: RTCPeerConnection | undefined;
@@ -171,6 +174,8 @@ export class VoiceCall {
 			this.remote = [...this.remote.filter((r) => r.mid !== mid), media];
 		});
 		pc.addEventListener('connectionstatechange', () => {
+			// The SFU adds others' tracks to this connection only once it is up.
+			if (pc.connectionState === 'connected') this.#send({ type: 'voice-connected' });
 			if (pc.connectionState === 'failed') {
 				this.status = 'failed';
 				this.problem = 'The connection to the call failed.';
@@ -222,6 +227,9 @@ export class VoiceCall {
 					await gathered(pc);
 					this.#send({ type: 'voice-answer', sdp: pc.localDescription?.sdp ?? '' });
 				});
+				return;
+			case 'voice-history':
+				this.moves = message.moves;
 				return;
 			case 'voice-closed':
 				this.remote = this.remote.filter((r) => !message.mids.includes(r.mid));

@@ -4,6 +4,7 @@
  * Storyteller app without voice never sends them, and ignores the room's replies, so no
  * protocol version bump is needed while this is a spike.
  */
+import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { VoicePhase, VoiceView } from './room-voice.ts';
 
@@ -18,6 +19,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-ready' }
 	/** Join the call: an SDP offer for its own tracks, or none to listen only. */
 	| { type: 'voice-join'; sdp?: string; tracks?: LocalTrack[] }
+	/** This device's connection to the SFU is up: the room may now send it others' tracks. */
+	| { type: 'voice-connected' }
 	/** The device's SDP answer to the room's last `voice-offer`. */
 	| { type: 'voice-answer'; sdp: string }
 	| { type: 'voice-leave' }
@@ -28,6 +31,12 @@ export type VoiceClientMessage =
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
+	/** How many rooms besides Town; extra ones close, new ones are named Room 1, Room 2... */
+	| { type: 'voice-rooms'; count: number }
+	/** How many people a room holds; none lets anyone in. */
+	| { type: 'voice-room-cap'; room: string; cap?: number }
+	/** Send the history of who went where (`voice-history`). */
+	| { type: 'voice-history' }
 	| { type: 'voice-lock-room'; room: string; locked: boolean }
 	| { type: 'voice-call'; members: string[] }
 	/** Everyone back to Town. */
@@ -58,10 +67,13 @@ export type VoiceServerMessage =
 	| { type: 'voice-closed'; mids: string[] }
 	/** The voice room as this device may know it, with the names of the people in it. */
 	| { type: 'voice-view'; on: boolean; view?: VoiceView; names: Record<string, string> }
+	/** Who went where by day, oldest first: the Storyteller's only. */
+	| { type: 'voice-history'; moves: VoiceMove[] }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
 	'voice-ready',
+	'voice-connected',
 	'voice-join',
 	'voice-answer',
 	'voice-leave',
@@ -70,6 +82,9 @@ const CLIENT_TYPES = new Set([
 	'voice-phase',
 	'voice-open-room',
 	'voice-close-room',
+	'voice-rooms',
+	'voice-room-cap',
+	'voice-history',
 	'voice-lock-room',
 	'voice-call',
 	'voice-all-to-town',
@@ -110,8 +125,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-answer':
 			return sdpOk(m.sdp) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
 		case 'voice-ready':
+		case 'voice-connected':
 		case 'voice-leave':
 		case 'voice-all-to-town':
+		case 'voice-history':
 			return { type: m.type };
 		case 'voice-move':
 			if (typeof m.room !== 'string') return null;
@@ -129,6 +146,14 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				: { type: 'voice-open-room', name: m.name };
 		case 'voice-close-room':
 			return typeof m.room === 'string' ? { type: 'voice-close-room', room: m.room } : null;
+		case 'voice-rooms':
+			return typeof m.count === 'number' ? { type: 'voice-rooms', count: m.count } : null;
+		case 'voice-room-cap':
+			if (typeof m.room !== 'string') return null;
+			if (m.cap === undefined) return { type: 'voice-room-cap', room: m.room };
+			return typeof m.cap === 'number'
+				? { type: 'voice-room-cap', room: m.room, cap: m.cap }
+				: null;
 		case 'voice-lock-room':
 			return typeof m.room === 'string' && typeof m.locked === 'boolean'
 				? { type: 'voice-lock-room', room: m.room, locked: m.locked }
@@ -146,7 +171,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 
 /** The Storyteller's own messages, which a phone may not send. */
 export function storytellerOnly(message: VoiceClientMessage): boolean {
-	return !['voice-ready', 'voice-join', 'voice-answer', 'voice-leave', 'voice-move'].includes(
-		message.type
-	);
+	return ![
+		'voice-ready',
+		'voice-connected',
+		'voice-join',
+		'voice-answer',
+		'voice-leave',
+		'voice-move'
+	].includes(message.type);
 }

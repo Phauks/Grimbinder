@@ -36,14 +36,28 @@ interface TracksResponse {
 	errorDescription?: string;
 }
 
-export class SfuError extends Error {}
+export class SfuError extends Error {
+	/** The SFU's HTTP status, when it answered. */
+	readonly status: number | undefined;
+
+	constructor(message: string, status?: number) {
+		super(message);
+		this.status = status;
+	}
+}
+
+/**
+ * The global fetch, called as a plain function: workerd throws "Illegal invocation" when
+ * fetch is kept on an object and called as its method.
+ */
+const globalFetch: typeof fetch = (input, init) => fetch(input, init);
 
 export class Sfu {
 	readonly #app: string;
 	readonly #secret: string;
 	readonly #fetch: typeof fetch;
 
-	constructor(appId: string, secret: string, fetcher: typeof fetch = fetch) {
+	constructor(appId: string, secret: string, fetcher: typeof fetch = globalFetch) {
 		this.#app = appId;
 		this.#secret = secret;
 		this.#fetch = fetcher;
@@ -58,7 +72,8 @@ export class Sfu {
 		const json = (await response.json().catch(() => ({}))) as T & TracksResponse;
 		if (!response.ok || json.errorCode) {
 			throw new SfuError(
-				`SFU ${path.split('/').pop()}: ${response.status} ${json.errorCode ?? ''}`
+				`SFU ${path.split('/').pop()}: ${response.status} ${json.errorCode ?? ''}`,
+				response.status
 			);
 		}
 		return json;
@@ -135,7 +150,7 @@ const STUN: IceServer = { urls: ['stun:stun.cloudflare.com:3478'] };
  */
 export async function iceServers(
 	env: RealtimeEnv,
-	fetcher: typeof fetch = fetch
+	fetcher: typeof fetch = globalFetch
 ): Promise<IceServer[]> {
 	if (!env.TURN_KEY_ID || !env.TURN_KEY_SECRET) return [STUN];
 	try {

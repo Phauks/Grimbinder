@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
+	import { MAX_ROOMS, STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { STORAGE_KEY, type StoredRoom } from '#lib/features/room/host-storage.ts';
 	import { deviceKey, lastRoom } from '#lib/features/room/player.svelte.ts';
@@ -25,6 +25,17 @@
 		{ value: TOWN, label: 'Town' },
 		...(call?.view?.rooms ?? []).map((room) => ({ value: room.id, label: room.name }))
 	]);
+	const countChoices = Array.from({ length: MAX_ROOMS + 1 }, (_, n) => ({
+		value: String(n),
+		label: n ? String(n) : 'None'
+	}));
+	const capChoices = [
+		{ value: '', label: 'Anyone' },
+		...Array.from({ length: 11 }, (_, i) => ({ value: String(i + 2), label: String(i + 2) }))
+	];
+	const roomLabel = (name: string) => (name === TOWN ? 'Town' : name);
+	const timeOf = (at: number) =>
+		new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 	/** Where a player is, from the room's view: Town unless listed in a room. */
 	function whereIs(id: string): string {
 		const people = call?.view?.people ?? {};
@@ -95,6 +106,12 @@
 							}}>Open</Button
 						>
 					</div>
+					<Select
+						label="Rooms besides Town"
+						value={String(call.view.rooms.length)}
+						options={countChoices}
+						onChange={(n) => call?.control({ type: 'voice-rooms', count: Number(n) })}
+					/>
 					<Toggle
 						label="Players move themselves"
 						checked={!call.view.movementLocked}
@@ -152,6 +169,17 @@
 								<Button onclick={() => call?.move(room.id)}>Go</Button>
 							{/if}
 							{#if isStoryteller}
+								<Select
+									label="Holds"
+									value={room.cap ? String(room.cap) : ''}
+									options={capChoices}
+									onChange={(cap) =>
+										call?.control(
+											cap
+												? { type: 'voice-room-cap', room: room.id, cap: Number(cap) }
+												: { type: 'voice-room-cap', room: room.id }
+										)}
+								/>
 								<Button onclick={() => call?.control({ type: 'voice-close-room', room: room.id })}
 									>Close</Button
 								>
@@ -159,6 +187,24 @@
 						</li>
 					{/each}
 				</ul>
+			</section>
+		{/if}
+
+		{#if isStoryteller}
+			<section>
+				<h2>Who went where</h2>
+				<Button onclick={() => call?.control({ type: 'voice-history' })}>Refresh</Button>
+				<ol class="moves" data-testid="voice-moves">
+					{#each call.moves as move, i (i)}
+						<li>
+							{timeOf(move.at)}: {nameOf(move.who)}, {roomLabel(move.from)} to {roomLabel(
+								move.to
+							)}{move.by === 'storyteller' ? ', moved by the Storyteller' : ''}
+						</li>
+					{:else}
+						<li>None</li>
+					{/each}
+				</ol>
 			</section>
 		{/if}
 
@@ -224,6 +270,7 @@
 		align-items: end;
 	}
 	.rooms,
+	.moves,
 	.tiles {
 		list-style: none;
 		padding: 0;
