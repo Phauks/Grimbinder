@@ -1,10 +1,10 @@
 import type { Character } from './types.ts';
 
 /**
- * Character icon files synced from botc-release (`resources/characters/<edition>/`) into
- * `static/data/icons/<edition>/`. TPI's naming: `<id>_g.webp` is the good icon,
- * `<id>_e.webp` the evil one, and `<id>.webp` the unaligned icon that Travellers, Fabled
- * and Loric have.
+ * Character icon files in `static/data/icons/<edition>/`, each the character's emoji on a
+ * team-tinted disc (written by `npm run icons:characters`, Trevor 2026-12-17). `<id>_g.svg`
+ * is the good icon, `<id>_e.svg` the evil one, and `<id>.svg` the unaligned icon that
+ * Travellers, Fabled and Loric have.
  */
 export interface CharacterIcons {
 	good?: string;
@@ -12,7 +12,7 @@ export interface CharacterIcons {
 	unaligned?: string;
 }
 
-/** URL path of the synced icons folder, as served from `static/`. */
+/** URL path of the icons folder, as served from `static/`. */
 export const ICONS_PATH = '/data/icons';
 
 /**
@@ -26,28 +26,28 @@ export function characterIcons(character: Character): CharacterIcons | undefined
 	switch (type) {
 		case 'fabled':
 		case 'loric':
-			return { unaligned: `${base}.webp` };
+			return { unaligned: `${base}.svg` };
 		case 'traveller':
-			return { unaligned: `${base}.webp`, good: `${base}_g.webp`, evil: `${base}_e.webp` };
+			return { unaligned: `${base}.svg`, good: `${base}_g.svg`, evil: `${base}_e.svg` };
 		default:
-			return { good: `${base}_g.webp`, evil: `${base}_e.webp` };
+			return { good: `${base}_g.svg`, evil: `${base}_e.svg` };
 	}
 }
 
 /**
- * TPI's generic icon for a character type (`resources/characters/generic/`), relative to
- * `ICONS_PATH`: the face a homebrew character without an image of its own gets.
+ * The generic icon for a character type, relative to `ICONS_PATH`: the face a homebrew
+ * character without an image of its own gets.
  */
 export function genericIcons(type: Character['type']): CharacterIcons {
 	const base = `generic/${type}`;
 	switch (type) {
 		case 'fabled':
 		case 'loric':
-			return { unaligned: `${base}.webp` };
+			return { unaligned: `${base}.svg` };
 		case 'traveller':
-			return { unaligned: `${base}.webp`, good: `${base}_g.webp`, evil: `${base}_e.webp` };
+			return { unaligned: `${base}.svg`, good: `${base}_g.svg`, evil: `${base}_e.svg` };
 		default:
-			return { good: `${base}_g.webp`, evil: `${base}_e.webp` };
+			return { good: `${base}_g.svg`, evil: `${base}_e.svg` };
 	}
 }
 

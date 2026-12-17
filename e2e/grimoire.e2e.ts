@@ -853,7 +853,7 @@ test('reminders: put on from the bank, then moved and removed from the seat shee
 	// The Poisoner is evil, so its reminder's icon is the red one (not the blue good icon).
 	await expect(
 		page.locator('[data-testid="board-reminder"][aria-label="Poisoned reminder"] img')
-	).toHaveAttribute('src', /poisoner_e\.webp$/);
+	).toHaveAttribute('src', /poisoner_e\.svg$/);
 	// Moved on the board: tapped, then the seat it goes to (Trevor, 2026-10-30).
 	await moveOnBoard(page, 'Poisoned', 1, 3);
 	await expect(seatLabelled(page, 'Seat 3: no name, no character, 1 reminder')).toBeAttached();
@@ -7243,8 +7243,8 @@ test('two copies of a character each have their own reminders, in their own colo
 	const bank = page.getByRole('list', { name: 'Reminder bank' });
 	const dead = bank.locator('[data-testid="board-reminder"][aria-label="Dead reminder"]');
 	await expect(dead).toHaveCount(2);
-	await expect(dead.nth(0).locator('img')).toHaveAttribute('src', /imp_e\.webp$/);
-	await expect(dead.nth(1).locator('img')).toHaveAttribute('src', /imp_g\.webp$/);
+	await expect(dead.nth(0).locator('img')).toHaveAttribute('src', /imp_e\.svg$/);
+	await expect(dead.nth(1).locator('img')).toHaveAttribute('src', /imp_g\.svg$/);
 
 	// The good Imp's token keeps its colour on the board; the evil Imp's stays in the bank.
 	await tapToSeat(page, dead.nth(1), 2);
@@ -7254,11 +7254,11 @@ test('two copies of a character each have their own reminders, in their own colo
 		.getByRole('button', { name: 'Cancel' })
 		.tap();
 	await expect(dead).toHaveCount(1);
-	await expect(dead.locator('img')).toHaveAttribute('src', /imp_e\.webp$/);
+	await expect(dead.locator('img')).toHaveAttribute('src', /imp_e\.svg$/);
 	const all = page.locator('[data-testid="board-reminder"][aria-label="Dead reminder"] img');
 	await expect(all).toHaveCount(2);
 	const srcs = await all.evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src') ?? ''));
-	expect(srcs.filter((src) => /imp_g\.webp$/.test(src))).toHaveLength(1);
+	expect(srcs.filter((src) => /imp_g\.svg$/.test(src))).toHaveLength(1);
 });
 
 test('an empty seat and a named one show their name in the same badge', async ({ page }) => {

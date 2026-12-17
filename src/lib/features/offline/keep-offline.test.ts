@@ -14,11 +14,11 @@ describe('iconUrls', () => {
 		expect(
 			iconUrls([character('imp', 'demon', 'tb'), character('thief', 'traveller', 'bmr')])
 		).toEqual([
-			'/data/icons/tb/imp_g.webp',
-			'/data/icons/tb/imp_e.webp',
-			'/data/icons/bmr/thief.webp',
-			'/data/icons/bmr/thief_g.webp',
-			'/data/icons/bmr/thief_e.webp'
+			'/data/icons/tb/imp_g.svg',
+			'/data/icons/tb/imp_e.svg',
+			'/data/icons/bmr/thief.svg',
+			'/data/icons/bmr/thief_g.svg',
+			'/data/icons/bmr/thief_e.svg'
 		]);
 	});
 
