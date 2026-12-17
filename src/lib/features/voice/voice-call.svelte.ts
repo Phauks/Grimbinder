@@ -18,6 +18,17 @@ import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 
+/** Why voice can't be used, in words. */
+const UNAVAILABLE: Record<
+	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
+	string
+> = {
+	'not-set-up': 'Voice is not set up on this server.',
+	off: 'The Storyteller has not started voice.',
+	full: 'The call is full.',
+	budget: 'Voice and video are off for now: this month’s allowance is used up.'
+};
+
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
 /** Another person's audio or video arriving here. */
@@ -268,10 +279,10 @@ export class VoiceCall {
 		switch (message.type) {
 			case 'voice-unavailable':
 				this.status = 'unavailable';
-				this.problem =
-					message.reason === 'not-set-up'
-						? 'Voice is not set up on this server.'
-						: 'The Storyteller has not started voice.';
+				this.problem = UNAVAILABLE[message.reason];
+				return;
+			case 'voice-cameras-off':
+				this.problem = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 				return;
 			case 'voice-ice':
 				this.#ice = message.iceServers;
