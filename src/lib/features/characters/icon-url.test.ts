@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { fallbackIconUrl, iconUrl } from './icon-url.ts';
 
 const data = committedGameData();
@@ -49,5 +50,42 @@ describe('iconUrl (a reminder or token icon shows its player’s alignment)', ()
 	it('falls back to the generic icon for an official character too, never a broken image', () => {
 		expect(fallbackIconUrl(get('washerwoman'))).toBe('/data/icons/generic/townsfolk_g.svg');
 		expect(fallbackIconUrl(get('imp'))).toBe('/data/icons/generic/demon_e.svg');
+	});
+});
+
+describe('iconUrl with an art pack chosen on this device (2026-12-17)', () => {
+	const pack = {
+		kind: 'art-pack' as const,
+		format: 1 as const,
+		id: 'inked',
+		name: 'Inked',
+		pictures: {
+			imp: { evil: 'https://art.test/imp.png' },
+			mayor: { default: 'https://art.test/m.png' }
+		}
+	};
+	afterEach(() => {
+		characterArt.choose('none');
+		characterArt.packs = [];
+	});
+
+	it('shows the pack’s picture for the characters it has, and the app’s icon for the rest', () => {
+		characterArt.packs = [pack];
+		characterArt.choose('pack:inked');
+		expect(iconUrl(get('imp'))).toBe('https://art.test/imp.png');
+		expect(iconUrl(get('mayor'), 'evil')).toBe('https://art.test/m.png');
+		expect(iconUrl(get('baron'))).toMatch(/baron_e\.svg$/);
+	});
+
+	it('falls back to the app’s own icon when the pack’s picture won’t load', () => {
+		characterArt.packs = [pack];
+		characterArt.choose('pack:inked');
+		expect(fallbackIconUrl(get('imp'))).toMatch(/imp_e\.svg$/);
+		expect(fallbackIconUrl(get('baron'))).toBe('/data/icons/generic/minion_e.svg');
+	});
+
+	it('shows the app’s icons again once the choice is App icons', () => {
+		characterArt.packs = [pack];
+		expect(iconUrl(get('imp'))).toMatch(/imp_e\.svg$/);
 	});
 });

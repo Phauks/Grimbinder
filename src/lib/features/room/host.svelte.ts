@@ -63,6 +63,9 @@ import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { BoardLook } from './board-look.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { RoomInbox } from './inbox.svelte.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { offerArt } from '#lib/features/art/room-offer.ts';
+import type { RoomArt } from '#lib/core/sync/room-art.ts';
 import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
@@ -294,6 +297,14 @@ export class RoomHost {
 				if (JSON.stringify(script) === JSON.stringify(this.#script)) return;
 				this.#script = script;
 				this.#socket?.send({ type: 'script', script });
+			});
+			// The character art this device shows, offered to the phones (Trevor, 2026-12-17).
+			$effect(() => {
+				const pack = characterArt.active;
+				const stored = readStored<StoredRoom>(STORAGE_KEY);
+				if (this.status !== 'open' || !this.code || stored?.code !== this.code) return;
+				const send = (art: RoomArt | null) => this.#socket?.send({ type: 'art', art }) ?? false;
+				void offerArt(this.code, stored.key, pack, send);
 			});
 		});
 	}
