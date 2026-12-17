@@ -3801,7 +3801,7 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	);
 	// In a game, Travellers start closed while none of theirs is in play (Trevor, 2026-10-18);
 	// the header still opens them. A script without jinxes has no Jinxes section (2026-11-03).
-	const travellers = sheet.getByRole('button', { name: 'Travellers', exact: true });
+	const travellers = sheet.getByRole('button', { name: 'Strangers', exact: true });
 	await expect(travellers).toHaveAttribute('aria-expanded', 'false');
 	await expect(sheet.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
 	await travellers.tap();
@@ -3842,7 +3842,7 @@ test('a Traveller in play is marked on the script with its player', async ({ pag
 	await closeSheet(page);
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
-	const travellers = script.getByRole('button', { name: 'Travellers', exact: true });
+	const travellers = script.getByRole('button', { name: 'Strangers', exact: true });
 	await expect(travellers).toHaveAttribute('aria-expanded', 'true');
 	await expect(
 		script.locator('[data-character="thief"]').getByTestId('traveller-in-play')

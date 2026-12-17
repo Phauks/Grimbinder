@@ -129,7 +129,7 @@ test('Save is one toggle: un-saving asks first, and the script stays shown', asy
 	const sheet = page.getByTestId('script-sheet');
 	await expect(sheet).toContainText('Storm Warden');
 	await expect(sheet).toContainText('they are safe from the Demon tonight');
-	await expect(sheet.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
 	// Its source stays as listed, saved or not: the Save toggle shows it is saved (Trevor,
 	// 2026-10-19).
 	const rows = page.getByRole('row').filter({ hasText: 'Storm Front' });
@@ -974,7 +974,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 	expect((await top.boundingBox())!.y).toBeGreaterThanOrEqual(paneTop - 1);
 	await page.locator('.pane-scroll').evaluate((el) => el.scrollTo(0, 0));
 	// Checks are rows of the main info, the counts on one line.
-	await expect(details(page).getByTestId('script-checks')).toContainText('Townsfolk');
+	await expect(details(page).getByTestId('script-checks')).toContainText('Citizens');
 	await expect(page.getByRole('button', { name: 'Script checks' })).toHaveCount(0);
 	// Where the details cover the list (phones), the table's sticky header never shows on top.
 	await expect
@@ -1848,7 +1848,7 @@ test.describe('beside the list', () => {
 		await page.getByRole('button', { name: /^Long Townsfolk/ }).click();
 		const band = page
 			.getByTestId('script-sheet')
-			.getByRole('button', { name: 'Townsfolk', exact: true });
+			.getByRole('button', { name: 'Citizens', exact: true });
 		await expect(band).toBeVisible();
 		await page
 			.getByTestId('script-pane')

@@ -276,7 +276,7 @@ test('Stowed Away: up to 2 Travellers count in the bag, the rest for fewer playe
 	await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
 
 	// The rule's Travellers are part of setup, so their section starts open.
-	const header = page.getByRole('button', { name: 'Travellers', exact: true });
+	const header = page.getByRole('button', { name: 'Strangers', exact: true });
 	await expect(header).toHaveAttribute('aria-expanded', 'true');
 	const travellers = page.locator('[data-testid="setup-counts"] [data-type="traveller"]');
 	await expect(travellers).toContainText('0/ 0–2');
@@ -302,7 +302,7 @@ test("Travellers can join the bag: the edition's are listed, the rest are a sear
 }) => {
 	await selectionFor(page, 8);
 	// Rarely in play, so the section starts closed (Trevor, 2026-10-18); its header opens it.
-	const header = page.getByRole('button', { name: 'Travellers', exact: true });
+	const header = page.getByRole('button', { name: 'Strangers', exact: true });
 	await expect(header).toHaveAttribute('aria-expanded', 'false');
 	await header.tap();
 	// Trouble Brewing's own Travellers are listed without being on its sheet.
@@ -349,7 +349,7 @@ test('Fabled and Loric are added from their own closed sections, not to the bag'
 	page
 }) => {
 	await selectionFor(page, 8);
-	for (const name of ['Fabled', 'Loric'])
+	for (const name of ['Omens', 'Edicts'])
 		await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
 			'aria-expanded',
 			'false'
@@ -361,7 +361,7 @@ test('Fabled and Loric are added from their own closed sections, not to the bag'
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 	// Its section opens to show it.
-	await expect(page.getByRole('button', { name: 'Fabled', exact: true })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Omens', exact: true })).toHaveAttribute(
 		'aria-expanded',
 		'true'
 	);
@@ -872,7 +872,7 @@ test('type groups and the setup sheet close from their header and stay closed', 
 	page
 }) => {
 	await selectionFor(page, 5);
-	const townsfolk = page.getByRole('button', { name: 'Townsfolk', exact: true });
+	const townsfolk = page.getByRole('button', { name: 'Citizens', exact: true });
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'true');
 	await townsfolk.tap();
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'false');
@@ -880,7 +880,7 @@ test('type groups and the setup sheet close from their header and stay closed', 
 	await page.getByRole('button', { name: 'Setup sheet', exact: true }).tap();
 	await expect(page.getByTestId('setup-table')).toBeHidden();
 	await page.reload();
-	await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Citizens', exact: true })).toHaveAttribute(
 		'aria-expanded',
 		'false'
 	);
@@ -1866,7 +1866,7 @@ for (const width of [undefined, 1400]) {
 		if (width) await page.setViewportSize({ width, height: 900 });
 		await selectionFor(page, 8);
 		const band = page.getByTestId('selection-band');
-		const heading = page.locator('.collapsible > .head', { hasText: 'Townsfolk' });
+		const heading = page.locator('.collapsible > .head', { hasText: 'Citizens' });
 		// Scroll the heading's group past the band's bottom edge.
 		await heading.evaluate((h) => window.scrollBy(0, h.getBoundingClientRect().top + 200));
 		await page.evaluate(() => new Promise(requestAnimationFrame));
@@ -2139,7 +2139,7 @@ test('past 15 players the Travellers open, and a script without any still offers
 	page
 }) => {
 	await selectionFor(page, 15);
-	const header = page.getByRole('button', { name: 'Travellers', exact: true });
+	const header = page.getByRole('button', { name: 'Strangers', exact: true });
 	await expect(header).toHaveAttribute('aria-expanded', 'false');
 	await pickNumber(page, 'Players', 16);
 	await expect(header).toHaveAttribute('aria-expanded', 'true');

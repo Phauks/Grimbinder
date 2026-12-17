@@ -14,6 +14,8 @@ import {
 import type { Character, CharacterId, CharacterName } from '#lib/core/data/types.ts';
 import { splitPlayers, type TypeCounts } from './distribution.ts';
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { setupModifierFor, type SetupModifier } from './setup-modifiers.ts';
 import { type CountOp } from '#lib/core/data/parts/setup-modifier.ts';
 
@@ -101,15 +103,9 @@ export interface SetupAnalysis {
 	notes: string[];
 }
 
-const TYPE_LABEL: Record<SeatedType, [string, string]> = {
-	townsfolk: ['Townsfolk', 'Townsfolk'],
-	outsider: ['Outsider', 'Outsiders'],
-	minion: ['Minion', 'Minions'],
-	demon: ['Demon', 'Demons']
-};
-
 function plural(type: SeatedType, n: number): string {
-	return `${n} ${TYPE_LABEL[type][n === 1 ? 0 : 1]}`;
+	const word = typeWord(BOTC, type);
+	return `${n} ${n === 1 ? word.one : word.many}`;
 }
 
 function listValues(values: readonly number[]): string {

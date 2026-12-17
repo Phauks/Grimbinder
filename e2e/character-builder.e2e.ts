@@ -28,7 +28,7 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 	await expect(save).toBeDisabled();
 	await page.getByTestId('character-ability').fill('Each night, learn something. [+1 Outsider]');
 	await page.getByRole('combobox', { name: 'Character type' }).tap();
-	await page.getByRole('option', { name: 'Minion', exact: true }).tap();
+	await page.getByRole('option', { name: 'Henchman', exact: true }).tap();
 	// Bracketed text changes setup unless switched off.
 	await expect(
 		page.getByRole('checkbox', { name: 'Changes setup', includeHidden: true })

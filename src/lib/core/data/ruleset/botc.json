@@ -2,7 +2,21 @@
 	"id": "botc",
 	"name": "Blood on the Clocktower",
 	"source": "https://wiki.bloodontheclocktower.com/Rules_Explanation",
-	"terms": { "host": "Storyteller", "elimination": "Execution", "role": "Character" },
+	"terms": {
+		"host": "Storyteller",
+		"elimination": "Execution",
+		"role": "Character",
+		"board": "Binder",
+		"types": {
+			"townsfolk": { "one": "Citizen", "many": "Citizens" },
+			"outsider": { "one": "Outcast", "many": "Outcasts" },
+			"minion": { "one": "Henchman", "many": "Henchmen" },
+			"demon": { "one": "Beast", "many": "Beasts" },
+			"traveller": { "one": "Stranger", "many": "Strangers" },
+			"fabled": { "one": "Omen", "many": "Omens" },
+			"loric": { "one": "Edict", "many": "Edicts" }
+		}
+	},
 	"factions": [
 		{ "id": "good", "name": "Good", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
 		{ "id": "evil", "name": "Evil", "informed": true, "win": [{ "aliveAtMost": 2 }] }

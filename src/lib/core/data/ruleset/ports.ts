@@ -2,7 +2,7 @@
  * What the rules read from a ruleset's ports (types.ts). Each function answers for whichever
  * module the ruleset names, so the rules never ask which game is being played.
  */
-import type { FactionId, Ruleset } from './types.ts';
+import type { FactionId, Ruleset, Word } from './types.ts';
 
 /** The players a ruleset's setup deals characters to: its smallest and largest table. */
 export function dealtRange(ruleset: Ruleset): { min: number; max: number } {
@@ -31,4 +31,9 @@ export function winsAtAlive(ruleset: Ruleset, faction: FactionId): number | unde
 		if ('aliveAtMost' in condition) return condition.aliveAtMost;
 	}
 	return undefined;
+}
+
+/** A character type's name in the ruleset's words; an unknown type reads as its id. */
+export function typeWord(ruleset: Ruleset, type: string): Word {
+	return ruleset.terms.types[type] ?? { one: type, many: type };
 }

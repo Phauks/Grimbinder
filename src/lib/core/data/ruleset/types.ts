@@ -43,13 +43,35 @@ export type SetupRule = {
  */
 export type DayRule = { kind: 'block' };
 
+/** One word in its two forms, as people read it: "1 Citizen", "3 Citizens". */
+export interface Word {
+	one: string;
+	many: string;
+}
+
+export interface Terms {
+	/** Who runs the game (Storyteller). */
+	host: string;
+	/** The day's elimination (Execution). */
+	elimination: string;
+	/** What a player is dealt (Character). */
+	role: string;
+	/** The host's board of seats and tokens (Binder). */
+	board: string;
+	/**
+	 * Each character type's name, by the type's id. Trevor's picks for Blood on the Clocktower
+	 * (2026-12-16, the IP-free names): Citizen, Outcast, Henchman, Beast, Stranger, Omen, Edict.
+	 */
+	types: Record<string, Word>;
+}
+
 export interface Ruleset {
 	id: string;
 	name: string;
 	/** Where the rules come from. */
 	source: string;
-	/** The game's own words for its host, its elimination and its roles. */
-	terms: { host: string; elimination: string; role: string };
+	/** The game's own words, shown wherever the app names these parts. */
+	terms: Terms;
 	factions: Faction[];
 	setup: SetupRule;
 	day: DayRule;

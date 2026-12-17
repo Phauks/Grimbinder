@@ -71,7 +71,7 @@ test('the fiddle contest runs in its own dialog and opens End game with its resu
 	const contest = page.getByRole('alertdialog', { name: /Fiddler\s+contest/ });
 	await expect(contest).toBeVisible();
 	// The Demon chooses: the only one is already picked.
-	await expect(contest.getByRole('combobox', { name: 'Demon', exact: true })).toContainText(
+	await expect(contest.getByRole('combobox', { name: 'Beast', exact: true })).toContainText(
 		'Seat 2'
 	);
 	await expect(contest.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();

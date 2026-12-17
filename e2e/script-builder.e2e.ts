@@ -475,8 +475,8 @@ test('Show only selected lists just the chosen characters', async ({ page }) => 
 	await expect(character(page, 'Chef')).toBeVisible();
 	// Each type's header says how many it lists (Trevor, 2026-10-19).
 	const head = (name: string) => page.getByRole('button', { name, exact: true });
-	await expect(head('Townsfolk').getByTestId('section-count')).toHaveText('2');
-	await expect(head('Demons').getByTestId('section-count')).toHaveText('1');
+	await expect(head('Citizens').getByTestId('section-count')).toHaveText('2');
+	await expect(head('Beasts').getByTestId('section-count')).toHaveText('1');
 	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Empath');
 	await expect(character(page, 'Empath')).toBeVisible();
 	await expect(character(page, 'Chef')).toHaveCount(0);
@@ -552,8 +552,8 @@ test("each type's expected count can be set for this script, and set back", asyn
 
 	await page.getByTestId('builder-expected').tap();
 	const dialog = page.getByRole('dialog', { name: 'Expected counts' });
-	await pickNumber(dialog, 'Demons', 1);
-	await pickNumber(dialog, 'Outsiders', 6);
+	await pickNumber(dialog, 'Beasts', 1);
+	await pickNumber(dialog, 'Outcasts', 6);
 	await expect(page.getByTestId('expected-demon')).toHaveText('/1');
 	await expect(page.getByTestId('expected-outsider')).toHaveText('/6');
 	// One Demon on a one-Demon script: no longer marked.
@@ -592,7 +592,7 @@ test("each type's header stays pinned under the band while its characters scroll
 	page
 }) => {
 	await page.goto('/build-script');
-	const townsfolk = page.getByRole('button', { name: 'Townsfolk', exact: true });
+	const townsfolk = page.getByRole('button', { name: 'Citizens', exact: true });
 	await expect(townsfolk.getByTestId('section-count')).toHaveText(/^\d+$/);
 	await page.evaluate(() => window.scrollBy(0, 900));
 	// Just under the band, whose last line is the search.
