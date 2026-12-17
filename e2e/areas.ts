@@ -86,6 +86,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-modes.e2e.ts',
 			'homebrew-icon-fallback.e2e.ts',
 			'if-chosen.e2e.ts',
+			'imposter.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'lord-of-typhon-setup.e2e.ts',

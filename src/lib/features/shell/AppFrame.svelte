@@ -4,7 +4,7 @@
 	import { LAB_FRAME_NAME } from '#lib/features/room/host-storage.ts';
 	import DeviceFrame from '#lib/features/test-room/DeviceFrame.svelte';
 	import type { Device } from '#lib/features/test-room/devices.ts';
-	import { onLabFrameReady, openInLabFrame, type FrameTarget } from './app-frame.ts';
+	import { onLabFrameReady, openInLabFrame, pagePath, type FrameTarget } from './app-frame.ts';
 
 	/**
 	 * The app in a frame on one of its own pages, kept for every target: the Character
@@ -34,7 +34,7 @@
 		!to
 			? resolve('/')
 			: 'page' in to
-				? resolve(to.page)
+				? pagePath(to.page)
 				: resolve('/grimoire/[gameId]', { gameId: to.gameId });
 
 	let frame = $state<HTMLIFrameElement>();

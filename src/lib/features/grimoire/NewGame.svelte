@@ -42,6 +42,13 @@
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import {
+		firstChoiceOf,
+		gameOfChoice,
+		gameOptions,
+		IMPOSTER_GAME
+	} from '#lib/features/modes/game-choice.ts';
+	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
 
 	interface Props {
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
@@ -70,6 +77,7 @@
 			if (voted.mode) modeId = voted.mode;
 			if (voted.rules.length) ruleIds = voted.rules;
 		}
+		if (votedScript(voted)) game = gameOfChoice(edition);
 	}
 
 	/**
@@ -98,6 +106,7 @@
 				if (draft.players) players = draft.players;
 			}
 		}
+		game = gameOfChoice(edition);
 		// The room's phones see the Storyteller choosing the next script (plan R1).
 		return holdChoosing();
 	});
@@ -107,6 +116,18 @@
 	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
 	let edition = $state<ScriptChoice>('tb');
+	/**
+	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
+	 * the first row): one of the bundled games, whose collections the script picker then lists,
+	 * or Imposter, which has its own setup in place of the script and game mode.
+	 */
+	let game = $state('botc');
+	function chooseGame(next: string) {
+		game = next;
+		if (next === IMPOSTER_GAME || gameOfChoice(edition) === next) return;
+		const first = firstChoiceOf(next);
+		if (first) edition = first;
+	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();
 	let starting = $state(false);
@@ -234,68 +255,93 @@
 	}
 </script>
 
+{#snippet gameRow()}
+	<PageSection title={t('modes.game')}>
+		<Select
+			label={t('modes.game')}
+			hideLabel
+			value={game}
+			options={gameOptions()}
+			onChange={chooseGame}
+			testid="new-game-game"
+		/>
+	</PageSection>
+{/snippet}
+
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
-	<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
-	<GameModesPanel
-		standardScript={edition}
-		standardPlayers={(!compact && seatsKept ? lastSeats?.names.length : undefined) ?? players ?? 8}
-		bind:modeId
-		bind:ruleIds
-		local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
-	>
-		{#snippet top()}
-			<!-- Not over a game's board: that sheet starts the Storyteller's next game. A
+	{#if game === IMPOSTER_GAME && !compact}
+		{@render gameRow()}
+		<ImposterSetup />
+	{:else}
+		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
+		<GameModesPanel
+			standardScript={edition}
+			standardPlayers={(!compact && seatsKept ? lastSeats?.names.length : undefined) ??
+				players ??
+				8}
+			bind:modeId
+			bind:ruleIds
+			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
+		>
+			{#snippet top()}
+				<!-- Not over a game's board: that sheet starts the Storyteller's next game. A
 			     drop-down, as Game mode under it (Trevor, 2026-10-18: "a dropdown, not buttons"),
 			     in the settings' column (Trevor, 2026-11-06). -->
-			{#if !compact}<PageSection title={t('player.local.host')}>
-					<Select
-						label={t('player.local.host')}
-						hideLabel
-						value={host}
-						options={hostOptions}
-						onChange={(v) => (host = v)}
-					/>
-					<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
+				{#if !compact}{@render gameRow()}<PageSection title={t('player.local.host')}>
+						<Select
+							label={t('player.local.host')}
+							hideLabel
+							value={host}
+							options={hostOptions}
+							onChange={(v) => (host = v)}
+						/>
+						<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
 					     lines are kept, so nothing below moves when the choice changes. -->
-					<p class="host-hint" data-testid="host-hint">
-						{hostOptions.find((o) => o.value === host)?.description}
-					</p>
-				</PageSection>{/if}
-			<PageSection title={t('modes.players')}>
-				<Toggle
-					label={t('modes.newGame.keepSeats')}
-					checked={seatsKept}
-					disabled={!canKeep}
-					onChange={(on) => (keepSeats = on)}
-				/>
-			</PageSection>
-		{/snippet}
-		{#snippet standard(rules, begin)}
-			<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
-			<PageSection title="Script">
-				{#snippet aside()}
-					<!-- Opens this device's room if it has none, so the table can gather and vote
+						<p class="host-hint" data-testid="host-hint">
+							{hostOptions.find((o) => o.value === host)?.description}
+						</p>
+					</PageSection>{/if}
+				<PageSection title={t('modes.players')}>
+					<Toggle
+						label={t('modes.newGame.keepSeats')}
+						checked={seatsKept}
+						disabled={!canKeep}
+						onChange={(on) => (keepSeats = on)}
+					/>
+				</PageSection>
+			{/snippet}
+			{#snippet standard(rules, begin)}
+				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
+				<PageSection title="Script">
+					{#snippet aside()}
+						<!-- Opens this device's room if it has none, so the table can gather and vote
 					     before any script is chosen (Trevor, 2026-10-23). -->
-					<!-- The vote is its own screen (Trevor, 2026-10-26: "Not a popup"). -->
-					<Button
-						variant="quiet"
-						icon="vote"
-						href={onRoomVote ? undefined : resolve('/vote')}
-						onclick={onRoomVote}>{t('room.scriptVote.button')}</Button
-					>
-				{/snippet}
-				<ScriptPicker label="Script" value={edition} onChange={(v) => (edition = v)} />
-			</PageSection>
-			<Button
-				variant="accent"
-				icon="grimoire"
-				disabled={starting}
-				onclick={() => (host === 'local' ? void startPlayersOnly() : begin(() => start(rules)))}
-				>{t('modes.start')}</Button
-			>
-		{/snippet}
-	</GameModesPanel>
+						<!-- The vote is its own screen (Trevor, 2026-10-26: "Not a popup"). -->
+						<Button
+							variant="quiet"
+							icon="vote"
+							href={onRoomVote ? undefined : resolve('/vote')}
+							onclick={onRoomVote}>{t('room.scriptVote.button')}</Button
+						>
+					{/snippet}
+					<ScriptPicker
+						label="Script"
+						value={edition}
+						onChange={(v) => (edition = v)}
+						game={compact ? undefined : game}
+					/>
+				</PageSection>
+				<Button
+					variant="accent"
+					icon="grimoire"
+					disabled={starting}
+					onclick={() => (host === 'local' ? void startPlayersOnly() : begin(() => start(rules)))}
+					>{t('modes.start')}</Button
+				>
+			{/snippet}
+		</GameModesPanel>
+	{/if}
 </section>
 
 <style>

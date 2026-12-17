@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+import { chooseGame } from './new-game.ts';
+
+/**
+ * Imposter, the secret word game (Trevor, 2026-12-17: "Let's start with easy games like the
+ * secret word games"), on one phone passed round the table ("Each phone, plus pass one round"):
+ * chosen from New game's Game drop-down, each player holds to see their card, the clues go
+ * round, the table's vote is recorded, and a caught Imposter gets a last guess.
+ */
+const PLAYERS = ['Alex', 'Bea', 'Cal'];
+
+async function startImposter(page: Page): Promise<void> {
+	await page.goto('/new');
+	await chooseGame(page, 'Imposter (Beta)');
+	// Imposter has no script or game mode: its own players, words and clue rounds instead.
+	await expect(page.getByTestId('script-collection')).toHaveCount(0);
+	const create = page.getByRole('button', { name: 'Create game' });
+	await expect(create).toBeDisabled();
+	await expect(page.getByTestId('imposter-problem')).toHaveText(
+		'Each player needs their own name.'
+	);
+	const names = page.getByTestId('imposter-players').getByRole('textbox');
+	for (const [i, name] of PLAYERS.entries()) await names.nth(i).fill(name);
+	await expect(page.getByTestId('imposter-problem')).toHaveText('');
+	await create.tap();
+	await expect(page).toHaveURL(/\/imposter$/);
+}
+
+/** The game as this device keeps it, to know who the Imposter is. */
+async function saved(page: Page): Promise<{ round: { imposter: number; word: string } }> {
+	return page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:imposter-game:v1')!));
+}
+
+/** Each player sees their card in turn, then every clue round goes by. */
+async function dealAndClues(page: Page): Promise<void> {
+	const { round } = await saved(page);
+	const game = page.getByTestId('imposter');
+	for (const [seat, name] of PLAYERS.entries()) {
+		await expect(game).toContainText(new RegExp(`Pass the phone to\\s*${name}`));
+		const hold = page.getByTestId('imposter-card');
+		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
+		await expect(page.getByTestId('imposter-secret')).toHaveText(
+			seat === round.imposter ? /You are the\s*Imposter\s*Places/ : new RegExp(round.word)
+		);
+		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
+		await page
+			.getByRole('button', { name: seat === 2 ? 'Seen, start the clues' : 'Seen, pass it on' })
+			.tap();
+	}
+	await expect(game).toHaveAttribute('data-phase', 'clues');
+	await expect(page.getByTestId('imposter-turns').locator('li')).toHaveCount(3);
+	for (let clue = 0; clue < 5; clue++)
+		await page.getByRole('button', { name: 'Next player' }).tap();
+	await page.getByRole('button', { name: 'Last clue, on to the vote' }).tap();
+	await expect(game).toHaveAttribute('data-phase', 'vote');
+}
+
+test('a tied vote lets the Imposter get away with 2 points, and the next round starts', async ({
+	page
+}) => {
+	await startImposter(page);
+	await dealAndClues(page);
+	const { round } = await saved(page);
+	await page.getByText('No one, the vote tied', { exact: true }).tap();
+	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
+	await expect(page.getByTestId('imposter-outcome')).toHaveText(
+		`${PLAYERS[round.imposter]} was the Imposter and got away.`
+	);
+	const rows = page.getByTestId('imposter-points').locator('tr');
+	await expect(rows.nth(round.imposter).locator('.total')).toHaveText('2');
+	await page.getByRole('button', { name: 'Next round' }).tap();
+	await expect(page.getByTestId('imposter')).toHaveAttribute('data-phase', 'deal');
+});
+
+test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores the rest', async ({
+	page
+}) => {
+	await startImposter(page);
+	await dealAndClues(page);
+	const { round } = await saved(page);
+	const imposter = PLAYERS[round.imposter];
+	await page.getByRole('radiogroup').getByText(imposter, { exact: true }).tap();
+	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
+	await expect(page.getByText(`${imposter} was the Imposter.`)).toBeVisible();
+	// The word stays hidden until the guess is said; its line is kept, so nothing moves.
+	await expect(page.getByTestId('imposter-word')).toHaveText('');
+	await page.getByRole('button', { name: 'Show the word' }).tap();
+	await expect(page.getByTestId('imposter-word')).toHaveText(`The word was ${round.word}.`);
+	await page.getByRole('button', { name: 'Wrong guess' }).tap();
+	await expect(page.getByTestId('imposter-outcome')).toHaveText(`${imposter} was caught.`);
+	const totals = page.getByTestId('imposter-points').locator('.total');
+	await expect(totals).toHaveText(PLAYERS.map((_, seat) => (seat === round.imposter ? '0' : '1')));
+	// A reload carries on where the game was.
+	await page.reload();
+	await expect(page.getByTestId('imposter-outcome')).toHaveText(`${imposter} was caught.`);
+});
