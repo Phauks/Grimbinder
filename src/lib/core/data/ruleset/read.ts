@@ -103,27 +103,23 @@ export function readGame(raw: unknown): GameRead {
 		return { ok: false, issues: issues.list };
 	}
 	const { id, name, version, source, ...rest } = raw;
-	const top = { id, name, source };
-	for (const [key, value] of Object.entries(top)) {
+	const top = { id, name, version, source };
+	for (const [key, value] of Object.entries({ id, name, source })) {
 		if (typeof value !== 'string' || !value) {
 			issues.add(key, value === undefined ? 'missing' : 'expected text');
 		}
 	}
+	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+		issues.add('version', version === undefined ? 'missing' : 'expected a whole number from 1');
+	}
 	if (typeof id === 'string' && !/^[a-z0-9-]+$/.test(id)) {
 		issues.add('id', 'must be lower-case letters, digits and dashes');
-	}
-	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-		issues.add('version', 'must be a whole number from 1');
 	}
 	const parts = readGameParts(rest, '', issues, true);
 	return parts && issues.list.length === 0
 		? {
 				ok: true,
-				ruleset: {
-					...(top as Pick<Ruleset, 'id' | 'name' | 'source'>),
-					version: version as number,
-					...parts
-				}
+				ruleset: { ...(top as Pick<Ruleset, 'id' | 'name' | 'version' | 'source'>), ...parts }
 			}
 		: { ok: false, issues: issues.list };
 }

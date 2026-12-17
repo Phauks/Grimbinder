@@ -91,6 +91,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'lord-of-typhon-setup.e2e.ts',
 			'lunatic.e2e.ts',
 			'madness.e2e.ts',
+			'mafia.e2e.ts',
 			'mode-games.e2e.ts',
 			'night-walk-own-wake.e2e.ts',
 			'not-in-play.e2e.ts',

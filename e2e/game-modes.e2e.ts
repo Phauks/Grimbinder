@@ -172,7 +172,8 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	await dialog.getByRole('button', { name: 'Mode file', exact: true }).tap();
 	await expect(dialog.locator('pre')).toContainText('"id": "whale-buffet"');
 	// JSON is coloured by kind of piece (Trevor, 2026-10-19).
-	await expect(dialog.locator('pre .key', { hasText: '"id"' })).toBeVisible();
+	// The mode's own id comes first; each of its games has an id too.
+	await expect(dialog.locator('pre .key', { hasText: '"id"' }).first()).toBeVisible();
 	await expect(dialog.locator('pre .string', { hasText: '"whale-buffet"' })).toBeVisible();
 	// Download sits beside Copy and saves the file under the mode's name.
 	const [download] = await Promise.all([
@@ -1856,6 +1857,7 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 		'Teensy',
 		'Bloodbath',
 		'Werewolf',
+		'Mafia',
 		'Saved',
 		'Find more scripts'
 	]);

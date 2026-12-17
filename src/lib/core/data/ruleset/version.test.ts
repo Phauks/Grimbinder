@@ -14,8 +14,9 @@ import { ALL_RULESETS } from './index.ts';
  * `version`, then record the new hash here.
  */
 const FILE_HASH: Record<string, Record<number, string>> = {
-	botc: { 1: '3b003bfeda7dc8cb', 2: 'ebdda152c3e28f13' },
-	werewolf: { 1: '362ef3b894309c8a', 2: '70fb90783d2f051a' }
+	botc: { 1: 'dbda35b875df445f' },
+	mafia: { 1: 'c8b8eeca4d667638' },
+	werewolf: { 1: '0321d63db9492992' }
 };
 
 function fileHash(id: string): string {

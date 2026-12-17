@@ -3,10 +3,23 @@
  * `_meta` (`ruleset`, an app extension); one that names none is Blood on the Clocktower.
  */
 import { BOTC } from './botc.ts';
+import { MAFIA } from './mafia.ts';
 import type { Ruleset } from './types.ts';
 import { WEREWOLF } from './werewolf.ts';
 
-const RULESETS: Readonly<Record<string, Ruleset>> = { botc: BOTC, werewolf: WEREWOLF };
+const RULESETS: Readonly<Record<string, Ruleset>> = {
+	botc: BOTC,
+	werewolf: WEREWOLF,
+	mafia: MAFIA
+};
+
+/** Every game the app plays, Blood on the Clocktower first. */
+export const ALL_RULESETS: readonly Ruleset[] = Object.values(RULESETS);
+
+/** The game with this id, if the app plays it. */
+export function rulesetById(id: string): Ruleset | undefined {
+	return Object.hasOwn(RULESETS, id) ? RULESETS[id] : undefined;
+}
 
 /** Every game the app plays, Blood on the Clocktower first. */
 export const ALL_RULESETS: readonly Ruleset[] = Object.values(RULESETS);
