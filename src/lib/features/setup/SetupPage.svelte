@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -7,7 +6,6 @@
 	import { resolve } from '$app/paths';
 	import {
 		fromScript,
-		scriptLogo,
 		type Character,
 		type CharacterId,
 		type CharacterType
@@ -44,7 +42,7 @@
 	import AddCharactersDialog from './AddCharactersDialog.svelte';
 	import SetupBluffs from '#lib/features/bluffs/SetupBluffs.svelte';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
-	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
+	import GameAndScript from './GameAndScript.svelte';
 	import { dealStep } from '#lib/features/modes/deal-title.ts';
 	import SetupOffScript from './SetupOffScript.svelte';
 	import GameOptions from './GameOptions.svelte';
@@ -86,8 +84,6 @@
 	const data = $derived(officialData.current);
 	// The game's own script, so a homebrew character is found even if the Scripts page moved on.
 	const script = $derived(game && data ? fromScript(game.script, data).script : undefined);
-	/** The game being played (Werewolf, Mafia), named apart from its script. */
-	const gameName = $derived(game ? rulesetOf(game.script).name : undefined);
 	$effect(() => {
 		if (game) setupSelection.open(game.gameId, game.seating.length);
 	});
@@ -553,21 +549,7 @@
 			from="setup"
 			seatingDisabled={!ready}
 		/>{/snippet}
-	{#snippet subtitle()}<span class="script"
-			><!-- The game, apart from its script (Trevor, 2026-12-17: "we need to denote game
-			     separate from script"). --><span
-				class="label">{t('setup.game')}</span
-			><!-- In a script name's row, so it lines up with the script's name after the logo's place. --><ScriptName
-				name={gameName}
-				testid="setup-game-name"
-			/><span class="label">{t('setup.script')}</span>
-			<!-- With its logo, as every script's name (Trevor, 2026-10-31). -->
-			<ScriptName
-				name={script?.name}
-				logo={script && scriptLogo(script)}
-				testid="setup-script-name"
-			/></span
-		>{/snippet}
+	{#snippet subtitle()}<GameAndScript {game} {script} />{/snippet}
 	{#snippet side()}
 		<ErrorBoundary area="setup">
 			<GameOptions {port} />
@@ -790,17 +772,6 @@
 <style>
 	.off {
 		opacity: 0.4;
-	}
-	/* The game, then the script: a label and its value a row each, the values lined up. */
-	.script {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		min-width: 0;
-		align-items: center;
-		gap: var(--space-1) var(--space-2);
-	}
-	.script .label {
-		color: var(--on-surface-muted);
 	}
 	.errors {
 		display: grid;
