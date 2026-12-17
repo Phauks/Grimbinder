@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/stowed-away/';
@@ -12,6 +14,7 @@ export const STOWED_AWAY: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'stowed-away',
 	name: 'Stowed Away',
+	games: [currentGame(BOTC)],
 	// Our own wording, approved by Trevor 2026-10-19 (approved-about.ts).
 	about:
 		'Up to 2 Travellers may be in the bag, with the other counts set for that many fewer players. No one is told who the Travellers are, and exiling one counts as an execution.',
