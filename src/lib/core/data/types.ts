@@ -7,6 +7,7 @@
  */
 import type { CharacterRules } from './character-rules.ts';
 import type { JinxRules } from './jinx-rules.ts';
+import type { Ruleset } from './ruleset/types.ts';
 
 /** Character types, in TPI's order (`script-schema.json` → `team.enum`). */
 export const CHARACTER_TYPES = [
@@ -223,6 +224,12 @@ export interface ScriptMeta {
 	 * Clocktower.
 	 */
 	ruleset?: string;
+	/**
+	 * The game the script plays, written out whole, when it isn't the bundled game `ruleset`
+	 * names: a game mode changed some of its parts, or it is a game of one's own. An app
+	 * extension like `ruleset`; it travels with the script, so everyone in a room plays the same.
+	 */
+	game?: Ruleset;
 	/** Custom night order for this script (ids and night markers). */
 	firstNight?: string[];
 	otherNight?: string[];

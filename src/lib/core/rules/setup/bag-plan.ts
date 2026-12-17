@@ -222,7 +222,7 @@ export function planBag(input: BagPlanInput): BagPlan {
 
 export interface SelectionAnalysisInput {
 	/** The script being played, for the game it plays (`rulesetOf`). */
-	script?: { meta?: { ruleset?: string } };
+	script?: Parameters<typeof rulesetOf>[0];
 	/**
 	 * The players: those beyond 15 are Travellers, and each Traveller selected beyond them is
 	 * one more player, so the other counts stay as they are.
