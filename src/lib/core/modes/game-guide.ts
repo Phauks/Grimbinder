@@ -11,7 +11,3 @@ import { gamePartSection } from './setup-guide.ts';
 export const GAME_GUIDE_SECTIONS: GuideSection[] = (Object.keys(GAME_PARTS) as GamePartKey[]).map(
 	gamePartSection
 );
-
-/** Whether a whole game must set the part (it has no fallback). */
-export const requiredGamePart = (part: string): boolean =>
-	part in GAME_PARTS && GAME_PARTS[part as GamePartKey].fallback === undefined;
