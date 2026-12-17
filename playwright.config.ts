@@ -1,10 +1,29 @@
 import { defineConfig, devices } from '@playwright/test';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
 
-// Touch-first (ROADMAP.md Phase 0): every e2e test runs on an emulated phone and tablet.
+// Touch-first (ROADMAP.md Phase 0): every e2e test runs on an emulated phone and tablet, except
+// rule checks (Trevor, 2026-12-17: run e2e tests that only check a game rule on the phone only).
+// What a rule decides doesn't change with the screen, and the rule itself is unit tested, so these
+// files, and tests tagged `@rule-check`, run once to keep CI short. A rule check that is new goes
+// in the game's tests file instead (CLAUDE.md, M100).
 const executablePath = chromiumPath();
 const PORT = Number(process.env.E2E_PORT) || 8787;
 
+/** Files that only check what rules decide, run on the phone alone. */
+const RULE_CHECK_FILES = [
+	'acts-twice.e2e.ts',
+	'character-changes.e2e.ts',
+	'fake-team.e2e.ts',
+	'fang-gu-jump.e2e.ts',
+	'if-chosen.e2e.ts',
+	'jinxes.e2e.ts',
+	'lunatic.e2e.ts',
+	'madness.e2e.ts',
+	'not-in-play.e2e.ts',
+	'philosopher.e2e.ts',
+	'wiki-gap-controls.e2e.ts',
+	'zenomancer.e2e.ts'
+];
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
@@ -47,7 +66,12 @@ export default defineConfig({
 	projects: [
 		// Chromium emulations of an iPhone and an Android tablet keep CI to one browser.
 		{ name: 'phone', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
-		{ name: 'tablet', use: { ...devices['Galaxy Tab S4'], browserName: 'chromium' } }
+		{
+			name: 'tablet',
+			use: { ...devices['Galaxy Tab S4'], browserName: 'chromium' },
+			testIgnore: RULE_CHECK_FILES.map((file) => `**/${file}`),
+			grepInvert: /@rule-check/
+		}
 	],
 	// Runs the real Worker (static assets + /api + Durable Object) under workerd.
 	webServer: {
