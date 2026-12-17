@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import CccLogo from '#lib/features/about/CccLogo.svelte';
 	import { navDrawer } from './nav-drawer.svelte.ts';
 	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -25,7 +24,6 @@
 				<a class="brand" href={resolve('/')}><AppName trim /></a>
 			</div>
 			<NavList />
-			<div class="bottom"><CccLogo /></div>
 		</div>
 	</nav>
 {/if}
@@ -69,10 +67,6 @@
 			text-decoration: none;
 			display: inline-flex;
 			align-items: center;
-		}
-		/* The Community Created Content logo, always at the bottom of the menu (Trevor, 2026-10-17). */
-		.bottom {
-			margin-top: auto;
 		}
 	}
 </style>

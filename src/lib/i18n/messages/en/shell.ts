@@ -52,7 +52,6 @@ export const shell = {
 	'shell.navGameHistory': 'Game history',
 	'shell.navTestRoom': 'Test room',
 	'shell.navAccounts': 'Accounts',
-	'shell.cccAlt': 'Community Created Content: not an official Blood on the Clocktower product',
 	'shell.changelog': 'Changelog',
 	'shell.privacy': 'Privacy',
 	'shell.navFeatures': 'Features',
@@ -70,9 +69,7 @@ export const shell = {
 	'shell.aboutIntro': 'A digital toolkit for players of social deduction games.',
 	'shell.aboutVersion': 'Version',
 	'shell.aboutCommit': 'Commit',
-	'shell.officialNotice':
-		"Not affiliated with The Pandemonium Institute. {game} is a trademark of Steven Medway and The Pandemonium Institute. Character data from TPI's toolmaker resources under the Community Created Content policy. Character icons are Noto Emoji by Google, under the Apache License 2.0.",
-	'shell.officialGame': 'Blood on the Clocktower',
+	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
 	'shell.soundCredits': 'Sound credits',
 	'shell.aboutAdvanced': 'Advanced',
 	'shell.checkUpdates': 'Check for updates',
