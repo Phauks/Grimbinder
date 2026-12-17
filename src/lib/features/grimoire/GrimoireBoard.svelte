@@ -106,7 +106,6 @@
 	import { TrayGestures } from '#lib/features/board/tray-gestures.svelte.ts';
 	import { boardTrayPlaces } from './board-tray-places.ts';
 	import BoardCorner from './BoardCorner.svelte';
-	import GamePaneButton from './GamePaneButton.svelte';
 	import BoardPane from './hosting/BoardPane.svelte';
 	import type { BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import LeaveGuard from './LeaveGuard.svelte';
@@ -826,7 +825,6 @@
 						actions={watching ? undefined : coverActions}
 						outlined
 					/>
-					<GamePaneButton />
 				{/snippet}
 			</BoardToolbar>{/if}
 

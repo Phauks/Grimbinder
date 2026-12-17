@@ -17,6 +17,7 @@ import {
 import {
 	closePane,
 	closeStep,
+	paneBar,
 	paneIsSheet,
 	openPane,
 	openPlayers,
@@ -3906,20 +3907,17 @@ test('a Traveller in play is marked on the script with its player', async ({ pag
 	await expect(script.getByTestId('traveller-in-play')).toHaveCount(1);
 });
 
-test('game notes and Players have a button beside the grim cover, styled like it, in every game', async ({
+test('game notes and Players are a tab of the bar along the bottom of a phone, in every game', async ({
 	page
 }) => {
-	// Trevor (2026-11-01): "place the notes button next to the grim cover button? style it that
-	// way?", in every game. It shows and hides the pane of Game notes and Players (plan M86,
-	// 2026-11-15: "move the players button out of ... and into the header"), so it is on every
-	// screen. With ⋯ gone into the pane (Trevor, 2026-11-18), Info tokens and Share stay on the
-	// toolbar on every phone.
+	// Trevor (2026-11-01) put the pane's button by the grim cover, in every game; on a phone the
+	// bar along the bottom took its place (2026-12-17, "B Bottom tabs"), Grim, Game, Players and
+	// More, as on a player's phone. With ⋯ gone into the pane (Trevor, 2026-11-18), Info tokens
+	// and Share stay on the toolbar on every phone.
 	test.setTimeout(60_000);
 	await startGame(page);
-	const cover = page.getByTestId('cover-button');
-	// One Game button on a phone (2026-11-16); beside the board the pane always shows instead.
-	const button = page.getByTestId('game-pane-button');
 	const sheet = await paneIsSheet(page);
+	const bar = paneBar(page);
 	// Nothing on the toolbar runs off the screen.
 	const last = (await page
 		.getByRole('toolbar', { name: 'Grimoire' })
@@ -3927,18 +3925,17 @@ test('game notes and Players have a button beside the grim cover, styled like it
 		.last()
 		.boundingBox())!;
 	expect(last.x + last.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+	const viewport = page.viewportSize()!;
 	if (sheet) {
-		await expect(button).toBeVisible();
-		await expect(button).toHaveAccessibleName('Game');
-		await expect(button).toHaveAttribute('aria-pressed', 'false');
-		const c = (await cover.boundingBox())!;
-		const b = (await button.boundingBox())!;
-		expect(Math.abs(c.width - b.width)).toBeLessThanOrEqual(1);
-		expect(Math.abs(c.y - b.y)).toBeLessThanOrEqual(1);
-		expect(b.x).toBeGreaterThan(c.x + c.width - 1);
-		const coverEdge = await cover.evaluate((el) => getComputedStyle(el).borderTopStyle);
-		await expect(button).toHaveCSS('border-top-style', coverEdge);
-	} else await expect(button).toHaveCount(0);
+		// Along the bottom, edge to edge, under the board rather than over it.
+		const b = (await bar.boundingBox())!;
+		expect(b.y + b.height).toBeGreaterThanOrEqual(viewport.height - 1);
+		expect(b.width).toBeGreaterThanOrEqual(viewport.width - 1);
+		const board = (await page.locator('.grimoire').boundingBox())!;
+		expect(board.y + board.height).toBeLessThanOrEqual(b.y + 1);
+		for (const name of ['Grim', 'Game', 'Players', 'More'])
+			await expect(bar.getByRole('tab', { name: new RegExp(`^${name}`) })).toBeVisible();
+	} else await expect(bar).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Share', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Info tokens', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
@@ -3952,18 +3949,29 @@ test('game notes and Players have a button beside the grim cover, styled like it
 	await expectNotes(gameNotes, ['Bluffs']);
 	await page.screenshot({ path: `test-results/game-notes-button-${test.info().project.name}.png` });
 	// Beside the board (under it on an upright tablet) the pane leaves the board whole; a phone
-	// has it over the screen, its button pressed.
+	// has it over the board, above the bar, Players chosen there.
 	if (!sheet) {
 		const board = (await page.locator('.grimoire').boundingBox())!;
 		const side = (await pane.boundingBox())!;
 		expect(board.y + board.height <= side.y + 1 || board.x + board.width <= side.x + 1).toBe(true);
-	} else await expect(button).toHaveAttribute('aria-pressed', 'true');
+	} else {
+		await expect(bar.getByRole('tab', { name: /^Players/ })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		const over = (await pane.boundingBox())!;
+		expect(over.y + over.height).toBeLessThanOrEqual((await bar.boundingBox())!.y + 1);
+	}
 	// Players is the pane's other tab, apart from the game's notes.
 	const players = await openPlayers(page);
 	await expect(players.getByTestId('room-player').first()).toBeVisible();
 	await expect(gameNotes).toBeHidden();
 	await closePane(page);
-	if (sheet) await expect(button).toHaveAttribute('aria-pressed', 'false');
+	if (sheet)
+		await expect(bar.getByRole('tab', { name: 'Grim', exact: true })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 });
 
 test("the Storyteller keeps every note on Notes, each the game's or a player's", async ({

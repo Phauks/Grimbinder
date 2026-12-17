@@ -49,6 +49,7 @@ export const room = {
 	'room.pane.night': 'Night',
 	'room.pane.notes': 'Notes',
 	'room.pane.game': 'Game',
+	'room.pane.board': 'Grim',
 	'room.pane.more': 'More',
 	'room.pane.bluffs': 'Bluffs',
 	'room.pane.seats': 'Seats',
