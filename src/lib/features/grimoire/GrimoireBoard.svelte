@@ -28,11 +28,11 @@
 	import {
 		boardRuleCount,
 		charactersInPlay,
-		scriptCharacterIds,
 		type ReminderId,
 		type SeatId
 	} from '#lib/core/model/index.ts';
 	import InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
+	import { infoSheetCharacters } from '#lib/features/info-tokens/character-cards.ts';
 	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
@@ -679,9 +679,7 @@
 	let infoSheet = $state<ReturnType<typeof InfoTokensSheet>>();
 	/** Where closing the info sheet goes back to, when something other than the toolbar opened it. */
 	let infoReturn: (() => void) | undefined;
-	const infoCharacters = $derived(
-		scriptCharacterIds(game.script).flatMap((id) => characters.get(id) ?? [])
-	);
+	const infoCharacters = $derived(infoSheetCharacters(game, characters));
 	// "These characters are not in play" shows a bluff set (Trevor, 2026-10-16).
 	const infoBluffSets = $derived(showableBluffSets(game, characters));
 	// ── The corner and the phones: where the game is up to (board-status.svelte.ts) ──

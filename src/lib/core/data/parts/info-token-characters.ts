@@ -38,6 +38,7 @@ const CARD = obj({
 	omit: opt(T),
 	value: opt(STR),
 	token: opt(TOKEN),
+	whileMarked: opt(TOKEN),
 	after: opt(
 		worded(
 			{ names: Object.fromEntries(STANDARD_INFO_TOKENS.map((t) => [t.id, t.text])) },
@@ -154,7 +155,9 @@ export function readInfoTokenCharacters(
  * - `value`: with a `value` character, the key of that prep value (`setupPrep` note `value`);
  * - `token`: with a `marked` or `mad` character, the reminder that marks the player;
  * - `after`: another card of this step shown just before this one, together (the Cerenovus's
- *   "This character selected you", then "You are mad as");
+ *   "This character selected you", then "You are mad as"), standing in for it on the step;
+ * - `whileMarked`: offered only while this character's own reminder `whileMarked` is on a
+ *   player (the Barista's "Your ability works twice" once Acts Twice is placed);
  * - `upTo`: how many the card may show in all on this step, when more than the token's own
  *   count (the Cerenovus shows itself, then the madness character);
  * - `others`: what the rest are picked from: `opposite-alignment`, characters of the other
@@ -217,6 +220,10 @@ export const infoTokenCharacters = partWords(
 		'*<One step>.after': {
 			label: 'After the card'
 		},
+		'*<One step>.whileMarked': {
+			label: 'While marked by',
+			about: 'Offered only while this reminder is on a player.'
+		},
 		'*<Several steps>.*.characters': {
 			label: 'Characters shown',
 			about: 'Character ids, or self, chosen, value, demon, marked, mad, changed or given.'
@@ -255,6 +262,10 @@ export const infoTokenCharacters = partWords(
 		},
 		'*<Several steps>.*.after': {
 			label: 'After the card'
+		},
+		'*<Several steps>.*.whileMarked': {
+			label: 'While marked by',
+			about: 'Offered only while this reminder is on a player.'
 		}
 	}
 );

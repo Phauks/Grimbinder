@@ -1,0 +1,94 @@
+/**
+ * A game file is read part by part (Trevor, 2026-12-17: "design it modularly to enable removing
+ * or adding parts as necessary"): each part checks itself against its own spec, a required part
+ * left out is a problem, an optional one plays as the engine's default, and the parts must agree
+ * on the names one gives and another uses.
+ */
+import { describe, expect, it } from 'vitest';
+import botc from './botc.json' with { type: 'json' };
+import mafia from './mafia.json' with { type: 'json' };
+import werewolf from './werewolf.json' with { type: 'json' };
+import { GAME_PARTS } from './parts/index.ts';
+import { readGame } from './read.ts';
+
+/** The file with these parts left out. */
+const without = (file: Record<string, unknown>, ...keys: string[]) =>
+	Object.fromEntries(Object.entries(file).filter(([key]) => !keys.includes(key)));
+
+const problems = (raw: unknown) => {
+	const read = readGame(raw);
+	return read.ok ? [] : read.issues;
+};
+
+describe('reading a game file', () => {
+	it('reads the bundled games with no problems', () => {
+		expect(problems(botc)).toEqual([]);
+		expect(problems(werewolf)).toEqual([]);
+		expect(problems(mafia)).toEqual([]);
+	});
+
+	it('lists every problem with where it is', () => {
+		expect(
+			problems({
+				...without(werewolf, 'terms'),
+				day: { kind: 'majority', votes: 'shouted' },
+				extra: 1
+			})
+		).toEqual(['extra: unknown part', 'terms: missing', 'day.votes: unknown value "shouted"']);
+	});
+
+	it('plays an optional part the file leaves out as the engine default', () => {
+		const read = readGame(without(werewolf, 'day', 'death', 'night'));
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.ruleset.day).toEqual(GAME_PARTS.day.fallback);
+		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'once' });
+		expect(read.ruleset.night).toEqual({ kind: 'host' });
+	});
+
+	it('requires the game’s words, character types and alignments', () => {
+		const required = Object.entries(GAME_PARTS)
+			.filter(([, part]) => part.fallback === undefined)
+			.map(([key]) => key);
+		expect(required).toEqual(['terms', 'types', 'alignments']);
+	});
+
+	it('checks that the parts agree with each other', () => {
+		const types = [
+			...werewolf.types,
+			{ id: 'minion', one: 'Wolf cub', many: 'Wolf cubs', alignment: 'pack' }
+		];
+		const setup = {
+			...werewolf.setup,
+			counts: { ...werewolf.setup.counts, '6': { townsfolk: 4, demon: 1 } }
+		};
+		expect(problems({ ...werewolf, types, setup })).toEqual([
+			'types[2].alignment: no alignment “pack”',
+			'setup.counts.6: deals 5 characters to 6 players'
+		]);
+	});
+
+	it('needs a version, a whole number from 1, that modes name', () => {
+		expect(problems(without(werewolf, 'version'))).toEqual(['version: missing']);
+		expect(problems({ ...werewolf, version: 1.5 })).toEqual([
+			'version: expected a whole number from 1'
+		]);
+	});
+
+	it('refuses a game id that is not lower-case letters, digits and dashes', () => {
+		expect(problems({ ...werewolf, id: 'My Game' })).toEqual([
+			'id: must be lower-case letters, digits and dashes'
+		]);
+	});
+});
+
+describe('game parts', () => {
+	// A part is one file in parts/ and one line in GAME_PARTS: a file left off the list would be
+	// a part no game can set.
+	it('lists every part file', () => {
+		const files = Object.keys(import.meta.glob('./parts/*.ts'))
+			.map((path) => path.replace('./parts/', '').replace('.ts', ''))
+			.filter((name) => name !== 'part' && name !== 'index' && !name.endsWith('.test'));
+		const listed = Object.keys(GAME_PARTS);
+		expect(files.toSorted()).toEqual(listed.toSorted());
+	});
+});

@@ -28,7 +28,7 @@ test('a homebrew image that fails to load falls back to the generic icon', async
 	const row = page.locator('[data-character="lamplighter"]');
 	await expect(row.getByRole('button', { name: /Lamplighter/ }).locator('img')).toHaveAttribute(
 		'src',
-		/\/data\/icons\/generic\/townsfolk_g\.webp$/
+		/\/data\/icons\/generic\/townsfolk_g\.svg$/
 	);
 });
 

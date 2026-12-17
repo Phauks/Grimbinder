@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const STREAM = 'https://www.youtube.com/watch?v=-R34QbIgDh8';
@@ -17,6 +19,7 @@ export const SPECTERS: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'specters',
 	name: 'Specters',
+	games: [currentGame(BOTC)],
 	about: 'Spectators share one ability and vote during the game on how it is used.',
 	sources: [
 		{ title: 'PRESENTING: SPECTERS (Arif)', url: STREAM },

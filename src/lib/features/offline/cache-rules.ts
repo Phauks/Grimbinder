@@ -3,7 +3,7 @@
  *
  * Precaching every build file put about 11.5 MB on each device, mostly files a game never
  * needs (measured with `navigator.storage.estimate()` on a fresh visit, 2026-10-16):
- * - character icons for every edition (7.9 MB), when a game only shows its script's;
+ * - character icons for every edition (about 1.4 MB), when a game only shows its script's;
  * - `.woff` fonts (1.0 MB), which no browser with service workers asks for, since they
  *   all take the `.woff2` listed first in each `@font-face`;
  * - Cyrillic, Greek and Vietnamese font subsets, which a browser only fetches when the

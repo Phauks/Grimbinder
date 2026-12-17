@@ -1,7 +1,9 @@
 import type { InfoCard } from '#lib/core/data/parts/info-card.ts';
 import type { Character, CharacterId } from '#lib/core/data/index.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
-import type { CharacterLookup } from '#lib/core/model/index.ts';
+import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
+import { charactersInPlay } from '#lib/core/model/selectors.ts';
+import { scriptCharacterIds } from '#lib/core/model/characters.ts';
 
 /**
  * Info cards that belong to one character and only load when it is on the script (Trevor,
@@ -57,4 +59,15 @@ export function characterCardsFor(
 /** One character's cards, its own rules block included. */
 export function cardsOfCharacter(character: Character): CharacterCard[] {
 	return characterCardsFor([character.id], new Map([[character.id, character]]));
+}
+
+/**
+ * The characters the info token sheet can show on a card: the script's, then any in play off
+ * it (a Traveller such as the Barista, so its "This character selected you" shows its token:
+ * Trevor, 2026-12-17, "it says show the barista token, I couldn't").
+ */
+export function infoSheetCharacters(game: Game, characters: CharacterLookup): Character[] {
+	const ids = scriptCharacterIds(game.script);
+	const off = charactersInPlay(game).filter((id) => !ids.includes(id));
+	return [...new Set([...ids, ...off])].flatMap((id) => characters.get(id) ?? []);
 }
