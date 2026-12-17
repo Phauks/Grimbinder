@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseCollection, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 
 /**
@@ -11,6 +11,7 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	page
 }) => {
 	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();

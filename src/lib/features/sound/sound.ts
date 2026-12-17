@@ -63,7 +63,9 @@ export function vibrate(): void {
 export function claimSpeaker(): void {
 	if (typeof navigator === 'undefined') return;
 	const session = (navigator as { audioSession?: { type: string } }).audioSession;
-	if (!session || session.type === 'playback') return;
+	// In a call (features/voice/call-media.ts) the session is 'play-and-record', which already
+	// plays aloud; switching to playback would cut the microphone off.
+	if (!session || session.type === 'playback' || session.type === 'play-and-record') return;
 	try {
 		session.type = 'playback';
 	} catch {
