@@ -5,7 +5,7 @@
 	import { symbolColourCss } from './symbol-colour.ts';
 	import { isFixedLabel } from '#lib/core/rules/reminders/reminder-movement.ts';
 	import type { Alignment, Character, ReminderLabel } from '#lib/core/data/index.ts';
-	import { fallbackIconUrl, reminderIconUrl } from '#lib/features/characters/icon-url.ts';
+	import { FALLBACK_ICON_URL, reminderIconUrl } from '#lib/features/characters/icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 	import { swallowNextClick } from '#lib/ui/tap.ts';
 	import { fitLines } from '#lib/ui/fit-lines.ts';
@@ -329,13 +329,13 @@
 					alt=""
 					draggable="false"
 					referrerpolicy="no-referrer"
-					{@attach iconFallback(art && fallbackIconUrl(art))}
+					{@attach iconFallback(art && FALLBACK_ICON_URL)}
 				/>{/if}{:else if src}<img
 				{src}
 				alt=""
 				draggable="false"
 				referrerpolicy="no-referrer"
-				{@attach iconFallback(character && fallbackIconUrl(character, alignment))}
+				{@attach iconFallback(character && FALLBACK_ICON_URL)}
 			/>{/if}
 		<!-- eslint-disable-next-line grim/names-as-badges -- this is the reminder token on the board -->
 		{#if label}<span class="label" {@attach fitWords}>{label}</span
@@ -349,7 +349,7 @@
 					alt=""
 					draggable="false"
 					referrerpolicy="no-referrer"
-					{@attach iconFallback(fallbackIconUrl(holder, alignment))}
+					{@attach iconFallback(FALLBACK_ICON_URL)}
 				/></span
 			>{/if}
 	{/if}
