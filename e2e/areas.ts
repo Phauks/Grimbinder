@@ -89,6 +89,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'imposter.e2e.ts',
 			'undercover.e2e.ts',
 			'spyfall.e2e.ts',
+			'insider.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',

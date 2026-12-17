@@ -11,7 +11,14 @@
  * place scores no one. The places and roles are the app's own (spyfall-places.json).
  */
 import placesData from './spyfall-places.json' with { type: 'json' };
-import { pick, playersProblem, type Random } from './table.ts';
+import {
+	pick,
+	playersProblem,
+	runningClock,
+	stoppedClock,
+	type Random,
+	type RoundClock
+} from './table.ts';
 
 export interface SpyfallPlace {
 	name: string;
@@ -31,12 +38,6 @@ export type SpyfallPhase = 'deal' | 'ask' | 'accuse' | 'guess' | 'final' | 'done
  */
 export type SpyfallOutcome = 'caught' | 'framed' | 'named' | 'missed' | 'escaped';
 
-/** The round's clock: time left, and since when it has been running (none while stopped). */
-export interface SpyfallClock {
-	left: number;
-	since?: number;
-}
-
 export interface SpyfallRound {
 	place: string;
 	/** Each seat's role at the place; none for the Spy. */
@@ -44,7 +45,7 @@ export interface SpyfallRound {
 	spy: number;
 	/** Pass one phone round: how many players have seen their card. */
 	dealt: number;
-	clock: SpyfallClock;
+	clock: RoundClock;
 	/** Who asks the next question. */
 	asking: number;
 	/** Who asked the player asking now, whom they may not ask straight back. */
@@ -154,24 +155,14 @@ export function seen(game: SpyfallGame): SpyfallGame {
 	return withRound(game, { dealt, ...(dealt >= game.players.length ? { phase: 'ask' } : {}) });
 }
 
-/** Time left on the clock at `now`, never below nothing. */
-export function clockLeft(clock: SpyfallClock, now: number): number {
-	return Math.max(0, clock.left - (clock.since === undefined ? 0 : now - clock.since));
-}
-
-const stopped = (clock: SpyfallClock, now: number): SpyfallClock => ({
-	left: clockLeft(clock, now)
-});
-
 /** Start or carry on the clock. */
 export function startClock(game: SpyfallGame, now: number): SpyfallGame {
-	const { clock } = game.round;
-	return clock.since === undefined ? withRound(game, { clock: { ...clock, since: now } }) : game;
+	return withRound(game, { clock: runningClock(game.round.clock, now) });
 }
 
 /** Stop the clock, as a pause. */
 export function stopClock(game: SpyfallGame, now: number): SpyfallGame {
-	return withRound(game, { clock: stopped(game.round.clock, now) });
+	return withRound(game, { clock: stoppedClock(game.round.clock, now) });
 }
 
 /** Who the player asking now may ask: anyone else, but not straight back. */
@@ -192,12 +183,12 @@ export function canAccuse(game: SpyfallGame): number[] {
 
 /** A player stops the clock to accuse; the table votes next. */
 export function accuse(game: SpyfallGame, now: number): SpyfallGame {
-	return withRound(game, { clock: stopped(game.round.clock, now), phase: 'accuse' });
+	return withRound(game, { clock: stoppedClock(game.round.clock, now), phase: 'accuse' });
 }
 
 /** The Spy stops the clock to name the place. */
 export function spyGuesses(game: SpyfallGame, now: number): SpyfallGame {
-	return withRound(game, { clock: stopped(game.round.clock, now), phase: 'guess' });
+	return withRound(game, { clock: stoppedClock(game.round.clock, now), phase: 'guess' });
 }
 
 /** Back to the questions without an accusation or guess, the clock still stopped. */

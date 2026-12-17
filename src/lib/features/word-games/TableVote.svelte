@@ -11,26 +11,30 @@
 		/** Seats that can be voted for, with their names. */
 		players: readonly { seat: number; name: string }[];
 		revealLabel: string;
+		/** Ask who the table named; Insider's own question in place of the usual one. */
+		question?: string;
+		/** Offer no one, for a tied vote. */
+		noOne?: boolean;
 		onvote: (seat: number | null) => void;
 	}
 
-	let { players, revealLabel, onvote }: Props = $props();
+	let {
+		players,
+		revealLabel,
+		question = t('word-games.voteQuestion'),
+		noOne = true,
+		onvote
+	}: Props = $props();
 	const NO_ONE = 'no-one';
 	let vote = $state('');
 	const options = $derived([
 		...players.map((p) => ({ value: String(p.seat), label: p.name })),
-		{ value: NO_ONE, label: t('word-games.noOne') }
+		...(noOne ? [{ value: NO_ONE, label: t('word-games.noOne') }] : [])
 	]);
 </script>
 
-<p class="lead">{t('word-games.voteQuestion')}</p>
-<ChoiceGroup
-	label={t('word-games.voteQuestion')}
-	hideLabel
-	value={vote}
-	{options}
-	onChange={(v) => (vote = v)}
-/>
+<p class="lead">{question}</p>
+<ChoiceGroup label={question} hideLabel value={vote} {options} onChange={(v) => (vote = v)} />
 <div class="actions">
 	<Button
 		variant="accent"

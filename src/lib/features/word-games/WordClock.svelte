@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { clockLeft, type SpyfallClock } from '#lib/core/word-games/spyfall.ts';
+	import { clockLeft, type RoundClock } from '#lib/core/word-games/table.ts';
 	import { formatClock } from './clock-text.ts';
 
 	/**
@@ -8,7 +8,7 @@
 	 * reaches nothing it says so once.
 	 */
 	interface Props {
-		clock: SpyfallClock;
+		clock: RoundClock;
 		ontimeup: () => void;
 		testid?: string;
 	}

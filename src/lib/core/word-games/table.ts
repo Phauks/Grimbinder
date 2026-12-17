@@ -12,6 +12,26 @@ export const OWN_WORDS = 'own';
 
 export type Random = () => number;
 
+/** A round's clock: time left, and since when it has been running (none while stopped). */
+export interface RoundClock {
+	left: number;
+	since?: number;
+}
+
+/** Time left on the clock at `now`, never below nothing. */
+export function clockLeft(clock: RoundClock, now: number): number {
+	return Math.max(0, clock.left - (clock.since === undefined ? 0 : now - clock.since));
+}
+
+/** The clock running from `now`, or as it was if it already runs. */
+export const runningClock = (clock: RoundClock, now: number): RoundClock =>
+	clock.since === undefined ? { ...clock, since: now } : clock;
+
+/** The clock stopped at `now`, keeping the time left. */
+export const stoppedClock = (clock: RoundClock, now: number): RoundClock => ({
+	left: clockLeft(clock, now)
+});
+
 /** A whole number from 0 up to, not including, `count`. */
 export const pick = (count: number, random: Random): number => Math.floor(random() * count);
 

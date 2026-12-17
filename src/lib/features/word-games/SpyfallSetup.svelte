@@ -39,4 +39,7 @@
 		onchange={(v) => (minutes = v)}
 	/>
 </PageSection>
-<SetupProblem problem={problemText(problem, t('word-games.spyfall'), 12)} onstart={start} />
+<SetupProblem
+	problem={problemText(problem, t('word-games.spyfall'), { most: 12 })}
+	onstart={start}
+/>

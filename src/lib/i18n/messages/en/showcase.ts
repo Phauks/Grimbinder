@@ -44,6 +44,9 @@ export const showcase = {
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
 		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
+	'showcase.insider': 'Insider',
+	'showcase.insiderLine':
+		'Twenty questions against the clock, with one player secretly knowing the word all along.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.scripts': 'Search',

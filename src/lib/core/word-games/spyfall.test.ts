@@ -11,7 +11,6 @@ import {
 	canAccuse,
 	canAsk,
 	cardOf,
-	clockLeft,
 	finalAccusation,
 	guessPlace,
 	nextRound,
@@ -26,6 +25,7 @@ import {
 	timeUp,
 	type SpyfallGame
 } from './spyfall.ts';
+import { clockLeft } from './table.ts';
 
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
 const sequence = (...values: number[]) => {
