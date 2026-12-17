@@ -6,6 +6,7 @@
 import type { FieldSpec, ObjectField } from '#lib/core/data/field-spec.ts';
 import { IDS, SEATED, TYPES, type GuideField, type GuideSection } from './guide-fields.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
+import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import type { FileSection } from './types.ts';
 
 /** Fields every section has, which the guide describes once (`CITE`, `INSTRUCTIONS`). */
@@ -31,6 +32,8 @@ export function typeText(spec: FieldSpec): string {
 		}
 		case 'strings':
 			return 'list of text';
+		case 'variants':
+			return 'one of several shapes';
 		case 'numbers':
 			return 'list of whole numbers';
 		case 'list': {
@@ -40,6 +43,7 @@ export function typeText(spec: FieldSpec): string {
 			if (of.kind === 'count' || of.kind === 'number' || of.kind === 'integer')
 				return 'list of whole numbers';
 			if (of.kind === 'object' && keys(of) === 'title, url') return 'list of links';
+			if (of.kind === 'variants') return 'list of objects';
 			if (of.kind === 'object') return `list of { ${keys(of)} }`;
 			return `list of ${typeText(of)}`;
 		}
@@ -48,6 +52,8 @@ export function typeText(spec: FieldSpec): string {
 			if (spec.fields.every((f) => seated.includes(f.key))) return 'object of counts by type';
 			return `{ ${keys(spec)} }`;
 		}
+		case 'byKey':
+			return 'object';
 		default:
 			return 'text';
 	}
@@ -73,7 +79,15 @@ const ownFields = (spec: FieldSpec): GuideField[] =>
 
 /** One section of the guide, from its spec. */
 export function guideSection(section: FileSection): GuideSection {
-	const spec: FieldSpec = SETUP_SPECS[section];
+	return specSection(section, SETUP_SPECS[section]);
+}
+
+/** One part of a game, from its spec (`data/ruleset/parts/`), as the guide and builder show it. */
+export function gamePartSection(part: GamePartKey): GuideSection {
+	return specSection(part, GAME_PARTS[part].spec);
+}
+
+function specSection(section: GuideSection['part'], spec: FieldSpec): GuideSection {
 	const list = spec.kind === 'list' || spec.kind === 'strings';
 	const item = spec.kind === 'list' ? spec.of : spec;
 	const kinds =

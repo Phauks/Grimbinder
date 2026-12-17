@@ -41,14 +41,25 @@
 		/** How many problems the checker finds in it. */
 		problems: number;
 		onGuide: (at: GuideAt) => void;
+		/**
+		 * A part of the game the file is for (Trevor picked one form, 2026-12-17): the game's own
+		 * value, shown dimmed while the file leaves the part out, and the game's name.
+		 */
+		base?: { value: unknown; game: string };
+		/** Where the file keeps its parts: `setup`, or `game` for a game's parts. */
+		root?: 'setup' | 'game';
 	}
 
-	let { part, value, onChange, problems, onGuide }: Props = $props();
+	let { part, value: own, onChange, problems, onGuide, base, root = 'setup' }: Props = $props();
+	/** What the settings show: the file's own value, else the game's. */
+	const value = $derived(own ?? base?.value);
+	/** A game's parts carry no Source or Storyteller instructions of their own. */
+	const notesShown = $derived(root === 'setup');
 
 	const name = $derived(modeLabel('part', part.part));
-	const path = $derived(`setup.${part.part}`);
+	const path = $derived(`${root}.${part.part}`);
 	const section = $derived(`part:${part.part}`);
-	const off = $derived(value === undefined);
+	const off = $derived(own === undefined);
 	const items = $derived(Array.isArray(value) ? value : []);
 	const kindOptions = $derived(
 		part.kinds.map((k) => ({
@@ -150,7 +161,7 @@
 					label={t('modes.builder.partOn', { part: name })}
 					hideLabel
 					checked={!off}
-					onChange={(on) => onChange(on ? newPartValue(part) : undefined)}
+					onChange={(on) => onChange(on ? (base?.value ?? newPartValue(part)) : undefined)}
 				/>
 			{/if}
 			<span class="name">
@@ -163,8 +174,15 @@
 			{#if problems > 0}
 				<CountBadge count={problems} warn />
 			{/if}
+			{#if base}
+				<span class="from" data-testid="game-part-from">
+					{own === undefined
+						? t('modes.builder.fromGame', { game: base.game })
+						: t('modes.builder.changed')}
+				</span>
+			{/if}
 			<span class="end">
-				{#if !part.list}{@render notes(value)}{/if}
+				{#if !part.list && notesShown}{@render notes(value)}{/if}
 				<IconButton
 					icon="glossary"
 					label={t('modes.builder.guideFor', { setting: name })}
@@ -201,7 +219,7 @@
 					<div class="head">
 						<span class="name">{t('modes.builder.item', { part: name, number: i + 1 })}</span>
 						<span class="end">
-							{@render notes(item, i)}
+							{#if notesShown}{@render notes(item, i)}{/if}
 							<DeleteButton
 								label={t('modes.builder.removeItem', { part: name, number: i + 1 })}
 								onclick={() => {
@@ -259,6 +277,11 @@
 	code {
 		color: var(--on-surface-muted);
 		font-size: 0.8em;
+		font-weight: 400;
+	}
+	.from {
+		color: var(--on-surface-muted);
+		font-style: italic;
 		font-weight: 400;
 	}
 	.end {
