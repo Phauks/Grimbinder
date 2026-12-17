@@ -20,7 +20,7 @@
 		type CharacterTemplateName,
 		type RowMarker
 	} from './character-templates.ts';
-	import { fallbackIconUrl, iconUrl } from './icon-url.ts';
+	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 
 	/**
@@ -153,7 +153,7 @@
 				alt={label ?? character.name}
 				referrerpolicy="no-referrer"
 				draggable="false"
-				{@attach iconFallback(fallbackIconUrl(character))}
+				{@attach iconFallback(FALLBACK_ICON_URL)}
 			/>{:else}<span class="icon dot"></span>{/if}{/if}
 {:else if look.shape === 'ring'}
 	{#if character || marker}<CharacterRow
