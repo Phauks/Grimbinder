@@ -97,6 +97,20 @@ export const GUIDE_TOP: GuideField[] = [
 			'What the file changes in the game’s setup, by section (below). Every section is optional.'
 	},
 	{
+		name: 'version',
+		type: 'whole number',
+		required: false,
+		about:
+			'A game of your own only: its version, 1 or more. Raise it with every change, so a mode written for an older version can say so.'
+	},
+	{
+		name: 'game',
+		type: 'object',
+		required: false,
+		about:
+			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
+	},
+	{
 		name: 'rules',
 		type: 'rules block',
 		required: false,

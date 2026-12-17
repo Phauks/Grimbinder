@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { CALL, MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
 	import { MAX_ROOMS, STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { STORAGE_KEY, type StoredRoom } from '#lib/features/room/host-storage.ts';
 	import { deviceKey, lastRoom } from '#lib/features/room/player.svelte.ts';
 	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+	import CallHealth from '#lib/features/voice/CallHealth.svelte';
 	import { readStored } from '#lib/ui/stored.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -28,6 +30,9 @@
 		{ value: TOWN, label: 'Town' },
 		...(call?.view?.rooms ?? []).map((room) => ({ value: room.id, label: room.name }))
 	]);
+	const gameChoices = ALL_RULESETS.map((game) => ({ value: game.id, label: game.name }));
+	let gameId = $state(ALL_RULESETS[0].id);
+	const chatKept = (id: string) => rulesetById(id)?.chat.onMove === 'keep';
 	const countChoices = Array.from({ length: MAX_ROOMS + 1 }, (_, n) => ({
 		value: String(n),
 		label: n ? String(n) : 'None'
@@ -81,6 +86,11 @@
 		};
 	}
 
+	/** Others' sound and pictures, started by the call's keeper (it knows when a tap is needed). */
+	function play(stream: MediaStream) {
+		return (el: HTMLMediaElement) => call?.keeper.play(el, stream);
+	}
+
 	onDestroy(() => call?.stop());
 </script>
 
@@ -121,6 +131,16 @@
 						label="Listen in to rooms"
 						checked={false}
 						onChange={(on) => call?.control({ type: 'voice-listen', on })}
+					/>
+					<!-- The game's rules decide whether chat is kept on moving, not the Storyteller. -->
+					<Select
+						label="Game"
+						value={gameId}
+						options={gameChoices}
+						onChange={(id) => {
+							gameId = id;
+							call?.control({ type: 'voice-chat-kept', on: chatKept(id) });
+						}}
 					/>
 					<div class="row">
 						<TextField label="New room" bind:value={roomName} />
@@ -256,10 +276,18 @@
 					<Button onclick={() => call?.leave()}>Leave</Button>
 				</div>
 			{/if}
+			<CallHealth keeper={call.keeper} />
 			<ul class="tiles" data-testid="voice-tiles">
 				{#if call.local}
 					<li>
-						<video muted autoplay playsinline {@attach attach(call.local)}></video>
+						<video
+							muted
+							autoplay
+							playsinline
+							class:mirrored={call.keeper.picked.mirror === true}
+							data-testid="call-self"
+							{@attach attach(call.local)}
+						></video>
 						<span>You</span>
 					</li>
 				{/if}
@@ -270,7 +298,13 @@
 						class:spotlit={media.kind === 'video' && call.spotlit === media.speaker}
 					>
 						{#if media.kind === 'video'}
-							<video autoplay playsinline muted {@attach attach(media.stream)}></video>
+							<video
+								autoplay
+								playsinline
+								muted
+								class:mirrored={call.mirrored.includes(media.speaker)}
+								{@attach play(media.stream)}
+							></video>
 							<Button
 								variant="quiet"
 								onclick={() =>
@@ -279,7 +313,7 @@
 								{call.spotlit === media.speaker ? 'Back to small' : 'Spotlight'}
 							</Button>
 						{:else}
-							<audio autoplay {@attach attach(media.stream)}></audio>
+							<audio autoplay {@attach play(media.stream)}></audio>
 						{/if}
 						<span>{nameOf(media.speaker)} ({media.kind})</span>
 					</li>
@@ -391,6 +425,10 @@
 	}
 	.tiles li.spotlit {
 		grid-column: 1 / -1;
+	}
+	/* Mirror my camera: every phone swaps this picture's left and right (voice-call.svelte.ts). */
+	video.mirrored {
+		transform: scaleX(-1);
 	}
 	video {
 		inline-size: 100%;

@@ -34,7 +34,10 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
-		'Pick a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a Storyteller, or the app reading the night aloud.',
+		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a Storyteller, or the app reading the night aloud.',
+	'showcase.imposter': 'Imposter',
+	'showcase.imposterLine':
+		'A secret word game on one phone passed round the table: everyone but the Imposter sees the word.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.scripts': 'Search',
@@ -46,7 +49,7 @@ export const showcase = {
 	'showcase.buildCharacter': 'Character builder',
 	'showcase.buildCharacterLine': 'Make a character, with the rules the app runs.',
 	'showcase.buildMode': 'Mode builder',
-	'showcase.buildModeLine': 'Make a game mode of your own.',
+	'showcase.buildModeLine': 'Make a game of your own, or change one with a mode or rule.',
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',

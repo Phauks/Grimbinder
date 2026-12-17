@@ -1,0 +1,40 @@
+/**
+ * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
+ * the first row, above Host): the bundled games, then the secret word games, which have no
+ * script. A game's scripts are the collections whose scripts play it (`collectionGame`).
+ */
+import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
+import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
+
+/** Imposter, the secret word game, played on its own screen with no script. */
+export const IMPOSTER_GAME = 'imposter';
+
+export function gameOptions(): { value: string; label: string }[] {
+	return [
+		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
+		{ value: IMPOSTER_GAME, label: t('modes.beta', { name: t('word-games.imposter') }) }
+	];
+}
+
+/** The game a script choice plays: its collection's, else Blood on the Clocktower. */
+export function gameOfChoice(choice: ScriptChoice): string {
+	const found = SCRIPT_COLLECTIONS.find(
+		(c) =>
+			'scripts' in c &&
+			c.scripts.some((s) => choice === `collection:${'scriptId' in s ? s.scriptId : s.id}`)
+	);
+	return found ? collectionGame(found) : 'botc';
+}
+
+/** The first script a game offers, chosen when the game is picked. */
+export function firstChoiceOf(game: string): ScriptChoice | undefined {
+	if (game === 'botc') return 'tb';
+	const collection = SCRIPT_COLLECTIONS.find((c) => collectionGame(c) === game);
+	if (!collection || !('scripts' in collection)) return undefined;
+	const values = new Set(collectionChoices().map((o) => o.value));
+	return collection.scripts
+		.map((s) => `collection:${'scriptId' in s ? s.scriptId : s.id}`)
+		.find((v) => values.has(v));
+}
