@@ -66,12 +66,15 @@ export class Sfu {
 	}
 
 	async #call<T>(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
+		const started = Date.now();
 		const response = await this.#fetch(`${BASE}/apps/${this.#app}${path}`, {
 			method,
 			headers: { Authorization: `Bearer ${this.#secret}`, 'Content-Type': 'application/json' },
 			body: body === undefined ? undefined : JSON.stringify(body)
 		});
 		const json = (await response.json().catch(() => ({}))) as T & TracksResponse;
+		// Spike timing.
+		console.log('sfu call', path.split('/').pop(), response.status, Date.now() - started);
 		if (!response.ok || json.errorCode) {
 			throw new SfuError(
 				`SFU ${path.split('/').pop()}: ${response.status} ${json.errorCode ?? ''}`,

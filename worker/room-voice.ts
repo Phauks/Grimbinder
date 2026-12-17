@@ -418,7 +418,27 @@ export function voiceMessage(
 				)
 			);
 	}
+	const queued = Date.now();
 	return serial(host.ctx, async () => {
+		// Spike timing: how long each voice step waited and ran.
+		const began = Date.now();
+		try {
+			await voiceStep(host, ws, who, message, speaker, room);
+		} finally {
+			console.log('voice step', message.type, began - queued, Date.now() - began);
+		}
+	});
+}
+
+async function voiceStep(
+	host: VoiceHost,
+	ws: WebSocket,
+	who: Speaking,
+	message: VoiceClientMessage,
+	speaker: string,
+	room: RoomState
+): Promise<void> {
+	{
 		const sfu = sfuOf(host.env);
 		const { ctx } = host;
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
@@ -565,7 +585,7 @@ export function voiceMessage(
 			console.error('voice', message.type, String(error));
 			send(ws, { type: 'voice-error', reason: message.type });
 		}
-	});
+	}
 }
 
 /** A socket closed: when it was a speaker's last voice socket, everyone stops receiving it. */
