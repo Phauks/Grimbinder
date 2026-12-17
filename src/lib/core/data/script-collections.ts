@@ -3,7 +3,8 @@
  * in place of Official or Custom. Starter holds the three editions; the others are community
  * scripts Trevor picked from BotC Scripts, each kept with its BotC Scripts number and version
  * so its source page and author are credited. Never a script by TPI or Steven Medway. Werewolf
- * holds the app's own scripts for that game (Trevor, 2026-12-17: Werewolf as a second game type).
+ * holds the app's own scripts for that game (Trevor, 2026-12-17: Werewolf as a second game type),
+ * and Mafia those for Mafia (Trevor, 2026-12-17: "Let's start with easy games like the secret word games and mafia").
  */
 import collections from './script-collections.json' with { type: 'json' };
 import type { OfficialEditionId } from './script.ts';
@@ -24,7 +25,15 @@ interface OwnScript {
 export type CollectionScript = CommunityScript | OwnScript;
 
 /** In the order the Collection drop-down lists them. */
-const ORDER = ['starter', 'first-games', 'favourites', 'teensy', 'bloodbath', 'werewolf'] as const;
+const ORDER = [
+	'starter',
+	'first-games',
+	'favourites',
+	'teensy',
+	'bloodbath',
+	'werewolf',
+	'mafia'
+] as const;
 export type ScriptCollectionId = (typeof ORDER)[number];
 
 export type ScriptCollection =

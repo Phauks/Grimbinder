@@ -47,6 +47,7 @@ export const modes = {
 	'modes.collection.teensy': 'Teensy',
 	'modes.collection.bloodbath': 'Bloodbath',
 	'modes.collection.werewolf': 'Werewolf',
+	'modes.collection.mafia': 'Mafia',
 	'modes.collection.saved': 'Saved',
 	'modes.collection.findMore': 'Find more scripts',
 	'modes.scriptSearch.version': 'Script version',

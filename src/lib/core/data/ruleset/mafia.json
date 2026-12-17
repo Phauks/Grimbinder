@@ -1,0 +1,105 @@
+{
+	"id": "mafia",
+	"name": "Mafia",
+	"version": 1,
+	"source": "https://en.wikipedia.org/wiki/Mafia_(party_game)",
+	"terms": {
+		"host": "Moderator",
+		"elimination": "Elimination",
+		"role": "Role",
+		"board": "Grimoire"
+	},
+	"types": [
+		{
+			"id": "townsfolk",
+			"one": "Villager",
+			"many": "Villagers",
+			"alignment": "good"
+		},
+		{
+			"id": "demon",
+			"one": "Mafioso",
+			"many": "Mafiosi",
+			"alignment": "evil"
+		}
+	],
+	"alignments": [
+		{
+			"id": "good",
+			"name": "Villagers",
+			"informed": false,
+			"win": [
+				{
+					"eliminatedTag": "demon"
+				}
+			]
+		},
+		{
+			"id": "evil",
+			"name": "Mafia",
+			"informed": true,
+			"win": [
+				{
+					"matchesOthers": true
+				}
+			]
+		}
+	],
+	"setup": {
+		"kind": "table",
+		"min": 6,
+		"max": 15,
+		"counts": {
+			"6": {
+				"townsfolk": 4,
+				"demon": 2
+			},
+			"7": {
+				"townsfolk": 5,
+				"demon": 2
+			},
+			"8": {
+				"townsfolk": 5,
+				"demon": 3
+			},
+			"9": {
+				"townsfolk": 6,
+				"demon": 3
+			},
+			"10": {
+				"townsfolk": 7,
+				"demon": 3
+			},
+			"11": {
+				"townsfolk": 7,
+				"demon": 4
+			},
+			"12": {
+				"townsfolk": 8,
+				"demon": 4
+			},
+			"13": {
+				"townsfolk": 9,
+				"demon": 4
+			},
+			"14": {
+				"townsfolk": 9,
+				"demon": 5
+			},
+			"15": {
+				"townsfolk": 10,
+				"demon": 5
+			}
+		}
+	},
+	"day": {
+		"kind": "majority",
+		"votes": "together"
+	},
+	"reveal": "character",
+	"dead": {
+		"speak": false,
+		"vote": "none"
+	},
+	"night": "host"
+}

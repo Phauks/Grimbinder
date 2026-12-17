@@ -15,6 +15,7 @@ import { ALL_RULESETS } from './index.ts';
  */
 const FILE_HASH: Record<string, Record<number, string>> = {
 	botc: { 1: '3b003bfeda7dc8cb' },
+	mafia: { 1: 'f58af97022ff5eaf' },
 	werewolf: { 1: '362ef3b894309c8a' }
 };
 
