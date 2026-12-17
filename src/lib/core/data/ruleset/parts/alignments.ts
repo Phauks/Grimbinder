@@ -1,0 +1,46 @@
+/**
+ * The sides of the game and what each needs to win (Trevor, 2026-12-17: "it's just a question
+ * of alignment is what is their win condition"). An alignment wins when every one of its
+ * conditions holds. Required.
+ */
+import { about, list, NUM, obj, STR, T, B, variants } from '#lib/core/data/field-spec.ts';
+import { gamePart } from './part.ts';
+
+/**
+ * One thing an alignment needs for its win.
+ * - `eliminatedTag`: every player whose character carries this tag is dead (good: the Demon).
+ * - `aliveAtMost`: no more than this many players live (evil: two).
+ * - `matchesOthers`: its living players are at least as many as everyone else alive (the
+ *   werewolves, once they equal the villagers).
+ */
+const WIN = variants(
+	{
+		label: 'Eliminated',
+		has: 'eliminatedTag',
+		spec: obj({ eliminatedTag: about('Every player with this character type is dead.', STR) })
+	},
+	{
+		label: 'Few alive',
+		has: 'aliveAtMost',
+		spec: obj({ aliveAtMost: about('No more than this many players are alive.', NUM) })
+	},
+	{
+		label: 'Matches the others',
+		has: 'matchesOthers',
+		spec: obj({ matchesOthers: about('Its living players equal everyone else alive.', T) })
+	}
+);
+
+export const ALIGNMENTS = gamePart(
+	about(
+		'The sides of the game, and what each needs to win.',
+		list(
+			obj({
+				id: about('Lower-case id that character types name.', STR),
+				name: about('Its name, as players read it.', STR),
+				informed: about('Its players learn each other at the start.', B),
+				win: about('It wins when all of these hold.', list(WIN))
+			})
+		)
+	)
+);

@@ -40,7 +40,6 @@
 		}
 	},
 	"day": { "kind": "block", "votes": "sequence" },
-	"reveal": "none",
-	"dead": { "speak": true, "vote": "once" },
-	"night": "host"
+	"death": { "reveal": "none", "speak": true, "vote": "once" },
+	"night": { "kind": "host" }
 }

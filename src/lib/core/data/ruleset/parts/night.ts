@@ -1,0 +1,21 @@
+/**
+ * Who runs the night. `host`: the host decides what happens at night and what each player
+ * learns. A game that leaves it out has a host-run night.
+ */
+import { about, obj, oneOf, variants } from '#lib/core/data/field-spec.ts';
+import { gamePart } from './part.ts';
+
+export const NIGHT = gamePart(
+	about(
+		'Who runs the night.',
+		variants({
+			label: 'Host',
+			tag: 'host',
+			spec: about(
+				'The host decides what happens and what each player learns.',
+				obj({ kind: oneOf(['host']) })
+			)
+		})
+	),
+	{ kind: 'host' }
+);
