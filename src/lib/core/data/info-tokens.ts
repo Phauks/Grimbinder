@@ -63,6 +63,18 @@ export interface InfoToken {
 /** The most characters a card can ask for: the Demon's three bluffs, with room to spare. */
 export const MAX_ASKED_CHARACTERS = 6;
 
+/**
+ * A number instead of fingers, chosen when shown (Trevor's own card and wording, 2026-10-18):
+ * the card a step that gives a number shows, unless its character has its own.
+ */
+export const NUMBER_INFO_TOKEN: InfoToken = {
+	id: 'number',
+	text: 'Your number is',
+	source: 'standard',
+	asks: { value: { kind: 'number', min: 0 } },
+	extra: true
+};
+
 export const STANDARD_INFO_TOKENS: readonly InfoToken[] = [
 	{ id: 'this-is-the-demon', text: 'This is the Demon', source: 'standard' },
 	{ id: 'these-are-your-minions', text: 'These are your Minions', source: 'standard' },
@@ -86,14 +98,8 @@ export const STANDARD_INFO_TOKENS: readonly InfoToken[] = [
 	{ id: 'did-you-nominate', text: 'Did you nominate today?', source: 'standard' },
 	{ id: 'did-you-vote', text: 'Did you vote today?', source: 'standard' },
 	// Trevor's own additions and wording (2026-10-18), listed apart from the base game's.
-	// A number instead of fingers, and Yes or No, chosen when shown (Trevor, 2026-10-18).
-	{
-		id: 'number',
-		text: 'Your number is',
-		source: 'standard',
-		asks: { value: { kind: 'number', min: 0 } },
-		extra: true
-	},
+	NUMBER_INFO_TOKEN,
+	// Yes or No, chosen when shown (Trevor, 2026-10-18).
 	{
 		id: 'yes-no',
 		text: 'Yes/No',
@@ -148,6 +154,16 @@ export const STANDARD_INFO_TOKENS: readonly InfoToken[] = [
 		source: 'standard',
 		asks: { characters: 1 },
 		characterId: 'cerenovus'
+	},
+	// The number each Duchess visitor learns, for the finger signal: "show them fingers (0, 1,
+	// 2, or 3)" (https://wiki.bloodontheclocktower.com/Duchess). Trevor's ask (2026-12-16);
+	// the words are ours, as TPI only says to give a finger signal.
+	{
+		id: 'evil-visitors',
+		text: 'Evil visitors',
+		source: 'standard',
+		asks: { value: { kind: 'number', min: 0, max: 3 } },
+		characterId: 'duchess'
 	}
 ];
 
