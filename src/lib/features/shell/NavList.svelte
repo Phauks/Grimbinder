@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -24,8 +25,10 @@
 		NAV_SECTIONS,
 		REPORTS_ITEM,
 		LIVE_GAMES_ITEM,
+		SPIKE_ITEMS,
 		TEST_ROOM_ITEM,
-		type NavItem
+		type NavItem,
+		type SpikeItem
 	} from './nav.ts';
 	import { openSettings } from './shell.ts';
 	import { profileDialog } from '#lib/features/player/profile-dialog.svelte.ts';
@@ -111,10 +114,11 @@
 	]);
 </script>
 
-{#snippet link(item: NavItem)}
+<!-- `href` comes resolved, since a spike's path has its own type (nav.ts). -->
+{#snippet link(item: NavItem | SpikeItem, href = navHref((item as NavItem).path))}
 	<li>
 		<a
-			href={navHref(item.path)}
+			{href}
 			aria-current={isCurrent(item, page.url.pathname) ? 'page' : undefined}
 			onclick={() => onChoose?.()}
 		>
@@ -155,6 +159,11 @@
 				)}{@render link(TEST_ROOM_ITEM)}{@render link(ACCOUNTS_ITEM)}
 			{/snippet}
 			{@render section('admin', t('shell.navSectionAdmin'), 5, adminItems)}
+			<!-- The spike pages, after Admin and for admins only (Trevor, 2026-12-17). -->
+			{#snippet spikeItems()}
+				{#each SPIKE_ITEMS as item (item.id)}{@render link(item, resolve(item.path))}{/each}
+			{/snippet}
+			{@render section('spikes', t('shell.navSectionSpikes'), SPIKE_ITEMS.length, spikeItems)}
 		{/if}
 		<!-- Account, Friends and History, last in the sidebar and the drawer alike (2026-10-22). -->
 		{#snippet youItems()}

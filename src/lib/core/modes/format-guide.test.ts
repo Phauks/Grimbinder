@@ -41,7 +41,8 @@ const FORMAT_HASH: Record<number, string> = {
 	19: 'dd15466db036c24f',
 	20: '62689fecf9c85f32',
 	21: '8fbd37d06422081f',
-	22: '6f9fcbc2519b8e87'
+	22: '6f9fcbc2519b8e87',
+	23: 'f77676586159f10d'
 };
 
 function formatHash(): string {

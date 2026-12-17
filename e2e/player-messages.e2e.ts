@@ -12,6 +12,9 @@ test('a player messages the Storyteller, who reads it on Players; the cover show
 	page,
 	browser
 }, testInfo) => {
+	// A game, a phone and a round trip of messages, with no single slow step: on CI's tablet
+	// project it takes 22-29 s of its 30 s, and timed out in runs 50141410235 and 50138985935.
+	test.slow();
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();

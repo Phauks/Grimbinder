@@ -48,7 +48,7 @@ export const showcase = {
 	'showcase.buildCharacter': 'Character builder',
 	'showcase.buildCharacterLine': 'Make a character, with the rules the app runs.',
 	'showcase.buildMode': 'Mode builder',
-	'showcase.buildModeLine': 'Make a game mode of your own.',
+	'showcase.buildModeLine': 'Make a game of your own, or change one with a mode or rule.',
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',
