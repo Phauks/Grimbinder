@@ -10,16 +10,10 @@ const character = (
 ) => ({ id, type, edition, image }) as Character;
 
 describe('iconUrls', () => {
-	it('lists good and evil icons, and the unaligned one for Travellers', () => {
+	it('lists each official character’s one icon', () => {
 		expect(
 			iconUrls([character('imp', 'demon', 'tb'), character('thief', 'traveller', 'bmr')])
-		).toEqual([
-			'/data/icons/tb/imp_g.svg',
-			'/data/icons/tb/imp_e.svg',
-			'/data/icons/bmr/thief.svg',
-			'/data/icons/bmr/thief_g.svg',
-			'/data/icons/bmr/thief_e.svg'
-		]);
+		).toEqual(['/data/icons/tb/imp.svg', '/data/icons/bmr/thief.svg']);
 	});
 
 	it("lists every web image a homebrew character brings, the evil side's too", () => {

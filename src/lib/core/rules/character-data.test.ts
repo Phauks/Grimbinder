@@ -50,11 +50,8 @@ describe('characterData', () => {
 		expect(piece('washerwoman', 'jinxes').data).toEqual([]);
 	});
 
-	it('names the icon files', () => {
-		expect(piece('washerwoman', 'icons').data).toEqual({
-			good: 'tb/washerwoman_g.svg',
-			evil: 'tb/washerwoman_e.svg'
-		});
+	it('names the icon file', () => {
+		expect(piece('washerwoman', 'icons').data).toBe('tb/washerwoman.svg');
 	});
 });
 
