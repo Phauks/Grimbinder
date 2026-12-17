@@ -1,6 +1,13 @@
 import { walkThrough } from './night-step.ts';
 import { expect, test } from '@playwright/test';
-import { chooseCollection, chooseScript, openGameInfo, pickScript, toBoard } from './new-game.ts';
+import {
+	chooseCollection,
+	chooseGame,
+	chooseScript,
+	openGameInfo,
+	pickScript,
+	toBoard
+} from './new-game.ts';
 import { openBoardTheme } from './theme.ts';
 import { closePane } from './players.ts';
 
@@ -122,6 +129,7 @@ test('an eye on each Game info line chooses what the board corner shows, as Sett
 test('the board corner and Game info name the game being played, with an eye', async ({ page }) => {
 	// Trevor, 2026-12-17: "we need to include the game name, Werewolf, Mafia".
 	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();
