@@ -70,6 +70,18 @@
 	"infoTokenCharacters": {
 		"selected-you": {
 			"characters": ["self"]
+		},
+		"barista-sober": {
+			"characters": [],
+			"offer": true,
+			"after": "selected-you",
+			"whileMarked": "Sober & Healthy"
+		},
+		"barista-twice": {
+			"characters": [],
+			"offer": true,
+			"after": "selected-you",
+			"whileMarked": "Acts Twice"
 		}
 	},
 	"reminderEnds": {

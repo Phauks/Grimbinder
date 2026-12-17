@@ -133,7 +133,7 @@
 			return undefined;
 		}
 	});
-	const appCannotRun = $derived(host === 'app' && !chosenGame?.narrated);
+	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
 
 	/**
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't

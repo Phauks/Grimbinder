@@ -66,8 +66,19 @@ export interface MadAsChoice {
 	/** The types the character is chosen from, with the jinxed partners it may also be. */
 	types: readonly CharacterType[];
 	partners: readonly CharacterId[];
-	/** The token the choice is recorded on, once placed. */
-	token?: { reminderId: ReminderId; seatId: SeatId; madAs?: CharacterId };
+	/** The token the choice is recorded on, once placed: the first in seating order. */
+	token?: MadAsToken;
+	/**
+	 * Every placed token, in seating order: more than one when the player acts twice (the
+	 * Barista's Acts Twice, https://wiki.bloodontheclocktower.com/Barista), each its own choice.
+	 */
+	tokens: MadAsToken[];
+}
+
+export interface MadAsToken {
+	reminderId: ReminderId;
+	seatId: SeatId;
+	madAs?: CharacterId;
 }
 
 /**
@@ -81,14 +92,15 @@ export function madAsChoice(
 ): MadAsChoice | undefined {
 	const rule = madAsRule(game, by, characters);
 	if (rule?.mad !== 'carrier' || !rule.choose) return undefined;
-	let token: MadAsChoice['token'];
+	const tokens: MadAsToken[] = [];
 	for (const seatId of game.seating)
 		for (const r of game.seats[seatId].reminders)
-			if (r.characterId === by && r.label === rule.token && token === undefined)
-				token = { reminderId: r.reminderId, seatId, ...(r.madAs ? { madAs: r.madAs } : {}) };
+			if (r.characterId === by && r.label === rule.token)
+				tokens.push({ reminderId: r.reminderId, seatId, ...(r.madAs ? { madAs: r.madAs } : {}) });
 	return {
 		types: rule.choose,
 		partners: rule.characters ?? [],
-		...(token ? { token } : {})
+		...(tokens[0] ? { token: tokens[0] } : {}),
+		tokens
 	};
 }

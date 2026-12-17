@@ -441,8 +441,8 @@ function cultJoined(game: Game, characters: CharacterLookup): GameEnd[] {
 }
 
 /**
- * An ability's first logged use names a player who is `on`, so the team of the player who
- * used it loses (`used-on-loses`): the Klutz choosing an evil player
+ * An ability's first logged use, or a second by a player acting twice (`again`), names a
+ * player who is `on`, so the team of the player who used it loses (`used-on-loses`): the Klutz choosing an evil player
  * (https://wiki.bloodontheclocktower.com/Klutz), held as a gained ability too (the Hermit); a
  * Minion guessing the Damsel (https://wiki.bloodontheclocktower.com/Damsel). When its rules
  * mark the ability spent with a token of its own, only the use that placed it counts: one
@@ -461,7 +461,8 @@ function usedOnLoses(game: Game, characters: CharacterLookup): GameEnd[] {
 			);
 			if (!rule || !game.seats[seatId] || !game.seats[on]) continue;
 			const use = `${seatId}:${characterId}`;
-			if (counted.has(use)) continue;
+			// Its second use by a player acting twice counts too (the Klutz choosing two players).
+			if (counted.has(use) && !entry.again) continue;
 			counted.add(use);
 			const spent = rules?.dayUse?.spentToken ?? 'No Ability';
 			const spends = characters.get(characterId)?.reminders.includes(spent) ?? false;

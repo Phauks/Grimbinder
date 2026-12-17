@@ -485,6 +485,11 @@ export type DayEntry =
 			 * the Mayor stopping the riot). Absent for any other use.
 			 */
 			stops?: CharacterId;
+			/**
+			 * A use beyond the first by a player acting twice today (the Barista's Acts Twice,
+			 * https://wiki.bloodontheclocktower.com/Barista: the Klutz "must choose two players").
+			 */
+			again?: true;
 	  }
 	| {
 			kind: 'note';

@@ -2,13 +2,9 @@
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { trueCharacter, type SeatId } from '#lib/core/model/index.ts';
+	import { scriptCharacterIds } from '#lib/core/model/characters.ts';
 	import type { AnswerOption } from '#lib/core/rules/night/info/answers.ts';
-	import type {
-		AnswerValue,
-		NightAnswer,
-		Reliability,
-		Why
-	} from '#lib/core/rules/night/info/reliability.ts';
+	import type { AnswerValue, NightAnswer, Why } from '#lib/core/rules/night/info/reliability.ts';
 	import type {
 		ChosenPlayers,
 		ChosenPlayersRow
@@ -32,7 +28,7 @@
 	import NightWhy from './NightWhy.svelte';
 	import CharacterSet from '#lib/features/grimoire/seats/CharacterSet.svelte';
 	import DayMarkAnswer from './DayMarkAnswer.svelte';
-	import { answerValueText } from './night-steps.ts';
+	import { answerValueText, flags, type Flag } from './night-steps.ts';
 
 	/**
 	 * What the game says for a night step (Trevor, 2026-10-16), from core's `withNightInfo`: the
@@ -58,6 +54,11 @@
 		 * (the Dreamer's "This player is"), where the other token is picked too.
 		 */
 		onShowChosen?: (seatId: SeatId, characterId: CharacterId) => void;
+		/**
+		 * Show the step's card blank, with no character filled in (the Dreamer's "This player
+		 * is" while they are drunk): for "Any other".
+		 */
+		onShowBlank?: () => void;
 		/** A picker's row was shown to the player: record it (`record-shown.ts`). */
 		onRecord?: (picker: InfoPicker, choice: InfoChoice) => void;
 	}
@@ -71,6 +72,7 @@
 		onShowNumber,
 		onShowAnswer,
 		onShowChosen,
+		onShowBlank,
 		onRecord
 	}: Props = $props();
 	const headingId = $props.id();
@@ -79,35 +81,6 @@
 	const characters = $derived(grimoire.open.characters);
 	const assistance = $derived(preferences.current.assistance);
 	const info = $derived(step.info);
-	/**
-	 * Why an answer may not be the truth: the Vortox, registration. Allowed values are drawn after
-	 * the text, so their characters show as badges. Who made the player drunk or poisoned is the
-	 * step's Status, not repeated here (Trevor, 2026-10-27).
-	 */
-	interface Flag {
-		text: string;
-		/** A rule that changes what may be given (the Vortox), drawn as a warning. */
-		warn?: boolean;
-		/** The character it is about, shown before the text (the Vortox). */
-		character?: CharacterId;
-		/** Players named after the text, each with their character. */
-		seats?: readonly SeatId[];
-		allowed?: readonly AnswerValue[];
-	}
-	function flags(r: Reliability & { possible?: AnswerValue[] }, listed = false): Flag[] {
-		const out: Flag[] = [];
-		// A listed answer's rows already say which values the Vortox allows.
-		if (r.falseBy && !listed) out.push({ text: 'must be false', warn: true, character: r.falseBy });
-		// The rows say it when listed (NightReasonTag); a lone answer says it here (the Fibbin).
-		if (r.mayBeFalse && !r.unreliable && !listed)
-			out.push({ text: 'might be false', warn: true, character: r.mayBeFalse });
-		if (r.misregister.length > 0)
-			out.push({ text: 'Might register falsely:', seats: r.misregister });
-		if (r.possible && r.possible.length > 1 && !listed)
-			out.push({ text: 'Allowed:', allowed: r.possible });
-		return out;
-	}
-
 	/**
 	 * Every answer that may be given while the player is drunk, poisoned or under the Vortox
 	 * (Trevor, 2026-10-27: "when poisoned, need to offer alternative information"), from core's
@@ -202,6 +175,14 @@
 		const seats = row.other ? [row.target, row.other] : [row.target];
 		if (id) onRecord?.(p, { seats, characterId: id });
 	}
+	/**
+	 * The characters "Any other" may show, for a role picker with no card to show blank: every
+	 * character on the script of the type it learns, or every one when it learns any.
+	 */
+	const otherRoles = (p: InfoPicker): CharacterId[] =>
+		scriptCharacterIds(game.script).filter(
+			(id) => !p.characterType || characters.get(id)?.type === p.characterType
+		);
 	const shownRole = (p: InfoPicker, row: LearnedRole): CharacterId | undefined =>
 		row.characterIds.length === 1 ? row.characterIds[0] : shownAs[rowKey(p, row)];
 	/**
@@ -541,7 +522,7 @@
 								{#each marked.length > 0 ? marked : rest as row (rowKey(p, row))}
 									{@render roleRow(p, row)}
 								{/each}
-								{#if marked.length === 0}{@render roleExtras(roles)}{/if}
+								{#if marked.length === 0}{@render roleExtras(p, roles)}{/if}
 							</ul>
 							{#if marked.length > 0 && others > 0}
 								<Collapsible
@@ -552,7 +533,7 @@
 								>
 									<ul class="valid" data-eye-rows aria-label="Other valid information">
 										{#each rest as row (rowKey(p, row))}{@render roleRow(p, row)}{/each}
-										{@render roleExtras(roles)}
+										{@render roleExtras(p, roles)}
 									</ul>
 								</Collapsible>
 							{/if}
@@ -608,7 +589,7 @@
 {/if}
 
 <!-- The rows after the roles: "None" (no Outsiders) and "Any other", never marked. -->
-{#snippet roleExtras(roles: LearnedRoles)}
+{#snippet roleExtras(p: InfoPicker, roles: LearnedRoles)}
 	{#if roles.none}
 		<li data-reason={roles.none}>
 			<span class="main option"><strong>None</strong></span>
@@ -619,9 +600,24 @@
 		</li>
 	{/if}
 	{#if roles.anyOther}
+		{@const key = `${p.seatId}:any-other`}
+		{@const id = shownAs[key]}
 		<li data-reason={roles.anyOther}>
-			<span class="main option"><strong>Any other</strong></span>
+			<span class="main option"
+				><strong>Any other</strong>{#if !onShowBlank}{@render shownAsSelect(
+						key,
+						id,
+						otherRoles(p)
+					)}{/if}</span
+			>
 			<NightReasonTag {grimoire} reason={roles.anyOther} />
+			<!-- The step's card blank, every character free to pick (Trevor, 2026-12-17: "a blank
+			     version of whatever token would be used"), else the character picked here. -->
+			{#if onShowBlank}
+				<ShowToPlayerButton onclick={() => onShowBlank()} />
+			{:else if onShow}
+				<ShowToPlayerButton onclick={() => showOrPick(key, id)} />
+			{/if}
 		</li>
 	{/if}
 {/snippet}

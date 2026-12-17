@@ -11,7 +11,7 @@
 </script>
 
 <!-- Beneath About in the menu's App group, out of About (Trevor, 2026-10-28): the notice that
-     the app is not official, with TPI's data and icons, then the recordings' sources (plan U3).
+     the app is not official, with TPI's data and the icons' emoji set, then the recordings' sources (plan U3).
      Each credit list folds away from its header, remembered on this device (Trevor,
      2026-11-05); a new list of credits joins this stack as another collapsible section.
      The Community Created Content logo sits under the notice, as in the menu (Trevor,

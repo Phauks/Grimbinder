@@ -12,7 +12,8 @@ import {
 	TRAVELLER_ALIGNMENT_STEP,
 	TRAVELLER_JOINS_STEP
 } from '#lib/core/rules/setup/traveller-alignment.ts';
-import { type AnswerValue } from '#lib/core/rules/night/info/reliability.ts';
+import { type AnswerValue, type Reliability } from '#lib/core/rules/night/info/reliability.ts';
+import type { CharacterId } from '#lib/core/data/index.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 import { boardNightSteps, tonight } from '#lib/core/rules/night/board-steps.ts';
 import { sheetStepId } from '#lib/core/rules/night/copy-steps.ts';
@@ -20,6 +21,8 @@ import type { GameLog } from '#lib/core/engine/index.ts';
 import type { SpecialRule } from '#lib/core/modes/index.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';
+import type { StepCard } from '#lib/core/rules/night/info-token-characters.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** What a step's name needs: a player's night order passes its markers and characters too. */
 export type NamedStep = Pick<
@@ -143,4 +146,47 @@ export function nightProgress(steps: readonly NightStep[], index: number): numbe
 	const { place, of } = countedPlace(steps, steps[index]);
 	if (place < 0) return 0;
 	return of > 1 ? place / (of - 1) : 1;
+}
+
+/**
+ * Why an answer may not be the truth: the Vortox, registration. Allowed values are drawn after
+ * the text, so their characters show as badges. Who made the player drunk or poisoned is the
+ * step's Status, not repeated here (Trevor, 2026-10-27).
+ */
+export interface Flag {
+	text: string;
+	/** A rule that changes what may be given (the Vortox), drawn as a warning. */
+	warn?: boolean;
+	/** The character it is about, shown before the text (the Vortox). */
+	character?: CharacterId;
+	/** Players named after the text, each with their character. */
+	seats?: readonly SeatId[];
+	allowed?: readonly AnswerValue[];
+}
+
+/** The flags beside an answer or a picker's information (NightSuggested). */
+export function flags(r: Reliability & { possible?: AnswerValue[] }, listed = false): Flag[] {
+	const out: Flag[] = [];
+	// A listed answer's rows already say which values the Vortox allows.
+	if (r.falseBy && !listed) out.push({ text: 'must be false', warn: true, character: r.falseBy });
+	// The rows say it when listed (NightReasonTag); a lone answer says it here (the Fibbin).
+	if (r.mayBeFalse && !r.unreliable && !listed)
+		out.push({ text: 'might be false', warn: true, character: r.mayBeFalse });
+	if (r.misregister.length > 0) out.push({ text: 'Might register falsely:', seats: r.misregister });
+	if (r.possible && r.possible.length > 1 && !listed)
+		out.push({ text: 'Allowed:', allowed: r.possible });
+	return out;
+}
+
+/** A line's eye, named for its card as the card's tile is ("You are (Imp)"). */
+export function cardLabel(card: StepCard, characters: CharacterLookup): string {
+	const owners = (card.filled?.characterIds ?? []).flatMap((id) => {
+		const c = characters.get(id);
+		return c ? [c.name] : [];
+	});
+	const name = owners.length
+		? // eslint-disable-next-line grim/names-as-badges -- the eye's spoken name, never shown
+			t('info-tokens.cardFor', { card: card.token.text, name: owners.join(', ') })
+		: card.token.text;
+	return `${t('show.toPlayer')}: ${name}`;
 }

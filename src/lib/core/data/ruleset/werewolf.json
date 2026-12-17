@@ -34,8 +34,6 @@
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },
-	"reveal": "character",
-	"dead": { "speak": false, "vote": "none" },
-	"night": "host",
-	"narrated": true
+	"death": { "reveal": "character", "speak": false, "vote": "none" },
+	"night": { "kind": "host", "narrated": true }
 }
