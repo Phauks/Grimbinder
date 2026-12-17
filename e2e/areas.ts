@@ -101,6 +101,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-sheet-rules.e2e.ts',
 			'setup.e2e.ts',
 			'setup-note.e2e.ts',
+			'werewolf.e2e.ts',
 			'wiki-gap-controls.e2e.ts',
 			'zenomancer.e2e.ts'
 		],

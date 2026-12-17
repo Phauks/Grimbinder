@@ -34,7 +34,8 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import { noteText, savedStatements, statementText, TYPE_NAMES } from './statement-text.ts';
+	import { noteText, savedStatements, statementText } from './statement-text.ts';
+	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
 	import { ruleSources } from '#lib/core/rules/rule-sources.ts';
 	import { delaysDayInfo, infoDelayOf } from '#lib/core/rules/night/info/held-info.ts';
 	import { playedRules } from '#lib/features/modes/game-mode.ts';
@@ -300,7 +301,7 @@
 		{ value: NONE, label: t('savant.aboutNone') },
 		...ABOUT_TYPES.map((type) => ({
 			value: `type:${type}`,
-			label: TYPE_NAMES[type],
+			label: TYPE_LABELS[type],
 			group: t('savant.aboutType')
 		})),
 		...game.seating.map((s) => ({
@@ -582,7 +583,7 @@
 				template="badge"
 				characterId={part.character}
 				character={characters.get(part.character)}
-			/>{:else if 'type' in part}{TYPE_NAMES[part.type]}{:else}{part.number}{/if}{/each}{/snippet}
+			/>{:else if 'type' in part}{TYPE_LABELS[part.type]}{:else}{part.number}{/if}{/each}{/snippet}
 
 <style>
 	.savant {

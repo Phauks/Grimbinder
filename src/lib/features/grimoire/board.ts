@@ -35,6 +35,7 @@ import {
 	type Seat,
 	type SeatId
 } from '#lib/core/model/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 
 /** The types offered for a seat, in script-sheet order. */
 export const SEAT_TYPES: readonly CharacterType[] = [
@@ -324,6 +325,7 @@ function tableProblems(
 		if (character) inPlay.push(character);
 	}
 	const analysis = analyseSetup({
+		ruleset: rulesetOf(game.script),
 		players: seats.length,
 		travellers,
 		inPlay,
