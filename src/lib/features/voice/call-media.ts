@@ -46,11 +46,11 @@ function audioConstraints(mic: string | undefined): MediaTrackConstraints {
 }
 
 function videoConstraints(camera: string | undefined): MediaTrackConstraints {
-	// Small tiles (voice-call.svelte.ts sends 250 kbit/s at most): no need for more than 640 wide.
+	// The largest picture voice-call.svelte.ts sends (PICTURES) is 640 by 480 at 15 a second.
 	return {
 		width: { ideal: 640 },
 		height: { ideal: 480 },
-		frameRate: { ideal: 15 },
+		frameRate: { ideal: 15, max: 15 },
 		...(camera ? { deviceId: { exact: camera } } : { facingMode: 'user' })
 	};
 }
