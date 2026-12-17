@@ -6,6 +6,7 @@ import {
 	callPlatform,
 	mediaProblem,
 	type CallPlatform,
+	type CameraFacing,
 	type MediaProblem
 } from '#lib/core/sync/call-devices.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
@@ -29,6 +30,8 @@ export interface MediaWanted {
 	video: boolean;
 	mic?: string;
 	camera?: string;
+	/** The side of a phone to open when no camera is picked: the front unless flipped. */
+	facing?: CameraFacing;
 }
 
 /**
@@ -45,13 +48,17 @@ function audioConstraints(mic: string | undefined): MediaTrackConstraints {
 	};
 }
 
-function videoConstraints(camera: string | undefined): MediaTrackConstraints {
+function videoConstraints(
+	camera: string | undefined,
+	facing: CameraFacing | undefined
+): MediaTrackConstraints {
 	// The largest picture voice-call.svelte.ts sends (PICTURES) is 640 by 480 at 15 a second.
 	return {
 		width: { ideal: 640 },
 		height: { ideal: 480 },
 		frameRate: { ideal: 15, max: 15 },
-		...(camera ? { deviceId: { exact: camera } } : { facingMode: 'user' })
+		// Ideal, not exact: a computer whose camera faces no reported way still opens it.
+		...(camera ? { deviceId: { exact: camera } } : { facingMode: { ideal: facing ?? 'user' } })
 	};
 }
 
@@ -63,7 +70,7 @@ async function open(wanted: MediaWanted): Promise<MediaStream> {
 	try {
 		return await navigator.mediaDevices.getUserMedia({
 			audio: wanted.audio ? audioConstraints(wanted.mic) : false,
-			video: wanted.video ? videoConstraints(wanted.camera) : false
+			video: wanted.video ? videoConstraints(wanted.camera, wanted.facing) : false
 		});
 	} catch (error) {
 		const { name, message } = error instanceof Error ? error : { name: undefined, message: '' };
@@ -100,14 +107,27 @@ export async function openMedia(wanted: MediaWanted): Promise<Opened> {
 }
 
 /** Opens one new track of `kind`, to put in place of one that stopped or a newly picked device. */
-export async function openTrack(kind: MediaKind, device?: string): Promise<MediaStreamTrack> {
+export async function openTrack(
+	kind: MediaKind,
+	device?: string,
+	facing?: CameraFacing
+): Promise<MediaStreamTrack> {
 	const wanted: MediaWanted =
 		kind === 'audio'
 			? { audio: true, video: false, mic: device }
-			: { audio: false, video: true, camera: device };
+			: { audio: false, video: true, camera: device, facing };
 	const { stream } = await openMedia(wanted);
 	const [track] = kind === 'audio' ? stream.getAudioTracks() : stream.getVideoTracks();
 	return track;
+}
+
+/**
+ * Whether this device's own picture of `stream` shows as in a mirror: a camera facing the person
+ * does, as every video call app shows it, so moving left moves left on the screen. A back camera
+ * doesn't. Only this device's own view: the camera is always sent the right way round.
+ */
+export function mirrorsSelf(stream: MediaStream | undefined): boolean {
+	return stream?.getVideoTracks()[0]?.getSettings().facingMode !== 'environment';
 }
 
 /** This device's platform, for how to allow the microphone again. */

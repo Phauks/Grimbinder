@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	callPlatform,
+	flipTarget,
 	inputMoved,
 	inputToOpen,
 	listedInputs,
@@ -56,6 +57,32 @@ describe('inputToOpen', () => {
 		expect(inputToOpen([builtIn, headset], 'mic-2')).toBe('mic-2');
 		expect(inputToOpen([builtIn], 'mic-2')).toBeUndefined();
 		expect(inputToOpen([builtIn, headset], undefined)).toBeUndefined();
+	});
+});
+
+describe('flipTarget', () => {
+	const front = { deviceId: 'cam-1', label: 'Front Camera' };
+	const back = { deviceId: 'cam-2', label: 'Back Camera' };
+	const ultraWide = { deviceId: 'cam-3', label: 'Back Ultra Wide Camera' };
+
+	it("turns a phone's camera to its other side by facing, whichever back camera there are", () => {
+		expect(flipTarget([front, back, ultraWide], { deviceId: 'cam-1', facing: 'user' })).toEqual({
+			facing: 'environment'
+		});
+		expect(flipTarget([front, back], { deviceId: 'cam-2', facing: 'environment' })).toEqual({
+			facing: 'user'
+		});
+	});
+
+	it("goes to a computer's next camera, round to the first", () => {
+		expect(flipTarget([front, back], { deviceId: 'cam-1' })).toEqual({ deviceId: 'cam-2' });
+		expect(flipTarget([front, back], { deviceId: 'cam-2' })).toEqual({ deviceId: 'cam-1' });
+		expect(flipTarget([front, back], {})).toEqual({ deviceId: 'cam-1' });
+	});
+
+	it('has nowhere to go with one camera that faces no reported way', () => {
+		expect(flipTarget([front], { deviceId: 'cam-1' })).toBeUndefined();
+		expect(flipTarget([], {})).toBeUndefined();
 	});
 });
 

@@ -171,7 +171,8 @@ export class VoiceCall implements KeptCall {
 				audio: true,
 				video,
 				mic: this.keeper.deviceFor('audio'),
-				camera: this.keeper.deviceFor('video')
+				camera: this.keeper.deviceFor('video'),
+				facing: this.keeper.picked.facing
 			});
 			if (opened.cameraProblem)
 				this.problem = problemText(opened.cameraProblem, ['video'], thisPlatform());
@@ -226,7 +227,8 @@ export class VoiceCall implements KeptCall {
 						audio: true,
 						video: want.video,
 						mic: this.keeper.deviceFor('audio'),
-						camera: this.keeper.deviceFor('video')
+						camera: this.keeper.deviceFor('video'),
+						facing: this.keeper.picked.facing
 					})
 				).stream;
 			if (pc === this.#pc) await this.#publish(pc, stream);

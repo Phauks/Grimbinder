@@ -7,6 +7,7 @@
 	import { deviceKey, lastRoom } from '#lib/features/room/player.svelte.ts';
 	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import CallHealth from '#lib/features/voice/CallHealth.svelte';
+	import { mirrorsSelf } from '#lib/features/voice/call-media.ts';
 	import { readStored } from '#lib/ui/stored.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -257,7 +258,14 @@
 			<ul class="tiles" data-testid="voice-tiles">
 				{#if call.local}
 					<li>
-						<video muted autoplay playsinline {@attach attach(call.local)}></video>
+						<video
+							muted
+							autoplay
+							playsinline
+							class:mirrored={mirrorsSelf(call.local)}
+							data-testid="call-self"
+							{@attach attach(call.local)}
+						></video>
 						<span>You</span>
 					</li>
 				{/if}
@@ -359,6 +367,10 @@
 	}
 	.tiles li.spotlit {
 		grid-column: 1 / -1;
+	}
+	/* Your own front camera as in a mirror (call-media.ts mirrorsSelf); others see it unmirrored. */
+	video.mirrored {
+		transform: scaleX(-1);
 	}
 	video {
 		inline-size: 100%;

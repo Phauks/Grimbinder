@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * The call's own upkeep, shown with the call (online play): which microphone and camera it
-	 * uses, a check that the microphone hears, what is wrong and how to fix it, "Reconnecting"
+	 * uses, Flip camera (front and back, or a computer's next camera), a check that the microphone hears, what is wrong and how to fix it, "Reconnecting"
 	 * while a dropped call joins again, and a tap to start the others' sound when the browser
 	 * waits for one. Every line has its place from the start, so nothing moves when it fills.
 	 */
@@ -108,6 +108,9 @@
 			onChange={(id) => keeper.pick('video', id || undefined)}
 			testid="call-camera"
 		/>
+		<Button onclick={() => keeper.flip()} disabled={!keeper.canFlip} data-testid="call-flip"
+			>Flip camera</Button
+		>
 		<Button onclick={check} disabled={checking} data-testid="call-check">Check microphone</Button>
 	</div>
 	<div
