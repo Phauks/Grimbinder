@@ -7,6 +7,7 @@ import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { fileKind } from './file-kind.ts';
+import { checkGames } from './games.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
@@ -201,6 +202,7 @@ function checkFile(
 	if (typeof value.id !== 'string' || !ID.test(value.id))
 		add('id', 'must be lower-case letters, digits and dashes');
 	if (typeof value.name !== 'string' || !value.name.trim()) add('name', 'must be a name');
+	checkGames(value.games, add);
 	if (value.about !== undefined && typeof value.about !== 'string') add('about', 'must be text');
 	if (value.revision !== undefined && !Number.isInteger(value.revision))
 		add('revision', 'must be a whole number');

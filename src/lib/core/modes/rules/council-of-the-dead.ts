@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/council-of-the-dead/';
@@ -13,6 +15,7 @@ export const COUNCIL_OF_THE_DEAD: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'council-of-the-dead',
 	name: 'Council of the Dead',
+	games: [currentGame(BOTC)],
 	// Our own wording, approved 2026-10-22 with its instructions (approved-about.ts).
 	about:
 		'On night 4 the dead wake together for 2 minutes, then secretly vote for a living player, who receives a boon.',

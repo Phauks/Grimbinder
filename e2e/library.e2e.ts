@@ -1021,9 +1021,10 @@ test('game mode and special rule files are Library items, added and opened like 
 			buffer: Buffer.from(JSON.stringify(json))
 		});
 	await addFile('tiny-mode.json', {
-		format: 1,
+		format: 2,
 		id: 'tiny-mode',
 		name: 'Tiny Mode',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
 		setup: { counts: { kind: 'standard' }, restricted: { banned: ['pithag'] } }
@@ -1034,9 +1035,10 @@ test('game mode and special rule files are Library items, added and opened like 
 
 	await addFile('quiet-rule.json', {
 		kind: 'special-rule',
-		format: 1,
+		format: 2,
 		id: 'quiet-rule',
 		name: 'Quiet Rule',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	});
@@ -1052,7 +1054,7 @@ test('game mode and special rule files are Library items, added and opened like 
 	await expect(row(page, 'Quiet Rule')).toBeVisible();
 
 	// A file with problems says so and adds nothing.
-	await addFile('broken.json', { format: 1, id: 'Bad Id', setup: {} });
+	await addFile('broken.json', { format: 2, id: 'Bad Id', setup: {} });
 	await expect(page.getByText(/This mode file has \d+ problems/).first()).toBeVisible();
 
 	// Edit opens it in the Mode builder.

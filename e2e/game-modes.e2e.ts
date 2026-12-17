@@ -1275,7 +1275,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	// How to write one (Trevor, 2026-10-18): every part, with the rolling revision.
 	await dialog.getByRole('button', { name: 'How to write a mode file' }).tap();
 	const guide = page.getByRole('dialog', { name: 'Writing a mode file' });
-	await expect(guide.getByTestId('mode-guide-version')).toContainText(/Format 1, revision \d+/);
+	await expect(guide.getByTestId('mode-guide-version')).toContainText(/Format 2, revision \d+/);
 	// Two panes: the sections listed, the chosen one beside them (Trevor, 2026-10-18); a phone
 	// lists them behind Back.
 	const sections = guide.getByRole('navigation', { name: 'Sections' });
@@ -1300,16 +1300,17 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	expect(download.suggestedFilename()).toBe('writing-a-mode-file.md');
 	await guide.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(guide).toBeHidden();
-	await dialog.getByTestId('mode-file').fill('{"format": 1, "id": "Bad Id"}');
+	await dialog.getByTestId('mode-file').fill('{"format": 2, "id": "Bad Id"}');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog.getByRole('status')).toContainText('id: must be lower-case');
 	await expect(dialog.getByRole('status')).toContainText('sources: must be a list of links');
 
 	const mine = {
-		format: 1,
+		format: 2,
 		revision: 8,
 		id: 'tiny-buffet',
 		name: 'Tiny Buffet',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -2541,9 +2542,10 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 
 	const rule = {
 		kind: 'special-rule',
-		format: 1,
+		format: 2,
 		id: 'house-rule',
 		name: 'Our House Rule',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/house' }],
 		setup: { text: ['Our house rule.'] }
 	};
@@ -2583,9 +2585,10 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 	const add = page.getByRole('dialog', { name: 'Add a game mode' });
 	await add.getByTestId('mode-file').fill(
 		JSON.stringify({
-			format: 1,
+			format: 2,
 			id: 'tiny-mode',
 			name: 'Tiny Mode',
+			games: [{ id: 'botc', version: 1 }],
 			sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 			// Dealt from the bag: a whole-game part, so the file is a game mode (2026-11-01).
 			setup: { assignment: { kind: 'bag' }, restricted: { banned: ['pithag'] } }

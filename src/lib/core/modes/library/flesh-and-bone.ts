@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { GAME_MODE_FORMAT, type GameMode } from '../types.ts';
 
 const RULES = 'https://fleshandbone.app/rules.php';
@@ -19,6 +21,7 @@ export const FLESH_AND_BONE: GameMode = {
 	format: GAME_MODE_FORMAT,
 	id: 'flesh-and-bone',
 	name: 'Flesh and Bone',
+	games: [currentGame(BOTC)],
 	about:
 		'A campaign of games with the Flesh and Bone Fabled. Characters executed in one game are out for the rest of the campaign and replaced on the next script.',
 	aliases: ['Living Scripts', 'Skull and Bones'],

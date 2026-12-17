@@ -65,6 +65,7 @@ export function modeRule(mode: GameMode): SpecialRule | undefined {
 		format: mode.format,
 		id: mode.id,
 		name: mode.name,
+		games: mode.games,
 		sources: mode.sources,
 		setup,
 		...(mode.rules ? { rules: mode.rules } : {})
