@@ -129,7 +129,9 @@ test('a poisoned Oracle is offered every count, not only the true one', async ({
 	await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText('1');
 });
 
-test('a poisoned Undertaker may be shown any other character', async ({ page }) => {
+test('a poisoned Undertaker may be shown any other character, on a blank card', async ({
+	page
+}) => {
 	await startGame(page);
 	await choose(page, 1, 'Undertaker');
 	await choose(page, 2, 'Poisoner');
@@ -144,18 +146,43 @@ test('a poisoned Undertaker may be shown any other character', async ({ page }) 
 	await expect(rows.nth(0).locator('[data-character-id="slayer"]').first()).toBeVisible();
 	const other = rows.nth(1);
 	await expect(other).toContainText('Any other');
-	const show = other.getByRole('button', { name: 'Show to player' });
-	// Nothing picked yet: the list is ringed, and Show to player opens it (Trevor, 2026-10-28).
-	const shownAs = other.getByRole('combobox', { name: 'Shown as' });
-	await expect(shownAs).toHaveAttribute('data-attention');
-	await expect(async () => {
-		await show.tap();
-		await page.getByRole('option', { name: 'Washerwoman' }).tap({ timeout: 2000 });
-	}).toPass();
-	await expect(shownAs).not.toHaveAttribute('data-attention');
+	// A blank card, any character free to pick (Trevor, 2026-12-17: "any role that receives
+	// multi-faceted information ... needs a blank card"), not a drop-down on the row.
+	await expect(other.getByRole('combobox', { name: 'Shown as' })).toHaveCount(0);
+	await other.getByRole('button', { name: 'Show to player' }).tap();
+	await showBlank(page, ['Washerwoman'], 'Washerwoman');
 	await page.screenshot({
 		path: `test-results/poisoned-undertaker-${test.info().project.name}.png`
 	});
-	await show.tap();
-	await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText('Washerwoman');
 });
+
+test('a poisoned Washerwoman may be shown any character on a blank card', async ({ page }) => {
+	await startGame(page);
+	await choose(page, 1, 'Washerwoman');
+	await choose(page, 2, 'Poisoner');
+	await choose(page, 3, 'Imp');
+	await choose(page, 4, 'Slayer');
+	await poison(page, 1);
+
+	const step = await openStep(page, 'Washerwoman');
+	// The row itself, not the list item of the whole picker around it.
+	const other = step
+		.locator('li[data-reason]')
+		.filter({ has: page.locator(':scope > .option', { hasText: /^Any other$/ }) });
+	await expect(other.getByRole('combobox', { name: 'Shown as' })).toHaveCount(0);
+	await other.getByRole('button', { name: 'Show to player' }).tap();
+	// Any character, even one not a Townsfolk: false information is the Storyteller's to pick.
+	await showBlank(page, ['Baron'], 'Baron');
+});
+
+/** Picks `names` on the blank card that is open, then checks the player is shown `shown`. */
+async function showBlank(page: Page, names: string[], shown: string) {
+	const confirm = page.getByRole('button', { name: 'Confirm' });
+	await expect(confirm).toBeDisabled();
+	for (const name of names) {
+		await page.getByRole('searchbox', { name: 'Search characters' }).fill(name);
+		await page.getByRole('button', { name: new RegExp(`^${name}`) }).tap();
+	}
+	await confirm.tap();
+	await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText(shown);
+}

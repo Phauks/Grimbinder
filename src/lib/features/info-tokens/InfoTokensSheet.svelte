@@ -103,7 +103,10 @@
 			})
 		}))
 	);
-	const title = $derived(view.kind === 'list' ? t('info-tokens.title') : tokenTitle(view.token));
+	// A card with no words of its own (a step's blank card of characters) keeps the sheet's.
+	const title = $derived(
+		(view.kind !== 'list' && tokenTitle(view.token)) || t('info-tokens.title')
+	);
 
 	// Each time the sheet opens it starts at the list.
 	$effect(() => {
