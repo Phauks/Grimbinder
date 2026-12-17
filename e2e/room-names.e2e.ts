@@ -29,6 +29,9 @@ test('a name two players share is numbered by join order until one changes it', 
 	page,
 	browser
 }, testInfo) => {
+	// Three devices join the room, with no single slow step: on CI's tablet project it takes
+	// 27-29 s of its 30 s, and timed out on beta's run 50129341733.
+	test.slow();
 	const code = await openRoom(page);
 	// Players, not Share, lists who is in the room (Trevor, 2026-10-29).
 	await page.goto(page.url().replace(/\/room$/, '/players'));

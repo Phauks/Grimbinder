@@ -6,19 +6,15 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import CccLogo from './CccLogo.svelte';
-	import OfficialNotice from './OfficialNotice.svelte';
 </script>
 
-<!-- Beneath About in the menu's App group, out of About (Trevor, 2026-10-28): the notice that
-     the app is not official, with TPI's data and the icons' emoji set, then the recordings' sources (plan U3).
-     Each credit list folds away from its header, remembered on this device (Trevor,
-     2026-11-05); a new list of credits joins this stack as another collapsible section.
-     The Community Created Content logo sits under the notice, as in the menu (Trevor,
-     2026-11-06). -->
+<!-- Beneath About in the menu's App group, out of About (Trevor, 2026-10-28): the icons' emoji
+     set, then the recordings' sources (plan U3). Each credit list folds away from its header,
+     remembered on this device (Trevor, 2026-11-05); a new list of credits joins this stack as
+     another collapsible section. No affiliation notice or Community Created Content logo
+     (Trevor, 2026-12-17: the app is not a Blood on the Clocktower product). -->
 <Page title={t('shell.credits')}>
-	<OfficialNotice />
-	<CccLogo />
+	<p class="icon-credit">{t('shell.iconCredit')}</p>
 	<SectionStack edge>
 		<PageSection
 			title={t('shell.soundCredits')}
@@ -30,3 +26,11 @@
 		</PageSection>
 	</SectionStack>
 </Page>
+
+<style>
+	.icon-credit {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--on-surface-muted);
+	}
+</style>
