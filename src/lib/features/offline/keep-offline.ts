@@ -2,20 +2,20 @@
  * Asks the service worker to store files a game will need offline before they are shown,
  * such as every icon on the current script (see `cache-rules.ts`).
  */
-import { characterIcons, ICONS_PATH, type Character } from '#lib/core/data/index.ts';
+import { characterIcon, ICONS_PATH, type Character } from '#lib/core/data/index.ts';
 import type { KeepOfflineMessage } from './cache-rules.ts';
 
 /**
- * Icon URLs of these characters, good and evil alike: the synced icons of official
- * characters, and every web image a homebrew character brings (`image`, good side first).
+ * Icon URLs of these characters: the icon of each official character, and every web image a
+ * homebrew character brings (`image`, good side first).
  * Images inlined as `data:` URLs need no storing.
  */
 export function iconUrls(characters: readonly Character[]): string[] {
 	const urls = new Set<string>();
 	for (const character of characters) {
-		const icons = characterIcons(character);
-		if (icons) {
-			for (const file of Object.values(icons)) urls.add(`${ICONS_PATH}/${file}`);
+		const icon = characterIcon(character);
+		if (icon) {
+			urls.add(`${ICONS_PATH}/${icon}`);
 			continue;
 		}
 		const images = typeof character.image === 'string' ? [character.image] : character.image;
