@@ -1,4 +1,6 @@
 import type { Alignment, CharacterType } from './types.ts';
+import { BOTC } from './ruleset/botc.ts';
+import { startingAlignment } from './ruleset/ports.ts';
 
 /** Types that take a seat. Fabled and Loric are rule characters held on the game, never seated. */
 export type SeatableType = Exclude<CharacterType, 'fabled' | 'loric'>;
@@ -32,16 +34,5 @@ export function typeTone(type: CharacterType): TypeTone | undefined {
  * https://wiki.bloodontheclocktower.com/Character_Types
  */
 export function defaultAlignment(type: CharacterType): Alignment | undefined {
-	switch (type) {
-		case 'townsfolk':
-		case 'outsider':
-			return 'good';
-		case 'minion':
-		case 'demon':
-			return 'evil';
-		case 'traveller':
-		case 'fabled':
-		case 'loric':
-			return undefined;
-	}
+	return startingAlignment(BOTC, type) as Alignment | undefined;
 }

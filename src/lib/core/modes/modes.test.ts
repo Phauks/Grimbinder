@@ -52,9 +52,10 @@ describe('parseGameMode', () => {
 	it('lists every problem with its path', () => {
 		const result = parseGameMode(
 			{
-				format: 1,
+				format: 2,
 				id: 'Bad Id',
 				name: '',
+				games: [{ id: 'botc', version: 1 }],
 				sources: [{ title: 'x', url: 'http://x' }],
 				setup: {
 					assignment: { kind: 'draft', offers: [0] },
@@ -92,9 +93,10 @@ describe('Storyteller instructions (Trevor, 2026-10-19: mode files "self-suffici
 
 	it('are required on every part the Storyteller runs', () => {
 		const file = {
-			format: 1,
+			format: 2,
 			id: 'house',
 			name: 'House',
+			games: [{ id: 'botc', version: 1 }],
 			sources: [{ title: 'x', url: 'https://x.example' }],
 			setup: {
 				restricted: { banned: [] },
@@ -113,9 +115,10 @@ describe('Storyteller instructions (Trevor, 2026-10-19: mode files "self-suffici
 
 	it('are text', () => {
 		const file = {
-			format: 1,
+			format: 2,
 			id: 'house',
 			name: 'House',
+			games: [{ id: 'botc', version: 1 }],
 			sources: [{ title: 'x', url: 'https://x.example' }],
 			setup: { bluffs: { kind: 'none', instructions: ' ' } }
 		};

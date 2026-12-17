@@ -1,24 +1,25 @@
 import type { ShareChoices } from '#lib/core/engine/index.ts';
 
 /**
- * The window name of the Character Analyzer's game frame. Its game stays on this device: the
- * frame never joins the device's own room, so testing a character never moves the phones of a
- * real game, and it only opens a room of its own when Share is pressed in it (Trevor,
- * 2026-11-06: "should be local, and not invoke a room code unless specifically asks for it
- * with a button").
+ * The window name of the app inside a frame on another of its pages: the Character Analyzer's
+ * game and the Features page's demo (AppFrame). Its games stay on this device and never open a
+ * room, so nobody can join one from there and a real game's phones never move (Trevor,
+ * 2026-12-17: "the features room should not open a durable object that ppl can join", "same
+ * with character analyzer").
  */
 export const LAB_FRAME_NAME = 'grimbinder-lab';
 
-/**
- * What the Storyteller's device keeps of its room (host.svelte.ts): the code and host key,
- * so the room outlives the page and the game, and Grim view's choices and roles' state. The lab's
- * frame keeps its own.
- */
-export const STORAGE_KEY = isLabFrame() ? 'grim-games-room-host:lab' : 'grim-games-room-host';
-
-function isLabFrame(): boolean {
+/** Whether this app is in such a frame, where no room is ever opened. */
+export function inAppFrame(): boolean {
 	return (globalThis as { name?: unknown }).name === LAB_FRAME_NAME;
 }
+
+/**
+ * What the Storyteller's device keeps of its room (host.svelte.ts): the code and host key,
+ * so the room outlives the page and the game, and Grim view's choices and roles' state. A
+ * frame's is its own, and stays empty.
+ */
+export const STORAGE_KEY = inAppFrame() ? 'grim-games-room-host:lab' : 'grim-games-room-host';
 
 export interface StoredRoom {
 	code: string;

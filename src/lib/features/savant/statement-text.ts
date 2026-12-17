@@ -2,21 +2,10 @@
  * A Savant statement as plain words, for the Savant's day note: seats as "Seat 3 (Alex)",
  * characters by name. The sheet draws the same parts with badges.
  */
-import type { CharacterType } from '#lib/core/data/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import type { SavantPart, SavantStatement } from '#lib/core/rules/savant/savant.ts';
 import { seatLabel } from '#lib/features/game/seat-label.ts';
-
-/** Character type names, as the game spells them. */
-export const TYPE_NAMES: Readonly<Record<CharacterType, string>> = {
-	townsfolk: 'Townsfolk',
-	outsider: 'Outsider',
-	minion: 'Minion',
-	demon: 'Demon',
-	traveller: 'Traveller',
-	fabled: 'Fabled',
-	loric: 'Loric'
-};
+import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
 
 export function statementText(s: SavantStatement, game: Game, characters: CharacterLookup): string {
 	return partsText(s.parts, game, characters);
@@ -33,7 +22,7 @@ function partsText(parts: readonly SavantPart[], game: Game, characters: Charact
 					: 'character' in p
 						? (characters.get(p.character)?.name ?? p.character)
 						: 'type' in p
-							? TYPE_NAMES[p.type]
+							? TYPE_LABELS[p.type]
 							: String(p.number)
 		)
 		.join('');

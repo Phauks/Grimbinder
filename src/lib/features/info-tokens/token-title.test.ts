@@ -22,7 +22,7 @@ const NOT_TOKENS = [
 ];
 
 describe('tokenTitle', () => {
-	it('is the text on every standard and enhanced tile', () => {
+	it('is the text on every built-in tile', () => {
 		for (const token of STANDARD_INFO_TOKENS) expect(tokenTitle(token)).toBe(token.text);
 	});
 	it('drops the formatting marks of a custom token', () => {

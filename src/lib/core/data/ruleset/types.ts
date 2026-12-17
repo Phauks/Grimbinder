@@ -1,62 +1,59 @@
 /**
  * A ruleset: one social deduction game, described as data (Trevor, 2026-12-16: "a generic
  * social deduction engine, with port and seams for the kind of games ppl wanna play"). The
- * engine's core (seats, characters, deaths, the board, the live room) is shared; each part
- * below is a port, and a ruleset names the module that fills it. Blood on the Clocktower is
- * the first ruleset (`botc.json`); the spike and the plan for the others are in
- * /mnt/project-files/agnostic-games/.
+ * engine's core (seats, characters, deaths, the board, the live room) is shared; each part of
+ * a game is a port, and its module is the value the game gives it. Blood on the Clocktower is
+ * the first ruleset (`botc.json`); the plan for the others is in
+ * /mnt/project-files/agnostic-games/ and /mnt/project-files/game-builder/design.md.
  *
- * A port has only the modules some ruleset uses: a new game adds its own kind beside these.
+ * The parts are modular (Trevor, 2026-12-17: "design it modularly to enable removing or adding
+ * parts as necessary"): each is one file in `parts/` holding its spec, and every type below is
+ * the value its spec reads, so a part's shape is written once.
  */
+import type { SpecValue } from '#lib/core/data/field-spec.ts';
+import type { GAME_PARTS } from './parts/index.ts';
 
-export type FactionId = string;
+type PartValue<K extends keyof typeof GAME_PARTS> = SpecValue<(typeof GAME_PARTS)[K]['spec']>;
 
-/**
- * One thing a faction needs for its win; it wins when every condition holds.
- * - `eliminatedTag`: every player whose character carries this tag is dead (good: the Demon).
- * - `aliveAtMost`: no more than this many players live (evil: two).
- */
-export type WinCondition = { eliminatedTag: string } | { aliveAtMost: number };
+export type AlignmentId = string;
 
-export interface Faction {
-	id: FactionId;
-	name: string;
-	/** Its players learn each other at the start. */
-	informed: boolean;
-	win: WinCondition[];
+/** One word in its two forms, as people read it: "1 Outsider", "3 Outsiders". */
+export interface Word {
+	one: string;
+	many: string;
 }
 
-/**
- * How characters are dealt. `table`: counts of each tag (a character type) by player count, the
- * setup sheet, from `min` to `max` players.
- */
-export type SetupRule = {
-	kind: 'table';
-	min: number;
-	max: number;
-	counts: Record<string, Record<string, number>>;
-};
+/** The game's own words, shown wherever the app names these parts (`parts/terms.ts`). */
+export type Terms = PartValue<'terms'>;
+/** One character type, in the game's own words (`parts/types.ts`). */
+export type TypeRule = PartValue<'types'>[number];
+/** A side of the game and what it needs to win (`parts/alignments.ts`). */
+export type AlignmentRule = PartValue<'alignments'>[number];
+/** One thing an alignment needs for its win. */
+export type WinCondition = AlignmentRule['win'][number];
+/** How characters are dealt (`parts/setup.ts`). */
+export type SetupRule = PartValue<'setup'>;
+/** The day vote (`parts/day.ts`). */
+export type DayRule = PartValue<'day'>;
+/** What happens when a player dies (`parts/death.ts`). */
+export type DeathRule = PartValue<'death'>;
+/** Who runs the night (`parts/night.ts`). */
+export type NightRule = PartValue<'night'>;
 
-/**
- * The day vote. `block`: nominations, where at least half the living puts a nominee on the block
- * and a later one needs more votes than the one there.
- */
-export type DayRule = { kind: 'block' };
+/** Every part of a game (`parts/index.ts`). */
+export type GameParts = { [K in keyof typeof GAME_PARTS]: PartValue<K> };
 
-export interface Ruleset {
+/** A game: its name and where its rules come from, then every part. */
+export type Ruleset = {
 	id: string;
 	name: string;
+	/**
+	 * The ruleset's version, a whole number from 1 (Trevor, 2026-12-17: "modes will need to be
+	 * verified against a version number of the game, in case there are updates"). It goes up
+	 * whenever the ruleset's file changes (`version.test.ts` pins each version's file), and a mode
+	 * or special rule names the versions it was written for (`modes/games.ts`).
+	 */
+	version: number;
 	/** Where the rules come from. */
 	source: string;
-	/** The game's own words for its host, its elimination and its roles. */
-	terms: { host: string; elimination: string; role: string };
-	factions: Faction[];
-	setup: SetupRule;
-	day: DayRule;
-	/** What everyone sees when a player dies. */
-	reveal: 'none';
-	/** What the dead may do. */
-	dead: { speak: boolean; vote: 'once' };
-	/** `host`: the host decides what happens at night and what each player learns. */
-	night: 'host';
-}
+} & GameParts;
