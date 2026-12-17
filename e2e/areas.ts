@@ -94,6 +94,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'madness.e2e.ts',
 			'mafia.e2e.ts',
 			'mode-games.e2e.ts',
+			'narrator.e2e.ts',
 			'night-walk-own-wake.e2e.ts',
 			'not-in-play.e2e.ts',
 			'philosopher.e2e.ts',
@@ -108,7 +109,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'wiki-gap-controls.e2e.ts',
 			'zenomancer.e2e.ts'
 		],
-		features: ['characters', 'setup', 'modes', 'savant']
+		features: ['characters', 'setup', 'modes', 'savant', 'narrator']
 	},
 	// Rooms, joining and playing on a phone, friends, accounts, sharing, sounds.
 	{

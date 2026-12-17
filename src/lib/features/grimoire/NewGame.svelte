@@ -8,7 +8,9 @@
 		quickPlayScript,
 		restoreScripts
 	} from '#lib/features/scripts/current-script.svelte.ts';
-	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
 	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
@@ -138,7 +140,21 @@
 	 * difference between setup for a storyteller or player on the first screen"); only where
 	 * Create game goes changes.
 	 */
-	let host = $state<'storyteller' | 'local'>('storyteller');
+	let host = $state<'storyteller' | 'local' | 'app'>('storyteller');
+	/**
+	 * The game the chosen script plays: only a game that needs no Storyteller can have the app
+	 * run it (Host: The app, Trevor 2026-12-17).
+	 */
+	const chosenGame = $derived.by(() => {
+		const data = officialData.current;
+		if (!data) return undefined;
+		try {
+			return rulesetOf(loadScriptChoice(edition, data));
+		} catch {
+			return undefined;
+		}
+	});
+	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
 
 	/**
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
@@ -190,6 +206,11 @@
 			value: 'local' as const,
 			label: t('player.local.localGrim'),
 			description: t('player.local.localGrimHint')
+		},
+		{
+			value: 'app' as const,
+			label: t('narrator.hostApp'),
+			description: t('narrator.hostAppHint')
 		}
 	]);
 
@@ -243,6 +264,8 @@
 				storyteller
 			);
 			saveDraft({ gameId: open.game.gameId });
+			// The app runs it: its board is the narrator, never the grimoire.
+			if (host === 'app') gameSettings.set(open.game.gameId, { narrated: true });
 			// On to Character selection, where Game settings opens (Trevor, 2026-10-29).
 			await goto(setupHref(open.game.gameId));
 		} catch (e) {
@@ -299,7 +322,9 @@
 						<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
 					     lines are kept, so nothing below moves when the choice changes. -->
 						<p class="host-hint" data-testid="host-hint">
-							{hostOptions.find((o) => o.value === host)?.description}
+							{appCannotRun && chosenGame
+								? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
+								: hostOptions.find((o) => o.value === host)?.description}
 						</p>
 					</PageSection>{/if}
 				<PageSection title={t('modes.players')}>
@@ -335,7 +360,7 @@
 				<Button
 					variant="accent"
 					icon="grimoire"
-					disabled={starting}
+					disabled={starting || appCannotRun}
 					onclick={() => (host === 'local' ? void startPlayersOnly() : begin(() => start(rules)))}
 					>{t('modes.start')}</Button
 				>
