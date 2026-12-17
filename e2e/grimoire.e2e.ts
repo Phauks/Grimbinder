@@ -85,6 +85,25 @@ async function startGame(page: Page, script = 'Trouble Brewing') {
 
 /** A seat by the start of its label; the board is hidden from the a11y tree under a sheet. */
 /** Dismisses the toasts showing, one at a time, each gone before the next. */
+/** Every saved game as stored on the device, to tell when a change has been saved. */
+function storedGames(page: Page): Promise<string> {
+	return page.evaluate(
+		() =>
+			new Promise<string>((resolve, reject) => {
+				const open = indexedDB.open('grim-games');
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const all = open.result.transaction('games', 'readonly').objectStore('games').getAll();
+					all.onerror = () => reject(all.error);
+					all.onsuccess = () => {
+						resolve(JSON.stringify(all.result));
+						open.result.close();
+					};
+				};
+			})
+	);
+}
+
 async function dismissToasts(page: Page) {
 	const close = page.getByRole('button', { name: 'Dismiss' });
 	for (let left = await close.count(); left > 0; left--) {
@@ -500,9 +519,9 @@ test('the seat sheet names, assigns, shrouds and survives a reload', async ({ pa
 	await ghost.tap();
 	await expect(ghost).toHaveAttribute('aria-pressed', 'false');
 	await expect(ghostMark).toHaveAttribute('data-vote', 'unused');
-	// A good Imp: the token stays upright and takes the good colour (Trevor, 2026-10-18).
+	// A good Imp: the token stays upright (Trevor, 2026-10-18). Its emoji icon is the same for
+	// either alignment (Trevor, 2026-12-17: no team colour around the character).
 	const impIcon = page.locator('[data-testid="seat"][aria-label^="Seat 1:"] .token img');
-	const evilSrc = await impIcon.getAttribute('src');
 	// The ⋯ menu heads with the standard badge with player, not a badge beside plain text
 	// (Trevor, 2026-11-06).
 	await sheet.getByRole('button', { name: 'Seat actions' }).tap();
@@ -512,18 +531,25 @@ test('the seat sheet names, assigns, shrouds and survives a reload', async ({ pa
 		.locator('[data-scope="dialog"][data-part="title"]');
 	await expect(menuTitle.locator('[data-character-id="imp"]')).toContainText(/Imp\s*Ana/);
 	await page.keyboard.press('Escape');
+	const beforeAlignment = await storedGames(page);
 	await seatMenu(page, sheet, 'Change alignment');
 	await page
 		.getByRole('dialog', { name: 'Alignment' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(sheet).toContainText(/Demon · Good · Seat 1[\s\S]*Imp/);
-	await expect(impIcon).not.toHaveAttribute('src', evilSrc!);
+	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1:"]')).toHaveAttribute(
+		'aria-label',
+		/, good$/
+	);
+	await expect(impIcon).toHaveAttribute('src', /\/imp\.svg$/);
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1:"] .disc > .face')).toHaveCSS(
 		'rotate',
 		'none'
 	);
 
+	// The game saves to IndexedDB after each change: wait for that before reloading.
+	await expect.poll(() => storedGames(page)).not.toBe(beforeAlignment);
 	await page.reload();
 	const seat = page.getByRole('button', { name: /^Seat 1:/ });
 	await expect(seat).toHaveAccessibleName('Seat 1: Ana, Imp, dead, good');
