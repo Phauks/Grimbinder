@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { STANDARD, standardFor } from './registry.ts';
 import { fileKind, gamePartsOf } from './file-kind.ts';
 import { currentGame, gameFileRuleset } from './games.ts';
 import { readGame } from '#lib/core/data/ruleset/read.ts';
@@ -82,5 +84,18 @@ describe('a game of one’s own, played', () => {
 		expect(ruleset.setup).toEqual(werewolf.setup);
 		// A script carrying it reads it back whole.
 		expect(readGame(ruleset)).toEqual({ ok: true, ruleset });
+	});
+});
+
+describe('Standard, for each game', () => {
+	it('is the game’s own normal rules, from its source', () => {
+		expect(standardFor(BOTC)).toBe(STANDARD);
+		const werewolfStandard = standardFor(WEREWOLF);
+		expect(werewolfStandard.about).toBe('Normal rules for Werewolf');
+		expect(werewolfStandard.sources).toEqual([
+			{ title: 'Werewolf', url: 'https://www.eblong.com/zarf/werewolf.html' }
+		]);
+		expect(werewolfStandard.authors).toBeUndefined();
+		expect(werewolfStandard.games).toEqual([currentGame(WEREWOLF)]);
 	});
 });

@@ -25,6 +25,14 @@ test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await chooseScript(page, 'Classic Werewolf');
 	await modes.tap();
 	await expect(page.getByRole('option')).toHaveText(['Standard']);
+	await page.keyboard.press('Escape');
+	// Standard is the chosen game's own normal rules (Trevor, 2026-12-17: it "still reads as
+	// blood on the clocktower when werewolf game is selected").
+	const about = panel(page).getByTestId('mode-about');
+	await expect(about.getByTestId('inspect-about')).toHaveText('Normal rules for Werewolf');
+	await expect(about.getByTestId('inspect-authors')).toHaveText('None');
+	await expect(about.locator('a[href="https://www.eblong.com/zarf/werewolf.html"]')).toHaveCount(1);
+	await expect(about).not.toContainText('Clocktower');
 });
 
 test('a mode written for newer rules is marked, and Inspect names its games', async ({ page }) => {
@@ -108,6 +116,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	);
 	await page.goto('/new');
 	await chooseGame(page, 'No Minions (Custom)');
+	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);

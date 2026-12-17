@@ -14,6 +14,7 @@
 	} from '#lib/core/data/index.ts';
 	import { MAX_PLAYERS, MAX_SEATS, MIN_PLAYERS } from '#lib/core/engine/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import {
 		bannedIn,
 		campaignRule,
@@ -21,6 +22,7 @@
 		modeCharacters,
 		NO_RESTRICTIONS,
 		STANDARD,
+		standardFor,
 		townSizes,
 		withRules,
 		type GameMode,
@@ -98,6 +100,8 @@
 		 * screen"); a mode with no single script to open keeps Create game in place, but off.
 		 */
 		local?: (script: ScriptChoice) => void;
+		/** A game made in the Mode builder, picked in New game's Game drop-down: what is played. */
+		ownGame?: Ruleset;
 	}
 
 	let {
@@ -107,7 +111,8 @@
 		modeId = $bindable(STANDARD.id),
 		ruleIds = $bindable([]),
 		top,
-		local
+		local,
+		ownGame
 	}: Props = $props();
 	/**
 	 * Starts the game. The special rules are chosen on Character selection since 2026-10-29
@@ -309,7 +314,7 @@
 	 * The game the chosen script plays: the Game mode drop-down offers only modes written for
 	 * it (Trevor, 2026-12-17: modes are checked against the game and its version).
 	 */
-	const ruleset = $derived(rulesetOf(previewBases[0]));
+	const ruleset = $derived(ownGame ?? rulesetOf(previewBases[0]));
 	const previews = $derived.by((): LoadedScript[] => {
 		if (!data) return [];
 		const campaignScript: Script | undefined = continuing?.games[Number(versionValue)]?.script;
@@ -471,7 +476,7 @@
 		</PageSection>
 		<!-- Every mode's About, Standard's too (Trevor, 2026-10-18). -->
 		<PageSection title={t('modes.about')}>
-			<ModeAbout {mode} compact />
+			<ModeAbout mode={isStandard ? standardFor(ruleset) : mode} compact />
 		</PageSection>
 
 		{#if isStandard}

@@ -314,6 +314,7 @@
 			bind:modeId
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
+			{ownGame}
 		>
 			{#snippet top()}
 				<!-- Not over a game's board: that sheet starts the Storyteller's next game. A
