@@ -1,0 +1,88 @@
+{
+	"script": "classic-mafia",
+	"tests": [
+		{
+			"name": "makes a third of the players Mafiosi, rounded to the nearest whole number",
+			"source": "Davidoff's rules: a third of the players, rounded to the nearest whole number; Villagers for the rest.",
+			"steps": [
+				{ "probe": "setup.counts", "players": 6, "is": { "townsfolk": 4, "demon": 2 } },
+				{ "probe": "setup.counts", "players": 7, "is": { "townsfolk": 5, "demon": 2 } },
+				{ "probe": "setup.counts", "players": 8, "is": { "townsfolk": 5, "demon": 3 } },
+				{ "probe": "setup.counts", "players": 9, "is": { "townsfolk": 6, "demon": 3 } },
+				{ "probe": "setup.counts", "players": 10, "is": { "townsfolk": 7, "demon": 3 } },
+				{ "probe": "setup.counts", "players": 11, "is": { "townsfolk": 7, "demon": 4 } },
+				{ "probe": "setup.counts", "players": 12, "is": { "townsfolk": 8, "demon": 4 } },
+				{ "probe": "setup.counts", "players": 13, "is": { "townsfolk": 9, "demon": 4 } },
+				{ "probe": "setup.counts", "players": 14, "is": { "townsfolk": 9, "demon": 5 } },
+				{ "probe": "setup.counts", "players": 15, "is": { "townsfolk": 10, "demon": 5 } }
+			]
+		},
+		{
+			"name": "loads as a Mafia script, its own characters not Blood on the Clocktower homebrew",
+			"steps": [
+				{ "probe": "script.game", "is": "mafia" },
+				{ "probe": "script.problems", "is": [] }
+			]
+		},
+		{
+			"name": "deals two Mafiosi to seven players and Villagers for the rest",
+			"cast": ["mafioso", "mafioso", "detective", "doctor", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": { "expected": { "townsfolk": [5], "demon": [2] }, "warnings": [] }
+				}
+			]
+		},
+		{
+			"name": "the Doctor protects before the Mafia choose, and the Detective asks after",
+			"source": "The Mafia open their eyes, see each other and silently pick a victim; the Doctor's choice survives any night attack, and the Detective learns whether a player is Mafia.",
+			"cast": ["mafioso", "mafioso", "detective", "doctor", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "doctor", "mafioso", "detective", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "doctor", "mafioso", "detective", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "an elimination needs more than half of the living",
+			"source": "If over half of the players vote to eliminate the accused, they are eliminated.",
+			"cast": ["mafioso", "mafioso", "detective", "doctor", "villager", "villager", "villager"],
+			"steps": [
+				{ "probe": "day.votesNeeded", "is": 4 },
+				{ "dies": 4 },
+				{ "dies": 5 },
+				{ "probe": "day.votesNeeded", "is": 3 }
+			]
+		},
+		{
+			"name": "the Villagers win once every Mafioso is dead",
+			"cast": ["mafioso", "mafioso", "detective", "doctor", "villager", "villager", "villager"],
+			"steps": [
+				{ "dies": 0 },
+				{ "probe": "game.ends", "is": [] },
+				{ "dies": 1 },
+				{ "probe": "game.ends", "includes": { "winner": "good" } }
+			]
+		},
+		{
+			"name": "the Mafia win once they are as many as the Villagers",
+			"source": "Under the original rules, as many mafiosi as innocents is a mafia win.",
+			"cast": ["mafioso", "mafioso", "detective", "doctor", "villager", "villager", "villager"],
+			"steps": [
+				{ "dies": 4 },
+				{ "dies": 5 },
+				{ "probe": "game.ends", "is": [] },
+				{ "dies": 6 },
+				{ "probe": "game.ends", "matches": [{ "rule": "matches-others" }] }
+			]
+		}
+	]
+}
