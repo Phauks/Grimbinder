@@ -6,28 +6,25 @@
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
 	import OwnFace from './OwnFace.svelte';
-	import type { VoiceCall } from './voice-call.svelte.ts';
+	import { gameCallOf } from './game-call.svelte.ts';
 
 	/**
 	 * The middle of the board in the On the seats view (Trevor's pick, 2026-12-17: "A"): the
 	 * Storyteller's face, who has no seat, and your own with your microphone and camera on it
 	 * ("controls for yourself should be on your video"). On the Storyteller's own board, only
 	 * theirs. Everyone else is on their seat (SeatCamera). Its parent is the board's own box,
-	 * positioned; it moves nothing beneath it.
+	 * positioned; it moves nothing beneath it. Nothing without a call (a game with no room).
 	 */
-	interface Props {
-		call: VoiceCall;
-	}
-	let { call }: Props = $props();
-
-	const shown = $derived(call.on && callSettings.current.view === 'seats');
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+	const shown = $derived(call?.on === true && callSettings.current.view === 'seats');
 	const storyteller = $derived(
-		callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER)
+		call && callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER)
 	);
-	const own = $derived(ownFace(facesOf(call)));
+	const own = $derived(call && ownFace(facesOf(call)));
 </script>
 
-{#if shown}
+{#if call && own && shown}
 	<div class="centre" data-testid="board-centre-call">
 		{#if storyteller}
 			<span class="tile"

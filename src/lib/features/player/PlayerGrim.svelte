@@ -18,7 +18,6 @@
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
-	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -110,16 +109,11 @@
 		fullScreen?: boolean;
 		/** More of that corner, before Full screen; told whether the town fills the screen. */
 		corner?: Snippet<[boolean]>;
-		/**
-		 * The player screen's notebook key: with no room and no Storyteller's town, the player
-		 * keeps their own town under it (plan M55, a players-only game).
-		 */
+		/** The notebook key: with no room or Storyteller's town, the player's own town (plan M55). */
 		localKey?: string;
 	}
 
 	let { script, town, display = false, fullScreen = false, corner, localKey }: Props = $props();
-	/** This phone's call (online play): faces on the seats and in the middle of the town. */
-	const gameCall = gameCallOf();
 
 	// svelte-ignore state_referenced_locally
 	const code = town ? (town.roomCode ?? town.guessKey) : lastRoom();
@@ -175,10 +169,8 @@
 		reminders.load(kept);
 		book = kept ? seatNotes(kept) : undefined;
 	});
-	/**
-	 * The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
-	 * on, the town shows only what the table knows, with none of this player's guesses or notes.
-	 */
+	// The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
+	// on, the town shows only what the table knows, with none of this player's guesses or notes.
 	const hiding = $derived(playerSettings.current.hideGuesses);
 	const notes = $derived(hiding ? {} : (book?.notes ?? {}));
 	/** The player's own reminders, hidden by the eye with their guesses. */
@@ -481,9 +473,7 @@
 					onfail={() => (logoFailed = true)}
 				/>
 			{/if}
-			<!-- The call's middle, over the logo (online play, On the seats): the Storyteller's
-			     face and your own, with your microphone and camera. -->
-			{#if gameCall?.call && !display}<BoardCentreCall call={gameCall.call} />{/if}
+			{#if !display}<BoardCentreCall />{/if}
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
@@ -529,7 +519,7 @@
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						marks={notes[seat.seatId] ? marks : undefined}
-						camera={gameCall?.onSeats.has(seat.seatId) ? camera : undefined}
+						{camera}
 					/>
 					{#snippet camera(covers: boolean)}<SeatCamera seatId={seat.seatId} {covers} />{/snippet}
 					{#snippet marks()}
@@ -628,7 +618,6 @@
 		/>{/if}{/snippet}
 {#snippet grimTools(placed: boolean)}<PlayerGrimTools
 		{placed}
-		cameraViews={!!gameCall?.call}
 		seats={local ? townSeatCount : undefined}
 		matchShape={!local}
 		bind:width={toolsW}
