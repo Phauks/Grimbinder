@@ -24,7 +24,7 @@ function routes(dir = 'src/routes'): string[] {
 
 /** Pages that are no feature to show: each with why. */
 const NOT_FEATURES: Record<string, string> = {
-	'/': 'Home, where every visit starts and the Features button is',
+	'/': 'Home, where every visit starts',
 	'/features': 'the Features page itself',
 	'/about': 'about the app, not a feature of it',
 	'/credits': 'about the app, not a feature of it',
