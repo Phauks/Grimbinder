@@ -4,7 +4,7 @@
 	import { describeLeaves, type LeafMarks } from '#lib/ui/token/leaves.ts';
 	import TokenFace from '#lib/ui/token/TokenFace.svelte';
 	import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
-	import { fallbackIconUrl, iconUrl } from './icon-url.ts';
+	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 
 	/**
@@ -44,7 +44,7 @@
 		setup: character.setup
 	});
 	const src = $derived(iconUrl(character, alignment));
-	const fallback = $derived(fallbackIconUrl(character, alignment));
+	const fallback = FALLBACK_ICON_URL;
 	/* eslint-disable grim/names-as-badges -- the token's accessible name */
 	const marks = $derived(
 		[
