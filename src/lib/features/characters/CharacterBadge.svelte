@@ -9,7 +9,7 @@
 		type PlayerName
 	} from '#lib/core/data/index.ts';
 	import PlayerHalf from './PlayerHalf.svelte';
-	import { fallbackIconUrl, iconUrl } from './icon-url.ts';
+	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 	import CharacterDialog from './CharacterDialog.svelte';
 	import { prefetchWikiPage } from './wiki-page.svelte.ts';
@@ -84,7 +84,7 @@
 				: 'neutral')
 	);
 	const icon = $derived(character && iconUrl(character, alignment));
-	const fallback = $derived(character && fallbackIconUrl(character, alignment));
+	const fallback = $derived(character && FALLBACK_ICON_URL);
 	const label = $derived(text ?? character?.name ?? characterId);
 </script>
 
