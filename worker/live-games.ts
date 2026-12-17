@@ -32,8 +32,24 @@ export class LiveGameIndex extends DurableObject {
 		await this.ctx.storage.put(`room:${code}`, Date.now());
 	}
 
+	/** The room is gone: off the admins' list and Public games. */
 	async remove(code: string): Promise<void> {
-		await this.ctx.storage.delete(`room:${code}`);
+		await this.ctx.storage.delete([`room:${code}`, `public:${code}`]);
+	}
+
+	/** A room in Public games (public-games.ts); it says what it holds when the list is asked. */
+	async list(code: string): Promise<void> {
+		await this.ctx.storage.put(`public:${code}`, Date.now());
+	}
+
+	async unlist(code: string): Promise<void> {
+		await this.ctx.storage.delete(`public:${code}`);
+	}
+
+	/** The codes of the rooms in Public games. */
+	async listed(): Promise<string[]> {
+		const rooms = await this.ctx.storage.list<number>({ prefix: 'public:' });
+		return [...rooms.keys()].map((key) => key.slice('public:'.length));
 	}
 
 	/** Each open room's code and when it opened. */
