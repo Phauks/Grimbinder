@@ -82,6 +82,6 @@ test("a dead player's character shows on players' phones in Werewolf", async ({
 	await sheet(page).getByRole('combobox', { name: 'Status: Alive' }).tap();
 	await page.getByRole('listbox').getByRole('option', { name: 'The Werewolf', exact: true }).tap();
 	await page.keyboard.press('Escape');
-	await expect(seat).toHaveAttribute('aria-label', new RegExp(`Dead, Was the ${character}`));
+	await expect(seat).toHaveAttribute('aria-label', new RegExp(`dead, Was the ${character}`));
 	await expect(phone.getByRole('dialog')).toHaveCount(0);
 });

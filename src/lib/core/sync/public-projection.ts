@@ -14,7 +14,7 @@ import {
 } from '#lib/core/model/index.ts';
 import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
+import { deadVote, publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
 	parsePlayersPhase,
@@ -349,8 +349,11 @@ export function publicProjection(
 				view.dead && characters
 					? publicVotesWithoutToken(game, seat.seatId, characters)
 					: undefined;
-			if (votes !== undefined) view.votes = votes;
-			else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
+			// A game whose dead don't vote (Werewolf) shows neither.
+			if (deadVote(game)) {
+				if (votes !== undefined) view.votes = votes;
+				else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
+			}
 			if (seat.characterId && publicTraveller?.(seat.characterId))
 				view.traveller = seat.characterId;
 			else if (view.dead && seat.characterId && reveals) view.revealed = seat.characterId;

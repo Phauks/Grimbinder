@@ -368,6 +368,15 @@ describe('publicProjection', () => {
 		);
 		expect(shown.seats.some((seat) => seat.revealed)).toBe(true);
 	});
+
+	// Trevor, 2026-12-17: ghost votes are specific to Clocktower; Werewolf's dead don't vote.
+	it('shows no ghost vote, nor votes, when the game says the dead do not vote', () => {
+		const s = busyGame();
+		const meta = { ...s.game.script.meta, name: 'Classic Werewolf', ruleset: 'werewolf' };
+		const shown = publicProjection({ ...s.game, script: { ...s.game.script, meta } });
+		expect(shown.seats.some((seat) => seat.dead)).toBe(true);
+		expect(shown.seats.some((seat) => 'ghostVote' in seat || 'votes' in seat)).toBe(false);
+	});
 });
 
 describe('the shared look', () => {
