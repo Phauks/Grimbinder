@@ -17,16 +17,27 @@
 		addLabel: string;
 		maxlength?: number;
 		testid?: string;
+		/** The list's name is a heading above it already (a page section's title). */
+		hideLabel?: boolean;
 	}
 
-	let { label, values, onChange, rowLabel, removeLabel, addLabel, maxlength, testid }: Props =
-		$props();
+	let {
+		label,
+		values,
+		onChange,
+		rowLabel,
+		removeLabel,
+		addLabel,
+		maxlength,
+		testid,
+		hideLabel = false
+	}: Props = $props();
 
 	const set = (i: number, value: string) => onChange(values.map((v, j) => (j === i ? value : v)));
 </script>
 
 <fieldset class="text-list" data-testid={testid}>
-	<legend>{label}</legend>
+	<legend class:visually-hidden={hideLabel}>{label}</legend>
 	{#each values as value, i (i)}
 		<div class="row">
 			<TextField label={rowLabel(i + 1)} hideLabel {value} {maxlength} oninput={(v) => set(i, v)} />

@@ -320,6 +320,8 @@ function changed(
 			return { ...voice, storytellerListens: message.on ? true : undefined };
 		case 'voice-spectators':
 			return { ...voice, spectatorsSpeak: message.on ? true : undefined };
+		case 'voice-chat-kept':
+			return { ...voice, chatKept: message.on ? true : undefined };
 		default:
 			return undefined;
 	}

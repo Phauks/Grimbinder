@@ -21,7 +21,15 @@ const READY = 'grimbinder:lab-ready';
  * Where the frame goes: a game's board, with its pane turned to `view` (`board` closes a
  * phone's sheet), or a page of the menu.
  */
-export type FrameTarget = { gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] };
+export type FrameTarget =
+	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
+
+/** A game's own screen that is not in the menu: Imposter's, which New game opens. */
+export type GamePage = '/imposter';
+
+/** A frame page's address. */
+export const pagePath = (to: NavItem['path'] | GamePage): string =>
+	to === '/imposter' ? resolve('/imposter') : resolve(to);
 
 /** A game id as the app makes them: letters, digits and hyphens only. */
 const GAME_ID = /^[\w-]+$/;
@@ -30,8 +38,8 @@ const VIEWS: readonly string[] = Object.values(PANE_VIEWS).flat();
 
 /** The pages a frame may be sent to: the menu's own, never any other address. */
 const PAGES: ReadonlySet<string> = new Set(
-	[...NAV_SECTIONS.flatMap((s) => s.items), ...APP_ITEMS].map((item) => item.path)
-);
+	[...NAV_SECTIONS.flatMap((s) => s.items), ...APP_ITEMS].map((item) => item.path as string)
+).union(new Set(['/imposter']));
 
 const fromThisApp = (event: MessageEvent, from: Window | null | undefined) =>
 	event.origin === location.origin && !!from && event.source === from;
@@ -41,7 +49,9 @@ function targetOf(data: unknown): FrameTarget | undefined {
 	const message = data as { type?: unknown; gameId?: unknown; view?: unknown; page?: unknown };
 	if (message?.type !== OPEN) return undefined;
 	if (typeof message.page === 'string')
-		return PAGES.has(message.page) ? { page: message.page as NavItem['path'] } : undefined;
+		return PAGES.has(message.page)
+			? { page: message.page as NavItem['path'] | GamePage }
+			: undefined;
 	if (typeof message.gameId !== 'string' || !GAME_ID.test(message.gameId)) return undefined;
 	const view = message.view;
 	if (view !== undefined && view !== 'board' && !(typeof view === 'string' && VIEWS.includes(view)))
@@ -61,7 +71,9 @@ function turnPane(view: PaneView | 'board' | undefined): void {
 /** Opens a target in this app, without the leave-game question (the page around it chose). */
 function open(target: FrameTarget): void {
 	if ('page' in target) {
-		leaveWithoutAsking(() => void goto(resolve(target.page), { replaceState: true }));
+		const path = pagePath(target.page);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- pagePath resolves it
+		leaveWithoutAsking(() => void goto(path, { replaceState: true }));
 		return;
 	}
 	const to = resolve('/grimoire/[gameId]', { gameId: target.gameId });

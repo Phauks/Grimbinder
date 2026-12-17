@@ -52,7 +52,9 @@ export type VoiceClientMessage =
 	/** Players may move themselves (`free`), or only the Storyteller moves them. */
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
-	| { type: 'voice-spectators'; on: boolean };
+	| { type: 'voice-spectators'; on: boolean }
+	/** The game's room chat rule, from its chat part: kept on moving, or forgotten. */
+	| { type: 'voice-chat-kept'; on: boolean };
 
 /** Another person's track arriving on this device's connection. */
 export interface IncomingTrack {
@@ -117,7 +119,8 @@ const CLIENT_TYPES = new Set([
 	'voice-all-to-town',
 	'voice-movement',
 	'voice-listen',
-	'voice-spectators'
+	'voice-spectators',
+	'voice-chat-kept'
 ]);
 
 const MAX_SDP = 64 * 1024;

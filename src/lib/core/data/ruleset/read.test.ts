@@ -45,6 +45,19 @@ describe('reading a game file', () => {
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
 	});
 
+	it('reads whether room chat is kept on moving from the game, forgetting when it says nothing', () => {
+		// Trevor, 2026-12-17: keeping room chat on moving "is something designed into the game".
+		const forgets = readGame(werewolf);
+		if (!forgets.ok) throw new Error(forgets.issues.join('\n'));
+		expect(forgets.ruleset.chat).toEqual({ onMove: 'forget' });
+		const keeps = readGame({ ...werewolf, chat: { onMove: 'keep' } });
+		if (!keeps.ok) throw new Error(keeps.issues.join('\n'));
+		expect(keeps.ruleset.chat).toEqual({ onMove: 'keep' });
+		expect(problems({ ...werewolf, chat: { onMove: 'sometimes' } })).toEqual([
+			'chat.onMove: unknown value "sometimes"'
+		]);
+	});
+
 	it('requires the game’s words, character types and alignments', () => {
 		const required = Object.entries(GAME_PARTS)
 			.filter(([, part]) => part.fallback === undefined)
