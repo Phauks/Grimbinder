@@ -278,3 +278,69 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await expect(page.getByRole('table', { name: 'Scripts' })).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Game' })).toBeDisabled();
 });
+
+// Each kind's own filters (Trevor, 2026-12-17): Characters by type, in each game's own words;
+// a Character Collection downloads with its own characters.
+test('Characters filter by type, and a collection downloads with its characters', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'packer');
+	const mark = `Qy${Date.now().toString(36)}`;
+	const character = (id: string, name: string, team: string) => ({
+		kind: 'character',
+		name,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: { id, name, team, ability: 'Each night, learn something.' }
+	});
+	await post(
+		author.page,
+		'/api/workshop/publish',
+		character('lampwick', `${mark} Lamp`, 'townsfolk')
+	);
+	await post(author.page, '/api/workshop/publish', character('gloom', `${mark} Gloom`, 'demon'));
+	const pack = await post(author.page, '/api/workshop/publish', {
+		kind: 'collection',
+		name: `${mark} Pack`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: {
+			id: 'pack',
+			name: `${mark} Pack`,
+			characters: ['imp', { id: 'wickling', name: `${mark} Wick`, team: 'outsider', ability: 'x' }]
+		}
+	});
+	expect(pack.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'sorter');
+	await page.goto('/scripts');
+	const table = page.getByTestId('workshop-table');
+	await page.getByRole('searchbox').fill(mark);
+	await expect(
+		table.getByRole('link', { name: new RegExp(`^${mark} Pack.*2 characters`) })
+	).toBeVisible();
+	const type = page.getByRole('combobox', { name: 'Type' });
+	await expect(type).toBeDisabled();
+
+	await page.getByRole('combobox', { name: 'Kind' }).tap();
+	await page.getByRole('option', { name: 'Characters', exact: true }).tap();
+	await type.tap();
+	await page.getByRole('option', { name: 'Demons', exact: true }).first().tap();
+	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Gloom`) })).toBeVisible();
+	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Lamp`) })).toHaveCount(0);
+
+	await page.goto(`/workshop/${pack.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.goto('/library');
+	await expect(page.getByText(`${mark} Pack`, { exact: true }).first()).toBeVisible();
+	await expect(page.getByText(`${mark} Wick`, { exact: true }).first()).toBeVisible();
+});

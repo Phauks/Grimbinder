@@ -16,8 +16,15 @@ export const WORKSHOP_LIST_API = `${WORKSHOP_API}/items`;
 export const WORKSHOP_PUBLISH_API = `${WORKSHOP_API}/publish`;
 export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 
-/** What an item is: the same kinds the Library holds. */
-export const WORKSHOP_KINDS = ['game', 'game-mode', 'special-rule', 'script', 'character'] as const;
+/** What an item is: the same kinds the Library holds (a collection is a set of characters). */
+export const WORKSHOP_KINDS = [
+	'game',
+	'game-mode',
+	'special-rule',
+	'script',
+	'character',
+	'collection'
+] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
 /** The fixed tags an author may pick, as in the public games lobby. */
@@ -101,7 +108,14 @@ export interface WorkshopItem {
 	favourites: number;
 	listed: boolean;
 	needs: string[];
+	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
+	type?: string;
+	/** How many characters a collection holds. */
+	count?: number;
 }
+
+/** What Search filters a kind by beyond its game and tags, read from the newest file. */
+export type WorkshopFacets = Pick<WorkshopItem, 'type' | 'count'>;
 
 /** One version's number, date and notes. */
 export interface WorkshopVersion {
@@ -192,7 +206,31 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);
 	if (kind === 'game-mode' || kind === 'special-rule') return file.game === undefined;
+	// A collection lists official characters by id and its own characters whole.
+	if (kind === 'collection') {
+		return (
+			Array.isArray(file.characters) &&
+			file.characters.every(
+				(c) => (typeof c === 'string' && c !== '') || (isObject(c) && typeof c.id === 'string')
+			)
+		);
+	}
 	return true;
+}
+
+/** A character type id as files write it. */
+const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
+
+/** What Search filters `file` by: a character's type, a collection's size. */
+export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
+	if (!isObject(file)) return {};
+	if (kind === 'character' && typeof file.team === 'string' && TYPE_ID.test(file.team)) {
+		return { type: file.team };
+	}
+	if (kind === 'collection' && Array.isArray(file.characters)) {
+		return { count: file.characters.length };
+	}
+	return {};
 }
 
 /**

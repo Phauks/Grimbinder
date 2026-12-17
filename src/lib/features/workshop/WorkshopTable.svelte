@@ -35,12 +35,15 @@
 	const name = (game: string | undefined) => gameName(game, workshopList.games);
 	const rows = $derived(sortItems(filterItems(workshopList.items, filter, name), sort));
 
-	/** "Game mode · Blood on the Clocktower · jonah"; a game leaves out its game. */
+	/**
+	 * "Game mode · Blood on the Clocktower · jonah"; a game leaves out its game, a collection
+	 * adds how many characters it holds.
+	 */
 	function line(item: WorkshopItem): string {
-		const kind = t(`workshop.kind.${item.kind}`);
-		return item.kind === 'game'
-			? `${kind} · ${item.author}`
-			: `${kind} · ${name(itemGame(item))} · ${item.author}`;
+		const parts = [t(`workshop.kind.${item.kind}`)];
+		if (item.kind !== 'game') parts.push(name(itemGame(item)));
+		if (item.count !== undefined) parts.push(t('library.characterCount', { count: item.count }));
+		return [...parts, item.author].join(' · ');
 	}
 
 	function updated(at: number): string {

@@ -8,6 +8,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	allNeeds,
+	itemFacets,
 	KEPT_FILES,
 	MAX_ITEMS_PER_AUTHOR,
 	type WorkshopDownload,
@@ -66,6 +67,8 @@ interface ItemRow extends Record<string, SqlStorageValue> {
 	favourites: number;
 	listed: number;
 	needs: string;
+	/** `WorkshopFacets` as JSON, from the newest file. */
+	facets: string;
 }
 
 function toItem(row: ItemRow): WorkshopItem {
@@ -84,16 +87,18 @@ function toItem(row: ItemRow): WorkshopItem {
 		downloads: row.downloads,
 		favourites: row.favourites,
 		listed: row.listed === 1,
-		needs: JSON.parse(row.needs)
+		needs: JSON.parse(row.needs),
+		...JSON.parse(row.facets)
 	};
 }
 
-/** A new item id: ten lower-case letters and digits. */
+/**
+ * A new item id: ten lower-case letters and digits, from 32 of them (no l, o, 0 or 1, which
+ * read alike): the low five bits of each random byte pick one evenly.
+ */
 function newId(): string {
-	const letters = 'abcdefghijklmnopqrstuvwxyz0123456789';
-	return [...crypto.getRandomValues(new Uint8Array(10))]
-		.map((byte) => letters[byte % letters.length])
-		.join('');
+	const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
+	return [...crypto.getRandomValues(new Uint8Array(10))].map((byte) => letters[byte & 31]).join('');
 }
 
 export class Workshop extends DurableObject implements WorkshopApi {
@@ -119,7 +124,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				downloads INTEGER NOT NULL DEFAULT 0,
 				favourites INTEGER NOT NULL DEFAULT 0,
 				listed INTEGER NOT NULL,
-				needs TEXT NOT NULL
+				needs TEXT NOT NULL,
+				facets TEXT NOT NULL DEFAULT '{}'
 			);
 			CREATE INDEX IF NOT EXISTS item_author ON item (author);
 			CREATE TABLE IF NOT EXISTS version (
@@ -208,7 +214,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			JSON.stringify(item.tags),
 			authorName,
 			item.listed ? 1 : 0,
-			JSON.stringify(item.needs)
+			JSON.stringify(item.needs),
+			JSON.stringify(itemFacets(item.kind, item.file))
 		];
 
 		let id = item.id;
@@ -222,8 +229,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			while (this.row(id));
 			this.sql.exec(
 				`INSERT INTO item (id, kind, name, about, game, players, tags, author_name, listed,
-					needs, author, version, published, updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+					needs, facets, author, version, published, updated)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 				id,
 				item.kind,
 				...shared,
@@ -239,7 +246,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			version = row.version + 1;
 			this.sql.exec(
 				`UPDATE item SET name = ?, about = ?, game = ?, players = ?, tags = ?, author_name = ?,
-					listed = ?, needs = ?, version = ?, updated = ? WHERE id = ?`,
+					listed = ?, needs = ?, facets = ?, version = ?, updated = ? WHERE id = ?`,
 				...shared,
 				version,
 				now,

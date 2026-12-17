@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { WORKSHOP_KINDS, WORKSHOP_TAGS, type WorkshopTag } from '#lib/core/workshop/workshop.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -37,6 +37,8 @@
 	let kind = $state<SearchKind>(storedSearchKind());
 	let game = $state('all');
 	let tags = $state<WorkshopTag[]>([]);
+	/** Characters' Type: `<game>:<type>`, or `any`. */
+	let typeChoice = $state('any');
 
 	const scripts = $derived(kind === 'script');
 
@@ -52,11 +54,41 @@
 	]);
 	const tagOptions = WORKSHOP_TAGS.map((tag) => ({ value: tag, label: tag }));
 
+	/**
+	 * Characters' types, in each game's own words (the app knows many games, each naming its
+	 * own types): the chosen game's, or every game's under its name.
+	 */
+	const typeGames = $derived(
+		game === 'all' ? ALL_RULESETS : [rulesetById(game)].filter((r) => r !== undefined)
+	);
+	const typeOptions = $derived([
+		{ value: 'any', label: t('workshop.types.any') },
+		...typeGames.flatMap((r) =>
+			r.types.map((type) => ({
+				value: `${r.id}:${type.id}`,
+				label: type.many,
+				...(typeGames.length > 1 ? { group: r.name } : {})
+			}))
+		)
+	]);
+	/** The type picked, while it is one of the chosen game's. */
+	const pickedType = $derived(
+		kind === 'character' && typeOptions.some((o) => o.value === typeChoice) ? typeChoice : 'any'
+	);
+
 	const filter = $derived({
 		term,
 		kind: kind === 'all' ? undefined : kind,
 		game: game === 'all' ? undefined : game,
-		tags
+		tags,
+		...(pickedType === 'any'
+			? {}
+			: {
+					type: {
+						game: pickedType.slice(0, pickedType.indexOf(':')),
+						type: pickedType.slice(pickedType.indexOf(':') + 1)
+					}
+				})
 	});
 
 	function chooseKind(next: SearchKind) {
@@ -125,6 +157,15 @@
 				disabled={scripts}
 				onValuesChange={(values) => (tags = values)}
 			/>
+			<!-- Each kind's own filter: Characters by type. -->
+			<Select
+				label={t('workshop.filter.type')}
+				hideLabel
+				value={pickedType}
+				options={typeOptions}
+				disabled={kind !== 'character'}
+				onChange={(value) => (typeChoice = value)}
+			/>
 		</div>
 	{/snippet}
 	<!-- Share links only: adding scripts is the Library's (Trevor, 2026-10-17). -->
@@ -139,12 +180,12 @@
 </Page>
 
 <style>
-	/* The search box, then Kind, Game and Tags; on a phone the box takes its own row, then two
+	/* The search box, then Kind, Game, Tags and Type; on a phone the box takes its own row, then two
 	   drop-downs a row so their words fit. */
 	.filters {
 		flex: 1 1 100%;
 		display: grid;
-		grid-template-columns: minmax(12rem, 1fr) repeat(3, minmax(0, 13rem));
+		grid-template-columns: minmax(12rem, 1fr) repeat(4, minmax(0, 12rem));
 		align-items: center;
 		gap: var(--space-2);
 	}

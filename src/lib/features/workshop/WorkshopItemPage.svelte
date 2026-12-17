@@ -27,7 +27,7 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { downloadItem, fetchItemPage, setFavourite } from './workshop-api.ts';
 	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
-	import { gameName, KIND_ICON, playersText } from './workshop-text.ts';
+	import { gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -138,6 +138,14 @@
 		{#if i.kind !== 'game'}
 			<dt>{t('workshop.fact.game')}</dt>
 			<dd>{itemGameName(i.game)}</dd>
+		{/if}
+		{#if i.type !== undefined}
+			<dt>{t('workshop.filter.type')}</dt>
+			<dd>{typeName(i.game, i.type)}</dd>
+		{/if}
+		{#if i.count !== undefined}
+			<dt>{t('library.characters')}</dt>
+			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
 		<dt>{t('workshop.fact.players')}</dt>
 		<dd>{playersText(i)}</dd>

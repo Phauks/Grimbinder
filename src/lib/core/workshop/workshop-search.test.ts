@@ -93,6 +93,25 @@ describe('filterItems', () => {
 	});
 });
 
+describe('filterItems by type', () => {
+	it("keeps characters of the type picked, in that type's game", () => {
+		const imp = item({ id: 'imp0000000', name: 'Imp', kind: 'character', type: 'demon' });
+		const wolf = item({
+			id: 'wolf000000',
+			name: 'Wolf',
+			kind: 'character',
+			game: 'werewolf',
+			type: 'demon'
+		});
+		const found = filterItems(
+			[imp, wolf, lantern],
+			{ term: '', tags: [], type: { game: 'werewolf', type: 'demon' } },
+			gameName
+		);
+		expect(names(found)).toEqual(['Wolf']);
+	});
+});
+
 describe('sortItems', () => {
 	it('lists the most downloaded first by default', () => {
 		expect(names(sortItems(all, DEFAULT_SORT))).toEqual([

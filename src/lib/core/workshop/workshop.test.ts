@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { allNeeds, fitsKind, MAX_FILE, MAX_NAME, parseItemPath, readPublish } from './workshop.ts';
+import {
+	allNeeds,
+	fitsKind,
+	itemFacets,
+	MAX_FILE,
+	MAX_NAME,
+	parseItemPath,
+	readPublish
+} from './workshop.ts';
 
 const mode = {
 	kind: 'game-mode',
@@ -81,6 +89,24 @@ describe('fitsKind', () => {
 		expect(fitsKind('game', { id: 'g', game: {} })).toBe(true);
 		expect(fitsKind('game', { id: 'g' })).toBe(false);
 		expect(fitsKind('special-rule', { id: 'r', game: {} })).toBe(false);
+	});
+
+	it('takes a collection of official ids and whole characters', () => {
+		const lamplighter = { id: 'lamplighter', name: 'Lamplighter', team: 'townsfolk' };
+		expect(fitsKind('collection', { id: 'c', characters: ['imp', lamplighter] })).toBe(true);
+		expect(fitsKind('collection', { id: 'c', characters: [''] })).toBe(false);
+		expect(fitsKind('collection', { id: 'c' })).toBe(false);
+	});
+});
+
+describe('itemFacets', () => {
+	it("reads a character's type and a collection's size", () => {
+		expect(itemFacets('character', { id: 'x', team: 'outsider' })).toEqual({ type: 'outsider' });
+		expect(itemFacets('character', { id: 'x', team: 'Not a type!' })).toEqual({});
+		expect(itemFacets('collection', { id: 'c', characters: ['imp', 'spy'] })).toEqual({
+			count: 2
+		});
+		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
 	});
 });
 

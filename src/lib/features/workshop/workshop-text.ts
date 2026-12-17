@@ -12,7 +12,8 @@ export const KIND_ICON: Record<WorkshopKind, IconSlot> = {
 	'game-mode': 'buildMode',
 	'special-rule': 'specialRule',
 	script: 'script',
-	character: 'buildCharacter'
+	character: 'buildCharacter',
+	collection: 'players'
 };
 
 /** The players an item suits: "7 to 15", one number, or "Any". */
@@ -30,4 +31,10 @@ export function playersText(item: WorkshopItem): string {
 export function gameName(game: string | undefined, games: readonly WorkshopItem[]): string {
 	if (!game) return '';
 	return rulesetById(game)?.name ?? games.find((g) => g.id === game)?.name ?? game;
+}
+
+/** A character type in its game's own words ("Villager"); the engine's id when unknown. */
+export function typeName(game: string | undefined, type: string): string {
+	const rule = game ? rulesetById(game)?.types.find((t) => t.id === type) : undefined;
+	return rule?.one ?? type;
 }

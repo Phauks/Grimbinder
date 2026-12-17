@@ -10,6 +10,8 @@ import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
+import { savedRef } from '#lib/features/library/library-collections.ts';
+import { characterCollections } from '#lib/features/library/library-collections.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 import {
@@ -24,7 +26,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 interface Downloaded {
 	kind: WorkshopKind;
 	version: number;
-	/** The script's id, the mode's or rule's id, or the saved character's id. */
+	/** The script's id, the mode's or rule's id, the saved character's or the collection's id. */
 	ref: string;
 }
 
@@ -50,9 +52,26 @@ function present(entry: Downloaded): boolean {
 			return customRules.list.some((r) => r.id === entry.ref);
 		case 'character':
 			return savedCharacters.get(entry.ref) !== undefined;
+		case 'collection':
+			return characterCollections.get(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
+}
+
+/**
+ * A downloaded collection: its own characters go into the Library as Character builder
+ * characters, then a new collection holds them and the official ones.
+ */
+function saveCollection(file: unknown): string {
+	const { name, characters } = file as { name?: unknown; characters: (string | HomebrewEntry)[] };
+	const refs = characters.map((c) =>
+		typeof c === 'string' ? c : savedRef(savedCharacters.save(fieldsFromEntry(c)))
+	);
+	const id = characterCollections.add(typeof name === 'string' ? name : '');
+	if (!id) throw new AddError(t('workshop.downloadFailed'));
+	for (const ref of refs) characterCollections.toggle(id, ref);
+	return id;
 }
 
 /** The version of item `id` in the Library, or undefined when it isn't there. */
@@ -94,6 +113,8 @@ async function save(kind: WorkshopKind, download: WorkshopDownload): Promise<str
 		}
 		case 'character':
 			return savedCharacters.save(fieldsFromEntry(file as HomebrewEntry));
+		case 'collection':
+			return saveCollection(file);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}

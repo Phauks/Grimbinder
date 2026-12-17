@@ -12,6 +12,8 @@ export interface WorkshopFilter {
 	game?: string;
 	/** Every tag picked must be on the item. */
 	tags: readonly WorkshopTag[];
+	/** A character type, as the engine names it, in one game: Characters' Type drop-down. */
+	type?: { game: string; type: string };
 }
 
 /** The game an item is for: its own id when it is a game, so a game is found under itself. */
@@ -33,6 +35,9 @@ export function filterItems(
 		if (filter.kind && item.kind !== filter.kind) return false;
 		if (filter.game && itemGame(item) !== filter.game) return false;
 		if (!filter.tags.every((tag) => item.tags.includes(tag))) return false;
+		if (filter.type && (item.type !== filter.type.type || item.game !== filter.type.game)) {
+			return false;
+		}
 		if (words.length === 0) return true;
 		const haystack = foldForSearch(
 			[item.name, item.author, ...item.tags, gameName(itemGame(item))].join('\n')
