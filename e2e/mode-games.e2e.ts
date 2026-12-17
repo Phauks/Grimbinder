@@ -54,6 +54,7 @@ test('a mode written for newer rules is marked, and Inspect names its games', as
 // games and modes "are the same"), and Inspect lists each changed part with the rest.
 test('a mode that changes a part of its game shows the part in Inspect', async ({ page }) => {
 	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await panel(page).getByRole('button', { name: 'Add mode' }).tap();
