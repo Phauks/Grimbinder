@@ -4,6 +4,7 @@ import { addNote, leaveNote, newNoteRow, noteSummaries, noteTitle } from './note
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openPane, closePane } from './players.ts';
+import { openBoardTheme } from './theme.ts';
 
 // Trevor's playtest notes (2026-10-26): "Hide grim guesses, eyeball feature like we use in
 // notes", and "Grim cover ... Accessible from day or grim view". Later the same day: "Cover
@@ -256,16 +257,10 @@ test('the cover shows the game background, dimmed, and holds it still with anima
 	// Trevor, 2026-11-16: "when using grim cover, it should still show the background of the
 	// game"; his pick, C: the cover as it was over the background, dimmed.
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto('/');
-	const settings = await openSettingsDialog(page);
-	await settings
-		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Board' })
-		.tap();
-	await settings.getByRole('button', { name: 'Stars' }).tap();
-	await page.keyboard.press('Escape');
-	await expect(settings).toBeHidden();
 	await startGame(page);
+	const theme = await openBoardTheme(page, 'Background');
+	await theme.getByRole('button', { name: 'Stars' }).tap();
+	await closePane(page);
 
 	await page.getByTestId('cover-button').first().tap();
 	const cover = page.getByRole('dialog', { name: 'Screen covered' });
