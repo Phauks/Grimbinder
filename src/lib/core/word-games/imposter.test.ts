@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	cardOf,
 	cleanWords,
+	GRID_SIZE,
 	clueGiven,
 	clueTurn,
 	lastGuess,
@@ -148,6 +149,29 @@ describe('Imposter', () => {
 		expect(readImposter(JSON.parse(JSON.stringify(g)))).toEqual(g);
 		expect(readImposter({ ...g, format: 2 })).toBeUndefined();
 		expect(readImposter('x')).toBeUndefined();
+	});
+
+	it('lays out a word grid of 16 different words from the list, the secret word among them', () => {
+		// The Chameleon: "the Chameleon can only make an educated guess based on the 16 words"
+		// (https://bigpotato.com/blog/how-to-play-the-chameleon-instructions).
+		const g = startImposter({ players: PLAYERS, rounds: 1, list: 'places', grid: true });
+		const places = WORD_LISTS.find((l) => l.id === 'places')?.words ?? [];
+		expect(g.round.grid).toHaveLength(GRID_SIZE);
+		expect(new Set(g.round.grid).size).toBe(GRID_SIZE);
+		expect(g.round.grid).toContain(g.round.word);
+		expect(g.round.grid?.every((w) => places.includes(w))).toBe(true);
+		// Each round gets its own grid; without the option there is none.
+		const next = nextRound(g).round;
+		expect(next.grid).toContain(next.word);
+		expect(game().round.grid).toBeUndefined();
+	});
+
+	it('needs 16 words for a word grid', () => {
+		const own = Array.from({ length: 15 }, (_, i) => `Word ${i}`);
+		const setup = { players: PLAYERS, rounds: 1, list: OWN_WORDS, grid: true };
+		expect(setupProblem({ ...setup, ownWords: own })).toBe('grid');
+		expect(setupProblem({ ...setup, ownWords: [...own, 'One more'] })).toBeUndefined();
+		expect(setupProblem({ ...setup, grid: false, ownWords: own })).toBeUndefined();
 	});
 
 	it('trims the host’s words and drops blanks and repeats', () => {

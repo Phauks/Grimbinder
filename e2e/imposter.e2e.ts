@@ -9,7 +9,7 @@ import { chooseGame } from './new-game.ts';
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal'];
 
-async function startImposter(page: Page): Promise<void> {
+async function startImposter(page: Page, grid = false): Promise<void> {
 	await page.goto('/new');
 	await chooseGame(page, 'Imposter (Beta)');
 	// Imposter has no script or game mode: its own players, words and clue rounds instead.
@@ -22,6 +22,7 @@ async function startImposter(page: Page): Promise<void> {
 	const names = page.getByTestId('imposter-players').getByRole('textbox');
 	for (const [i, name] of PLAYERS.entries()) await names.nth(i).fill(name);
 	await expect(page.getByTestId('imposter-problem')).toHaveText('');
+	if (grid) await page.getByText('Word grid', { exact: true }).tap();
 	await create.tap();
 	await expect(page).toHaveURL(/\/imposter$/);
 }
@@ -32,7 +33,7 @@ async function saved(page: Page): Promise<{ round: { imposter: number; word: str
 }
 
 /** Each player sees their card in turn, then every clue round goes by. */
-async function dealAndClues(page: Page): Promise<void> {
+async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Promise<void> {
 	const { round } = await saved(page);
 	const game = page.getByTestId('imposter');
 	for (const [seat, name] of PLAYERS.entries()) {
@@ -49,6 +50,7 @@ async function dealAndClues(page: Page): Promise<void> {
 	}
 	await expect(game).toHaveAttribute('data-phase', 'clues');
 	await expect(page.getByTestId('imposter-turns').locator('li')).toHaveCount(3);
+	await duringClues?.();
 	for (let clue = 0; clue < 5; clue++)
 		await page.getByRole('button', { name: 'Next player' }).tap();
 	await page.getByRole('button', { name: 'Last clue, on to the vote' }).tap();
@@ -70,6 +72,22 @@ test('a tied vote lets the Imposter get away with 2 points, and the next round s
 	await expect(rows.nth(round.imposter).locator('.total')).toHaveText('2');
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	await expect(page.getByTestId('imposter')).toHaveAttribute('data-phase', 'deal');
+});
+
+test('a word grid shows the table 16 words while the clues go round and at the last guess', async ({
+	page
+}) => {
+	await startImposter(page, true);
+	const { round } = await saved(page);
+	await expect(page.getByTestId('imposter-grid')).toHaveCount(0);
+	await dealAndClues(page, async () => {
+		const cells = page.getByTestId('imposter-grid').locator('li');
+		await expect(cells).toHaveCount(16);
+		await expect(page.getByTestId('imposter-grid')).toContainText(round.word);
+	});
+	await page.getByRole('radiogroup').getByText(PLAYERS[round.imposter], { exact: true }).tap();
+	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
+	await expect(page.getByTestId('imposter-grid').locator('li')).toHaveCount(16);
 });
 
 test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores the rest', async ({

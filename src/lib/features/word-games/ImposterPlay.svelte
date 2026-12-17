@@ -56,6 +56,19 @@
 	}
 </script>
 
+<!-- Word grid: open to the whole table, as on the table itself; only the word is secret. -->
+{#snippet wordGrid()}
+	{#if round?.grid}
+		<ol class="grid" aria-label={t('word-games.gridLabel')} data-testid="imposter-grid">
+			{#each round.grid as word, i (i)}
+				<li>
+					<span class="n">{'ABCD'[i % 4]}{Math.floor(i / 4) + 1}</span>{word}
+				</li>
+			{/each}
+		</ol>
+	{/if}
+{/snippet}
+
 {#if !game || !round}
 	<NoneState text={t('word-games.noGame')} />
 	<div class="actions">
@@ -105,6 +118,7 @@
 			</div>
 		{:else if round.phase === 'clues' && turn}
 			<p class="lead">{t('word-games.clues')}</p>
+			{@render wordGrid()}
 			<ol class="turns" data-testid="imposter-turns">
 				{#each game.players, i (i)}
 					{@const seat = (round.first + i) % game.players.length}
@@ -140,6 +154,7 @@
 		{:else if round.phase === 'guess'}
 			<p class="who">{t('word-games.caught', { name: name(round.imposter) })}</p>
 			<p class="lead">{t('word-games.guessAloud', { name: name(round.imposter) })}</p>
+			{@render wordGrid()}
 			<!-- The word's line is kept in place, so nothing moves when it shows. -->
 			<p class="word" data-testid="imposter-word">
 				{wordShown ? t('word-games.theWordWas', { word: round.word }) : ''}
@@ -239,6 +254,25 @@
 	}
 	.kind {
 		font-size: 0.85rem;
+	}
+	.grid {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--space-1);
+	}
+	.grid li {
+		display: grid;
+		padding: var(--space-1);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
+	}
+	.grid .n {
+		font-size: 0.7rem;
 	}
 	.turns {
 		list-style: none;

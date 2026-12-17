@@ -25,7 +25,8 @@ function readSetup(raw: unknown): ImposterSetup {
 		players: texts(s.players) ?? DEFAULT_SETUP.players,
 		rounds: typeof s.rounds === 'number' ? s.rounds : DEFAULT_SETUP.rounds,
 		list: typeof s.list === 'string' ? s.list : DEFAULT_SETUP.list,
-		ownWords: texts(s.ownWords) ?? []
+		ownWords: texts(s.ownWords) ?? [],
+		grid: s.grid === true
 	};
 }
 

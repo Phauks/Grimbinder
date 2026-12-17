@@ -11,6 +11,11 @@
  * One game is a run of rounds, each with a new word and Imposter; the points carry over. The
  * words come from the app's own lists or the host's (Trevor, 2026-12-17, "Our own lists, and
  * typed words"); a typed list is drawn from at random, so whoever typed it can still play.
+ *
+ * Word grid (Trevor, 2026-12-17, picked with the rest of the word game family): the game in the
+ * style of The Chameleon (https://bigpotato.com/blog/how-to-play-the-chameleon-instructions),
+ * as an option. Each round lays out 16 words from the list for the whole table to see, the
+ * secret word among them, so the Imposter knows the word is one of the 16 and can blend in.
  */
 import { WORD_LISTS, type WordList } from './word-lists.ts';
 
@@ -27,6 +32,8 @@ export interface ImposterRound {
 	word: string;
 	/** The Imposter's seat, an index into the players. */
 	imposter: number;
+	/** Word grid: the round's words in their places, the secret word among them. */
+	grid?: string[];
 	/** Who gives the first clue; the rest follow round the table. */
 	first: number;
 	/** Pass one phone round: how many players have seen their card. */
@@ -49,6 +56,8 @@ export interface ImposterGame {
 	list: string;
 	/** The host's own words, when `list` is `own`. */
 	ownWords: string[];
+	/** Word grid: each round shows the table GRID_SIZE words, the secret word among them. */
+	grid?: boolean;
 	/** Words already played this game, so a list repeats only once it runs out. */
 	used: string[];
 	/** Points by seat, carried from round to round. */
@@ -61,12 +70,15 @@ export const OWN_WORDS = 'own';
 export const MIN_IMPOSTER_PLAYERS = 3;
 export const MAX_IMPOSTER_PLAYERS = 20;
 export const CLUE_ROUND_CHOICES = [1, 2, 3] as const;
+/** Words in a word grid: four rows of four. */
+export const GRID_SIZE = 16;
 
 export interface ImposterSetup {
 	players: readonly string[];
 	rounds: number;
 	list: string;
 	ownWords?: readonly string[];
+	grid?: boolean;
 }
 
 type Random = () => number;
@@ -83,14 +95,18 @@ export function cleanWords(words: readonly string[]): string[] {
 /** What keeps the setup from starting, or none: names, player count, a word to draw. */
 export function setupProblem(
 	setup: ImposterSetup
-): 'players' | 'names' | 'words' | 'list' | undefined {
+): 'players' | 'names' | 'words' | 'list' | 'grid' | undefined {
 	const names = setup.players.map((n) => n.trim());
 	if (names.length < MIN_IMPOSTER_PLAYERS || names.length > MAX_IMPOSTER_PLAYERS) return 'players';
 	if (names.some((n) => !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length)
 		return 'names';
-	if (setup.list === OWN_WORDS)
-		return cleanWords(setup.ownWords ?? []).length ? undefined : 'words';
-	return WORD_LISTS.some((l) => l.id === setup.list) ? undefined : 'list';
+	const words =
+		setup.list === OWN_WORDS
+			? cleanWords(setup.ownWords ?? [])
+			: WORD_LISTS.find((l) => l.id === setup.list)?.words;
+	if (!words) return 'list';
+	if (!words.length) return 'words';
+	return setup.grid && words.length < GRID_SIZE ? 'grid' : undefined;
 }
 
 function listOf(game: Pick<ImposterGame, 'list' | 'ownWords'>): WordList {
@@ -106,6 +122,7 @@ function newRound(game: Omit<ImposterGame, 'round'>, random: Random): ImposterGa
 	const pool = fresh.length ? fresh : list.words;
 	const word = pool[pick(pool.length, random)];
 	const count = game.players.length;
+	const grid = game.grid ? gridOf(list.words, word, random) : undefined;
 	return {
 		...game,
 		used: fresh.length ? [...game.used, word] : [word],
@@ -113,6 +130,7 @@ function newRound(game: Omit<ImposterGame, 'round'>, random: Random): ImposterGa
 			list: list.id,
 			...(list.id === OWN_WORDS ? {} : { category: list.name }),
 			word,
+			...(grid ? { grid } : {}),
 			imposter: pick(count, random),
 			first: pick(count, random),
 			dealt: 0,
@@ -120,6 +138,19 @@ function newRound(game: Omit<ImposterGame, 'round'>, random: Random): ImposterGa
 			phase: 'deal'
 		}
 	};
+}
+
+/** GRID_SIZE words from the list in a random order, the secret word among them. */
+function gridOf(words: readonly string[], word: string, random: Random): string[] {
+	const others = words.filter((w) => w !== word);
+	const chosen = [word];
+	while (chosen.length < GRID_SIZE && others.length)
+		chosen.push(others.splice(pick(others.length, random), 1)[0]);
+	for (let i = chosen.length - 1; i > 0; i--) {
+		const j = pick(i + 1, random);
+		[chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+	}
+	return chosen;
 }
 
 /** A new game from its setup, in its first round's deal. Throws on a setup with a problem. */
@@ -134,6 +165,7 @@ export function startImposter(setup: ImposterSetup, random: Random = Math.random
 			rounds: setup.rounds,
 			list: setup.list,
 			ownWords: setup.list === OWN_WORDS ? cleanWords(setup.ownWords ?? []) : [],
+			...(setup.grid ? { grid: true } : {}),
 			used: [],
 			points: players.map(() => 0)
 		},

@@ -14,20 +14,23 @@
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { imposter } from './imposter-game.svelte.ts';
 
 	/**
 	 * Imposter's own part of New game, in place of the script and game mode when the Game is
 	 * Imposter: the players' names, where the words come from (one of the app's lists or the
-	 * host's own, Trevor 2026-12-17), and how many clue rounds come before the vote.
+	 * host's own, Trevor 2026-12-17), whether each round shows a word grid, and how many clue
+	 * rounds come before the vote.
 	 */
 	const last = imposter.lastSetup();
 	let players = $state<string[]>([...last.players]);
 	let list = $state(last.list);
 	let ownWords = $state<string[]>([...(last.ownWords ?? [])]);
 	let rounds = $state(last.rounds);
+	let grid = $state(last.grid ?? false);
 
-	const setup = $derived<ImposterSetup>({ players, rounds, list, ownWords });
+	const setup = $derived<ImposterSetup>({ players, rounds, list, ownWords, grid });
 	const problem = $derived(setupProblem(setup));
 	const listOptions = [
 		...WORD_LISTS.map((l) => ({ value: l.id, label: l.name })),
@@ -61,6 +64,12 @@
 		options={listOptions}
 		onChange={(v) => (list = v)}
 		testid="imposter-list"
+	/>
+	<Toggle
+		label={t('word-games.grid')}
+		description={t('word-games.gridLine')}
+		checked={grid}
+		onChange={(v) => (grid = v)}
 	/>
 	{#if list === OWN_WORDS}
 		<TextListField
