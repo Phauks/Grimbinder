@@ -34,8 +34,7 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
-		'Pick a script, for Blood on the Clocktower or Werewolf, and who hosts: a Storyteller, or the app reading the night aloud.',
-		'Pick a script, for Blood on the Clocktower, Werewolf or Mafia, and the players, then deal the characters.',
+		'Pick a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a Storyteller, or the app reading the night aloud.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.scripts': 'Search',
