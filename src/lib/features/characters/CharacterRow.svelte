@@ -13,7 +13,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CharacterDialog from './CharacterDialog.svelte';
-	import { fallbackIconUrl, iconUrl } from './icon-url.ts';
+	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 	import { prefetchWikiPage } from './wiki-page.svelte.ts';
 
@@ -150,7 +150,7 @@
 			src={icon}
 			alt=""
 			referrerpolicy="no-referrer"
-			{@attach iconFallback(fallbackIconUrl(character, tokenAlignment))}
+			{@attach iconFallback(FALLBACK_ICON_URL)}
 		/>{/if}
 {/snippet}
 
