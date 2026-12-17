@@ -381,6 +381,8 @@ export function voiceMessage(
 				state.pulls[speaker] = [];
 				await ctx.storage.put(SFU_KEY, state);
 				send(ws, answer ? { type: 'voice-joined', sdp: answer } : { type: 'voice-joined' });
+				// Someone joining after cameras went off is told too.
+				if (budget.level === 'audio-only') send(ws, { type: 'voice-cameras-off' });
 				await syncAll(host, sfu, room);
 				return;
 			}
