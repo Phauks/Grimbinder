@@ -86,6 +86,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-modes.e2e.ts',
 			'homebrew-icon-fallback.e2e.ts',
 			'if-chosen.e2e.ts',
+			'imposter.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'lord-of-typhon-setup.e2e.ts',
@@ -120,6 +121,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'admin-accounts.e2e.ts',
 			'ambience.e2e.ts',
 			'badges.e2e.ts',
+			'call-health.e2e.ts',
 			'feedback-account.e2e.ts',
 			'friends.e2e.ts',
 			'invite-push.e2e.ts',
@@ -156,6 +158,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'show',
 			'sound',
 			'test-room',
+			'voice',
 			'public-games'
 		]
 	},
