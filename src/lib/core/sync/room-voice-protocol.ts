@@ -27,6 +27,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-leave' }
 	/** Go to a room (or `town`). The Storyteller may name a `member` to move them. */
 	| { type: 'voice-move'; room: string; member?: string }
+	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
+	| { type: 'voice-spotlight'; speaker?: string }
 	/** Room chat (room-chat.ts): to everyone who would hear this device speak now. */
 	| { type: 'voice-chat'; text: string }
 	// The Storyteller's only:
@@ -97,6 +99,7 @@ const CLIENT_TYPES = new Set([
 	'voice-leave',
 	'voice-move',
 	'voice-chat',
+	'voice-spotlight',
 	'voice-on',
 	'voice-phase',
 	'voice-open-room',
@@ -159,6 +162,11 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return typeof m.text === 'string' && m.text.length <= 4 * MAX_CHAT_TEXT
 				? { type: 'voice-chat', text: m.text }
 				: null;
+		case 'voice-spotlight':
+			if (m.speaker === undefined) return { type: 'voice-spotlight' };
+			return typeof m.speaker === 'string' && m.speaker.length <= 64
+				? { type: 'voice-spotlight', speaker: m.speaker }
+				: null;
 		case 'voice-phase':
 			return m.phase === 'day' || m.phase === 'night'
 				? { type: 'voice-phase', phase: m.phase }
@@ -202,6 +210,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-answer',
 		'voice-leave',
 		'voice-move',
-		'voice-chat'
+		'voice-chat',
+		'voice-spotlight'
 	].includes(message.type);
 }

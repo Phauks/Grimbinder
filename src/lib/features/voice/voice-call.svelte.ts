@@ -13,6 +13,7 @@ import type {
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL, type ChatMessage } from '#lib/core/sync/room-chat.ts';
+import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
@@ -36,6 +37,23 @@ export interface RemoteMedia {
 	speaker: string;
 	kind: MediaKind;
 	stream: MediaStream;
+}
+
+/**
+ * Each camera sends two pictures at 15 frames a second (room-voice-pulls.ts LAYERS): a small one,
+ * 320 by 240, for every tile, so each phone decodes about a quarter of what 640 by 480 costs
+ * (Trevor, 2026-12-17: low memory); and a large one, 640 by 480, sent on only to a phone that
+ * spotlights that face. A camera that gives more is scaled down before sending.
+ */
+const CAMERA_FPS = 15;
+const PICTURES = [
+	{ rid: LAYERS.large, width: 640, height: 480, maxBitrate: 500_000 },
+	{ rid: LAYERS.small, width: 320, height: 240, maxBitrate: 250_000 }
+] as const;
+
+/** How much to shrink a camera picture of `width` to `target`; 1 when it is small enough. */
+function scaleTo(width: number | undefined, target: number): number {
+	return width && width > target ? width / target : 1;
 }
 
 /** Room chat keeps at most this many messages on the device. */
@@ -79,6 +97,8 @@ export class VoiceCall {
 	canChat = $state(false);
 	/** Room chat's last message didn't go (not allowed now, or too fast). */
 	chatRefused = $state(false);
+	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
+	spotlit = $state<string>();
 
 	readonly #socket: RoomSocket;
 	#pc: RTCPeerConnection | undefined;
@@ -117,6 +137,12 @@ export class VoiceCall {
 		this.#send(member ? { type: 'voice-move', room, member } : { type: 'voice-move', room });
 	}
 
+	/** Shows `speaker`'s face big here, or none: everyone else stays small. */
+	spotlight(speaker: string | undefined): void {
+		this.spotlit = speaker;
+		this.#send(speaker ? { type: 'voice-spotlight', speaker } : { type: 'voice-spotlight' });
+	}
+
 	/** Types `text` in room chat, to everyone who would hear this device speak now. */
 	say(text: string): void {
 		this.chatRefused = false;
@@ -140,15 +166,28 @@ export class VoiceCall {
 				this.#send({ type: 'voice-join' });
 				return;
 			}
-			const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+			const stream = await navigator.mediaDevices.getUserMedia({
+				audio: true,
+				video: video && {
+					width: { ideal: PICTURES[0].width },
+					height: { ideal: PICTURES[0].height },
+					frameRate: { ideal: CAMERA_FPS, max: CAMERA_FPS }
+				}
+			});
 			this.local = stream;
 			const transceivers = stream.getTracks().map((track) => ({
 				track,
 				t: pc.addTransceiver(track, {
 					direction: 'sendonly',
-					// Small tiles: held down so a 13-person game stays near 40 GB (the spike's write-up).
 					sendEncodings:
-						track.kind === 'video' ? [{ maxBitrate: 250_000, maxFramerate: 15 }] : undefined
+						track.kind === 'video'
+							? PICTURES.map((picture) => ({
+									rid: picture.rid,
+									maxBitrate: picture.maxBitrate,
+									maxFramerate: CAMERA_FPS,
+									scaleResolutionDownBy: scaleTo(track.getSettings().width, picture.width)
+								}))
+							: undefined
 				})
 			}));
 			await pc.setLocalDescription(await pc.createOffer());
@@ -188,6 +227,7 @@ export class VoiceCall {
 		this.#pc = undefined;
 		for (const track of this.local?.getTracks() ?? []) track.stop();
 		this.local = undefined;
+		this.spotlit = undefined;
 		this.remote = [];
 		this.#incoming = {};
 	}
