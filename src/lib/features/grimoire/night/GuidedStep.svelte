@@ -56,6 +56,7 @@
 		stepNumberCard,
 		withChosen,
 		blankCard,
+		blankCharacters,
 		type FilledInfoToken
 	} from '#lib/core/rules/night/info-token-characters.ts';
 	import { trueCharacter } from '#lib/core/model/index.ts';
@@ -313,7 +314,10 @@
 	 * the other token is picked too, never the one character alone.
 	 */
 	const chosenCard = $derived(stepCards.find((c) => c.filled?.chosenAt !== undefined));
-	/** The chosen card blank, for "Any other" while the information may be false. */
+	/**
+	 * The chosen card blank, for "Any other" while the information may be false; a step with
+	 * no such card shows a blank card of characters (`blankCharacters`).
+	 */
 	const blank = $derived(
 		chosenCard?.filled && { ...chosenCard, filled: blankCard(chosenCard.filled) }
 	);
@@ -469,7 +473,10 @@
 					onShowAnswer={showAnswer}
 					onRecord={record}
 					onShowChosen={chosenCard ? showChosen : undefined}
-					onShowBlank={blank && (() => onInfoTokens(blank.token, blank.filled))}
+					onShowBlank={(count) => {
+						const card = blank ?? blankCharacters(count);
+						onInfoTokens(card.token, card.filled);
+					}}
 					onShow={(id) => {
 						// Over the open step: closing the step in the same update threw inside the
 						// dialog library (an effect scheduled outside a batch, from the Undertaker's
