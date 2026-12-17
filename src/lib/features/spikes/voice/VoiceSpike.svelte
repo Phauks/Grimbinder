@@ -113,6 +113,11 @@
 						checked={false}
 						onChange={(on) => call?.control({ type: 'voice-listen', on })}
 					/>
+					<Toggle
+						label="Keep room chat when moving"
+						checked={call.view.chatKept === true}
+						onChange={(on) => call?.control({ type: 'voice-chat-kept', on })}
+					/>
 					<div class="row">
 						<TextField label="New room" bind:value={roomName} />
 						<Button

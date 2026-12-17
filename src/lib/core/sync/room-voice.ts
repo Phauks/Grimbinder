@@ -49,6 +49,9 @@ export interface VoiceState {
 	spectatorsSpeak?: true;
 	/** Only the Storyteller moves people between rooms (Trevor, 2026-12-17: "control movement"). */
 	movementLocked?: true;
+	/** Phones keep room chat when its people move, instead of forgetting it (a game setting,
+	 * Trevor 2026-12-17). The room still stores none. */
+	chatKept?: true;
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */
@@ -296,6 +299,8 @@ export interface VoiceView {
 	called?: true;
 	/** Players can't move themselves now; the Storyteller moves them. */
 	movementLocked?: true;
+	/** Keep room chat on moving rather than forget it. */
+	chatKept?: true;
 }
 
 /**
@@ -322,5 +327,6 @@ export function voiceView(
 	if (voice.call && (viewer === STORYTELLER || voice.phase === 'day')) view.call = voice.call;
 	if (inCall(voice, viewer)) view.called = true;
 	if (voice.movementLocked) view.movementLocked = true;
+	if (voice.chatKept) view.chatKept = true;
 	return view;
 }
