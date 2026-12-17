@@ -203,6 +203,23 @@ export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = [
 		group: 'info',
 		asks: { value: { kind: 'number', min: 0, max: 3 } },
 		characterId: 'duchess'
+	},
+	// Which of its two effects the Barista gave, after "This character selected you": "They
+	// learn which" (https://wiki.bloodontheclocktower.com/Barista; TPI gives a finger signal).
+	// Trevor's ask (2026-12-17); the words are the ability's own, said to the player.
+	{
+		id: 'barista-sober',
+		text: 'You are sober, healthy & get true info',
+		source: 'standard',
+		group: 'info',
+		characterId: 'barista'
+	},
+	{
+		id: 'barista-twice',
+		text: 'Your ability works twice',
+		source: 'standard',
+		group: 'info',
+		characterId: 'barista'
 	}
 ];
 

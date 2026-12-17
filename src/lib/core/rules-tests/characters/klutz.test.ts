@@ -58,7 +58,7 @@ describe('Klutz', () => {
 	describe('wiki examples (https://wiki.bloodontheclocktower.com/Klutz#Examples)', () => {
 		it('Example 1: Executed Klutz names a good player', () => {
 			// Wiki: "The Klutz dies by execution. After much yelling and confusion, the Klutz chooses a
-			// player—who is secretly the Seamstress. Night falls, and the game continues."
+			// player, who is the Seamstress. Night falls, and the game continues."
 			expect(dayUseWho(plainGame(), 'klutz', committedCharacters())).toBe('chosen');
 			const s = scenario(['klutz', 'seamstress', 'chef', 'witch', 'vortox'])
 				.execute('klutz')
@@ -73,12 +73,10 @@ describe('Klutz', () => {
 		});
 
 		it('Example 2: Killed Klutz picks the Demon; evil wins', () => {
-			// Wiki: "The Demon kills Dave, the Klutz. In the morning, when the Storyteller informs the group
-			// that Dave is dead, Dave says "Ok everybody, I was the Klutz" and after discussion for a few
-			// minutes, Dave publicly chooses the player that is the Demon. The game ends immediately and
-			// evil rejoices."
-			// Waits on the engine (M15l): the Klutz's logged choice of an evil player doesn't end the game; End
-			// game only offers the Klutz for the Storyteller to pick.
+			// Wiki: "The Demon kills Lewis, the Klutz. In the morning, when the Storyteller informs the
+			// group that Lewis is dead, Lewis says "Okay everybody, I was the Klutz," and after discussion
+			// for a few minutes, Lewis publicly chooses the player that is the Demon. The game ends
+			// immediately and evil rejoices."
 			const s = scenario(['klutz', 'chef', 'empath', 'witch', 'vortox'])
 				.dies('klutz', 'vortox')
 				.newDay()
@@ -100,7 +98,7 @@ describe('Klutz', () => {
 				.some((r) => r.characterId === 'klutz');
 
 		it('reminds the Storyteller once the Klutz is dead, so they choose a player', () => {
-			// Wiki: "If the Klutz player doesn’t realize that they must choose a player when they die,
+			// Wiki: "If the Klutz player doesn't realize that they must choose a player when they die,
 			// privately remind them."
 			const s = scenario(['klutz', 'seamstress', 'chef', 'witch', 'vortox']).newDay();
 			expect(reminded(s)).toBe(false);
