@@ -12,6 +12,7 @@ import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
+import { CALL, type ChatMessage } from '#lib/core/sync/room-chat.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
@@ -25,6 +26,9 @@ export interface RemoteMedia {
 	kind: MediaKind;
 	stream: MediaStream;
 }
+
+/** Room chat keeps at most this many messages on the device. */
+const CHAT_KEPT = 200;
 
 /** How long to wait for ICE candidates before sending an offer or answer anyway. */
 const GATHER_MS = 1500;
@@ -55,6 +59,15 @@ export class VoiceCall {
 	muted = $state<Record<MediaKind, boolean>>({ audio: false, video: false });
 	/** Who went where by day (the Storyteller's only), oldest first. */
 	moves = $state<VoiceMove[]>([]);
+	/**
+	 * Room chat said where this device is now, oldest first. Nothing is kept anywhere else: it
+	 * empties when this device moves to another room, the call or Town.
+	 */
+	chat = $state<ChatMessage[]>([]);
+	/** This device may type in room chat now. */
+	canChat = $state(false);
+	/** Room chat's last message didn't go (not allowed now, or too fast). */
+	chatRefused = $state(false);
 
 	readonly #socket: RoomSocket;
 	#pc: RTCPeerConnection | undefined;
@@ -63,9 +76,13 @@ export class VoiceCall {
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
 	#chain: Promise<void> = Promise.resolve();
+	readonly #role: 'host' | 'player';
+	/** Where this device's words go now (room-chat.ts chatScope). */
+	#scope: string | undefined;
 
 	/** Joins room `code` with `key`, as the Storyteller (`host`) or a player. */
 	constructor(code: string, key: string, role: 'host' | 'player') {
+		this.#role = role;
 		const hello = { type: 'hello', role, key, protocol: ROOM_PROTOCOL, builtAt: buildInfo.builtAt };
 		this.#socket = new RoomSocket(
 			code,
@@ -87,6 +104,12 @@ export class VoiceCall {
 
 	move(room: string, member?: string): void {
 		this.#send(member ? { type: 'voice-move', room, member } : { type: 'voice-move', room });
+	}
+
+	/** Types `text` in room chat, to everyone who would hear this device speak now. */
+	say(text: string): void {
+		this.chatRefused = false;
+		this.#send({ type: 'voice-chat', text });
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -185,6 +208,15 @@ export class VoiceCall {
 		return pc;
 	}
 
+	/** Forgets room chat when this device's words start going somewhere else. */
+	#rescope(view: VoiceView | undefined): void {
+		const storytellerCalls = this.#role === 'host' && (view?.call?.length ?? 0) > 0;
+		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
+		if (scope === this.#scope) return;
+		this.#scope = scope;
+		this.chat = [];
+	}
+
 	#queue(step: () => Promise<void>): void {
 		this.#chain = this.#chain.then(step).catch((error) => {
 			this.problem = error instanceof Error ? error.message : String(error);
@@ -209,6 +241,11 @@ export class VoiceCall {
 				this.on = message.on;
 				this.view = message.view;
 				this.names = message.names;
+				this.canChat = message.chat === true;
+				this.#rescope(message.view);
+				return;
+			case 'voice-chat':
+				this.chat = [...this.chat, message.message].slice(-CHAT_KEPT);
 				return;
 			case 'voice-joined':
 				this.#queue(async () => {
@@ -236,6 +273,10 @@ export class VoiceCall {
 				for (const mid of message.mids) delete this.#incoming[mid];
 				return;
 			case 'voice-error':
+				if (message.reason === 'voice-chat') {
+					this.chatRefused = true;
+					return;
+				}
 				this.problem = `The room could not do that (${message.reason}).`;
 				return;
 		}

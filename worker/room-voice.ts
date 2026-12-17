@@ -38,6 +38,8 @@ import {
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { canChat } from '../src/lib/core/sync/room-chat.ts';
+import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 
@@ -119,11 +121,16 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 	const roster = rosterOf(room);
 	const names = namesOf(room);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
+		if (!voice) {
+			send(ws, { type: 'voice-view', on: false, names });
+			continue;
+		}
+		const view = voiceView(voice, roster, speaker);
 		send(
 			ws,
-			voice
-				? { type: 'voice-view', on: true, view: voiceView(voice, roster, speaker), names }
-				: { type: 'voice-view', on: false, names }
+			canChat(voice, roster, speaker)
+				? { type: 'voice-view', on: true, view, names, chat: true }
+				: { type: 'voice-view', on: true, view, names }
 		);
 	}
 }
@@ -266,6 +273,22 @@ export function voiceMessage(
 	const message = parseVoiceMessage(raw);
 	const speaker = speakerOf(who);
 	if (!message || (storytellerOnly(message) && speaker !== STORYTELLER)) return Promise.resolve();
+	// Room chat needs no SFU and doesn't wait behind its calls.
+	if (message.type === 'voice-chat') {
+		return host.ctx.storage
+			.get<VoiceState>(VOICE_KEY)
+			.then((voice) =>
+				relayChat(
+					host.ctx,
+					voice,
+					rosterOf(room),
+					voiceSockets(host.ctx),
+					ws,
+					speaker,
+					message.text
+				)
+			);
+	}
 	return serial(host.ctx, async () => {
 		const sfu = sfuOf(host.env);
 		const { ctx } = host;
@@ -273,7 +296,11 @@ export function voiceMessage(
 		try {
 			if (message.type === 'voice-ready') {
 				ws.serializeAttachment({ ...who, voice: true } satisfies Attachment);
-				if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
+				if (!sfu) {
+					// No call here, but room chat still works.
+					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
+					return tellViews(ctx, voice, room);
+				}
 				send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				tellViews(ctx, voice, room);
 				return;
