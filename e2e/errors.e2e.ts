@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME, REPOSITORY_URL } from '../src/lib/core/brand.ts';
+import { APP_NAME, BRAND, REPOSITORY_URL } from '../src/lib/core/brand.ts';
 import { theMenu } from './shell.ts';
 
 const CHOOSER = `${REPOSITORY_URL}/issues/new/choose`;
@@ -351,7 +351,7 @@ test('Diagnostics gathers build, device and problems on the device, without game
 		about.getByRole('button', { name: 'Download diagnostics' }).tap()
 	]);
 	expect(download.suggestedFilename()).toMatch(
-		/^grim-games-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.txt$/
+		new RegExp(`^${BRAND.fileSlug}-diagnostics-\\d{4}-\\d{2}-\\d{2}-\\d{6}\\.txt$`)
 	);
 });
 
