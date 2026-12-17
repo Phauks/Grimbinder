@@ -4,7 +4,7 @@
  * camera there, and the room adds and closes the other people's tracks on it as people move,
  * night falls or the Storyteller calls someone. A phone never names what it receives.
  */
-import { heardBy, type MediaKind, type VoiceMember, type VoiceRoom } from './room-voice.ts';
+import { heardBy, type MediaKind, type VoiceMember, type VoiceState } from './room-voice.ts';
 
 /** One track a phone publishes, by the name the SFU knows it by. */
 export interface PublishedTrack {
@@ -34,7 +34,7 @@ export interface WantedTrack {
 
 /** Every track `listener` should receive now, speakers in `publications`' order. */
 export function wantedTracks(
-	voice: VoiceRoom,
+	voice: VoiceState,
 	members: readonly VoiceMember[],
 	publications: Readonly<Record<string, Publication>>,
 	listener: string

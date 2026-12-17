@@ -21,15 +21,19 @@ export type VoiceClientMessage =
 	/** The device's SDP answer to the room's last `voice-offer`. */
 	| { type: 'voice-answer'; sdp: string }
 	| { type: 'voice-leave' }
-	/** Go to a place (or `town`). The Storyteller may name a `member` to move them. */
-	| { type: 'voice-move'; place: string; member?: string }
+	/** Go to a room (or `town`). The Storyteller may name a `member` to move them. */
+	| { type: 'voice-move'; room: string; member?: string }
 	// The Storyteller's only:
 	| { type: 'voice-on'; on: boolean }
 	| { type: 'voice-phase'; phase: VoicePhase }
-	| { type: 'voice-open-place'; name: string; cap?: number }
-	| { type: 'voice-close-place'; place: string }
-	| { type: 'voice-lock-place'; place: string; locked: boolean }
+	| { type: 'voice-open-room'; name: string; cap?: number }
+	| { type: 'voice-close-room'; room: string }
+	| { type: 'voice-lock-room'; room: string; locked: boolean }
 	| { type: 'voice-call'; members: string[] }
+	/** Everyone back to Town. */
+	| { type: 'voice-all-to-town' }
+	/** Players may move themselves (`free`), or only the Storyteller moves them. */
+	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
 	| { type: 'voice-spectators'; on: boolean };
 
@@ -64,10 +68,12 @@ const CLIENT_TYPES = new Set([
 	'voice-move',
 	'voice-on',
 	'voice-phase',
-	'voice-open-place',
-	'voice-close-place',
-	'voice-lock-place',
+	'voice-open-room',
+	'voice-close-room',
+	'voice-lock-room',
 	'voice-call',
+	'voice-all-to-town',
+	'voice-movement',
 	'voice-listen',
 	'voice-spectators'
 ]);
@@ -105,27 +111,30 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return sdpOk(m.sdp) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
 		case 'voice-ready':
 		case 'voice-leave':
+		case 'voice-all-to-town':
 			return { type: m.type };
 		case 'voice-move':
-			if (typeof m.place !== 'string') return null;
+			if (typeof m.room !== 'string') return null;
 			return typeof m.member === 'string'
-				? { type: 'voice-move', place: m.place, member: m.member }
-				: { type: 'voice-move', place: m.place };
+				? { type: 'voice-move', room: m.room, member: m.member }
+				: { type: 'voice-move', room: m.room };
 		case 'voice-phase':
 			return m.phase === 'day' || m.phase === 'night'
 				? { type: 'voice-phase', phase: m.phase }
 				: null;
-		case 'voice-open-place':
+		case 'voice-open-room':
 			if (typeof m.name !== 'string') return null;
 			return typeof m.cap === 'number'
-				? { type: 'voice-open-place', name: m.name, cap: m.cap }
-				: { type: 'voice-open-place', name: m.name };
-		case 'voice-close-place':
-			return typeof m.place === 'string' ? { type: 'voice-close-place', place: m.place } : null;
-		case 'voice-lock-place':
-			return typeof m.place === 'string' && typeof m.locked === 'boolean'
-				? { type: 'voice-lock-place', place: m.place, locked: m.locked }
+				? { type: 'voice-open-room', name: m.name, cap: m.cap }
+				: { type: 'voice-open-room', name: m.name };
+		case 'voice-close-room':
+			return typeof m.room === 'string' ? { type: 'voice-close-room', room: m.room } : null;
+		case 'voice-lock-room':
+			return typeof m.room === 'string' && typeof m.locked === 'boolean'
+				? { type: 'voice-lock-room', room: m.room, locked: m.locked }
 				: null;
+		case 'voice-movement':
+			return typeof m.free === 'boolean' ? { type: 'voice-movement', free: m.free } : null;
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }

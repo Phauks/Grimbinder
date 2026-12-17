@@ -7,19 +7,29 @@
 	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import { readStored } from '#lib/ui/stored.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 
 	// Spike for online play (Trevor, 2026-12-17): a bare test bench for the room's voice and
-	// video call, its day places and the Storyteller's call. The real screens come after
+	// video call, its day rooms and the Storyteller's call. The real screens come after
 	// mockups. This device joins as the Storyteller when it hosts the room, else as a player.
 	const hosted = readStored<StoredRoom>(STORAGE_KEY);
 	let code = $state(hosted?.code ?? lastRoom() ?? '');
 	let call = $state<VoiceCall>();
-	let placeName = $state('');
+	let roomName = $state('');
 	const isStoryteller = $derived(call !== undefined && hosted?.code === normaliseRoomCode(code));
 	const people = $derived(Object.keys(call?.names ?? {}).filter((id) => id !== STORYTELLER));
 	const nameOf = (id: string) => call?.names[id] ?? id.slice(0, 6);
+	const roomChoices = $derived([
+		{ value: TOWN, label: 'Town' },
+		...(call?.view?.rooms ?? []).map((room) => ({ value: room.id, label: room.name }))
+	]);
+	/** Where a player is, from the room's view: Town unless listed in a room. */
+	function whereIs(id: string): string {
+		const people = call?.view?.people ?? {};
+		return Object.keys(people).find((room) => people[room].includes(id)) ?? TOWN;
+	}
 
 	function connect(): void {
 		const room = normaliseRoomCode(code);
@@ -72,19 +82,36 @@
 						onChange={(night) => call?.setPhase(night ? 'night' : 'day')}
 					/>
 					<Toggle
-						label="Listen in to places"
+						label="Listen in to rooms"
 						checked={false}
 						onChange={(on) => call?.control({ type: 'voice-listen', on })}
 					/>
 					<div class="row">
-						<TextField label="New place" bind:value={placeName} />
+						<TextField label="New room" bind:value={roomName} />
 						<Button
 							onclick={() => {
-								call?.control({ type: 'voice-open-place', name: placeName });
-								placeName = '';
+								call?.control({ type: 'voice-open-room', name: roomName });
+								roomName = '';
 							}}>Open</Button
 						>
 					</div>
+					<Toggle
+						label="Players move themselves"
+						checked={!call.view.movementLocked}
+						onChange={(free) => call?.control({ type: 'voice-movement', free })}
+					/>
+					<Button onclick={() => call?.control({ type: 'voice-all-to-town' })}
+						>Everyone to Town</Button
+					>
+					<h3>Move players</h3>
+					{#each people as id (id)}
+						<Select
+							label={nameOf(id)}
+							value={whereIs(id)}
+							options={roomChoices}
+							onChange={(room) => call?.move(room, id)}
+						/>
+					{/each}
 					<h3>Talk privately with</h3>
 					{#each people as id (id)}
 						<Toggle
@@ -107,23 +134,25 @@
 			<section>
 				<h2>{call.view.phase === 'night' ? 'Night' : 'Day'}</h2>
 				{#if call.view.called}<p>The Storyteller is talking with you.</p>{/if}
-				<ul class="places">
+				{#if call.view.movementLocked && !isStoryteller}<p>
+						The Storyteller moves people between rooms.
+					</p>{/if}
+				<ul class="rooms">
 					<li>
-						<strong>Town square</strong>
-						{#if call.view.here !== TOWN && !isStoryteller}
+						<strong>Town</strong>
+						{#if call.view.here !== TOWN && !isStoryteller && !call.view.movementLocked}
 							<Button onclick={() => call?.move(TOWN)}>Go</Button>
 						{/if}
 					</li>
-					{#each call.view.places as place (place.id)}
+					{#each call.view.rooms as room (room.id)}
 						<li>
-							<strong>{place.name}</strong>
-							<span>{(call.view.people[place.id] ?? []).map(nameOf).join(', ') || 'None'}</span>
-							{#if !isStoryteller && call.view.here !== place.id}
-								<Button onclick={() => call?.move(place.id)}>Go</Button>
+							<strong>{room.name}</strong>
+							<span>{(call.view.people[room.id] ?? []).map(nameOf).join(', ') || 'None'}</span>
+							{#if !isStoryteller && call.view.here !== room.id && !call.view.movementLocked}
+								<Button onclick={() => call?.move(room.id)}>Go</Button>
 							{/if}
 							{#if isStoryteller}
-								<Button
-									onclick={() => call?.control({ type: 'voice-close-place', place: place.id })}
+								<Button onclick={() => call?.control({ type: 'voice-close-room', room: room.id })}
 									>Close</Button
 								>
 							{/if}
@@ -194,14 +223,14 @@
 		gap: var(--u);
 		align-items: end;
 	}
-	.places,
+	.rooms,
 	.tiles {
 		list-style: none;
 		padding: 0;
 		display: grid;
 		gap: var(--u);
 	}
-	.places li {
+	.rooms li {
 		display: flex;
 		gap: var(--u);
 		align-items: center;

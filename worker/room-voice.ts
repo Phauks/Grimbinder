@@ -6,17 +6,19 @@
  * answer before the next change (developers.cloudflare.com/realtime/sfu/api/).
  */
 import {
+	allToTown,
+	setMovementLocked,
 	STORYTELLER,
-	newVoiceRoom,
-	closePlace,
-	lockPlace,
+	newVoiceState,
+	closeRoom,
+	lockRoom,
 	moveTo,
-	openPlace,
+	openRoom,
 	setCall,
 	setPhase,
 	voiceView,
 	type VoiceMember,
-	type VoiceRoom
+	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
 import {
 	noChanges,
@@ -108,7 +110,7 @@ async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 }
 
 /** Tells every voice socket what it may know of the voice room. */
-function tellViews(ctx: DurableObjectState, voice: VoiceRoom | undefined, room: RoomState): void {
+function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room: RoomState): void {
 	const roster = rosterOf(room);
 	const names = namesOf(room);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
@@ -129,7 +131,7 @@ async function syncOne(
 	ctx: DurableObjectState,
 	sfu: Sfu,
 	state: SfuState,
-	voice: VoiceRoom,
+	voice: VoiceState,
 	roster: VoiceMember[],
 	speaker: string
 ): Promise<void> {
@@ -167,7 +169,7 @@ async function syncOne(
 }
 
 async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void> {
-	const voice = await host.ctx.storage.get<VoiceRoom>(VOICE_KEY);
+	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 	const state = await loadSfu(host.ctx);
 	if (voice) {
 		const roster = rosterOf(room);
@@ -201,25 +203,29 @@ async function drop(
 
 /** Changes the voice room (the Storyteller's controls and moves); `undefined` when not allowed. */
 function changed(
-	voice: VoiceRoom,
+	voice: VoiceState,
 	roster: VoiceMember[],
 	speaker: string,
 	message: VoiceClientMessage
-): VoiceRoom | undefined {
+): VoiceState | undefined {
 	switch (message.type) {
 		case 'voice-move': {
 			const st = speaker === STORYTELLER;
 			const who = st && message.member ? message.member : speaker;
-			return moveTo(voice, roster, who, message.place, st);
+			return moveTo(voice, roster, who, message.room, st);
 		}
 		case 'voice-phase':
 			return setPhase(voice, message.phase);
-		case 'voice-open-place':
-			return openPlace(voice, crypto.randomUUID().slice(0, 8), message.name, message.cap);
-		case 'voice-close-place':
-			return closePlace(voice, message.place);
-		case 'voice-lock-place':
-			return lockPlace(voice, message.place, message.locked);
+		case 'voice-open-room':
+			return openRoom(voice, crypto.randomUUID().slice(0, 8), message.name, message.cap);
+		case 'voice-close-room':
+			return closeRoom(voice, message.room);
+		case 'voice-lock-room':
+			return lockRoom(voice, message.room, message.locked);
+		case 'voice-all-to-town':
+			return allToTown(voice);
+		case 'voice-movement':
+			return setMovementLocked(voice, !message.free);
 		case 'voice-call':
 			return setCall(voice, roster, message.members);
 		case 'voice-listen':
@@ -245,7 +251,7 @@ export function voiceMessage(
 	return serial(host.ctx, async () => {
 		const sfu = sfuOf(host.env);
 		const { ctx } = host;
-		const voice = await ctx.storage.get<VoiceRoom>(VOICE_KEY);
+		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
 			if (message.type === 'voice-ready') {
 				ws.serializeAttachment({ ...who, voice: true } satisfies Attachment);
@@ -255,11 +261,11 @@ export function voiceMessage(
 				return;
 			}
 			if (message.type === 'voice-on') {
-				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceRoom());
+				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceState());
 				if (!message.on && voice) {
 					await ctx.storage.delete([VOICE_KEY, SFU_KEY]);
 				}
-				tellViews(ctx, await ctx.storage.get<VoiceRoom>(VOICE_KEY), room);
+				tellViews(ctx, await ctx.storage.get<VoiceState>(VOICE_KEY), room);
 				return;
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });

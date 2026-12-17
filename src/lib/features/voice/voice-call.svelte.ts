@@ -82,8 +82,8 @@ export class VoiceCall {
 		this.#send(message);
 	}
 
-	move(place: string, member?: string): void {
-		this.#send(member ? { type: 'voice-move', place, member } : { type: 'voice-move', place });
+	move(room: string, member?: string): void {
+		this.#send(member ? { type: 'voice-move', room, member } : { type: 'voice-move', room });
 	}
 
 	setPhase(phase: VoicePhase): void {

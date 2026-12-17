@@ -5,27 +5,27 @@
  * room, never by a phone: the Worker pulls each phone's audio and video from Cloudflare's
  * Realtime SFU for it (worker/room-voice.ts), so a phone can't listen in on a room it isn't in.
  *
- * By day everyone starts in the town square and may go to one of the Storyteller's places to
- * talk privately; those in a place hear and see only each other. By night nobody hears anyone
+ * By day everyone starts in Town and may go to one of the Storyteller's rooms to
+ * talk privately; those in a room hear and see only each other. By night nobody hears anyone
  * except the Storyteller and the players the Storyteller has called; the Storyteller sees the
  * whole table, as at a real table. The Storyteller can call players by day too, for a private
- * word. Spectators (members with no seat) hear and see the town square only.
+ * word. Spectators (members with no seat) hear and see Town only.
  */
 
-/** The town square's place id: everyone is here unless they went somewhere else. */
+/** Town's room id: everyone is here unless they went somewhere else. */
 export const TOWN = 'town';
 /** The Storyteller's speaker id; members go by their member id. */
 export const STORYTELLER = 'storyteller';
-/** At most this many places besides the town square. */
-export const MAX_PLACES = 12;
-/** A place's name is cut to this length. */
-export const MAX_PLACE_NAME = 40;
+/** At most this many rooms besides Town. */
+export const MAX_ROOMS = 12;
+/** A room's name is cut to this length. */
+export const MAX_ROOM_NAME = 40;
 
 export type VoicePhase = 'day' | 'night';
 export type MediaKind = 'audio' | 'video';
 
-/** A place players can go to by day, made by the Storyteller. */
-export interface VoicePlace {
+/** A room players can go to by day, made by the Storyteller. */
+export interface VoiceRoom {
 	id: string;
 	name: string;
 	/** At most this many people at once; none when absent. */
@@ -35,18 +35,20 @@ export interface VoicePlace {
 }
 
 /** The room's voice state, kept by the room. */
-export interface VoiceRoom {
+export interface VoiceState {
 	phase: VoicePhase;
-	/** The places besides the town square. */
-	places: VoicePlace[];
-	/** Where each member is, by member id; absent means the town square. */
+	/** The rooms besides Town. */
+	rooms: VoiceRoom[];
+	/** Where each member is, by member id; absent means Town. */
 	at: Record<string, string>;
 	/** Members the Storyteller is talking with now, apart from everyone else. */
 	call?: string[];
-	/** By day the Storyteller hears and sees every place without being heard there. */
+	/** By day the Storyteller hears and sees every room without being heard there. */
 	storytellerListens?: true;
-	/** Spectators are heard and seen in the town square, not only listening. */
+	/** Spectators are heard and seen in Town, not only listening. */
 	spectatorsSpeak?: true;
+	/** Only the Storyteller moves people between rooms (Trevor, 2026-12-17: "control movement"). */
+	movementLocked?: true;
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */
@@ -56,17 +58,17 @@ export interface VoiceMember {
 	seated: boolean;
 }
 
-export function newVoiceRoom(): VoiceRoom {
-	return { phase: 'day', places: [], at: {} };
+export function newVoiceState(): VoiceState {
+	return { phase: 'day', rooms: [], at: {} };
 }
 
-/** Where `who` is: a place id, or the town square. */
-export function placeOf(voice: VoiceRoom, who: string): string {
+/** Where `who` is: a room id, or Town. */
+export function roomOf(voice: VoiceState, who: string): string {
 	const id = voice.at[who];
-	return id && voice.places.some((place) => place.id === id) ? id : TOWN;
+	return id && voice.rooms.some((room) => room.id === id) ? id : TOWN;
 }
 
-function inCall(voice: VoiceRoom, who: string): boolean {
+function inCall(voice: VoiceState, who: string): boolean {
 	return voice.call?.includes(who) ?? false;
 }
 
@@ -84,7 +86,7 @@ function isMember(members: readonly VoiceMember[], who: string): boolean {
  * day or night.
  */
 export function receives(
-	voice: VoiceRoom,
+	voice: VoiceState,
 	members: readonly VoiceMember[],
 	listener: string,
 	speaker: string,
@@ -107,18 +109,18 @@ export function receives(
 	}
 	// Nobody else sees or hears anyone at night.
 	if (voice.phase === 'night') return false;
-	// Day. A spectator is in the town square, heard there only when the Storyteller allows.
+	// Day. A spectator is in Town, heard there only when the Storyteller allows.
 	if (!st(speaker) && !seatedOf(members, speaker) && !voice.spectatorsSpeak) return false;
-	const listenerAt = st(listener) || !seatedOf(members, listener) ? TOWN : placeOf(voice, listener);
-	const speakerAt = st(speaker) ? TOWN : placeOf(voice, speaker);
+	const listenerAt = st(listener) || !seatedOf(members, listener) ? TOWN : roomOf(voice, listener);
+	const speakerAt = st(speaker) ? TOWN : roomOf(voice, speaker);
 	if (listenerAt === speakerAt) return true;
-	// The Storyteller may listen in to the places, unheard there (a room setting).
+	// The Storyteller may listen in to the rooms, unheard there (a room setting).
 	return st(listener) && voice.storytellerListens === true;
 }
 
 /** The speakers `listener` receives `kind` from, in `speakers`' order. */
 export function heardBy(
-	voice: VoiceRoom,
+	voice: VoiceState,
 	members: readonly VoiceMember[],
 	listener: string,
 	speakers: readonly string[],
@@ -128,80 +130,97 @@ export function heardBy(
 }
 
 /**
- * `who` goes to `placeId` (or the town square). Players move themselves by day only, and not
- * into a locked or full place; the Storyteller may move anyone at any time. Spectators stay
- * in the town square. Unchanged when not allowed.
+ * `who` goes to `roomId` (or Town). Players move themselves by day only, and not
+ * into a locked or full room; the Storyteller may move anyone at any time. Spectators stay
+ * in Town. Unchanged when not allowed.
  */
 export function moveTo(
-	voice: VoiceRoom,
+	voice: VoiceState,
 	members: readonly VoiceMember[],
 	who: string,
-	placeId: string,
+	roomId: string,
 	byStoryteller = false
-): VoiceRoom {
+): VoiceState {
 	if (!seatedOf(members, who)) return voice;
-	if (placeOf(voice, who) === placeId) return voice;
-	if (!byStoryteller && voice.phase !== 'day') return voice;
+	if (roomOf(voice, who) === roomId) return voice;
+	if (!byStoryteller && (voice.phase !== 'day' || voice.movementLocked)) return voice;
 	const at = { ...voice.at };
-	if (placeId === TOWN) {
+	if (roomId === TOWN) {
 		delete at[who];
 		return { ...voice, at };
 	}
-	const place = voice.places.find((p) => p.id === placeId);
-	if (!place) return voice;
+	const room = voice.rooms.find((p) => p.id === roomId);
+	if (!room) return voice;
 	if (!byStoryteller) {
-		if (place.locked) return voice;
-		const here = members.filter((m) => m.seated && placeOf(voice, m.memberId) === placeId);
-		if (place.cap !== undefined && here.length >= place.cap) return voice;
+		if (room.locked) return voice;
+		const here = members.filter((m) => m.seated && roomOf(voice, m.memberId) === roomId);
+		if (room.cap !== undefined && here.length >= room.cap) return voice;
 	}
-	at[who] = placeId;
+	at[who] = roomId;
 	return { ...voice, at };
 }
 
-/** A place's name, trimmed and cut to length; `null` when empty. */
-export function cleanPlaceName(raw: unknown): string | null {
+/**
+ * The Storyteller calls everyone back to Town (Trevor, 2026-12-17: "Storytellers can force all
+ * players back to town"). The rooms stay open.
+ */
+export function allToTown(voice: VoiceState): VoiceState {
+	return Object.keys(voice.at).length ? { ...voice, at: {} } : voice;
+}
+
+/** The Storyteller lets players move themselves, or moves them only itself. */
+export function setMovementLocked(voice: VoiceState, locked: boolean): VoiceState {
+	if ((voice.movementLocked ?? false) === locked) return voice;
+	const next = { ...voice };
+	if (locked) next.movementLocked = true;
+	else delete next.movementLocked;
+	return next;
+}
+
+/** A room's name, trimmed and cut to length; `null` when empty. */
+export function cleanRoomName(raw: unknown): string | null {
 	if (typeof raw !== 'string') return null;
 	// Control characters are dropped.
 	// eslint-disable-next-line no-control-regex
 	const bare = raw.replace(/[\u0000-\u001f\u007f]/g, '');
-	const name = bare.trim().slice(0, MAX_PLACE_NAME).trim();
+	const name = bare.trim().slice(0, MAX_ROOM_NAME).trim();
 	return name || null;
 }
 
-/** The Storyteller opens a place named `name` with id `id` (made by the room). */
-export function openPlace(voice: VoiceRoom, id: string, name: unknown, cap?: unknown): VoiceRoom {
-	const clean = cleanPlaceName(name);
-	if (!clean || id === TOWN || voice.places.length >= MAX_PLACES) return voice;
-	if (voice.places.some((place) => place.id === id)) return voice;
-	const place: VoicePlace = { id, name: clean };
-	if (typeof cap === 'number' && Number.isInteger(cap) && cap >= 2) place.cap = cap;
-	return { ...voice, places: [...voice.places, place] };
+/** The Storyteller opens a room named `name` with id `id` (made by the room). */
+export function openRoom(voice: VoiceState, id: string, name: unknown, cap?: unknown): VoiceState {
+	const clean = cleanRoomName(name);
+	if (!clean || id === TOWN || voice.rooms.length >= MAX_ROOMS) return voice;
+	if (voice.rooms.some((room) => room.id === id)) return voice;
+	const room: VoiceRoom = { id, name: clean };
+	if (typeof cap === 'number' && Number.isInteger(cap) && cap >= 2) room.cap = cap;
+	return { ...voice, rooms: [...voice.rooms, room] };
 }
 
-/** The Storyteller closes a place; everyone in it goes back to the town square. */
-export function closePlace(voice: VoiceRoom, id: string): VoiceRoom {
-	if (!voice.places.some((place) => place.id === id)) return voice;
-	const at = Object.fromEntries(Object.entries(voice.at).filter(([, place]) => place !== id));
-	return { ...voice, places: voice.places.filter((place) => place.id !== id), at };
+/** The Storyteller closes a room; everyone in it goes back to Town. */
+export function closeRoom(voice: VoiceState, id: string): VoiceState {
+	if (!voice.rooms.some((room) => room.id === id)) return voice;
+	const at = Object.fromEntries(Object.entries(voice.at).filter(([, room]) => room !== id));
+	return { ...voice, rooms: voice.rooms.filter((room) => room.id !== id), at };
 }
 
-/** The Storyteller locks or unlocks a place. */
-export function lockPlace(voice: VoiceRoom, id: string, locked: boolean): VoiceRoom {
-	const places = voice.places.map((place) => {
-		if (place.id !== id) return place;
-		const next = { ...place };
+/** The Storyteller locks or unlocks a room. */
+export function lockRoom(voice: VoiceState, id: string, locked: boolean): VoiceState {
+	const rooms = voice.rooms.map((room) => {
+		if (room.id !== id) return room;
+		const next = { ...room };
 		if (locked) next.locked = true;
 		else delete next.locked;
 		return next;
 	});
-	return { ...voice, places };
+	return { ...voice, rooms };
 }
 
 /**
- * Day or night. Nightfall sends everyone back to the town square and ends the Storyteller's
+ * Day or night. Nightfall sends everyone back to Town and ends the Storyteller's
  * call, as everyone closes their eyes at the table.
  */
-export function setPhase(voice: VoiceRoom, phase: VoicePhase): VoiceRoom {
+export function setPhase(voice: VoiceState, phase: VoicePhase): VoiceState {
 	if (voice.phase === phase) return voice;
 	if (phase === 'night') return { ...voice, phase, at: {}, call: undefined };
 	return { ...voice, phase };
@@ -209,10 +228,10 @@ export function setPhase(voice: VoiceRoom, phase: VoicePhase): VoiceRoom {
 
 /** The Storyteller talks with `memberIds` apart from everyone (seated members only); empty ends it. */
 export function setCall(
-	voice: VoiceRoom,
+	voice: VoiceState,
 	members: readonly VoiceMember[],
 	memberIds: readonly string[]
-): VoiceRoom {
+): VoiceState {
 	const call = [...new Set(memberIds)].filter((id) => seatedOf(members, id));
 	return { ...voice, call: call.length ? call : undefined };
 }
@@ -220,8 +239,8 @@ export function setCall(
 /** What a member is told of the voice room. */
 export interface VoiceView {
 	phase: VoicePhase;
-	places: VoicePlace[];
-	/** Who is in each place besides the town square, by place id, as the table could see. */
+	rooms: VoiceRoom[];
+	/** Who is in each room besides Town, by room id, as the table could see. */
 	people: Record<string, string[]>;
 	/** Where this member is. */
 	here: string;
@@ -229,6 +248,8 @@ export interface VoiceView {
 	call?: string[];
 	/** This member is talking with the Storyteller. */
 	called?: true;
+	/** Players can't move themselves now; the Storyteller moves them. */
+	movementLocked?: true;
 }
 
 /**
@@ -236,23 +257,24 @@ export interface VoiceView {
  * see who walks off together. At night a player knows only whether they are called.
  */
 export function voiceView(
-	voice: VoiceRoom,
+	voice: VoiceState,
 	members: readonly VoiceMember[],
 	viewer: string
 ): VoiceView {
 	const people: Record<string, string[]> = {};
 	for (const member of members) {
 		if (!member.seated || voice.phase === 'night') continue;
-		const at = placeOf(voice, member.memberId);
+		const at = roomOf(voice, member.memberId);
 		if (at !== TOWN) (people[at] ??= []).push(member.memberId);
 	}
 	const view: VoiceView = {
 		phase: voice.phase,
-		places: voice.places,
+		rooms: voice.rooms,
 		people,
-		here: viewer === STORYTELLER ? TOWN : placeOf(voice, viewer)
+		here: viewer === STORYTELLER ? TOWN : roomOf(voice, viewer)
 	};
 	if (voice.call && (viewer === STORYTELLER || voice.phase === 'day')) view.call = voice.call;
 	if (inCall(voice, viewer)) view.called = true;
+	if (voice.movementLocked) view.movementLocked = true;
 	return view;
 }
