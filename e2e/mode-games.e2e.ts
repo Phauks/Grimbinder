@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { pickNumber } from './number-select.ts';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 
 /**
@@ -76,4 +78,39 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	const day = inspect.locator('[data-part="game.day"]');
 	await expect(day).toContainText('Day vote');
 	await expect(day).toContainText('block');
+});
+
+/** Blood on the Clocktower's parts, to make a game of one's own from. */
+const botc = JSON.parse(
+	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
+);
+const botcParts = Object.fromEntries(
+	Object.entries(botc).filter(([key]) => !['id', 'name', 'version', 'source'].includes(key))
+);
+
+// A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
+// builder makes games and modes), and the game started in it plays its parts.
+test('a game of one’s own is in the Game drop-down and plays its own counts', async ({ page }) => {
+	const setup = { ...botc.setup, counts: { ...botc.setup.counts, 5: { townsfolk: 4, demon: 1 } } };
+	const game = {
+		kind: 'game',
+		format: 2,
+		id: 'no-minions',
+		name: 'No Minions',
+		version: 1,
+		sources: [],
+		setup: {},
+		game: { ...botcParts, setup }
+	};
+	await page.addInitScript(
+		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
+		game
+	);
+	await page.goto('/new');
+	await chooseGame(page, 'No Minions (Custom)');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await pickNumber(page, 'Players', 5);
+	const table = page.getByTestId('setup-table');
+	await expect(table.locator('tbody [data-current]')).toHaveText(['4', '0', '0', '1']);
 });

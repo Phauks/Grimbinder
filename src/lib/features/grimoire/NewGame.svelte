@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { toScript } from '#lib/core/data/index.ts';
+	import { toScript, type LoadedScript } from '#lib/core/data/index.ts';
 	import {
 		QUICK_PLAY_ID,
 		quickPlayScript,
@@ -48,7 +48,8 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
-		IMPOSTER_GAME
+		IMPOSTER_GAME,
+		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
 
@@ -124,6 +125,13 @@
 	 * or Imposter, which has its own setup in place of the script and game mode.
 	 */
 	let game = $state('botc');
+	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
+	const ownGame = $derived(ownGameOf(game));
+	function playing(loaded: LoadedScript): LoadedScript {
+		return ownGame
+			? { ...loaded, meta: { ...loaded.meta, game: ownGame, ruleset: ownGame.id } }
+			: loaded;
+	}
 	function chooseGame(next: string) {
 		game = next;
 		if (next === IMPOSTER_GAME || gameOfChoice(edition) === next) return;
@@ -149,7 +157,7 @@
 		const data = officialData.current;
 		if (!data) return undefined;
 		try {
-			return rulesetOf(loadScriptChoice(edition, data));
+			return rulesetOf(playing(loadScriptChoice(edition, data)));
 		} catch {
 			return undefined;
 		}
@@ -218,7 +226,7 @@
 		starting = true;
 		saveDraft({ edition, players });
 		try {
-			const loaded = loadScriptChoice(choice, await loadOfficialData());
+			const loaded = playing(loadScriptChoice(choice, await loadOfficialData()));
 			await openPlayersOnly(loaded, scriptChoiceSource(choice), {
 				fresh: true,
 				...(seatsKept && lastTown ? { keepSeats: lastTown } : {})
@@ -235,7 +243,7 @@
 		saveDraft({ edition, players });
 		try {
 			const data = await loadOfficialData();
-			const loaded = loadScriptChoice(edition, data);
+			const loaded = playing(loadScriptChoice(edition, data));
 			// The kept seats, else the default 8, or fewer for a script made for fewer
 			// (Teensyville: 6).
 			const count =

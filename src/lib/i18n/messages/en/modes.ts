@@ -272,6 +272,8 @@ export const modes = {
 	'modes.builder.makes.game-mode': 'Game mode',
 	'modes.builder.makes.special-rule': 'Special rule',
 	'modes.builder.makes.game': 'Game',
+	/** A game made in the Mode builder, in New game's Game drop-down (Trevor, 2026-12-17). */
+	'modes.game.own': '{name} (Custom)',
 	'modes.builder.labelGame': 'Game, version {version}',
 	'modes.builder.game': 'Game',
 	'modes.builder.newGame': 'None, a new game',

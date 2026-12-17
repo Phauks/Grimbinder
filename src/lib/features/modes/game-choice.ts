@@ -1,21 +1,41 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
  * the first row, above Host): the bundled games, then the secret word games, which have no
- * script. A game's scripts are the collections whose scripts play it (`collectionGame`).
+ * script, then the games made on this device in the Mode builder (Trevor, 2026-12-17: one
+ * builder makes games and modes). A game's scripts are the collections whose scripts play it
+ * (`collectionGame`); a game of one's own has none, so it plays a saved script.
  */
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
+import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { customGames } from './custom-games.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 
 /** Imposter, the secret word game, played on its own screen with no script. */
 export const IMPOSTER_GAME = 'imposter';
 
+/** A game of one's own is chosen as `own:<id>`, so its id never meets a bundled one's. */
+const OWN = 'own:';
+
 export function gameOptions(): { value: string; label: string }[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
-		{ value: IMPOSTER_GAME, label: t('modes.beta', { name: t('word-games.imposter') }) }
+		{ value: IMPOSTER_GAME, label: t('modes.beta', { name: t('word-games.imposter') }) },
+		...customGames.list.map((g) => ({
+			value: `${OWN}${g.id}`,
+			label: t('modes.game.own', { name: g.name })
+		}))
 	];
+}
+
+/** The game of one's own a Game drop-down value names, as the ruleset its scripts carry. */
+export function ownGameOf(choice: string): Ruleset | undefined {
+	if (!choice.startsWith(OWN)) return undefined;
+	const id = choice.slice(OWN.length);
+	const file = customGames.list.find((g) => g.id === id);
+	return file ? gameFileRuleset(file) : undefined;
 }
 
 /** The game a script choice plays: its collection's, else Blood on the Clocktower. */
