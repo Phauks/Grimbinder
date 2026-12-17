@@ -192,9 +192,6 @@ export function pointed(game: InsiderGame, seat: number): InsiderGame {
 	return withRound(game, { outcome, phase: 'done' });
 }
 
-/** Whether the Master and the Commons won the round. */
-export const tableWon = (outcome: InsiderOutcome): boolean => outcome === 'caught';
-
 /** The next round: a new word and Insider, the next player round the table the Master. */
 export function nextRound(game: InsiderGame, random: Random = Math.random): InsiderGame {
 	return newRound(game, (game.round.master + 1) % game.players.length, random);

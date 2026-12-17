@@ -150,6 +150,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/insider' }
 			},
 			{
+				id: 'werewords',
+				icon: 'players',
+				title: 'showcase.werewords',
+				line: 'showcase.werewordsLine',
+				target: { page: '/werewords' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',

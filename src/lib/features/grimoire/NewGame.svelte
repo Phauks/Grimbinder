@@ -52,6 +52,7 @@
 	} from '#lib/features/modes/game-choice.ts';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
 	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
+	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
 	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
 	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
 
@@ -304,6 +305,8 @@
 			<SpyfallSetup />
 		{:else if game === 'insider'}
 			<InsiderSetup />
+		{:else if game === 'werewords'}
+			<WerewordsSetup />
 		{:else}
 			<ImposterSetup />
 		{/if}

@@ -47,6 +47,9 @@ export const showcase = {
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
+	'showcase.werewords': 'Werewords',
+	'showcase.werewordsLine':
+		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.scripts': 'Search',

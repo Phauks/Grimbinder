@@ -25,8 +25,14 @@ export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
 /** A game's own screen that is not in the menu: a secret word game's, which New game opens. */
-export type GamePage = '/imposter' | '/undercover' | '/spyfall' | '/insider';
-const GAME_PAGES: readonly GamePage[] = ['/imposter', '/undercover', '/spyfall', '/insider'];
+export type GamePage = '/imposter' | '/undercover' | '/spyfall' | '/insider' | '/werewords';
+const GAME_PAGES: readonly GamePage[] = [
+	'/imposter',
+	'/undercover',
+	'/spyfall',
+	'/insider',
+	'/werewords'
+];
 
 /** A frame page's address. */
 export function pagePath(to: NavItem['path'] | GamePage): string {
@@ -39,6 +45,8 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/spyfall');
 		case '/insider':
 			return resolve('/insider');
+		case '/werewords':
+			return resolve('/werewords');
 		default:
 			return resolve(to);
 	}
