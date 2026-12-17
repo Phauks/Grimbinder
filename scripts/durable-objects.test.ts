@@ -23,9 +23,10 @@ const KEPT = {
 		LIVE_GAMES: 'LiveGameIndex',
 		PUSH_KEYS: 'PushKeyStore',
 		FRIEND_BOOKS: 'FriendBook',
-		FRIEND_GROUPS: 'FriendGroup'
+		FRIEND_GROUPS: 'FriendGroup',
+		ROOM_TRANSCRIBERS: 'RoomTranscriber'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11']
+	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12']
 };
 
 type Binding = { name: string; class_name: string };

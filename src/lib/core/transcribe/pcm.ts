@@ -6,8 +6,10 @@
  * want 16 kHz mono, and Workers AI Whisper takes a whole audio file, so clips become WAV.
  */
 
-export const ADAPTER_RATE = 48_000;
+const ADAPTER_RATE = 48_000;
 export const MODEL_RATE = 16_000;
+/** Stereo frames per model sample: 3. A 20 ms adapter frame (960 frames) divides evenly. */
+const STEP = ADAPTER_RATE / MODEL_RATE;
 
 /** One adapter frame. */
 export interface Packet {
@@ -67,13 +69,13 @@ export function decodePacket(bytes: Uint8Array): Packet | null {
 export function toModelRate(payload: Uint8Array): Int16Array {
 	const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
 	const frames = Math.floor(payload.byteLength / 4);
-	const out = new Int16Array(Math.floor(frames / 3));
+	const out = new Int16Array(Math.floor(frames / STEP));
 	for (let i = 0; i < out.length; i++) {
 		let sum = 0;
-		for (let f = i * 3; f < i * 3 + 3; f++) {
+		for (let f = i * STEP; f < (i + 1) * STEP; f++) {
 			sum += view.getInt16(f * 4, true) + view.getInt16(f * 4 + 2, true);
 		}
-		out[i] = Math.round(sum / 6);
+		out[i] = Math.round(sum / (STEP * 2));
 	}
 	return out;
 }

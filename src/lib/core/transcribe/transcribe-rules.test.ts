@@ -60,9 +60,7 @@ describe('who is transcribed', () => {
 
 	it('skips someone listening without a microphone', () => {
 		const call = inCall.map((c) => (c.speaker === 'ann' ? { ...c, audio: false } : c));
-		expect(transcribedSpeakers(on('ann', 'bob'), newVoiceState(), members, call)).toEqual([
-			'bob'
-		]);
+		expect(transcribedSpeakers(on('ann', 'bob'), newVoiceState(), members, call)).toEqual(['bob']);
 	});
 
 	it('is nobody at night outside the Storyteller call, where nobody hears anyone', () => {
@@ -72,9 +70,10 @@ describe('who is transcribed', () => {
 
 	it('at night is only those in the Storyteller call', () => {
 		const night = setCall(setPhase(newVoiceState(), 'night'), members, ['ann']);
-		expect(transcribedSpeakers(on('ann', 'bob', STORYTELLER), night, members, inCall)).toEqual(
-			[STORYTELLER, 'ann']
-		);
+		expect(transcribedSpeakers(on('ann', 'bob', STORYTELLER), night, members, inCall)).toEqual([
+			STORYTELLER,
+			'ann'
+		]);
 	});
 });
 

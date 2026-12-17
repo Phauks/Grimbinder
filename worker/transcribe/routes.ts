@@ -11,7 +11,20 @@ export interface TranscribeRoutesEnv extends TranscribeRoomEnv {
 }
 
 const STREAM = /^\/api\/transcribe\/([0-9a-f]{64})\/[0-9a-f]{64}$/;
-const VOICES = new Set(['angus', 'asteria', 'arcas', 'orion', 'orpheus', 'athena', 'luna', 'zeus', 'perseus', 'helios', 'hera', 'stella']);
+const VOICES = new Set([
+	'angus',
+	'asteria',
+	'arcas',
+	'orion',
+	'orpheus',
+	'athena',
+	'luna',
+	'zeus',
+	'perseus',
+	'helios',
+	'hera',
+	'stella'
+]);
 
 export async function handleTranscribe(
 	request: Request,

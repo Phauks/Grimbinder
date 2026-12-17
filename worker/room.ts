@@ -115,16 +115,12 @@ import {
 	type TransferRoom
 } from './room-transfer.ts';
 import { sendTranscript, speakerReaders, voiceMessage, voiceSocketGone } from './room-voice.ts';
-import { ORIGIN_KEY, type TranscribeRoomEnv } from './room-transcribe.ts';
+import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 import type { RealtimeEnv } from './realtime-sfu.ts';
 
 export interface RoomEnv
-	extends PushEnv,
-		RoomLedgerEnv,
-		AccountEnv,
-		RealtimeEnv,
-		TranscribeRoomEnv {
+	extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv, TranscribeRoomEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -271,7 +267,7 @@ export class Room extends DurableObject<RoomEnv> {
 		// checking the account. An admin's watching doesn't keep the room alive.
 		const admin = new URL(request.url).pathname.startsWith('/api/admin/');
 		if (room && !admin) await this.touch();
-		if (!admin) await this.noteOrigin(new URL(request.url).origin);
+		if (!admin) await noteOrigin(this.ctx, new URL(request.url).origin);
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair);
 		this.ctx.acceptWebSocket(server, admin ? [] : accountTags(requestAccount(request)));
@@ -279,19 +275,12 @@ export class Room extends DurableObject<RoomEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	/** Where this room is served from: the SFU streams audio for transcription back there. */
-	private async noteOrigin(origin: string): Promise<void> {
-		if ((await this.ctx.storage.get<string>(ORIGIN_KEY)) !== origin)
-			await this.ctx.storage.put(ORIGIN_KEY, origin);
-	}
-
-	/** For the room's Transcriber: who reads what `speaker` says now (room-transcribe.ts). */
+	/** For the room's Transcriber (room-transcribe.ts): who reads what `speaker` says now. */
 	async transcriptReaders(speaker: string): Promise<string[]> {
 		const room = await this.load();
 		return room ? speakerReaders(this.ctx, room, speaker) : [];
 	}
 
-	/** For the room's Transcriber: a finished line, and who heard it start. */
 	async deliverTranscript(line: TranscriptLine, atStart: string[]): Promise<void> {
 		const room = await this.load();
 		if (room) await sendTranscript(this.ctx, room, line, atStart);

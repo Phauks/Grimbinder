@@ -64,8 +64,7 @@ export function lineReaders(
 	listeners: readonly string[]
 ): string[] {
 	return listeners.filter(
-		(listener) =>
-			listener === speaker || receives(voice, members, listener, speaker, 'audio')
+		(listener) => listener === speaker || receives(voice, members, listener, speaker, 'audio')
 	);
 }
 

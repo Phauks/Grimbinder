@@ -32,7 +32,12 @@ export interface TranscribeRoomEnv extends TranscribeEnv {
 const STATE_KEY = 'voice-transcribe';
 const STREAMS_KEY = 'voice-transcribe-streams';
 /** The room's public address, saved when a device connects: where the SFU streams to. */
-export const ORIGIN_KEY = 'origin';
+const ORIGIN_KEY = 'origin';
+
+export async function noteOrigin(ctx: DurableObjectState, origin: string): Promise<void> {
+	if ((await ctx.storage.get<string>(ORIGIN_KEY)) !== origin)
+		await ctx.storage.put(ORIGIN_KEY, origin);
+}
 
 /** One speaker's microphone, streaming to the Transcriber. */
 interface Stream {
@@ -124,11 +129,14 @@ export async function reconcileStreams(
 					}))
 				)
 			: [];
-	const transcriber = env.ROOM_TRANSCRIBERS?.get(env.ROOM_TRANSCRIBERS.idFromName(ctx.id.toString()));
+	const transcriber = env.ROOM_TRANSCRIBERS?.get(
+		env.ROOM_TRANSCRIBERS.idFromName(ctx.id.toString())
+	);
 	let changed = false;
 	// Stop streams nobody should be transcribed on, and those from a session that's gone.
 	const stop = Object.entries(streams).filter(
-		([speaker, stream]) => !wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
+		([speaker, stream]) =>
+			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
 	);
 	if (stop.length) {
 		await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId)).catch((error) => {

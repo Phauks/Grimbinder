@@ -32,8 +32,7 @@ export const GATE_DEFAULTS: GateOptions = {
 
 /** Speech started (`start` = its first sample, before-audio included), or a clip ended. */
 export type GateEvent =
-	| { kind: 'start'; start: number }
-	| { kind: 'clip'; start: number; pcm: Int16Array };
+	{ kind: 'start'; start: number } | { kind: 'clip'; start: number; pcm: Int16Array };
 
 const WINDOW = MODEL_RATE / 50;
 const samples = (ms: number) => Math.round((ms * MODEL_RATE) / 1000);

@@ -17,6 +17,10 @@ import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
+import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
+
+/** The most transcript lines a device keeps while open (spike). */
+const TRANSCRIPT_KEPT = 500;
 
 /** Why voice can't be used, in words. */
 const UNAVAILABLE: Record<
@@ -108,6 +112,13 @@ export class VoiceCall {
 	spectatorChatRefused = $state(false);
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
+	/**
+	 * Transcription (spike): whether this server can, whether the Storyteller turned it on,
+	 * whether this device's own voice is transcribed, and whose voices are now.
+	 */
+	transcription = $state({ available: false, on: false, me: false, speakers: [] as string[] });
+	/** The lines this device heard live, oldest first; kept only on this device while it's open. */
+	transcript = $state<TranscriptLine[]>([]);
 
 	readonly #socket: RoomSocket;
 	#pc: RTCPeerConnection | undefined;
@@ -162,6 +173,16 @@ export class VoiceCall {
 	sayToSpectators(text: string): void {
 		this.spectatorChatRefused = false;
 		this.#send({ type: 'voice-chat', text, channel: SPECTATORS });
+	}
+
+	/** The Storyteller's switch for the game, with names the models should spell right. */
+	transcribe(on: boolean, words?: string[]): void {
+		this.#send(words ? { type: 'voice-transcribe', on, words } : { type: 'voice-transcribe', on });
+	}
+
+	/** Opts this device's own voice in or out. */
+	transcribeMe(on: boolean): void {
+		this.#send({ type: 'voice-transcribe-me', on });
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -338,6 +359,17 @@ export class VoiceCall {
 				return;
 			case 'voice-history':
 				this.moves = message.moves;
+				return;
+			case 'voice-transcribing':
+				this.transcription = {
+					available: message.available,
+					on: message.on,
+					me: message.me,
+					speakers: message.speakers
+				};
+				return;
+			case 'voice-transcript':
+				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
 				return;
 			case 'voice-closed':
 				this.remote = this.remote.filter((r) => !message.mids.includes(r.mid));

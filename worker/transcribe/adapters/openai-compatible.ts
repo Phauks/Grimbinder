@@ -28,7 +28,11 @@ export class OpenAiCompatible implements LineTranscriber {
 
 	async transcribe(clip: Clip, hints: Hints): Promise<Heard> {
 		const form = new FormData();
-		form.append('file', new Blob([wavFile(clip.pcm, MODEL_RATE)], { type: 'audio/wav' }), 'clip.wav');
+		form.append(
+			'file',
+			new Blob([wavFile(clip.pcm, MODEL_RATE)], { type: 'audio/wav' }),
+			'clip.wav'
+		);
 		form.append('model', this.#name);
 		form.append('language', hints.language ?? 'en');
 		const prompt = vocabularyPrompt(hints);
