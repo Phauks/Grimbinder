@@ -486,6 +486,7 @@ export const modes = {
 	'modes.field.id': 'Id',
 	'modes.field.name': 'Name',
 	'modes.field.games': 'Games',
+	'modes.field.version': 'Version',
 	'modes.field.aliases': 'Other names',
 	'modes.field.about': 'About',
 	'modes.field.sources': 'Sources',
