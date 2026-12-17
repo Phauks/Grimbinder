@@ -123,6 +123,13 @@ describe('moving between rooms', () => {
 		expect(roomOf(moveTo(free, members, 'ann', 'lib'), 'ann')).toBe('lib');
 	});
 
+	it('tells every phone when the game keeps room chat on moving', () => {
+		expect(voiceView(withLibrary(), members, 'ann').chatKept).toBeUndefined();
+		const kept = { ...withLibrary(), chatKept: true as const };
+		expect(voiceView(kept, members, 'ann').chatKept).toBe(true);
+		expect(voiceView(kept, members, 'storyteller').chatKept).toBe(true);
+	});
+
 	it('nobody moves themselves at night, and a closed room sends its people back', () => {
 		let voice = moveTo(withLibrary(), members, 'ann', 'lib');
 		voice = closeRoom(voice, 'lib');
