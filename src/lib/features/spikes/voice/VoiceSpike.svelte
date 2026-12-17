@@ -6,6 +6,7 @@
 	import { STORAGE_KEY, type StoredRoom } from '#lib/features/room/host-storage.ts';
 	import { deviceKey, lastRoom } from '#lib/features/room/player.svelte.ts';
 	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+	import CallHealth from '#lib/features/voice/CallHealth.svelte';
 	import { readStored } from '#lib/ui/stored.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -70,6 +71,11 @@
 		return (el: HTMLMediaElement) => {
 			el.srcObject = stream;
 		};
+	}
+
+	/** Others' sound and pictures, started by the call's keeper (it knows when a tap is needed). */
+	function play(stream: MediaStream) {
+		return (el: HTMLMediaElement) => call?.keeper.play(el, stream);
 	}
 
 	onDestroy(() => call?.stop());
@@ -247,6 +253,7 @@
 					<Button onclick={() => call?.leave()}>Leave</Button>
 				</div>
 			{/if}
+			<CallHealth keeper={call.keeper} />
 			<ul class="tiles" data-testid="voice-tiles">
 				{#if call.local}
 					<li>
@@ -257,9 +264,9 @@
 				{#each call.remote as media (media.mid)}
 					<li data-speaker={media.speaker} data-kind={media.kind}>
 						{#if media.kind === 'video'}
-							<video autoplay playsinline muted {@attach attach(media.stream)}></video>
+							<video autoplay playsinline muted {@attach play(media.stream)}></video>
 						{:else}
-							<audio autoplay {@attach attach(media.stream)}></audio>
+							<audio autoplay {@attach play(media.stream)}></audio>
 						{/if}
 						<span>{nameOf(media.speaker)} ({media.kind})</span>
 					</li>
