@@ -14,6 +14,8 @@ Private project: not for public distribution until The Pandemonium Institute has
 
 ```
 src/lib/core/      pure TypeScript game rules (no Svelte, no DOM; enforced by ESLint)
+  data/ruleset/    the game as data: its ports (setup, day vote, wins, words); Blood on the
+                   Clocktower is the first ruleset (botc.json)
   rules/           game rules by area: night, day, setup, abilities, jinxes, game-end, savant,
                    reminders; import each file directly, there is no barrel
 src/lib/features/  Svelte feature modules (setup, grimoire, night, ...)

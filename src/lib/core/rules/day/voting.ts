@@ -7,6 +7,8 @@
  * in `voting-table.ts`.
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, inPlay, registersAsDead } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -37,9 +39,9 @@ export function blockThreshold(full: Game, characters: CharacterLookup): BlockTh
 	return { alive, needed: neededToBlock(alive) };
 }
 
-/** Votes needed to put the first nominee on the block: half the living, rounded up. */
+/** Votes needed to put the first nominee on the block: the ruleset's day vote (half the living, rounded up). */
 function neededToBlock(alive: number): number {
-	return Math.ceil(alive / 2);
+	return votesToBlock(BOTC, alive);
 }
 
 /**

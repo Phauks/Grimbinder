@@ -26,6 +26,8 @@
  */
 import type { EndKind } from '#lib/core/data/parts/game-end.ts';
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { winsAtAlive } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, inPlay, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -334,7 +336,8 @@ function extraDay(
 
 function twoAlive(game: Game, characters: CharacterLookup): GameEnd[] {
 	const alive = aliveNonTravellers(game, characters);
-	if (alive.length > 2) return [];
+	const most = winsAtAlive(BOTC, 'evil');
+	if (most === undefined || alive.length > most) return [];
 	return [
 		{
 			key: 'two-alive',

@@ -6,31 +6,27 @@
  * (the wiki does not print the table as text) and that players beyond fifteen join as
  * Travellers. The counts below are the ones on the physical setup sheet and the Traveller
  * sheet (02-game-rules-primer.md §2). They follow a pattern: one more Minion every three
- * players from 10, and Outsiders cycling 0, 1, 2 within each band of three.
+ * players from 10, and Outsiders cycling 0, 1, 2 within each band of three. The table lives in
+ * the Blood on the Clocktower ruleset's setup port (`data/ruleset/botc.json`).
  */
 
-import { type SeatedType } from '#lib/core/data/types.ts';
+import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { dealtRange, setupCounts } from '#lib/core/data/ruleset/ports.ts';
 
 export type TypeCounts = Record<SeatedType, number>;
 
-export const MIN_PLAYERS = 5;
-/** Above this, extra players join as Travellers. */
-export const MAX_DEALT_PLAYERS = 15;
+export const { min: MIN_PLAYERS, max: MAX_DEALT_PLAYERS } = dealtRange(BOTC);
 
-/** Indexed by player count, 5 to 15. */
-export const BASE_DISTRIBUTION: Readonly<Record<number, Readonly<TypeCounts>>> = {
-	5: { townsfolk: 3, outsider: 0, minion: 1, demon: 1 },
-	6: { townsfolk: 3, outsider: 1, minion: 1, demon: 1 },
-	7: { townsfolk: 5, outsider: 0, minion: 1, demon: 1 },
-	8: { townsfolk: 5, outsider: 1, minion: 1, demon: 1 },
-	9: { townsfolk: 5, outsider: 2, minion: 1, demon: 1 },
-	10: { townsfolk: 7, outsider: 0, minion: 2, demon: 1 },
-	11: { townsfolk: 7, outsider: 1, minion: 2, demon: 1 },
-	12: { townsfolk: 7, outsider: 2, minion: 2, demon: 1 },
-	13: { townsfolk: 9, outsider: 0, minion: 3, demon: 1 },
-	14: { townsfolk: 9, outsider: 1, minion: 3, demon: 1 },
-	15: { townsfolk: 9, outsider: 2, minion: 3, demon: 1 }
-};
+/** Indexed by player count, 5 to 15: the ruleset's setup table (`data/ruleset/botc.json`). */
+export const BASE_DISTRIBUTION: Readonly<Record<number, Readonly<TypeCounts>>> = Object.fromEntries(
+	Array.from({ length: MAX_DEALT_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => {
+		const players = MIN_PLAYERS + i;
+		const counts = setupCounts(BOTC, players) ?? {};
+		const typed = Object.fromEntries(SEATED_TYPES.map((t) => [t, counts[t] ?? 0]));
+		return [players, typed as TypeCounts];
+	})
+);
 
 export interface PlayerSplit {
 	/** Players who take a character from the bag. */
