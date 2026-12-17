@@ -435,16 +435,7 @@ export function voiceMessage(
 	if (message.type === 'voice-transcribe' || message.type === 'voice-transcribe-me') {
 		return transcribeStep(host, speaker, message, room);
 	}
-	const queued = Date.now();
-	return serial(host.ctx, async () => {
-		// Spike timing: how long each voice step waited and ran.
-		const began = Date.now();
-		try {
-			await voiceStep(host, ws, who, message, speaker, room);
-		} finally {
-			console.log('voice step', message.type, began - queued, Date.now() - began);
-		}
-	});
+	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
 }
 
 /** Transcription's switches: saved at once, streams changed on their own queue. */
