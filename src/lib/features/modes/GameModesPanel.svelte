@@ -427,7 +427,8 @@
 	header (Trevor, 2026-10-19: "should all share the common header"). -->
 	<div class="modes">
 		{@render top?.()}
-		<PageSection title={t('modes.label')}>
+		<!-- The mode and its About in one card (Trevor, 2026-12-17: option A, "Cards"). -->
+		<PageSection title={t('modes.label')} card>
 			<div class="pick">
 				<!-- One drop-down for the mode (Trevor, 2026-10-18: "a dropdown, not buttons"). -->
 				<Select
@@ -468,9 +469,7 @@
 					onclick={() => (deleting = true)}
 				/>
 			</div>
-		</PageSection>
-		<!-- Every mode's About, Standard's too (Trevor, 2026-10-18). -->
-		<PageSection title={t('modes.about')}>
+			<!-- Every mode's About, Standard's too (Trevor, 2026-10-18). -->
 			<ModeAbout {mode} compact />
 		</PageSection>
 
@@ -478,7 +477,7 @@
 			{@render standard(rules, startKeepingDraft)}
 		{:else}
 			<div class="settings" data-testid="mode-settings">
-				<PageSection title={t('modes.settings')}>
+				<PageSection title={t('modes.settings')} card>
 					{#if ongoing.length > 0}
 						<SettingSelect
 							label={t('modes.campaign.choose')}
@@ -561,9 +560,14 @@
 			{#if continuing}
 				<!-- The campaign's saved version is its script. -->
 			{:else}
-				<PageSection title={t('modes.script')}>
+				<PageSection title={t('modes.script')} card>
 					{#if scriptKind === 'one'}
-						<ScriptPicker label={t('modes.script')} value={script} onChange={(v) => (script = v)} />
+						<ScriptPicker
+							label={t('modes.script')}
+							value={script}
+							onChange={(v) => (script = v)}
+							list
+						/>
 					{:else if scriptKind === 'per-town'}
 						{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
 							<Select
@@ -635,7 +639,7 @@
 
 	<!-- Always open, never collapsed; it scrolls on its own beside the settings. -->
 	<aside class="preview" aria-label={t('modes.preview')} data-testid="script-preview">
-		<PageSection title={t('modes.preview')}>
+		<PageSection title={t('modes.preview')} card scroll>
 			{#each previews as loaded, i (i)}
 				{#if previews.length > 1}<h3 class="town">
 						{t('modes.townScript', { number: i + 1 })}
@@ -722,10 +726,10 @@
 		padding-top: var(--space-2);
 		border-top: 1px solid var(--border);
 	}
-	/* A computer window: the preview sits to the right and scrolls on its own, held at the
-	   top of the screen as Page's side column is. Its own length never sets the row's height
-	   (size containment), so the page scrolls only when the settings beside it need to and
-	   the preview's scrollbar is the only one (Trevor, 2026-12-16). */
+	/* A computer window: the preview sits to the right, held at the top of the screen as
+	   Page's side column is, its card's content scrolling on its own under the card's heading.
+	   Its own length never sets the row's height (size containment), so the page scrolls only
+	   when the settings beside it need to (Trevor, 2026-12-16). */
 	@media (min-width: 75rem) {
 		.new-game {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -737,7 +741,9 @@
 			position: sticky;
 			top: calc(var(--app-top) + var(--space-2));
 			max-height: calc(100dvh - var(--app-top) - var(--space-4));
-			overflow-y: auto;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
 			padding-bottom: var(--space-4);
 		}
 	}
