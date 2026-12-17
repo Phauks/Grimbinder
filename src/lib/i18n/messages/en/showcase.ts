@@ -41,6 +41,9 @@ export const showcase = {
 	'showcase.undercover': 'Undercover',
 	'showcase.undercoverLine':
 		'A secret word game of near words: one player holds a different word, and nobody knows who.',
+	'showcase.spyfall': 'Spyfall',
+	'showcase.spyfallLine':
+		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.scripts': 'Search',

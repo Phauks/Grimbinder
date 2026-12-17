@@ -9,7 +9,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 
 /** The secret word games, each played on its own screen with no script. */
-export const WORD_GAMES = ['imposter', 'undercover'] as const;
+export const WORD_GAMES = ['imposter', 'undercover', 'spyfall'] as const;
 export type WordGame = (typeof WORD_GAMES)[number];
 export const isWordGame = (game: string): game is WordGame =>
 	(WORD_GAMES as readonly string[]).includes(game);

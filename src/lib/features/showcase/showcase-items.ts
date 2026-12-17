@@ -136,6 +136,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/undercover' }
 			},
 			{
+				id: 'spyfall',
+				icon: 'players',
+				title: 'showcase.spyfall',
+				line: 'showcase.spyfallLine',
+				target: { page: '/spyfall' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',

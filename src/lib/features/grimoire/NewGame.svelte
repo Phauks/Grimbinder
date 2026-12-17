@@ -51,6 +51,7 @@
 		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
+	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
 	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
 
 	interface Props {
@@ -296,7 +297,8 @@
 <section>
 	{#if isWordGame(game) && !compact}
 		{@render gameRow()}
-		{#if game === 'undercover'}<UndercoverSetup />{:else}<ImposterSetup />{/if}
+		{#if game === 'undercover'}<UndercoverSetup />{:else if game === 'spyfall'}<SpyfallSetup
+			/>{:else}<ImposterSetup />{/if}
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel

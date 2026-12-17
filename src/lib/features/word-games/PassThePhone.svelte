@@ -14,12 +14,14 @@
 		name: string;
 		/** The last player to see their card: the button starts the game instead. */
 		last: boolean;
+		/** The last player's button, when the game goes on to something other than clues. */
+		lastLabel?: string;
 		onseen: () => void;
 		/** What the card says, inside the token face. */
 		children: Snippet;
 	}
 
-	let { name, last, onseen, children }: Props = $props();
+	let { name, last, lastLabel, onseen, children }: Props = $props();
 </script>
 
 <p class="lead">{t('word-games.passTo')}</p>
@@ -33,7 +35,7 @@
 </div>
 <div class="actions">
 	<Button variant="accent" onclick={onseen}
-		>{last ? t('word-games.seenLast') : t('word-games.seen')}</Button
+		>{last ? (lastLabel ?? t('word-games.seenLast')) : t('word-games.seen')}</Button
 	>
 </div>
 

@@ -14,12 +14,13 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import ClueTurns from './ClueTurns.svelte';
 	import { imposter } from './imposter-game.svelte.ts';
 	import PassThePhone from './PassThePhone.svelte';
+	import PointsTable from './PointsTable.svelte';
 	import TableVote from './TableVote.svelte';
 	import WordGameScreen from './WordGameScreen.svelte';
+	import WordGrid from './WordGrid.svelte';
 
 	/**
 	 * Imposter on one phone passed round the table (Trevor, 2026-12-17: "Each phone, plus pass
@@ -49,13 +50,7 @@
 <!-- Word grid: open to the whole table, as on the table itself; only the word is secret. -->
 {#snippet wordGrid()}
 	{#if round?.grid}
-		<ol class="grid" aria-label={t('word-games.gridLabel')} data-testid="imposter-grid">
-			{#each round.grid as word, i (i)}
-				<li>
-					<span class="n">{'ABCD'[i % 4]}{Math.floor(i / 4) + 1}</span>{word}
-				</li>
-			{/each}
-		</ol>
+		<WordGrid words={round.grid} label={t('word-games.gridLabel')} placed testid="imposter-grid" />
 	{/if}
 {/snippet}
 
@@ -141,18 +136,7 @@
 				{t(`word-games.outcome.${round.outcome}`, { name: name(round.imposter) })}
 			</p>
 			<p class="lead">{t('word-games.theWordWas', { word: round.word })}</p>
-			<table class="score" data-testid="imposter-points">
-				<caption>{t('word-games.points')}</caption>
-				<tbody>
-					{#each game.players as player, seat (seat)}
-						<tr>
-							<td><PlayerBadge name={player} /></td>
-							<td class="add">{added[seat] ? `+${added[seat]}` : ''}</td>
-							<td class="total">{game.points[seat]}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+			<PointsTable players={game.players} points={game.points} {added} testid="imposter-points" />
 			<div class="actions two">
 				<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
 				<Button variant="accent" onclick={again}>{t('word-games.nextRound')}</Button>
@@ -169,47 +153,5 @@
 		margin: 0;
 		min-height: 1lh;
 		font-size: 1.4rem;
-	}
-	.grid {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: var(--space-1);
-	}
-	.grid li {
-		display: grid;
-		padding: var(--space-1);
-		border-radius: var(--radius-md);
-		background: var(--surface-raised);
-		font-size: 0.85rem;
-		overflow-wrap: anywhere;
-	}
-	.grid .n {
-		font-size: 0.7rem;
-	}
-	.n {
-		color: var(--on-surface-muted);
-	}
-	.score {
-		border-collapse: collapse;
-		font-size: 1.2rem;
-	}
-	.score caption {
-		text-align: start;
-		color: var(--on-surface-muted);
-		padding-bottom: var(--space-1);
-	}
-	.score td {
-		padding: var(--space-1) var(--space-2);
-	}
-	.score .add {
-		color: var(--accent);
-		text-align: end;
-	}
-	.score .total {
-		text-align: end;
-		font-variant-numeric: tabular-nums;
 	}
 </style>

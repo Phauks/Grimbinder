@@ -13,7 +13,8 @@
 	import { imposter } from './imposter-game.svelte.ts';
 	import { problemText } from './problem-text.ts';
 	import SetupProblem from './SetupProblem.svelte';
-	import TableSetupFields from './TableSetupFields.svelte';
+	import PlayersSection from './PlayersSection.svelte';
+	import WordsSection from './WordsSection.svelte';
 
 	/**
 	 * Imposter's own part of New game, in place of the script and game mode when the Game is
@@ -36,16 +37,15 @@
 	}
 </script>
 
-<TableSetupFields bind:players bind:list bind:ownWords>
-	{#snippet wordRows()}
-		<Toggle
-			label={t('word-games.grid')}
-			description={t('word-games.gridLine')}
-			checked={grid}
-			onChange={(v) => (grid = v)}
-		/>
-	{/snippet}
-</TableSetupFields>
+<PlayersSection bind:players />
+<WordsSection bind:list bind:ownWords>
+	<Toggle
+		label={t('word-games.grid')}
+		description={t('word-games.gridLine')}
+		checked={grid}
+		onChange={(v) => (grid = v)}
+	/>
+</WordsSection>
 <PageSection title={t('word-games.clueRounds')}>
 	<NumberSelect
 		label={t('word-games.clueRounds')}

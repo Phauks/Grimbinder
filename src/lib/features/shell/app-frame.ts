@@ -25,8 +25,8 @@ export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
 /** A game's own screen that is not in the menu: a secret word game's, which New game opens. */
-export type GamePage = '/imposter' | '/undercover';
-const GAME_PAGES: readonly GamePage[] = ['/imposter', '/undercover'];
+export type GamePage = '/imposter' | '/undercover' | '/spyfall';
+const GAME_PAGES: readonly GamePage[] = ['/imposter', '/undercover', '/spyfall'];
 
 /** A frame page's address. */
 export const pagePath = (to: NavItem['path'] | GamePage): string =>
@@ -34,7 +34,9 @@ export const pagePath = (to: NavItem['path'] | GamePage): string =>
 		? resolve('/imposter')
 		: to === '/undercover'
 			? resolve('/undercover')
-			: resolve(to);
+			: to === '/spyfall'
+				? resolve('/spyfall')
+				: resolve(to);
 
 /** A game id as the app makes them: letters, digits and hyphens only. */
 const GAME_ID = /^[\w-]+$/;

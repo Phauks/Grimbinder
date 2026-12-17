@@ -10,6 +10,7 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/lib/features/word-games/',
 	'src/routes/imposter/',
 	'src/routes/undercover/',
+	'src/routes/spyfall/',
 	'src/lib/features/modes/',
 	'src/lib/features/about/',
 	'src/lib/features/settings/',

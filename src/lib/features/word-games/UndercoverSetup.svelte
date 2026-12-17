@@ -12,7 +12,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { problemText } from './problem-text.ts';
 	import SetupProblem from './SetupProblem.svelte';
-	import TableSetupFields from './TableSetupFields.svelte';
+	import PlayersSection from './PlayersSection.svelte';
+	import WordsSection from './WordsSection.svelte';
 	import { undercover } from './undercover-game.svelte.ts';
 
 	/**
@@ -35,7 +36,8 @@
 	}
 </script>
 
-<TableSetupFields bind:players bind:list bind:ownWords />
+<PlayersSection bind:players />
+<WordsSection bind:list bind:ownWords />
 <PageSection title={t('word-games.roles')}>
 	<NumberSelect
 		label={t('word-games.undercovers')}
