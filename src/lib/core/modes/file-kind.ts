@@ -4,6 +4,7 @@
  * is a game mode, of which a game has one; any other only adds to a game, so it is a special
  * rule and several can stack. A `kind` written in the file is not read for this.
  */
+import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import {
 	RULE_ONLY_SECTIONS,
@@ -14,7 +15,8 @@ import {
 	type WholeGameSection
 } from './types.ts';
 
-export type FileKind = 'game-mode' | 'special-rule';
+/** A whole game, a game mode (one per game) or a special rule (any number stack). */
+export type FileKind = 'game' | 'game-mode' | 'special-rule';
 
 /** Pools that keep the chosen script, which a special rule may set. */
 const SCRIPT_POOLS: readonly unknown[] = ['script', 'script-plus-hidden'];
@@ -28,8 +30,22 @@ export function wholeGamePartsOf(file: unknown): (WholeGameSection | 'pool')[] {
 	return found;
 }
 
+/**
+ * A file that sets the parts of a game (`game`) and names no game it changes is a game of its
+ * own. Any other is a game mode when it sets up the whole game or changes a part of the game,
+ * else a special rule.
+ */
 export function fileKind(file: unknown): FileKind {
-	return wholeGamePartsOf(file).length > 0 ? 'game-mode' : 'special-rule';
+	if (isObject(file) && isObject(file.game) && file.games === undefined) return 'game';
+	return wholeGamePartsOf(file).length > 0 || gamePartsOf(file).length > 0
+		? 'game-mode'
+		: 'special-rule';
+}
+
+/** The parts of its game a file changes (`game`), in the order the game lists them. */
+export function gamePartsOf(file: unknown): GamePartKey[] {
+	const game = isObject(file) && isObject(file.game) ? file.game : {};
+	return (Object.keys(GAME_PARTS) as GamePartKey[]).filter((part) => game[part] !== undefined);
 }
 
 /**

@@ -60,7 +60,9 @@ export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'rules block',
 	'{ afterDay, together, winner }',
 	'list of { characterId, type }',
-	'list of lists of character ids'
+	'list of lists of character ids',
+	// An alignment's win conditions, each one of a few shapes (`data/ruleset/parts/`).
+	'list of objects'
 ]);
 
 export function fieldControl(field: GuideField): FieldControl {
@@ -72,8 +74,11 @@ export function knownType(type: string): boolean {
 	return type in CONTROLS || JSON_TYPES.has(type);
 }
 
-/** Top-level fields the builder fills in itself: the format, revision and setup. */
-const AUTOMATIC = new Set(['kind', 'format', 'revision', 'setup']);
+/**
+ * Top-level fields the builder fills in itself, or shows as parts of their own: the format,
+ * revision, setup and the game's parts.
+ */
+const AUTOMATIC = new Set(['kind', 'format', 'revision', 'setup', 'game']);
 
 /** The file's own fields (id, name, sources and the rest), as the guide lists them. */
 export function topFields(): GuideField[] {

@@ -37,13 +37,17 @@
 		onJump: (path: string) => void;
 		/** Buttons at the top (Inspect, Request feature). */
 		actions?: Snippet;
+		/** A game's version. */
+		version?: number;
 	}
 
-	let { kind, because, file, sections, issues, onJump, actions }: Props = $props();
+	let { kind, because, file, sections, issues, onJump, actions, version }: Props = $props();
 
 	/** "Game mode, because it sets Setup counts", or "Special rule" (Trevor, 2026-11-01). */
 	const label = $derived(
-		kind === 'game-mode'
+		kind === 'game'
+			? t('modes.builder.labelGame', { version: version ?? 1 })
+			: kind === 'game-mode'
 			? t('modes.builder.labelMode', {
 					parts: because.map((p) => modeLabel('part', p)).join(', ')
 				})
