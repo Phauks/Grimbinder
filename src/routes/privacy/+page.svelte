@@ -72,7 +72,7 @@
 				For a game recap you shared, or a game result your room shared, its link and the key to
 				delete it (localStorage).
 			</li>
-			<li>Copies of wiki pages you have opened, and of script lists you have browsed.</li>
+			<li>Copies of script lists you have browsed.</li>
 			<li>A copy of the app itself, so it works offline, plus images from homebrew scripts.</li>
 		</ul>
 		<p>
@@ -413,12 +413,6 @@
 	</PageSection>
 	<PageSection title="Other sites the app contacts">
 		<ul>
-			<li>
-				<strong>Blood on the Clocktower wiki.</strong> To show rules definitions and character pages,
-				the app downloads the wiki's Glossary page and the page of each character you open from wiki.bloodontheclocktower.com,
-				again after a week, and keeps copies on your device. The wiki sees which character pages you open,
-				but nothing else about you or your games.
-			</li>
 			<li>
 				<strong>BotC Scripts.</strong> When you search or browse botcscripts.com, or load a script from
 				it, the app sends your search words and filters (such as characters, author or edition) or the

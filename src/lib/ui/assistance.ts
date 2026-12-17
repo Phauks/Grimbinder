@@ -112,7 +112,7 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description: stri
 	explainTerms: {
 		label: 'Underline rules terms with glossary definitions',
 		description:
-			'A dotted underline on rules words such as poisoned, drunk or might, on every screen. Tap one for its wiki Glossary definition. Off shows plain text.'
+			'A dotted underline on rules words such as poisoned, drunk or might, on every screen. Tap one for its definition. Off shows plain text.'
 	}
 };
 

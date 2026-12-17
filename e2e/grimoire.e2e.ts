@@ -5636,7 +5636,7 @@ test('a number step offers the "Your number is" info token; a step icon opens it
 	// The step's row opens the Chef's details from its ring, as every character row does.
 	const details = page
 		.getByRole('dialog', { name: 'Chef', exact: true })
-		.filter({ has: page.getByRole('link', { name: 'Open wiki' }) });
+		.filter({ has: page.getByTestId('own-summary') });
 	await chef.getByRole('button', { name: 'About the Chef' }).tap();
 	await expect(details).toBeVisible();
 	await details.getByRole('button', { name: 'Close' }).tap();
@@ -7702,9 +7702,11 @@ test("with the Hindu's optional rule chosen at the start, a reborn Demon passes 
 	});
 	await expect(hinduRule).not.toBeChecked();
 	// The character's standard row with its ability, then the rule and its switch beneath
-	// (Trevor, 2026-10-31): the wiki's own line once fetched, else a plain label.
+	// (Trevor, 2026-10-31): the rule in the ruleset's own words.
 	await expect(optional.getByText(/first 4 players to die/i)).toBeVisible();
-	await expect(optional.getByRole('paragraph')).toHaveText(/^Optional rule/);
+	await expect(optional.getByRole('paragraph')).toHaveText(
+		/^If the Demon is one of the first players to die/
+	);
 	await optional.locator('[data-scope="switch"][data-part="control"]').tap();
 	await expect(hinduRule).toBeChecked();
 	await rules.getByRole('button', { name: 'Close' }).tap();

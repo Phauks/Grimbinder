@@ -7,6 +7,7 @@ import { ALIGNMENTS } from './alignments.ts';
 import { DAY } from './day.ts';
 import { DEATH } from './death.ts';
 import { NIGHT } from './night.ts';
+import { RULEBOOK } from './rulebook.ts';
 import { SETUP } from './setup.ts';
 import { TERMS } from './terms.ts';
 import { TYPES } from './types.ts';
@@ -18,7 +19,8 @@ export const GAME_PARTS = {
 	setup: SETUP,
 	day: DAY,
 	death: DEATH,
-	night: NIGHT
+	night: NIGHT,
+	rulebook: RULEBOOK
 } as const;
 
 export type GamePartKey = keyof typeof GAME_PARTS;

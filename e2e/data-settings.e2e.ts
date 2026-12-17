@@ -66,7 +66,6 @@ test('the Data section is a table of what is stored and its size, with Reset set
 		'Recent scripts',
 		'Settings',
 		'Other saved data',
-		'Wiki text copies',
 		'Stored character icons',
 		'Offline copy of the app'
 	]) {

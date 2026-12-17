@@ -20,21 +20,6 @@ async function setSizes(page: Page, size: (typeof SIZES)[number]) {
 			})
 		);
 	}, size);
-	// Made-up pages in the wiki's shapes; no wiki text is in the repo.
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) => {
-		const page = new URL(route.request().url()).searchParams.get('page');
-		route.fulfill({
-			json: {
-				parse: {
-					text:
-						page === 'Glossary'
-							? '<p><b>Poisoned:</b> Sample wording for poisoned.</p><p><b>Alive:</b> Sample.</p>'
-							: '<div class="mw-parser-output"><h2>Summary</h2><p>Sample summary.</p>' +
-								'<h2>How to Run</h2><p>Sample.</p></div>'
-				}
-			}
-		});
-	});
 }
 
 /** Nothing in the dialog pokes out of it sideways, and its header is on screen. */
@@ -79,7 +64,7 @@ for (const size of SIZES) {
 		await page.goto('/spikes/badges');
 		await page.locator('button.badge', { hasText: 'Witch' }).first().tap();
 		const dialog = page.getByRole('dialog', { name: 'Witch' });
-		await expect(dialog.getByTestId('wiki-page')).toContainText('Sample summary.');
+		await expect(dialog.getByTestId('own-summary')).toBeVisible();
 		await expect(dialog.locator('.character .ring img')).toBeInViewport();
 		await expectFits(dialog);
 		await dialog.getByRole('button', { name: 'Jinxes' }).tap();
@@ -100,7 +85,7 @@ for (const size of SIZES) {
 			.getByRole('button', { name: 'Open Glossary' })
 			.tap();
 		const dialog = page.getByRole('dialog', { name: 'Glossary' });
-		await expect(dialog.getByTestId('wiki-definition')).toHaveText('Sample wording for poisoned.');
+		await expect(dialog.getByTestId('rulebook-definition')).toContainText('stops working');
 		await expectFits(dialog);
 	});
 }

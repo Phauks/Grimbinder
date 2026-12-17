@@ -10,7 +10,6 @@
 	} from '#lib/core/modes/index.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { optionalRuleText, prefetchWikiPage } from '#lib/features/characters/wiki-page.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -79,12 +78,6 @@
 		optionalRules = [],
 		onOptionalRule
 	}: Props = $props();
-
-	// Each optional rule's own wording comes from its character's wiki page, fetched live and
-	// kept on this device only (CLAUDE.md).
-	$effect(() => {
-		for (const r of optionalRules) if (r.character) prefetchWikiPage(r.character);
-	});
 
 	const chosen = $derived(ruleIds.flatMap((id) => findRule(id) ?? []));
 	const conflicts = $derived(combineRules(mode, chosen).conflicts);
@@ -205,9 +198,7 @@
 						{/if}
 						<div class="row own">
 							<p class="rule">
-								{rule.text ??
-									(rule.character && optionalRuleText(rule.character)) ??
-									t('modes.optionalRule')}
+								{rule.text ?? t('modes.optionalRule')}
 							</p>
 							<Toggle
 								label={t('modes.optionalRuleOf', { name })}

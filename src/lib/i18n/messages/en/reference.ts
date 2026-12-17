@@ -55,7 +55,6 @@ export const reference = {
 	'reference.whyNoDay': 'Why no pre-day reminders',
 	'reference.noDayTitle': '{name}: no pre-day reminders',
 	'reference.noDayText': 'Left out of the pre-day list: {reason}.',
-	'reference.wiki': 'Wiki',
 	'reference.report': 'Report a problem',
 	'reference.infoToken': 'Info token',
 	'reference.dead': 'Dead',

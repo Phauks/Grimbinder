@@ -21,7 +21,6 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import CharacterDialog from '#lib/features/characters/CharacterDialog.svelte';
-	import { prefetchWikiPage } from '#lib/features/characters/wiki-page.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
 	import { slot } from '#lib/features/characters/slots.ts';
@@ -132,20 +131,10 @@
 	</span>
 {/snippet}
 
-<!-- Wiki and Report as icon links under the name (Trevor, 2026-10-16). -->
+<!-- Report and data as icon links under the name (Trevor, 2026-10-16). -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -- external links, not app routes -->
 {#snippet links()}
 	<span class="links">
-		{#if entry.wiki}
-			<!-- External wiki page (the rules authority), not an app route. -->
-			<a
-				href={entry.wiki}
-				target="_blank"
-				rel="noopener"
-				aria-label={t('reference.wiki')}
-				title={t('reference.wiki')}><Icon name="wiki" /></a
-			>
-		{/if}
 		<!-- The in-app Report form, as a rules report about this character. -->
 		<button
 			type="button"
@@ -177,8 +166,6 @@
 			class="token-button"
 			aria-label={t('reference.aboutCharacter', { name: character.name })}
 			aria-haspopup="dialog"
-			onpointerdown={() => prefetchWikiPage(character)}
-			onfocus={() => prefetchWikiPage(character)}
 			onclick={() => {
 				detailsUsed = true;
 				detailsOpen = true;
@@ -451,7 +438,6 @@
 		/* The icons' tap areas reach past them, so they line up with the text beside. */
 		margin-inline: calc((var(--tap-target) - 1.1 * var(--u)) / -2);
 	}
-	.links a,
 	.links button {
 		display: inline-grid;
 		place-items: center;

@@ -40,6 +40,9 @@ export type DeathRule = PartValue<'death'>;
 /** Who runs the night (`parts/night.ts`). */
 export type NightRule = PartValue<'night'>;
 
+/** One rules term and its definition (`parts/rulebook.ts`). */
+export type RulebookEntry = PartValue<'rulebook'>[number];
+
 /** Every part of a game (`parts/index.ts`). */
 export type GameParts = { [K in keyof typeof GAME_PARTS]: PartValue<K> };
 

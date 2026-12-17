@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAppKey, isWikiKey, removeKeys } from './device-data.ts';
+import { isAppKey, removeKeys } from './device-data.ts';
 
 class MemoryStorage {
 	#items = new Map<string, string>();
@@ -27,12 +27,6 @@ describe('device data keys', () => {
 		expect(isAppKey('grim-games-room-host')).toBe(true);
 		expect(isAppKey('grim-gamesx')).toBe(false);
 		expect(isAppKey('other-app:key')).toBe(false);
-	});
-
-	it('finds wiki copies of every version', () => {
-		expect(isWikiKey('grim-games:wiki-glossary:v2')).toBe(true);
-		expect(isWikiKey('grim-games:wiki-pages')).toBe(true);
-		expect(isWikiKey('grim-games:preferences:v1')).toBe(false);
 	});
 
 	it('removes only the matching keys', () => {
