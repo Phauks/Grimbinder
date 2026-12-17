@@ -557,9 +557,10 @@
 			><!-- The game, apart from its script (Trevor, 2026-12-17: "we need to denote game
 			     separate from script"). --><span
 				class="label">{t('setup.game')}</span
-			><span class="game" data-testid="setup-game-name">{gameName}</span><span class="label"
-				>{t('setup.script')}</span
-			>
+			><!-- In a script name's row, so it lines up with the script's name after the logo's place. --><ScriptName
+				name={gameName}
+				testid="setup-game-name"
+			/><span class="label">{t('setup.script')}</span>
 			<!-- With its logo, as every script's name (Trevor, 2026-10-31). -->
 			<ScriptName
 				name={script?.name}
@@ -797,12 +798,6 @@
 		min-width: 0;
 		align-items: center;
 		gap: var(--space-1) var(--space-2);
-	}
-	.script .game {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.script .label {
 		color: var(--on-surface-muted);
