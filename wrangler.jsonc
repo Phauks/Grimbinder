@@ -55,7 +55,9 @@
 			{ "name": "PUSH_KEYS", "class_name": "PushKeyStore" },
 			// Each account's friends, requests and blocks (worker/friends/book.ts).
 			{ "name": "FRIEND_BOOKS", "class_name": "FriendBook" },
-			{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" }
+			{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" },
+			// Each room's transcriber, where the call's microphones stream (worker/transcribe/).
+			{ "name": "ROOM_TRANSCRIBERS", "class_name": "RoomTranscriber" }
 		]
 	},
 	"migrations": [
@@ -69,7 +71,8 @@
 		{ "tag": "v8", "new_sqlite_classes": ["LiveGameIndex"] },
 		{ "tag": "v9", "new_sqlite_classes": ["PushKeyStore"] },
 		{ "tag": "v10", "new_sqlite_classes": ["FriendBook"] },
-		{ "tag": "v11", "new_sqlite_classes": ["FriendGroup"] }
+		{ "tag": "v11", "new_sqlite_classes": ["FriendGroup"] },
+		{ "tag": "v12", "new_sqlite_classes": ["RoomTranscriber"] }
 	],
 	// Nightly refresh of the stored script copies (worker/mirror.ts). Previews run no
 	// schedule; there a copy is refreshed when it is asked for and over a day old.
@@ -114,7 +117,15 @@
 	"previews": {
 		// The beta preview sends real sign-in email from the same address (account/email.ts);
 		// other previews show the code on screen.
-		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@grimbinder.com" },
+		// Transcription (spike, worker/transcribe/): Previews only, with the models it compares and
+		// the test game's voices. Production has neither until Trevor says.
+		"vars": {
+			"ENVIRONMENT": "preview",
+			"EMAIL_FROM": "sign-in@grimbinder.com",
+			"TRANSCRIBERS": "workers-ai/whisper-large-v3-turbo,workers-ai/nova-3",
+			"SPIKE_VOICES": "on"
+		},
+		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [{ "binding": "DATA", "service": "grim-games-data" }],
 		"durable_objects": {
@@ -130,7 +141,8 @@
 				{ "name": "LIVE_GAMES", "class_name": "LiveGameIndex" },
 				{ "name": "PUSH_KEYS", "class_name": "PushKeyStore" },
 				{ "name": "FRIEND_BOOKS", "class_name": "FriendBook" },
-				{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" }
+				{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" },
+				{ "name": "ROOM_TRANSCRIBERS", "class_name": "RoomTranscriber" }
 			]
 		},
 		"ratelimits": [
@@ -141,7 +153,8 @@
 			{ "name": "ROOM_CREATES", "namespace_id": "1005", "simple": { "limit": 20, "period": 60 } },
 			{ "name": "REPORT_CREATES", "namespace_id": "1006", "simple": { "limit": 5, "period": 60 } },
 			{ "name": "AUTH_PASSWORDS", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } },
-			{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } }
+			{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } },
+			{ "name": "VOICE_LINES", "namespace_id": "1009", "simple": { "limit": 60, "period": 60 } }
 		]
 	}
 }

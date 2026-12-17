@@ -10,6 +10,8 @@ import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import { Room, type RoomEnv } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
 import { handleRoom } from './room-routes.ts';
+import { handleTranscribe, type TranscribeRoutesEnv } from './transcribe/routes.ts';
+import { RoomTranscriber } from './transcribe/room-transcriber.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
@@ -26,7 +28,16 @@ import {
 import { isWorldCupYear, worldCupSource } from './world-cups.ts';
 import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
-export { LiveGameIndex, PushKeyStore, ReportBox, Room, ScriptMirror, SharedRecap, SharedScript };
+export {
+	LiveGameIndex,
+	PushKeyStore,
+	ReportBox,
+	Room,
+	RoomTranscriber,
+	ScriptMirror,
+	SharedRecap,
+	SharedScript
+};
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';
@@ -40,7 +51,8 @@ export interface Env
 		RoomEnv,
 		LiveGamesEnv,
 		ReportsEnv,
-		MirrorEnv {
+		MirrorEnv,
+		TranscribeRoutesEnv {
 	ASSETS: Fetcher;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
@@ -66,6 +78,8 @@ export default {
 		}
 		const room = await handleRoom(request, env, url);
 		if (room) return room;
+		const transcribe = await handleTranscribe(request, env, url);
+		if (transcribe) return transcribe;
 		const liveGames = await handleLiveGames(request, env, url);
 		if (liveGames) return liveGames;
 		const adminAccounts = await handleAdminAccounts(request, env, url);
