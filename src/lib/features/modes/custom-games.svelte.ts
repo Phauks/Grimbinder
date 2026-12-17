@@ -1,0 +1,46 @@
+/**
+ * Games people make themselves in the Mode builder (Trevor, 2026-12-17: one builder makes games
+ * and modes), kept on this device as custom modes and rules are (custom-rules.svelte.ts). A
+ * stored game that no longer reads is dropped.
+ */
+import type { CharacterId } from '#lib/core/data/index.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { parseGame, type GameFile } from '#lib/core/modes/index.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
+
+const KEY = 'grim-games:custom-games:v1';
+
+function read(): GameFile[] {
+	const raw = readStored(KEY);
+	if (!Array.isArray(raw)) return [];
+	return raw.flatMap((g) => {
+		const parsed = parseGame(g);
+		return parsed.ok && !rulesetById(parsed.game.id) ? [parsed.game] : [];
+	});
+}
+
+let list = $state.raw<GameFile[]>(read());
+
+function write(next: GameFile[]) {
+	list = next;
+	// Storage blocked: the game stays for this visit only.
+	writeStored(KEY, next);
+}
+
+export const customGames = {
+	get list(): readonly GameFile[] {
+		return list;
+	},
+	/** Saves a checked game file, replacing one of the same id. */
+	add(value: unknown, known?: ReadonlySet<CharacterId>) {
+		const parsed = parseGame(value, known);
+		if (!parsed.ok) return parsed;
+		if (rulesetById(parsed.game.id))
+			return { ok: false as const, issues: ['id: is a built-in game; give your game its own id'] };
+		write([...list.filter((g) => g.id !== parsed.game.id), parsed.game]);
+		return parsed;
+	},
+	remove(id: string): void {
+		write(list.filter((g) => g.id !== id));
+	}
+};
