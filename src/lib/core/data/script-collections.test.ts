@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { isCustomCharacter } from './character-type.ts';
-import { loadScript } from './script.ts';
+import { loadScript, scriptToJson } from './script.ts';
 import { collectionScripts, SCRIPT_COLLECTIONS } from './script-collections.ts';
 
 /** Classic Werewolf's script JSON, as bundled. */
@@ -40,5 +40,15 @@ describe("a game's own characters", () => {
 		);
 		const loaded = loadScript(asBotc, committedGameData()).script;
 		expect(loaded?.characters.every(isCustomCharacter)).toBe(true);
+	});
+
+	it("stay the game's own after a round trip, as a phone saves the game's script", () => {
+		const once = loadScript(classicWerewolf(), committedGameData()).script!;
+		const again = loadScript(scriptToJson(once), committedGameData()).script;
+		expect(again?.characters.map((c) => [c.id, c.game])).toEqual([
+			['villager', 'werewolf'],
+			['seer', 'werewolf'],
+			['werewolf', 'werewolf']
+		]);
 	});
 });

@@ -30,7 +30,7 @@ import {
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
 import { readRuleset } from './ruleset/index.ts';
-import { isBundledGameCharacter } from './script-collections.ts';
+import { bundledScriptsOf, canonical, isBundledGameCharacter } from './script-collections.ts';
 import { suggest } from './script-suggest.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
 
@@ -377,8 +377,13 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	// A game's own characters (Classic Werewolf's Seer) come with it: they are not custom.
 	const game = meta.ruleset;
 	if (game) {
+		const written = writtenShapes(game, data);
 		for (const [character, raw] of raws)
-			if (isBundledGameCharacter(game, raw)) character.game = game;
+			if (
+				isBundledGameCharacter(game, raw) ||
+				written.get(character.id) === canonical(homebrewJson(character))
+			)
+				character.game = game;
 	}
 
 	if (characters.length === 0) {
@@ -676,10 +681,19 @@ function loadMeta(
 	return meta;
 }
 
-/**
- * Writes a loaded script back out in TPI's format (for sharing and saving): `_meta`, then
- * official characters as ids and homebrew characters as full objects with `team`.
- */
+/** A game's own characters as `homebrewJson` writes them, so a saved copy stays the game's own. */
+const WRITTEN = new Map<string, Map<CharacterId, string>>();
+function writtenShapes(game: string, data: GameData): Map<CharacterId, string> {
+	const known = WRITTEN.get(game);
+	if (known) return known;
+	const shapes = new Map<CharacterId, string>();
+	WRITTEN.set(game, shapes); // first, so loading a bundled script below can't loop
+	for (const json of bundledScriptsOf(game))
+		for (const character of loadScript(json, data).script?.characters ?? [])
+			shapes.set(character.id, canonical(homebrewJson(character)));
+	return shapes;
+}
+
 /** A script's own character in TPI's format: its character object, without jinxes. */
 export function homebrewJson(character: Character): Json {
 	const { type, special, ...rest } = character;
@@ -690,6 +704,7 @@ export function homebrewJson(character: Character): Json {
 	return out;
 }
 
+/** A loaded script in TPI's format (sharing, saving): `_meta`, official ids, homebrew objects. */
 export function scriptToJson(script: LoadedScript): unknown[] {
 	const meta: Json = { id: '_meta', ...script.meta, name: script.meta.name || script.name };
 	const homebrew = new Set(script.homebrew);

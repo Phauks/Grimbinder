@@ -207,7 +207,7 @@ Every key a character's rules block may have, 101 in all. Each is one file in
 **Evil info steps.** How it changes the Minion and Demon info steps.
 
 - Part: `src/lib/core/data/parts/evil-info.ts`
-- Read by: `core/rules/night/character-changes.ts`, `core/rules/night/evil-info.ts`, `core/rules/night/late-evil-info.ts`, `core/rules/night/night-order.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/setup/teensyville.ts`
+- Read by: `core/rules/night/character-changes.ts`, `core/rules/night/evil-info.ts`, `core/rules/night/late-evil-info.ts`, `core/rules/night/night-order.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/setup/teensyville.ts`, `features/bluffs/bluffs.ts`
 
 ### evilLearns
 

@@ -70,7 +70,7 @@ export function collectionGame(collection: ScriptCollection): string {
 }
 
 /** Keys sorted at every level, so two copies of the same JSON compare equal as text. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
 	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
 	if (typeof value === 'object' && value !== null)
 		return `{${Object.keys(value)
@@ -80,14 +80,26 @@ function canonical(value: unknown): string {
 	return JSON.stringify(value);
 }
 
+/** The game a bundled script plays (its `_meta.ruleset`), if it names one. */
+function scriptGame(json: readonly unknown[]): string | undefined {
+	const meta = json.find(
+		(e): e is { id: string; ruleset: string } =>
+			typeof e === 'object' && e !== null && (e as { id?: unknown }).id === '_meta'
+	);
+	return typeof meta?.ruleset === 'string' ? meta.ruleset : undefined;
+}
+
+/** The bundled scripts that play `game`, as JSON. */
+export function bundledScriptsOf(game: string): (readonly unknown[])[] {
+	return SCRIPT_COLLECTIONS.flatMap(collectionScripts)
+		.map((script) => script.json)
+		.filter((json) => scriptGame(json) === game);
+}
+
 /** Each game's own characters, as its bundled scripts write them: `game:id` to their JSON. */
 const BUNDLED = new Map<string, string>(
 	SCRIPT_COLLECTIONS.flatMap(collectionScripts).flatMap((script) => {
-		const meta = script.json.find(
-			(e): e is { id: string; ruleset: string } =>
-				typeof e === 'object' && e !== null && (e as { id?: unknown }).id === '_meta'
-		);
-		const game = typeof meta?.ruleset === 'string' ? meta.ruleset : undefined;
+		const game = scriptGame(script.json);
 		if (!game) return [];
 		return script.json.flatMap((e) => {
 			if (typeof e !== 'object' || e === null) return [];

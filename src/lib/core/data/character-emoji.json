@@ -179,5 +179,12 @@
 	"stormcatcher": "cloud-with-lightning",
 	"tor": "mountain",
 	"ventriloquist": "zipper-mouth-face",
-	"zenomancer": "ringed-planet"
+	"zenomancer": "ringed-planet",
+	"werewolf/villager": "house-with-garden",
+	"werewolf/seer": "crystal-ball",
+	"werewolf/werewolf": "wolf",
+	"mafia/villager": "house-with-garden",
+	"mafia/detective": "detective",
+	"mafia/doctor": "health-worker",
+	"mafia/mafioso": "person-in-tuxedo"
 }
