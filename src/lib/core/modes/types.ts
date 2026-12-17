@@ -6,10 +6,12 @@
  * its spec in `setup-spec.ts`.
  */
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
+import type { GameParts } from '#lib/core/data/ruleset/types.ts';
+import type { GameVersion } from './games.ts';
 import type { CAMPAIGN_ENDS, LinkValue, SectionValue } from './setup-spec.ts';
 
 /** Bumped when the format changes incompatibly; a file in another format doesn't load. */
-export const GAME_MODE_FORMAT = 1;
+export const GAME_MODE_FORMAT = 2;
 
 /** A page a mode or one of its sections comes from. */
 export type SourceLink = LinkValue;
@@ -69,6 +71,11 @@ export interface GameMode {
 	id: string;
 	/** The name its community uses. */
 	name: string;
+	/**
+	 * The games it is written for, each at the version of the game's rules it was checked
+	 * against (`games.ts`). New game offers it only for these games.
+	 */
+	games: GameVersion[];
 	/** Other names it goes by (searched, shown in Inspect). */
 	aliases?: string[];
 	/**
@@ -105,7 +112,7 @@ export interface GameMode {
  * (https://botc-script-viewer.sthom.kiwi/wc25/). Design:
  * /mnt/project-files/world-cup-rules/format-design.md.
  */
-export const SPECIAL_RULE_FORMAT = 1;
+export const SPECIAL_RULE_FORMAT = 2;
 
 /** The game mode parts a special rule may also set: the ones that add to a game. */
 export const STACKING_SECTIONS = [
@@ -172,6 +179,8 @@ export interface SpecialRule {
 	/** Lower-case letters, digits and dashes; unique among special rules. */
 	id: string;
 	name: string;
+	/** The games it is written for, each at a version, as a mode's are. */
+	games: GameVersion[];
 	aliases?: string[];
 	/** Where the rule comes from; empty only for a script's own rule, which is the script. */
 	sources: SourceLink[];
@@ -182,5 +191,29 @@ export interface SpecialRule {
 	conflictsWith?: { modes?: string[]; rules?: string[] };
 	setup: RuleSetup;
 	/** What the rule does in play, as a rules block (`FileRules`). */
+	rules?: FileRules;
+}
+
+/**
+ * A whole game of one's own, made in the Mode builder (Trevor, 2026-12-17: games and modes "are
+ * the same", one builder for both): the same header as a mode, its version, and every part of
+ * the game (`data/ruleset/parts/`). It may also set setup sections and a rules block, as a mode
+ * does. The app labels a file a game when it sets `game` and names no game it changes
+ * (`fileKind`).
+ */
+export interface GameFile {
+	kind: 'game';
+	format: typeof GAME_MODE_FORMAT;
+	id: string;
+	name: string;
+	aliases?: string[];
+	sources: SourceLink[];
+	authors?: SourceLink[];
+	about?: string;
+	/** Goes up with every change to the game; a mode names the version it was written for. */
+	version: number;
+	unconfirmed?: FileSection[];
+	game: GameParts;
+	setup: ModeSetup;
 	rules?: FileRules;
 }

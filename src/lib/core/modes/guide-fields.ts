@@ -2,6 +2,7 @@
  * The pieces the game mode and special rule guides are written with (format-guide.ts): the
  * guide's own shapes, the fields every part has, and the format's revision.
  */
+import type { GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import type { ModeSection, RuleOnlySection } from './types.ts';
 
 /**
@@ -9,7 +10,7 @@ import type { ModeSection, RuleOnlySection } from './types.ts';
  * with every change to the format, however small. A numbered version replaces it at launch.
  * A file may say which revision it was written for in `revision`; it is read either way.
  */
-export const GAME_MODE_REVISION = 21;
+export const GAME_MODE_REVISION = 23;
 
 export interface GuideField {
 	name: string;
@@ -29,7 +30,8 @@ export interface GuideKind {
 }
 
 export interface GuideSection {
-	part: ModeSection | RuleOnlySection;
+	/** A setup section, or a part of the game (`data/ruleset/parts/`). */
+	part: ModeSection | RuleOnlySection | GamePartKey;
 	/** One object, or a list of them. */
 	list: boolean;
 	about: string;

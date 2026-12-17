@@ -7,8 +7,10 @@ import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { fileKind } from './file-kind.ts';
+import { checkGames } from './games.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
+import { readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import {
 	FILE_SECTIONS,
@@ -17,6 +19,7 @@ import {
 	SPECIAL_RULE_FORMAT,
 	type CombinedSetup,
 	type FileSection,
+	type GameFile,
 	type GameMode,
 	type ModeSection,
 	type SpecialRule
@@ -41,6 +44,7 @@ export function parseGameMode(value: unknown, known?: ReadonlySet<CharacterId>):
 	if (value.format !== GAME_MODE_FORMAT) add('format', `must be ${GAME_MODE_FORMAT}`);
 	checkConflicts(value, add);
 	checkFile(value, FILE_SECTIONS, add, known);
+	checkGameParts(value, add);
 	const rules = readRules(value, add, known);
 	if (issues.length > 0) return { ok: false, issues };
 	const mode: Record<string, unknown> = { ...value, ...(rules ? { rules } : {}) };
@@ -49,6 +53,44 @@ export function parseGameMode(value: unknown, known?: ReadonlySet<CharacterId>):
 }
 
 export type ParsedRule = { ok: true; rule: SpecialRule } | { ok: false; issues: string[] };
+
+export type ParsedGame = { ok: true; game: GameFile } | { ok: false; issues: string[] };
+
+/**
+ * Reads a whole game of one's own (`GameFile`): a mode's header, its version, and every part of
+ * the game, each checked against its own spec and with each other (`readGameParts`).
+ */
+export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): ParsedGame {
+	if (!isObject(value)) return { ok: false, issues: ['(root): must be an object'] };
+	const issues: string[] = [];
+	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
+	if (value.kind !== undefined && value.kind !== 'game') add('kind', 'must be game');
+	if (value.format !== GAME_MODE_FORMAT) add('format', `must be ${GAME_MODE_FORMAT}`);
+	if (!Number.isInteger(value.version) || (value.version as number) < 1)
+		add('version', 'must be a whole number above 0');
+	if (value.games !== undefined) add('games', 'a game of its own changes no other game');
+	checkFile(value, FILE_SECTIONS, add, known);
+	const read = new Issues();
+	const game = readGameParts(value.game, 'game', read, true);
+	addAll(read, add);
+	const rules = readRules(value, add, known);
+	if (issues.length > 0 || !game) return { ok: false, issues };
+	return {
+		ok: true,
+		game: { ...value, kind: 'game', game, ...(rules ? { rules } : {}) } as unknown as GameFile
+	};
+}
+
+/** The parts of its game a mode or rule changes, each checked against its own spec. */
+function checkGameParts(
+	value: Record<string, unknown>,
+	add: (path: string, message: string) => void
+) {
+	if (value.game === undefined) return;
+	const read = new Issues();
+	readGameParts(value.game, 'game', read, false);
+	addAll(read, add);
+}
 
 /** Why a file that sets this part is a game mode, not a special rule (`fileKind`). */
 const MODE_ONLY: Partial<Record<ModeSection, string>> = {
@@ -100,10 +142,15 @@ export function parseSpecialRule(value: unknown, known?: ReadonlySet<CharacterId
 export function parseModeOrRule(
 	value: unknown,
 	known?: ReadonlySet<CharacterId>
-): ParsedMode | ParsedRule {
-	return fileKind(value) === 'special-rule'
-		? parseSpecialRule(value, known)
-		: parseGameMode(value, known);
+): ParsedMode | ParsedRule | ParsedGame {
+	switch (fileKind(value)) {
+		case 'game':
+			return parseGame(value, known);
+		case 'special-rule':
+			return parseSpecialRule(value, known);
+		case 'game-mode':
+			return parseGameMode(value, known);
+	}
 }
 
 /** `conflictsWith`, for a file of either kind. */
@@ -158,6 +205,8 @@ function checkFile(
 	if (typeof value.id !== 'string' || !ID.test(value.id))
 		add('id', 'must be lower-case letters, digits and dashes');
 	if (typeof value.name !== 'string' || !value.name.trim()) add('name', 'must be a name');
+	// A game of its own changes no other game (`parseGame`).
+	if (fileKind(value) !== 'game') checkGames(value.games, add);
 	if (value.about !== undefined && typeof value.about !== 'string') add('about', 'must be text');
 	if (value.revision !== undefined && !Number.isInteger(value.revision))
 		add('revision', 'must be a whole number');

@@ -1,0 +1,73 @@
+/**
+ * One format for games, game modes and special rules (Trevor, 2026-12-17: they "are the same",
+ * one builder makes both). A file that sets the parts of a game and names no game it changes is
+ * a game of its own; a file that names a game and changes one of its parts is a game mode.
+ */
+import { describe, expect, it } from 'vitest';
+import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
+import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
+import { fileKind, gamePartsOf } from './file-kind.ts';
+import { currentGame } from './games.ts';
+import { GAME_MODE_FORMAT } from './types.ts';
+import { parseGame, parseModeOrRule } from './validate.ts';
+
+const header = {
+	format: GAME_MODE_FORMAT,
+	id: 'spies',
+	name: 'Spies in Town',
+	sources: [],
+	setup: {}
+};
+const parts = {
+	terms: werewolf.terms,
+	types: werewolf.types,
+	alignments: werewolf.alignments,
+	setup: werewolf.setup
+};
+
+describe('a game of one’s own', () => {
+	it('is a file that sets the game’s parts and names no game it changes', () => {
+		expect(fileKind({ ...header, version: 1, game: parts })).toBe('game');
+		expect(
+			fileKind({ ...header, games: [currentGame(WEREWOLF)], game: { day: werewolf.day } })
+		).toBe('game-mode');
+	});
+
+	it('reads with every required part, and plays the parts it leaves out as their defaults', () => {
+		const read = parseGame({ ...header, version: 1, game: parts });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.game.kind).toBe('game');
+		expect(read.game.game.night).toEqual({ kind: 'host' });
+		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
+	});
+
+	it('lists each required part it leaves out, and needs a version', () => {
+		expect(parseGame({ ...header, game: { terms: werewolf.terms } })).toEqual({
+			ok: false,
+			issues: [
+				'version: must be a whole number above 0',
+				'game.types: missing',
+				'game.alignments: missing'
+			]
+		});
+	});
+});
+
+describe('a mode that changes a part of its game', () => {
+	const mode = { ...header, games: [currentGame(WEREWOLF)] };
+
+	it('is a game mode, because it changes that part', () => {
+		const file = { ...mode, game: { day: { kind: 'block', votes: 'sequence' } } };
+		expect(gamePartsOf(file)).toEqual(['day']);
+		expect(parseModeOrRule(file).ok).toBe(true);
+	});
+
+	it('checks the part against its own spec, with where the problem is', () => {
+		const file = { ...mode, game: { day: { kind: 'block', votes: 'shouted' }, weather: {} } };
+		const read = parseModeOrRule(file);
+		expect(read.ok ? [] : read.issues).toEqual([
+			'game.weather: unknown part',
+			'game.day.votes: unknown value "shouted"'
+		]);
+	});
+});

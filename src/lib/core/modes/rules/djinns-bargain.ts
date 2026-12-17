@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/the-djinns-bargain/';
@@ -16,6 +18,7 @@ export const DJINNS_BARGAIN: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'djinns-bargain',
 	name: 'The Djinn’s Bargain',
+	games: [currentGame(BOTC)],
 	// Our own wording, approved by Trevor 2026-10-23 (approved-about.ts).
 	about:
 		'A player who nominates may choose to die. If they do, the player they nominated has their ability work twice until dusk the next day.',

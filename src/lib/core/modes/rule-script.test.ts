@@ -12,6 +12,7 @@ const rule = (id: string, setup: SpecialRule['setup']): SpecialRule => ({
 	format: SPECIAL_RULE_FORMAT,
 	id,
 	name: id,
+	games: [{ id: 'botc', version: 1 }],
 	sources: [],
 	setup
 });

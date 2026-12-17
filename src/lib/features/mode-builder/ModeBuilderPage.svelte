@@ -4,22 +4,27 @@
 		buildParts,
 		closestPath,
 		fileKind,
+		GAME_GUIDE_SECTIONS,
 		GAME_MODES,
+		gamePartsOf,
 		parseModeOrRule,
 		setAt,
 		splitIssue,
 		SPECIAL_RULES,
 		topFields,
 		wholeGamePartsOf,
+		type GameFile,
 		type GameMode,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
+	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
@@ -39,6 +44,8 @@
 	import BuilderOutput from './BuilderOutput.svelte';
 	import BuilderPart from './BuilderPart.svelte';
 	import BuilderTable from './BuilderTable.svelte';
+	import BuilderRow from './BuilderRow.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
@@ -72,17 +79,83 @@
 			: {}
 	);
 	const parsed = $derived(parseModeOrRule(file, known));
-	const built = $derived<GameMode | SpecialRule | undefined>(
-		parsed.ok ? ('mode' in parsed ? parsed.mode : parsed.rule) : undefined
+	const built = $derived<GameMode | SpecialRule | GameFile | undefined>(
+		parsed.ok
+			? 'mode' in parsed
+				? parsed.mode
+				: 'rule' in parsed
+					? parsed.rule
+					: parsed.game
+			: undefined
 	);
+
+	/**
+	 * The game the file is for (Trevor picked one form with a Game drop-down, 2026-12-17): a game
+	 * the app plays, whose parts show beside the file's, or none, when the file is a game of its
+	 * own.
+	 */
+	type BaseGame = { id: string; name: string; version: number; parts: Record<string, unknown> };
+	const games: BaseGame[] = ALL_RULESETS.map((r) => ({
+		id: r.id,
+		name: r.name,
+		version: r.version,
+		parts: r
+	}));
+	/** The option for a game of one's own. */
+	const NEW_GAME = 'new-game';
+	const firstGame = $derived(
+		Array.isArray(file.games) && typeof file.games[0] === 'object' && file.games[0] !== null
+			? (file.games[0] as { id?: unknown }).id
+			: undefined
+	);
+	const baseGame = $derived(kind === 'game' ? undefined : games.find((g) => g.id === firstGame));
+	const gameChoice = $derived(kind === 'game' ? NEW_GAME : baseGame?.id);
+	const gameOptions = $derived([
+		...games.map((g) => ({
+			value: g.id,
+			label: g.name,
+			description: t('modes.builder.gameVersion', { version: g.version })
+		})),
+		{
+			value: NEW_GAME,
+			label: t('modes.builder.newGame'),
+			description: t('modes.builder.newGameAbout')
+		}
+	]);
+	const gameParts = $derived(
+		typeof file.game === 'object' && file.game !== null
+			? (file.game as Record<string, unknown>)
+			: {}
+	);
+	function chooseGame(id: string) {
+		let next: Record<string, unknown> = { ...file };
+		if (id === NEW_GAME) {
+			delete next.games;
+			next = { ...next, game: next.game ?? {}, version: next.version ?? 1 };
+		} else {
+			const game = games.find((g) => g.id === id);
+			if (!game) return;
+			delete next.version;
+			next.games = [{ id: game.id, version: game.version }];
+		}
+		modeDraft.setFile(next);
+	}
+	/** One part of the game set, or left to the game (an empty `game` is left out of a mode). */
+	function setGamePart(part: string, value: unknown) {
+		const next = setAt(file, ['game', part], value) as Record<string, unknown>;
+		const game = next.game as Record<string, unknown> | undefined;
+		if (kind !== 'game' && game && Object.keys(game).length === 0) delete next.game;
+		modeDraft.setFile(next);
+	}
 	const issues = $derived(parsed.ok ? [] : parsed.issues);
 	const name = $derived(typeof file.name === 'string' && file.name ? file.name : t('common.none'));
 
 	/** What it was opened from, if it is one of this device's own. */
-	const savedOne = $derived<GameMode | SpecialRule | undefined>(
+	const savedOne = $derived<GameMode | SpecialRule | GameFile | undefined>(
 		draft.editing
 			? (customModes.list.find((m) => m.id === draft.editing) ??
-					customRules.list.find((r) => r.id === draft.editing))
+					customRules.list.find((r) => r.id === draft.editing) ??
+					customGames.list.find((g) => g.id === draft.editing))
 			: undefined
 	);
 	const isSaved = $derived(!!savedOne && !!built && modeFileText(savedOne) === modeFileText(built));
@@ -92,14 +165,14 @@
 	let deleteOpen = $state(false);
 	let inspectOpen = $state(false);
 	let shareOpen = $state(false);
-	let replacing = $state.raw<GameMode | SpecialRule>();
+	let replacing = $state.raw<GameMode | SpecialRule | GameFile>();
 	let replaceOpen = $state(false);
 	let saveIssues = $state<string[]>([]);
 
 	/** Save's own problems first, then the checker's. */
 	const shownIssues = $derived([...saveIssues, ...issues.filter((i) => !saveIssues.includes(i))]);
-	function problemsIn(part: string) {
-		const at = `setup.${part}`;
+	function problemsIn(part: string, root: 'setup' | 'game' = 'setup') {
+		const at = `${root}.${part}`;
 		return shownIssues.filter((i) => {
 			const { path } = splitIssue(i);
 			return path === at || path.startsWith(`${at}.`) || path.startsWith(`${at}[`);
@@ -150,9 +223,11 @@
 
 	function save(asNew = false) {
 		if (!built) return;
-		let value: GameMode | SpecialRule = built;
+		let value: GameMode | SpecialRule | GameFile = built;
 		if (asNew) {
-			const ids = new Set([...customModes.list, ...customRules.list].map((m) => m.id));
+			const ids = new Set(
+				[...customModes.list, ...customRules.list, ...customGames.list].map((m) => m.id)
+			);
 			let n = 2;
 			while (ids.has(`${built.id}-${n}`)) n++;
 			value = { ...built, id: `${built.id}-${n}` };
@@ -160,7 +235,9 @@
 		const result =
 			value.kind === 'special-rule'
 				? customRules.add(value, known)
-				: customModes.add(JSON.stringify(value), known);
+				: value.kind === 'game'
+					? customGames.add(value, known)
+					: customModes.add(JSON.stringify(value), known);
 		if (!result.ok) {
 			saveIssues = result.issues;
 			tab = 'output';
@@ -168,29 +245,36 @@
 		}
 		saveIssues = [];
 		// The old copy goes when the id was changed on the builder, or when it changed kind, so
-		// it moves between this device's modes and rules.
-		if (draft.editing === value.id)
-			(value.kind === 'special-rule' ? customModes : customRules).remove(value.id);
-		else if (draft.editing) removeSaved(draft.editing);
+		// it moves between this device's games, modes and rules.
+		if (draft.editing === value.id) {
+			const kept = value.kind ?? 'game-mode';
+			if (kept !== 'game-mode') customModes.remove(value.id);
+			if (kept !== 'special-rule') customRules.remove(value.id);
+			if (kept !== 'game') customGames.remove(value.id);
+		} else if (draft.editing) removeSaved(draft.editing);
 		modeDraft.replace({ file: { ...value } as Record<string, unknown>, editing: value.id });
 	}
 
 	function removeSaved(id: string) {
 		customModes.remove(id);
 		customRules.remove(id);
+		customGames.remove(id);
 	}
 
-	/** Every mode and rule: this device's own to edit, built-in ones to start a copy from. */
-	const openable = $derived<(GameMode | SpecialRule)[]>([
+	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
+	const openable = $derived<(GameMode | SpecialRule | GameFile)[]>([
+		...customGames.list,
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,
 		...SPECIAL_RULES
 	]);
-	const isOwn = (m: GameMode | SpecialRule) =>
-		customModes.list.includes(m as GameMode) || customRules.list.includes(m as SpecialRule);
+	const isOwn = (m: GameMode | SpecialRule | GameFile) =>
+		customModes.list.includes(m as GameMode) ||
+		customRules.list.includes(m as SpecialRule) ||
+		customGames.list.includes(m as GameFile);
 
-	function choose(m: GameMode | SpecialRule) {
+	function choose(m: GameMode | SpecialRule | GameFile) {
 		openOpen = false;
 		if (isEmptyDraft(draft)) openOne(m);
 		else {
@@ -198,7 +282,7 @@
 			replaceOpen = true;
 		}
 	}
-	function openOne(m: GameMode | SpecialRule) {
+	function openOne(m: GameMode | SpecialRule | GameFile) {
 		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
 		if (isOwn(m)) modeDraft.replace({ file: copy, editing: m.id });
 		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
@@ -224,7 +308,9 @@
 		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
 		if (!id) return;
 		history.replaceState(history.state, '', location.pathname);
-		const own = [...customModes.list, ...customRules.list].find((m) => m.id === id);
+		const own = [...customModes.list, ...customRules.list, ...customGames.list].find(
+			(m) => m.id === id
+		);
 		if (own && own.id !== draft.editing) choose(own);
 	}
 </script>
@@ -256,7 +342,7 @@
 			<IconButton
 				icon="share"
 				label={t('modes.shareFile', { name })}
-				disabled={!isSaved}
+				disabled={!isSaved || kind === 'game'}
 				onclick={() => (shareOpen = true)}
 			/>
 		</BuilderTools>
@@ -287,7 +373,24 @@
 				<div class="settings" bind:this={settingsEl}>
 					<BuilderTable path="details">
 						{#snippet head()}{t('modes.builder.details')}{/snippet}
-						{#each topFields() as field (field.name)}
+						<BuilderRow
+							label={t('modes.builder.game')}
+							name="games"
+							path="games"
+							field="games"
+							labelId="builder-game"
+							onGuide={() => guide({ section: 'top', field: 'games' })}
+						>
+							<Select
+								label={t('modes.builder.game')}
+								labelledBy="builder-game"
+								value={gameChoice}
+								options={gameOptions}
+								placeholder={t('common.none')}
+								onChange={chooseGame}
+							/>
+						</BuilderRow>
+						{#each topFields().filter((f) => f.name !== 'games' && (f.name !== 'version' || kind === 'game')) as field (field.name)}
 							<BuilderField
 								{field}
 								parent="file"
@@ -298,6 +401,24 @@
 							/>
 						{/each}
 					</BuilderTable>
+					<h2 class="group" data-testid="mode-builder-group-game">
+						{baseGame
+							? t('modes.builder.parts.gameOf', { game: baseGame.name })
+							: t('modes.builder.parts.game')}
+					</h2>
+					{#each GAME_GUIDE_SECTIONS as part (part.part)}
+						<BuilderPart
+							{part}
+							root="game"
+							value={gameParts[part.part]}
+							base={baseGame
+								? { value: baseGame.parts[part.part], game: baseGame.name }
+								: undefined}
+							problems={problemsIn(part.part, 'game')}
+							onChange={(v) => setGamePart(part.part, v)}
+							onGuide={guide}
+						/>
+					{/each}
 					{#each [{ key: 'any', list: groups.any }, { key: 'wholeGame', list: groups.wholeGame }] as const as group (group.key)}
 						<h2 class="group" data-testid="mode-builder-group-{group.key}">
 							{t(`modes.builder.parts.${group.key}`)}
@@ -316,7 +437,8 @@
 				<aside class="output" aria-label={t('modes.builder.output')}>
 					<BuilderOutput
 						{kind}
-						because={wholeGamePartsOf(file)}
+						because={[...wholeGamePartsOf(file), ...gamePartsOf(file)]}
+						version={typeof file.version === 'number' ? file.version : undefined}
 						{file}
 						sections={parts}
 						issues={shownIssues}
@@ -326,7 +448,7 @@
 							<Button
 								variant="field"
 								icon="info"
-								disabled={!built}
+								disabled={!built || built.kind === 'game'}
 								onclick={() => (inspectOpen = true)}
 							>
 								{t('modes.builder.inspect')}
@@ -344,10 +466,13 @@
 
 <ModeFormatGuide bind:open={guideOpen} at={guideAt} />
 
-{#if built}
+{#if built && built.kind !== 'game'}
 	<ModeInspectDialog bind:open={inspectOpen} mode={built} />
 {/if}
-<ShareModeDialog bind:open={shareOpen} mode={isSaved ? savedOne : undefined} />
+<ShareModeDialog
+	bind:open={shareOpen}
+	mode={isSaved && savedOne?.kind !== 'game' ? savedOne : undefined}
+/>
 
 <OpenSavedDialog
 	bind:open={openOpen}
@@ -365,9 +490,9 @@
 		<span class="open-row">
 			<span>{m.name}</span>
 			<span class="muted"
-				>{t(
-					`modes.builder.makes.${m.kind === 'special-rule' ? 'special-rule' : 'game-mode'}`
-				)}{isOwn(m) ? '' : ` · ${t('modes.builder.builtIn')}`}</span
+				>{t(`modes.builder.makes.${m.kind ?? 'game-mode'}`)}{isOwn(m)
+					? ''
+					: ` · ${t('modes.builder.builtIn')}`}</span
 			>
 		</span>
 	{/snippet}

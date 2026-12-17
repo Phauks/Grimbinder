@@ -12,6 +12,8 @@ import type { GuideField, GuideSection } from './guide-fields.ts';
 import { GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
 import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from './games.ts';
 import { fileKind, type FileKind } from './file-kind.ts';
 
 /** What the builder makes: a game mode, or a special rule that stacks on one (`fileKind`). */
@@ -56,11 +58,15 @@ const CONTROLS: Record<string, (field: GuideField) => FieldControl> = {
  */
 export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'object',
+	// Each game's id and the version of its rules (`games.ts`); a new file starts with one.
+	'list of games',
 	// The rules block is a character's (`data/parts/`); the builder's Rules section is M62.
 	'rules block',
 	'{ afterDay, together, winner }',
 	'list of { characterId, type }',
-	'list of lists of character ids'
+	'list of lists of character ids',
+	// An alignment's win conditions, each one of a few shapes (`data/ruleset/parts/`).
+	'list of objects'
 ]);
 
 export function fieldControl(field: GuideField): FieldControl {
@@ -72,8 +78,11 @@ export function knownType(type: string): boolean {
 	return type in CONTROLS || JSON_TYPES.has(type);
 }
 
-/** Top-level fields the builder fills in itself: the format, revision and setup. */
-const AUTOMATIC = new Set(['kind', 'format', 'revision', 'setup']);
+/**
+ * Top-level fields the builder fills in itself, or shows as parts of their own: the format,
+ * revision, setup and the game's parts.
+ */
+const AUTOMATIC = new Set(['kind', 'format', 'revision', 'setup', 'game']);
 
 /** The file's own fields (id, name, sources and the rest), as the guide lists them. */
 export function topFields(): GuideField[] {
@@ -110,6 +119,7 @@ export function emptyFile(): Record<string, unknown> {
 		revision: GAME_MODE_REVISION,
 		id: '',
 		name: '',
+		games: [currentGame(BOTC)],
 		sources: [],
 		setup: {}
 	};

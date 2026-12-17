@@ -1,6 +1,7 @@
 {
 	"id": "werewolf",
 	"name": "Werewolf",
+	"version": 2,
 	"source": "https://www.eblong.com/zarf/werewolf.html",
 	"terms": {
 		"host": "Moderator",

@@ -3,6 +3,9 @@
  * mode dialog and the Mode builder (format-guide.ts). One format for both since 2026-11-01
  * (Trevor: "One format, auto-labelled").
  */
+import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from './games.ts';
 import { FILE_SECTIONS, GAME_MODE_FORMAT, MODE_SECTIONS, WHOLE_GAME_SECTIONS } from './types.ts';
 import { guideSection } from './setup-guide.ts';
 import { GAME_MODE_REVISION, type GuideField, type GuideSection } from './guide-fields.ts';
@@ -39,6 +42,12 @@ export const GUIDE_TOP: GuideField[] = [
 			'Lower-case letters, digits and dashes (my-mode). It must not be a built-in mode’s id. Adding a file with the id of one of yours replaces it.'
 	},
 	{ name: 'name', type: 'text', required: true, about: 'The name the mode is known by.' },
+	{
+		name: 'games',
+		type: 'list of games',
+		required: true,
+		about: `The games the file is written for, each { "id": …, "version": … }: the game's id (${ALL_RULESETS.map((r) => `${r.id} for ${r.name}`).join(', ')}) and the version of its rules the file was checked against (now ${ALL_RULESETS.map((r) => `${r.id} ${r.version}`).join(', ')}). New game offers the file only for these games, and marks it when the game’s rules have changed since.`
+	},
 	{
 		name: 'aliases',
 		type: 'list of text',
@@ -88,6 +97,20 @@ export const GUIDE_TOP: GuideField[] = [
 			'What the file changes in the game’s setup, by section (below). Every section is optional.'
 	},
 	{
+		name: 'version',
+		type: 'whole number',
+		required: false,
+		about:
+			'A game of your own only: its version, 1 or more. Raise it with every change, so a mode written for an older version can say so.'
+	},
+	{
+		name: 'game',
+		type: 'object',
+		required: false,
+		about:
+			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
+	},
+	{
 		name: 'rules',
 		type: 'rules block',
 		required: false,
@@ -105,6 +128,7 @@ export const MINIMAL_EXAMPLE = {
 	revision: GAME_MODE_REVISION,
 	id: 'no-pit-hag',
 	name: 'No Pit-Hag',
+	games: [currentGame(BOTC)],
 	sources: [{ title: 'Our group’s house rules', url: 'https://example.com/house-rules' }],
 	setup: { restricted: { banned: ['pithag'] } }
 };
