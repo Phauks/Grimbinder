@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { menuButton, openSettingsDialog, theMenu } from './shell.ts';
 
@@ -50,7 +50,7 @@ test('the Worker answers its health check and rejects bad room codes', async ({ 
 });
 
 /** The menu: the sidebar where it shows, else the drawer, opened. */
-// No footer (2026-10-23): its pages, Report an issue and the build line moved to the end of the
+// No footer (2026-10-23): its pages, Submit feedback and the build line moved to the end of the
 // menu, the build line just above the CCC logo (Trevor's pick: the menu's bottom).
 test('the menu ends with App, the build line and the CCC logo; there is no footer', async ({
 	page
@@ -78,7 +78,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		.toBeGreaterThan(0);
 	expect((await logo.boundingBox())!.y).toBeGreaterThan((await build.boundingBox())!.y);
 
-	await menu.getByRole('button', { name: 'Report an issue' }).tap();
+	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
@@ -195,7 +195,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 // app menu, and leaving asks first (src/lib/features/shell/shell.ts).
 test('a game in progress hides the sidebar, so a stray tap cannot leave it', async ({ page }) => {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
@@ -333,7 +333,7 @@ test("every screen's backdrop fades into the phone's bars", async ({ page }) => 
 	expect(await layer()).toContain(await surface());
 
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toBeVisible();

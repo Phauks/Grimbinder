@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { chooseRulesOnSetup, pickScript, toBoard } from './new-game.ts';
+import { chooseRulesOnSetup, pickScript, toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
 import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
@@ -1008,7 +1008,7 @@ test.describe('in a computer window', () => {
 		page
 	}) => {
 		await page.goto('/new');
-		await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').click();
+		await chooseScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).click();
 		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 		await page.getByRole('combobox', { name: 'Players', exact: true }).click();

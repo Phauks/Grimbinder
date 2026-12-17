@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 
 // Trevor, 2026-10-31: "character token for a player with an avatar and laurel is smaller than a
@@ -13,10 +13,7 @@ const SHOTS = process.env.SHOTS;
 
 async function startRoom(page: Page): Promise<string> {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 8);

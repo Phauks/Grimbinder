@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openSettingsDialog, theMenu } from './shell.ts';
 
 // Trevor (2026-10-16): the update prompt opens a list of what changed since the running build.
@@ -600,10 +600,7 @@ test('a Settings file gone from the running build reloads the page instead of fa
 /** A game on its board, opened before any update waits. */
 async function gameOnBoard(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }

@@ -42,9 +42,6 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	page
 }) => {
 	await page.goto('/new');
-	const custom = page.getByRole('radiogroup', { name: 'Official or custom' }).getByRole('radio', {
-		name: 'Custom'
-	});
 	const field = await openCustomSheet(page);
 	// This device's scripts first: none saved yet.
 	await expect(sheet(page).getByRole('combobox', { name: 'Where' })).toHaveText(/On this device/);
@@ -54,12 +51,12 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	await expect(sheet(page)).toBeHidden();
 	await expect(page).toHaveURL(/\/new$/);
 	await expect(field).toHaveText('Big Town');
-	await expect(custom).toBeChecked();
+	await expect(page.getByTestId('script-collection')).toHaveText('Saved');
 	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
 		'by Someone Big'
 	);
 	// Saved to Recent, so the sheet lists it on this device next time.
-	await field.tap();
+	await openCustomSheet(page);
 	await expect(
 		sheet(page)
 			.getByRole('region', { name: 'Recent' })

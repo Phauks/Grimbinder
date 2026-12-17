@@ -59,7 +59,7 @@ export const shell = {
 	'shell.support': 'Support',
 	'shell.supportIntro': `${APP_NAME} is free, with no ads. If it helps your games, you can support it on Ko-fi.`,
 	'shell.supportKofi': 'Support on Ko-fi',
-	'shell.reportIssue': 'Report an issue',
+	'shell.submitFeedback': 'Submit feedback',
 	'shell.fullScreen': 'Full screen',
 	'shell.switchToBeta': 'Switch to beta',
 	'shell.switchToProduction': 'Switch to production',

@@ -31,7 +31,8 @@ import {
 	openGameInfo,
 	pickScript,
 	nameStoryteller,
-	toBoard
+	toBoard,
+	chooseScript
 } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { openMenu, openSettingsDialog, theMenu } from './shell.ts';
@@ -4083,10 +4084,7 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 test("on a crowded table one seat's reminders never cover another's", async ({ page }) => {
 	// Fifteen players (Trevor, 2026-10-16): neighbours sit close together.
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 15);
@@ -5684,8 +5682,8 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 		/^Game settings (Game info )?(Character selection )?End game$/
 	);
 	await closePane(page);
-	// Report an issue opens the one Report form over the board (Trevor, 2026-10-20).
-	await (await theMenu(page)).getByRole('button', { name: 'Report an issue' }).tap();
+	// Submit feedback opens the one Report form over the board (Trevor, 2026-10-20).
+	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
@@ -5833,7 +5831,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 			localStorage.setItem('grim-games:custom-modes:v1', JSON.stringify([mode]));
 		}, trouble);
 		await page.reload();
-		await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+		await chooseScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 		const count = page.getByTestId('player-count');
@@ -5907,7 +5905,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 }) => {
 	await trackSaves(page);
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 7);

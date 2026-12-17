@@ -2,7 +2,7 @@ import { walkThrough } from './night-step.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openSoundSettings, playSound } from './board-menu.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { closePane, paneButton } from './players.ts';
 import { openBoardTheme } from './theme.ts';
 
@@ -11,10 +11,7 @@ import { openBoardTheme } from './theme.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;

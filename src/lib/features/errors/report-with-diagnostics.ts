@@ -1,6 +1,6 @@
 /**
  * Opens the Report form as a bug report with this device's diagnostics attached, gathering
- * them first when nothing has yet. The sidebar's and the board menu's Report an issue use it,
+ * them first when nothing has yet. The sidebar's and the board menu's Submit feedback use it,
  * and a script's own (ReportButton, with `start`); the person can still remove the details
  * before sending.
  */

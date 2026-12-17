@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { closePane, openPlayers, openPlayerSheet, paneButton } from './players.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 
 // Trevor (2026-11-03): "allow storyteller to enable or disable spectators from messaging the
@@ -24,10 +24,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

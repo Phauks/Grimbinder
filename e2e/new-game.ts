@@ -1,21 +1,61 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { setPlayerName } from './player-name.ts';
 import { openSettingsDialog } from './shell.ts';
 import { paneButton } from './players.ts';
 
 const BASE_THREE = ['Trouble Brewing', 'Bad Moon Rising', 'Sects & Violets'];
 
+/** Picks `name` from a drop-down, unless it already shows it. */
+async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
+	if ((await trigger.textContent())?.trim() === name) return;
+	const option = page.getByRole('option', { name, exact: true });
+	// A tap straight after the page loads can land before the drop-down listens: try again.
+	// Taps, not clicks: a click leaves the mouse where a later toast shows, pausing it there.
+	await expect(async () => {
+		if (!(await option.isVisible())) await trigger.tap();
+		await expect(option).toBeVisible({ timeout: 2000 });
+	}).toPass();
+	await option.tap();
+	await expect(trigger).toHaveText(name);
+}
+
 /**
- * Chooses New game's script: a tap on one of the base three, or any other script found by
- * typing its name in the Choose a script sheet, which Custom's field opens (Trevor,
- * 2026-11-06).
+ * Chooses a script by its Collection and Script drop-downs (Trevor, 2026-12-16): one of the
+ * base three from Starter, or a script already listed in the chosen collection. `scope` is the
+ * picker's dialog or panel when it is not New game's own.
+ */
+export async function chooseScript(
+	page: Page,
+	name: string,
+	scope: Page | Locator = page
+): Promise<void> {
+	if (BASE_THREE.includes(name)) await chooseCollection(page, 'Starter', scope);
+	await pickOption(
+		page,
+		scope.getByTestId('script-choice').filter({ visible: true }).first(),
+		name
+	);
+}
+
+/** Sets the Collection drop-down. */
+export async function chooseCollection(
+	page: Page,
+	name: string,
+	scope: Page | Locator = page
+): Promise<void> {
+	await pickOption(
+		page,
+		scope.getByTestId('script-collection').filter({ visible: true }).first(),
+		name
+	);
+}
+
+/**
+ * Chooses New game's script: one of the base three, or any other script found by typing its
+ * name in the Choose a script sheet, which Find more scripts opens.
  */
 export async function pickScript(page: Page, name: string): Promise<void> {
-	if (BASE_THREE.includes(name)) {
-		await chooseScriptKind(page, 'Official');
-		await page.getByRole('radiogroup', { name: 'Script' }).getByText(name, { exact: true }).tap();
-		return;
-	}
+	if (BASE_THREE.includes(name)) return chooseScript(page, name);
 	const field = await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill(name);
@@ -24,23 +64,17 @@ export async function pickScript(page: Page, name: string): Promise<void> {
 	await expect(field).toHaveText(name);
 }
 
-/**
- * Official or Custom above the script (Trevor, 2026-11-15): only that kind's controls can be
- * tapped.
- */
-export async function chooseScriptKind(page: Page, kind: 'Official' | 'Custom'): Promise<void> {
-	const kinds = page.getByRole('radiogroup', { name: 'Official or custom' });
-	await kinds.getByText(kind, { exact: true }).tap();
-	await expect(kinds.getByRole('radio', { name: kind })).toBeChecked();
-}
-
-/** Chooses Custom and opens the Choose a script sheet from its field; returns the field. */
-export async function openCustomSheet(page: Page) {
-	await chooseScriptKind(page, 'Custom');
-	const field = page.getByTestId('custom-script');
-	await field.tap();
+/** Opens the Choose a script sheet from the Collection list's last item; returns the Script field. */
+export async function openCustomSheet(page: Page, scope: Page | Locator = page) {
+	const trigger = scope.getByTestId('script-collection').filter({ visible: true }).first();
+	const find = page.getByRole('option', { name: 'Find more scripts' });
+	await expect(async () => {
+		if (!(await find.isVisible())) await trigger.tap();
+		await expect(find).toBeVisible({ timeout: 2000 });
+	}).toPass();
+	await find.tap();
 	await expect(page.getByTestId('script-sheet')).toBeVisible();
-	return field;
+	return scope.getByTestId('script-choice').filter({ visible: true }).first();
 }
 
 /**

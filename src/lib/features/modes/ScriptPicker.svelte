@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { editionWikiUrl, loadScript, OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
+	import {
+		collectionScripts,
+		editionWikiUrl,
+		loadScript,
+		OFFICIAL_EDITIONS,
+		SCRIPT_COLLECTIONS
+	} from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
@@ -13,69 +19,89 @@
 	import { compareVersions } from '#lib/features/scripts/botcscripts-api.ts';
 	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ScriptChooser from './ScriptChooser.svelte';
-	import { searchableScripts, type ScriptChoice } from './script-choices.svelte.ts';
+	import {
+		collectionChoices,
+		collectionChoiceValue,
+		searchableScripts,
+		type ScriptChoice,
+		type ScriptChoiceOption
+	} from './script-choices.svelte.ts';
 	import { scriptVersions } from './script-versions.ts';
 
 	/**
-	 * Choosing the script on New game with any number of scripts (Trevor, 2026-10-19, mockup
-	 * "Script picker"): the base three stay one tap away beside Custom. Under them, Custom's
-	 * script is one field that opens the Choose a script sheet (Trevor, 2026-11-06, option B:
-	 * this device's scripts, online sources and Add script in one place, never leaving the
-	 * screen). Tapping the field chooses Custom (Trevor, backlog L6), so it is never disabled.
-	 * Under it, on a line kept in place, the chosen script's versions are a drop-down (empty
-	 * when it has none) beside its author (Trevor, 2026-10-19).
+	 * Choosing the script on New game and wherever a script is picked. Under the two drop-downs,
+	 * on a line kept in place, the chosen script's versions are a drop-down (N/A when it has
+	 * none) beside its author and its source page (Trevor, 2026-10-19).
 	 */
 	interface Props {
 		label: string;
-		/** Hide the label visually, under a section header that already names it. */
-		hideLabel?: boolean;
 		value: ScriptChoice;
 		onChange: (value: ScriptChoice) => void;
 	}
 
-	let { label, hideLabel, value, onChange }: Props = $props();
+	let { label, value, onChange }: Props = $props();
 
-	const CUSTOM = '__custom__';
 	const editions = OFFICIAL_EDITIONS.map((e) => ({ value: e.id as ScriptChoice, label: e.name }));
 	const isEdition = (v: ScriptChoice) => editions.some((e) => e.value === v);
-	/**
-	 * Official or Custom, one choice (Trevor, 2026-11-15: "make it official and custom one of
-	 * those controls where only one can be selected"): only that kind's controls are shown,
-	 * in one space as tall as the taller kind, so switching moves nothing below.
-	 */
-	const OFFICIAL = '__official__';
-	const kinds = $derived([
-		{ value: OFFICIAL, label: t('modes.scriptKind.official') },
-		{ value: CUSTOM, label: t('modes.scriptSearch.custom') }
-	]);
-	// Custom until a base script is picked; a custom script chosen elsewhere (Play on Search) is Custom.
-	let customPicked = $state(false);
-	const custom = $derived(customPicked || !isEdition(value));
-	/** The official script Official goes back to: the last one chosen, else the first. */
-	let lastEdition = $state<ScriptChoice>(
-		untrack(() => (isEdition(value) ? value : editions[0]!.value))
-	);
-	$effect(() => {
-		if (isEdition(value)) lastEdition = value;
-	});
 
-	function choose(next: ScriptChoice) {
-		if (next === OFFICIAL) next = lastEdition;
-		if (next !== CUSTOM) {
-			customPicked = false;
-			return onChange(next);
+	/**
+	 * A collection, then a script in it (Trevor, 2026-12-16, option B of "Script collections"):
+	 * two drop-downs side by side, in place of Official or Custom. Starter holds the three
+	 * editions, Saved this device's and the account's scripts; the Collection list ends with
+	 * Find more scripts, which opens the Choose a script sheet.
+	 */
+	const SAVED = 'saved';
+	const others = $derived(searchableScripts());
+	const bundled = collectionChoices();
+	const collectionOptions = $derived([
+		...SCRIPT_COLLECTIONS.map((c) => ({
+			value: c.id,
+			label: t(`modes.collection.${c.id}`)
+		})),
+		{ value: SAVED, label: t('modes.collection.saved') }
+	]);
+	/** Each collection's scripts, as choices. */
+	function optionsOf(collection: string): ScriptChoiceOption[] {
+		if (collection === SAVED) return others;
+		const found = SCRIPT_COLLECTIONS.find((c) => c.id === collection);
+		if (!found) return [];
+		if (!('scripts' in found)) return editions;
+		return collectionScripts(found).flatMap((s) => {
+			const option = bundled.find((o) => o.value === collectionChoiceValue(s.scriptId));
+			return option ? [option] : [];
+		});
+	}
+	/** The collection last chosen, kept while it holds the chosen script (one can be in two). */
+	let pickedCollection = $state<string>();
+	function collectionOf(choice: ScriptChoice): string {
+		if (isEdition(choice)) return 'starter';
+		if (choice.startsWith('collection:')) {
+			return (
+				SCRIPT_COLLECTIONS.find((c) => optionsOf(c.id).some((o) => o.value === choice))?.id ?? SAVED
+			);
 		}
-		customPicked = true;
-		// The most recent custom script, if there is one, so Start game plays what is shown.
-		const first = others[0];
+		return SAVED;
+	}
+	const collection = $derived(
+		pickedCollection &&
+			(optionsOf(pickedCollection).some((o) => o.value === value) ||
+				(pickedCollection === SAVED && others.length === 0))
+			? pickedCollection
+			: collectionOf(value)
+	);
+	const scriptOptions = $derived(
+		optionsOf(collection).map((o) => ({ value: o.value, label: o.label }))
+	);
+	function chooseCollection(next: string) {
+		pickedCollection = next;
+		const first = optionsOf(next)[0];
 		if (first) onChange(first.value);
 	}
-	const others = $derived(searchableScripts());
-	const chosen = $derived(others.find((o) => o.value === value));
-	const versioned = $derived(scriptVersions(others, chosen));
+	const custom = $derived(!isEdition(value));
+	const known = $derived([...bundled, ...others]);
+	const chosen = $derived(known.find((o) => o.value === value));
+	const versioned = $derived(scriptVersions(known, chosen));
 	// Every version BotC Scripts publishes for a script saved from there, not only the saved
 	// ones (Trevor, backlog L14: "a script with multiple versions shows only the saved
 	// version"). A version not saved yet is loaded from BotC Scripts when picked.
@@ -134,44 +160,39 @@
 	}
 	// The chosen script's source page opens from here (Trevor, 2026-10-22).
 	const shownSource = $derived(custom ? chosen?.source : undefined);
-	/** The sheet's script: Custom with it, or a base script picked there. */
 	let sheetOpen = $state(false);
-	function openSheet() {
-		if (!custom) choose(CUSTOM);
-		sheetOpen = true;
-	}
 	function picked(choice: ScriptChoice) {
-		if (isEdition(choice)) return choose(choice);
-		customPicked = true;
+		pickedCollection = undefined;
 		onChange(choice);
 	}
 </script>
 
 <div class="picker">
-	<ChoiceGroup
-		label={t('modes.scriptKind.label')}
-		hideLabel
-		layout="joined"
-		value={custom ? CUSTOM : OFFICIAL}
-		options={kinds}
-		onChange={choose}
-	/>
-	<!-- Both kinds in one cell: the hidden one keeps its height, so nothing below moves. -->
-	<div class="kinds">
-		<div class="kind" class:hidden={custom} inert={custom}>
-			<ChoiceGroup
-				{label}
-				{hideLabel}
-				value={custom ? '' : value}
-				options={editions}
-				onChange={choose}
-			/>
-		</div>
-		<div class="kind custom" class:hidden={!custom} inert={!custom}>
-			<Button variant="field" icon="search" data-testid="custom-script" onclick={openSheet}>
-				<span class="name">{(custom && chosen?.label) || t('common.none')}</span>
-			</Button>
-		</div>
+	<div class="lists">
+		<Select
+			label={t('modes.collection.label')}
+			value={collection}
+			options={collectionOptions}
+			onChange={chooseCollection}
+			action={{
+				value: '__find__',
+				label: t('modes.collection.findMore'),
+				run: () => (sheetOpen = true)
+			}}
+			testid="script-collection"
+		/>
+		<Select
+			{label}
+			value={scriptOptions.some((o) => o.value === value) ? value : undefined}
+			options={scriptOptions}
+			onChange={(v) => {
+				pickedCollection = collection;
+				onChange(v);
+			}}
+			placeholder={t('common.none')}
+			disabled={scriptOptions.length === 0}
+			testid="script-choice"
+		/>
 	</div>
 	<div class="chosen" data-testid="chosen-script">
 		<span class="version" class:hidden={!custom} inert={!custom}>
@@ -206,31 +227,15 @@
 		gap: var(--space-2);
 		min-width: 0;
 	}
-	.kinds {
+	/* Collection and Script side by side, each half the row. */
+	.lists {
 		display: grid;
-		min-width: 0;
-	}
-	.kind {
-		grid-area: 1 / 1;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-2);
 		min-width: 0;
 	}
 	.hidden {
 		visibility: hidden;
-	}
-	/* The whole row, a long name cut short, so nothing beside or under it moves. */
-	.custom {
-		display: grid;
-		align-content: start;
-	}
-	.custom :global(.button > span) {
-		min-width: 0;
-	}
-	.name {
-		display: block;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.chosen {
 		display: flex;

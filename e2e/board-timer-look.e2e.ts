@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // The day timer on the board has the toolbar buttons' fill and edge, solid, with nothing of
 // the board's background showing through (Trevor, 2026-10-23). Checked on the drawn screen.
@@ -45,10 +45,7 @@ test('the board timer has the same solid fill and edge as the toolbar buttons', 
 	page
 }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);

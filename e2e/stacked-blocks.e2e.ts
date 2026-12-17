@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { animationsSettled } from './settled.ts';
 import { openPane, closePane } from './players.ts';
 
@@ -141,7 +141,7 @@ test('no list of information runs together without a divider, a gap or a heading
 	seen.push(...(await undelineated(page, 'special rules', '[role="dialog"]')));
 	// The pane's More views and a seat's sheet.
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await openPane(page, 'Session');

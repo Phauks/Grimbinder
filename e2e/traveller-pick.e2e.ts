@@ -2,7 +2,7 @@ import { paneDay, openPane, closePane } from './players.ts';
 import { chooseExecution, startExecution } from './execution.ts';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { addSeat } from './seating.ts';
 
 // Travellers choose on their phones (plan L102; Trevor, 2026-10-31): the Storyteller sends the
@@ -12,10 +12,7 @@ import { addSeat } from './seating.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -184,10 +181,7 @@ test('a Traveller arriving with no room open is picked here', async ({ page }) =
 	// "Add as a Traveller?" on a seat added mid-game (Trevor, 2026-11-02): with no room, Send to
 	// their phone is off and the allowed Travellers are a list to tap; the alignment waits.
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await startNight(page);

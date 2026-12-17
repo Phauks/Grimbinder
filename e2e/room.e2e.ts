@@ -6,7 +6,7 @@ import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { renderSVG } from 'uqr';
-import { nameStoryteller, openGameInfo, toBoard } from './new-game.ts';
+import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
@@ -54,10 +54,7 @@ async function setChoice(
 			.tap();
 	if (parts.script === null) await flip('Script');
 	else if (parts.script) {
-		await dialog
-			.getByRole('radiogroup', { name: 'Script' })
-			.getByText(parts.script, { exact: true })
-			.tap();
+		await chooseScript(page, parts.script, dialog);
 	}
 	if (parts.mode) {
 		await dialog.getByRole('combobox', { name: 'Game mode' }).tap();
@@ -132,10 +129,7 @@ async function nameSeat(page: Page, number: number, name: string) {
 
 async function startGame(page: Page, storyteller?: string, players = 8) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', players);
@@ -945,9 +939,7 @@ test('after a game the room vote runs over the board, without leaving the game s
 	await results.filter({ hasText: 'Bad Moon Rising' }).getByRole('button', { name: 'Play' }).tap();
 	await expect(sheet).toHaveCount(0);
 	await expect(ballot).toHaveCount(0);
-	await expect(
-		newGame.getByRole('radiogroup', { name: 'Script' }).getByRole('radio', { checked: true })
-	).toHaveAccessibleName('Bad Moon Rising');
+	await expect(newGame.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 	await newGame.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

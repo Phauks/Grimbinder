@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { clippedBands } from './type-bands.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // A character type's heading is a band that reaches out into the gutter (Collapsible), so a
 // box that clips sideways with no room round it cut the band's ends off. Trevor (2026-11-01),
@@ -11,7 +11,7 @@ test("a character type's band is shown whole wherever characters are listed by t
 	page
 }) => {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 
 	// Character selection.

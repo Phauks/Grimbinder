@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, openCustomSheet } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { WORLD_CUPS } from '../src/lib/features/scripts/world-cup.ts';
@@ -770,27 +770,19 @@ test('Play starts a new game with a found script, without saving it', async ({ p
 
 	// New game opens with it chosen (Trevor, 2026-10-17: the Library stays what was saved).
 	await expect(page).toHaveURL(/\/new$/);
-	// Custom's script, beside the base three (Trevor, 2026-10-19).
-	const script = page.getByRole('radiogroup', { name: 'Script' });
-	const field = page.getByTestId('custom-script');
+	// In the Saved collection (Trevor, 2026-12-16: a collection, then a script).
+	const collection = page.getByTestId('script-collection');
+	const field = page.getByTestId('script-choice');
+	await expect(collection).toHaveText('Saved');
 	await expect(field).toHaveText('Big Town');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
 	// Still offered after a reload, and never saved.
 	await page.goto('/new');
-	await expect(script.getByRole('radio', { name: 'Trouble Brewing' })).toBeChecked();
-	await expect(field).toHaveText('None');
-	await expect(
-		page
-			.getByRole('radiogroup', { name: 'Official or custom' })
-			.getByRole('radio', { name: 'Custom' })
-	).not.toBeChecked();
-	await page
-		.getByRole('radiogroup', { name: 'Official or custom' })
-		.getByText('Custom', { exact: true })
-		.tap();
-	await field.tap();
+	await expect(collection).toHaveText('Starter');
+	await expect(field).toHaveText('Trouble Brewing');
+	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await expect(sheet.getByRole('button').filter({ hasText: 'Big Town' })).toHaveCount(1);
 	await page.keyboard.press('Escape');

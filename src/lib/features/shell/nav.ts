@@ -181,7 +181,7 @@ export const ACCOUNTS_ITEM: NavItem = {
 
 /**
  * The app's own pages, under "App" after You: what the footer held before it went (2026-10-23).
- * Report an issue follows them as a button (NavList), and the build line under that.
+ * Submit feedback follows them as a button (NavList), and the build line under that.
  */
 export const APP_ITEMS: readonly NavItem[] = [
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
