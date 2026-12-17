@@ -388,6 +388,8 @@ export const modes = {
 	'modes.field.rulebook.variants': 'Other spellings',
 	'modes.field.rulebook.text': 'Definition',
 	'modes.field.chat.onMove': 'When a player moves room',
+	'modes.part.chat': 'Room chat',
+	'modes.field.chat.onMove': 'When a player moves rooms',
 	'modes.field.cite': 'Source',
 	'modes.field.instructions': 'Storyteller instructions',
 	'modes.field.types': 'Types',
