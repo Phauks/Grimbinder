@@ -129,6 +129,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/imposter' }
 			},
 			{
+				id: 'undercover',
+				icon: 'players',
+				title: 'showcase.undercover',
+				line: 'showcase.undercoverLine',
+				target: { page: '/undercover' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',

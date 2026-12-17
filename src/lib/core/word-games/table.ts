@@ -1,0 +1,69 @@
+/**
+ * What every secret word game shares: the players round one table, their names, the words a
+ * round is drawn from (one of the app's lists or the host's own, Trevor 2026-12-17: "Our own
+ * lists, and typed words") and the random draw.
+ */
+import { WORD_LISTS } from './word-lists.ts';
+
+export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 20;
+/** The word source that is the host's own typed words, not one of the app's lists. */
+export const OWN_WORDS = 'own';
+
+export type Random = () => number;
+
+/** A whole number from 0 up to, not including, `count`. */
+export const pick = (count: number, random: Random): number => Math.floor(random() * count);
+
+/** The host's typed words, trimmed, without blanks or repeats. */
+export function cleanWords(words: readonly string[]): string[] {
+	const seen = new Set<string>();
+	return words
+		.map((w) => w.trim())
+		.filter((w) => w && !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase()));
+}
+
+/** What keeps a table from starting: the player count, or a blank or repeated name. */
+export function playersProblem(players: readonly string[]): 'players' | 'names' | undefined {
+	const names = players.map((n) => n.trim());
+	if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) return 'players';
+	if (names.some((n) => !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length)
+		return 'names';
+	return undefined;
+}
+
+/** The words a source offers: a list's, or the host's own; none for an unknown list. */
+export function sourceWords(
+	list: string,
+	ownWords: readonly string[] | undefined
+): readonly string[] | undefined {
+	if (list === OWN_WORDS) return cleanWords(ownWords ?? []);
+	return WORD_LISTS.find((l) => l.id === list)?.words;
+}
+
+/** A source's name, which every player sees; none for the host's own words. */
+export function sourceName(list: string): string | undefined {
+	return list === OWN_WORDS ? undefined : WORD_LISTS.find((l) => l.id === list)?.name;
+}
+
+/**
+ * The next word or words from a source, `count` different ones, preferring words not yet
+ * played this game: `used` starts over once the source runs out.
+ */
+export function drawWords(
+	words: readonly string[],
+	used: readonly string[],
+	count: number,
+	random: Random
+): { words: string[]; used: string[] } {
+	let fresh = words.filter((w) => !used.includes(w));
+	let kept = [...used];
+	if (fresh.length < count) {
+		fresh = [...words];
+		kept = [];
+	}
+	const drawn: string[] = [];
+	while (drawn.length < count && fresh.length)
+		drawn.push(fresh.splice(pick(fresh.length, random), 1)[0]);
+	return { words: drawn, used: [...kept, ...drawn] };
+}

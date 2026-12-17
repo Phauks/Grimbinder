@@ -1,5 +1,5 @@
 /**
- * The secret word games (src/lib/features/word-games): Imposter's setup on New game and its
+ * The secret word games (src/lib/features/word-games): each one's setup on New game and its
  * own screen (Trevor, 2026-12-17: "Let's start with easy games like the secret word games").
  */
 export const wordGames = {
@@ -14,7 +14,7 @@ export const wordGames = {
 	'word-games.removeWord': 'Remove word {number}',
 	'word-games.addWord': 'Add word',
 	'word-games.clueRounds': 'Clue rounds',
-	'word-games.problem.players': 'Imposter needs 3 to 20 players.',
+	'word-games.problem.players': '{game} needs 3 to 20 players.',
 	'word-games.problem.names': 'Each player needs their own name.',
 	'word-games.problem.words': 'Type at least one word.',
 	'word-games.problem.list': 'Choose a word list.',
@@ -49,5 +49,29 @@ export const wordGames = {
 	'word-games.points': 'Points',
 	'word-games.nextRound': 'Next round',
 	'word-games.newGame': 'New game',
-	'word-games.noGame': 'No game of Imposter on this device.'
+	'word-games.noGame': 'No game of {game} on this device.',
+	'word-games.out': 'Out',
+	'word-games.undercover': 'Undercover',
+	'word-games.undercovers': 'Undercovers',
+	'word-games.mrWhite': 'Mr. White',
+	'word-games.mrWhiteLine': 'One more player gets no word at all, and wins by guessing it.',
+	'word-games.problem.roles': 'Civilians must outnumber the rest, two at least.',
+	'word-games.problem.pair': 'Type at least two words.',
+	'word-games.clueRound': 'Clue round {round}',
+	'word-games.stillIn': '{count} in',
+	'word-games.cluesIn': 'Clues, one word each from everyone still in',
+	'word-games.toVoteOut': 'Last clue, on to the vote',
+	'word-games.voteOut': 'Vote them out',
+	'word-games.noOneOut': 'The vote tied. No one is out.',
+	'word-games.isOut': '{name} is out.',
+	'word-games.wasRole.civilian': '{name} was a Civilian.',
+	'word-games.wasRole.undercover': '{name} was the Undercover.',
+	'word-games.wasRole.mr-white': '{name} was Mr. White.',
+	'word-games.nextClueRound': 'Next clue round',
+	'word-games.mrWhiteGuess': '{name}, say your guess at the Civilians’ word aloud.',
+	'word-games.words2': 'The Civilians had {civilian}, the Undercover {undercover}.',
+	'word-games.winner.civilians': 'The Civilians win.',
+	'word-games.winner.undercover': 'The Undercover side wins.',
+	'word-games.winner.mr-white': 'Mr. White guessed the word and wins.',
+	'word-games.roles': 'Roles'
 } as const;
