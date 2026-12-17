@@ -40,14 +40,10 @@ test('a fresh visit stores only what a game needs, and a chosen script works off
 		}[];
 		return roles
 			.filter((role) => role.edition === 'tb')
-			.flatMap((role) =>
-				(role.team === 'traveller' ? ['', '_g', '_e'] : ['_g', '_e']).map(
-					(suffix) => `/data/icons/tb/${role.id}${suffix}.svg`
-				)
-			);
+			.map((role) => `/data/icons/tb/${role.id}.svg`);
 	});
 	expect(scriptIcons).toEqual(
-		expect.arrayContaining(['/data/icons/tb/imp_e.svg', '/data/icons/tb/thief.svg'])
+		expect.arrayContaining(['/data/icons/tb/imp.svg', '/data/icons/tb/thief.svg'])
 	);
 	await expect
 		.poll(async () => (await cachedPaths(page))['grim-games-runtime-v1'] ?? [], { timeout: 30_000 })

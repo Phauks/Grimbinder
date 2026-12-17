@@ -285,7 +285,7 @@ test("a homebrew character shows its own image, and the generic token when that 
 	await expect(icon('brownie')).toHaveAttribute('src', own);
 	await expect(icon('stormwarden')).toHaveAttribute(
 		'src',
-		/\/data\/icons\/generic\/townsfolk_g\.svg$/
+		/\/data\/icons\/generic\/character\.svg$/
 	);
 	await expect
 		.poll(() => icon('stormwarden').evaluate((img: HTMLImageElement) => img.naturalWidth))

@@ -107,8 +107,9 @@ test('the Witch row shows every field, with its icons and flavour text', async (
 	]) {
 		await expect(row.locator(`[data-field="${field}"]`), field).toHaveCount(1);
 	}
-	// The good and evil icons; the token shows only one.
-	await expect(row.locator('[data-field="icons"] img')).toHaveCount(2);
+	// One emoji icon for either alignment (Trevor, 2026-12-17).
+	await expect(row.locator('[data-field="icons"] img')).toHaveCount(1);
+	await expect(row.locator('[data-field="icons"] img')).toHaveAttribute('src', /\/witch\.svg$/);
 	await expect(row.locator('[data-field="flavor"] q')).not.toBeEmpty();
 	await expect(
 		page.getByTestId('character-table').getByRole('columnheader', { name: /Links/ })
