@@ -64,12 +64,17 @@
 	}
 	let { compact = false, onRoomVote }: Props = $props();
 
-	/** What the Storyteller played from the room vote, over what New game showed. */
 	/** Whether the vote played a script, which New game keeps over its draft. */
 	function votedScript(voted: VotePick | undefined): boolean {
 		return voted?.subject === 'script' || (voted?.subject === 'choice' && !!voted.script);
 	}
 
+	/** The game the vote named (Trevor, 2026-12-17: the room votes on the game too). */
+	function votedGame(voted: VotePick | undefined): string | undefined {
+		return voted?.subject === 'choice' || voted?.subject === 'rules' ? voted.game : undefined;
+	}
+
+	/** What the Storyteller played from the room vote, over what New game showed. */
 	export function applyVote(voted: VotePick | undefined): void {
 		if (voted?.subject === 'mode') modeId = voted.id;
 		if (voted?.subject === 'rules') ruleIds = voted.ids;
@@ -79,7 +84,10 @@
 			if (voted.mode) modeId = voted.mode;
 			if (voted.rules.length) ruleIds = voted.rules;
 		}
-		if (votedScript(voted)) game = gameOfChoice(edition);
+		const named = votedGame(voted);
+		// A game with no script named starts on its first script, as picking it on New game does.
+		if (named) chooseGame(named);
+		else if (votedScript(voted)) game = gameOfChoice(edition);
 	}
 
 	/**
@@ -98,8 +106,8 @@
 		const voted = takeVotePick();
 		applyVote(voted);
 		if (carried) players = carried;
-		// A script the vote played, even over a carried game (seat count only), is kept.
-		else if (!votedScript(voted)) {
+		// A script or game the vote played, even over a carried game (seat count only), is kept.
+		else if (!votedScript(voted) && !votedGame(voted)) {
 			if (quickPlayScript.takeRequest()) edition = `recent:${QUICK_PLAY_ID}`;
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (openedByBack()) {
@@ -108,7 +116,7 @@
 				if (draft.players) players = draft.players;
 			}
 		}
-		game = gameOfChoice(edition);
+		game = votedGame(voted) ?? gameOfChoice(edition);
 		// The room's phones see the Storyteller choosing the next script (plan R1).
 		return holdChoosing();
 	});
@@ -293,7 +301,8 @@
 
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
-	{#if game === IMPOSTER_GAME && !compact}
+	<!-- Over a game's board too, so a game the room voted for can start from there. -->
+	{#if game === IMPOSTER_GAME}
 		{@render gameRow()}
 		<ImposterSetup />
 	{:else}
@@ -311,7 +320,8 @@
 				<!-- Not over a game's board: that sheet starts the Storyteller's next game. A
 			     drop-down, as Game mode under it (Trevor, 2026-10-18: "a dropdown, not buttons"),
 			     in the settings' column (Trevor, 2026-11-06). -->
-				{#if !compact}{@render gameRow()}<PageSection title={t('player.local.host')}>
+				{@render gameRow()}
+				{#if !compact}<PageSection title={t('player.local.host')}>
 						<Select
 							label={t('player.local.host')}
 							hideLabel
@@ -350,12 +360,7 @@
 							onclick={onRoomVote}>{t('room.scriptVote.button')}</Button
 						>
 					{/snippet}
-					<ScriptPicker
-						label="Script"
-						value={edition}
-						onChange={(v) => (edition = v)}
-						game={compact ? undefined : game}
-					/>
+					<ScriptPicker label="Script" value={edition} onChange={(v) => (edition = v)} {game} />
 				</PageSection>
 				<Button
 					variant="accent"
