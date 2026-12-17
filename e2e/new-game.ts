@@ -37,6 +37,14 @@ export async function chooseScript(
 	);
 }
 
+/**
+ * Sets New game's Game drop-down (Trevor, 2026-12-17), which lists only that game's
+ * collections and picks its first script.
+ */
+export async function chooseGame(page: Page, name: string): Promise<void> {
+	await pickOption(page, page.getByTestId('new-game-game'), name);
+}
+
 /** Sets the Collection drop-down. */
 export async function chooseCollection(
 	page: Page,

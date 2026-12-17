@@ -38,3 +38,33 @@ describe('voice protocol: transcription', () => {
 		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
 	});
 });
+
+describe('voice protocol: a mirrored camera', () => {
+	it('reads Mirror on and off, from any device', () => {
+		expect(parseVoiceMessage({ type: 'voice-mirror', mirrored: true })).toEqual({
+			type: 'voice-mirror',
+			mirrored: true
+		});
+		expect(parseVoiceMessage({ type: 'voice-mirror', mirrored: false })).toEqual({
+			type: 'voice-mirror',
+			mirrored: false
+		});
+		expect(parseVoiceMessage({ type: 'voice-mirror' })).toBeNull();
+		expect(storytellerOnly({ type: 'voice-mirror', mirrored: true })).toBe(false);
+	});
+
+	it('keeps a join mirrored only when it says so plainly', () => {
+		const tracks = [{ mid: '1', name: 'cam', kind: 'video' }];
+		expect(parseVoiceMessage({ type: 'voice-join', sdp: 'v=0', tracks, mirrored: true })).toEqual({
+			type: 'voice-join',
+			sdp: 'v=0',
+			tracks,
+			mirrored: true
+		});
+		expect(parseVoiceMessage({ type: 'voice-join', sdp: 'v=0', tracks, mirrored: 'yes' })).toEqual({
+			type: 'voice-join',
+			sdp: 'v=0',
+			tracks
+		});
+	});
+});
