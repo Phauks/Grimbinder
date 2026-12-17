@@ -85,10 +85,19 @@ const speakerOf = (who: Speaking) => (who.role === 'host' ? STORYTELLER : who.me
 
 /** One voice step at a time per room. */
 const queues = new WeakMap<DurableObjectState, Promise<void>>();
+/**
+ * Transcription streams get a queue of their own: a track request to the SFU can take seconds
+ * while phones connect, and switching transcription on shouldn't wait behind it.
+ */
+const streamQueues = new WeakMap<DurableObjectState, Promise<void>>();
 
-function serial(ctx: DurableObjectState, step: () => Promise<void>): Promise<void> {
-	const next = (queues.get(ctx) ?? Promise.resolve()).then(step, step);
-	queues.set(
+function serial(
+	ctx: DurableObjectState,
+	step: () => Promise<void>,
+	on: WeakMap<DurableObjectState, Promise<void>> = queues
+): Promise<void> {
+	const next = (on.get(ctx) ?? Promise.resolve()).then(step, step);
+	on.set(
 		ctx,
 		next.catch(() => {})
 	);
@@ -281,23 +290,28 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		}
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
-	await streamsFor(host, sfu, voice, room, state);
+	host.ctx.waitUntil(streamsFor(host, sfu, room));
 }
 
-/** Starts and stops transcription streams to match the call (room-transcribe.ts). */
-async function streamsFor(
-	host: VoiceHost,
-	sfu: Sfu,
-	voice: VoiceState | undefined,
-	room: RoomState,
-	state: SfuState
-): Promise<void> {
-	try {
-		if (await reconcileStreams(host.ctx, host.env, sfu, voice, rosterOf(room), state.pubs))
-			await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx));
-	} catch (error) {
-		console.error('transcribe sync', String(error));
-	}
+/**
+ * Starts and stops transcription streams to match the call as it is when the step runs
+ * (room-transcribe.ts), on the streams' own queue. `off`: the call is ending, stop them all.
+ */
+function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Promise<void> {
+	return serial(
+		host.ctx,
+		async () => {
+			try {
+				const voice = off ? undefined : await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+				const { pubs } = await loadSfu(host.ctx);
+				if (await reconcileStreams(host.ctx, host.env, sfu, voice, rosterOf(room), pubs))
+					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx));
+			} catch (error) {
+				console.error('transcribe sync', String(error));
+			}
+		},
+		streamQueues
+	);
 }
 
 /** Who reads what `speaker` says now (the Room's `transcriptReaders`, for the Transcriber). */
@@ -418,6 +432,9 @@ export function voiceMessage(
 				)
 			);
 	}
+	if (message.type === 'voice-transcribe' || message.type === 'voice-transcribe-me') {
+		return transcribeStep(host, speaker, message, room);
+	}
 	const queued = Date.now();
 	return serial(host.ctx, async () => {
 		// Spike timing: how long each voice step waited and ran.
@@ -428,6 +445,20 @@ export function voiceMessage(
 			console.log('voice step', message.type, began - queued, Date.now() - began);
 		}
 	});
+}
+
+/** Transcription's switches: saved at once, streams changed on their own queue. */
+async function transcribeStep(
+	host: VoiceHost,
+	speaker: string,
+	message: Extract<VoiceClientMessage, { type: 'voice-transcribe' | 'voice-transcribe-me' }>,
+	room: RoomState
+): Promise<void> {
+	const sfu = sfuOf(host.env);
+	if (!sfu || !(await host.ctx.storage.get<VoiceState>(VOICE_KEY))) return;
+	if (!(await transcribeMessage(host.ctx, host.env, speaker, message))) return;
+	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx));
+	await streamsFor(host, sfu, room);
 }
 
 async function voiceStep(
@@ -459,7 +490,7 @@ async function voiceStep(
 			if (message.type === 'voice-on') {
 				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceState());
 				if (!message.on && voice) {
-					if (sfu) await streamsFor(host, sfu, undefined, room, await loadSfu(ctx));
+					if (sfu) await streamsFor(host, sfu, room, true);
 					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
 				}
 				tellViews(ctx, await ctx.storage.get<VoiceState>(VOICE_KEY), room);
@@ -467,12 +498,6 @@ async function voiceStep(
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!voice) return send(ws, { type: 'voice-unavailable', reason: 'off' });
-			if (message.type === 'voice-transcribe' || message.type === 'voice-transcribe-me') {
-				if (!(await transcribeMessage(ctx, host.env, speaker, message))) return;
-				await tellTranscribing(ctx, host.env, voiceSockets(ctx));
-				await syncAll(host, sfu, room);
-				return;
-			}
 			if (message.type === 'voice-join') {
 				const budget = await voiceBudget(host.env);
 				if (budget.level === 'stop')
