@@ -35,6 +35,7 @@ export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
 	page(id: string, account?: string): Promise<WorkshopPage | undefined>;
 	download(id: string): Promise<WorkshopDownload | undefined>;
+	file(id: string): Promise<WorkshopDownload | undefined>;
 	publish(
 		author: string,
 		authorName: string,
@@ -184,8 +185,15 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return { item: toItem(row), versions, needs, favourite, mine: row.author === account };
 	}
 
-	/** The newest version's file, counted as one download. */
+	/** The newest version's file, counted as a download. */
 	async download(id: string): Promise<WorkshopDownload | undefined> {
+		const found = await this.file(id);
+		if (found) this.sql.exec('UPDATE item SET downloads = downloads + 1 WHERE id = ?', id);
+		return found;
+	}
+
+	/** The newest version's file, not counted: a look before downloading. */
+	async file(id: string): Promise<WorkshopDownload | undefined> {
 		const found = this.sql
 			.exec<{ version: number; file: string }>(
 				`SELECT version.version, version.file FROM item JOIN version
@@ -194,7 +202,6 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			)
 			.toArray()[0];
 		if (!found) return undefined;
-		this.sql.exec('UPDATE item SET downloads = downloads + 1 WHERE id = ?', id);
 		return { id, version: found.version, file: JSON.parse(found.file) };
 	}
 

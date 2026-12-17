@@ -144,7 +144,10 @@ export interface WorkshopList {
 	items: WorkshopItem[];
 }
 
-/** `POST /api/workshop/items/<id>/download`: one version's file. */
+/**
+ * `POST /api/workshop/items/<id>/download`: the newest version's file, counted as a download;
+ * `GET /api/workshop/items/<id>/file`: the same, uncounted, for a script's details in Search.
+ */
 export interface WorkshopDownload {
 	id: string;
 	version: number;
@@ -167,19 +170,21 @@ export function workshopItemHref(id: string): string {
 }
 
 /** The path of one item, or of one of its actions. */
-export function itemPath(id: string, action?: 'download' | 'favourite' | 'remove'): string {
+export function itemPath(
+	id: string,
+	action?: 'download' | 'file' | 'favourite' | 'remove'
+): string {
 	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
 }
 
 /** The item id and action a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(
 	path: string
-): { id: string; action?: 'download' | 'favourite' | 'remove' } | undefined {
-	const match = /^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|favourite|remove))?$/.exec(
-		path
-	);
+): { id: string; action?: 'download' | 'file' | 'favourite' | 'remove' } | undefined {
+	const match =
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove))?$/.exec(path);
 	if (!match) return undefined;
-	const action = match[2] as 'download' | 'favourite' | 'remove' | undefined;
+	const action = match[2] as 'download' | 'file' | 'favourite' | 'remove' | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 

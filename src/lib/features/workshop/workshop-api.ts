@@ -27,6 +27,11 @@ export async function fetchItemPage(id: string): Promise<WorkshopPage | undefine
 	}
 }
 
+/** The newest version's file, not counted: a script's details in Search. */
+export function fetchItemFile(id: string): Promise<WorkshopDownload> {
+	return call<WorkshopDownload>(itemPath(id, 'file'));
+}
+
 /** The newest version's file; counted as one download. */
 export function downloadItem(id: string): Promise<WorkshopDownload> {
 	return call<WorkshopDownload>(itemPath(id, 'download'), 'POST');

@@ -344,3 +344,38 @@ test('Characters filter by type, and a collection downloads with its characters'
 	await expect(page.getByText(`${mark} Pack`, { exact: true }).first()).toBeVisible();
 	await expect(page.getByText(`${mark} Wick`, { exact: true }).first()).toBeVisible();
 });
+
+// Kind Scripts lists the Workshop's scripts beside the sites' (Trevor, 2026-12-17), each loaded
+// when opened, without counting as a download.
+test("the Workshop's scripts are a source under Kind Scripts", async ({ browser }) => {
+	const author = await signedIn(browser, 'scribe');
+	const mark = `Qz${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'script',
+		name: `${mark} Harvest`,
+		about: '',
+		game: 'botc',
+		tags: ['Teensy'],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'scribe' }, 'washerwoman', 'imp']
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'reader');
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['workshop']));
+	});
+	await page.goto('/scripts');
+	await page.getByRole('searchbox').fill(mark);
+	await page
+		.getByRole('table', { name: 'Scripts' })
+		.getByRole('button', { name: new RegExp(`^${mark} Harvest`) })
+		.first()
+		.tap();
+	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+	const item = await get(page, `/api/workshop/items/${published.body.id}`);
+	expect(item.body.item.downloads).toBe(0);
+});

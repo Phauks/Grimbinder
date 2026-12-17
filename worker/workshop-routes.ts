@@ -50,6 +50,14 @@ export async function handleWorkshop(
 		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
 	}
 
+	if (target?.action === 'file') {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+		const file = await store.file(target.id);
+		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
+	}
+
 	if (target?.action === 'download') {
 		if (method !== 'POST') return fail(405, 'Method not allowed');
 		// Rate limits key on the caller's address; it is not stored or logged by us.
