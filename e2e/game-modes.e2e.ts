@@ -1952,6 +1952,49 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	expect((await list.boundingBox())?.height).toBe(before?.height);
 });
 
+test('How to win opens the Script preview: each team, the game mode and the script’s characters', async ({
+	page
+}) => {
+	// Trevor, 2026-12-17, option B: "a win-condition space that showcases how each team wins,
+	// or if special win cons are potentially in play based upon the game or script".
+	await page.goto('/new');
+	const win = page.getByTestId('script-preview').getByTestId('how-to-win').first();
+	await expect(win.getByRole('button', { name: 'How to win' })).toBeVisible();
+	await expect(win).toContainText('Every Demon is dead.');
+	// Trevor: evil's two players left alive include the Demon.
+	await expect(win).toContainText('Only 2 players are alive, and one is the Demon.');
+	// Trouble Brewing: the Saint and the Mayor change how the game is won; the Imp only keeps it
+	// going.
+	const characters = win.getByTestId('how-to-win-characters');
+	await expect(characters).toContainText('Saint');
+	await expect(characters).toContainText('Mayor');
+	await expect(characters).not.toContainText('Imp');
+	await page.getByTestId('script-list').getByText('Sects & Violets', { exact: true }).tap();
+	for (const name of ['Klutz', 'Evil Twin', 'Vortox']) await expect(characters).toContainText(name);
+	await expect(win.getByTestId('how-to-win-mode')).toHaveCount(0);
+	// A game mode with its own way to win adds its line, in every town's preview. Its two
+	// scripts come from BotC Scripts through our Worker.
+	await page.route('**/api/botcscripts/**', async (route) => {
+		const zombuul = /6382/.test(route.request().url());
+		const name = zombuul ? 'Zombuul town' : 'Leviathan town';
+		await route.fulfill({
+			json: {
+				scriptId: zombuul ? 6382 : 6383,
+				versionId: 1,
+				name,
+				version: '1.0.0',
+				author: 'Ekin',
+				content: [{ id: '_meta', name, author: 'Ekin' }, 'mayor', zombuul ? 'zombuul' : 'leviathan']
+			}
+		});
+	});
+	await chooseMode(page, 'Two Towns and a Boomdandy');
+	const modeLines = page.getByTestId('script-preview').getByTestId('how-to-win-mode');
+	await expect(modeLines).toHaveCount(2);
+	await expect(modeLines.first()).toContainText('Two Towns and a Boomdandy');
+	await expect(modeLines.first()).toContainText('after day 5');
+});
+
 test('special rules stack on a mode: two at once, a conflict warns, and the game starts anyway', async ({
 	page
 }) => {

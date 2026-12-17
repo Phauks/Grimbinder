@@ -67,6 +67,8 @@
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import { openedByBack, readDraft, saveDraft } from './new-game-draft.ts';
 	import { sheetRules } from './sheet-rules.ts';
+	import HowToWin from './HowToWin.svelte';
+	import { modeWins } from './how-to-win.ts';
 
 	/**
 	 * New game's Game modes area (Trevor, 2026-10-17: modes are their own area because they
@@ -320,6 +322,7 @@
 				);
 		return scripts.map((s) => fromScript(s, data).script);
 	});
+	const wins = $derived(modeWins(mode, rules));
 	const previewPlayers = $derived(isStandard ? standardPlayers : (sizes?.[0] ?? total));
 
 	async function loadScripts(data: GameData): Promise<LoadedScript[]> {
@@ -652,7 +655,9 @@
 					showBreakdown={false}
 					title
 					rules={sheetRules(mode, rules)}
-				/>
+				>
+					{#snippet lead()}<HowToWin script={loaded} {ruleset} modeWins={wins} />{/snippet}
+				</ScriptCopy>
 			{:else}
 				<p class="muted" aria-busy="true">{t('scripts.details.loading')}</p>
 			{/each}

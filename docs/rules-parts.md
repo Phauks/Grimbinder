@@ -256,7 +256,7 @@ Every key a character's rules block may have, 101 in all. Each is one file in
 **Game end.** How the ability ends the game, keeps it going, or changes who wins.
 
 - Part: `src/lib/core/data/parts/game-end.ts`
-- Read by: `core/model/selectors.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/dead-without-demon.ts`, `core/rules/game-end/end-reason.ts`, `core/rules/game-end/game-end-helpers.ts`, `core/rules/game-end/game-end.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/savant/savant-facts.ts`
+- Read by: `core/model/selectors.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/dead-without-demon.ts`, `core/rules/game-end/end-reason.ts`, `core/rules/game-end/game-end-helpers.ts`, `core/rules/game-end/game-end.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/savant/savant-facts.ts`, `features/modes/HowToWin.svelte`
 
 ### givesAbility
 

@@ -35,6 +35,9 @@ export const showcase = {
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a Storyteller, or the app reading the night aloud.',
+	'showcase.howToWin': 'How to win',
+	'showcase.howToWinLine':
+		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
 		'A secret word game on one phone passed round the table: everyone but the Imposter sees the word.',

@@ -122,6 +122,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/new' }
 			},
 			{
+				id: 'how-to-win',
+				icon: 'feedback',
+				title: 'showcase.howToWin',
+				line: 'showcase.howToWinLine',
+				target: { page: '/new' }
+			},
+			{
 				id: 'imposter',
 				icon: 'players',
 				title: 'showcase.imposter',
