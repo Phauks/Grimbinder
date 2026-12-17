@@ -53,6 +53,8 @@ interface SfuState {
 	pending: Record<string, Pull[]>;
 	/** Devices whose tracks changed while they had an offer unanswered: looked at again after. */
 	dirty: Record<string, true>;
+	/** The one face each device shows big, by speaker id. */
+	spotlight?: Record<string, string>;
 }
 
 const VOICE_KEY = 'voice';
@@ -156,7 +158,10 @@ async function syncOne(
 	const have = state.pulls[speaker] ?? [];
 	// Its `voice-connected` brings it back here once its connection is up.
 	if (!canReceive(pub, have)) return;
-	const changes = pullChanges(have, wantedTracks(voice, roster, state.pubs, speaker));
+	const changes = pullChanges(
+		have,
+		wantedTracks(voice, roster, state.pubs, speaker, state.spotlight?.[speaker])
+	);
 	if (noChanges(changes)) return;
 	if (changes.close.length) {
 		const mids = changes.close.map((pull) => pull.mid);
@@ -164,16 +169,29 @@ async function syncOne(
 		state.pulls[speaker] = have.filter((pull) => !mids.includes(pull.mid));
 		toSpeaker(ctx, speaker, { type: 'voice-closed', mids });
 	}
+	if (changes.relayer.length) {
+		await sfu.setLayers(
+			pub.sessionId,
+			changes.relayer.map(({ pull, layer }) => ({ mid: pull.mid, rid: layer }))
+		);
+		const swapped = new Map(changes.relayer.map(({ pull, layer }) => [pull.mid, layer]));
+		state.pulls[speaker] = (state.pulls[speaker] ?? []).map((pull) =>
+			swapped.has(pull.mid) ? { ...pull, layer: swapped.get(pull.mid) } : pull
+		);
+	}
 	if (changes.add.length) {
 		const result = await sfu.pull(
 			pub.sessionId,
-			changes.add.map((t) => ({ sessionId: t.sessionId, trackName: t.track }))
+			changes.add.map((t) => ({ sessionId: t.sessionId, trackName: t.track, rid: t.layer }))
 		);
 		const offered: Pull[] = [];
 		changes.add.forEach((wanted, i) => {
 			const got = result.tracks[i];
-			if (got?.mid && !got.errorCode)
-				offered.push({ speaker: wanted.speaker, track: wanted.track, mid: got.mid });
+			if (got?.mid && !got.errorCode) {
+				const pull: Pull = { speaker: wanted.speaker, track: wanted.track, mid: got.mid };
+				if (wanted.layer) pull.layer = wanted.layer;
+				offered.push(pull);
+			}
 		});
 		if (result.offer && offered.length) {
 			state.pending[speaker] = offered;
@@ -213,6 +231,7 @@ async function drop(
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
 	delete state.dirty[speaker];
+	delete state.spotlight?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
 	if (sfu) await syncAll(host, sfu, room);
 }
@@ -342,6 +361,16 @@ export function voiceMessage(
 				const pub = state.pubs[speaker];
 				if (!pub || pub.connected) return;
 				pub.connected = true;
+				await ctx.storage.put(SFU_KEY, state);
+				await syncAll(host, sfu, room);
+				return;
+			}
+			if (message.type === 'voice-spotlight') {
+				const state = await loadSfu(ctx);
+				const spotlight = { ...state.spotlight };
+				if (message.speaker) spotlight[speaker] = message.speaker;
+				else delete spotlight[speaker];
+				state.spotlight = spotlight;
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
 				return;

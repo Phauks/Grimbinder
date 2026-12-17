@@ -255,9 +255,20 @@
 					</li>
 				{/if}
 				{#each call.remote as media (media.mid)}
-					<li data-speaker={media.speaker} data-kind={media.kind}>
+					<li
+						data-speaker={media.speaker}
+						data-kind={media.kind}
+						class:spotlit={media.kind === 'video' && call.spotlit === media.speaker}
+					>
 						{#if media.kind === 'video'}
 							<video autoplay playsinline muted {@attach attach(media.stream)}></video>
+							<Button
+								variant="quiet"
+								onclick={() =>
+									call?.spotlight(call.spotlit === media.speaker ? undefined : media.speaker)}
+							>
+								{call.spotlit === media.speaker ? 'Back to small' : 'Spotlight'}
+							</Button>
 						{:else}
 							<audio autoplay {@attach attach(media.stream)}></audio>
 						{/if}
@@ -338,6 +349,9 @@
 	.tiles li {
 		display: grid;
 		gap: calc(var(--u) / 2);
+	}
+	.tiles li.spotlit {
+		grid-column: 1 / -1;
 	}
 	video {
 		inline-size: 100%;
