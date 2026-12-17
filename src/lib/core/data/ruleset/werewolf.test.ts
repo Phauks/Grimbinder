@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadScript, SCRIPT_COLLECTIONS, toScript } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { blockThreshold } from '#lib/core/rules/day/voting.ts';
+import { blockThreshold, votesWithoutToken } from '#lib/core/rules/day/voting.ts';
+import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { boardNightSteps } from '#lib/core/rules/night/board-steps.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
@@ -79,5 +80,35 @@ describe('Classic Werewolf', () => {
 		expect(gameEnds(s.game, s.characters)).toEqual([]);
 		const even = s.dies(4);
 		expect(gameEnds(even.game, even.characters).map((e) => e.rule)).toEqual(['matches-others']);
+	});
+
+	it('its characters are the game’s own, not custom; a changed copy is custom', () => {
+		// Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base game".
+		const { loaded } = classicWerewolf();
+		expect(loaded.script!.characters.map((c) => [c.id, c.game, isCustomCharacter(c)])).toEqual([
+			['villager', 'werewolf', false],
+			['seer', 'werewolf', false],
+			['werewolf', 'werewolf', false]
+		]);
+		const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'werewolf');
+		const json = collection && 'scripts' in collection ? collection.scripts[0].json : [];
+		const changed = json.map((e) =>
+			typeof e === 'object' && e !== null && (e as { id?: string }).id === 'seer'
+				? { ...e, ability: 'Each night, choose a player: you learn their character.' }
+				: e
+		);
+		const seer = loadScript(changed, committedGameData()).script?.characters.find(
+			(c) => c.id === 'seer'
+		);
+		expect(seer && isCustomCharacter(seer)).toBe(true);
+	});
+
+	it('the dead have no vote', () => {
+		// Plotkin's rules give the dead no part in the vote; Trevor, 2026-12-17: ghost votes are
+		// specific to Clocktower.
+		const { script } = classicWerewolf();
+		const s = scenario(town, { script }).dies(3);
+		expect(votesWithoutToken(s.game, s.game.seating[3], s.characters)).toBe(0);
+		expect(votesWithoutToken(s.game, s.game.seating[4], s.characters)).toBeUndefined();
 	});
 });

@@ -1,4 +1,4 @@
-import type { Alignment, CharacterType } from './types.ts';
+import type { Alignment, Character, CharacterType } from './types.ts';
 import { BOTC } from './ruleset/botc.ts';
 import { startingAlignment } from './ruleset/ports.ts';
 
@@ -35,4 +35,12 @@ export function typeTone(type: CharacterType): TypeTone | undefined {
  */
 export function defaultAlignment(type: CharacterType): Alignment | undefined {
 	return startingAlignment(BOTC, type) as Alignment | undefined;
+}
+
+/**
+ * A custom character: one in neither an official edition nor a game's bundled set (Trevor,
+ * 2026-12-17: "custom characters are simply those who are not bundled with the base game").
+ */
+export function isCustomCharacter(character: Pick<Character, 'edition' | 'game'>): boolean {
+	return character.edition === undefined && character.game === undefined;
 }

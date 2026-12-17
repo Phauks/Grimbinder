@@ -35,7 +35,8 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CharacterDataDialog from './CharacterDataDialog.svelte';
 	import type { FieldId } from './fields.ts';
-	import { EDITION_LABELS, TYPE_LABELS } from './labels.ts';
+	import { EDITION_LABELS } from './labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import NightText from './NightText.svelte';
 	import { reminderTargetLabel } from './reminder-target-label.ts';
 	import ReminderSentence from './ReminderSentence.svelte';
@@ -198,7 +199,7 @@
 		<!-- eslint-disable-next-line grim/names-as-badges -- Reference table cells are plain information (Trevor, 2026-10-16) -->
 		<span class="block">{character.name}</span>{@render links()}
 	{:else if field === 'type'}
-		{TYPE_LABELS[character.type]}
+		{typeLabel(character.type)}
 	{:else if field === 'edition'}
 		{character.edition
 			? (EDITION_LABELS[character.edition] ?? character.edition)

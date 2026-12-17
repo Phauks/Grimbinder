@@ -53,7 +53,8 @@
 		LUNATIC_SET,
 		randomBelieverBluffs,
 		randomBluffs,
-		toggleDemonBluff
+		toggleDemonBluff,
+		bluffsInGame
 	} from '#lib/features/bluffs/bluffs.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerCountSheet from './PlayerCountSheet.svelte';
@@ -672,11 +673,9 @@
 					/>
 				{/snippet}
 			</SelectionList>
-			<!--
-			The Demon's bluffs, from the characters chosen here rather than on the Draw screen the
-			players use (Trevor, 2026-10-18). Always there, even before a Demon is chosen.
-		-->
-			{#if game && port.lookup}
+			<!-- The Demon's bluffs, chosen here, not on the players' Draw screen (Trevor, 2026-10-18):
+			     always there, even before a Demon is chosen, in a game that has bluffs. -->
+			{#if game && port.lookup && bluffsInGame(game, port.lookup)}
 				<SetupBluffs
 					{game}
 					characters={port.lookup}

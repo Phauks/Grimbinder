@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import { untrack } from 'svelte';
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
 	import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
@@ -370,11 +371,13 @@
 					><span>{exileLabel}</span>
 				</li>
 			{/if}
-			<li>
-				<CountBadge kind="ghost" label={ghostLabel!} testid="players-ghost-votes"
-					><Icon name="ghostVote" weight="fill" />{counts.ghostVotes}</CountBadge
-				><span>{ghostLabel}</span>
-			</li>
+			<!-- None in a game whose dead don't vote (Werewolf). -->
+			{#if gameRuleset().death.vote !== 'none'}
+				<li>
+					<CountBadge kind="ghost" label={ghostLabel!} testid="players-ghost-votes"
+						><Icon name="ghostVote" weight="fill" />{counts.ghostVotes}</CountBadge
+					><span>{ghostLabel}</span>
+				</li>{/if}
 		</ul>
 	</Dialog>
 {/if}

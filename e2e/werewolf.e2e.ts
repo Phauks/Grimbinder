@@ -28,4 +28,12 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
 		).toBeVisible();
+	// In the game's own words, with only its own types, and its characters are not custom
+	// (Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base game").
+	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
+	await expect(page.getByTestId('count-traveller')).toHaveCount(0);
+	for (const type of ['Travellers', 'Fabled', 'Loric'])
+		await expect(page.getByRole('button', { name: type, exact: true })).toHaveCount(0);
+	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
+	await expect(page.getByText('Bootlegger')).toHaveCount(0);
 });

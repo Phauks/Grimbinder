@@ -56,7 +56,7 @@
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import CharacterBuilderDialog from '#lib/features/character-builder/CharacterBuilderDialog.svelte';
 	import type { SavedCharacter } from '#lib/features/character-builder/saved-characters.ts';
 	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
@@ -564,7 +564,7 @@
 									data-type={type}
 									data-off={target !== undefined && n !== target ? '' : undefined}
 								>
-									<span class="label">{TYPE_PLURALS[type]}</span>
+									<span class="label">{typePlural(type)}</span>
 									<!-- The count and its usual number as one, e.g. "9/13". -->
 									<span class="nums"
 										><span class="n"><CountBadge count={n} testid="count-{type}" /></span

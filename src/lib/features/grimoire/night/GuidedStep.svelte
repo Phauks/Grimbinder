@@ -41,7 +41,7 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import StepReminderRow from './StepReminderRow.svelte';
 	import type { PaneTokenDrag } from '#lib/features/grimoire/hosting/pane-tokens.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import NightTextLines from '#lib/features/reference/NightTextLines.svelte';
 	import {
 		nightTextStepLines,
@@ -491,7 +491,7 @@
 						shownId = undefined;
 						shownCard =
 							set.value.length === 0
-								? { title: `No ${TYPE_PLURALS[set.type]}` }
+								? { title: `No ${typePlural(set.type)}` }
 								: {
 										characters: set.value.flatMap((id) => {
 											const character = characters.get(id);

@@ -1,0 +1,47 @@
+/**
+ * The words of the game being played (Trevor, 2026-12-17: names come from the social deduction
+ * game). A screen showing a game names its ruleset here; everything that names a character type
+ * reads it, so a Werewolf game says Villagers and Werewolves, never Townsfolk and Demons. With no
+ * game open, Blood on the Clocktower's words.
+ */
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import type { CharacterType } from '#lib/core/data/types.ts';
+
+let active = $state.raw<Ruleset>(BOTC);
+
+/** The ruleset of the game on screen, or Blood on the Clocktower's. */
+export function gameRuleset(): Ruleset {
+	return active;
+}
+
+/**
+ * Shows a screen's game in its own words while the calling component is mounted. Call it in a
+ * component's script; `get` may return nothing while the game is still opening.
+ */
+export function useGameWords(get: () => Ruleset | undefined): void {
+	$effect(() => {
+		const ruleset = get();
+		if (!ruleset) return;
+		active = ruleset;
+		return () => {
+			if (active === ruleset) active = BOTC;
+		};
+	});
+}
+
+/** One character type's name, in the game's words. */
+export function typeLabel(type: CharacterType): string {
+	return typeWord(active, type).one;
+}
+
+/** A group of a character type, in the game's words. */
+export function typePlural(type: CharacterType): string {
+	return typeWord(active, type).many;
+}
+
+/** Whether the game has this character type at all (Werewolf has no Travellers or Fabled). */
+export function gameHasType(type: CharacterType): boolean {
+	return active.types.some((t) => t.id === type);
+}

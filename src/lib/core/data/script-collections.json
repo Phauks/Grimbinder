@@ -1255,10 +1255,18 @@
 								"other": {
 									"stage": "learns"
 								}
-							}
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Seer chooses tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
 						},
-						"firstNightReminder": "The Seer points to a player. Nod if that player is a Werewolf; shake your head if not.",
-						"otherNightReminder": "The Seer points to a player. Nod if that player is a Werewolf; shake your head if not."
+						"firstNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
+						"otherNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
+						"reminders": ["Seen"]
 					},
 					{
 						"id": "werewolf",
@@ -1283,6 +1291,15 @@
 								"other": {
 									"stage": "demon-kills"
 								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "any",
+									"note": "The player the Werewolves choose tonight."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
 							}
 						},
 						"special": [
@@ -1291,8 +1308,9 @@
 								"name": "bag-duplicate"
 							}
 						],
-						"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player. That player dies.",
-						"otherNightReminder": "The Werewolves wake. Together, they point to a player. That player dies."
+						"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"otherNightReminder": "The Werewolves wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"reminders": ["Dead"]
 					}
 				]
 			}
@@ -1341,10 +1359,18 @@
 								"other": {
 									"stage": "learns"
 								}
-							}
+							},
+							"reminderTargets": {
+								"Checked": {
+									"seat": "any",
+									"note": "The player the Detective chooses tonight."
+								}
+							},
+							"marksChoice": ["Checked"]
 						},
-						"firstNightReminder": "The Detective points to a player. Nod if that player is a Mafioso; shake your head if not.",
-						"otherNightReminder": "The Detective points to a player. Nod if that player is a Mafioso; shake your head if not."
+						"firstNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
+						"otherNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
+						"reminders": ["Checked"]
 					},
 					{
 						"id": "doctor",
@@ -1403,6 +1429,15 @@
 								"other": {
 									"stage": "demon-kills"
 								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "any",
+									"note": "The player the Mafia choose tonight."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
 							}
 						},
 						"special": [
@@ -1411,8 +1446,9 @@
 								"name": "bag-duplicate"
 							}
 						],
-						"firstNightReminder": "The Mafia wake and see each other. Together, they point to a player. That player dies.",
-						"otherNightReminder": "The Mafia wake. Together, they point to a player. That player dies."
+						"firstNightReminder": "The Mafia wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"otherNightReminder": "The Mafia wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"reminders": ["Dead"]
 					}
 				]
 			}

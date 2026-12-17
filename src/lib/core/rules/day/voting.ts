@@ -171,6 +171,8 @@ export function votesWithoutToken(
 	seatId: SeatId,
 	characters: CharacterLookup
 ): number | undefined {
+	// A game whose dead never vote (Werewolf's `death.vote`: none) has no ghost votes at all.
+	if (!deadVote(game) && registersAsDead(game, seatId, characters)) return 0;
 	const own = afterDeath(game, seatId, characters)?.votes;
 	if (own !== undefined) return own;
 	return registersAsDead(game, seatId, characters) && deadVoteFree(game, characters)
@@ -190,8 +192,17 @@ export function publicVotesWithoutToken(
 	seatId: SeatId,
 	characters: CharacterLookup
 ): number | undefined {
+	if (!deadVote(game) && game.seats[seatId]?.dead) return 0;
 	if (game.seats[seatId]?.deathCause === undefined) return undefined;
 	return afterDeath(game, seatId, characters)?.votes;
+}
+
+/**
+ * Whether the dead keep a vote in this game (its `death` part): once in Blood on the Clocktower,
+ * never in Werewolf (Trevor, 2026-12-17: ghost votes are specific to Clocktower).
+ */
+export function deadVote(game: Game): boolean {
+	return rulesetOf(game.script).death.vote !== 'none';
 }
 
 /** A day count the Storyteller can open to see how it was worked out (Trevor, 2026-10-19). */

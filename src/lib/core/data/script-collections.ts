@@ -68,3 +68,42 @@ export function collectionGame(collection: ScriptCollection): string {
 	}
 	return 'botc';
 }
+
+/** Keys sorted at every level, so two copies of the same JSON compare equal as text. */
+function canonical(value: unknown): string {
+	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+	if (typeof value === 'object' && value !== null)
+		return `{${Object.keys(value)
+			.toSorted()
+			.map((k) => `${JSON.stringify(k)}:${canonical((value as Record<string, unknown>)[k])}`)
+			.join(',')}}`;
+	return JSON.stringify(value);
+}
+
+/** Each game's own characters, as its bundled scripts write them: `game:id` to their JSON. */
+const BUNDLED = new Map<string, string>(
+	SCRIPT_COLLECTIONS.flatMap(collectionScripts).flatMap((script) => {
+		const meta = script.json.find(
+			(e): e is { id: string; ruleset: string } =>
+				typeof e === 'object' && e !== null && (e as { id?: unknown }).id === '_meta'
+		);
+		const game = typeof meta?.ruleset === 'string' ? meta.ruleset : undefined;
+		if (!game) return [];
+		return script.json.flatMap((e) => {
+			if (typeof e !== 'object' || e === null) return [];
+			const id = (e as { id?: unknown }).id;
+			return typeof id === 'string' && id !== '_meta'
+				? [[`${game}:${id}`, canonical(e)] as const]
+				: [];
+		});
+	})
+);
+
+/**
+ * Whether a script's character entry is one of a game's own, bundled characters, written
+ * exactly as the game's bundled scripts write it; any change makes it a custom character.
+ */
+export function isBundledGameCharacter(game: string, entry: Record<string, unknown>): boolean {
+	const id = entry.id;
+	return typeof id === 'string' && BUNDLED.get(`${game}:${id}`) === canonical(entry);
+}

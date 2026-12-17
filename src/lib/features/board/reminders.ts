@@ -5,6 +5,7 @@
  */
 import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
 import type { Character, CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
+import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import {
 	borrowedAbilities,
 	borrowedCopyHolder,
@@ -194,7 +195,7 @@ export function extraReminders(
  * like Fall of Rome's Cleopatra, whose ability chooses two players but lists one "Chosen".
  */
 export function canAddCopy(character: Character | undefined): boolean {
-	return character !== undefined && character.edition === undefined;
+	return character !== undefined && isCustomCharacter(character);
 }
 
 /** How many of each reminder token are left to place (`reminderCopies` less those placed). */

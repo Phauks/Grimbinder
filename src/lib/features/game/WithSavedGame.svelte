@@ -16,6 +16,8 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { offerGameToReports } from '#lib/features/reports/report-game.svelte.ts';
 	import { OpenGame } from './session.svelte.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 
 	/**
 	 * Opens a game saved on this device for a screen (component review, 2026-10-18: the
@@ -45,6 +47,8 @@
 	/** The game once open: a report sent from any of its screens may carry it (Trevor, 2026-10-30). */
 	let opened = $state.raw<OpenGame>();
 	offerGameToReports(() => opened);
+	// The game's own words on every screen of it (a Werewolf game says Villagers, not Townsfolk).
+	useGameWords(() => opened && rulesetOf(opened.game.script));
 
 	$effect(() => {
 		const id = gameId;

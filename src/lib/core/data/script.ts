@@ -30,6 +30,8 @@ import {
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
 import { readRuleset } from './ruleset/index.ts';
+import { isBundledGameCharacter } from './script-collections.ts';
+import { suggest } from './script-suggest.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
 
 export type ScriptProblemSeverity = 'error' | 'warning' | 'info';
@@ -212,34 +214,6 @@ function normaliseTeam(raw: unknown): CharacterType | undefined {
 	return (CHARACTER_TYPES as readonly string[]).includes(key) ? (key as CharacterType) : undefined;
 }
 
-/** Edit distance, for "did you mean" suggestions on unknown ids. */
-function distance(a: string, b: string): number {
-	const row = Array.from({ length: b.length + 1 }, (_, i) => i);
-	for (let i = 1; i <= a.length; i++) {
-		let prev = row[0];
-		row[0] = i;
-		for (let j = 1; j <= b.length; j++) {
-			const tmp = row[j];
-			row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-			prev = tmp;
-		}
-	}
-	return row[b.length];
-}
-
-function suggest(id: string, data: GameData): Character | undefined {
-	let best: Character | undefined;
-	let bestScore = Infinity;
-	for (const c of data.characters) {
-		const score = distance(id, c.id);
-		if (score < bestScore) {
-			bestScore = score;
-			best = c;
-		}
-	}
-	return bestScore <= Math.max(2, Math.floor(id.length / 4)) ? best : undefined;
-}
-
 function label(index: number, id?: unknown): string {
 	return typeof id === 'string' && id !== '' ? `Entry ${index + 1} (${id})` : `Entry ${index + 1}`;
 }
@@ -297,6 +271,8 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	const renamedIds: Record<string, CharacterId> = {};
 	const seen = new Map<CharacterId, string>();
 	let customCount = 0;
+	/** Each script-carried character's entry as written, to tell a game's own from custom. */
+	const raws = new Map<Character, Json>();
 
 	const add = (character: Character, where: string, isHomebrew: boolean) => {
 		const first = seen.get(character.id);
@@ -385,6 +361,7 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 			);
 		}
 		add(character, where, true);
+		raws.set(character, raw);
 		pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, problems));
 	});
 	const homebrewJinxes = checkScriptJinxRules(
@@ -397,6 +374,12 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	);
 
 	const meta = loadMeta(metaRaw, seen, problems);
+	// A game's own characters (Classic Werewolf's Seer) come with it: they are not custom.
+	const game = meta.ruleset;
+	if (game) {
+		for (const [character, raw] of raws)
+			if (isBundledGameCharacter(game, raw)) character.game = game;
+	}
 
 	if (characters.length === 0) {
 		problems.push(error('Script', 'No characters could be loaded from this script.'));
@@ -701,6 +684,8 @@ function loadMeta(
 export function homebrewJson(character: Character): Json {
 	const { type, special, ...rest } = character;
 	const out: Json = { ...rest, team: type };
+	// `game` is worked out on loading (a game's own character), never written out.
+	delete out.game;
 	if (special.length > 0) out.special = special;
 	return out;
 }
