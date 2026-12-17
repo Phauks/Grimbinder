@@ -136,7 +136,8 @@ describe('Cerenovus', () => {
 			const s = scenario(['cerenovus', 'barber', 'savant', 'chef', 'nodashii']);
 			expect(madAsChoice(s.game, 'cerenovus', s.characters)).toEqual({
 				types: ['townsfolk', 'outsider'],
-				partners: []
+				partners: [],
+				tokens: []
 			});
 			const marked = s.reminder('barber', 'cerenovus', 'Mad');
 			const reminderId = marked.game.seats[marked.seat('barber')].reminders[0].reminderId;

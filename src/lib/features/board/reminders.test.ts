@@ -3,7 +3,8 @@ import { editionScript, loadScript, toScript } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
 import type { ReminderLabel } from '#lib/core/data/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { committedCharacters, committedGameData } from '#lib/core/testing/committed-data.ts';
+import { scenario } from '#lib/core/testing/scenario.ts';
 import {
 	bankOwners,
 	bankReminders,
@@ -419,5 +420,74 @@ describe('a placed ∞ copy that still looks like its token', () => {
 		expect(looksLike({ ...token, symbolColour: 'red' }, token)).toBe(false);
 		expect(looksLike({ ...token, symbolFill: true }, token)).toBe(false);
 		expect(looksLike({}, token)).toBe(false);
+	});
+});
+
+// https://wiki.bloodontheclocktower.com/Barista
+describe('a player who acts twice has a second set of tokens', () => {
+	// Wiki: "A player marked ACTS TWICE acts twice at the appropriate time. (If the ability is
+	// optional, they may use it twice. If it is mandatory, they must use it twice.) Use the
+	// Barista's ? reminders if needed, to substitute for the character's own reminders."
+	const all = committedCharacters();
+	const placing = [...all.values()].filter(
+		(c) =>
+			c.edition &&
+			c.id !== 'barista' &&
+			// Its numbered tokens stand for the Outsiders' abilities it has, never in the bank.
+			c.id !== 'hermit' &&
+			c.type !== 'fabled' &&
+			c.type !== 'loric' &&
+			(['first', 'other'] as const).some((night) =>
+				// Its own tokens: the Hermit's step places those of the Outsiders it has.
+				stepReminders(c.id, night, c).labels.some((l) =>
+					[...c.reminders, ...c.remindersGlobal].includes(l)
+				)
+			)
+	);
+
+	it('covers every official character whose night step places its tokens', () => {
+		expect(placing.map((c) => c.id)).toContain('cerenovus');
+		expect(placing.length).toBeGreaterThan(50);
+	});
+
+	it.each(placing.map((c) => [c.id, c] as const))('%s', (id, c) => {
+		const cast = [id, 'barista', ...['chef', 'empath', 'monk'].filter((x) => x !== id)];
+		const s = scenario(cast);
+		const twice = s.reminder(id, 'barista', 'Acts Twice');
+		const labels = new Set(
+			(['first', 'other'] as const).flatMap((night) => stepReminders(id, night, c).labels)
+		);
+		for (const label of labels) {
+			const key = reminderKey({ characterId: id, label });
+			const once = reminderCopies(s.game, s.characters).get(key) ?? 1;
+			expect(reminderCopies(twice.game, twice.characters).get(key), label).toBe(once * 2);
+		}
+	});
+
+	it('loses the second set once the Acts Twice token is gone', () => {
+		const s = scenario(['cerenovus', 'barista', 'chef', 'empath', 'monk']);
+		const key = reminderKey({ characterId: 'cerenovus', label: 'Mad' });
+		const twice = s.reminder('cerenovus', 'barista', 'Acts Twice');
+		expect(reminderCopies(twice.game, twice.characters).get(key)).toBe(2);
+		expect(reminderCopies(twice.newDay().dusk().game, s.characters).get(key)).toBe(1);
+	});
+
+	it('keeps a second token that is already on the board', () => {
+		const s = scenario(['cerenovus', 'barista', 'chef', 'empath', 'monk'])
+			.reminder('cerenovus', 'barista', 'Acts Twice')
+			.reminder('chef', 'cerenovus', 'Mad')
+			.reminder('empath', 'cerenovus', 'Mad')
+			.newDay()
+			.dusk();
+		const key = reminderKey({ characterId: 'cerenovus', label: 'Mad' });
+		expect(reminderCopies(s.game, s.characters).get(key)).toBe(2);
+	});
+
+	it('is not given to a player whose Barista is poisoned', () => {
+		const s = scenario(['cerenovus', 'barista', 'chef', 'empath', 'poisoner'])
+			.reminder('cerenovus', 'barista', 'Acts Twice')
+			.poisoned('barista');
+		const key = reminderKey({ characterId: 'cerenovus', label: 'Mad' });
+		expect(reminderCopies(s.game, s.characters).get(key)).toBe(1);
 	});
 });

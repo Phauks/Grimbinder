@@ -1454,15 +1454,11 @@ test('the Cerenovus shows "This character selected you", then "You are mad as" t
 	await walkTo(page, 'Cerenovus');
 	await openWalkStep(page);
 	const step = nightStep(page, 'Cerenovus');
-	// "This character selected you" is on the line naming it, and "You are mad as" beside it
-	// (Trevor, 2026-11-09: "The mad as is not showing up as an eyeball under cerenovus").
+	// One eye on the line naming "This character selected you", showing it and then "You are
+	// mad as" (Trevor, 2026-11-09: "The mad as is not showing up as an eyeball under
+	// cerenovus"; 2026-12-17: of two eyes, "one of them is unnecessary").
 	const lines = step.getByTestId('night-lines');
-	await expect(
-		lines.getByRole('button', {
-			name: 'Show to player: This character selected you (Cerenovus)',
-			exact: true
-		})
-	).toBeVisible();
+	await expect(lines.getByRole('button', { name: /^Show to player/ })).toHaveCount(1);
 	await expect(step.getByTestId('step-info-tokens')).toHaveCount(0);
 	await lines.getByRole('button', { name: 'Show to player: You are mad as', exact: true }).tap();
 	// The Storyteller picks the madness character; both cards then show together.
