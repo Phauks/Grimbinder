@@ -1,0 +1,162 @@
+/**
+ * Cloudflare Realtime SFU and TURN, called from the Worker only, which holds the app secret
+ * (developers.cloudflare.com/realtime/sfu/api/). Spike for online play (room-voice.ts).
+ */
+
+export interface RealtimeEnv {
+	/** The Realtime SFU app's id; voice is off when it or the secret is missing. */
+	REALTIME_APP_ID?: string;
+	REALTIME_APP_SECRET?: string;
+	/** A TURN key, for phones whose networks block direct connections; STUN only without it. */
+	TURN_KEY_ID?: string;
+	TURN_KEY_SECRET?: string;
+}
+
+const BASE = 'https://rtc.live.cloudflare.com/v1';
+
+interface SessionDescription {
+	type: 'offer' | 'answer';
+	sdp: string;
+}
+
+/** One track's result in a `tracks/new` or `tracks/close` answer. */
+export interface SfuTrackResult {
+	mid?: string;
+	trackName?: string;
+	sessionId?: string;
+	errorCode?: string;
+	errorDescription?: string;
+}
+
+interface TracksResponse {
+	sessionDescription?: SessionDescription;
+	requiresImmediateRenegotiation?: boolean;
+	tracks?: SfuTrackResult[];
+	errorCode?: string;
+	errorDescription?: string;
+}
+
+export class SfuError extends Error {}
+
+export class Sfu {
+	readonly #app: string;
+	readonly #secret: string;
+	readonly #fetch: typeof fetch;
+
+	constructor(appId: string, secret: string, fetcher: typeof fetch = fetch) {
+		this.#app = appId;
+		this.#secret = secret;
+		this.#fetch = fetcher;
+	}
+
+	async #call<T>(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
+		const response = await this.#fetch(`${BASE}/apps/${this.#app}${path}`, {
+			method,
+			headers: { Authorization: `Bearer ${this.#secret}`, 'Content-Type': 'application/json' },
+			body: body === undefined ? undefined : JSON.stringify(body)
+		});
+		const json = (await response.json().catch(() => ({}))) as T & TracksResponse;
+		if (!response.ok || json.errorCode) {
+			throw new SfuError(
+				`SFU ${path.split('/').pop()}: ${response.status} ${json.errorCode ?? ''}`
+			);
+		}
+		return json;
+	}
+
+	/** A new session: one per device's connection. */
+	async newSession(): Promise<string> {
+		const json = await this.#call<{ sessionId?: string }>('POST', '/sessions/new');
+		if (!json.sessionId) throw new SfuError('SFU sessions/new: no session');
+		return json.sessionId;
+	}
+
+	/** Publishes a device's tracks from its offer; returns the SFU's answer. */
+	async publish(
+		sessionId: string,
+		offer: string,
+		tracks: { mid: string; trackName: string }[]
+	): Promise<string> {
+		const json = await this.#call<TracksResponse>('POST', `/sessions/${sessionId}/tracks/new`, {
+			sessionDescription: { type: 'offer', sdp: offer },
+			tracks: tracks.map((t) => ({ location: 'local', ...t }))
+		});
+		if (!json.sessionDescription) throw new SfuError('SFU publish: no answer');
+		return json.sessionDescription.sdp;
+	}
+
+	/**
+	 * Adds other sessions' tracks to `sessionId`. Returns the SFU's offer for the device to
+	 * answer, and each track's result (its `mid` on the device's connection, or an error).
+	 */
+	async pull(
+		sessionId: string,
+		tracks: { sessionId: string; trackName: string }[]
+	): Promise<{ offer?: string; tracks: SfuTrackResult[] }> {
+		const json = await this.#call<TracksResponse>('POST', `/sessions/${sessionId}/tracks/new`, {
+			tracks: tracks.map((t) => ({ location: 'remote', ...t }))
+		});
+		return { offer: json.sessionDescription?.sdp, tracks: json.tracks ?? [] };
+	}
+
+	/** The device's answer to the SFU's last offer. */
+	async renegotiate(sessionId: string, answer: string): Promise<void> {
+		await this.#call('PUT', `/sessions/${sessionId}/renegotiate`, {
+			sessionDescription: { type: 'answer', sdp: answer }
+		});
+	}
+
+	/**
+	 * Stops sending tracks to a device, without asking it (`force`): how the room makes sure a
+	 * phone stops hearing a place it left, whatever the phone does.
+	 */
+	async close(sessionId: string, mids: string[]): Promise<void> {
+		await this.#call('PUT', `/sessions/${sessionId}/tracks/close`, {
+			tracks: mids.map((mid) => ({ mid })),
+			force: true
+		});
+	}
+}
+
+/** The SFU, when this Worker has a Realtime app. */
+export function sfuOf(env: RealtimeEnv): Sfu | undefined {
+	if (!env.REALTIME_APP_ID || !env.REALTIME_APP_SECRET) return undefined;
+	return new Sfu(env.REALTIME_APP_ID, env.REALTIME_APP_SECRET);
+}
+
+type IceServer = { urls: string[]; username?: string; credential?: string };
+
+const STUN: IceServer = { urls: ['stun:stun.cloudflare.com:3478'] };
+
+/**
+ * ICE servers for a device: Cloudflare's free STUN, and short-lived TURN credentials when a
+ * TURN key is set (developers.cloudflare.com/realtime/turn/generate-credentials/). Port 53 is
+ * left out: browsers block it and wait for it to time out.
+ */
+export async function iceServers(
+	env: RealtimeEnv,
+	fetcher: typeof fetch = fetch
+): Promise<IceServer[]> {
+	if (!env.TURN_KEY_ID || !env.TURN_KEY_SECRET) return [STUN];
+	try {
+		const response = await fetcher(
+			`${BASE}/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`,
+			{
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${env.TURN_KEY_SECRET}`,
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({ ttl: 6 * 60 * 60 })
+			}
+		);
+		if (!response.ok) return [STUN];
+		const json = (await response.json()) as { iceServers?: IceServer[] };
+		return (json.iceServers ?? [STUN]).map((server) => ({
+			...server,
+			urls: server.urls.filter((url) => !/:53(\?|$)/.test(url))
+		}));
+	} catch {
+		return [STUN];
+	}
+}

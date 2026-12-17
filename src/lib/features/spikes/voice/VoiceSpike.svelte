@@ -1,0 +1,222 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
+	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
+	import { STORAGE_KEY, type StoredRoom } from '#lib/features/room/host-storage.ts';
+	import { deviceKey, lastRoom } from '#lib/features/room/player.svelte.ts';
+	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+	import { readStored } from '#lib/ui/stored.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+
+	// Spike for online play (Trevor, 2026-12-17): a bare test bench for the room's voice and
+	// video call, its day places and the Storyteller's call. The real screens come after
+	// mockups. This device joins as the Storyteller when it hosts the room, else as a player.
+	const hosted = readStored<StoredRoom>(STORAGE_KEY);
+	let code = $state(hosted?.code ?? lastRoom() ?? '');
+	let call = $state<VoiceCall>();
+	let placeName = $state('');
+	const isStoryteller = $derived(call !== undefined && hosted?.code === normaliseRoomCode(code));
+	const people = $derived(Object.keys(call?.names ?? {}).filter((id) => id !== STORYTELLER));
+	const nameOf = (id: string) => call?.names[id] ?? id.slice(0, 6);
+
+	function connect(): void {
+		const room = normaliseRoomCode(code);
+		if (!room) return;
+		call?.stop();
+		const host = hosted?.code === room;
+		call = new VoiceCall(room, host ? hosted.key : deviceKey(), host ? 'host' : 'player');
+	}
+
+	function attach(stream: MediaStream) {
+		return (el: HTMLMediaElement) => {
+			el.srcObject = stream;
+		};
+	}
+
+	onDestroy(() => call?.stop());
+</script>
+
+<main>
+	<h1>Voice spike</h1>
+	<p class="hint">
+		Test bench for online play: the room decides who hears and sees whom. Joins as the Storyteller
+		on the device that hosts the room.
+	</p>
+
+	<div class="row">
+		<TextField label="Room code" bind:value={code} inputmode="numeric" />
+		<Button onclick={connect}>Connect</Button>
+	</div>
+
+	{#if call}
+		<p data-testid="voice-status">
+			{isStoryteller ? 'Storyteller' : 'Player'}: {call.status}{call.problem
+				? `. ${call.problem}`
+				: ''}
+		</p>
+
+		{#if isStoryteller}
+			<section>
+				<h2>Storyteller</h2>
+				<Toggle
+					label="Voice and video on"
+					checked={call.on}
+					onChange={(on) => call?.control({ type: 'voice-on', on })}
+				/>
+				{#if call.view}
+					<Toggle
+						label="Night"
+						checked={call.view.phase === 'night'}
+						onChange={(night) => call?.setPhase(night ? 'night' : 'day')}
+					/>
+					<Toggle
+						label="Listen in to places"
+						checked={false}
+						onChange={(on) => call?.control({ type: 'voice-listen', on })}
+					/>
+					<div class="row">
+						<TextField label="New place" bind:value={placeName} />
+						<Button
+							onclick={() => {
+								call?.control({ type: 'voice-open-place', name: placeName });
+								placeName = '';
+							}}>Open</Button
+						>
+					</div>
+					<h3>Talk privately with</h3>
+					{#each people as id (id)}
+						<Toggle
+							label={nameOf(id)}
+							checked={call.view.call?.includes(id) ?? false}
+							onChange={(on) => {
+								const now = call?.view?.call ?? [];
+								call?.control({
+									type: 'voice-call',
+									members: on ? [...now, id] : now.filter((m) => m !== id)
+								});
+							}}
+						/>
+					{/each}
+				{/if}
+			</section>
+		{/if}
+
+		{#if call.view}
+			<section>
+				<h2>{call.view.phase === 'night' ? 'Night' : 'Day'}</h2>
+				{#if call.view.called}<p>The Storyteller is talking with you.</p>{/if}
+				<ul class="places">
+					<li>
+						<strong>Town square</strong>
+						{#if call.view.here !== TOWN && !isStoryteller}
+							<Button onclick={() => call?.move(TOWN)}>Go</Button>
+						{/if}
+					</li>
+					{#each call.view.places as place (place.id)}
+						<li>
+							<strong>{place.name}</strong>
+							<span>{(call.view.people[place.id] ?? []).map(nameOf).join(', ') || 'None'}</span>
+							{#if !isStoryteller && call.view.here !== place.id}
+								<Button onclick={() => call?.move(place.id)}>Go</Button>
+							{/if}
+							{#if isStoryteller}
+								<Button
+									onclick={() => call?.control({ type: 'voice-close-place', place: place.id })}
+									>Close</Button
+								>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		<section>
+			<h2>Call</h2>
+			{#if call.status === 'ready'}
+				<div class="row">
+					<Button onclick={() => call?.join(false)}>Join with microphone</Button>
+					<Button onclick={() => call?.join(true)}>Join with camera</Button>
+					<Button onclick={() => call?.join(false, true)}>Listen only</Button>
+				</div>
+			{:else if call.status === 'in'}
+				<div class="row">
+					<Toggle
+						label="Microphone off"
+						checked={call.muted.audio}
+						onChange={(m) => call?.mute('audio', m)}
+					/>
+					<Toggle
+						label="Camera off"
+						checked={call.muted.video}
+						onChange={(m) => call?.mute('video', m)}
+					/>
+					<Button onclick={() => call?.leave()}>Leave</Button>
+				</div>
+			{/if}
+			<ul class="tiles" data-testid="voice-tiles">
+				{#if call.local}
+					<li>
+						<video muted autoplay playsinline {@attach attach(call.local)}></video>
+						<span>You</span>
+					</li>
+				{/if}
+				{#each call.remote as media (media.mid)}
+					<li data-speaker={media.speaker} data-kind={media.kind}>
+						{#if media.kind === 'video'}
+							<video autoplay playsinline muted {@attach attach(media.stream)}></video>
+						{:else}
+							<audio autoplay {@attach attach(media.stream)}></audio>
+						{/if}
+						<span>{nameOf(media.speaker)} ({media.kind})</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+</main>
+
+<style>
+	main {
+		display: grid;
+		gap: calc(var(--u) * 2);
+		padding: calc(var(--u) * 2);
+		max-inline-size: 60rem;
+	}
+	.hint {
+		color: var(--on-surface-muted);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--u);
+		align-items: end;
+	}
+	.places,
+	.tiles {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		gap: var(--u);
+	}
+	.places li {
+		display: flex;
+		gap: var(--u);
+		align-items: center;
+	}
+	.tiles {
+		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+	}
+	.tiles li {
+		display: grid;
+		gap: calc(var(--u) / 2);
+	}
+	video {
+		inline-size: 100%;
+		aspect-ratio: 4 / 3;
+		background: var(--surface-hover);
+		border-radius: var(--radius-sm);
+	}
+</style>

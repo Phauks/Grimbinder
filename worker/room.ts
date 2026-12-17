@@ -114,8 +114,10 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
+import { voiceMessage, voiceSocketGone } from './room-voice.ts';
+import type { RealtimeEnv } from './realtime-sfu.ts';
 
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv {
+export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -380,6 +382,10 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 		if (!who || who.role === 'town') return;
+		// Online play's voice and video (spike): its own messages, in room-voice.ts.
+		if (message.type.startsWith('voice-')) {
+			return voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
+		}
 
 		if (who.role === 'player') {
 			const id = who.memberId;
@@ -680,6 +686,8 @@ export class Room extends DurableObject<RoomEnv> {
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
 		}
 		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
+		const env = { ctx: this.ctx, env: this.env };
+		this.ctx.waitUntil(this.load().then((room) => voiceSocketGone(env, ws, room)));
 		if (who?.role === 'player' || who?.role === 'claim') {
 			const room = await this.load();
 			if (room && who.role === 'claim') await claimGone(this.transferRoom(), room, who.keyHash);

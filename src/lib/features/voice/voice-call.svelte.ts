@@ -1,0 +1,235 @@
+/**
+ * This device in its room's voice and video call (spike for online play, see
+ * core/sync/room-voice.ts). One RTCPeerConnection to Cloudflare's Realtime SFU: it sends this
+ * device's microphone and camera, and receives the tracks the room offers it. The room decides
+ * what arrives; this side only answers its offers, so it can't pick who to hear.
+ */
+import { buildInfo } from '#lib/build-info.ts';
+import { ROOM_PROTOCOL, type ClientMessage, type ServerMessage } from '#lib/core/sync/room.ts';
+import type {
+	IncomingTrack,
+	LocalTrack,
+	VoiceClientMessage,
+	VoiceServerMessage
+} from '#lib/core/sync/room-voice-protocol.ts';
+import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
+
+export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
+
+/** Another person's audio or video arriving here. */
+export interface RemoteMedia {
+	mid: string;
+	speaker: string;
+	kind: MediaKind;
+	stream: MediaStream;
+}
+
+/** How long to wait for ICE candidates before sending an offer or answer anyway. */
+const GATHER_MS = 1500;
+
+function gathered(pc: RTCPeerConnection): Promise<void> {
+	if (pc.iceGatheringState === 'complete') return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			pc.removeEventListener('icegatheringstatechange', check);
+			resolve();
+		};
+		const check = () => pc.iceGatheringState === 'complete' && done();
+		pc.addEventListener('icegatheringstatechange', check);
+		setTimeout(done, GATHER_MS);
+	});
+}
+
+export class VoiceCall {
+	status = $state<VoiceStatus>('connecting');
+	/** Why voice can't be used here, when `status` is `unavailable` or `failed`. */
+	problem = $state<string>();
+	/** The room's voice state as this device may know it; `on` false until the Storyteller starts it. */
+	on = $state(false);
+	view = $state<VoiceView>();
+	names = $state<Record<string, string>>({});
+	remote = $state<RemoteMedia[]>([]);
+	local = $state<MediaStream>();
+	muted = $state<Record<MediaKind, boolean>>({ audio: false, video: false });
+
+	readonly #socket: RoomSocket;
+	#pc: RTCPeerConnection | undefined;
+	#ice: RTCIceServer[] = [];
+	/** Who each incoming `mid` belongs to, from the room's offers. */
+	#incoming: Record<string, IncomingTrack> = {};
+	/** One offer or answer at a time on the connection. */
+	#chain: Promise<void> = Promise.resolve();
+
+	/** Joins room `code` with `key`, as the Storyteller (`host`) or a player. */
+	constructor(code: string, key: string, role: 'host' | 'player') {
+		const hello = { type: 'hello', role, key, protocol: ROOM_PROTOCOL, builtAt: buildInfo.builtAt };
+		this.#socket = new RoomSocket(
+			code,
+			hello as ClientMessage,
+			(message) => this.#receive(message),
+			() => this.#send({ type: 'voice-ready' })
+		);
+	}
+
+	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
+	#send(message: VoiceClientMessage): void {
+		this.#socket.send(message as unknown as ClientMessage);
+	}
+
+	/** Storyteller and player controls that change the voice room, sent as they are. */
+	control(message: VoiceClientMessage): void {
+		this.#send(message);
+	}
+
+	move(place: string, member?: string): void {
+		this.#send(member ? { type: 'voice-move', place, member } : { type: 'voice-move', place });
+	}
+
+	setPhase(phase: VoicePhase): void {
+		this.#send({ type: 'voice-phase', phase });
+	}
+
+	/**
+	 * Joins the call: with the microphone, the camera too when `video`, or listening only when
+	 * `listenOnly` (no microphone asked for).
+	 */
+	async join(video: boolean, listenOnly = false): Promise<void> {
+		if (this.status !== 'ready') return;
+		this.status = 'joining';
+		try {
+			const pc = this.#connection();
+			if (listenOnly) {
+				this.#send({ type: 'voice-join' });
+				return;
+			}
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+			this.local = stream;
+			const transceivers = stream.getTracks().map((track) => ({
+				track,
+				t: pc.addTransceiver(track, {
+					direction: 'sendonly',
+					// Small tiles: held down so a 13-person game stays near 40 GB (the spike's write-up).
+					sendEncodings:
+						track.kind === 'video' ? [{ maxBitrate: 250_000, maxFramerate: 15 }] : undefined
+				})
+			}));
+			await pc.setLocalDescription(await pc.createOffer());
+			await gathered(pc);
+			const tracks: LocalTrack[] = transceivers.map(({ track, t }) => ({
+				mid: t.mid ?? '',
+				name: track.kind === 'audio' ? 'mic' : 'cam',
+				kind: track.kind as MediaKind
+			}));
+			this.#send({ type: 'voice-join', sdp: pc.localDescription?.sdp ?? '', tracks });
+		} catch (error) {
+			this.status = 'failed';
+			this.problem = error instanceof Error ? error.message : String(error);
+		}
+	}
+
+	/** Turns this device's microphone or camera on or off, without leaving. */
+	mute(kind: MediaKind, muted: boolean): void {
+		for (const track of this.local?.getTracks() ?? [])
+			if (track.kind === kind) track.enabled = !muted;
+		this.muted = { ...this.muted, [kind]: muted };
+	}
+
+	leave(): void {
+		this.#send({ type: 'voice-leave' });
+		this.#closeConnection();
+		this.status = 'ready';
+	}
+
+	stop(): void {
+		this.#closeConnection();
+		this.#socket.stop();
+	}
+
+	#closeConnection(): void {
+		this.#pc?.close();
+		this.#pc = undefined;
+		for (const track of this.local?.getTracks() ?? []) track.stop();
+		this.local = undefined;
+		this.remote = [];
+		this.#incoming = {};
+	}
+
+	#connection(): RTCPeerConnection {
+		this.#closeConnection();
+		const pc = new RTCPeerConnection({ iceServers: this.#ice, bundlePolicy: 'max-bundle' });
+		pc.addEventListener('track', (event) => {
+			const mid = event.transceiver.mid;
+			const incoming = mid ? this.#incoming[mid] : undefined;
+			if (!mid || !incoming) return;
+			const media: RemoteMedia = {
+				mid,
+				speaker: incoming.speaker,
+				kind: event.track.kind as MediaKind,
+				stream: new MediaStream([event.track])
+			};
+			this.remote = [...this.remote.filter((r) => r.mid !== mid), media];
+		});
+		pc.addEventListener('connectionstatechange', () => {
+			if (pc.connectionState === 'failed') {
+				this.status = 'failed';
+				this.problem = 'The connection to the call failed.';
+			}
+		});
+		this.#pc = pc;
+		return pc;
+	}
+
+	#queue(step: () => Promise<void>): void {
+		this.#chain = this.#chain.then(step).catch((error) => {
+			this.problem = error instanceof Error ? error.message : String(error);
+		});
+	}
+
+	#receive(raw: ServerMessage): void {
+		const message = raw as unknown as VoiceServerMessage;
+		switch (message.type) {
+			case 'voice-unavailable':
+				this.status = 'unavailable';
+				this.problem =
+					message.reason === 'not-set-up'
+						? 'Voice is not set up on this server.'
+						: 'The Storyteller has not started voice.';
+				return;
+			case 'voice-ice':
+				this.#ice = message.iceServers;
+				if (this.status === 'connecting') this.status = 'ready';
+				return;
+			case 'voice-view':
+				this.on = message.on;
+				this.view = message.view;
+				this.names = message.names;
+				return;
+			case 'voice-joined':
+				this.#queue(async () => {
+					if (message.sdp)
+						await this.#pc?.setRemoteDescription({ type: 'answer', sdp: message.sdp });
+					this.status = 'in';
+				});
+				return;
+			case 'voice-offer':
+				this.#queue(async () => {
+					const pc = this.#pc;
+					if (!pc) return;
+					for (const track of message.tracks) this.#incoming[track.mid] = track;
+					await pc.setRemoteDescription({ type: 'offer', sdp: message.sdp });
+					await pc.setLocalDescription(await pc.createAnswer());
+					await gathered(pc);
+					this.#send({ type: 'voice-answer', sdp: pc.localDescription?.sdp ?? '' });
+				});
+				return;
+			case 'voice-closed':
+				this.remote = this.remote.filter((r) => !message.mids.includes(r.mid));
+				for (const mid of message.mids) delete this.#incoming[mid];
+				return;
+			case 'voice-error':
+				this.problem = `The room could not do that (${message.reason}).`;
+				return;
+		}
+	}
+}

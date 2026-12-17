@@ -1,0 +1,143 @@
+/**
+ * Messages for online play's voice and video (spike, see room-voice.ts), on the room's own
+ * WebSocket. They are kept apart from the room's other messages (room-protocol.ts): a phone or
+ * Storyteller app without voice never sends them, and ignores the room's replies, so no
+ * protocol version bump is needed while this is a spike.
+ */
+import type { PublishedTrack } from './room-voice-pulls.ts';
+import type { VoicePhase, VoiceView } from './room-voice.ts';
+
+/** A track this device publishes on its connection: where (`mid`), its name and kind. */
+export interface LocalTrack extends PublishedTrack {
+	mid: string;
+}
+
+/** What a phone or the Storyteller's app may send. */
+export type VoiceClientMessage =
+	/** This device wants voice: the room answers with `voice-ice` and `voice-view`. */
+	| { type: 'voice-ready' }
+	/** Join the call: an SDP offer for its own tracks, or none to listen only. */
+	| { type: 'voice-join'; sdp?: string; tracks?: LocalTrack[] }
+	/** The device's SDP answer to the room's last `voice-offer`. */
+	| { type: 'voice-answer'; sdp: string }
+	| { type: 'voice-leave' }
+	/** Go to a place (or `town`). The Storyteller may name a `member` to move them. */
+	| { type: 'voice-move'; place: string; member?: string }
+	// The Storyteller's only:
+	| { type: 'voice-on'; on: boolean }
+	| { type: 'voice-phase'; phase: VoicePhase }
+	| { type: 'voice-open-place'; name: string; cap?: number }
+	| { type: 'voice-close-place'; place: string }
+	| { type: 'voice-lock-place'; place: string; locked: boolean }
+	| { type: 'voice-call'; members: string[] }
+	| { type: 'voice-listen'; on: boolean }
+	| { type: 'voice-spectators'; on: boolean };
+
+/** Another person's track arriving on this device's connection. */
+export interface IncomingTrack {
+	mid: string;
+	speaker: string;
+	track: string;
+}
+
+/** What the room sends about voice. */
+export type VoiceServerMessage =
+	/** Voice isn't set up on this server (no Realtime app), or the Storyteller hasn't turned it on. */
+	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' }
+	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
+	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
+	/** Joined: the SFU's answer to the device's offer, when it sent one. */
+	| { type: 'voice-joined'; sdp?: string }
+	/** People's tracks to receive: answer this offer with `voice-answer`. */
+	| { type: 'voice-offer'; sdp: string; tracks: IncomingTrack[] }
+	/** Tracks the room stopped sending, by `mid`. */
+	| { type: 'voice-closed'; mids: string[] }
+	/** The voice room as this device may know it, with the names of the people in it. */
+	| { type: 'voice-view'; on: boolean; view?: VoiceView; names: Record<string, string> }
+	| { type: 'voice-error'; reason: string };
+
+const CLIENT_TYPES = new Set([
+	'voice-ready',
+	'voice-join',
+	'voice-answer',
+	'voice-leave',
+	'voice-move',
+	'voice-on',
+	'voice-phase',
+	'voice-open-place',
+	'voice-close-place',
+	'voice-lock-place',
+	'voice-call',
+	'voice-listen',
+	'voice-spectators'
+]);
+
+const MAX_SDP = 64 * 1024;
+const isMid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-z]{1,8}$/i.test(v);
+const isName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,16}$/.test(v);
+
+function cleanTracks(raw: unknown): LocalTrack[] | null {
+	if (raw === undefined) return [];
+	if (!Array.isArray(raw) || raw.length > 4) return null;
+	const tracks: LocalTrack[] = [];
+	for (const t of raw as Record<string, unknown>[]) {
+		if (typeof t !== 'object' || t === null) return null;
+		if (!isMid(t.mid) || !isName(t.name) || (t.kind !== 'audio' && t.kind !== 'video')) return null;
+		tracks.push({ mid: t.mid, name: t.name, kind: t.kind });
+	}
+	return tracks;
+}
+
+/** A voice message from a device, checked; `null` when it isn't one or is malformed. */
+export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
+	if (typeof raw !== 'object' || raw === null) return null;
+	const m = raw as Record<string, unknown>;
+	if (typeof m.type !== 'string' || !CLIENT_TYPES.has(m.type)) return null;
+	const sdpOk = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= MAX_SDP;
+	switch (m.type) {
+		case 'voice-join': {
+			const tracks = cleanTracks(m.tracks);
+			if (!tracks) return null;
+			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join' };
+			return sdpOk(m.sdp) ? { type: 'voice-join', sdp: m.sdp as string, tracks } : null;
+		}
+		case 'voice-answer':
+			return sdpOk(m.sdp) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
+		case 'voice-ready':
+		case 'voice-leave':
+			return { type: m.type };
+		case 'voice-move':
+			if (typeof m.place !== 'string') return null;
+			return typeof m.member === 'string'
+				? { type: 'voice-move', place: m.place, member: m.member }
+				: { type: 'voice-move', place: m.place };
+		case 'voice-phase':
+			return m.phase === 'day' || m.phase === 'night'
+				? { type: 'voice-phase', phase: m.phase }
+				: null;
+		case 'voice-open-place':
+			if (typeof m.name !== 'string') return null;
+			return typeof m.cap === 'number'
+				? { type: 'voice-open-place', name: m.name, cap: m.cap }
+				: { type: 'voice-open-place', name: m.name };
+		case 'voice-close-place':
+			return typeof m.place === 'string' ? { type: 'voice-close-place', place: m.place } : null;
+		case 'voice-lock-place':
+			return typeof m.place === 'string' && typeof m.locked === 'boolean'
+				? { type: 'voice-lock-place', place: m.place, locked: m.locked }
+				: null;
+		case 'voice-call':
+			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
+				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
+				: null;
+		default:
+			return typeof m.on === 'boolean' ? ({ type: m.type, on: m.on } as VoiceClientMessage) : null;
+	}
+}
+
+/** The Storyteller's own messages, which a phone may not send. */
+export function storytellerOnly(message: VoiceClientMessage): boolean {
+	return !['voice-ready', 'voice-join', 'voice-answer', 'voice-leave', 'voice-move'].includes(
+		message.type
+	);
+}
