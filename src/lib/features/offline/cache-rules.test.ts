@@ -6,6 +6,7 @@ import {
 	parseHashes,
 	precached,
 	RUNTIME_CACHE,
+	servedPageInstead,
 	staleCaches,
 	unchanged
 } from './cache-rules.ts';
@@ -120,5 +121,20 @@ describe('otherBuild', () => {
 			'/data/a.json: content of another build'
 		);
 		expect(otherBuild('/data/b.json', { hash: 'ffffffffffffffff' }, build)).toBeUndefined();
+	});
+});
+
+// Wrangler's single-page-application setting answers a missing file with the app's page.
+describe('servedPageInstead', () => {
+	it('names the app page answered for a missing build file', () => {
+		expect(servedPageInstead('/_app/immutable/chunks/a.js', 'text/html; charset=utf-8')).toBe(true);
+		expect(servedPageInstead('/data/icons/index.json', 'text/html')).toBe(true);
+	});
+
+	it('keeps the file itself, and the page where the page was asked for', () => {
+		expect(servedPageInstead('/_app/immutable/chunks/a.js', 'text/javascript')).toBe(false);
+		expect(servedPageInstead('/_app/immutable/chunks/a.js', null)).toBe(false);
+		expect(servedPageInstead('/', 'text/html')).toBe(false);
+		expect(servedPageInstead('/offline.html', 'text/html')).toBe(false);
 	});
 });

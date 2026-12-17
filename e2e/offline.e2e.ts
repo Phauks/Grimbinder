@@ -287,3 +287,41 @@ test('a game address opens with no stored app page and no network', async ({ pag
 		await expect(game).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 20_000 });
 });
+
+// Wrangler's single-page-application setting answers a build file that is not deployed yet
+// with the app's page, status 200. Stored as the script, it stopped the app starting on every
+// launch (2026-12-17); the service worker now drops such a copy and fetches the file again.
+test('a stored app page in place of a build file is dropped, and the app starts', async ({
+	page
+}) => {
+	await page.goto('/');
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+	await page.reload();
+	const root = await page.evaluate(
+		() =>
+			performance
+				.getEntriesByType('resource')
+				.map((entry) => new URL(entry.name).pathname)
+				.find((path) => /^\/_app\/immutable\/nodes\/0\.[^/]+\.js$/.test(path)) ?? ''
+	);
+	expect(root).not.toBe('');
+	await page.evaluate(async (path) => {
+		const page = new Response('<!doctype html><html></html>', {
+			headers: { 'Content-Type': 'text/html' }
+		});
+		for (const name of await caches.keys()) {
+			const cache = await caches.open(name);
+			if (await cache.match(path)) await cache.put(path, page.clone());
+		}
+	}, root);
+
+	await page.reload();
+	await expect(page.locator('#boot-failure')).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'New game' }).first()).toBeVisible();
+	const stored = await page.evaluate(
+		async (path) => (await caches.match(path))?.headers.get('Content-Type') ?? '',
+		root
+	);
+	expect(stored).not.toMatch(/text\/html/);
+});
