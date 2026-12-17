@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import GroupGames from '#lib/features/friends/GroupGames.svelte';
 	import LastGameRow from '#lib/features/game/LastGameRow.svelte';

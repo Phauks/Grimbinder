@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME, REPOSITORY_URL } from '../src/lib/core/brand.ts';
 import { theMenu } from './shell.ts';
 
-const CHOOSER = 'https://github.com/Phauks/Grim-Games/issues/new/choose';
+const CHOOSER = `${REPOSITORY_URL}/issues/new/choose`;
 
 /** Fills the in-app Report form, sends it, and returns what reached the Worker. */
 async function sendReport(page: Page): Promise<Record<string, string>> {

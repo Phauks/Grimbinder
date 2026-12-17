@@ -9,6 +9,8 @@
  * commits between the two builds.
  */
 
+import { BRAND } from '#lib/core/brand.ts';
+
 /** Where every build publishes its notes. Fetched past the service worker's cache. */
 export const BUILD_NOTES_PATH = '/build-notes.json';
 
@@ -83,7 +85,7 @@ export function parseBuildNotes(input: unknown): BuildNotes | null {
 
 /** GitHub's compare API for the public repository (docs.github.com/rest/commits/commits). */
 export function compareUrl(running: string, next: string): string {
-	return `https://api.github.com/repos/Phauks/Grim-Games/compare/${running}...${next}`;
+	return `https://api.github.com/repos/${BRAND.githubRepo}/compare/${running}...${next}`;
 }
 
 /**

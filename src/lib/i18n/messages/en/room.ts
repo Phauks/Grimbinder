@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** Live rooms: the Storyteller's Share page and the players' join pages. */
 export const room = {

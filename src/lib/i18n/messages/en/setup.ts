@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** Character selection, the bag draw and the setup steps (features/setup, /setup, /draw). */
 export const setup = {

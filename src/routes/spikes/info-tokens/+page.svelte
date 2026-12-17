@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import { onMount } from 'svelte';
 	import { editionScript } from '#lib/core/data/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';

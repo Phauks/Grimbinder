@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { menuButton, openMenu, openSettingsDialog } from './shell.ts';
 import { pickNumber } from './number-select.ts';
 import { openTheme } from './theme.ts';

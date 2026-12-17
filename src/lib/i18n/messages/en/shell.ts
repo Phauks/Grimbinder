@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 
 /** App shell: sidebar, menu, About, update prompt and the Changelog page. */
 export const shell = {
@@ -75,7 +75,7 @@ export const shell = {
 	'shell.switchToProduction': 'Switch to production',
 	'shell.switchBuildTitle':
 		'Opens this page on the other build. Each build keeps its own saved games, Library and settings on this device.',
-	'shell.aboutIntro': 'A digital toolkit for players of social deduction games.',
+	'shell.aboutIntro': BRAND.tagline,
 	'shell.aboutVersion': 'Version',
 	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',

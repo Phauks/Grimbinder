@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import type { CharacterId, Jinx, PlayerName } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import JinxMark from '#lib/features/characters/JinxMark.svelte';

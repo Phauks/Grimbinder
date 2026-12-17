@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { menuButton } from './shell.ts';
 
 // Trevor (2026-10-16): New game, Join game, Scripts and the other destinations in a left

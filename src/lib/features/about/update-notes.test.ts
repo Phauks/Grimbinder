@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '#lib/core/brand.ts';
 import {
 	changesSince,
 	compareUrl,
@@ -151,7 +152,7 @@ describe('parseCompare', () => {
 
 	it('compares the running build with the new one', () => {
 		expect(compareUrl('aaa', 'bbb')).toBe(
-			'https://api.github.com/repos/Phauks/Grim-Games/compare/aaa...bbb'
+			`https://api.github.com/repos/${BRAND.githubRepo}/compare/aaa...bbb`
 		);
 	});
 });

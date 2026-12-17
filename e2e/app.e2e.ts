@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { menuButton, openSettingsDialog, theMenu } from './shell.ts';
 
 test('home page renders on a touch device', async ({ page }) => {
