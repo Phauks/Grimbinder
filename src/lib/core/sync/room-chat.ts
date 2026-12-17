@@ -17,6 +17,15 @@ export const CHAT_BURST = 8;
 export const CHAT_WINDOW_MS = 10_000;
 /** The scope of the Storyteller's call. */
 export const CALL = 'call';
+/**
+ * The scope of the spectators' chat (Trevor, 2026-12-17: "spectators could have their own chat
+ * as well, separate from the game, but viewable by storyteller"): people without a seat talk
+ * among themselves, the Storyteller reads and answers, and no player ever receives it.
+ */
+export const SPECTATORS = 'spectators';
+
+/** Which chat a message is typed in: the room's (by voice rules) or the spectators'. */
+export type ChatChannel = 'room' | typeof SPECTATORS;
 
 /** One message as a phone receives it. */
 export interface ChatMessage {
@@ -27,7 +36,7 @@ export interface ChatMessage {
 	text: string;
 	/** When the room passed it on, in ms since the epoch. */
 	at: number;
-	/** Where it was said: Town, a room id, or the Storyteller's call. */
+	/** Where it was said: Town, a room id, the Storyteller's call, or the spectators' chat. */
 	scope: string;
 }
 
@@ -78,6 +87,26 @@ export function canChat(voice: VoiceState, members: readonly VoiceMember[], who:
 	if (inCall(voice, who)) return true;
 	if (voice.phase === 'night') return false;
 	return member.seated || voice.spectatorsSpeak === true;
+}
+
+function isSpectator(members: readonly VoiceMember[], who: string): boolean {
+	return members.some((m) => m.memberId === who && !m.seated);
+}
+
+/**
+ * Whether `who` may use the spectators' chat: anyone without a seat and the Storyteller, by day
+ * or night (spectators aren't in the game, and players never read it).
+ */
+export function canSpectatorChat(members: readonly VoiceMember[], who: string): boolean {
+	return who === STORYTELLER || isSpectator(members, who);
+}
+
+/** Who receives the spectators' chat among `everyone`: the Storyteller and every spectator. */
+export function spectatorRecipients(
+	members: readonly VoiceMember[],
+	everyone: readonly string[]
+): string[] {
+	return everyone.filter((who) => canSpectatorChat(members, who));
 }
 
 /**

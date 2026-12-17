@@ -38,7 +38,7 @@ import {
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { canChat } from '../src/lib/core/sync/room-chat.ts';
+import { canChat, canSpectatorChat } from '../src/lib/core/sync/room-chat.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import { voiceBudget } from './voice-budget.ts';
@@ -130,12 +130,14 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			continue;
 		}
 		const view = voiceView(voice, roster, speaker);
-		send(
-			ws,
-			canChat(voice, roster, speaker)
-				? { type: 'voice-view', on: true, view, names, chat: true }
-				: { type: 'voice-view', on: true, view, names }
-		);
+		send(ws, {
+			type: 'voice-view',
+			on: true,
+			view,
+			names,
+			...(canChat(voice, roster, speaker) && { chat: true as const }),
+			...(canSpectatorChat(roster, speaker) && { spectatorChat: true as const })
+		});
 	}
 }
 
@@ -346,7 +348,8 @@ export function voiceMessage(
 					voiceSockets(host.ctx),
 					ws,
 					speaker,
-					message.text
+					message.text,
+					message.channel
 				)
 			);
 	}
