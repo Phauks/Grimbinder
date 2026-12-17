@@ -39,7 +39,7 @@
 			"15": { "townsfolk": 9, "outsider": 2, "minion": 3, "demon": 1 }
 		}
 	},
-	"day": { "kind": "block" },
+	"day": { "kind": "block", "count": "sequence" },
 	"reveal": "none",
 	"dead": { "speak": true, "vote": "once" },
 	"night": "host"

@@ -54,9 +54,12 @@ export type SetupRule = {
 
 /**
  * The day vote. `block`: nominations, where at least half the living puts a nominee on the block
- * and a later one needs more votes than the one there.
+ * and a later one needs more votes than the one there. `count`: how the votes are taken
+ * (Trevor, 2026-12-17: "In clocktower, votes are counted in sequence. In other games, it may be
+ * at a single instance of time"): `sequence` goes round the circle one player at a time, `once`
+ * takes every hand at the same moment.
  */
-export type DayRule = { kind: 'block' };
+export type DayRule = { kind: 'block'; count: 'sequence' | 'once' };
 
 /** One word in its two forms, as people read it: "1 Outsider", "3 Outsiders". */
 export interface Word {
