@@ -7,6 +7,8 @@ import { APP_NAME } from '#lib/core/app-name.ts';
  */
 export const modes = {
 	'modes.label': 'Game mode',
+	/** New game's first row: which game (Trevor, 2026-12-17). */
+	'modes.game': 'Game',
 	/** A mode other than Standard in the Game mode drop-down (Trevor, 2026-12-16). */
 	'modes.beta': '{name} (Beta)',
 	/**
