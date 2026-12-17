@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { STANDARD } from '#lib/core/modes/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { optionalRuleChoices } from '#lib/core/rules/optional-rules.ts';
 	import GameSettingsDialog from '#lib/features/game-settings/GameSettingsDialog.svelte';
 	import { seedStartSettings } from '#lib/features/game-settings/start-settings.ts';
@@ -92,6 +93,7 @@
 	<SpecialRulesDialog
 		bind:open={rulesOpen}
 		{mode}
+		ruleset={rulesetOf(game?.script)}
 		{ruleIds}
 		onChange={(ids) => (ruleIds = ids)}
 		{choices}

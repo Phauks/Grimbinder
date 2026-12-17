@@ -5806,9 +5806,10 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 	// A mode named like the start of the script, as a town's script is ("Two Towns and a
 	// Boomdandy 1"), so the name says it once.
 	const trouble = {
-		format: 1,
+		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -7883,9 +7884,10 @@ test('a game mode that sets a night step adds it to the night, headed by the mod
 	page
 }) => {
 	const mode = {
-		format: 1,
+		format: 2,
 		id: 'dead-wake',
 		name: 'Dead Wake',
+		games: [{ id: 'botc', version: 1 }],
 		sources: [],
 		setup: { assignment: { kind: 'bag' } },
 		rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }

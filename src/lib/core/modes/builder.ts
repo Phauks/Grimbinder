@@ -12,6 +12,8 @@ import type { GuideField, GuideSection } from './guide-fields.ts';
 import { GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
 import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from './games.ts';
 import { fileKind, type FileKind } from './file-kind.ts';
 
 /** What the builder makes: a game mode, or a special rule that stacks on one (`fileKind`). */
@@ -56,6 +58,8 @@ const CONTROLS: Record<string, (field: GuideField) => FieldControl> = {
  */
 export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'object',
+	// Each game's id and the version of its rules (`games.ts`); a new file starts with one.
+	'list of games',
 	// The rules block is a character's (`data/parts/`); the builder's Rules section is M62.
 	'rules block',
 	'{ afterDay, together, winner }',
@@ -110,6 +114,7 @@ export function emptyFile(): Record<string, unknown> {
 		revision: GAME_MODE_REVISION,
 		id: '',
 		name: '',
+		games: [currentGame(BOTC)],
 		sources: [],
 		setup: {}
 	};

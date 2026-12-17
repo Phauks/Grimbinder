@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { GAME_MODE_FORMAT, type GameMode } from '../types.ts';
 
 /**
@@ -11,6 +13,7 @@ export const TWO_GAMES_AT_ONCE: GameMode = {
 	format: GAME_MODE_FORMAT,
 	id: 'two-games-at-once',
 	name: 'Two games at once',
+	games: [currentGame(BOTC)],
 	about:
 		'The same players play two scripts at the same time, with a character in each game. No one may be the Demon in both.',
 	sources: [],

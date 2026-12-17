@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/one-day-more/';
@@ -15,6 +17,7 @@ export const ONE_DAY_MORE: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'one-day-more',
 	name: 'One Day More',
+	games: [currentGame(BOTC)],
 	// Our own wording (2026-11-12), approved by Trevor 2026-11-13.
 	about:
 		'Information from abilities arrives a day late, as it was when the ability was used. Evil learning each other, the Demon’s bluffs and the Artist are not delayed.',
