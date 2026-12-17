@@ -4,6 +4,7 @@
 	"version": 3,
 	"source": "https://www.eblong.com/zarf/werewolf.html",
 	"about": "Werewolves secretly kill a villager each night, and by day everyone votes on who to eliminate. The village wins when the Werewolves are gone, and the Werewolves win once they match the village.",
+	"categories": ["Execution games"],
 	"terms": {
 		"host": "Moderator",
 		"elimination": "Lynch",

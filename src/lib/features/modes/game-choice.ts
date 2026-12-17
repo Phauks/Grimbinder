@@ -51,26 +51,88 @@ export const isScriptless = (game: string): boolean =>
 /** A game of one's own is chosen as `own:<id>`, so its id never meets a bundled one's. */
 const OWN = 'own:';
 
-export function gameOptions(): { value: string; label: string }[] {
+/** One game New game can start, with the categories it is listed under. */
+interface ListedGame {
+	value: string;
+	label: string;
+	categories: readonly string[];
+}
+
+/** Every game New game can start, each with its categories. */
+function listedGames(): ListedGame[] {
 	return [
-		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
+		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name, categories: r.categories })),
 		...WORD_GAMES.map((game) => ({
 			value: game,
-			label: t('modes.beta', { name: t(`word-games.${game}`) })
+			label: t('modes.beta', { name: t(`word-games.${game}`) }),
+			categories: [t('modes.game.wordGames')]
 		})),
 		...ELECTION_GAMES.map((game) => ({
 			value: game.id,
-			label: t('modes.beta', { name: game.name })
+			label: t('modes.beta', { name: game.name }),
+			categories: [t('modes.game.electionGames')]
 		})),
 		...TABLE_GAMES.map((game) => ({
 			value: game,
-			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) })
+			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) }),
+			categories: [t('modes.game.oneNightGames')]
 		})),
 		...customGames.list.map((g) => ({
 			value: `${OWN}${g.id}`,
-			label: t('modes.game.own', { name: g.name })
+			label: t('modes.game.own', { name: g.name }),
+			categories: g.categories ?? []
 		}))
 	];
+}
+
+/** The Category drop-down's value that lists every game. */
+export const ALL_GAMES = '';
+
+/** The Category drop-down's value for games listed under no category. */
+const OTHER = 'other:';
+
+const key = (category: string) => category.trim().toLowerCase();
+
+/**
+ * New game's Category drop-down (Trevor, 2026-12-17: "allow games to be categorized, word games,
+ * execution games, etc."; 2026-12-18: a drop-down for the category "and then that loads the list
+ * of games"). A game is listed under each of its categories, written in its author's own words;
+ * categories that differ only in case are one, named as first written. All games comes first,
+ * and Other games, for games with none, last.
+ */
+export function categoryOptions(): { value: string; label: string }[] {
+	const named = new Map<string, string>();
+	let other = false;
+	for (const game of listedGames()) {
+		if (!game.categories.length) other = true;
+		for (const category of game.categories)
+			if (!named.has(key(category))) named.set(key(category), category.trim());
+	}
+	return [
+		{ value: ALL_GAMES, label: t('modes.game.allGames') },
+		...[...named].map(([value, label]) => ({ value, label })),
+		...(other ? [{ value: OTHER, label: t('modes.game.otherGames') }] : [])
+	];
+}
+
+/** The Game drop-down's games in a category from `categoryOptions`. */
+export function gameOptions(category: string = ALL_GAMES): { value: string; label: string }[] {
+	return listedGames()
+		.filter((game) =>
+			category === ALL_GAMES
+				? true
+				: category === OTHER
+					? !game.categories.length
+					: game.categories.some((c) => key(c) === category)
+		)
+		.map(({ value, label }) => ({ value, label }));
+}
+
+/** The category New game shows for a game: its first, else Other games. */
+export function categoryOfGame(game: string): string {
+	const found = listedGames().find((g) => g.value === game);
+	if (!found) return ALL_GAMES;
+	return found.categories.length ? key(found.categories[0]) : OTHER;
 }
 
 /** The game of one's own a Game drop-down value names, as the ruleset its scripts carry. */

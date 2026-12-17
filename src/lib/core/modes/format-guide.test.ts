@@ -46,7 +46,8 @@ const FORMAT_HASH: Record<number, string> = {
 	24: 'f77676586159f10d',
 	25: 'f77676586159f10d',
 	26: 'f77676586159f10d',
-	27: '1030c1eceaffb3b0'
+	27: '1030c1eceaffb3b0',
+	28: '12f36cfa4c8e5559'
 };
 
 function formatHash(): string {

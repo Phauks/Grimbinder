@@ -50,6 +50,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
+		categoryOfGame,
+		categoryOptions,
 		gameOfChoice,
 		gameOptions,
 		isElectionGame,
@@ -148,6 +150,18 @@
 	 * or a secret word game, which has its own setup in place of the script and game mode.
 	 */
 	let game = $state('botc');
+	/** The category picked in New game, kept while it lists the game (a room vote can change it). */
+	let pickedCategory = $state<string | undefined>();
+	const category = $derived(
+		pickedCategory !== undefined && gameOptions(pickedCategory).some((o) => o.value === game)
+			? pickedCategory
+			: categoryOfGame(game)
+	);
+	function chooseCategory(next: string) {
+		pickedCategory = next;
+		const list = gameOptions(next);
+		if (!list.some((o) => o.value === game) && list[0]) chooseGame(list[0].value);
+	}
 	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
 	function playing(loaded: LoadedScript): LoadedScript {
@@ -331,15 +345,26 @@
 </script>
 
 {#snippet gameSelect()}
-	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. -->
-	<Select
-		label={t('modes.game')}
-		hideLabel
-		value={game}
-		options={gameOptions()}
-		onChange={chooseGame}
-		testid="new-game-game"
-	/>
+	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. The category first,
+	     which loads the Game drop-down's list (Trevor, 2026-12-18). -->
+	<div class="game-pick">
+		<Select
+			label={t('modes.game.category')}
+			hideLabel
+			value={category}
+			options={categoryOptions()}
+			onChange={chooseCategory}
+			testid="new-game-category"
+		/>
+		<Select
+			label={t('modes.game')}
+			hideLabel
+			value={game}
+			options={gameOptions(category)}
+			onChange={chooseGame}
+			testid="new-game-game"
+		/>
+	</div>
 {/snippet}
 
 <!-- The page's title is the route's (Page); this is its content. -->
@@ -471,6 +496,12 @@
 </section>
 
 <style>
+	/* Category and Game side by side, the game's names longer (Trevor, 2026-12-18). */
+	.game-pick {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		gap: var(--space-2);
+	}
 	.host {
 		display: grid;
 		gap: var(--space-1);

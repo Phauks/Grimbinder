@@ -49,10 +49,19 @@ export async function chooseScript(
 
 /**
  * Sets New game's Game drop-down (Trevor, 2026-12-17), which lists only that game's
- * collections and picks its first script.
+ * collections and picks its first script. Its Category drop-down shows All games first, so
+ * every game is listed (Trevor, 2026-12-18: the category loads the list of games).
  */
 export async function chooseGame(page: Page, name: string): Promise<void> {
-	await pickOption(page, page.getByTestId('new-game-game'), name);
+	const game = page.getByTestId('new-game-game');
+	if ((await game.textContent())?.trim() === name) return;
+	await chooseGameCategory(page, 'All games');
+	await pickOption(page, game, name);
+}
+
+/** Sets New game's Category drop-down, which loads the Game drop-down's list. */
+export async function chooseGameCategory(page: Page, name: string): Promise<void> {
+	await pickOption(page, page.getByTestId('new-game-category'), name);
 }
 
 /** Sets the Collection drop-down. */

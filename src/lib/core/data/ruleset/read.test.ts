@@ -114,6 +114,22 @@ describe('reading a game file', () => {
 		]);
 	});
 
+	// Trevor, 2026-12-17: "allow games to be categorized, word games, execution games, etc.",
+	// picking any number of categories in each author's own words.
+	it('reads its categories, any number in the author’s words, and none when left out', () => {
+		const read = readGame({ ...werewolf, categories: [' Execution games ', 'Hidden roles'] });
+		expect(read.ok && read.ruleset.categories).toEqual(['Execution games', 'Hidden roles']);
+		const none = readGame(without(werewolf, 'categories'));
+		expect(none.ok && none.ruleset.categories).toEqual([]);
+		expect(problems({ ...werewolf, categories: ['Word games', '', 'word games'] })).toEqual([
+			'categories[1]: expected text',
+			'categories[2]: listed twice'
+		]);
+		expect(problems({ ...werewolf, categories: 'Word games' })).toEqual([
+			'categories: expected a list of text, got string'
+		]);
+	});
+
 	it('refuses a game id that is not lower-case letters, digits and dashes', () => {
 		expect(problems({ ...werewolf, id: 'My Game' })).toEqual([
 			'id: must be lower-case letters, digits and dashes'

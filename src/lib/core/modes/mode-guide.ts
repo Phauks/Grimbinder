@@ -109,6 +109,13 @@ export const GUIDE_TOP: GuideField[] = [
 			'A game of your own only: its version, 1 or more. Raise it with every change, so a mode written for an older version can say so.'
 	},
 	{
+		name: 'categories',
+		type: 'list of text',
+		required: false,
+		about:
+			'A game of your own only: the kinds of game it is, in your own words, such as Execution games. New game lists the game under each one. Changing them needs no new version.'
+	},
+	{
 		name: 'game',
 		type: 'object',
 		required: false,

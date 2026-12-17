@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
-import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseGameCategory, chooseScript } from './new-game.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -98,7 +98,9 @@ const botc = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
 );
 const botcParts = Object.fromEntries(
-	Object.entries(botc).filter(([key]) => !['id', 'name', 'version', 'source', 'about'].includes(key))
+	Object.entries(botc).filter(
+		([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
+	)
 );
 
 // A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
@@ -111,6 +113,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		id: 'no-minions',
 		name: 'No Minions',
 		version: 1,
+		categories: ['Execution games', 'Party games'],
 		sources: [],
 		setup: {},
 		game: { ...botcParts, setup }
@@ -120,6 +123,19 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		game
 	);
 	await page.goto('/new');
+	// Listed under each of its categories, which load the Game drop-down (Trevor, 2026-12-17:
+	// "allow games to be categorized"; 2026-12-18: a drop-down for the category).
+	const listed = async (category: string) => {
+		await chooseGameCategory(page, category);
+		await page.getByTestId('new-game-game').tap();
+		const options = await page.getByRole('option').allTextContents();
+		await page.keyboard.press('Escape');
+		return options;
+	};
+	expect(await listed('Party games')).toEqual(['No Minions (Custom)']);
+	expect(await listed('Execution games')).toContain('No Minions (Custom)');
+	expect(await listed('Execution games')).toContain('Werewolf');
+	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
 	await chooseGame(page, 'No Minions (Custom)');
 	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
 	await page.getByRole('button', { name: 'Create game' }).tap();
