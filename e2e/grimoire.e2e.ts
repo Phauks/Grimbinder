@@ -850,10 +850,10 @@ test('reminders: put on from the bank, then moved and removed from the seat shee
 	await expect(
 		seatLabelled(page, 'Seat 1: no name, Drunk, evil, believes they are the Poisoner, 2 reminders')
 	).toBeAttached();
-	// The Poisoner is evil, so its reminder's icon is the red one (not the blue good icon).
-	await expect(
-		page.locator('[data-testid="board-reminder"][aria-label="Poisoned reminder"] img')
-	).toHaveAttribute('src', /poisoner_e\.svg$/);
+	// The Poisoner is evil, so its reminder's rim is red; the emoji icon is the same either way.
+	const poisoned = page.locator('[data-testid="board-reminder"][aria-label="Poisoned reminder"]');
+	await expect(poisoned).toHaveAttribute('data-alignment', 'evil');
+	await expect(poisoned.locator('img')).toHaveAttribute('src', /poisoner\.svg$/);
 	// Moved on the board: tapped, then the seat it goes to (Trevor, 2026-10-30).
 	await moveOnBoard(page, 'Poisoned', 1, 3);
 	await expect(seatLabelled(page, 'Seat 3: no name, no character, 1 reminder')).toBeAttached();
@@ -7240,8 +7240,10 @@ test('two copies of a character each have their own reminders, in their own colo
 	const bank = page.getByRole('list', { name: 'Reminder bank' });
 	const dead = bank.locator('[data-testid="board-reminder"][aria-label="Dead reminder"]');
 	await expect(dead).toHaveCount(2);
-	await expect(dead.nth(0).locator('img')).toHaveAttribute('src', /imp_e\.svg$/);
-	await expect(dead.nth(1).locator('img')).toHaveAttribute('src', /imp_g\.svg$/);
+	// Each token's rim shows its Imp's team; the emoji icon is the same for both.
+	await expect(dead.nth(0)).toHaveAttribute('data-alignment', 'evil');
+	await expect(dead.nth(1)).toHaveAttribute('data-alignment', 'good');
+	await expect(dead.locator('img').first()).toHaveAttribute('src', /imp\.svg$/);
 
 	// The good Imp's token keeps its colour on the board; the evil Imp's stays in the bank.
 	await tapToSeat(page, dead.nth(1), 2);
@@ -7251,11 +7253,10 @@ test('two copies of a character each have their own reminders, in their own colo
 		.getByRole('button', { name: 'Cancel' })
 		.tap();
 	await expect(dead).toHaveCount(1);
-	await expect(dead.locator('img')).toHaveAttribute('src', /imp_e\.svg$/);
-	const all = page.locator('[data-testid="board-reminder"][aria-label="Dead reminder"] img');
+	await expect(dead).toHaveAttribute('data-alignment', 'evil');
+	const all = page.locator('[data-testid="board-reminder"][aria-label="Dead reminder"]');
 	await expect(all).toHaveCount(2);
-	const srcs = await all.evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src') ?? ''));
-	expect(srcs.filter((src) => /imp_g\.svg$/.test(src))).toHaveLength(1);
+	await expect(all.and(page.locator('[data-alignment="good"]'))).toHaveCount(1);
 });
 
 test('an empty seat and a named one show their name in the same badge', async ({ page }) => {
