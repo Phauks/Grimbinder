@@ -1,6 +1,6 @@
 /**
  * On an `<img>` showing a character's icon: once, if it fails to load, swap to `fallback`
- * (for a character, `fallbackIconUrl` in features/characters). Use as `{@attach iconFallback(fallback)}`,
+ * (for a character, `FALLBACK_ICON_URL` in features/characters). Use as `{@attach iconFallback(fallback)}`,
  * with `referrerpolicy="no-referrer"` on the `<img>`: hosts that block hotlinking, such as
  * the BOTC HomeBrew Wiki's art, refuse an image asked for from another site's page.
  */
