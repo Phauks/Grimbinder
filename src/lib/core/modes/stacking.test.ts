@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
-import { combineRules, withRules } from './combine.ts';
+import { clashes, combineRules, withRules } from './combine.ts';
 import { gameModeById, STANDARD } from './registry.ts';
 import { GAME_MODE_FORMAT, SPECIAL_RULE_FORMAT, type GameMode, type SpecialRule } from './types.ts';
 
@@ -72,5 +72,19 @@ describe('stacking game modes', () => {
 		};
 		const { conflicts } = combineRules(STANDARD, [rule, sushi]);
 		expect(conflicts).toEqual([{ ids: ['no-bluffs', 'sushi-buffet'], part: 'bluffs' }]);
+	});
+});
+
+describe('what a file clashes with', () => {
+	it('names each other pick it sets a part of differently, and the parts', () => {
+		const found = clashes(STANDARD, whale, [sushi, STANDARD, whale]);
+		expect(found.map((c) => c.with.id)).toEqual(['sushi-buffet']);
+		expect(found[0].parts).toContain('setupModifiers');
+		expect(found[0].listed).toBe(false);
+	});
+
+	it('names none when nothing overlaps', () => {
+		const block = werewolfMode('block', { day: { kind: 'block', votes: 'sequence' } });
+		expect(clashes(STANDARD, block, [sushi, whale])).toEqual([]);
 	});
 });

@@ -67,12 +67,14 @@ test(
 				includeHidden: true
 			})
 		).toBeChecked();
-		await expect(modesAndRules(page)).toContainText('Later Buffet');
 		await picks.getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
 			'Blood on the Clocktower, version 7 (this app plays version 6)'
 		);
+		await inspect.getByRole('button', { name: 'Close' }).first().tap();
+		await picks.getByRole('button', { name: 'Close' }).tap();
+		await expect(modesAndRules(page)).toContainText('Later Buffet');
 	}
 );
 

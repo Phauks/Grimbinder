@@ -190,3 +190,31 @@ export function withRules(
 	const { setup, game } = combineRules(mode, rules);
 	return { ...mode, setup, ...(game ? { game } : {}) };
 }
+
+/** A built-in pick a file can't be played with as it stands, and the parts they both set. */
+export interface Clash {
+	with: StackedPick;
+	parts: NonNullable<RuleConflict['part']>[];
+	/** One lists the other in `conflictsWith`. */
+	listed: boolean;
+}
+
+/**
+ * The picks among `others` that conflict with `pick` when both go on `base` (the Mode builder
+ * lists them, so an author sees what their file overlaps before sharing it).
+ */
+export function clashes(
+	base: GameMode,
+	pick: StackedPick,
+	others: readonly StackedPick[]
+): Clash[] {
+	return others.flatMap((other) => {
+		if (other.id === pick.id) return [];
+		const found = combineRules(base, [pick, other]).conflicts.filter(
+			(c) => c.ids.includes(pick.id) && c.ids.includes(other.id)
+		);
+		if (!found.length) return [];
+		const parts = found.flatMap((c) => (c.part ? [c.part] : []));
+		return [{ with: other, parts, listed: found.some((c) => !c.part) }];
+	});
+}

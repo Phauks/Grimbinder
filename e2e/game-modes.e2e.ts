@@ -77,7 +77,7 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	page
 }) => {
 	await page.goto('/new');
-	await expect(modesAndRules(page)).toHaveText(/^Standard\s*0$/);
+	await expect(modesAndRules(page)).toHaveText(/^\s*Standard\s*0$/);
 	await expect(page.getByRole('tab')).toHaveCount(0);
 	// Trevor, 2026-12-16: "mark alternative (non-standard) game modes as Beta". Standard is
 	// what no mode picked means, so it has no switch of its own.
@@ -182,7 +182,7 @@ test('modes and rules stack on New game, which shows their conflicts', async ({ 
 	await expect(line).toBeHidden();
 	const before = (await modesPanel(page).getByTestId('mode-about').boundingBox())!.y;
 	await pickModes(page, 'Sushi Buffet (Beta)', 'Whale Buffet (Beta)');
-	await expect(modesAndRules(page)).toHaveText(/^Sushi Buffet, Whale Buffet\s*2$/);
+	await expect(modesAndRules(page)).toHaveText(/^\s*Sushi Buffet, Whale Buffet\s*2$/);
 	await expect(line).toBeVisible();
 	await expect(line).toContainText(/conflicts: Sushi Buffet and Whale Buffet both change “[^”]+”/);
 	expect((await modesPanel(page).getByTestId('mode-about').boundingBox())!.y).toBeCloseTo(
@@ -208,7 +208,7 @@ test('modes and rules stack on New game, which shows their conflicts', async ({ 
 	await picks.getByTestId('special-rules').getByText('Binary Supernovae', { exact: true }).tap();
 	await picks.getByRole('button', { name: 'Close' }).tap();
 	await expect(modesAndRules(page)).toHaveText(
-		/^Sushi Buffet, Whale Buffet, Binary Supernovae\s*3$/
+		/^\s*Sushi Buffet, Whale Buffet, Binary Supernovae\s*3$/
 	);
 	// The game keeps every pick: Character selection lists the same conflicts.
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();

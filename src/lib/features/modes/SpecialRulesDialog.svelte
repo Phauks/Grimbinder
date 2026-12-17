@@ -119,11 +119,18 @@
 	}
 	const shown = $derived(matching(forGame(SPECIAL_RULES, ruleset), term));
 	const shownCustom = $derived(matching(forGame(customRules.list, ruleset), term));
-	/** Every game mode for the game but Standard, which is what no mode means. */
+	/**
+	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
+	 * marked, when the game changes under it (as the drop-down kept it).
+	 */
 	const shownModes = $derived(
 		modePicks
 			? matching(
-					forGame(allModes(), ruleset).filter((m) => m.id !== STANDARD.id),
+					allModes().filter(
+						(m) =>
+							m.id !== STANDARD.id &&
+							(modePicks.ids.includes(m.id) || forGame([m], ruleset).length > 0)
+					),
 					term
 				)
 			: []

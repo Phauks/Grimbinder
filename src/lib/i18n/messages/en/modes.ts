@@ -307,6 +307,10 @@ export const modes = {
 	'modes.game.partyGames': 'Party games',
 	'modes.game.electionGames': 'Election games',
 	'modes.game.oneNightGames': 'One-night games',
+	/** Trevor, 2026-12-17: modes and rules stack; the builder shows what a file overlaps. */
+	'modes.builder.clashes': 'Conflicts with built-in picks',
+	'modes.builder.clashParts': 'Both change {parts}',
+	'modes.builder.clashListed': 'Not meant to be played together',
 	'modes.builder.labelGame': 'Game, version {version}',
 	'modes.builder.game': 'Game',
 	'modes.builder.newGame': 'None, a new game',
