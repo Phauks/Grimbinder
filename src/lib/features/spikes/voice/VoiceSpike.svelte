@@ -36,9 +36,6 @@
 	const rulesOf = (id: string) => rulesetById(id)?.communication;
 	let privateTo = $state('');
 	let privateText = $state('');
-	const privateChoices = $derived(
-		(call?.privateTo ?? []).map((id) => ({ value: id, label: nameOf(id) }))
-	);
 	/** Every private line, oldest first, for the bench's one list. */
 	const privateLines = $derived(
 		Object.values(call?.privateChats ?? {})
@@ -49,7 +46,7 @@
 
 	function sendPrivate(): boolean {
 		const text = privateText.trim();
-		const to = privateTo || call?.privateTo[0];
+		const to = call?.privateTo.includes(privateTo) ? privateTo : call?.privateTo[0];
 		if (!text || !to) return false;
 		call?.message(to, text);
 		privateText = '';
@@ -363,7 +360,11 @@
 
 		<section>
 			<h2>Private</h2>
-			<ol class="chat" data-testid="voice-private-chat">
+			<ol
+				class="chat"
+				data-testid="voice-private-chat"
+				data-private-to={call.privateTo.map(nameOf).sort().join(',')}
+			>
 				{#each privateLines as line (line.id)}
 					<li data-from={line.from} data-to={line.to} data-id={line.id}>
 						{@render lineOf(line, `to ${nameOf(line.to ?? '')}`)}
@@ -373,22 +374,25 @@
 				{/each}
 			</ol>
 			<div class="row">
-				<Select
-					label="To"
-					value={privateTo || call.privateTo[0] || ''}
-					options={privateChoices}
-					disabled={!privateChoices.length}
-					onChange={(id) => (privateTo = id)}
-				/>
+				{#each call.privateTo as id (id)}
+					<Button
+						variant="quiet"
+						aria-pressed={(call.privateTo.includes(privateTo) ? privateTo : call.privateTo[0]) ===
+							id}
+						onclick={() => (privateTo = id)}
+					>
+						To {nameOf(id)}
+					</Button>
+				{/each}
 				<TextField
 					label="Private message"
 					bind:value={privateText}
 					maxlength={MAX_CHAT_TEXT}
-					disabled={!privateChoices.length}
+					disabled={!call.privateTo.length}
 					enterkeyhint="send"
 					oncommit={sendPrivate}
 				/>
-				<Button onclick={sendPrivate} disabled={!privateChoices.length || !privateText.trim()}>
+				<Button onclick={sendPrivate} disabled={!call.privateTo.length || !privateText.trim()}>
 					Send
 				</Button>
 			</div>
