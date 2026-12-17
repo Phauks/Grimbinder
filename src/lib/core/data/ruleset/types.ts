@@ -100,4 +100,9 @@ export interface Ruleset {
 	dead: { speak: boolean; vote: 'once' | 'none' };
 	/** `host`: the host decides what happens at night and what each player learns. */
 	night: 'host';
+	/**
+	 * The app can run a game of it with nobody hosting (Host: The app, Trevor 2026-12-17): it
+	 * reads each night step aloud and times it. Absent for a game that needs a host's judgement.
+	 */
+	narrated?: boolean;
 }
