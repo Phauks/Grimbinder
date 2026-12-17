@@ -353,9 +353,7 @@
 		background: var(--timer-surround, var(--dialog-background, var(--surface)));
 		color: var(--timer-surround-muted, var(--on-surface-muted));
 		font-size: 0.75rem;
-		letter-spacing: 0.08em;
 		line-height: 1;
-		text-transform: uppercase;
 		white-space: nowrap;
 		transform: translate(-50%, -50%);
 	}

@@ -296,12 +296,10 @@
 {/if}
 
 <style>
-	/* The game mode, apart from the script: small capitals in the accent colour. */
+	/* The game mode, apart from the script: in the accent colour. */
 	.mode {
 		color: var(--accent);
 		font-family: var(--font-control);
-		font-variant: small-caps;
-		letter-spacing: 0.08em;
 	}
 	.corner-title .mode {
 		font-size: 0.8em;

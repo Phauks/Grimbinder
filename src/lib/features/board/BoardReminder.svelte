@@ -504,7 +504,6 @@
 		/* The Reminder tokens font, as reminders in text (Trevor, 2026-10-18: they match). */
 		font-family: var(--font-reminder);
 		font-size: calc(0.6rem * var(--reminder-scale, 1));
-		font-variant: small-caps;
 		line-height: 1.35;
 		white-space: var(--reminder-label-wrap, nowrap);
 		text-overflow: ellipsis;
