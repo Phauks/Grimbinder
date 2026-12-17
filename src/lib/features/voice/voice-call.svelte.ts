@@ -27,6 +27,20 @@ export interface RemoteMedia {
 	stream: MediaStream;
 }
 
+/**
+ * Cameras send small pictures: 320 by 240 at 15 frames a second, so each phone decodes about a
+ * quarter of what 640 by 480 costs (Trevor, 2026-12-17: low memory). A camera that ignores the
+ * ask is scaled down before sending.
+ */
+const CAMERA = { width: 320, height: 240, fps: 15 } as const;
+/** The most a camera sends: small tiles, so a 13-person game stays near the write-up's estimate. */
+const CAMERA_BITRATE = 250_000;
+
+/** How much to shrink a camera picture of `width` to CAMERA's width; 1 when it is small enough. */
+function cameraScale(width: number | undefined): number {
+	return width && width > CAMERA.width ? width / CAMERA.width : 1;
+}
+
 /** Room chat keeps at most this many messages on the device. */
 const CHAT_KEPT = 200;
 
@@ -129,15 +143,29 @@ export class VoiceCall {
 				this.#send({ type: 'voice-join' });
 				return;
 			}
-			const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+			const stream = await navigator.mediaDevices.getUserMedia({
+				audio: true,
+				video: video && {
+					width: { ideal: CAMERA.width },
+					height: { ideal: CAMERA.height },
+					frameRate: { ideal: CAMERA.fps, max: CAMERA.fps }
+				}
+			});
 			this.local = stream;
 			const transceivers = stream.getTracks().map((track) => ({
 				track,
 				t: pc.addTransceiver(track, {
 					direction: 'sendonly',
-					// Small tiles: held down so a 13-person game stays near 40 GB (the spike's write-up).
 					sendEncodings:
-						track.kind === 'video' ? [{ maxBitrate: 250_000, maxFramerate: 15 }] : undefined
+						track.kind === 'video'
+							? [
+									{
+										maxBitrate: CAMERA_BITRATE,
+										maxFramerate: CAMERA.fps,
+										scaleResolutionDownBy: cameraScale(track.getSettings().width)
+									}
+								]
+							: undefined
 				})
 			}));
 			await pc.setLocalDescription(await pc.createOffer());
