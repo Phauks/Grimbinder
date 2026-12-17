@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultAlignment, isSeatable, typeTone } from './character-type.ts';
-import { characterIcons } from './icons.ts';
+import { characterIcon } from './icons.ts';
 import { findJinx, indexJinxes, jinxesAmong, jinxesFor } from './jinxes.ts';
 import type { Character, Jinx } from './types.ts';
 
@@ -47,7 +47,7 @@ describe('jinx lookup', () => {
 	});
 });
 
-describe('characterIcons', () => {
+describe('characterIcon', () => {
 	const base: Character = {
 		id: 'x',
 		name: 'X',
@@ -60,20 +60,13 @@ describe('characterIcons', () => {
 		special: []
 	};
 
-	it('uses TPI file names for each type', () => {
-		expect(characterIcons({ ...base, id: 'chef' })).toEqual({
-			good: 'tb/chef_g.svg',
-			evil: 'tb/chef_e.svg'
-		});
-		expect(characterIcons({ ...base, id: 'thief', type: 'traveller' })).toEqual({
-			unaligned: 'tb/thief.svg',
-			good: 'tb/thief_g.svg',
-			evil: 'tb/thief_e.svg'
-		});
-		expect(characterIcons({ ...base, id: 'angel', type: 'fabled', edition: 'fabled' })).toEqual({
-			unaligned: 'fabled/angel.svg'
-		});
-		expect(characterIcons({ ...base, edition: undefined })).toBeUndefined();
+	it('names one icon per character, whatever its type', () => {
+		expect(characterIcon({ ...base, id: 'chef' })).toBe('tb/chef.svg');
+		expect(characterIcon({ ...base, id: 'thief', type: 'traveller' })).toBe('tb/thief.svg');
+		expect(characterIcon({ ...base, id: 'angel', type: 'fabled', edition: 'fabled' })).toBe(
+			'fabled/angel.svg'
+		);
+		expect(characterIcon({ ...base, edition: undefined })).toBeUndefined();
 	});
 });
 

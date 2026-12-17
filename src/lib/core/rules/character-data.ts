@@ -8,7 +8,7 @@
  * What is not here: rules code that still names a character instead of reading its rules
  * block, which is code and not data.
  */
-import { characterIcons, ICONS_PATH } from '#lib/core/data/icons.ts';
+import { characterIcon, ICONS_PATH } from '#lib/core/data/icons.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { jinxesFor } from '#lib/core/data/jinxes.ts';
 import { rulesFileOf } from '#lib/core/data/rules/index.ts';
@@ -63,7 +63,7 @@ export function characterData(data: GameData, id: CharacterId): CharacterData | 
 			otherNight: sheetPlace(data.nightSheet.otherNight, id)
 		},
 		jinxes: jinxesFor(data.jinxes, id),
-		icons: characterIcons(character) ?? null
+		icons: characterIcon(character) ?? null
 	};
 	return {
 		id,
