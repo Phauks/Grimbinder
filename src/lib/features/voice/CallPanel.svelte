@@ -5,6 +5,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { callFaces, YOU, type CallFace } from './call-faces.ts';
+	import { facesOf } from './faces-of.ts';
 	import CallControls from './CallControls.svelte';
 	import CallFaceView from './CallFaceView.svelte';
 	import CallRemovedState from './moderation/CallRemovedState.svelte';
@@ -30,7 +31,7 @@
 	let { call, layout }: Props = $props();
 
 	const joined = $derived(call.status === 'in' || call.status === 'joining');
-	const faces = $derived(callFaces(call.remote, call.names, call.local, joined));
+	const faces = $derived(callFaces(facesOf(call), joined));
 	const place = $derived.by(() => {
 		const view = call.view;
 		if (!view) return t('voice.call.town');
@@ -42,7 +43,9 @@
 	const unavailable = $derived(call.status === 'unavailable' || call.status === 'failed');
 
 	function nameOf(face: CallFace): string {
-		return face.id === 'storyteller' ? t('voice.call.storyteller') : face.name;
+		return face.id === 'storyteller'
+			? t('voice.call.storyteller')
+			: face.name || t('voice.call.youAlone');
 	}
 	function marks(face: CallFace) {
 		return face.you ? { muted: false, cameraOff: false } : heldOf(call.moderation, face.id);
@@ -70,7 +73,13 @@
 		{:else}
 			{#if layout === 'column' && spotlit}
 				<div class="spot" data-testid="call-spotlight">
-					<div class="big"><CallFaceView face={spotlit} {...marks(spotlit)} /></div>
+					<div class="big">
+						<CallFaceView
+							face={spotlit}
+							speaking={call.speaking.includes(spotlit.id)}
+							{...marks(spotlit)}
+						/>
+					</div>
 					<div class="spot-bar">
 						<ReportCameraButton {call} member={spotlit.id} name={nameOf(spotlit)} />
 						<Button onclick={() => call.spotlight(undefined)}>{t('voice.call.backToSmall')}</Button>
@@ -81,7 +90,7 @@
 				{#each faces as face (face.id)}
 					<li data-spot={face.id === call.spotlit || undefined}>
 						{#if face.id === YOU}
-							<CallFaceView {face} />
+							<CallFaceView {face} speaking={call.speaking.includes(YOU)} />
 						{:else}
 							<button
 								type="button"
@@ -91,7 +100,7 @@
 									: t('voice.call.spotlight', { name: nameOf(face) })}
 								onclick={() => tap(face)}
 							>
-								<CallFaceView {face} {...marks(face)} />
+								<CallFaceView {face} speaking={call.speaking.includes(face.id)} {...marks(face)} />
 							</button>
 						{/if}
 					</li>

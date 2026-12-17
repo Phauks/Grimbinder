@@ -30,6 +30,12 @@ export type VoiceClientMessage =
 	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
 	| { type: 'voice-spotlight'; speaker?: string }
 	/**
+	 * This device turned its camera off or back on: the room stops sending it to anyone while
+	 * off, so the others see their picture in its place (Trevor, 2026-12-17: "replace black
+	 * screen with their profile picture").
+	 */
+	| { type: 'voice-camera'; on: boolean }
+	/**
 	 * Room chat (room-chat.ts): to everyone who would hear this device speak now, or with
 	 * `channel` spectators, to the spectators and the Storyteller.
 	 */
@@ -85,6 +91,10 @@ export type VoiceServerMessage =
 			on: boolean;
 			view?: VoiceView;
 			names: Record<string, string>;
+			/** Each speaker's own picture in the room, by its hash (room-images.ts), when they have one. */
+			pictures?: Record<string, string>;
+			/** This device's own speaker id, for its own face. */
+			you?: string;
 			/** This device may type in room chat now. */
 			chat?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
@@ -105,6 +115,7 @@ const CLIENT_TYPES = new Set([
 	'voice-move',
 	'voice-chat',
 	'voice-spotlight',
+	'voice-camera',
 	'voice-on',
 	'voice-phase',
 	'voice-open-room',
@@ -175,6 +186,8 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return typeof m.speaker === 'string' && m.speaker.length <= 64
 				? { type: 'voice-spotlight', speaker: m.speaker }
 				: null;
+		case 'voice-camera':
+			return typeof m.on === 'boolean' ? { type: 'voice-camera', on: m.on } : null;
 		case 'voice-phase':
 			return m.phase === 'day' || m.phase === 'night'
 				? { type: 'voice-phase', phase: m.phase }

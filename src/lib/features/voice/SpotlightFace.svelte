@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { callFaces } from './call-faces.ts';
+	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
 	import ReportCameraButton from './moderation/ReportCameraButton.svelte';
 	import type { VoiceCall } from './voice-call.svelte.ts';
@@ -19,9 +20,7 @@
 	}
 	let { call }: Props = $props();
 	const face = $derived(
-		call.spotlit
-			? callFaces(call.remote, call.names, undefined, false).find((f) => f.id === call.spotlit)
-			: undefined
+		call.spotlit ? callFaces(facesOf(call), false).find((f) => f.id === call.spotlit) : undefined
 	);
 	const name = $derived(
 		face ? (face.id === STORYTELLER ? t('voice.call.storyteller') : face.name) : ''
@@ -30,7 +29,13 @@
 
 {#if face}
 	<div class="centre" data-testid="call-spotlight">
-		<div class="big"><CallFaceView {face} {...heldOf(call.moderation, face.id)} /></div>
+		<div class="big">
+			<CallFaceView
+				{face}
+				speaking={call.speaking.includes(face.id)}
+				{...heldOf(call.moderation, face.id)}
+			/>
+		</div>
 		<div class="bar">
 			<ReportCameraButton {call} member={face.id} {name} />
 			<Button onclick={() => call.spotlight(undefined)}>{t('voice.call.backToSmall')}</Button>

@@ -1,41 +1,50 @@
 import { describe, expect, it } from 'vitest';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-import { callFaces, YOU } from './call-faces.ts';
+import { callFaces, YOU, type FacesOf } from './call-faces.ts';
 import type { RemoteMedia } from './voice-call.svelte.ts';
 
 /** A stand-in stream: callFaces only passes remote ones on and asks the local one for video. */
 const stream = (video = true) =>
 	({ getVideoTracks: () => (video ? [{}] : []) }) as unknown as MediaStream;
-const media = (speaker: string, kind: 'audio' | 'video', mid = `${speaker}-${kind}`) =>
-	({ mid, speaker, kind, stream: stream() }) satisfies RemoteMedia;
-const names = { [STORYTELLER]: 'Storyteller', a: 'Bea', b: 'Alex', c: 'Cy' };
+const media = (speaker: string, kind: 'audio' | 'video') =>
+	({ mid: `${speaker}-${kind}`, speaker, kind, stream: stream() }) satisfies RemoteMedia;
+const call = (remote: RemoteMedia[], more: Partial<FacesOf> = {}): FacesOf => ({
+	remote,
+	names: { [STORYTELLER]: 'Storyteller', a: 'Bea', b: 'Alex', c: 'Cy' },
+	pictures: { c: '/api/room/ABC/image/c' },
+	...more
+});
 
 describe('callFaces', () => {
 	it('puts the Storyteller first, everyone else by name, and you last', () => {
-		const faces = callFaces(
-			[media('a', 'audio'), media(STORYTELLER, 'video'), media('b', 'video'), media('a', 'video')],
-			names,
-			stream(),
-			true
-		);
+		const remote = [
+			media('a', 'audio'),
+			media(STORYTELLER, 'video'),
+			media('b', 'video'),
+			media('a', 'video')
+		];
+		const faces = callFaces(call(remote, { local: stream() }), true);
 		expect(faces.map((f) => f.id)).toEqual([STORYTELLER, 'b', 'a', YOU]);
 	});
 
-	it('gives one face per person, with their camera when it arrives', () => {
-		const faces = callFaces(
-			[media('c', 'audio'), media('b', 'audio'), media('b', 'video')],
-			names,
-			undefined,
-			false
-		);
-		expect(faces).toEqual([
+	it('gives one face per person, with their camera, or their picture while it is off', () => {
+		const remote = [media('c', 'audio'), media('b', 'audio'), media('b', 'video')];
+		expect(callFaces(call(remote), false)).toEqual([
 			{ id: 'b', name: 'Alex', video: expect.anything() },
-			{ id: 'c', name: 'Cy' }
+			{ id: 'c', name: 'Cy', picture: '/api/room/ABC/image/c' }
 		]);
 	});
 
-	it('shows no face of your own until you join, and your initial with no camera', () => {
-		expect(callFaces([], names, undefined, false)).toEqual([]);
-		expect(callFaces([], names, stream(false), true)).toEqual([{ id: YOU, name: '', you: true }]);
+	it('shows your own face only once you join, by your name in the room, not "You"', () => {
+		expect(callFaces(call([]), false)).toEqual([]);
+		expect(callFaces(call([], { you: 'c', local: stream(false) }), true)).toEqual([
+			{ id: YOU, name: 'Cy', picture: '/api/room/ABC/image/c', you: true }
+		]);
+	});
+
+	it('shows your picture, not your camera, while your camera is off', () => {
+		const [own] = callFaces(call([], { you: 'c', local: stream(), cameraOff: true }), true);
+		expect(own.video).toBeUndefined();
+		expect(own.picture).toBe('/api/room/ABC/image/c');
 	});
 });

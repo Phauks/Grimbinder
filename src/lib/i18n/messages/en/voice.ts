@@ -20,7 +20,6 @@ export const voice = {
 	'voice.call.micOn': 'Turn microphone on',
 	'voice.call.cameraOff': 'Turn camera off',
 	'voice.call.cameraOn': 'Turn camera on',
-	'voice.call.leave': 'Leave the call',
 	'voice.call.notIn': 'Not in the call',
 	'voice.call.spotlight': 'Show {name} big',
 	'voice.call.spotlit': 'Showing {name} big',

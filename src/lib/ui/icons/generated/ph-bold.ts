@@ -175,7 +175,6 @@ import ph_pen_nib_bold from '~icons/ph/pen-nib-bold';
 import ph_pencil_simple_bold from '~icons/ph/pencil-simple-bold';
 import ph_pencil_simple_line_bold from '~icons/ph/pencil-simple-line-bold';
 import ph_person_simple_walk_bold from '~icons/ph/person-simple-walk-bold';
-import ph_phone_disconnect_bold from '~icons/ph/phone-disconnect-bold';
 import ph_phone_x_bold from '~icons/ph/phone-x-bold';
 import ph_play_bold from '~icons/ph/play-bold';
 import ph_play_circle_bold from '~icons/ph/play-circle-bold';
@@ -439,7 +438,6 @@ const icons: IconMap = {
 	'ph:pencil-simple-bold': ph_pencil_simple_bold,
 	'ph:pencil-simple-line-bold': ph_pencil_simple_line_bold,
 	'ph:person-simple-walk-bold': ph_person_simple_walk_bold,
-	'ph:phone-disconnect-bold': ph_phone_disconnect_bold,
 	'ph:phone-x-bold': ph_phone_x_bold,
 	'ph:play-bold': ph_play_bold,
 	'ph:play-circle-bold': ph_play_circle_bold,

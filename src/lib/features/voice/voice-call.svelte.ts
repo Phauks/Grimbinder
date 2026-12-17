@@ -23,6 +23,7 @@ import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
+import { roomImagePath } from '#lib/core/sync/room-images.ts';
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
@@ -55,6 +56,12 @@ export interface RemoteMedia {
  * spotlights that face. A camera that gives more is scaled down before sending.
  */
 const CAMERA_FPS = 15;
+/** What the camera is asked for: the large picture's size, at most CAMERA_FPS. */
+const CAMERA = {
+	width: { ideal: 640 },
+	height: { ideal: 480 },
+	frameRate: { ideal: CAMERA_FPS, max: CAMERA_FPS }
+};
 const PICTURES = [
 	{ rid: LAYERS.large, width: 640, height: 480, maxBitrate: 500_000 },
 	{ rid: LAYERS.small, width: 320, height: 240, maxBitrate: 250_000 }
@@ -92,6 +99,14 @@ export class VoiceCall {
 	on = $state(false);
 	view = $state<VoiceView>();
 	names = $state<Record<string, string>>({});
+	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
+	pictures = $state<Record<string, string>>({});
+	/** This device's own speaker id, from the room: its face shows its own name and picture. */
+	you = $state<string>();
+	/** This device joined with a camera, so it can turn it off and on again. */
+	camera = $state(false);
+	/** Who is talking now, by speaker id (CallAudio measures it): their face lights up. */
+	speaking = $state<readonly string[]>([]);
 	remote = $state<RemoteMedia[]>([]);
 	local = $state<MediaStream>();
 	muted = $state<Record<MediaKind, boolean>>({ audio: false, video: false });
@@ -130,12 +145,16 @@ export class VoiceCall {
 	/** The socket this call opened for itself (the test bench's), stopped with it. */
 	#own: RoomSocket | undefined;
 	#pc: RTCPeerConnection | undefined;
+	/** What sends this device's microphone and camera, to take their tracks away when off. */
+	#senders: Partial<Record<MediaKind, RTCRtpSender>> = {};
 	#ice: RTCIceServer[] = [];
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
 	#chain: Promise<void> = Promise.resolve();
 	readonly #role: 'host' | 'player';
+	/** The room's code, for where its pictures load from. */
+	readonly #code: string | undefined;
 	/** Where this device's words go now (room-chat.ts chatScope). */
 	#scope: string | undefined;
 
@@ -143,8 +162,9 @@ export class VoiceCall {
 	 * The call of the room `socket` is open to, as the Storyteller (`host`) or a player: it rides
 	 * that socket, so the device stays one member with one socket (room-socket.svelte.ts).
 	 */
-	constructor(socket: VoiceSocket, role: 'host' | 'player') {
+	constructor(socket: VoiceSocket, role: 'host' | 'player', code?: string) {
 		this.#role = role;
+		this.#code = code;
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
@@ -156,7 +176,7 @@ export class VoiceCall {
 	static standalone(code: string, key: string, role: 'host' | 'player'): VoiceCall {
 		const hello = { type: 'hello', role, key, protocol: ROOM_PROTOCOL, builtAt: buildInfo.builtAt };
 		const socket = new RoomSocket(code, hello as ClientMessage, () => {});
-		const call = new VoiceCall(socket, role);
+		const call = new VoiceCall(socket, role, code);
 		call.#own = socket;
 		return call;
 	}
@@ -229,13 +249,10 @@ export class VoiceCall {
 			}
 			const stream = await navigator.mediaDevices.getUserMedia({
 				audio: true,
-				video: video && {
-					width: { ideal: PICTURES[0].width },
-					height: { ideal: PICTURES[0].height },
-					frameRate: { ideal: CAMERA_FPS, max: CAMERA_FPS }
-				}
+				video: video && CAMERA
 			});
 			this.local = stream;
+			this.camera = stream.getVideoTracks().length > 0;
 			const transceivers = stream.getTracks().map((track) => ({
 				track,
 				t: pc.addTransceiver(track, {
@@ -251,6 +268,9 @@ export class VoiceCall {
 							: undefined
 				})
 			}));
+			this.#senders = Object.fromEntries(
+				transceivers.map(({ track, t }) => [track.kind, t.sender])
+			) as Partial<Record<MediaKind, RTCRtpSender>>;
 			await pc.setLocalDescription(await pc.createOffer());
 			await gathered(pc);
 			const tracks: LocalTrack[] = transceivers.map(({ track, t }) => ({
@@ -272,9 +292,43 @@ export class VoiceCall {
 	mute(kind: MediaKind, muted: boolean): void {
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
 		const off = muted || held === true;
-		for (const track of this.local?.getTracks() ?? [])
-			if (track.kind === kind) track.enabled = !off;
 		this.muted = { ...this.muted, [kind]: off };
+		void this.#switch(kind, off).catch((error) => {
+			this.problem = error instanceof Error ? error.message : String(error);
+		});
+	}
+
+	/**
+	 * Off sends nothing at all, not silence or black frames: the sender's track is taken away,
+	 * and the camera is let go, its light off (Trevor, 2026-12-17: "being off for audio and video
+	 * is enough to disable transmission?"). The room also stops sending an off camera, so the
+	 * others see the picture. On asks for the camera again.
+	 */
+	async #switch(kind: MediaKind, off: boolean): Promise<void> {
+		const sender = this.#senders[kind];
+		const local = this.local;
+		if (!local) return;
+		if (kind === 'audio') {
+			for (const track of local.getAudioTracks()) track.enabled = !off;
+			await sender?.replaceTrack(off ? null : (local.getAudioTracks()[0] ?? null));
+			return;
+		}
+		if (!this.camera || !sender) return;
+		if (off) {
+			await sender.replaceTrack(null);
+			for (const track of local.getVideoTracks()) track.stop();
+			this.local = new MediaStream(local.getAudioTracks());
+		} else if (!local.getVideoTracks().length) {
+			const [track] = (
+				await navigator.mediaDevices.getUserMedia({ video: CAMERA })
+			).getVideoTracks();
+			if (!track) return;
+			// Turned off again while the camera was starting.
+			if (this.muted.video || this.local !== local) return track.stop();
+			await sender.replaceTrack(track);
+			this.local = new MediaStream([...local.getAudioTracks(), track]);
+		}
+		this.#send({ type: 'voice-camera', on: !off });
 	}
 
 	/** Follows what the Storyteller did to this device. */
@@ -308,6 +362,8 @@ export class VoiceCall {
 		this.#pc = undefined;
 		for (const track of this.local?.getTracks() ?? []) track.stop();
 		this.local = undefined;
+		this.camera = false;
+		this.#senders = {};
 		this.spotlit = undefined;
 		this.remote = [];
 		this.#incoming = {};
@@ -376,6 +432,13 @@ export class VoiceCall {
 				this.on = message.on;
 				this.view = message.view;
 				this.names = message.names;
+				this.you = message.you;
+				this.pictures = Object.fromEntries(
+					Object.entries(message.pictures ?? {}).map(([speaker, hash]) => [
+						speaker,
+						this.#code ? roomImagePath(this.#code, hash) : ''
+					])
+				);
 				this.canChat = message.chat === true;
 				this.canSpectatorChat = message.spectatorChat === true;
 				if (!this.canSpectatorChat) this.spectatorChat = [];

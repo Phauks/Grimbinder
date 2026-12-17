@@ -5,15 +5,16 @@
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
-	 * Join, the microphone and camera, and Leave, in the call's head row. Each keeps its place:
-	 * before joining, Join and microphone-only sit where the microphone, camera and Leave go.
+	 * Join, then the microphone and camera, in the call's head row. Each keeps its place: before
+	 * joining, Join and microphone-only sit where the microphone and camera go. No Leave (Trevor,
+	 * 2026-12-17: "leave the call doesn't seem like a necessary thing"): off is off, nothing is
+	 * sent, and leaving the room leaves the call.
 	 */
 	interface Props {
 		call: VoiceCall;
 	}
 	let { call }: Props = $props();
 	const joined = $derived(call.status === 'in' || call.status === 'joining');
-	const hasCamera = $derived((call.local?.getVideoTracks().length ?? 0) > 0);
 	const canJoin = $derived(call.status === 'ready' && !call.moderation.removed);
 </script>
 
@@ -30,19 +31,12 @@
 		/>
 		<IconButton
 			outlined
-			icon={call.muted.video || !hasCamera ? 'cameraOff' : 'camera'}
+			icon={call.muted.video || !call.camera ? 'cameraOff' : 'camera'}
 			label={call.muted.video ? t('voice.call.cameraOn') : t('voice.call.cameraOff')}
 			aria-pressed={call.muted.video}
-			disabled={call.status !== 'in' || !hasCamera}
+			disabled={call.status !== 'in' || !call.camera}
 			data-testid="call-camera"
 			onclick={() => call.mute('video', !call.muted.video)}
-		/>
-		<IconButton
-			outlined
-			icon="callLeave"
-			label={t('voice.call.leave')}
-			data-testid="call-leave"
-			onclick={() => call.leave()}
 		/>
 	{:else}
 		<IconButton

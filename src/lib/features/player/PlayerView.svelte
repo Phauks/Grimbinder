@@ -267,7 +267,10 @@
 			releaseRoom(player);
 		};
 	});
-	const gameCall = followGameCall(() => callRoom?.voiceSocket, 'player');
+	const gameCall = followGameCall(
+		() => callRoom && { socket: callRoom.voiceSocket, code: callRoom.code },
+		'player'
+	);
 	watchModeration(() => gameCall.call);
 
 	/**

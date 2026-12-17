@@ -31,6 +31,8 @@ export interface Publication {
 	 * to send anyone.
 	 */
 	connected?: true;
+	/** Its camera is off: nobody is sent it, so faces show the picture instead. */
+	cameraOff?: true;
 }
 
 /** A track a phone receives: whose, which, and where it arrives on its connection (`mid`). */
@@ -71,6 +73,7 @@ export function wantedTracks(
 			if (!heard.has(speaker) || !publication.connected) continue;
 			for (const track of publication.tracks) {
 				if (track.kind !== kind) continue;
+				if (kind === 'video' && publication.cameraOff) continue;
 				const want: WantedTrack = { speaker, track: track.name, sessionId: publication.sessionId };
 				if (kind === 'video') want.layer = speaker === spotlight ? LAYERS.large : LAYERS.small;
 				wanted.push(want);

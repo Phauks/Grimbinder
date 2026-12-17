@@ -106,6 +106,15 @@ function namesOf(room: RoomState): Record<string, string> {
 	return names;
 }
 
+/** Each speaker's own picture, by hash: a member's, and the Storyteller's from the table. */
+function picturesOf(room: RoomState): Record<string, string> {
+	const pictures: Record<string, string> = {};
+	const storyteller = room.public?.storyteller?.picture;
+	if (storyteller) pictures[STORYTELLER] = storyteller;
+	for (const member of room.members) if (member.picture) pictures[member.memberId] = member.picture;
+	return pictures;
+}
+
 function send(ws: WebSocket, message: VoiceServerMessage): void {
 	sendText(ws, JSON.stringify(message));
 }
@@ -136,9 +145,10 @@ async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room: RoomState): void {
 	const roster = rosterOf(room);
 	const names = namesOf(room);
+	const pictures = picturesOf(room);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
 		if (!voice) {
-			send(ws, { type: 'voice-view', on: false, names });
+			send(ws, { type: 'voice-view', on: false, names, pictures, you: speaker });
 			continue;
 		}
 		const view = voiceView(voice, roster, speaker);
@@ -147,6 +157,8 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			on: true,
 			view,
 			names,
+			pictures,
+			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
 			...(canSpectatorChat(roster, speaker) && { spectatorChat: true as const })
 		});
@@ -470,6 +482,16 @@ export function voiceMessage(
 				await syncAll(host, sfu, room);
 				return;
 			}
+			if (message.type === 'voice-camera') {
+				const state = await loadSfu(ctx);
+				const pub = state.pubs[speaker];
+				if (!pub || !pub.cameraOff === message.on) return;
+				if (message.on) delete pub.cameraOff;
+				else pub.cameraOff = true;
+				await ctx.storage.put(SFU_KEY, state);
+				await syncAll(host, sfu, room);
+				return;
+			}
 			if (message.type === 'voice-spotlight') {
 				const state = await loadSfu(ctx);
 				const spotlight = { ...state.spotlight };
@@ -530,7 +552,7 @@ export function voiceMessage(
  * only their own camera, a player saw both).
  */
 export function voiceRosterKey(room: RoomState): string {
-	return JSON.stringify([rosterOf(room), namesOf(room)]);
+	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room)]);
 }
 
 /** Someone joined, left, took a seat or was renamed: the call follows, while voice is on. */

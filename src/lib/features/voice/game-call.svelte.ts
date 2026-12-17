@@ -13,11 +13,11 @@ export class GameCall {
 const KEY = Symbol('game-call');
 
 /**
- * Follows `socket`: a call while there is one, a new one when it changes (a Room transfer), none
+ * Follows the room `socket` (with its code): a call while there is one, a new one when it changes (a Room transfer), none
  * once it goes. Call from a component's setup; its descendants find it with `gameCallOf`.
  */
 export function followGameCall(
-	socket: () => VoiceSocket | undefined,
+	socket: () => { socket: VoiceSocket; code: string } | undefined,
 	role: 'host' | 'player'
 ): GameCall {
 	const held = new GameCall();
@@ -25,7 +25,7 @@ export function followGameCall(
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
-		const call = new VoiceCall(current, role);
+		const call = new VoiceCall(current.socket, role, current.code);
 		held.call = call;
 		return () => {
 			call.stop();

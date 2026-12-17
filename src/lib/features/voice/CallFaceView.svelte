@@ -5,23 +5,27 @@
 	import type { CallFace } from './call-faces.ts';
 
 	/**
-	 * One face in the call: their camera, or their initial while it is off. Used for a tile and
-	 * for the big spotlit face alike, so both look the same (Trevor, 2026-10-28: one feature).
+	 * One face in the call: their camera, or while it is off their own picture, or their initial
+	 * when they have none (Trevor, 2026-12-17: "replace black screen with their profile
+	 * picture"). Lit up while they talk ("you should see their video get highlighted"). Used for
+	 * a tile and for the big spotlit face alike, so both look the same (Trevor, 2026-10-28).
 	 */
 	interface Props {
 		face: CallFace;
+		/** They are talking now. */
+		speaking?: boolean;
 		/** Marks the Storyteller set on them (moderation), shown in the corner. */
 		muted?: boolean;
 		cameraOff?: boolean;
 	}
-	let { face, muted = false, cameraOff = false }: Props = $props();
+	let { face, speaking = false, muted = false, cameraOff = false }: Props = $props();
 
+	// Their name in the room, yours too as the others see it (Trevor, 2026-12-17: "Instead of
+	// You, show the profile name"); You only before the room has said it.
 	const name = $derived(
-		face.you
-			? t('voice.call.youAlone')
-			: face.id === STORYTELLER
-				? t('voice.call.storyteller')
-				: face.name
+		face.id === STORYTELLER
+			? t('voice.call.storyteller')
+			: face.name || (face.you ? t('voice.call.youAlone') : '')
 	);
 
 	function show(stream: MediaStream) {
@@ -34,10 +38,17 @@
 	}
 </script>
 
-<span class="face" data-storyteller={face.id === STORYTELLER || undefined} data-testid="call-face">
+<span
+	class="face"
+	data-storyteller={face.id === STORYTELLER || undefined}
+	data-speaking={speaking || undefined}
+	data-testid="call-face"
+>
 	{#if face.video}
 		<!-- Never their sound: that plays once, from CallAudio, wherever the screen is. -->
 		<video muted autoplay playsinline class:mirror={face.you} {@attach show(face.video)}></video>
+	{:else if face.picture}
+		<img src={face.picture} alt="" data-testid="call-face-picture" />
 	{:else}
 		<span class="initial" aria-hidden="true">{name.slice(0, 1)}</span>
 	{/if}
@@ -55,8 +66,20 @@
 		overflow: hidden;
 		border-radius: var(--radius-md);
 		background: var(--surface-raised);
+		transition:
+			box-shadow var(--duration-fast) var(--ease-out),
+			scale var(--duration-fast) var(--ease-out);
 	}
-	video {
+	/* Talking: a gold edge and a touch bigger, over its neighbours (Trevor, 2026-12-17). */
+	.face[data-speaking] {
+		box-shadow:
+			inset 0 0 0 calc(0.2 * var(--u)) var(--accent),
+			0 0 calc(0.6 * var(--u)) var(--accent);
+		scale: 1.05;
+		z-index: var(--z-above);
+	}
+	video,
+	img {
 		inline-size: 100%;
 		block-size: 100%;
 		object-fit: cover;

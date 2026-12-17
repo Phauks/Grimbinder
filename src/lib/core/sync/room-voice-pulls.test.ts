@@ -34,6 +34,12 @@ describe('camera pictures: small tiles and one spotlight face', () => {
 		]);
 	});
 
+	it('sends nobody a camera that is off, only its voice', () => {
+		const off = { ...publications, bob: { ...camera('s-bob'), cameraOff: true as const } };
+		const want = wantedTracks(newVoiceState(), members, off, STORYTELLER, 'bob');
+		expect(want.map((t) => `${t.speaker}/${t.track}`)).toEqual(['ann/mic', 'bob/mic', 'ann/cam']);
+	});
+
 	it('sends the spotlit face large and the rest small', () => {
 		const want = wantedTracks(newVoiceState(), members, publications, STORYTELLER, 'bob');
 		const cams = want.filter((t) => t.track === 'cam');

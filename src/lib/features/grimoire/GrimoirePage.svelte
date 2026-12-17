@@ -35,7 +35,10 @@
 	// Online play's call rides the room's own socket (features/voice); none in an app frame,
 	// which never opens a room.
 	const host = roomHost();
-	const gameCall = followGameCall(() => (host.framed ? undefined : host.voiceSocket), 'host');
+	const gameCall = followGameCall(() => {
+		const socket = host.framed ? undefined : host.voiceSocket;
+		return socket && host.code ? { socket, code: host.code } : undefined;
+	}, 'host');
 	watchModeration(() => gameCall.call);
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);

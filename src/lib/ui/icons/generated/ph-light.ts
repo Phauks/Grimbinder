@@ -175,7 +175,6 @@ import ph_pen_nib_light from '~icons/ph/pen-nib-light';
 import ph_pencil_simple_light from '~icons/ph/pencil-simple-light';
 import ph_pencil_simple_line_light from '~icons/ph/pencil-simple-line-light';
 import ph_person_simple_walk_light from '~icons/ph/person-simple-walk-light';
-import ph_phone_disconnect_light from '~icons/ph/phone-disconnect-light';
 import ph_phone_x_light from '~icons/ph/phone-x-light';
 import ph_play_light from '~icons/ph/play-light';
 import ph_play_circle_light from '~icons/ph/play-circle-light';
@@ -439,7 +438,6 @@ const icons: IconMap = {
 	'ph:pencil-simple-light': ph_pencil_simple_light,
 	'ph:pencil-simple-line-light': ph_pencil_simple_line_light,
 	'ph:person-simple-walk-light': ph_person_simple_walk_light,
-	'ph:phone-disconnect-light': ph_phone_disconnect_light,
 	'ph:phone-x-light': ph_phone_x_light,
 	'ph:play-light': ph_play_light,
 	'ph:play-circle-light': ph_play_circle_light,
