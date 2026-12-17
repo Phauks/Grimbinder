@@ -21,14 +21,6 @@ export function rulesetById(id: string): Ruleset | undefined {
 	return Object.hasOwn(RULESETS, id) ? RULESETS[id] : undefined;
 }
 
-/** Every game the app plays, Blood on the Clocktower first. */
-export const ALL_RULESETS: readonly Ruleset[] = Object.values(RULESETS);
-
-/** The game with this id, if the app plays it. */
-export function rulesetById(id: string): Ruleset | undefined {
-	return Object.hasOwn(RULESETS, id) ? RULESETS[id] : undefined;
-}
-
 /**
  * The game a script's `_meta.ruleset` names, when the app plays it; anything else is ignored
  * with a warning, and the script plays Blood on the Clocktower.
