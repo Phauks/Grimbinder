@@ -57,6 +57,8 @@ interface SfuState {
 	dirty: Record<string, true>;
 	/** The one face each device shows big, by speaker id. */
 	spotlight?: Record<string, string>;
+	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
+	mirrored?: Record<string, true>;
 }
 
 const VOICE_KEY = 'voice';
@@ -112,6 +114,16 @@ function voiceSockets(ctx: DurableObjectState): { ws: WebSocket; speaker: string
 
 function toSpeaker(ctx: DurableObjectState, speaker: string, message: VoiceServerMessage): void {
 	for (const socket of voiceSockets(ctx)) if (socket.speaker === speaker) send(socket.ws, message);
+}
+
+/** Tells every voice socket, or just `ws`, whose camera pictures to show mirrored. */
+function tellMirrors(ctx: DurableObjectState, state: SfuState, ws?: WebSocket): void {
+	const message: VoiceServerMessage = {
+		type: 'voice-mirrors',
+		speakers: Object.keys(state.mirrored ?? {})
+	};
+	if (ws) return send(ws, message);
+	for (const socket of voiceSockets(ctx)) send(socket.ws, message);
 }
 
 async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
@@ -276,7 +288,10 @@ async function drop(
 	delete state.pending[speaker];
 	delete state.dirty[speaker];
 	delete state.spotlight?.[speaker];
+	const wasMirrored = state.mirrored?.[speaker];
+	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
+	if (wasMirrored) tellMirrors(host.ctx, state);
 	if (sfu) await syncAll(host, sfu, room);
 }
 
@@ -320,6 +335,8 @@ function changed(
 			return { ...voice, storytellerListens: message.on ? true : undefined };
 		case 'voice-spectators':
 			return { ...voice, spectatorsSpeak: message.on ? true : undefined };
+		case 'voice-chat-kept':
+			return { ...voice, chatKept: message.on ? true : undefined };
 		default:
 			return undefined;
 	}
@@ -367,6 +384,7 @@ export function voiceMessage(
 				}
 				send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				tellViews(ctx, voice, room);
+				tellMirrors(ctx, await loadSfu(ctx), ws);
 				return;
 			}
 			if (message.type === 'voice-on') {
@@ -410,8 +428,10 @@ export function voiceMessage(
 					tracks: tracks.map(({ name, kind }) => ({ name, kind }))
 				};
 				state.pulls[speaker] = [];
+				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };
 				await ctx.storage.put(SFU_KEY, state);
 				send(ws, answer ? { type: 'voice-joined', sdp: answer } : { type: 'voice-joined' });
+				if (message.mirrored) tellMirrors(ctx, state);
 				// Someone joining after cameras went off is told too.
 				if (budget.level === 'audio-only') send(ws, { type: 'voice-cameras-off' });
 				await syncAll(host, sfu, room);
@@ -434,6 +454,18 @@ export function voiceMessage(
 				state.spotlight = spotlight;
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
+				return;
+			}
+			if (message.type === 'voice-mirror') {
+				const state = await loadSfu(ctx);
+				// Only someone in the call: their mirror goes when their session does (drop).
+				if (!state.pubs[speaker]) return;
+				const mirrored = { ...state.mirrored };
+				if (message.mirrored) mirrored[speaker] = true;
+				else delete mirrored[speaker];
+				state.mirrored = mirrored;
+				await ctx.storage.put(SFU_KEY, state);
+				tellMirrors(ctx, state);
 				return;
 			}
 			if (message.type === 'voice-history') {

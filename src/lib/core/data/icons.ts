@@ -1,55 +1,28 @@
 import type { Character } from './types.ts';
 
 /**
- * Character icon files in `static/data/icons/<edition>/`, each the character's emoji on a
- * team-tinted disc (written by `npm run icons:characters`, Trevor 2026-12-17). `<id>_g.svg`
- * is the good icon, `<id>_e.svg` the evil one, and `<id>.svg` the unaligned icon that
- * Travellers, Fabled and Loric have.
+ * Character icons are plain Noto Emoji in `static/data/icons/` (written by
+ * `npm run icons:characters`, Trevor 2026-12-17): one `<edition>/<id>.svg` per character,
+ * the same for either alignment. A token's rim and word band show its team, so the icon
+ * needs no team colour of its own (Trevor, 2026-12-17).
  */
-export interface CharacterIcons {
-	good?: string;
-	evil?: string;
-	unaligned?: string;
-}
 
 /** URL path of the icons folder, as served from `static/`. */
 export const ICONS_PATH = '/data/icons';
 
 /**
- * Icon paths for an official character, relative to `ICONS_PATH`. Undefined for a
- * character without an edition (homebrew characters bring their own `image`).
+ * An official character's icon, relative to `ICONS_PATH`. Undefined for a character without
+ * an edition (homebrew characters bring their own `image`).
  */
-export function characterIcons(character: Character): CharacterIcons | undefined {
-	const { edition, id, type } = character;
-	if (!edition) return undefined;
-	const base = `${edition}/${id}`;
-	switch (type) {
-		case 'fabled':
-		case 'loric':
-			return { unaligned: `${base}.svg` };
-		case 'traveller':
-			return { unaligned: `${base}.svg`, good: `${base}_g.svg`, evil: `${base}_e.svg` };
-		default:
-			return { good: `${base}_g.svg`, evil: `${base}_e.svg` };
-	}
+export function characterIcon(character: Character): string | undefined {
+	return character.edition ? `${character.edition}/${character.id}.svg` : undefined;
 }
 
 /**
- * The generic icon for a character type, relative to `ICONS_PATH`: the face a homebrew
- * character without an image of its own gets.
+ * The generic icon, relative to `ICONS_PATH`: the face a homebrew character without an image
+ * of its own gets, whatever its type.
  */
-export function genericIcons(type: Character['type']): CharacterIcons {
-	const base = `generic/${type}`;
-	switch (type) {
-		case 'fabled':
-		case 'loric':
-			return { unaligned: `${base}.svg` };
-		case 'traveller':
-			return { unaligned: `${base}.svg`, good: `${base}_g.svg`, evil: `${base}_e.svg` };
-		default:
-			return { good: `${base}_g.svg`, evil: `${base}_e.svg` };
-	}
-}
+export const GENERIC_ICON = 'generic/character.svg';
 
 /**
  * Which of a homebrew character's own images to show, following TPI's script schema

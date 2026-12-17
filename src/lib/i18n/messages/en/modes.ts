@@ -7,6 +7,8 @@ import { APP_NAME } from '#lib/core/app-name.ts';
  */
 export const modes = {
 	'modes.label': 'Game mode',
+	/** New game's first row: which game (Trevor, 2026-12-17). */
+	'modes.game': 'Game',
 	/** A mode other than Standard in the Game mode drop-down (Trevor, 2026-12-16). */
 	'modes.beta': '{name} (Beta)',
 	/**
@@ -380,6 +382,8 @@ export const modes = {
 	'modes.field.death.speak': 'The dead speak',
 	'modes.field.death.vote': 'The dead vote',
 	'modes.field.night.narrated': 'The app can run it',
+	'modes.part.chat': 'Room chat',
+	'modes.field.chat.onMove': 'When a player moves rooms',
 	'modes.field.cite': 'Source',
 	'modes.field.instructions': 'Storyteller instructions',
 	'modes.field.types': 'Types',
