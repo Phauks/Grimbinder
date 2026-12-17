@@ -41,6 +41,8 @@ import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { canChat } from '../src/lib/core/sync/room-chat.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
+import { voiceBudget } from './voice-budget.ts';
+import { hasRoom, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
@@ -145,7 +147,8 @@ async function syncOne(
 	state: SfuState,
 	voice: VoiceState,
 	roster: VoiceMember[],
-	speaker: string
+	speaker: string,
+	level: BudgetLevel
 ): Promise<void> {
 	const pub = state.pubs[speaker];
 	if (!pub) return;
@@ -156,7 +159,10 @@ async function syncOne(
 	const have = state.pulls[speaker] ?? [];
 	// Its `voice-connected` brings it back here once its connection is up.
 	if (!canReceive(pub, have)) return;
-	const changes = pullChanges(have, wantedTracks(voice, roster, state.pubs, speaker));
+	const changes = pullChanges(
+		have,
+		affordable(wantedTracks(voice, roster, state.pubs, speaker), state, level)
+	);
 	if (noChanges(changes)) return;
 	if (changes.close.length) {
 		const mids = changes.close.map((pull) => pull.mid);
@@ -182,14 +188,49 @@ async function syncOne(
 	}
 }
 
+/**
+ * What the account's data this month allows of `wanted` (voice-limits.ts): everything, voice
+ * only, or nothing.
+ */
+function affordable<T extends { speaker: string; track: string }>(
+	wanted: T[],
+	state: SfuState,
+	level: BudgetLevel
+): T[] {
+	if (level === 'ok') return wanted;
+	if (level === 'stop') return [];
+	return wanted.filter(
+		(want) =>
+			state.pubs[want.speaker]?.tracks.find((track) => track.name === want.track)?.kind !== 'video'
+	);
+}
+
+/** Tells every device in the call that the data limit changed what it receives. */
+function tellLevel(ctx: DurableObjectState, state: SfuState, level: BudgetLevel): void {
+	if (level === 'ok') return;
+	const message: VoiceServerMessage =
+		level === 'stop'
+			? { type: 'voice-unavailable', reason: 'budget' }
+			: { type: 'voice-cameras-off' };
+	for (const speaker of Object.keys(state.pubs)) toSpeaker(ctx, speaker, message);
+}
+
+const LEVEL_KEY = 'voice-level';
+
 async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void> {
 	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 	const state = await loadSfu(host.ctx);
 	if (voice) {
 		const roster = rosterOf(room);
+		const { level } = await voiceBudget(host.env);
+		// Said once per change, not on every sync.
+		if ((await host.ctx.storage.get<BudgetLevel>(LEVEL_KEY)) !== level) {
+			await host.ctx.storage.put(LEVEL_KEY, level);
+			tellLevel(host.ctx, state, level);
+		}
 		for (const speaker of Object.keys(state.pubs)) {
 			try {
-				await syncOne(host.ctx, sfu, state, voice, roster, speaker);
+				await syncOne(host.ctx, sfu, state, voice, roster, speaker, level);
 			} catch (error) {
 				// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
 				if (!(error instanceof SfuError && error.status === 425))
@@ -308,7 +349,7 @@ export function voiceMessage(
 			if (message.type === 'voice-on') {
 				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceState());
 				if (!message.on && voice) {
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY]);
+					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
 				}
 				tellViews(ctx, await ctx.storage.get<VoiceState>(VOICE_KEY), room);
 				return;
@@ -316,6 +357,12 @@ export function voiceMessage(
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!voice) return send(ws, { type: 'voice-unavailable', reason: 'off' });
 			if (message.type === 'voice-join') {
+				const budget = await voiceBudget(host.env);
+				if (budget.level === 'stop')
+					return send(ws, { type: 'voice-unavailable', reason: 'budget' });
+				const others = Object.keys((await loadSfu(ctx)).pubs).filter((s) => s !== speaker);
+				if (!hasRoom(others.length, budget.limits))
+					return send(ws, { type: 'voice-unavailable', reason: 'full' });
 				await drop(host, sfu, room, speaker);
 				const sessionId = await sfu.newSession();
 				const tracks = message.tracks ?? [];

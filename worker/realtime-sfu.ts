@@ -3,7 +3,9 @@
  * (developers.cloudflare.com/realtime/sfu/api/). Spike for online play (room-voice.ts).
  */
 
-export interface RealtimeEnv {
+import type { VoiceBudgetEnv } from './voice-budget.ts';
+
+export interface RealtimeEnv extends VoiceBudgetEnv {
 	/** The Realtime SFU app's id; voice is off when it or the secret is missing. */
 	REALTIME_APP_ID?: string;
 	REALTIME_APP_SECRET?: string;

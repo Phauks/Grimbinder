@@ -58,8 +58,14 @@ export interface IncomingTrack {
 
 /** What the room sends about voice. */
 export type VoiceServerMessage =
-	/** Voice isn't set up on this server (no Realtime app), or the Storyteller hasn't turned it on. */
-	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' }
+	/**
+	 * Voice isn't set up on this server (no Realtime app), the Storyteller hasn't turned it on,
+	 * the room's call has as many devices as it takes, or this month's data is used up
+	 * (voice-limits.ts).
+	 */
+	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }
+	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
+	| { type: 'voice-cameras-off' }
 	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
 	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
 	/** Joined: the SFU's answer to the device's offer, when it sent one. */
