@@ -663,11 +663,9 @@ function loadMeta(
 		else meta[key] = value;
 	}
 	if (typeof raw.hideTitle === 'boolean') meta.hideTitle = raw.hideTitle;
-	Object.assign(
-		meta,
-		readScriptGame(raw, (message) => problems.push(warn(where, message)))
-	);
-	loadBootlegger(raw, meta, (message) => problems.push(warn(where, message)));
+	const note = (message: string) => problems.push(warn(where, message));
+	Object.assign(meta, readScriptGame(raw, note));
+	loadBootlegger(raw, meta, note);
 	for (const key of ['firstNight', 'otherNight'] as const) {
 		if (raw[key] === undefined) continue;
 		if (!Array.isArray(raw[key])) {
