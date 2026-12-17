@@ -220,6 +220,7 @@ import ph_star_fill from '~icons/ph/star-fill';
 import ph_star_half_fill from '~icons/ph/star-half-fill';
 import ph_stop_fill from '~icons/ph/stop-fill';
 import ph_stop_circle_fill from '~icons/ph/stop-circle-fill';
+import ph_storefront_fill from '~icons/ph/storefront-fill';
 import ph_sun_fill from '~icons/ph/sun-fill';
 import ph_sun_horizon_fill from '~icons/ph/sun-horizon-fill';
 import ph_swap_fill from '~icons/ph/swap-fill';
@@ -477,6 +478,7 @@ const icons: IconMap = {
 	'ph:star-half-fill': ph_star_half_fill,
 	'ph:stop-fill': ph_stop_fill,
 	'ph:stop-circle-fill': ph_stop_circle_fill,
+	'ph:storefront-fill': ph_storefront_fill,
 	'ph:sun-fill': ph_sun_fill,
 	'ph:sun-horizon-fill': ph_sun_horizon_fill,
 	'ph:swap-fill': ph_swap_fill,

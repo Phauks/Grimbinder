@@ -272,7 +272,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-lab',
 			'mode-builder',
 			'reference',
-			'glossary'
+			'glossary',
+			'workshop'
 		]
 	}
 ];

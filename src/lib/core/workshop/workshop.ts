@@ -147,6 +147,16 @@ export type WorkshopPublishResult =
 	| { ok: true; id: string; version: number }
 	| { ok: false; reason: 'not-found' | 'not-yours' | 'kind-changed' | 'full' | 'needs-missing' };
 
+/** An item's own page in the app. */
+export function workshopItemHref(id: string): string {
+	return `/workshop/${id}`;
+}
+
+/** The path of one item, or of one of its actions. */
+export function itemPath(id: string, action?: 'download' | 'favourite' | 'remove'): string {
+	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
+}
+
 /** The item id and action a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(
 	path: string

@@ -1,0 +1,421 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
+	import { loadScript } from '#lib/core/data/script.ts';
+	import {
+		workshopItemHref,
+		type WorkshopItem,
+		type WorkshopPage
+	} from '#lib/core/workshop/workshop.ts';
+	import { AccountApiError } from '#lib/features/account/account-api.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { playScript } from '#lib/features/scripts/current-script.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Page from '#lib/ui/layout/Page.svelte';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import { downloadItem, fetchItemPage, setFavourite } from './workshop-api.ts';
+	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
+	import { gameName, KIND_ICON, playersText } from './workshop-text.ts';
+
+	/**
+	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
+	 * page, not just a modal"): Download and Play, its facts with the version apart from the last
+	 * update, what it needs (downloaded with it unless switched off), and every version's notes.
+	 */
+	let { id }: { id: string } = $props();
+
+	let page = $state.raw<WorkshopPage | undefined>();
+	/** Why the page can't be shown; empty while it loads or once it has. */
+	let problem = $state('');
+	let withNeeds = $state(true);
+	let busy = $state(false);
+	let sharing = $state(false);
+
+	onMount(() => {
+		void (async () => {
+			try {
+				page = await fetchItemPage(id);
+				if (!page) problem = t('workshop.gone');
+			} catch (e) {
+				problem = errorMessage(e);
+			}
+		})();
+	});
+
+	const item = $derived(page?.item);
+	const have = $derived(item ? libraryVersion(item.id) : undefined);
+	const current = $derived(item !== undefined && have === item.version);
+	/** What it needs that isn't in the Library yet, as the newest versions go. */
+	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
+	const playable = $derived(
+		item?.kind === 'script' || item?.kind === 'game-mode' || item?.kind === 'special-rule'
+	);
+
+	/** The game it is for: one the app has, else a Workshop game it needs, else itself. */
+	function itemGameName(game: string | undefined): string {
+		return gameName(game, [...(page?.needs ?? []), ...(item ? [item] : [])]);
+	}
+
+	const date = (at: number) => intl.date(at, { dateStyle: 'medium' });
+
+	/** Adds it, and what it needs unless switched off, to the Library: needs first. */
+	async function download(): Promise<boolean> {
+		if (!item || busy) return false;
+		busy = true;
+		try {
+			for (const need of withNeeds ? missing : []) {
+				await addDownload(need.kind, await downloadItem(need.id));
+			}
+			await addDownload(item.kind, await downloadItem(item.id));
+			page = page && { ...page, item: { ...item, downloads: item.downloads + 1 } };
+			toast(t('workshop.downloaded'));
+			return true;
+		} catch (e) {
+			toast(t('workshop.downloadFailed'), errorMessage(e));
+			return false;
+		} finally {
+			busy = false;
+		}
+	}
+
+	/** A script plays at once without saving; a mode or rule is added, then New game opens. */
+	async function play() {
+		if (!item) return;
+		if (item.kind === 'script') {
+			try {
+				const { file, version } = await downloadItem(item.id);
+				const script = loadScript(file, await loadOfficialData()).script;
+				if (!script) throw new Error(t('workshop.notAScript'));
+				playScript(script, { kind: 'workshop', id: item.id, workshopVersion: version });
+			} catch (e) {
+				toast(t('workshop.downloadFailed'), errorMessage(e));
+				return;
+			}
+		} else if (!current && !(await download())) {
+			return;
+		}
+		await goto(resolve('/new'));
+	}
+
+	async function toggleFavourite() {
+		if (!page) return;
+		if (account.status !== 'signed-in') {
+			toast(t('workshop.favouriteSignIn'));
+			return;
+		}
+		const on = !page.favourite;
+		try {
+			const { favourites } = await setFavourite(page.item.id, on);
+			page = { ...page, favourite: on, item: { ...page.item, favourites } };
+		} catch (e) {
+			if (!(e instanceof AccountApiError && e.status === 401)) {
+				toast(t('workshop.downloadFailed'), errorMessage(e));
+			}
+		}
+	}
+
+	const shareUrl = $derived(
+		typeof location === 'undefined' ? undefined : `${location.origin}${workshopItemHref(id)}`
+	);
+</script>
+
+{#snippet facts(i: WorkshopItem)}
+	<dl class="facts">
+		<dt>{t('workshop.fact.author')}</dt>
+		<dd><a class="link" href={profileHref(i.author)}>{i.author}</a></dd>
+		{#if i.kind !== 'game'}
+			<dt>{t('workshop.fact.game')}</dt>
+			<dd>{itemGameName(i.game)}</dd>
+		{/if}
+		<dt>{t('workshop.fact.players')}</dt>
+		<dd>{playersText(i)}</dd>
+		<dt>{t('workshop.fact.version')}</dt>
+		<dd class="num" data-testid="workshop-version">{intl.number(i.version)}</dd>
+		<dt>{t('workshop.fact.updated')}</dt>
+		<dd>{date(i.updated)}</dd>
+		<dt>{t('workshop.fact.published')}</dt>
+		<dd>{date(i.published)}</dd>
+		<dt>{t('workshop.fact.downloads')}</dt>
+		<dd class="num" data-testid="workshop-downloads">{intl.number(i.downloads)}</dd>
+		<dt>{t('workshop.fact.favourites')}</dt>
+		<dd class="num" data-testid="workshop-favourites">{intl.number(i.favourites)}</dd>
+		<dt>{t('workshop.fact.tags')}</dt>
+		<dd>
+			{#if i.tags.length === 0}
+				<NoneState />
+			{:else}
+				<span class="tags">
+					{#each i.tags as tag (tag)}<span class="tag">{tag}</span>{/each}
+				</span>
+			{/if}
+		</dd>
+	</dl>
+{/snippet}
+
+<Page title={item?.name ?? (problem ? t('workshop.gone') : t('workshop.loading'))}>
+	{#snippet subtitle()}
+		<!-- Always there, so the title doesn't move when the item arrives. -->
+		<span class="sub">
+			{#if item}
+				<Icon name={KIND_ICON[item.kind]} />
+				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game'
+					? ''
+					: ` · ${itemGameName(item.game)}`}
+			{:else}
+				&nbsp;
+			{/if}
+		</span>
+	{/snippet}
+	{#snippet actions()}
+		<IconButton
+			icon="favourite"
+			label={page?.favourite ? t('workshop.unfavourite') : t('workshop.favourite')}
+			aria-pressed={page?.favourite ?? false}
+			disabled={!page}
+			onclick={toggleFavourite}
+		/>
+		<IconButton
+			icon="share"
+			label={t('workshop.share')}
+			disabled={!page}
+			onclick={() => (sharing = true)}
+		/>
+	{/snippet}
+	{#snippet side()}
+		<div class="side">
+			<div class="buttons">
+				{#if current}
+					<Button icon="check" disabled>{t('workshop.inLibrary')}</Button>
+				{:else}
+					<Button
+						icon="download"
+						disabled={!item || busy || item.kind === 'game'}
+						onclick={() => void download()}
+					>
+						{have === undefined || !item
+							? t('workshop.download')
+							: t('workshop.update', { version: item.version })}
+					</Button>
+				{/if}
+				<Button
+					variant="accent"
+					icon="quickPlay"
+					disabled={!item || busy || !playable}
+					onclick={() => void play()}>{t('workshop.play')}</Button
+				>
+			</div>
+			{#if item}{@render facts(item)}{/if}
+		</div>
+	{/snippet}
+
+	{#if problem}
+		<NoneState>{problem}</NoneState>
+	{:else if page}
+		<PageSection title={t('workshop.about')}>
+			{#if page.item.about}
+				<p class="about">{page.item.about}</p>
+			{:else}
+				<NoneState />
+			{/if}
+		</PageSection>
+
+		<PageSection title={t('workshop.needs')} count={page.needs.length}>
+			{#if page.needs.length === 0}
+				<NoneState />
+			{:else}
+				<ul class="rows" data-testid="workshop-needs">
+					{#each page.needs as need (need.id)}
+						{@const there = libraryVersion(need.id) !== undefined}
+						<li class="row">
+							<span class="icon"><Icon name={KIND_ICON[need.kind]} /></span>
+							<a class="what" href={resolve('/workshop/[id]', { id: need.id })}>
+								<span class="name">{need.name}</span>
+								<span class="muted">{t(`workshop.kind.${need.kind}`)} · {need.author}</span>
+							</a>
+							<span class="state" class:have={there}>
+								{#if there}
+									<Icon name="check" />
+									{t('workshop.inLibrary')}
+								{:else if withNeeds}
+									<Icon name="download" />
+									{t('workshop.needsWith')}
+								{:else}
+									{t('workshop.needsSkipped')}
+								{/if}
+							</span>
+						</li>
+					{/each}
+				</ul>
+				<Toggle
+					label={t('workshop.needsAll')}
+					checked={withNeeds}
+					disabled={missing.length === 0}
+					onChange={(on) => (withNeeds = on)}
+				/>
+			{/if}
+		</PageSection>
+
+		<PageSection title={t('workshop.versions')} count={page.versions.length}>
+			<ol class="rows" data-testid="workshop-versions">
+				{#each page.versions as version, index (version.version)}
+					<li class="version">
+						<span class="vname">
+							{t('workshop.versionName', { version: version.version })}
+							{#if index === 0}<span class="latest">{t('workshop.latest')}</span>{/if}
+						</span>
+						<span class="muted">{date(version.at)}</span>
+						<span class="notes">{version.notes}</span>
+					</li>
+				{/each}
+			</ol>
+		</PageSection>
+	{/if}
+</Page>
+
+<Dialog bind:open={sharing} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
+	<SharePanel
+		url={shareUrl}
+		title={item?.name ?? ''}
+		qrLabel={t('workshop.shareQr', { name: item?.name ?? '' })}
+		pending={t('workshop.shareMaking')}
+	/>
+</Dialog>
+
+<style>
+	.sub {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+		color: var(--on-surface-muted);
+	}
+	.link {
+		color: var(--accent-text, var(--accent));
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+	}
+	.side {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.buttons {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+	.facts {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--space-2) var(--space-3);
+		margin: 0;
+	}
+	.facts dt {
+		color: var(--on-surface-muted);
+	}
+	.facts dd {
+		margin: 0;
+	}
+	.num {
+		font-variant-numeric: tabular-nums;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3em;
+	}
+	.tag {
+		padding: 0.05em 0.55em;
+		border-radius: var(--radius-full);
+		border: var(--card-border);
+		font-size: 0.85em;
+		white-space: nowrap;
+	}
+	.about {
+		margin: 0;
+		max-width: 60ch;
+		white-space: pre-line;
+	}
+	.rows {
+		list-style: none;
+		margin: 0 0 var(--space-2);
+		padding: 0;
+		display: grid;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: var(--tap-target);
+		padding-block: var(--space-2);
+		border-bottom: var(--card-border);
+	}
+	.icon {
+		font-size: 1.4em;
+		color: var(--heading);
+	}
+	.what {
+		color: inherit;
+		text-decoration: none;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	.name {
+		color: var(--heading);
+		letter-spacing: 0.04em;
+		text-decoration: none;
+	}
+	.muted {
+		color: var(--on-surface-muted);
+		font-size: 0.9em;
+	}
+	.state {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3em;
+		color: var(--on-surface-muted);
+		white-space: nowrap;
+	}
+	.state.have {
+		color: var(--on-surface);
+	}
+	.version {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		column-gap: var(--space-3);
+		padding-block: var(--space-2);
+		border-bottom: var(--card-border);
+	}
+	.vname {
+		color: var(--heading);
+		letter-spacing: 0.04em;
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+	.latest {
+		padding: 0 0.5em;
+		border-radius: var(--radius-full);
+		border: var(--card-border);
+		border-color: var(--accent);
+		color: var(--on-surface);
+		font-size: 0.8em;
+		letter-spacing: 0;
+	}
+	.notes {
+		grid-column: 1 / -1;
+	}
+</style>

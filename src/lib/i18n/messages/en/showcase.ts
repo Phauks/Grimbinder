@@ -38,7 +38,7 @@ export const showcase = {
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.scripts': 'Search',
-	'showcase.scriptsLine': 'Find official and community scripts.',
+	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.buildScript': 'Script builder',

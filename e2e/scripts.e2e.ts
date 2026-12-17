@@ -58,6 +58,10 @@ async function chooseSource(page: Page, label: string) {
 test.beforeEach(async ({ page }) => {
 	// Most tests search BotC Scripts alone; `e2e:app-sources` keeps the app's own default.
 	await page.addInitScript(() => {
+		// Search lists the scripts, not the Workshop, unless a test chooses otherwise.
+		if (!localStorage.getItem('grim-games:search:kind:v1')) {
+			localStorage.setItem('grim-games:search:kind:v1', 'script');
+		}
 		if (localStorage.getItem('e2e:app-sources')) return;
 		if (!localStorage.getItem('grim-games:scripts:sources')) {
 			localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']));

@@ -1,9 +1,19 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
+	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { WORKSHOP_KINDS, WORKSHOP_TAGS, type WorkshopTag } from '#lib/core/workshop/workshop.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
+	import {
+		keepSearchKind,
+		storedSearchKind,
+		type SearchKind
+	} from '#lib/features/workshop/search-kind.ts';
+	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
+	import WorkshopTable from '#lib/features/workshop/WorkshopTable.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import AddScript from './AddScript.svelte';
 	import { restoreScripts } from './current-script.svelte.ts';
@@ -14,19 +24,53 @@
 	import { sharedRefFromHash } from './share.ts';
 
 	/**
-	 * Search (Trevor, 2026-10-17: "Rename scripts to search"): finding published scripts.
-	 * Add script is in the Library, where the user's own scripts live.
+	 * Search (Trevor, 2026-10-17: "Rename scripts to search"): finding what people publish. It
+	 * opens on the Workshop's games, game modes, special rules, scripts and characters (Trevor,
+	 * 2026-12-17, layout A: a table under Kind, Game and Tags drop-downs). Kind Scripts searches
+	 * the script sites too, as Search always has, under the Sources drop-down. Add script is in
+	 * the Library, where the user's own scripts live.
 	 */
 	let picker: ScriptPicker | undefined = $state();
 	let adder: AddScript | undefined = $state();
 	let term = $state('');
 	let sources = $state(storedSources());
+	let kind = $state<SearchKind>(storedSearchKind());
+	let game = $state('all');
+	let tags = $state<WorkshopTag[]>([]);
+
+	const scripts = $derived(kind === 'script');
+
+	const kindOptions = $derived<{ value: SearchKind; label: string }[]>([
+		{ value: 'all', label: t('workshop.kinds.all') },
+		...WORKSHOP_KINDS.map((k) => ({ value: k, label: t(`workshop.kinds.${k}`) }))
+	]);
+	/** The games the app has, then the Workshop's own. */
+	const gameOptions = $derived([
+		{ value: 'all', label: t('workshop.games.all') },
+		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
+		...workshopList.games.map((g) => ({ value: g.id, label: g.name }))
+	]);
+	const tagOptions = WORKSHOP_TAGS.map((tag) => ({ value: tag, label: tag }));
+
+	const filter = $derived({
+		term,
+		kind: kind === 'all' ? undefined : kind,
+		game: game === 'all' ? undefined : game,
+		tags
+	});
+
+	function chooseKind(next: SearchKind) {
+		kind = next;
+		keepSearchKind(next);
+	}
 
 	/** A share link (`/scripts#c=…` and the like) loads through the usual checks, then is cleared. */
 	async function openSharedLink() {
 		const ref = sharedRefFromHash(location.hash);
 		if (!ref) return;
 		history.replaceState(history.state, '', location.pathname);
+		// A shared script shows among the scripts once it is saved.
+		kind = 'script';
 		try {
 			await adder?.loadFetched(await fetchSharedRef(ref));
 		} catch (e) {
@@ -43,14 +87,73 @@
 
 <Page title={t('scripts.heading')}>
 	{#snippet actions()}
-		<ScriptSearchBar part="source" bind:sources />
+		<!-- Always there, so nothing moves when Kind changes; usable for scripts only. -->
+		<ScriptSearchBar part="source" bind:sources disabled={!scripts} />
 	{/snippet}
 	{#snippet toolbar()}
-		<ScriptSearchBar part="search" bind:term bind:sources />
+		<div class="filters" data-testid="search-filters">
+			<ScriptSearchBar
+				part="search"
+				bind:term
+				bind:sources
+				placeholder={scripts ? undefined : t('workshop.searchPlaceholder')}
+			/>
+			<Select
+				label={t('workshop.filter.kind')}
+				hideLabel
+				value={kind}
+				options={kindOptions}
+				onChange={chooseKind}
+				testid="search-kind"
+			/>
+			<!-- Game and Tags narrow the Workshop's items; scripts have their own filters. -->
+			<Select
+				label={t('workshop.filter.game')}
+				hideLabel
+				value={game}
+				options={gameOptions}
+				disabled={scripts}
+				onChange={(value) => (game = value)}
+			/>
+			<Select
+				label={t('workshop.filter.tags')}
+				hideLabel
+				multiple
+				placeholder={t('workshop.tags.any')}
+				values={tags}
+				options={tagOptions}
+				disabled={scripts}
+				onValuesChange={(values) => (tags = values)}
+			/>
+		</div>
 	{/snippet}
 	<!-- Share links only: adding scripts is the Library's (Trevor, 2026-10-17). -->
 	<AddScript bind:this={adder} button={false} onsaved={() => picker?.showSaved()} />
 	<ErrorBoundary area="scripts">
-		<ScriptPicker bind:this={picker} bind:term bind:sources />
+		{#if scripts}
+			<ScriptPicker bind:this={picker} bind:term bind:sources />
+		{:else}
+			<WorkshopTable {filter} />
+		{/if}
 	</ErrorBoundary>
 </Page>
+
+<style>
+	/* The search box, then Kind, Game and Tags; on a phone the box takes its own row, then two
+	   drop-downs a row so their words fit. */
+	.filters {
+		flex: 1 1 100%;
+		display: grid;
+		grid-template-columns: minmax(12rem, 1fr) repeat(3, minmax(0, 13rem));
+		align-items: center;
+		gap: var(--space-2);
+	}
+	@media (max-width: 44rem) {
+		.filters {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.filters > :global(:first-child) {
+			grid-column: 1 / -1;
+		}
+	}
+</style>

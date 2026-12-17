@@ -43,7 +43,8 @@ const NOT_FEATURES: Record<string, string> = {
 	'/test-room': 'admins only',
 	'/accounts': 'admins only',
 	'/join/[code]': "a room's link; Join game is shown",
-	'/u/[username]': "someone's profile; Account is shown"
+	'/u/[username]': "someone's profile; Account is shown",
+	'/workshop/[id]': 'one Workshop item, opened from its link; Search is shown'
 };
 
 /**

@@ -26,6 +26,7 @@ export const scripts = {
 	'scripts.from.botcscripts': 'BotC Scripts {version}',
 	'scripts.from.share': 'Shared link',
 	'scripts.from.campaign': 'Campaign, game {number}',
+	'scripts.from.workshop': 'Workshop, version {version}',
 
 	// Picker
 	'scripts.picker.search': 'Search scripts',
