@@ -60,7 +60,7 @@ export interface IncomingTrack {
 export type VoiceServerMessage =
 	/**
 	 * Voice isn't set up on this server (no Realtime app), the Storyteller hasn't turned it on,
-	 * the room's call has as many devices as it takes, or this month's data is used up
+	 * the room's call has as many spectators as it takes, or this month's data is used up
 	 * (voice-limits.ts).
 	 */
 	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }

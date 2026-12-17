@@ -21,7 +21,7 @@ export interface VoiceBudgetEnv {
 	/** An API token with Account Analytics Read only; without it, use isn't checked. */
 	CF_ANALYTICS_TOKEN?: string;
 	/** Overrides for the limits; see `voiceLimitsFrom`. */
-	VOICE_MAX_CALLERS?: string;
+	VOICE_MAX_WATCHERS?: string;
 	VOICE_AUDIO_ONLY_GB?: string;
 	VOICE_STOP_GB?: string;
 }
@@ -108,7 +108,7 @@ export async function voiceBudget(
 	fetcher?: typeof fetch
 ): Promise<{ limits: VoiceLimits; level: BudgetLevel; usedGb: number | undefined }> {
 	const limits = voiceLimitsFrom({
-		callers: env.VOICE_MAX_CALLERS,
+		watchers: env.VOICE_MAX_WATCHERS,
 		audioOnlyGb: env.VOICE_AUDIO_ONLY_GB,
 		stopGb: env.VOICE_STOP_GB
 	});

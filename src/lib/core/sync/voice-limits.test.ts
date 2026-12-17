@@ -4,7 +4,7 @@ import {
 	DEFAULT_VOICE_LIMITS,
 	FREE_GB_PER_MONTH,
 	gbOf,
-	hasRoom,
+	hasRoomToWatch,
 	monthStart,
 	voiceLimitsFrom
 } from './voice-limits.ts';
@@ -28,24 +28,24 @@ describe('voice cost limits', () => {
 		expect(budgetLevel(undefined, DEFAULT_VOICE_LIMITS)).toBe('ok');
 	});
 
-	it('takes devices into a room call up to its limit', () => {
-		const limits = { ...DEFAULT_VOICE_LIMITS, callers: 3 };
-		expect(hasRoom(0, limits)).toBe(true);
-		expect(hasRoom(2, limits)).toBe(true);
-		expect(hasRoom(3, limits)).toBe(false);
+	it('takes watchers into a room call up to its limit', () => {
+		const limits = { ...DEFAULT_VOICE_LIMITS, watchers: 3 };
+		expect(hasRoomToWatch(0, limits)).toBe(true);
+		expect(hasRoomToWatch(2, limits)).toBe(true);
+		expect(hasRoomToWatch(3, limits)).toBe(false);
 	});
 
 	it('takes limits from the Worker settings and ignores ones that are not numbers above zero', () => {
 		expect(voiceLimitsFrom({})).toEqual(DEFAULT_VOICE_LIMITS);
-		expect(voiceLimitsFrom({ callers: '12', audioOnlyGb: '0.5', stopGb: '2' })).toEqual({
-			callers: 12,
+		expect(voiceLimitsFrom({ watchers: '12', audioOnlyGb: '0.5', stopGb: '2' })).toEqual({
+			watchers: 12,
 			audioOnlyGb: 0.5,
 			stopGb: 2
 		});
-		expect(voiceLimitsFrom({ callers: 'lots', audioOnlyGb: '-1', stopGb: '' })).toEqual(
+		expect(voiceLimitsFrom({ watchers: 'lots', audioOnlyGb: '-1', stopGb: '' })).toEqual(
 			DEFAULT_VOICE_LIMITS
 		);
-		expect(voiceLimitsFrom({ callers: '7.9' }).callers).toBe(7);
+		expect(voiceLimitsFrom({ watchers: '7.9' }).watchers).toBe(7);
 	});
 
 	it('never stops calls before cameras go off', () => {

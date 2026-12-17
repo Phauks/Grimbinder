@@ -24,7 +24,7 @@ const UNAVAILABLE: Record<
 > = {
 	'not-set-up': 'Voice is not set up on this server.',
 	off: 'The Storyteller has not started voice.',
-	full: 'The call is full.',
+	full: 'This call has no room for more spectators.',
 	budget: 'Voice and video are off for now: this month’s allowance is used up.'
 };
 
