@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { isCustomCharacter } from './character-type.ts';
+import { loadScript } from './script.ts';
+import { collectionScripts, SCRIPT_COLLECTIONS } from './script-collections.ts';
+
+/** Classic Werewolf's script JSON, as bundled. */
+function classicWerewolf(): unknown[] {
+	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'werewolf');
+	return collection ? (collectionScripts(collection)[0]?.json ?? []) : [];
+}
+
+// Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base game".
+describe("a game's own characters", () => {
+	it('come with the game, so they are not custom', () => {
+		const loaded = loadScript(classicWerewolf(), committedGameData()).script;
+		expect(loaded?.characters.map((c) => [c.id, c.game, isCustomCharacter(c)])).toEqual([
+			['villager', 'werewolf', false],
+			['seer', 'werewolf', false],
+			['werewolf', 'werewolf', false]
+		]);
+	});
+
+	it('are custom once changed', () => {
+		const changed = classicWerewolf().map((e) =>
+			typeof e === 'object' && e !== null && (e as { id?: string }).id === 'seer'
+				? { ...e, ability: 'Each night, choose a player: you learn their character.' }
+				: e
+		);
+		const seer = loadScript(changed, committedGameData()).script?.characters.find(
+			(c) => c.id === 'seer'
+		);
+		expect(seer?.game).toBeUndefined();
+		expect(seer && isCustomCharacter(seer)).toBe(true);
+	});
+
+	it('are custom in a script that plays another game', () => {
+		const asBotc = classicWerewolf().filter(
+			(e) => !(typeof e === 'object' && e !== null && (e as { id?: string }).id === '_meta')
+		);
+		const loaded = loadScript(asBotc, committedGameData()).script;
+		expect(loaded?.characters.every(isCustomCharacter)).toBe(true);
+	});
+});
