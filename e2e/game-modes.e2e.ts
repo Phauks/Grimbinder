@@ -1856,8 +1856,6 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 		'Crowd favourites',
 		'Teensy',
 		'Bloodbath',
-		'Werewolf',
-		'Mafia',
 		'Saved',
 		'Find more scripts'
 	]);

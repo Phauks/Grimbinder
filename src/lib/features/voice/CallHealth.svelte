@@ -1,0 +1,172 @@
+<script lang="ts">
+	/**
+	 * The call's own upkeep, shown with the call (online play): which microphone and camera it
+	 * uses, Mirror my camera, a check that the microphone hears, what is wrong and how to fix it, "Reconnecting"
+	 * while a dropped call joins again, and a tap to start the others' sound when the browser
+	 * waits for one. Every line has its place from the start, so nothing moves when it fills.
+	 */
+	import { onDestroy } from 'svelte';
+	import type { MediaKind } from '#lib/core/sync/room-voice.ts';
+	import type { MediaInput } from '#lib/core/sync/call-devices.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import type { CallKeeper } from './call-keeper.svelte.ts';
+	import { MediaOpenError, openTrack, problemText, thisPlatform } from './call-media.ts';
+
+	interface Props {
+		keeper: CallKeeper;
+	}
+	let { keeper }: Props = $props();
+
+	/** The system's default device, as the drop-downs' first choice. */
+	const DEFAULT = '';
+
+	function choices(inputs: MediaInput[], kind: MediaKind) {
+		const noun = kind === 'audio' ? 'Microphone' : 'Camera';
+		return [
+			{ value: DEFAULT, label: 'Default' },
+			// Labels are empty until the person has allowed the microphone or camera once.
+			...inputs.map((input, i) => ({
+				value: input.deviceId,
+				label: input.label || `${noun} ${i + 1}`
+			}))
+		];
+	}
+
+	const blocked = $derived(
+		keeper.permission === 'denied' ? problemText('denied', ['audio'], thisPlatform()) : undefined
+	);
+
+	// Check microphone: a few seconds of the microphone's level, before or during the call.
+	const CHECK_MS = 8000;
+	let level = $state(0);
+	let checking = $state(false);
+	let checkProblem = $state<string>();
+	let stopCheck: (() => void) | undefined;
+
+	async function check(): Promise<void> {
+		stopCheck?.();
+		checkProblem = undefined;
+		let track: MediaStreamTrack;
+		try {
+			track = await openTrack('audio', keeper.deviceFor('audio'));
+		} catch (error) {
+			checkProblem =
+				error instanceof MediaOpenError
+					? problemText(error.problem, ['audio'], thisPlatform())
+					: 'The microphone could not be opened.';
+			return;
+		}
+		checking = true;
+		const context = new AudioContext();
+		// Created after the wait for the microphone, it may start suspended (autoplay rules).
+		await context.resume().catch(() => {});
+		const analyser = context.createAnalyser();
+		analyser.fftSize = 512;
+		context.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+		const samples = new Float32Array(analyser.fftSize);
+		let frame = requestAnimationFrame(function measure() {
+			analyser.getFloatTimeDomainData(samples);
+			let sum = 0;
+			for (const s of samples) sum += s * s;
+			// Speech sits around 0.02 to 0.2 RMS: shown on a square-root scale so talking fills it,
+			// falling back slowly so a short sound stays readable.
+			const now = Math.min(1, Math.sqrt(Math.sqrt(sum / samples.length) * 5));
+			level = Math.max(now, level * 0.95);
+			frame = requestAnimationFrame(measure);
+		});
+		const timer = setTimeout(() => stopCheck?.(), CHECK_MS);
+		stopCheck = () => {
+			cancelAnimationFrame(frame);
+			clearTimeout(timer);
+			track.stop();
+			void context.close();
+			checking = false;
+			level = 0;
+			stopCheck = undefined;
+		};
+	}
+
+	onDestroy(() => stopCheck?.());
+
+	const problem = $derived(keeper.problem ?? checkProblem ?? blocked);
+</script>
+
+<div class="health">
+	<div class="row">
+		<Select
+			label="Microphone"
+			value={keeper.picked.audio ?? DEFAULT}
+			options={choices(keeper.mics, 'audio')}
+			onChange={(id) => keeper.pick('audio', id || undefined)}
+			testid="call-mic"
+		/>
+		<Select
+			label="Camera"
+			value={keeper.picked.video ?? DEFAULT}
+			options={choices(keeper.cameras, 'video')}
+			onChange={(id) => keeper.pick('video', id || undefined)}
+			testid="call-camera"
+		/>
+		<Toggle
+			label="Mirror my camera"
+			checked={keeper.picked.mirror === true}
+			onChange={(mirrored) => keeper.setMirror(mirrored)}
+		/>
+		<Button onclick={check} disabled={checking} data-testid="call-check">Check microphone</Button>
+	</div>
+	<div
+		class="level"
+		role="meter"
+		aria-label="Microphone level"
+		aria-valuemin="0"
+		aria-valuemax="100"
+		aria-valuenow={Math.round(level * 100)}
+		data-testid="call-level"
+		data-checking={checking}
+	>
+		<span style:inline-size="{level * 100}%"></span>
+	</div>
+	<p class="line" aria-live="polite" data-testid="call-reconnecting">
+		{keeper.reconnecting ? 'Reconnecting to the call.' : ''}
+	</p>
+	<p class="line problem" aria-live="polite" data-testid="call-problem">{problem ?? ''}</p>
+	<Button onclick={() => keeper.hear()} disabled={keeper.silent === 0} data-testid="call-hear"
+		>Tap to hear the others</Button
+	>
+</div>
+
+<style>
+	.health {
+		display: grid;
+		gap: var(--u);
+		justify-items: start;
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--u);
+		align-items: end;
+	}
+	.level {
+		inline-size: 100%;
+		max-inline-size: 20rem;
+		block-size: var(--u);
+		border-radius: var(--radius-sm);
+		background: var(--surface-hover);
+		overflow: hidden;
+	}
+	.level span {
+		display: block;
+		block-size: 100%;
+		background: var(--accent);
+	}
+	.line {
+		margin: 0;
+		min-block-size: 1.5em;
+	}
+	.problem {
+		color: var(--on-surface-muted);
+	}
+</style>
