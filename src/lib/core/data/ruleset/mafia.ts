@@ -8,6 +8,7 @@
  * own (the Mafia collection in `script-collections.json`).
  */
 import mafia from './mafia.json' with { type: 'json' };
+import { bundledGame } from './read.ts';
 import type { Ruleset } from './types.ts';
 
-export const MAFIA: Ruleset = mafia as Ruleset;
+export const MAFIA: Ruleset = bundledGame(mafia);

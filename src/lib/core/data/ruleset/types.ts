@@ -50,7 +50,7 @@ export type Ruleset = {
 	/**
 	 * The ruleset's version, a whole number from 1 (Trevor, 2026-12-17: "modes will need to be
 	 * verified against a version number of the game, in case there are updates"). It goes up
-	 * whenever the ruleset's file changes (`ruleset.test.ts` pins each version's file), and a mode
+	 * whenever the ruleset's file changes (`version.test.ts` pins each version's file), and a mode
 	 * or special rule names the versions it was written for (`modes/games.ts`).
 	 */
 	version: number;
