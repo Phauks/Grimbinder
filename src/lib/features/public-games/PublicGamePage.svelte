@@ -1,0 +1,135 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { seatedCount, type PublicGame } from '#lib/core/sync/public-games.ts';
+	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import ListingFacts from './ListingFacts.svelte';
+	import ListingSeats from './ListingSeats.svelte';
+	import ListingTags from './ListingTags.svelte';
+	import SignInDialog from './SignInDialog.svelte';
+	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
+
+	/**
+	 * A listed game's own page (Trevor, 2026-12-17, option B): what the host wrote, its facts and
+	 * its seats as they are now. Join opens the room's join page, where a seat can be taken or
+	 * the game watched; Public games need an account, so a signed-out reader is asked first.
+	 */
+	let { code }: { code: string } = $props();
+
+	let game = $state<PublicGame>();
+	/** Not listed (any more), or the list couldn't be reached. */
+	let missing = $state<'gone' | 'failed'>();
+	let ping = $state<number>();
+	let now = $state(Date.now());
+	let signIn = $state(false);
+	let sharing = $state(false);
+
+	async function load() {
+		try {
+			game = await loadPublicGame(code);
+			missing = game ? undefined : 'gone';
+			now = Date.now();
+		} catch {
+			if (!game) missing = 'failed';
+		}
+	}
+
+	onMount(() => {
+		void load();
+		void pingPublicGame(code).then((ms) => (ping = ms));
+		const timer = setInterval(() => void load(), 15_000);
+		return () => clearInterval(timer);
+	});
+
+	const url = $derived(
+		globalThis.location
+			? new URL(resolve('/public-games/[code]', { code }), location.href).href
+			: ''
+	);
+
+	function join() {
+		if (account.status !== 'signed-in') signIn = true;
+		else void goto(resolve('/join/[code]', { code }));
+	}
+</script>
+
+<Page title={game?.listing.name ?? t('publicGames.title')} iconActions>
+	{#snippet subtitle()}
+		{#if game}<span class="sub">{[game.script, game.game.name].filter(Boolean).join(' · ')}</span
+			>{/if}
+	{/snippet}
+	{#snippet actions()}
+		<IconButton
+			icon="share"
+			label={t('publicGames.share')}
+			disabled={!game}
+			onclick={() => (sharing = true)}
+		/>
+	{/snippet}
+	{#snippet side()}
+		{#if game}
+			<div class="side">
+				<Button variant="accent" icon="join" onclick={join} data-testid="public-game-join"
+					>{t('publicGames.join')}</Button
+				>
+				<ListingFacts {game} {ping} {now} />
+			</div>
+		{/if}
+	{/snippet}
+	{#if missing}
+		<NoneState text={t(missing === 'gone' ? 'publicGames.gone' : 'publicGames.loadFailed')} />
+		<Button icon="players" href={resolve('/public-games')}>{t('publicGames.backToList')}</Button>
+	{:else if game}
+		<PageSection title={t('publicGames.about')}>
+			{#if game.listing.description}<p class="about">{game.listing.description}</p>{/if}
+			{#if game.listing.tags.length}<ListingTags tags={game.listing.tags} />{/if}
+			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
+		</PageSection>
+		<PageSection title={t('publicGames.seats')}>
+			{#snippet aside()}<span class="sub"
+					>{t('publicGames.seatedOf', {
+						seated: seatedCount(game!),
+						seats: game!.seats.length
+					})}</span
+				>{/snippet}
+			{#if game.seats.length}<ListingSeats seats={game.seats} />{:else}<NoneState />{/if}
+		</PageSection>
+	{/if}
+</Page>
+
+<SignInDialog bind:open={signIn} />
+<Dialog bind:open={sharing} title={t('publicGames.share')}>
+	<SharePanel
+		{url}
+		title={game?.listing.name ?? t('publicGames.title')}
+		qrLabel={t('room.qrLabel')}
+		pending=""
+		code={{ label: t('publicGames.joinCode'), value: formatRoomCode(code) }}
+	/>
+</Dialog>
+
+<style>
+	.sub {
+		color: var(--on-surface-muted);
+	}
+	.side {
+		display: grid;
+		gap: var(--space-4);
+	}
+	.about {
+		margin: 0 0 var(--space-2);
+		max-inline-size: 60ch;
+		line-height: 1.45;
+		white-space: pre-line;
+	}
+</style>

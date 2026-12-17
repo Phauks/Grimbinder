@@ -125,6 +125,17 @@
 			{t('room.transfer.button')}
 		</Button>
 	{/if}
+	<!-- The room's place in Public games (lobbies step 1), while the room is connected. -->
+	{#if host.status === 'open'}
+		<Button
+			variant="quiet"
+			icon="players"
+			data-testid="menu-public-listing"
+			onclick={() => act(() => (sessionDialogs.listing = true))}
+		>
+			{t('publicGames.listing')}
+		</Button>
+	{/if}
 	<!-- New game takes End game's place once the game has ended (Trevor, 2026-10-26). -->
 	{#if !ended}
 		<Button variant="danger" icon="close" onclick={() => onEnd && act(onEnd)}>End game</Button>

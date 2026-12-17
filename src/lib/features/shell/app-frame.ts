@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { tick } from 'svelte';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
-import { APP_ITEMS, NAV_SECTIONS, type NavItem } from '#lib/features/shell/nav.ts';
+import { APP_ITEMS, NAV_SECTIONS, navHref, type NavItem } from '#lib/features/shell/nav.ts';
 import { PANE_VIEWS, sidePane, type PaneView } from '#lib/features/room/side-pane.svelte.ts';
 
 /**
@@ -61,7 +61,7 @@ function turnPane(view: PaneView | 'board' | undefined): void {
 /** Opens a target in this app, without the leave-game question (the page around it chose). */
 function open(target: FrameTarget): void {
 	if ('page' in target) {
-		leaveWithoutAsking(() => void goto(resolve(target.page), { replaceState: true }));
+		leaveWithoutAsking(() => void goto(navHref(target.page), { replaceState: true }));
 		return;
 	}
 	const to = resolve('/grimoire/[gameId]', { gameId: target.gameId });

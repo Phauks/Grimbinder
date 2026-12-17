@@ -1,0 +1,427 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
+	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
+	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import {
+		PUBLIC_LANGUAGES,
+		PUBLIC_TAGS,
+		filterPublicGames,
+		seatedCount,
+		type PublicGame,
+		type PublicLanguage,
+		type PublicTag
+	} from '#lib/core/sync/public-games.ts';
+	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { phaseText } from '#lib/features/game/phase-text.ts';
+	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Chip from '#lib/ui/primitives/Chip.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import SearchField from '#lib/ui/primitives/SearchField.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import ListingTags from './ListingTags.svelte';
+	import PingBars from './PingBars.svelte';
+	import { listPublicGames, pingPublicGame } from './public-games-api.ts';
+	import { languageName, regionName, seatsText, startText, tagText } from './public-game-text.ts';
+
+	/**
+	 * Public games (online play, lobbies step 1; Trevor 2026-12-17): every listed game, soonest
+	 * first. A row opens the game's own page (option B). The list asks each room what it holds,
+	 * so seats are the game's own as they change.
+	 */
+	const wide = new MediaQuery('min-width: 56rem', true);
+	let games = $state<PublicGame[]>();
+	let failed = $state(false);
+	const pings = new SvelteMap<string, number | undefined>();
+	let now = $state(Date.now());
+
+	let search = $state('');
+	let game = $state('');
+	/** The device's language when listings use it; "" for any. */
+	let language = $state<PublicLanguage | ''>(deviceLanguage());
+	let freeSeat = $state(false);
+	let tags = $state<PublicTag[]>([]);
+	let filters = $state(false);
+
+	function deviceLanguage(): PublicLanguage | '' {
+		const lang = (globalThis.navigator?.language ?? '').slice(0, 2) as PublicLanguage;
+		return PUBLIC_LANGUAGES.includes(lang) ? lang : '';
+	}
+
+	const shown = $derived(
+		filterPublicGames(games ?? [], {
+			search,
+			game: game || undefined,
+			language: language || undefined,
+			freeSeat,
+			tags
+		})
+	);
+
+	async function load() {
+		try {
+			games = await listPublicGames();
+			failed = false;
+			now = Date.now();
+			for (const g of games) {
+				if (!pings.has(g.code)) {
+					pings.set(g.code, undefined);
+					void pingPublicGame(g.code).then((ms) => pings.set(g.code, ms));
+				}
+			}
+		} catch {
+			failed = true;
+		}
+	}
+
+	onMount(() => {
+		void load();
+		// Seats and starts move while the list is open.
+		const timer = setInterval(() => void load(), 30_000);
+		return () => clearInterval(timer);
+	});
+
+	const gameOptions = $derived([
+		{ value: '', label: t('publicGames.allGames') },
+		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }))
+	]);
+	const languageOptions = $derived([
+		{ value: '', label: t('publicGames.anyLanguage') },
+		...PUBLIC_LANGUAGES.map((l) => ({ value: l, label: languageName(l) }))
+	]);
+
+	/** New game with its Public games listing on. */
+	const hostHref = `${resolve('/new')}#public` as ResolvedPathname;
+	const gameHref = (g: PublicGame) => resolve('/public-games/[code]', { code: g.code });
+	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
+	const fill = (g: PublicGame) => (g.seats.length ? seatedCount(g) / g.seats.length : 0);
+
+	type Column = 'name' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
+	const columns = $derived<DataColumn<Column, PublicGame>[]>([
+		{
+			id: 'name',
+			label: t('publicGames.game'),
+			rowHeader: true,
+			flush: true,
+			width: 'minmax(17rem, 1fr)',
+			value: (g) => g.listing.name
+		},
+		{
+			id: 'host',
+			label: t('publicGames.colHost'),
+			flush: true,
+			wide: true,
+			width: '7.5rem',
+			value: (g) => g.host ?? ''
+		},
+		{
+			id: 'code',
+			label: t('publicGames.colCode'),
+			flush: true,
+			wide: true,
+			width: '5.5rem',
+			value: (g) => g.code
+		},
+		{
+			id: 'seats',
+			label: t('publicGames.colSeats'),
+			flush: true,
+			wide: true,
+			width: '5.5rem',
+			value: seatedCount
+		},
+		{
+			id: 'starts',
+			label: t('publicGames.colStarts'),
+			flush: true,
+			wide: true,
+			width: '6.5rem',
+			value: (g) => (g.playing ? Number.POSITIVE_INFINITY : (g.listing.startsAt ?? now))
+		},
+		{
+			id: 'tags',
+			label: t('publicGames.tags'),
+			flush: true,
+			wide: true,
+			wider: true,
+			width: '10.5rem',
+			value: (g) => g.listing.tags.map(tagText).join(', ')
+		},
+		{
+			id: 'ping',
+			label: t('publicGames.colPing'),
+			flush: true,
+			wide: true,
+			width: '6rem',
+			value: (g) => pings.get(g.code) ?? Number.POSITIVE_INFINITY
+		}
+	]);
+
+	function toggleTag(tag: PublicTag) {
+		tags = tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag];
+	}
+</script>
+
+<Page title={t('publicGames.title')} iconActions={!wide.current}>
+	{#snippet actions()}
+		{#if wide.current}<Button icon="add" href={hostHref}>{t('publicGames.host')}</Button
+			>{:else}<IconButton icon="add" label={t('publicGames.host')} href={hostHref} />{/if}
+	{/snippet}
+	{#snippet toolbar()}
+		<div class="filters" class:wide={wide.current}>
+			<SearchField
+				label={t('publicGames.search')}
+				placeholder={wide.current ? t('publicGames.searchHint') : t('publicGames.search')}
+				bind:value={search}
+			/>
+			{#if wide.current}
+				<Select
+					label={t('publicGames.game')}
+					hideLabel
+					value={game}
+					options={gameOptions}
+					onChange={(v) => (game = v)}
+				/>
+				<Select
+					label={t('publicGames.language')}
+					hideLabel
+					value={language}
+					options={languageOptions}
+					onChange={(v) => (language = v as PublicLanguage | '')}
+				/>
+				<Toggle
+					label={t('publicGames.freeSeat')}
+					checked={freeSeat}
+					onChange={(v) => (freeSeat = v)}
+				/>
+			{:else}
+				<IconButton
+					icon="filter"
+					label={t('publicGames.filters')}
+					onclick={() => (filters = true)}
+				/>
+			{/if}
+		</div>
+	{/snippet}
+	{#if failed && !games}
+		<NoneState text={t('publicGames.loadFailed')} />
+	{:else}
+		<div class="list">
+			<DataTable
+				label={t('publicGames.title')}
+				{columns}
+				rows={shown}
+				key={(g) => g.code}
+				narrow="hide"
+				fit="container"
+				empty={games ? t('common.none') : ''}
+				testid="public-games"
+			>
+				{#snippet cell(g, column)}
+					{#if column.id === 'host'}
+						<span class="cell">
+							{#if g.host}<a class="host" href={profileHref(g.host)}>{g.host}</a>{:else}<NoneState
+									inline
+								/>{/if}
+						</span>
+					{:else}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- gameHref resolves -->
+						<a class="cell" class:lead={column.id === 'name'} href={gameHref(g)}>
+							{#if column.id === 'name'}
+								<span class="two">
+									<span class="title">{g.listing.name}</span>
+									<span class="sub">{subline(g)}</span>
+								</span>
+								<span class="figs">
+									<span class="fig"><PingBars ms={pings.get(g.code)} bare /> {seatsText(g)}</span>
+									<span class="sub"
+										>{g.playing
+											? t('publicGames.playingPhase', { phase: phaseText(g.playing) })
+											: startText(g.listing.startsAt, now)}</span
+									>
+								</span>
+							{:else if column.id === 'code'}<span class="num">{formatRoomCode(g.code)}</span>
+							{:else if column.id === 'seats'}<span class="stack"
+									><span class="num">{seatsText(g)}</span><span class="meter"
+										><span style:inline-size="{fill(g) * 100}%"></span></span
+									></span
+								>
+							{:else if column.id === 'starts'}
+								{#if g.playing}<span class="stack"
+										><span>{t('publicGames.playing')}</span><span class="sub"
+											>{phaseText(g.playing)}</span
+										></span
+									>{:else}{startText(g.listing.startsAt, now)}{/if}
+							{:else if column.id === 'tags'}<ListingTags tags={g.listing.tags} one />
+							{:else}<span class="stack"
+									><PingBars ms={pings.get(g.code)} />{#if g.country}<span class="sub"
+											>{regionName(g.country)}</span
+										>{/if}</span
+								>{/if}
+						</a>
+					{/if}
+				{/snippet}
+			</DataTable>
+		</div>
+	{/if}
+</Page>
+
+<BottomSheet bind:open={filters} title={t('publicGames.filters')}>
+	<div class="sheet-filters">
+		<Select
+			label={t('publicGames.game')}
+			value={game}
+			options={gameOptions}
+			onChange={(v) => (game = v)}
+		/>
+		<Select
+			label={t('publicGames.language')}
+			value={language}
+			options={languageOptions}
+			onChange={(v) => (language = v as PublicLanguage | '')}
+		/>
+		<fieldset class="tag-pick">
+			<legend>{t('publicGames.tags')}</legend>
+			{#each PUBLIC_TAGS as tag (tag)}<Chip
+					pressed={tags.includes(tag)}
+					onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
+				>{/each}
+		</fieldset>
+		<Toggle label={t('publicGames.freeSeat')} checked={freeSeat} onChange={(v) => (freeSeat = v)} />
+	</div>
+	{#snippet actions()}
+		<Button variant="accent" onclick={() => (filters = false)}
+			>{t('publicGames.show', { count: shown.length })}</Button
+		>
+	{/snippet}
+</BottomSheet>
+
+<style>
+	.filters {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-2);
+		inline-size: 100%;
+	}
+	.filters.wide {
+		grid-template-columns: minmax(14rem, 1fr) 15rem 11rem auto;
+		gap: var(--space-3);
+	}
+	.cell {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		inline-size: 100%;
+		block-size: 100%;
+		min-block-size: var(--tap-target);
+		padding: var(--space-2) var(--space-3);
+		color: inherit;
+		text-decoration: none;
+		text-align: start;
+	}
+	.cell.lead {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+	}
+	.two {
+		display: grid;
+		min-inline-size: 0;
+	}
+	.figs {
+		display: grid;
+		justify-items: end;
+		flex: none;
+	}
+	/* The row's figures have their own columns once the table is wide enough for them. */
+	@container data-table (min-width: 48rem) {
+		.figs {
+			display: none;
+		}
+	}
+	/* A phone's rows are one lead cell each, so the header row would say nothing. */
+	@container data-table (max-width: 48rem) {
+		.list :global(thead) {
+			display: none;
+		}
+	}
+	.fig {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4em;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.host {
+		color: var(--on-surface);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.num {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.stack {
+		display: grid;
+		gap: 0.25em;
+		justify-items: start;
+	}
+	.title {
+		display: block;
+		font-family: var(--font-heading);
+		color: var(--heading);
+		font-size: 1.05rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.sub {
+		display: block;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		color: var(--on-surface-muted);
+		font-size: 0.85rem;
+	}
+	.meter {
+		display: block;
+		inline-size: 4rem;
+		block-size: 0.25rem;
+		border-radius: var(--radius-full);
+		background: var(--surface-hover);
+		overflow: hidden;
+	}
+	.meter > span {
+		display: block;
+		block-size: 100%;
+		background: var(--heading);
+	}
+	.sheet-filters {
+		display: grid;
+		gap: var(--space-3);
+		padding-block-end: var(--space-2);
+	}
+	.tag-pick {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+	.tag-pick legend {
+		padding: 0 0 var(--space-1);
+		color: var(--on-surface-muted);
+		font-family: var(--font-heading);
+	}
+</style>

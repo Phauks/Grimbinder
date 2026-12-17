@@ -1,0 +1,82 @@
+<script lang="ts">
+	import type { PublicGame } from '#lib/core/sync/public-games.ts';
+	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PingBars from './PingBars.svelte';
+	import {
+		dataText,
+		languageName,
+		regionName,
+		seatsText,
+		startsText,
+		talkText
+	} from './public-game-text.ts';
+
+	/** A listed game's facts, one label and value a row. */
+	let { game, ping, now }: { game: PublicGame; ping: number | undefined; now: number } = $props();
+</script>
+
+<dl class="facts">
+	<dt>{game.game.host}</dt>
+	<dd>
+		{#if game.host}<a class="link" href={profileHref(game.host)}>{game.host}</a>{:else}<NoneState
+				inline
+			/>{/if}
+	</dd>
+	<dt>{t('publicGames.starts')}</dt>
+	<dd>{startsText(game, now)}</dd>
+	<dt>{t('publicGames.seats')}</dt>
+	<dd>{seatsText(game)}</dd>
+	<dt>{t('publicGames.joinCode')}</dt>
+	<dd class="num" data-testid="public-game-code">{formatRoomCode(game.code)}</dd>
+	<dt>{t('publicGames.talk')}</dt>
+	<dd>{talkText(game)}</dd>
+	<dt>{t('publicGames.language')}</dt>
+	<dd>{languageName(game.listing.language)}</dd>
+	<dt>{t('publicGames.connection')}</dt>
+	<dd class="row">
+		<PingBars ms={ping} />{#if game.country}<span class="muted">{regionName(game.country)}</span
+			>{/if}
+	</dd>
+	<dt>{t('publicGames.data')}</dt>
+	<dd>{dataText(game)}</dd>
+</dl>
+
+<style>
+	.facts {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+		margin: 0;
+	}
+	dt {
+		color: var(--on-surface-muted);
+	}
+	dd {
+		margin: 0;
+		min-inline-size: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.num {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.05em;
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+	}
+	.muted {
+		color: var(--on-surface-muted);
+	}
+	.link {
+		color: var(--accent-text, var(--accent));
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+	}
+</style>

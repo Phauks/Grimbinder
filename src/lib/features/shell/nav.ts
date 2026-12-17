@@ -1,3 +1,5 @@
+import { resolve } from '$app/paths';
+import type { ResolvedPathname } from '$app/types';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
@@ -11,6 +13,7 @@ export interface NavItem {
 		| '/'
 		| '/new'
 		| '/join'
+		| '/public-games'
 		| '/history'
 		| '/scripts'
 		| '/library'
@@ -37,6 +40,14 @@ export interface NavItem {
 	icon: IconSlot;
 }
 
+/**
+ * A destination's link. `resolve` takes one route at a time, and TypeScript checks a union of
+ * routes against it only up to 25 of them, so the union is resolved here as one.
+ */
+export function navHref(path: NavItem['path']): ResolvedPathname {
+	return (resolve as (route: NavItem['path']) => ResolvedPathname)(path);
+}
+
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
 export interface NavSection {
 	id: 'games' | 'prepare' | 'build' | 'you';
@@ -55,7 +66,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			{ id: 'new', path: '/new', label: 'shell.navNewGame', icon: 'add' },
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28).
-			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' }
+			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' },
+			// Listed online games anyone can join (lobbies step 1, Trevor 2026-12-17).
+			{ id: 'public-games', path: '/public-games', label: 'shell.navPublicGames', icon: 'players' }
 			// History is under "You", beside Friends (Trevor, 2026-10-29).
 		]
 	},

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Script } from '#lib/core/data/index.ts';
-import type { PlayerName, SeatId } from '#lib/core/model/index.ts';
+import type { PlayerName, Script } from '#lib/core/data/index.ts';
+import type { SeatId } from '#lib/core/model/index.ts';
 import {
 	filterPublicGames,
 	hasFreeSeat,
@@ -108,7 +108,7 @@ describe('publicGame', () => {
 			country: 'US',
 			game: { id: 'botc', host: 'Storyteller' }
 		});
-		expect(game.seats).toEqual(['Ana', 'Ben', undefined, undefined, undefined]);
+		expect(game.seats).toEqual(['Ana', 'Ben', null, null, null]);
 		expect(seatedCount(game)).toBe(2);
 		expect(hasFreeSeat(game)).toBe(true);
 	});
@@ -144,7 +144,7 @@ describe('filter and sort', () => {
 			code,
 			listing: { ...listing, ...l },
 			game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
-			seats: ['Ana', undefined],
+			seats: ['Ana', null],
 			...over
 		}) as PublicGame;
 	const games = [

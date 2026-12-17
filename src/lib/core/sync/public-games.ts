@@ -109,8 +109,8 @@ export interface PublicGame {
 	script?: string;
 	/** The host's username, for their profile page; left out when their account has none. */
 	host?: string;
-	/** Each seat in order, by its player's name; undefined for a seat no one sits in. */
-	seats: (string | undefined)[];
+	/** Each seat in order, by its player's name; null (it goes as JSON) for an open seat. */
+	seats: (string | null)[];
 	/** The game's phase once it has begun; left out before the first night. */
 	playing?: GamePhase;
 	/** The country the room was opened from (ISO 3166 code), to judge the trip to it. */
@@ -146,16 +146,16 @@ export function publicGame(
 }
 
 /** The board's seats once it has published them, else the planned count, all open. */
-function tableSeats(room: RoomState, listing: PublicListing): (string | undefined)[] {
+function tableSeats(room: RoomState, listing: PublicListing): (string | null)[] {
 	const seats = room.public?.seats;
-	if (!seats?.length) return Array.from({ length: listing.seats ?? 0 }, () => undefined);
+	if (!seats?.length) return Array.from({ length: listing.seats ?? 0 }, () => null);
 	return seats.map((seat) => {
 		const member = room.members.find((m) => m.seatId === seat.seatId);
-		return member ? (seat.playerName ?? member.name ?? '') : undefined;
+		return member ? (seat.playerName ?? member.name ?? '') : null;
 	});
 }
 
-export const seatedCount = (game: PublicGame) => game.seats.filter((s) => s !== undefined).length;
+export const seatedCount = (game: PublicGame) => game.seats.filter((s) => s !== null).length;
 
 /** A free seat to take: one is open and the game hasn't begun. */
 export const hasFreeSeat = (game: PublicGame) =>

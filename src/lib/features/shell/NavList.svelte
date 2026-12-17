@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -21,6 +20,7 @@
 		HISTORY_ITEM,
 		HOME_ITEM,
 		isCurrent,
+		navHref,
 		NAV_SECTIONS,
 		REPORTS_ITEM,
 		LIVE_GAMES_ITEM,
@@ -114,7 +114,7 @@
 {#snippet link(item: NavItem)}
 	<li>
 		<a
-			href={resolve(item.path)}
+			href={navHref(item.path)}
 			aria-current={isCurrent(item, page.url.pathname) ? 'page' : undefined}
 			onclick={() => onChoose?.()}
 		>

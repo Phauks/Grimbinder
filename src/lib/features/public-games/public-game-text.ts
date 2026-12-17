@@ -1,0 +1,59 @@
+import {
+	seatedCount,
+	type PublicGame,
+	type PublicLanguage,
+	type PublicTag
+} from '#lib/core/sync/public-games.ts';
+import { phaseText } from '#lib/features/game/phase-text.ts';
+import { locale, t } from '#lib/i18n/locale.svelte.ts';
+
+/** Words for the host's tags, the same on every listing. */
+export const tagText = (tag: PublicTag) => t(`publicGames.tag.${tag}`);
+
+/** A language in its own words ("Deutsch"), so a reader finds theirs whatever the app's. */
+export function languageName(language: PublicLanguage): string {
+	const name = new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language;
+	return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
+}
+
+/** The country a room was opened from, in the app's language. */
+export function regionName(country: string): string {
+	try {
+		return new Intl.DisplayNames([locale.current], { type: 'region' }).of(country) ?? country;
+	} catch {
+		return country;
+	}
+}
+
+export const seatsText = (game: PublicGame) =>
+	t('publicGames.seatsOf', { seated: seatedCount(game), seats: game.seats.length });
+
+/** Now, in so many minutes or hours, or the time (and day, if not today). */
+export function startText(startsAt: number | undefined, now: number): string {
+	const minutes = Math.round(((startsAt ?? now) - now) / 60_000);
+	if (minutes <= 0) return t('publicGames.now');
+	if (minutes < 60) return t('publicGames.inMinutes', { count: minutes });
+	if (minutes % 60 === 0 && minutes <= 180)
+		return t('publicGames.inHours', { count: minutes / 60 });
+	const at = new Date(startsAt!);
+	const today = new Date(now).toDateString() === at.toDateString();
+	return new Intl.DateTimeFormat(locale.current, {
+		...(today ? {} : { weekday: 'short' }),
+		timeStyle: 'short'
+	}).format(at);
+}
+
+/** When it starts, or that it has begun and where it is up to. */
+export const startsText = (game: PublicGame, now: number) =>
+	game.playing
+		? t('publicGames.playingPhase', { phase: phaseText(game.playing) })
+		: startText(game.listing.startsAt, now);
+
+export const talkText = (game: PublicGame) =>
+	t(game.listing.talk === 'video' ? 'publicGames.talkVideo' : 'publicGames.talkVoice');
+
+export const dataText = (game: PublicGame) =>
+	t(game.listing.talk === 'video' ? 'publicGames.dataVideo' : 'publicGames.dataVoice');
+
+/** Signal bars for a round trip: three under 80 ms, two under 150 ms, else one. */
+export const pingBars = (ms: number) => (ms < 80 ? 3 : ms < 150 ? 2 : 1);

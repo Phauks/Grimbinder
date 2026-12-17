@@ -37,6 +37,8 @@ export const showcase = {
 		'Pick a script, for Blood on the Clocktower, Werewolf or Mafia, and the players, then deal the characters.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
+	'showcase.publicGames': 'Public games',
+	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find official and community scripts.',
 	'showcase.library': 'Library',
