@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 /**
@@ -12,6 +14,7 @@ export const DUPLICATE_CHARACTERS: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'duplicate-characters',
 	name: 'Duplicate Characters',
+	games: [currentGame(BOTC)],
 	// Trevor's own wording (2026-10-24).
 	about: 'There can be multiple copies of characters in the bag.',
 	sources: [],

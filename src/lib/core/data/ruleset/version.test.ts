@@ -1,0 +1,36 @@
+/**
+ * Each ruleset's version goes up whenever its file changes (Trevor, 2026-12-17: "modes will need
+ * to be verified against a version number of the game, in case there are updates"), so a mode
+ * written for one version of a game can tell when the game has changed since. The file of each
+ * version is pinned here by its hash.
+ */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { ALL_RULESETS } from './index.ts';
+
+/**
+ * Each game's file at each version. Changing a ruleset's file fails this test: raise its
+ * `version`, then record the new hash here.
+ */
+const FILE_HASH: Record<string, Record<number, string>> = {
+	botc: { 1: '3b003bfeda7dc8cb' },
+	werewolf: { 1: '362ef3b894309c8a' }
+};
+
+function fileHash(id: string): string {
+	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8');
+	return createHash('sha256').update(text).digest('hex').slice(0, 16);
+}
+
+describe('ruleset versions', () => {
+	it.each(ALL_RULESETS.map((r) => [r.id, r] as const))(
+		'%s goes up a version whenever its file changes',
+		(id, ruleset) => {
+			expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);
+			expect(FILE_HASH[id]?.[ruleset.version], `${id} version ${ruleset.version}`).toBe(
+				fileHash(id)
+			);
+		}
+	);
+});

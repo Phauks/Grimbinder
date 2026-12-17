@@ -86,6 +86,13 @@ export interface Terms {
 export interface Ruleset {
 	id: string;
 	name: string;
+	/**
+	 * The ruleset's version, a whole number from 1 (Trevor, 2026-12-17: "modes will need to be
+	 * verified against a version number of the game, in case there are updates"). It goes up
+	 * whenever the ruleset's file changes (`ruleset.test.ts` pins each version's file), and a mode
+	 * or special rule names the versions it was written for (`modes/games.ts`).
+	 */
+	version: number;
 	/** Where the rules come from. */
 	source: string;
 	/** The game's own words, shown wherever the app names these parts: each game brings its own. */

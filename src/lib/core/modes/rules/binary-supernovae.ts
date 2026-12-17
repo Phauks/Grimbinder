@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/binary-supernovae/';
@@ -15,6 +17,7 @@ export const BINARY_SUPERNOVAE: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'binary-supernovae',
 	name: 'Binary Supernovae',
+	games: [currentGame(BOTC)],
 	// Our own wording, approved 2026-10-22 with its instructions (approved-about.ts).
 	about:
 		'One extra Demon is in play. Good wins as soon as any Demon dies by execution; a Demon killed any other way doesn’t end the game.',
