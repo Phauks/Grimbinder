@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import botc from './botc.json' with { type: 'json' };
+import mafia from './mafia.json' with { type: 'json' };
 import werewolf from './werewolf.json' with { type: 'json' };
 import { GAME_PARTS } from './parts/index.ts';
 import { readGame } from './read.ts';
@@ -23,6 +24,7 @@ describe('reading a game file', () => {
 	it('reads the bundled games with no problems', () => {
 		expect(problems(botc)).toEqual([]);
 		expect(problems(werewolf)).toEqual([]);
+		expect(problems(mafia)).toEqual([]);
 	});
 
 	it('lists every problem with where it is', () => {
@@ -62,6 +64,13 @@ describe('reading a game file', () => {
 		expect(problems({ ...werewolf, types, setup })).toEqual([
 			'types[2].alignment: no alignment “pack”',
 			'setup.counts.6: deals 5 characters to 6 players'
+		]);
+	});
+
+	it('needs a version, a whole number from 1, that modes name', () => {
+		expect(problems(without(werewolf, 'version'))).toEqual(['version: missing']);
+		expect(problems({ ...werewolf, version: 1.5 })).toEqual([
+			'version: expected a whole number from 1'
 		]);
 	});
 

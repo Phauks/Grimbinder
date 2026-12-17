@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const PAGE = 'https://beardytas.com/garden-of-djinn/the-warrens/';
@@ -13,6 +15,7 @@ export const WARRENS: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'warrens',
 	name: 'The Warrens',
+	games: [currentGame(BOTC)],
 	// Our own wording, approved by Trevor 2026-10-23 (approved-about.ts).
 	about:
 		'While 5 or more players are alive, an evil player who nominates another living evil player swaps characters with them at once. Travellers are left out.',

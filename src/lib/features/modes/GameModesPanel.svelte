@@ -13,6 +13,7 @@
 		type Script
 	} from '#lib/core/data/index.ts';
 	import { MAX_PLAYERS, MAX_SEATS, MIN_PLAYERS } from '#lib/core/engine/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import {
 		bannedIn,
 		campaignRule,
@@ -304,6 +305,11 @@
 			return [];
 		}
 	});
+	/**
+	 * The game the chosen script plays: the Game mode drop-down offers only modes written for
+	 * it (Trevor, 2026-12-17: modes are checked against the game and its version).
+	 */
+	const ruleset = $derived(rulesetOf(previewBases[0]));
 	const previews = $derived.by((): LoadedScript[] => {
 		if (!data) return [];
 		const campaignScript: Script | undefined = continuing?.games[Number(versionValue)]?.script;
@@ -428,7 +434,7 @@
 					label={t('modes.label')}
 					hideLabel
 					value={modeId}
-					options={modeOptions()}
+					options={modeOptions(ruleset, modeId)}
 					onChange={(v) => {
 						modeId = v;
 						restrictions = NO_RESTRICTIONS;

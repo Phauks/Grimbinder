@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { GAME_MODE_FORMAT, type GameMode } from '../types.ts';
 
 /**
@@ -16,6 +18,7 @@ export const SUSHI_BUFFET: GameMode = {
 	format: GAME_MODE_FORMAT,
 	id: 'sushi-buffet',
 	name: 'Sushi Buffet',
+	games: [currentGame(BOTC)],
 	about:
 		'Each Player can select from three drafted characters, players can select their character, or mulligan into a new set of two drafted characters, where they once again can select their character, or mulligan into the final character. The demon gets no bluffs.',
 	aliases: ['Draft Buffet'],
