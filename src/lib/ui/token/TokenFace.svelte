@@ -242,11 +242,14 @@
 		object-fit: contain;
 	}
 	/* With the name along the bottom, the icon is smaller and higher, so the name has its own
-	   band and never runs over the picture (Trevor, 2026-12-17). */
+	   band and never runs over the picture (Trevor, 2026-12-17: "better fit emojis with
+	   character names so they do not overlap"). Its bottom stays above the ends of the name's
+	   arc, which rise towards the side leaves, so wide emoji (lips, a magnifying glass) clear
+	   the first and last letters too. */
 	[data-named] img {
-		top: 41%;
-		width: calc(56% * var(--token-icon, 1));
-		height: calc(56% * var(--token-icon, 1));
+		top: 35%;
+		width: calc(48% * var(--token-icon, 1));
+		height: calc(48% * var(--token-icon, 1));
 	}
 	.name {
 		fill: var(--on-token);
