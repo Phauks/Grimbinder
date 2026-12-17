@@ -331,7 +331,7 @@ test('a computer window uses its whole width, the game pinned while the lab scro
 	await expect(frame).toBeInViewport({ ratio: 0.9 });
 });
 
-test("the lab's game stays on this device, out of the device's own room", async ({ page }) => {
+test("the lab's game stays on this device and never opens a room", async ({ page }) => {
 	// Trevor, 2026-11-06: "I could see potentially multiple people using character lab. I think
 	// this should be local, and not invoke a room code unless specifically asks for it with a
 	// button". This device already has a room for a real game.
@@ -344,6 +344,10 @@ test("the lab's game stays on this device, out of the device's own room", async 
 	});
 	const sockets: string[] = [];
 	page.on('websocket', (socket) => sockets.push(socket.url()));
+	const opened: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/rooms') opened.push(r.url());
+	});
 	await page.goto('/character-analyzer');
 	await lock(page, 'Philosopher');
 	await loadGame(page);
@@ -353,11 +357,14 @@ test("the lab's game stays on this device, out of the device's own room", async 
 	await expect(board.getByTestId('board-room-code')).toBeAttached();
 	await expect(board.getByTestId('board-room-code')).not.toContainText('482 913');
 	expect(sockets.filter((url) => url.includes('482913'))).toEqual([]);
-	// Share in the lab's game opens a room of its own, apart from the real game's.
-	await expect(board.getByTestId('board-room-code')).not.toContainText(/[0-9]{3} [0-9]{3}/);
+	// Share opens no room at all (Trevor, 2026-12-17: "same with character analyzer, should
+	// not open actual room?"), so nobody can join the lab's game.
 	await board.getByRole('button', { name: 'Share' }).tap();
-	await expect(board.getByTestId('board-room-code')).toContainText(/[0-9]{3} [0-9]{3}/);
-	await expect(board.getByTestId('board-room-code')).not.toContainText('482 913');
+	await expect(
+		board.getByText(/This game stays on this device, so it has no room/).first()
+	).toBeVisible();
+	await expect(board.getByTestId('board-room-code')).not.toContainText(/[0-9]{3} [0-9]{3}/);
+	expect(opened).toEqual([]);
 });
 
 test('a phone or tablet shows the game as its own screen, upright and clear of the Lab bar', async ({

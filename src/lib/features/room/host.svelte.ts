@@ -67,7 +67,7 @@ import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
 import { applyTravellerPicks } from './host-traveller-pick.ts';
-import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { RolesShown } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { applySeats, boardPlaces, grantSit } from './host-seating.ts';
@@ -89,6 +89,8 @@ export class RoomHost {
 	scriptVote = $state.raw<ScriptVoteTally>(); // The vote on the next script (plan R1).
 	problem = $state(false); // Opening a room failed, e.g. offline.
 	opening = $state(false); // A room is being opened.
+	/** In the Character Analyzer's or Features page's frame: no room is ever opened here. */
+	readonly framed = inAppFrame();
 	removed = $state.raw<readonly RemovedMember[]>([]); // Phones removed this game (plan J37).
 	/**
 	 * Members the Storyteller gave Grim view (Trevor, 2026-11-16: a switch per person on
@@ -161,8 +163,9 @@ export class RoomHost {
 		return this.#socket?.refusedReason;
 	}
 
-	/** Opens a new room for this device. */
+	/** Opens a new room for this device; never in a frame (host-storage.ts). */
 	open(): Promise<void> {
+		if (this.framed) return Promise.resolve();
 		this.#openingRoom ??= this.#open().finally(() => {
 			this.#openingRoom = undefined;
 			this.opening = false;
