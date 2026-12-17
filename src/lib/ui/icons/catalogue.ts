@@ -69,6 +69,11 @@ export const ICON_SLOTS = {
 	timer: { label: 'Timer', choices: ['ph:timer', 'ph:hourglass'] },
 	loading: { label: 'Loading', choices: ['ph:circle-notch', 'ph:spinner'] },
 	sound: { label: 'Sound', choices: ['ph:speaker-high', 'ph:bell'] },
+	/** Call moderation (online play, Trevor 2026-12-17): the Storyteller's switches and a camera report. */
+	micOff: { label: 'Muted', choices: ['ph:microphone-slash'] },
+	cameraOff: { label: 'Camera off', choices: ['ph:video-camera-slash'] },
+	callRemove: { label: 'Out of the call', choices: ['ph:phone-x', 'ph:user-minus'] },
+	reportCamera: { label: 'Report camera', choices: ['ph:flag', 'ph:warning'] },
 	/**
 	 * Back to town (plan U2): the Storyteller calls the players back, on the day timer (Trevor,
 	 * 2026-11-01). Its own icon, not the timer's sound.

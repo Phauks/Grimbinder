@@ -43,7 +43,6 @@ import ph_file_arrow_down from '~icons/ph/file-arrow-down';
 import ph_file_arrow_up from '~icons/ph/file-arrow-up';
 import ph_fire from '~icons/ph/fire';
 import ph_fish from '~icons/ph/fish';
-import ph_flag from '~icons/ph/flag';
 import ph_floppy_disk from '~icons/ph/floppy-disk';
 import ph_flower from '~icons/ph/flower';
 import ph_folder_simple from '~icons/ph/folder-simple';
@@ -109,6 +108,7 @@ import ph_triangle from '~icons/ph/triangle';
 import ph_umbrella from '~icons/ph/umbrella';
 import ph_user from '~icons/ph/user';
 import ph_user_focus from '~icons/ph/user-focus';
+import ph_user_minus from '~icons/ph/user-minus';
 import ph_user_switch from '~icons/ph/user-switch';
 import ph_users from '~icons/ph/users';
 import ph_warning_circle from '~icons/ph/warning-circle';
@@ -160,7 +160,6 @@ const icons: IconMap = {
 	'ph:file-arrow-up': ph_file_arrow_up,
 	'ph:fire': ph_fire,
 	'ph:fish': ph_fish,
-	'ph:flag': ph_flag,
 	'ph:floppy-disk': ph_floppy_disk,
 	'ph:flower': ph_flower,
 	'ph:folder-simple': ph_folder_simple,
@@ -226,6 +225,7 @@ const icons: IconMap = {
 	'ph:umbrella': ph_umbrella,
 	'ph:user': ph_user,
 	'ph:user-focus': ph_user_focus,
+	'ph:user-minus': ph_user_minus,
 	'ph:user-switch': ph_user_switch,
 	'ph:users': ph_users,
 	'ph:warning-circle': ph_warning_circle,

@@ -11,6 +11,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import ModerationBench from './ModerationBench.svelte';
 
 	// Spike for online play (Trevor, 2026-12-17): a bare test bench for the room's voice and
 	// video call, its day rooms and the Storyteller's call. The real screens come after
@@ -286,6 +287,8 @@
 				{/each}
 			</ul>
 		</section>
+
+		<ModerationBench {call} {isStoryteller} {people} {nameOf} />
 
 		<section>
 			<h2>Room chat</h2>

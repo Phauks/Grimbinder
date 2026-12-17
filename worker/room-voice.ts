@@ -39,6 +39,18 @@ import {
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { canChat, canSpectatorChat } from '../src/lib/core/sync/room-chat.ts';
+import {
+	allowedTracks,
+	isRemoved,
+	parseModerationMessage,
+	type VoiceModeration
+} from '../src/lib/core/sync/room-voice-moderation.ts';
+import {
+	loadModeration,
+	MODERATION_KEY,
+	moderationMessage,
+	tellModeration
+} from './room-voice-moderation.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import { voiceBudget } from './voice-budget.ts';
@@ -152,6 +164,7 @@ async function syncOne(
 	voice: VoiceState,
 	roster: VoiceMember[],
 	speaker: string,
+	mod: VoiceModeration | undefined,
 	level: BudgetLevel
 ): Promise<void> {
 	const pub = state.pubs[speaker];
@@ -163,14 +176,18 @@ async function syncOne(
 	const have = state.pulls[speaker] ?? [];
 	// Its `voice-connected` brings it back here once its connection is up.
 	if (!canReceive(pub, have)) return;
-	const changes = pullChanges(
-		have,
+	// The Storyteller's moderation (room-voice-moderation.ts) on top of who would hear whom.
+	const wanted = allowedTracks(
+		mod,
+		state.pubs,
+		speaker,
 		affordable(
 			wantedTracks(voice, roster, state.pubs, speaker, state.spotlight?.[speaker]),
 			state,
 			level
 		)
 	);
+	const changes = pullChanges(have, wanted);
 	if (noChanges(changes)) return;
 	if (changes.close.length) {
 		const mids = changes.close.map((pull) => pull.mid);
@@ -241,6 +258,7 @@ const LEVEL_KEY = 'voice-level';
 async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void> {
 	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 	const state = await loadSfu(host.ctx);
+	const mod = await loadModeration(host.ctx);
 	if (voice) {
 		const roster = rosterOf(room);
 		const { level } = await voiceBudget(host.env);
@@ -251,7 +269,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		}
 		for (const speaker of Object.keys(state.pubs)) {
 			try {
-				await syncOne(host.ctx, sfu, state, voice, roster, speaker, level);
+				await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
 			} catch (error) {
 				// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
 				if (!(error instanceof SfuError && error.status === 425))
@@ -333,25 +351,47 @@ export function voiceMessage(
 	raw: unknown,
 	room: RoomState
 ): Promise<void> {
-	const message = parseVoiceMessage(raw);
 	const speaker = speakerOf(who);
+	// The Storyteller's moderation and camera reports: room-voice-moderation.ts.
+	const moderation = parseModerationMessage(raw);
+	if (moderation) {
+		return serial(host.ctx, async () => {
+			const sfu = sfuOf(host.env);
+			await moderationMessage(
+				host.ctx,
+				rosterOf(room),
+				voiceSockets(host.ctx),
+				speaker,
+				moderation,
+				{
+					drop: (member) => drop(host, sfu, room, member),
+					resync: async () => {
+						if (sfu) await syncAll(host, sfu, room);
+					}
+				}
+			);
+		});
+	}
+	const message = parseVoiceMessage(raw);
 	if (!message || (storytellerOnly(message) && speaker !== STORYTELLER)) return Promise.resolve();
 	// Room chat needs no SFU and doesn't wait behind its calls.
 	if (message.type === 'voice-chat') {
-		return host.ctx.storage
-			.get<VoiceState>(VOICE_KEY)
-			.then((voice) =>
-				relayChat(
-					host.ctx,
-					voice,
-					rosterOf(room),
-					voiceSockets(host.ctx),
-					ws,
-					speaker,
-					message.text,
-					message.channel
-				)
-			);
+		return Promise.all([
+			host.ctx.storage.get<VoiceState>(VOICE_KEY),
+			loadModeration(host.ctx)
+		]).then(([voice, mod]) =>
+			relayChat(
+				host.ctx,
+				// Someone out of the call can't type, nor read what others type.
+				isRemoved(mod, speaker) ? undefined : voice,
+				rosterOf(room),
+				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
+				ws,
+				speaker,
+				message.text,
+				message.channel
+			)
+		);
 	}
 	return serial(host.ctx, async () => {
 		const sfu = sfuOf(host.env);
@@ -361,25 +401,29 @@ export function voiceMessage(
 			if (message.type === 'voice-ready') {
 				ws.serializeAttachment({ ...who, voice: true } satisfies Attachment);
 				if (!sfu) {
-					// No call here, but room chat still works.
+					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
-					return tellViews(ctx, voice, room);
-				}
-				send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
+				} else send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				tellViews(ctx, voice, room);
+				tellModeration(await loadModeration(ctx), rosterOf(room), [{ ws, speaker }]);
 				return;
 			}
 			if (message.type === 'voice-on') {
 				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceState());
 				if (!message.on && voice) {
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
+					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY, MODERATION_KEY]);
 				}
 				tellViews(ctx, await ctx.storage.get<VoiceState>(VOICE_KEY), room);
+				tellModeration(await loadModeration(ctx), rosterOf(room), voiceSockets(ctx));
 				return;
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!voice) return send(ws, { type: 'voice-unavailable', reason: 'off' });
 			if (message.type === 'voice-join') {
+				// Taken out of the call by the Storyteller: no joining until let back.
+				if (isRemoved(await loadModeration(ctx), speaker)) {
+					return send(ws, { type: 'voice-error', reason: 'voice-join' });
+				}
 				const budget = await voiceBudget(host.env);
 				if (budget.level === 'stop')
 					return send(ws, { type: 'voice-unavailable', reason: 'budget' });

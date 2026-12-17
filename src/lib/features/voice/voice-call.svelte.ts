@@ -13,6 +13,12 @@ import type {
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL, SPECTATORS, type ChatMessage } from '#lib/core/sync/room-chat.ts';
+import type {
+	ModerationAction,
+	ModerationClientMessage,
+	ModerationServerMessage,
+	ModerationView
+} from '#lib/core/sync/room-voice-moderation.ts';
 import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
@@ -98,6 +104,11 @@ export class VoiceCall {
 	/** Room chat's last message didn't go (not allowed now, or too fast). */
 	chatRefused = $state(false);
 	/**
+	 * What the Storyteller did in the call (room-voice-moderation.ts): to this device, or to
+	 * everyone and the camera reports when this is the Storyteller's.
+	 */
+	moderation = $state<ModerationView>({});
+	/**
 	 * The spectators' chat, oldest first: spectators and the Storyteller only, never a player.
 	 * Kept on this device while it stays in the call; moving rooms doesn't clear it.
 	 */
@@ -108,6 +119,8 @@ export class VoiceCall {
 	spectatorChatRefused = $state(false);
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
+	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
+	reported = $state<string[]>([]);
 
 	readonly #socket: RoomSocket;
 	#pc: RTCPeerConnection | undefined;
@@ -133,13 +146,29 @@ export class VoiceCall {
 	}
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
-	#send(message: VoiceClientMessage): void {
+	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
 	}
 
 	/** Storyteller and player controls that change the voice room, sent as they are. */
 	control(message: VoiceClientMessage): void {
 		this.#send(message);
+	}
+
+	/** The Storyteller mutes, turns off the camera of, or takes out of the call `member` (or undoes it). */
+	moderate(member: string, action: ModerationAction, on: boolean): void {
+		this.#send({ type: 'voice-moderate', member, action, on });
+	}
+
+	/** Reports `member`'s camera to the Storyteller: once per phone, which the room enforces too. */
+	reportCamera(member: string): void {
+		if (!this.reported.includes(member)) this.reported = [...this.reported, member];
+		this.#send({ type: 'voice-camera-report', member });
+	}
+
+	/** The Storyteller lets a reported camera stand. */
+	allowCamera(member: string): void {
+		this.#send({ type: 'voice-camera-allow', member });
 	}
 
 	move(room: string, member?: string): void {
@@ -173,7 +202,7 @@ export class VoiceCall {
 	 * `listenOnly` (no microphone asked for).
 	 */
 	async join(video: boolean, listenOnly = false): Promise<void> {
-		if (this.status !== 'ready') return;
+		if (this.status !== 'ready' || this.moderation.removed) return;
 		this.status = 'joining';
 		try {
 			const pc = this.#connection();
@@ -219,11 +248,28 @@ export class VoiceCall {
 		}
 	}
 
-	/** Turns this device's microphone or camera on or off, without leaving. */
+	/**
+	 * Turns this device's microphone or camera on or off, without leaving. One the Storyteller
+	 * turned off stays off (the room sends it to nobody anyway).
+	 */
 	mute(kind: MediaKind, muted: boolean): void {
+		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
+		const off = muted || held === true;
 		for (const track of this.local?.getTracks() ?? [])
-			if (track.kind === kind) track.enabled = !muted;
-		this.muted = { ...this.muted, [kind]: muted };
+			if (track.kind === kind) track.enabled = !off;
+		this.muted = { ...this.muted, [kind]: off };
+	}
+
+	/** Follows what the Storyteller did to this device. */
+	#moderated(view: ModerationView): void {
+		const before = this.moderation;
+		this.moderation = view;
+		if (view.muted && !before.muted) this.mute('audio', true);
+		if (view.cameraOff && !before.cameraOff) this.mute('video', true);
+		if (view.removed && !before.removed && this.#pc) {
+			this.#closeConnection();
+			this.status = 'ready';
+		}
 	}
 
 	leave(): void {
@@ -290,8 +336,11 @@ export class VoiceCall {
 	}
 
 	#receive(raw: ServerMessage): void {
-		const message = raw as unknown as VoiceServerMessage;
+		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage;
 		switch (message.type) {
+			case 'voice-moderation':
+				this.#moderated(message.view);
+				return;
 			case 'voice-unavailable':
 				this.status = 'unavailable';
 				this.problem = UNAVAILABLE[message.reason];

@@ -120,6 +120,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'admin-accounts.e2e.ts',
 			'ambience.e2e.ts',
 			'badges.e2e.ts',
+			'call-moderation.e2e.ts',
 			'feedback-account.e2e.ts',
 			'friends.e2e.ts',
 			'invite-push.e2e.ts',
@@ -146,7 +147,17 @@ export const E2E_AREAS: E2eArea[] = [
 			'storyteller-sounds.e2e.ts',
 			'test-room.e2e.ts'
 		],
-		features: ['room', 'player', 'friends', 'account', 'push', 'show', 'sound', 'test-room']
+		features: [
+			'room',
+			'player',
+			'friends',
+			'account',
+			'push',
+			'show',
+			'sound',
+			'test-room',
+			'voice'
+		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.
 	{
