@@ -105,7 +105,7 @@ test('a card that belongs to a character sits under Character-Specific', async (
 });
 
 // Trevor (2026-11-05): "sleep with the harlot is a character specific info token, not enhanced".
-test("the Harlot's question sits under Character-Specific, not Enhanced", async ({ page }) => {
+test("the Harlot's question sits under Character-Specific, not Questions", async ({ page }) => {
 	await page.goto('/info-tokens');
 	const section = (name: string) =>
 		page.locator('section.collapsible').filter({ has: page.getByRole('heading', { name }) });
@@ -113,7 +113,7 @@ test("the Harlot's question sits under Character-Specific, not Enhanced", async 
 		section('Character-Specific').getByRole('button', { name: /^Sleep with the Harlot\?/ })
 	).toContainText('Harlot');
 	await expect(
-		section('Enhanced').getByRole('button', { name: /^Sleep with the Harlot\?/ })
+		section('Questions').getByRole('button', { name: /^Sleep with the Harlot\?/ })
 	).toHaveCount(0);
 });
 
@@ -125,7 +125,7 @@ test('"You are mad as" sits under Character-Specific with the Cerenovus', async 
 	await expect(
 		section('Character-Specific').getByRole('button', { name: /^You are mad as/ })
 	).toContainText('Cerenovus');
-	await expect(section('Enhanced').getByRole('button', { name: /^You are mad as/ })).toHaveCount(0);
+	await expect(section('Info').getByRole('button', { name: /^You are mad as/ })).toHaveCount(0);
 });
 
 test('in a game, a character card is offered only while its character is in play', async ({
@@ -282,29 +282,48 @@ test('a saved colour can be changed and cleared, with bold kept', async ({ page 
 	await expect(preview.locator('[data-ink="blue"]')).toHaveCount(0);
 });
 
-test("Trevor's Enhanced tokens sit apart, and the number is picked from a drop-down", async ({
+// Trevor (2026-12-16): "separate info tokens from standard and enhanced to questions, actions, info".
+test('the cards sit under Questions, Actions and Info, and the number is picked from a drop-down', async ({
 	page
 }) => {
 	await page.goto('/info-tokens');
-	const enhanced = page
-		.locator('section.collapsible')
-		.filter({ has: page.getByRole('heading', { name: 'Enhanced' }) });
-	for (const name of [
-		'Your number is',
-		'Yes/No',
-		'True/False',
-		'What are you bluffing?',
-		'Use your ability?',
-		'Select a player',
-		'Select a character',
-		'Please choose again',
-		'Are you sure?',
-		'This character is in play'
-	])
-		await expect(enhanced.getByRole('button', { name, exact: true })).toBeVisible();
+	const section = (name: string) =>
+		page.locator('section.collapsible').filter({ has: page.getByRole('heading', { name }) });
+	const groups = {
+		Questions: [
+			'Are you sure?',
+			'Did you nominate today?',
+			'Did you vote today?',
+			'Use your ability?',
+			'What are you bluffing?'
+		],
+		Actions: ['Please choose again', 'Select a character', 'Select a player'],
+		Info: [
+			'These are your Minions',
+			'These characters are not in play',
+			'This character is in play',
+			'This character selected you',
+			'This is the Demon',
+			'This player is',
+			'True/False',
+			'Yes/No',
+			'You are',
+			'Your number is'
+		]
+	};
+	const headings = page.getByRole('main').getByRole('heading', { level: 2 });
+	await expect(headings.nth(0)).toHaveText('Questions');
+	await expect(headings.nth(1)).toHaveText('Actions');
+	await expect(headings.nth(2)).toHaveText('Info');
+	for (const [heading, names] of Object.entries(groups))
+		for (const name of names)
+			await expect(section(heading).getByRole('button', { name, exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Standard', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Enhanced', exact: true })).toHaveCount(0);
+	const info = section('Info');
 	const shown = page.locator('[data-testid="show-to-player"][open]');
 
-	await enhanced.getByRole('button', { name: 'Your number is', exact: true }).tap();
+	await info.getByRole('button', { name: 'Your number is', exact: true }).tap();
 	// The dialog takes the token's own name (Trevor, 2026-10-18).
 	await expect(page.getByRole('dialog', { name: 'Your number is' })).toBeVisible();
 	await pickNumber(page, 'Your number is', 2);
@@ -314,13 +333,13 @@ test("Trevor's Enhanced tokens sit apart, and the number is picked from a drop-d
 	await shown.getByRole('button', { name: 'Close' }).tap();
 
 	// Two digits too, from the same drop-down (Trevor, 2026-10-30: no typed number box).
-	await enhanced.getByRole('button', { name: 'Your number is', exact: true }).tap();
+	await info.getByRole('button', { name: 'Your number is', exact: true }).tap();
 	await pickNumber(page, 'Your number is', 12);
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(shown.locator('.detail')).toHaveText('12');
 	await shown.getByRole('button', { name: 'Close' }).tap();
 
-	await enhanced.getByRole('button', { name: 'Yes/No', exact: true }).tap();
+	await info.getByRole('button', { name: 'Yes/No', exact: true }).tap();
 	await expect(page.getByRole('dialog', { name: 'Yes/No' })).toBeVisible();
 	await page.getByRole('combobox', { name: 'Answer' }).tap();
 	await page.getByRole('option', { name: 'No', exact: true }).tap();
@@ -330,7 +349,7 @@ test("Trevor's Enhanced tokens sit apart, and the number is picked from a drop-d
 	await shown.getByRole('button', { name: 'Close' }).tap();
 
 	// Short answers fill the screen on one line, the longest too (Trevor, 2026-10-30).
-	await enhanced.getByRole('button', { name: 'True/False', exact: true }).tap();
+	await info.getByRole('button', { name: 'True/False', exact: true }).tap();
 	await page.getByRole('combobox', { name: 'Answer' }).tap();
 	await page.getByRole('option', { name: 'False', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
@@ -469,7 +488,7 @@ test('every section lists its cards A to Z', async ({ page }) => {
 	await page.goto('/info-tokens');
 	// Trevor (2026-10-18): built-in and custom alike, by their words.
 	await expect(page.getByRole('button', { name: 'This is the Demon', exact: true })).toBeVisible();
-	for (const heading of ['Standard', 'Enhanced']) {
+	for (const heading of ['Questions', 'Actions', 'Info']) {
 		const names = await page
 			.locator('section.collapsible')
 			.filter({ has: page.getByRole('heading', { name: heading }) })
