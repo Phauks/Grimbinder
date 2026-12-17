@@ -88,6 +88,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'if-chosen.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
+			'last-night-pick.e2e.ts',
 			'lord-of-typhon-setup.e2e.ts',
 			'lunatic.e2e.ts',
 			'madness.e2e.ts',
