@@ -49,8 +49,9 @@ export interface VoiceState {
 	spectatorsSpeak?: true;
 	/** Only the Storyteller moves people between rooms (Trevor, 2026-12-17: "control movement"). */
 	movementLocked?: true;
-	/** Phones keep room chat when its people move, instead of forgetting it (a game setting,
-	 * Trevor 2026-12-17). The room still stores none. */
+	/** Phones keep room chat when its people move, instead of forgetting it: the game's chat
+	 * part says which (Trevor 2026-12-17: "designed into the game", not the Storyteller's
+	 * choice). The room still stores none. */
 	chatKept?: true;
 }
 

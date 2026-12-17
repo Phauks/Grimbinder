@@ -53,7 +53,7 @@ export type VoiceClientMessage =
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
 	| { type: 'voice-spectators'; on: boolean }
-	/** The game's room chat setting: kept on moving, or forgotten. */
+	/** The game's room chat rule, from its chat part: kept on moving, or forgotten. */
 	| { type: 'voice-chat-kept'; on: boolean };
 
 /** Another person's track arriving on this device's connection. */

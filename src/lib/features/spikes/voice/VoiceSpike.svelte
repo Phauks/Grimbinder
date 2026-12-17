@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { CALL, MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
 	import { MAX_ROOMS, STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
@@ -28,6 +29,9 @@
 		{ value: TOWN, label: 'Town' },
 		...(call?.view?.rooms ?? []).map((room) => ({ value: room.id, label: room.name }))
 	]);
+	const gameChoices = ALL_RULESETS.map((game) => ({ value: game.id, label: game.name }));
+	let gameId = $state(ALL_RULESETS[0].id);
+	const chatKept = (id: string) => rulesetById(id)?.chat.onMove === 'keep';
 	const countChoices = Array.from({ length: MAX_ROOMS + 1 }, (_, n) => ({
 		value: String(n),
 		label: n ? String(n) : 'None'
@@ -122,10 +126,15 @@
 						checked={false}
 						onChange={(on) => call?.control({ type: 'voice-listen', on })}
 					/>
-					<Toggle
-						label="Keep room chat when moving"
-						checked={call.view.chatKept === true}
-						onChange={(on) => call?.control({ type: 'voice-chat-kept', on })}
+					<!-- The game's rules decide whether chat is kept on moving, not the Storyteller. -->
+					<Select
+						label="Game"
+						value={gameId}
+						options={gameChoices}
+						onChange={(id) => {
+							gameId = id;
+							call?.control({ type: 'voice-chat-kept', on: chatKept(id) });
+						}}
 					/>
 					<div class="row">
 						<TextField label="New room" bind:value={roomName} />
