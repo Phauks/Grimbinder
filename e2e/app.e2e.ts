@@ -50,7 +50,7 @@ test('the Worker answers its health check and rejects bad room codes', async ({ 
 });
 
 /** The menu: the sidebar where it shows, else the drawer, opened. */
-// No footer (2026-10-23): its pages, Report an issue and the build line moved to the end of the
+// No footer (2026-10-23): its pages, Submit feedback and the build line moved to the end of the
 // menu, the build line just above the CCC logo (Trevor's pick: the menu's bottom).
 test('the menu ends with App, the build line and the CCC logo; there is no footer', async ({
 	page
@@ -78,7 +78,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		.toBeGreaterThan(0);
 	expect((await logo.boundingBox())!.y).toBeGreaterThan((await build.boundingBox())!.y);
 
-	await menu.getByRole('button', { name: 'Report an issue' }).tap();
+	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 

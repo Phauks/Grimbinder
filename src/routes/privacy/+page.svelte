@@ -362,7 +362,7 @@
 	</PageSection>
 	<PageSection title="Reports">
 		<p>
-			"Report an issue", "Report a problem" and the problem log open a report form in the app.
+			"Submit feedback", "Report a problem" and the problem log open a report form in the app.
 			Nothing is sent until you tap Send. A report holds:
 		</p>
 		<ul>
@@ -460,7 +460,7 @@
 	<PageSection title="Changes">
 		<p>
 			We will update this page before the app starts sending or storing anything new. Questions can
-			be asked through Report an issue.
+			be asked through Submit feedback.
 		</p>
 	</PageSection>
 	<OfficialNotice />

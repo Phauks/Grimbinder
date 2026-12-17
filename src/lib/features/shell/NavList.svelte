@@ -90,7 +90,7 @@
 			: []),
 		{
 			id: 'report',
-			label: t('shell.reportIssue'),
+			label: t('shell.submitFeedback'),
 			icon: 'report',
 			run: () => void reportWithDiagnostics()
 		},
@@ -169,7 +169,7 @@
 		{/snippet}
 		{@render section('app', t('shell.navSectionApp'), APP_ITEMS.length, appItems)}
 	</div>
-	<!-- Settings, Report an issue and the switch to the other build do something rather than go
+	<!-- Settings, Submit feedback and the switch to the other build do something rather than go
 	     somewhere, so they are buttons, not menu rows (Trevor, 2026-10-29). -->
 	<div class="actions">
 		{#each actions as action (action.id)}

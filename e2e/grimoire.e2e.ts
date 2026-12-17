@@ -5682,8 +5682,8 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 		/^Game settings (Game info )?(Character selection )?End game$/
 	);
 	await closePane(page);
-	// Report an issue opens the one Report form over the board (Trevor, 2026-10-20).
-	await (await theMenu(page)).getByRole('button', { name: 'Report an issue' }).tap();
+	// Submit feedback opens the one Report form over the board (Trevor, 2026-10-20).
+	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
