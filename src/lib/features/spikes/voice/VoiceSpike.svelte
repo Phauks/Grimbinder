@@ -7,7 +7,6 @@
 	import { deviceKey, lastRoom } from '#lib/features/room/player.svelte.ts';
 	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import CallHealth from '#lib/features/voice/CallHealth.svelte';
-	import { mirrorsSelf } from '#lib/features/voice/call-media.ts';
 	import { readStored } from '#lib/ui/stored.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -271,7 +270,7 @@
 							muted
 							autoplay
 							playsinline
-							class:mirrored={mirrorsSelf(call.local)}
+							class:mirrored={call.keeper.picked.mirror === true}
 							data-testid="call-self"
 							{@attach attach(call.local)}
 						></video>
@@ -285,7 +284,13 @@
 						class:spotlit={media.kind === 'video' && call.spotlit === media.speaker}
 					>
 						{#if media.kind === 'video'}
-							<video autoplay playsinline muted {@attach play(media.stream)}></video>
+							<video
+								autoplay
+								playsinline
+								muted
+								class:mirrored={call.mirrored.includes(media.speaker)}
+								{@attach play(media.stream)}
+							></video>
 							<Button
 								variant="quiet"
 								onclick={() =>
@@ -407,7 +412,7 @@
 	.tiles li.spotlit {
 		grid-column: 1 / -1;
 	}
-	/* Your own front camera as in a mirror (call-media.ts mirrorsSelf); others see it unmirrored. */
+	/* Mirror my camera: every phone swaps this picture's left and right (voice-call.svelte.ts). */
 	video.mirrored {
 		transform: scaleX(-1);
 	}

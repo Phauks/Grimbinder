@@ -98,30 +98,6 @@ export function inputMoved(
 	return defaultOf(before) !== defaultOf(after);
 }
 
-/** Which way a camera faces: toward the person (front) or away (back), as MediaTrackSettings says. */
-export type CameraFacing = 'user' | 'environment';
-
-/** What Flip camera opens next: the other side of a phone, or another camera by its id. */
-export type FlipTo = { facing: CameraFacing } | { deviceId: string };
-
-/**
- * Where Flip camera goes from the camera in use. A camera that says which way it faces (phones
- * and tablets) turns to the other side by facing, not by device: a phone's back may list several
- * cameras (wide, ultra-wide, zoom) and asking for the side gets its main one (w3.org/TR/
- * mediacapture-streams, facingMode). A camera that faces no reported way (a computer's) goes to
- * the next one in the list, round to the first. None with fewer than two cameras.
- */
-export function flipTarget(
-	cameras: MediaInput[],
-	using: { deviceId?: string; facing?: string }
-): FlipTo | undefined {
-	if (using.facing === 'user') return { facing: 'environment' };
-	if (using.facing === 'environment') return { facing: 'user' };
-	if (cameras.length < 2) return undefined;
-	const at = cameras.findIndex((camera) => camera.deviceId === using.deviceId);
-	return { deviceId: cameras[(at + 1) % cameras.length].deviceId };
-}
-
 /** Where the phone is, for how to allow the microphone again: each says it differently. */
 export type CallPlatform = 'ios-safari' | 'ios-app' | 'android' | 'desktop';
 

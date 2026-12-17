@@ -14,11 +14,9 @@ import {
 	type RTCPeerConnectionStateName
 } from '#lib/core/sync/call-recovery.ts';
 import {
-	flipTarget,
 	inputMoved,
 	inputToOpen,
 	listedInputs,
-	type CameraFacing,
 	type MediaInput
 } from '#lib/core/sync/call-devices.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
@@ -43,18 +41,20 @@ export interface KeptCall {
 	rejoin(): void;
 	/** Puts `track` in place of the one of its kind being sent, keeping it muted if that was. */
 	replaceTrack(track: MediaStreamTrack): Promise<void>;
+	/** Tells the call this device's camera picture is now shown mirrored, or not. */
+	mirrorChanged(mirrored: boolean): void;
 }
 
 /**
- * The person's picked microphone and camera, by device id (none: the system's default), and the
- * side of the phone Flip camera last turned to (with no camera picked).
+ * The person's picked microphone and camera, by device id (none: the system's default), and
+ * whether everyone sees their camera mirrored.
  */
 const PICKED_KEY = 'grim-games:call-devices:v1';
 interface Picked {
 	v: 1;
 	audio?: string;
 	video?: string;
-	facing?: CameraFacing;
+	mirror?: true;
 }
 function readPicked(): Picked {
 	const raw = readStored<Picked>(PICKED_KEY);
@@ -148,43 +148,20 @@ export class CallKeeper {
 
 	/** Picks the microphone or camera to use (none: the system's default), now and next time. */
 	async pick(kind: MediaKind, deviceId: string | undefined): Promise<void> {
-		// A picked camera says which side by itself: Flip camera's side no longer applies.
-		this.picked =
-			kind === 'video'
-				? { ...this.picked, video: deviceId, facing: undefined }
-				: { ...this.picked, audio: deviceId };
+		this.picked = { ...this.picked, [kind]: deviceId };
 		writeStored(PICKED_KEY, this.picked);
-		const using = this.#call.local?.getTracks().find((t) => t.kind === kind);
-		if (using) await this.#reopen(kind, kind === 'video' ? using : undefined);
-	}
-
-	/** There is another camera to flip to. */
-	get canFlip(): boolean {
-		return this.cameras.length > 1;
+		if (this.#call.local?.getTracks().some((t) => t.kind === kind)) await this.#reopen(kind);
 	}
 
 	/**
-	 * Flip camera: turns to the phone's other side, or a computer's next camera, in the call
-	 * without leaving it (the others see the new picture on the same connection), and next time.
+	 * Mirror my camera: everyone in the call, this device included, shows this camera's picture
+	 * with left and right swapped (for a camera that sends it the wrong way round). Kept for next
+	 * time.
 	 */
-	async flip(): Promise<void> {
-		const sending = this.#call.local?.getVideoTracks().find((t) => t.readyState === 'live');
-		const settings = sending?.getSettings();
-		// Before the call no camera says which way it faces: a phone opens its front first.
-		const facing = settings
-			? settings.facingMode
-			: (this.picked.facing ?? (thisPlatform() === 'desktop' ? undefined : 'user'));
-		const to = flipTarget(this.cameras, {
-			deviceId: settings?.deviceId ?? this.deviceFor('video'),
-			facing
-		});
-		if (!to) return;
-		this.picked =
-			'facing' in to
-				? { ...this.picked, video: undefined, facing: to.facing }
-				: { ...this.picked, video: to.deviceId, facing: undefined };
+	setMirror(mirrored: boolean): void {
+		this.picked = { ...this.picked, mirror: mirrored ? true : undefined };
 		writeStored(PICKED_KEY, this.picked);
-		if (sending) await this.#reopen('video', sending);
+		this.#call.mirrorChanged(mirrored);
 	}
 
 	/** The device to open for `kind`: the picked one while it is connected. */
@@ -307,16 +284,10 @@ export class CallKeeper {
 			if (track.readyState === 'live' && track.muted) await this.#reopen(track.kind as MediaKind);
 	}
 
-	/**
-	 * Opens the microphone or camera again and sends it in place of the old one. A camera being
-	 * swapped for another is let go first (`release`): many phones can't hold two cameras open,
-	 * and iOS ends the old one itself when the new one opens.
-	 */
-	async #reopen(kind: MediaKind, release?: MediaStreamTrack): Promise<void> {
-		// stop() fires no `ended`, so the old track's listener doesn't open it again.
-		release?.stop();
+	/** Opens the microphone or camera again and sends it in place of the old one. */
+	async #reopen(kind: MediaKind): Promise<void> {
 		try {
-			const track = await openTrack(kind, this.deviceFor(kind), this.picked.facing);
+			const track = await openTrack(kind, this.deviceFor(kind));
 			await this.#call.replaceTrack(track);
 			this.problem = undefined;
 			this.#watchTracks();

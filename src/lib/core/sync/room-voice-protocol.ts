@@ -18,8 +18,11 @@ export interface LocalTrack extends PublishedTrack {
 export type VoiceClientMessage =
 	/** This device wants voice: the room answers with `voice-ice` and `voice-view`. */
 	| { type: 'voice-ready' }
-	/** Join the call: an SDP offer for its own tracks, or none to listen only. */
-	| { type: 'voice-join'; sdp?: string; tracks?: LocalTrack[] }
+	/**
+	 * Join the call: an SDP offer for its own tracks, or none to listen only; `mirrored` when
+	 * this device's camera picture is shown mirrored (`voice-mirror`).
+	 */
+	| { type: 'voice-join'; sdp?: string; tracks?: LocalTrack[]; mirrored?: true }
 	/** This device's connection to the SFU is up: the room may now send it others' tracks. */
 	| { type: 'voice-connected' }
 	/** The device's SDP answer to the room's last `voice-offer`. */
@@ -29,6 +32,12 @@ export type VoiceClientMessage =
 	| { type: 'voice-move'; room: string; member?: string }
 	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
 	| { type: 'voice-spotlight'; speaker?: string }
+	/**
+	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
+	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
+	 * re-encoded.
+	 */
+	| { type: 'voice-mirror'; mirrored: boolean }
 	/**
 	 * Room chat (room-chat.ts): to everyone who would hear this device speak now, or with
 	 * `channel` spectators, to the spectators and the Storyteller.
@@ -79,6 +88,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-offer'; sdp: string; tracks: IncomingTrack[] }
 	/** Tracks the room stopped sending, by `mid`. */
 	| { type: 'voice-closed'; mids: string[] }
+	/** Whose camera pictures to show mirrored (`voice-mirror`), by speaker id: all of them. */
+	| { type: 'voice-mirrors'; speakers: string[] }
 	/** The voice room as this device may know it, with the names of the people in it. */
 	| {
 			type: 'voice-view';
@@ -105,6 +116,7 @@ const CLIENT_TYPES = new Set([
 	'voice-move',
 	'voice-chat',
 	'voice-spotlight',
+	'voice-mirror',
 	'voice-on',
 	'voice-phase',
 	'voice-open-room',
@@ -147,7 +159,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const tracks = cleanTracks(m.tracks);
 			if (!tracks) return null;
 			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join' };
-			return sdpOk(m.sdp) ? { type: 'voice-join', sdp: m.sdp as string, tracks } : null;
+			if (!sdpOk(m.sdp)) return null;
+			return m.mirrored === true
+				? { type: 'voice-join', sdp: m.sdp as string, tracks, mirrored: true }
+				: { type: 'voice-join', sdp: m.sdp as string, tracks };
 		}
 		case 'voice-answer':
 			return sdpOk(m.sdp) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
@@ -174,6 +189,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			if (m.speaker === undefined) return { type: 'voice-spotlight' };
 			return typeof m.speaker === 'string' && m.speaker.length <= 64
 				? { type: 'voice-spotlight', speaker: m.speaker }
+				: null;
+		case 'voice-mirror':
+			return typeof m.mirrored === 'boolean'
+				? { type: 'voice-mirror', mirrored: m.mirrored }
 				: null;
 		case 'voice-phase':
 			return m.phase === 'day' || m.phase === 'night'
@@ -219,6 +238,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-leave',
 		'voice-move',
 		'voice-chat',
-		'voice-spotlight'
+		'voice-spotlight',
+		'voice-mirror'
 	].includes(message.type);
 }

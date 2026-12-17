@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * The call's own upkeep, shown with the call (online play): which microphone and camera it
-	 * uses, Flip camera (front and back, or a computer's next camera), a check that the microphone hears, what is wrong and how to fix it, "Reconnecting"
+	 * uses, Mirror my camera, a check that the microphone hears, what is wrong and how to fix it, "Reconnecting"
 	 * while a dropped call joins again, and a tap to start the others' sound when the browser
 	 * waits for one. Every line has its place from the start, so nothing moves when it fills.
 	 */
@@ -10,6 +10,7 @@
 	import type { MediaInput } from '#lib/core/sync/call-devices.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { CallKeeper } from './call-keeper.svelte.ts';
 	import { MediaOpenError, openTrack, problemText, thisPlatform } from './call-media.ts';
 
@@ -108,9 +109,11 @@
 			onChange={(id) => keeper.pick('video', id || undefined)}
 			testid="call-camera"
 		/>
-		<Button onclick={() => keeper.flip()} disabled={!keeper.canFlip} data-testid="call-flip"
-			>Flip camera</Button
-		>
+		<Toggle
+			label="Mirror my camera"
+			checked={keeper.picked.mirror === true}
+			onChange={(mirrored) => keeper.setMirror(mirrored)}
+		/>
 		<Button onclick={check} disabled={checking} data-testid="call-check">Check microphone</Button>
 	</div>
 	<div

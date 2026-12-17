@@ -117,6 +117,8 @@ export class VoiceCall implements KeptCall {
 	spectatorChatRefused = $state(false);
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
+	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
+	mirrored = $state<string[]>([]);
 
 	readonly #socket: RoomSocket;
 	#pc: RTCPeerConnection | undefined;
@@ -154,6 +156,11 @@ export class VoiceCall implements KeptCall {
 
 	move(room: string, member?: string): void {
 		this.#send(member ? { type: 'voice-move', room, member } : { type: 'voice-move', room });
+	}
+
+	/** KeptCall: Mirror my camera changed; the others are told while this device is in the call. */
+	mirrorChanged(mirrored: boolean): void {
+		if (this.status === 'in' && this.local) this.#send({ type: 'voice-mirror', mirrored });
 	}
 
 	/** Shows `speaker`'s face big here, or none: everyone else stays small. */
@@ -197,8 +204,7 @@ export class VoiceCall implements KeptCall {
 				audio: true,
 				video,
 				mic: this.keeper.deviceFor('audio'),
-				camera: this.keeper.deviceFor('video'),
-				facing: this.keeper.picked.facing
+				camera: this.keeper.deviceFor('video')
 			});
 			if (opened.cameraProblem)
 				this.problem = problemText(opened.cameraProblem, ['video'], thisPlatform());
@@ -253,8 +259,7 @@ export class VoiceCall implements KeptCall {
 						audio: true,
 						video: want.video,
 						mic: this.keeper.deviceFor('audio'),
-						camera: this.keeper.deviceFor('video'),
-						facing: this.keeper.picked.facing
+						camera: this.keeper.deviceFor('video')
 					})
 				).stream;
 			if (pc === this.#pc) await this.#publish(pc, stream);
@@ -305,7 +310,12 @@ export class VoiceCall implements KeptCall {
 			name: track.kind === 'audio' ? 'mic' : 'cam',
 			kind: track.kind as MediaKind
 		}));
-		this.#send({ type: 'voice-join', sdp: pc.localDescription?.sdp ?? '', tracks });
+		this.#send({
+			type: 'voice-join',
+			sdp: pc.localDescription?.sdp ?? '',
+			tracks,
+			...(this.keeper.picked.mirror && { mirrored: true as const })
+		});
 	}
 
 	/** Turns this device's microphone or camera on or off, without leaving. */
@@ -445,6 +455,9 @@ export class VoiceCall implements KeptCall {
 				return;
 			case 'voice-history':
 				this.moves = message.moves;
+				return;
+			case 'voice-mirrors':
+				this.mirrored = message.speakers;
 				return;
 			case 'voice-closed':
 				this.remote = this.remote.filter((r) => !message.mids.includes(r.mid));
