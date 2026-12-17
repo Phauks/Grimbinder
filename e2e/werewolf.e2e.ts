@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+import { chooseCollection, chooseScript } from './new-game.ts';
+import { pickNumber } from './number-select.ts';
+
+/**
+ * Werewolf as a second game (Trevor, 2026-12-17: "Begin move to implement as alt game type"):
+ * its script names the game, so choosing it on New game sets up Werewolf's counts. The rules
+ * are Andrew Plotkin's, https://www.eblong.com/zarf/werewolf.html.
+ */
+test('Classic Werewolf starts from New game with two Werewolves and the rest Villagers', async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseCollection(page, 'Werewolf');
+	await chooseScript(page, 'Classic Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await pickNumber(page, 'Players', 7);
+	await expect(page.getByTestId('player-count')).toHaveText('7');
+	// Werewolf deals only good players and Werewolves, so the table has those two rows.
+	const table = page.getByTestId('setup-table');
+	await expect(table.locator('tbody tr')).toHaveCount(2);
+	await expect(table.locator('tbody [data-current]')).toHaveText(['5', '2']);
+	await expect(table.locator('thead [data-current]')).toHaveText('7');
+	// Its three characters are listed to choose from.
+	for (const name of ['Villager', 'Seer', 'Werewolf'])
+		await expect(
+			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
+		).toBeVisible();
+});

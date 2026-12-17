@@ -29,6 +29,7 @@ const rule = (id: string, setup: SpecialRule['setup'], extra: Partial<SpecialRul
 		format: SPECIAL_RULE_FORMAT,
 		id,
 		name: id,
+		games: [{ id: 'botc', version: 1 }],
 		sources: [{ title: 'Rules', url: 'https://example.com/' }],
 		setup,
 		...extra

@@ -68,7 +68,7 @@
 		if (!found) return [];
 		if (!('scripts' in found)) return editions;
 		return collectionScripts(found).flatMap((s) => {
-			const option = bundled.find((o) => o.value === collectionChoiceValue(s.scriptId));
+			const option = bundled.find((o) => o.value === collectionChoiceValue(s));
 			return option ? [option] : [];
 		});
 	}

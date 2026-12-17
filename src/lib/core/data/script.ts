@@ -29,6 +29,7 @@ import {
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
+import { readRuleset } from './ruleset/index.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
 
 export type ScriptProblemSeverity = 'error' | 'warning' | 'info';
@@ -405,7 +406,8 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	if (!seatable.some((c) => c.type === 'demon')) {
 		problems.push(warn('Script', 'The script has no Demon.'));
 	}
-	if (homebrew.some((id) => !data.byId.has(id)) && !seen.has('bootlegger')) {
+	// Another game's own characters are not Blood on the Clocktower homebrew.
+	if (!meta.ruleset && homebrew.some((id) => !data.byId.has(id)) && !seen.has('bootlegger')) {
 		problems.push(
 			info(
 				'Script',
@@ -661,6 +663,8 @@ function loadMeta(
 		else meta[key] = value;
 	}
 	if (typeof raw.hideTitle === 'boolean') meta.hideTitle = raw.hideTitle;
+	const ruleset = readRuleset(raw.ruleset, (message) => problems.push(warn(where, message)));
+	if (ruleset) meta.ruleset = ruleset;
 	loadBootlegger(raw, meta, (message) => problems.push(warn(where, message)));
 	for (const key of ['firstNight', 'otherNight'] as const) {
 		if (raw[key] === undefined) continue;

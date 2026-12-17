@@ -15,14 +15,14 @@ describe('precached', () => {
 		expect(precached('/_app/immutable/chunks/abc.js')).toBe(true);
 		expect(precached('/_app/immutable/assets/0.css')).toBe(true);
 		expect(precached('/data/roles.json')).toBe(true);
-		expect(precached('/data/icons/generic/demon_e.webp')).toBe(true);
+		expect(precached('/data/icons/generic/demon_e.svg')).toBe(true);
 		expect(precached('/_app/immutable/assets/inter-latin-400-normal.x1.woff2')).toBe(true);
 		expect(precached('/_app/immutable/assets/inter-latin-ext-400-normal.x1.woff2')).toBe(true);
 	});
 
 	it('leaves edition icons, .woff and other font subsets for first use', () => {
-		expect(precached('/data/icons/tb/imp_e.webp')).toBe(false);
-		expect(precached('/data/icons/fabled/doomsayer.webp')).toBe(false);
+		expect(precached('/data/icons/tb/imp_e.svg')).toBe(false);
+		expect(precached('/data/icons/fabled/doomsayer.svg')).toBe(false);
 		expect(precached('/_app/immutable/assets/inter-latin-400-normal.x1.woff')).toBe(false);
 		expect(precached('/_app/immutable/assets/inter-cyrillic-ext-400-normal.x1.woff2')).toBe(false);
 		expect(precached('/_app/immutable/assets/inter-vietnamese-400-normal.x1.woff2')).toBe(false);
@@ -40,7 +40,7 @@ describe('precached', () => {
 
 describe('cachedOnUse', () => {
 	it('covers icons, sounds and build files, not APIs or pages', () => {
-		expect(cachedOnUse('/data/icons/tb/imp_e.webp')).toBe(true);
+		expect(cachedOnUse('/data/icons/tb/imp_e.svg')).toBe(true);
 		expect(cachedOnUse('/sounds/ambience/day-forest.mp3')).toBe(true);
 		expect(cachedOnUse('/ocr/worker.min.js')).toBe(true);
 		expect(cachedOnUse('/_app/immutable/assets/inter-latin-400-normal.x1.woff')).toBe(true);

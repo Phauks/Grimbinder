@@ -1,3 +1,5 @@
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { currentGame } from '../games.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from '../types.ts';
 
 const POST = 'https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/';
@@ -19,6 +21,7 @@ export const INFINITE_POSSIBILITIES: SpecialRule = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'infinite-possibilities',
 	name: 'A Script of Infinite Possibilities',
+	games: [currentGame(BOTC)],
 	about:
 		'Any script, with 1-4 hidden extra characters from off the script that only their players know about. The Storyteller may tell the table a range of how many custom characters are in play.',
 	aliases: ['Trouble Bucket', 'Infinite Impossibilities'],
