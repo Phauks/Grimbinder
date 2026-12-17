@@ -67,7 +67,7 @@
 		transform: scaleX(-1);
 	}
 	.initial {
-		font-family: var(--heading);
+		font-family: var(--font-player);
 		font-size: 1.6em;
 		color: var(--on-surface-muted);
 	}
