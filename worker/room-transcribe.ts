@@ -129,6 +129,21 @@ export async function reconcileStreams(
 					}))
 				)
 			: [];
+	// Spike: what the room decided, without names or words.
+	console.log(
+		'transcribe streams',
+		JSON.stringify({
+			on: state.on,
+			optedIn: state.optedIn.length,
+			pubs: Object.values(pubs).map((pub) => ({
+				connected: Boolean(pub.connected),
+				mic: mic(pub)
+			})),
+			wanted: wanted.length,
+			streams: Object.keys(streams).length,
+			origin: Boolean(await ctx.storage.get<string>(ORIGIN_KEY))
+		})
+	);
 	const transcriber = env.ROOM_TRANSCRIBERS?.get(
 		env.ROOM_TRANSCRIBERS.idFromName(ctx.id.toString())
 	);
