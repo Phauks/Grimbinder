@@ -285,7 +285,7 @@
 						onclick={onRoomVote}>{t('room.scriptVote.button')}</Button
 					>
 				{/snippet}
-				<ScriptPicker label="Script" hideLabel value={edition} onChange={(v) => (edition = v)} />
+				<ScriptPicker label="Script" value={edition} onChange={(v) => (edition = v)} />
 			</PageSection>
 			<Button
 				variant="accent"

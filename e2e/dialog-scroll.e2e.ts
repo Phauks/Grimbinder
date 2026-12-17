@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { touchDrag } from './touch.ts';
 
 // Full-screen dialogs scroll what is under their header by themselves (component review,
@@ -9,10 +9,7 @@ test("a full-screen dialog with no scroll area of its own (Players' phones) scro
 	page
 }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/setup`);

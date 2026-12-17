@@ -9,17 +9,14 @@ import {
 } from './players.ts';
 import { expectInRoom } from './player-status.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // Back to town (plan U2, Trevor 2026-10-26: "Back to town button on storyteller, which buzzes
 // or makes music on other phones when picked"): the board's ⋯ calls every phone in the room.
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;

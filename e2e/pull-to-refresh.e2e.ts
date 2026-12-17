@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // Pulling down refreshes ordinary pages (Trevor, 2026-10-16); a game in progress keeps it off,
 // so a pull can't reload past the leave question. Headless Chromium can't perform the browser's
@@ -15,10 +15,7 @@ test('pulling down refreshes ordinary pages but not a game in progress', async (
 	}
 
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect.poll(() => pullDown(page)).toBe('none');

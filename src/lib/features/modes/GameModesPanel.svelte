@@ -557,12 +557,7 @@
 			{:else}
 				<PageSection title={t('modes.script')}>
 					{#if scriptKind === 'one'}
-						<ScriptPicker
-							label={t('modes.script')}
-							hideLabel
-							value={script}
-							onChange={(v) => (script = v)}
-						/>
+						<ScriptPicker label={t('modes.script')} value={script} onChange={(v) => (script = v)} />
 					{:else if scriptKind === 'per-town'}
 						{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
 							<Select

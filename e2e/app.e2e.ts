@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { menuButton, openSettingsDialog, theMenu } from './shell.ts';
 
@@ -195,7 +195,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 // app menu, and leaving asks first (src/lib/features/shell/shell.ts).
 test('a game in progress hides the sidebar, so a stray tap cannot leave it', async ({ page }) => {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
@@ -333,7 +333,7 @@ test("every screen's backdrop fades into the phone's bars", async ({ page }) => 
 	expect(await layer()).toContain(await surface());
 
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toBeVisible();

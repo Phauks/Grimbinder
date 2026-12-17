@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { walkName, walkNext, walkThrough } from './night-step.ts';
 import { pickNumber } from './number-select.ts';
 import { tapStartGame } from './start-game.ts';
@@ -13,10 +13,7 @@ import { openBoardTheme } from './theme.ts';
 
 async function newGame(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);

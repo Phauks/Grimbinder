@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { nameStoryteller, toBoard } from './new-game.ts';
+import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { openPane } from './players.ts';
 
@@ -13,10 +13,7 @@ import { openPane } from './players.ts';
 
 async function startGame(page: Page): Promise<{ board: string; code: string }> {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await nameStoryteller(page, 'Trevor');

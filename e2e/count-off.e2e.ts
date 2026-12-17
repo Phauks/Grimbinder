@@ -1,7 +1,7 @@
 import { seatingTools } from './seating.ts';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { paneButton } from './players.ts';
 
 // Count off (plan J40; Trevor, 2026-10-30: "a count off, ppl select, and call it a day if it
@@ -9,10 +9,7 @@ import { paneButton } from './players.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

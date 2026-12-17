@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openGameInfo, pickScript, toBoard } from './new-game.ts';
+import { openGameInfo, pickScript, toBoard, chooseScript } from './new-game.ts';
 import { paneButton, openPane, closePane } from './players.ts';
 import { nameSeat } from './seat-name.ts';
 import { expectInRoom } from './player-status.ts';
@@ -83,10 +83,7 @@ test('New game in the board menu, once the game ends, starts the next game with 
 	await expect(vote).toHaveCount(0);
 	const preview = newGame.getByTestId('script-preview');
 	await expect(preview).toContainText('Washerwoman');
-	await newGame
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Bad Moon Rising', { exact: true })
-		.tap();
+	await chooseScript(page, 'Bad Moon Rising', newGame);
 	await expect(preview).toContainText('Grandmother');
 	await newGame.getByRole('button', { name: 'Create game' }).tap();
 

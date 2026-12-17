@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { pickScript, toBoard } from './new-game.ts';
+import { pickScript, toBoard, chooseScript } from './new-game.ts';
 import { openBoardTheme } from './theme.ts';
 
 // Script logos (Trevor, 2026-10-18): TPI's edition logo for the base three, the author's
@@ -18,10 +18,7 @@ test.use({ serviceWorkers: 'block' });
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }

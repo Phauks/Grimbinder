@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
 
 // Trevor (2026-10-23): the sidebar's hamburger was not where the board's was. It now has one
@@ -16,7 +16,7 @@ async function spot(page: Page, name = 'Menu') {
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').click();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	await expect(page.getByTestId('seat').first()).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // The shared character picker: type groups close from their header like a caret menu.
 
@@ -7,7 +7,7 @@ test('the seat character picker has collapsible type groups; search shows every 
 	page
 }) => {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();

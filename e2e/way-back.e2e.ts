@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { expectWayBack } from './shell.ts';
 import { expectNothingCovered } from './occlusion.ts';
+import { chooseScript } from './new-game.ts';
 
 // Every screen has a way back to where it came from (Trevor, 2026-10-26): the hamburger on the
 // app's screens, a game screen's own Back or the start flow's Back bar. Checked on the phone
@@ -90,7 +91,7 @@ for (const [route, path] of Object.entries(ANY_ID)) {
 
 async function startGame(page: Page): Promise<string> {
 	await page.goto('/new');
-	await page.getByRole('radiogroup', { name: 'Script' }).getByText('Trouble Brewing').tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 	return new URL(page.url()).pathname.replace(/\/setup$/, '');

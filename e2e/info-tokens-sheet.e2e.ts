@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openPane } from './players.ts';
 
@@ -168,10 +168,7 @@ test('character cards load only for characters on the script', async ({ page }) 
 test('a card to show with long character names keeps the sheet its width', async ({ page }) => {
 	// A game's Demon bluffs with long names, then "not in play" added to the cards to show.
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);

@@ -9,7 +9,7 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { pickScript, toBoard } from './new-game.ts';
+import { pickScript, toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { paneButton } from './players.ts';
 
@@ -22,10 +22,7 @@ import { paneButton } from './players.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -222,10 +219,7 @@ test('phones drag their own seat while seating is open, then claim an open seat 
 
 test('Character selection opens Seating, and Done comes back to it', async ({ page }) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	const setup = page.url();

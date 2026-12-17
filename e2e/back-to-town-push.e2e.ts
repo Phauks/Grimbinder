@@ -1,6 +1,6 @@
 import { expectInRoom } from './player-status.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { ENDPOINT, fakePush } from './push.ts';
 import { openSettingsDialog } from './shell.ts';
 
@@ -44,10 +44,7 @@ test('a phone with alerts on gives the room its push address', async ({
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/room`);

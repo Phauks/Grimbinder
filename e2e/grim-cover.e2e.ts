@@ -1,7 +1,7 @@
 import { openNotes, tabNames } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addNote, leaveNote, newNoteRow, noteSummaries, noteTitle } from './notes.ts';
-import { nameStoryteller, toBoard } from './new-game.ts';
+import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openPane, closePane } from './players.ts';
 
@@ -13,10 +13,7 @@ import { openPane, closePane } from './players.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;

@@ -4,9 +4,11 @@
  * mode with its own scripts (Two Towns) loads them from their links instead.
  */
 import {
+	collectionScripts,
 	editionScript,
 	loadScript,
 	OFFICIAL_EDITIONS,
+	SCRIPT_COLLECTIONS,
 	type GameData,
 	type LoadedScript,
 	type Script
@@ -27,6 +29,7 @@ import {
 	type ScriptSource
 } from '#lib/features/scripts/saved-scripts.ts';
 import { scriptVersion } from '#lib/features/player/player-script.ts';
+import { scriptJsonName } from '#lib/features/scripts/script-names.ts';
 
 export type ScriptChoice = string;
 
@@ -116,6 +119,27 @@ export function searchableScripts(): ScriptChoiceOption[] {
 	];
 }
 
+/** A bundled collection script's choice value (`script-collections.ts`). */
+export const collectionChoiceValue = (scriptId: number): ScriptChoice => `collection:${scriptId}`;
+
+/** Every collection script, once each (a script can sit in two collections). */
+export function collectionChoices(): ScriptChoiceOption[] {
+	const all = SCRIPT_COLLECTIONS.flatMap(collectionScripts);
+	return all
+		.filter((s, i) => all.findIndex((o) => o.scriptId === s.scriptId) === i)
+		.map((s) => {
+			const author = savedAuthor({ json: s.json });
+			return {
+				value: collectionChoiceValue(s.scriptId),
+				label: scriptJsonName(s.json) || String(s.scriptId),
+				...(author ? { author } : {}),
+				version: s.version,
+				source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version },
+				json: s.json
+			};
+		});
+}
+
 /** The character ids a script in TPI's format lists, in order. */
 function jsonIds(json: readonly unknown[]): string[] {
 	return json.flatMap((e) => {
@@ -154,11 +178,16 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 	const profile = choice.startsWith('profile:')
 		? profileScripts.list.find((entry) => `profile:${entry.id}` === choice)
 		: undefined;
+	const bundled = choice.startsWith('collection:')
+		? collectionChoices().find((o) => o.value === choice)
+		: undefined;
 	const loaded = recent
 		? reloadSavedScript(recent, data)
 		: profile
 			? loadScript(profile.script.json, data).script
-			: editionScript(choice, data);
+			: bundled?.json
+				? loadScript(bundled.json, data).script
+				: editionScript(choice, data);
 	if (!loaded) throw new Error('the chosen script could not be loaded');
 	return loaded;
 }
@@ -166,7 +195,9 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 /** Where a choice's script came from: a saved script's own source, or an edition. */
 export function scriptChoiceSource(choice: ScriptChoice): ScriptSource {
 	return (
-		[...scriptChoices(), ...searchableScripts()].find((o) => o.value === choice)?.source ?? {
+		[...scriptChoices(), ...collectionChoices(), ...searchableScripts()].find(
+			(o) => o.value === choice
+		)?.source ?? {
 			kind: 'edition'
 		}
 	);

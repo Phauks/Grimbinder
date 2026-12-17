@@ -2,7 +2,7 @@ import { expect, test, type Browser, type TestInfo } from '@playwright/test';
 import { renderSVG } from 'uqr';
 import { encodeSharedScript, offlineCode } from '../src/lib/features/scripts/share.ts';
 import { aimCamera, qrSrc } from './camera.ts';
-import { toBoard } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 
 // Offline games (Trevor, 2026-10-26): a Storyteller with no internet gets the script to phones
 // with no internet through a QR code the app's own scanner reads, one code or an animated
@@ -115,10 +115,7 @@ test('a scanned script stays, though the phone was last in a room playing anothe
 	// Trevor, 2026-10-27: an offline Fall of Rome turned into Bad Moon Rising, the script of the
 	// room the phone had joined before, once that room reconnected.
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/room`);
@@ -178,10 +175,7 @@ test('an offline code names the live room, and the phone joins it once it has in
 	// Trevor, 2026-10-27: "being in offline mode should still allow for connecting to a game if
 	// they gain a connection".
 	await page.goto('/new');
-	await page
-		.getByRole('radiogroup', { name: 'Script' })
-		.getByText('Trouble Brewing', { exact: true })
-		.tap();
+	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/room`);
