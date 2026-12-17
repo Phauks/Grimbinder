@@ -4,10 +4,17 @@
  * Storyteller app without voice never sends them, and ignores the room's replies, so no
  * protocol version bump is needed while this is a spike.
  */
-import { MAX_CHAT_TEXT, SPECTATORS, type ChatChannel, type ChatMessage } from './room-chat.ts';
+import {
+	cleanReaction,
+	MAX_CHAT_TEXT,
+	SPECTATORS,
+	type ChatChannel,
+	type ChatMessage,
+	type Reaction
+} from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
-import type { VoicePhase, VoiceView } from './room-voice.ts';
+import type { Communication, VoicePhase, VoiceView } from './room-voice.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name and kind. */
 export interface LocalTrack extends PublishedTrack {
@@ -30,10 +37,15 @@ export type VoiceClientMessage =
 	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
 	| { type: 'voice-spotlight'; speaker?: string }
 	/**
-	 * Room chat (room-chat.ts): to everyone who would hear this device speak now, or with
-	 * `channel` spectators, to the spectators and the Storyteller.
+	 * Room chat (room-chat.ts): to everyone who would hear this device speak now; with `channel`
+	 * spectators, to the spectators and the Storyteller; with `to`, privately to that one person.
+	 * `replyTo` names the line it answers.
 	 */
-	| { type: 'voice-chat'; text: string; channel?: ChatChannel }
+	| { type: 'voice-chat'; text: string; channel?: ChatChannel; to?: string; replyTo?: string }
+	/** This device's own line `id` now says `text`; everyone who got it sees the change. */
+	| { type: 'voice-chat-edit'; id: string; text: string }
+	/** Adds (`on`) or takes back a reaction to line `id`. */
+	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
 	// The Storyteller's only:
 	| { type: 'voice-on'; on: boolean }
 	| { type: 'voice-phase'; phase: VoicePhase }
@@ -53,8 +65,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
 	| { type: 'voice-spectators'; on: boolean }
-	/** The game's room chat rule, from its chat part: kept on moving, or forgotten. */
-	| { type: 'voice-chat-kept'; on: boolean };
+	/** How the game lets people talk: its communication part. */
+	| { type: 'voice-communication'; rules: Communication };
 
 /** Another person's track arriving on this device's connection. */
 export interface IncomingTrack {
@@ -87,13 +99,21 @@ export type VoiceServerMessage =
 			on: boolean;
 			view?: VoiceView;
 			names: Record<string, string>;
+			/** This device's own speaker id. */
+			me: string;
 			/** This device may type in room chat now. */
 			chat?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
+			/** Who this device may message privately now, by speaker id. */
+			privateTo?: string[];
 	  }
 	/** A room chat message for this device, its own included. */
 	| { type: 'voice-chat'; message: ChatMessage }
+	/** Line `id` was changed by its sender to `text`, at `at`. */
+	| { type: 'voice-chat-edit'; id: string; text: string; at: number }
+	/** `from` added (`on`) or took back a reaction to line `id`. */
+	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	| { type: 'voice-error'; reason: string };
@@ -106,6 +126,8 @@ const CLIENT_TYPES = new Set([
 	'voice-leave',
 	'voice-move',
 	'voice-chat',
+	'voice-chat-edit',
+	'voice-chat-react',
 	'voice-spotlight',
 	'voice-on',
 	'voice-phase',
@@ -120,12 +142,43 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-spectators',
-	'voice-chat-kept'
+	'voice-communication'
 ]);
 
 const MAX_SDP = 64 * 1024;
 const isMid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-z]{1,8}$/i.test(v);
 const isName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,16}$/.test(v);
+const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
+const okText = (v: unknown): v is string => typeof v === 'string' && v.length <= 4 * MAX_CHAT_TEXT;
+
+const MODES = ['open', 'call', 'off'];
+const PRIVATE_RULES = ['none', 'neighbours', 'anyone'];
+
+function cleanPhaseRules(raw: unknown): Communication['day'] | null {
+	if (typeof raw !== 'object' || raw === null) return null;
+	const r = raw as Record<string, unknown>;
+	const mode = (v: unknown) => MODES.includes(v as string);
+	if (!mode(r.voice) || !mode(r.video) || !mode(r.chat)) return null;
+	if (!PRIVATE_RULES.includes(r.private as string)) return null;
+	return {
+		voice: r.voice,
+		video: r.video,
+		chat: r.chat,
+		private: r.private
+	} as Communication['day'];
+}
+
+/** A game's communication part as a device sent it; `null` when it isn't one. */
+export function cleanCommunication(raw: unknown): Communication | null {
+	if (typeof raw !== 'object' || raw === null) return null;
+	const r = raw as Record<string, unknown>;
+	const day = cleanPhaseRules(r.day);
+	const night = cleanPhaseRules(r.night);
+	if (!day || !night) return null;
+	if (r.chatOnMove !== 'forget' && r.chatOnMove !== 'keep') return null;
+	if (typeof r.spectatorChat !== 'boolean') return null;
+	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat };
+}
 
 function cleanTracks(raw: unknown): LocalTrack[] | null {
 	if (raw === undefined) return [];
@@ -165,14 +218,34 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return typeof m.member === 'string'
 				? { type: 'voice-move', room: m.room, member: m.member }
 				: { type: 'voice-move', room: m.room };
-		case 'voice-chat':
+		case 'voice-chat': {
 			// Cleaned and cut by the room (cleanChatText); only clearly oversized text is refused here.
-			if (typeof m.text !== 'string' || m.text.length > 4 * MAX_CHAT_TEXT) return null;
-			if (m.channel === SPECTATORS)
-				return { type: 'voice-chat', text: m.text, channel: SPECTATORS };
-			return m.channel === undefined || m.channel === 'room'
-				? { type: 'voice-chat', text: m.text }
+			if (!okText(m.text)) return null;
+			if (m.channel !== undefined && m.channel !== 'room' && m.channel !== SPECTATORS) return null;
+			if (m.to !== undefined && (!isId(m.to) || m.channel !== undefined)) return null;
+			if (m.replyTo !== undefined && !isId(m.replyTo)) return null;
+			return {
+				type: 'voice-chat',
+				text: m.text,
+				...(m.channel === SPECTATORS && { channel: SPECTATORS }),
+				...(m.to !== undefined && { to: m.to as string }),
+				...(m.replyTo !== undefined && { replyTo: m.replyTo as string })
+			};
+		}
+		case 'voice-chat-edit':
+			return isId(m.id) && okText(m.text)
+				? { type: 'voice-chat-edit', id: m.id, text: m.text }
 				: null;
+		case 'voice-chat-react': {
+			const emoji = cleanReaction(m.emoji);
+			return isId(m.id) && emoji && typeof m.on === 'boolean'
+				? { type: 'voice-chat-react', id: m.id, emoji, on: m.on }
+				: null;
+		}
+		case 'voice-communication': {
+			const rules = cleanCommunication(m.rules);
+			return rules ? { type: 'voice-communication', rules } : null;
+		}
 		case 'voice-spotlight':
 			if (m.speaker === undefined) return { type: 'voice-spotlight' };
 			return typeof m.speaker === 'string' && m.speaker.length <= 64
@@ -222,6 +295,8 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-leave',
 		'voice-move',
 		'voice-chat',
+		'voice-chat-edit',
+		'voice-chat-react',
 		'voice-spotlight'
 	].includes(message.type);
 }
