@@ -22,7 +22,13 @@ import {
 import type { EngineWarning } from '#lib/core/engine/index.ts';
 import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { withActsTwiceSteps } from '#lib/core/rules/abilities/acts-twice.ts';
-import { filledInfoToken } from '#lib/core/rules/night/info-token-characters.ts';
+import {
+	cardsOnLines,
+	filledInfoToken,
+	stepInfoCards
+} from '#lib/core/rules/night/info-token-characters.ts';
+import { madAsChoice } from '#lib/core/rules/abilities/mad-as.ts';
+import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { infoPicker } from '#lib/core/rules/night/info/picker.ts';
 import { reliability } from '#lib/core/rules/night/info/reliability.ts';
 import { withNightInfo } from '#lib/core/rules/night/info/steps.ts';
@@ -32,7 +38,11 @@ import {
 	reminderTargetMisses,
 	reminderTargets
 } from '#lib/core/rules/reminders/reminder-targets.ts';
-import { placeholdersFor } from '#lib/core/rules/night/night-text.ts';
+import {
+	nightTextStepLines,
+	placeholdersFor,
+	stepNightText
+} from '#lib/core/rules/night/night-text.ts';
 
 const data = committedGameData();
 const warnings = (s: Scenario): string[] =>
@@ -144,6 +154,9 @@ describe('Barista', () => {
 				});
 			const twice = choose(choose(s, 'chef'), 'imp');
 			expect(warnings(twice)).toEqual([]);
+			// Wiki (Examples): "If either is evil, evil wins."
+			expect(gameEnds(choose(s, 'chef').game, s.characters)).toEqual([]);
+			expect(gameEnds(twice.game, s.characters)).toMatchObject([{ winner: 'evil' }]);
 			expect(
 				twice.game.today.entries.filter((e) => e.kind === 'ability').map((e) => 'on' in e && e.on)
 			).toEqual([s.seat('chef'), s.seat('imp')]);
@@ -202,6 +215,48 @@ describe('Barista', () => {
 			// token, the Barista token, then one finger (to show they are sober and healthy) or two
 			// fingers (to show they act twice)."
 			expect(filledInfoToken(character, 'selected-you', 1)?.characterIds).toEqual(['barista']);
+		});
+
+		it('shows which effect on a card after the Barista, once its reminder is placed', () => {
+			// Wiki: "Wake that character’s player and show them the THIS CHARACTER SELECTED YOU info
+			// token, the Barista token, then one finger (to show they are sober and healthy) or two
+			// fingers (to show they act twice)."
+			// Trevor (2026-12-17): a card instead of the fingers, as there was none to show.
+			const text = character.otherNightReminder;
+			const lines = nightTextStepLines(stepNightText({ character, reminder: text }, 'other')!);
+			const eyes = (s: Scenario) =>
+				cardsOnLines(
+					lines,
+					stepInfoCards(character, text, { game: s.game, characters: s.characters })
+				)
+					.onLine.flat()
+					.map((c) => [c.token.id, c.filled?.before?.token.id, c.filled?.before?.characterIds]);
+			const s = scenario(['barista', 'sage', 'imp', 'poisoner', 'chef']);
+			expect(eyes(s)).toEqual([['selected-you', undefined, undefined]]);
+			expect(eyes(s.reminder('sage', 'barista', 'Sober & Healthy'))).toEqual([
+				['barista-sober', 'selected-you', ['barista']]
+			]);
+			expect(eyes(s.reminder('sage', 'barista', 'Acts Twice'))).toEqual([
+				['barista-twice', 'selected-you', ['barista']]
+			]);
+		});
+
+		it('a Cerenovus acting twice makes two players mad, each about its own character', () => {
+			// Wiki: "A player marked ACTS TWICE acts twice at the appropriate time. (If the ability is
+			// optional, they may use it twice. If it is mandatory, they must use it twice.)"
+			const s = scenario(['barista', 'cerenovus', 'imp', 'chef', 'sage'])
+				.reminder('cerenovus', 'barista', 'Acts Twice')
+				.reminder('chef', 'cerenovus', 'Mad')
+				.reminder('sage', 'cerenovus', 'Mad');
+			const tokens = madAsChoice(s.game, 'cerenovus', s.characters)!.tokens;
+			expect(tokens.map((t) => t.seatId)).toEqual([s.seat('chef'), s.seat('sage')]);
+			const mad = s
+				.do({ type: 'SetReminderMadAs', reminderId: tokens[0].reminderId, characterId: 'savant' })
+				.do({ type: 'SetReminderMadAs', reminderId: tokens[1].reminderId, characterId: 'mutant' });
+			expect(
+				madAsChoice(mad.game, 'cerenovus', mad.characters)!.tokens.map((t) => t.madAs)
+			).toEqual(['savant', 'mutant']);
+			expect(warnings(mad)).toEqual([]);
 		});
 
 		it('a drunk player marked Sober & Healthy is sober and gets true information', () => {

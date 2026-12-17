@@ -135,6 +135,44 @@ describe('withActsTwiceSteps', () => {
 	});
 });
 
+describe('every character that wakes', () => {
+	// Trevor (2026-12-17): "acting twice needs to work for all characters". Each official
+	// character with its own step on a night wakes a second time when marked to act twice.
+	const all = [...committedCharacters().values()].filter(
+		(c) => c.edition && c.type !== 'fabled' && c.type !== 'loric' && c.id !== 'barista'
+	);
+	const cases = (['first', 'other'] as const).flatMap((night) =>
+		all.flatMap((c) => {
+			const s = scenario([
+				c.id,
+				'barista',
+				...['chef', 'empath', 'monk'].filter((x) => x !== c.id)
+			]);
+			const own = steps(s, night).filter(
+				(step) =>
+					step.kind === 'character' && step.character?.id === c.id && !step.storytellerAbility
+			);
+			return own.length > 0 ? [[`${c.id} (${night} night)`, c.id, night] as const] : [];
+		})
+	);
+
+	it('covers the characters on the night sheet', () => {
+		expect(cases.length).toBeGreaterThan(100);
+	});
+
+	it.each(cases)('%s', (_, id, night) => {
+		const s = scenario([
+			id,
+			'barista',
+			...['chef', 'empath', 'monk'].filter((x) => x !== id)
+		]).reminder(id, 'barista', 'Acts Twice');
+		const order = ids(s, night);
+		// A step before the Barista's tonight carries last night's token, which is gone.
+		const after = order.indexOf(id) > order.indexOf('barista');
+		expect(order.includes(`${id}:again:${s.seat(id)}`)).toBe(after);
+	});
+});
+
 describe('night alerts', () => {
 	it('says at the step that the player acts twice, and whether the token works', () => {
 		const s = scenario(['barista', 'witch', 'imp', 'poisoner']).reminder(

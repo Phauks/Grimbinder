@@ -14,6 +14,7 @@ import { ruleEntries } from '#lib/core/data/parts/info-token-characters.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import type { Game } from '#lib/core/model/types.ts';
 import {
+	blankCard,
 	cardsOnLines,
 	fillCard,
 	filledInfoToken,
@@ -123,6 +124,16 @@ describe('info tokens filled in with the step’s own character', () => {
 				othersAlignment: 'evil'
 			});
 			expect(withChosen(filled, character('nodashii')).othersAlignment).toBe('good');
+		});
+
+		// https://wiki.bloodontheclocktower.com/Glossary
+		// Wiki: "If their ability would give them information, the Storyteller may give them false
+		// information."
+		it('opens blank for a drunk Dreamer: no true character, any two characters', () => {
+			// Trevor (2026-12-17): "it should give me a blank choice".
+			const filled = filledInfoToken(dreamer, 'this-player-is', 3)!;
+			expect(blankCard(filled)).toEqual({ characterIds: [], upTo: 2, goodFirst: true });
+			expect(withChosen(filled, character('clockmaker'), true)).toEqual(blankCard(filled));
 		});
 
 		// The player sees the good character on top and the evil one below, whichever is true
@@ -256,13 +267,28 @@ describe('cardsOnLines', () => {
 		const lines = nightTextStepLines(steps);
 		const placed = cardsOnLines(lines, stepInfoCards(c, c.otherNightReminder));
 		expect(placed.rest).toEqual([]);
-		const line = placed.onLine.findIndex((l) => l.some((x) => x.token.id === 'selected-you'));
-		expect(placed.onLine[line].map((x) => x.token.id)).toEqual(['selected-you', 'mad-as']);
+		// One eye, showing both: "This character selected you", then "You are mad as" (Trevor,
+		// 2026-12-17: of the two eyes, "one of them is unnecessary").
+		const line = placed.onLine.findIndex((l) => l.length > 0);
+		expect(placed.onLine[line].map((x) => x.token.id)).toEqual(['mad-as']);
+		expect(placed.onLine[line][0].filled?.before).toEqual({
+			token: expect.objectContaining({ id: 'selected-you' }),
+			characterIds: ['cerenovus']
+		});
+		expect(lines[line].some((x) => x.kind === 'info' && x.label.match(/selected you/i))).toBe(true);
+		expect(placed.onLine.flat()).toHaveLength(1);
 	});
-	it('keeps the cards aside for a step with no lines', () => {
+	it('keeps the cards aside for a step with no lines, one standing for the card it follows', () => {
 		const c = character('cerenovus');
 		const cards = stepInfoCards(c, c.otherNightReminder);
-		expect(cardsOnLines([], cards).rest).toEqual(cards);
+		expect(cardsOnLines([], cards).rest).toEqual(cards.filter((x) => x.token.id === 'mad-as'));
+	});
+
+	it("keeps both of the Snake Charmer's You are cards", () => {
+		const c = character('snakecharmer');
+		const steps = stepNightText({ character: c, reminder: c.firstNightReminder }, 'first')!;
+		const placed = cardsOnLines(nightTextStepLines(steps), stepInfoCards(c, c.firstNightReminder));
+		expect(placed.onLine.flat().map((x) => x.token.id)).toEqual(['you-are', 'you-are']);
 	});
 });
 

@@ -25,6 +25,7 @@
 		"check:parity": "node scripts/check-parity.ts",
 		"format": "prettier --write .",
 		"icons": "node scripts/generate-icons.ts --write",
+		"icons:characters": "node scripts/generate-character-icons.ts --write",
 		"parts:catalogue": "node scripts/generate-parts-catalogue.ts --write",
 		"test:unit": "vitest",
 		"verify": "npm run check && npm run lint && npm run test:unit -- --run && npm run check:parity",
@@ -41,6 +42,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@iconify-json/noto": "1.2.10",
 		"@iconify-json/ph": "1.2.2",
 		"@playwright/test": "^1.60.0",
 		"@sveltejs/adapter-static": "^4.0.0",

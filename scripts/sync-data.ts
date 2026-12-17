@@ -3,9 +3,10 @@
  *
  *   roles.json, jinxes.json, nightsheet.json   from botc-release resources/data/
  *   script-schema.json                         from botc-release (repository root)
- *   icons/<edition>/<file>.webp                from botc-release resources/characters/
  *   logos/<edition>.webp                       from botc-release resources/editions/<edition>/logo.webp
  *   manifest.json                              source commit, fetch date, hashes, counts
+ *
+ * Character icons are our own (`npm run icons:characters`), never synced from TPI.
  *
  * Everything is validated with the core parsers before anything is written, so a change
  * in TPI's format fails the sync instead of shipping data the app cannot read. Data files
@@ -13,20 +14,10 @@
  *
  * Usage: npm run sync:data [-- --ref <branch|tag|sha>] [-- --source <local botc-release checkout>]
  */
-import {
-	copyFileSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	statSync,
-	writeFileSync
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-	characterIcons,
 	CHARACTER_TYPES,
 	checkScriptSchema,
 	loadGameData,
@@ -46,7 +37,6 @@ import {
 const REPOSITORY = 'ThePandemoniumInstitute/botc-release';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'static', 'data');
-const ICONS_OUT = path.join(OUT, 'icons');
 
 /** Output file name -> path in botc-release. */
 const DATA_FILES = {
@@ -55,7 +45,6 @@ const DATA_FILES = {
 	'nightsheet.json': 'resources/data/nightsheet.json',
 	'script-schema.json': 'script-schema.json'
 } as const;
-const ICONS_SOURCE = 'resources/characters';
 const LOGOS_OUT = path.join(OUT, 'logos');
 /** Edition logos TPI publishes for toolmakers: the base three, shown for those scripts. */
 const LOGOS_SOURCE = 'resources/editions';
@@ -76,8 +65,6 @@ interface Manifest {
 		jinxes: number;
 		firstNight: number;
 		otherNight: number;
-		icons: number;
-		iconBytes: number;
 	};
 	files: Record<string, FileEntry>;
 }
@@ -92,19 +79,6 @@ function localSource(dir: string): Checkout {
 	};
 }
 
-function listIcons(dir: string): string[] {
-	if (!existsSync(dir)) throw new SyncError(`Expected folder is missing upstream: ${ICONS_SOURCE}`);
-	const files = (readdirSync(dir, { recursive: true }) as string[])
-		.map((file) => file.split(path.sep).join('/'))
-		.filter((file) => statSync(path.join(dir, file)).isFile())
-		.sort();
-	const unexpected = files.filter((file) => !/^[a-z0-9]+\/[a-z0-9_]+\.webp$/.test(file));
-	if (unexpected.length > 0) {
-		throw new SyncError(`Unexpected files in ${ICONS_SOURCE}: ${unexpected.join(', ')}`);
-	}
-	return files;
-}
-
 function main(): void {
 	const sourceDir = option('source');
 	const source = sourceDir
@@ -112,7 +86,7 @@ function main(): void {
 		: checkout({
 				repository: REPOSITORY,
 				ref: option('ref') ?? 'main',
-				paths: ['/resources/data/', `/${ICONS_SOURCE}/`, `/${LOGOS_SOURCE}/`, '/script-schema.json']
+				paths: ['/resources/data/', `/${LOGOS_SOURCE}/`, '/script-schema.json']
 			});
 	try {
 		sync(source);
@@ -132,27 +106,13 @@ function sync(source: Checkout): void {
 	});
 	checkScriptSchema(readJson(upstream(DATA_FILES['script-schema.json'])));
 
-	const iconsDir = upstream(ICONS_SOURCE);
-	const icons = listIcons(iconsDir);
-	const iconSet = new Set(icons);
-	const missing: string[] = [];
-	for (const character of data.characters) {
-		for (const file of Object.values(characterIcons(character) ?? {})) {
-			if (!iconSet.has(file)) missing.push(`${character.id}: ${file}`);
-		}
-	}
-	if (missing.length > 0) {
-		throw new SyncError(
-			`Characters without their icons in ${ICONS_SOURCE}:\n  ${missing.join('\n  ')}`
-		);
-	}
 	const logos = LOGO_EDITIONS.map((edition) => `${LOGOS_SOURCE}/${edition}/logo.webp`);
 	const missingLogos = logos.filter((file) => !existsSync(upstream(file)));
 	if (missingLogos.length > 0) {
 		throw new SyncError(`Expected edition logos are missing upstream: ${missingLogos.join(', ')}`);
 	}
 
-	// 2. Write data files and replace the icons folder.
+	// 2. Write data files and replace the logos folder.
 	mkdirSync(OUT, { recursive: true });
 	const files: Record<string, FileEntry> = {};
 	for (const [name, from] of Object.entries(DATA_FILES)) {
@@ -160,21 +120,6 @@ function sync(source: Checkout): void {
 		writeFileSync(path.join(OUT, name), bytes);
 		files[name] = { source: from, bytes: bytes.length, sha256: sha256(bytes) };
 	}
-	rmSync(ICONS_OUT, { recursive: true, force: true });
-	let iconBytes = 0;
-	for (const file of icons) {
-		const target = path.join(ICONS_OUT, file);
-		mkdirSync(path.dirname(target), { recursive: true });
-		copyFileSync(path.join(iconsDir, file), target);
-		const bytes = readFileSync(target);
-		iconBytes += bytes.length;
-		files[`icons/${file}`] = {
-			source: `${ICONS_SOURCE}/${file}`,
-			bytes: bytes.length,
-			sha256: sha256(bytes)
-		};
-	}
-
 	rmSync(LOGOS_OUT, { recursive: true, force: true });
 	mkdirSync(LOGOS_OUT, { recursive: true });
 	LOGO_EDITIONS.forEach((edition, i) => {
@@ -205,9 +150,7 @@ function sync(source: Checkout): void {
 			byType,
 			jinxes: data.jinxes.all.length,
 			firstNight: data.nightSheet.firstNight.length,
-			otherNight: data.nightSheet.otherNight.length,
-			icons: icons.length,
-			iconBytes
+			otherNight: data.nightSheet.otherNight.length
 		},
 		files
 	};
@@ -225,7 +168,6 @@ function sync(source: Checkout): void {
 			`Characters: ${summary.characters} (${CHARACTER_TYPES.map((t) => `${t} ${byType[t]}`).join(', ')})`,
 			`Jinxes: ${summary.jinxes} pairs`,
 			`Night sheet: first night ${summary.firstNight} steps, other nights ${summary.otherNight}`,
-			`Icons: ${summary.icons} files, ${(iconBytes / 1024 / 1024).toFixed(1)} MB`,
 			changed ? 'static/data updated.' : 'No upstream data changes.'
 		].join('\n')
 	);
