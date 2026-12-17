@@ -8,7 +8,9 @@
 		fieldsId,
 		nightPlaceOf,
 		previewCharacter,
-		withNightPlace
+		withAbility,
+		withNightPlace,
+		withSetupSwitch
 	} from '#lib/core/rules/character-builder.ts';
 	import { SEATED_TYPES } from '#lib/core/data/types.ts';
 	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
@@ -104,12 +106,12 @@
 							ability={f.ability}
 							name={f.name}
 							characters={linkable}
-							onchange={(ability) => draft.update({ ability })}
+							onchange={(ability) => draft.setFields(withAbility(f, ability))}
 						/>
 						<Toggle
 							label={t('character-builder.setup')}
 							checked={changesSetup(f)}
-							onChange={(setup) => draft.update({ setup })}
+							onChange={(setup) => draft.setFields(withSetupSwitch(f, setup))}
 						/>
 						<TextField
 							label={t('character-builder.flavor')}

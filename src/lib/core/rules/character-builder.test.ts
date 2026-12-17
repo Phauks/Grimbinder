@@ -13,8 +13,11 @@ import {
 	emptyCharacterFields,
 	fieldsFromEntry,
 	nightPlaceOf,
+	changesSetup,
 	previewCharacter,
+	withAbility,
 	withNightPlace,
+	withSetupSwitch,
 	type CharacterFields
 } from './character-builder.ts';
 
@@ -67,6 +70,36 @@ describe('characterEntry', () => {
 		expect(
 			characterEntry(fields({ ability: 'You know things. [+1 Outsider]', setup: false }))
 		).not.toHaveProperty('setup');
+	});
+
+	it('keeps Changes setup set by hand only while it differs from the ability', () => {
+		const bracketed = fields({ ability: 'You know things. [+1 Outsider]' });
+		const off = withSetupSwitch(bracketed, false);
+		expect(off.setup).toBe(false);
+		expect(changesSetup(off)).toBe(false);
+		// Switched back to what the ability says: it follows the ability again.
+		expect(withSetupSwitch(off, true)).not.toHaveProperty('setup');
+		expect(withSetupSwitch(fields(), true).setup).toBe(true);
+	});
+
+	it('follows the ability again once its setup bracket changes', () => {
+		const off = withSetupSwitch(fields(), false);
+		expect(off).not.toHaveProperty('setup');
+		const on = withSetupSwitch(fields(), true);
+		// Typing that keeps the ability without a bracket keeps the switch.
+		expect(withAbility(on, 'Each night, learn 2.').setup).toBe(true);
+		const added = withAbility(on, 'Each night, learn 1. [+1 Outsider]');
+		expect(added).not.toHaveProperty('setup');
+		expect(changesSetup(added)).toBe(true);
+		const switchedOff = withSetupSwitch(added, false);
+		// Adding a setup change turns it back on.
+		const more = withAbility(switchedOff, 'Each night, learn 1. [+1 Outsider. No Demon]');
+		expect(changesSetup(more)).toBe(true);
+		// Typing outside the bracket keeps the switch as set.
+		expect(withAbility(switchedOff, 'Each day, learn 1. [+1 Outsider]').setup).toBe(false);
+		const removed = withAbility(switchedOff, 'Each night, learn 1.');
+		expect(changesSetup(removed)).toBe(false);
+		expect(removed).not.toHaveProperty('setup');
 	});
 
 	it('loads as a homebrew character on a script', () => {

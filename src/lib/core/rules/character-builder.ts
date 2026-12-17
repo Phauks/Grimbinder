@@ -81,6 +81,28 @@ export function changesSetup(fields: CharacterFields): boolean {
 	return fields.setup ?? bracketText(fields.ability) !== undefined;
 }
 
+/**
+ * The fields with Changes setup switched `on`. Kept only where it differs from what the
+ * ability says, so a switch put back to match the ability follows the ability again.
+ */
+export function withSetupSwitch(fields: CharacterFields, on: boolean): CharacterFields {
+	const next = { ...fields };
+	if (on === (bracketText(fields.ability) !== undefined)) delete next.setup;
+	else next.setup = on;
+	return next;
+}
+
+/**
+ * The fields with a new ability. Once its [setup] bracket changes, Changes setup follows the
+ * ability again (Trevor, 2026-12-16: the builder was "not reactive enough"): adding a setup
+ * change turns it on even after it was switched off by hand.
+ */
+export function withAbility(fields: CharacterFields, ability: string): CharacterFields {
+	const next = { ...fields, ability };
+	if (bracketText(ability) !== bracketText(fields.ability)) delete next.setup;
+	return next;
+}
+
 const words = (list: readonly string[]) => list.map((s) => s.trim()).filter(Boolean);
 const position = (n: number | undefined) =>
 	n !== undefined && Number.isFinite(n) && n > 0 ? n : undefined;

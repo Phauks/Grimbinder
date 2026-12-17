@@ -106,8 +106,7 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	dialog = page.getByRole('dialog', { name: 'Add a setup change' });
 	await dialog.getByRole('combobox', { name: 'Change' }).tap();
 	await page.getByRole('option', { name: 'Another character in play', exact: true }).tap();
-	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-	await dialog.getByRole('button', { name: 'Choose a character' }).tap();
+	// The character list opens straight away: the change needs one.
 	const picker = page.getByRole('dialog', { name: 'Choose a character' });
 	await picker.getByRole('button', { name: 'King', exact: true }).tap();
 	await expect(dialog.getByTestId('setup-part-preview')).toHaveText('[+the King]');
@@ -119,10 +118,66 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 		page.getByRole('checkbox', { name: 'Changes setup', includeHidden: true })
 	).toBeChecked();
 
-	await parts.getByRole('button', { name: 'Remove +2 Outsiders' }).tap();
+	// A setup change is changed in the same dialog, from its row's menu.
+	await parts.getByRole('button', { name: '+2 Outsiders options' }).tap();
+	await page.getByRole('menuitem', { name: 'Change' }).tap();
+	dialog = page.getByRole('dialog', { name: 'Change a setup change' });
+	await expect(dialog.getByTestId('setup-part-preview')).toHaveText('[+2 Outsiders]');
+	await dialog.getByRole('combobox', { name: 'Second number', exact: true }).tap();
+	await page.getByRole('option', { name: 'Either (or)', exact: true }).tap();
+	await pickNumber(dialog, 'Second number value', -1);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(ability).toHaveValue(
+		'Each night* choose a player: they learn something. [+2 or -1 Outsiders. +the King]'
+	);
+
+	await parts.getByRole('button', { name: '+2 or -1 Outsiders options' }).tap();
+	await page.getByRole('menuitem', { name: 'Remove' }).tap();
 	await expect(ability).toHaveValue(
 		'Each night* choose a player: they learn something. [+the King]'
 	);
+});
+
+// Trevor, 2026-12-16: the setup change dialog "has fields you cannot change", and the builder
+// was "not reactive enough". Each change shows only its own controls, and Changes setup follows
+// the setup changes again once they change.
+test('a setup change shows only its own controls, and Changes setup follows it', async ({
+	page
+}) => {
+	await page.goto('/build-character');
+	await page.getByTestId('character-name').fill('Herald');
+	const changes = page.getByRole('checkbox', { name: 'Changes setup', includeHidden: true });
+	// Switched on by hand, then back off: it follows the ability, which has no setup.
+	await page.getByText('Changes setup', { exact: true }).tap();
+	await expect(changes).toBeChecked();
+	await page.getByText('Changes setup', { exact: true }).tap();
+	await expect(changes).not.toBeChecked();
+
+	await page.getByRole('button', { name: 'Add a setup change' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Add a setup change' });
+	await expect(dialog.getByRole('combobox', { name: 'Character type' })).toBeEnabled();
+	await expect(dialog.getByRole('button', { name: 'Choose a character' })).toHaveCount(0);
+
+	await dialog.getByRole('combobox', { name: 'Change' }).tap();
+	await page.getByRole('option', { name: 'None of a type', exact: true }).tap();
+	await expect(dialog.getByRole('combobox', { name: 'Number' })).toHaveCount(0);
+	await expect(dialog.getByTestId('setup-part-preview')).toHaveText('[No Outsider]');
+
+	await dialog.getByRole('combobox', { name: 'Change' }).tap();
+	await page.getByRole('option', { name: 'More of this character', exact: true }).tap();
+	await expect(dialog.getByRole('combobox', { name: 'Character type' })).toHaveCount(0);
+	await pickNumber(dialog, 'Up to', 2);
+	await expect(dialog.getByTestId('setup-part-preview')).toHaveText('[+1 to +2 Heralds]');
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+
+	await expect(page.getByTestId('character-ability')).toHaveValue('[+1 to +2 Heralds]');
+	await expect(changes).toBeChecked();
+	// Off by hand stays off while the setup is the same, and comes back on when it changes.
+	await page.getByText('Changes setup', { exact: true }).tap();
+	await expect(changes).not.toBeChecked();
+	await page.getByRole('button', { name: 'Add a setup change' }).tap();
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(changes).toBeChecked();
 });
 
 // One trash in the header (Trevor, 2026-10-18: "two delete buttons"): it clears an unsaved
