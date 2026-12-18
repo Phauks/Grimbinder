@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
+import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
 
 /**
  * Cheese Thief on one phone passed round (Trevor, 2026-12-18): New game only picks the game,
@@ -83,4 +84,43 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 	await expect(rows.nth(1)).toContainText('Follower');
 	await expect(rows.nth(3).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(1).getByTestId('winner')).toHaveCount(0);
+});
+
+test('each player plays on their own device: the hours chosen at once, then everyone votes', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await hostRoom(page, 'Cheese Thief (Beta)', 'cheese-thief');
+	const phones = [page];
+	for (const name of ['Bea', 'Cal', 'Dee'])
+		phones.push(await phoneJoins(browser, testInfo, 'cheese-thief', code, name));
+	await expect(page.getByTestId('cheese-followers')).toHaveText(
+		'At 4 players everyone rolls two dice, and the Thief has no Followers.'
+	);
+	await page.getByRole('button', { name: 'Deal the cards' }).tap();
+
+	// Each sees their own role and two dice; a Sleepyhead picks the hour they wake at.
+	for (const phone of phones) {
+		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'night');
+		await expect(phone.getByTestId('dice').locator('strong')).toHaveCount(2);
+		const hours = phone.getByRole('radiogroup');
+		if (await hours.isVisible()) await hours.getByRole('radio').first().tap({ force: true });
+		await phone.getByTestId('turn-done').tap();
+	}
+	for (const phone of phones) {
+		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'learn');
+		await expect(phone.getByTestId('learned')).toContainText('o’clock');
+		await phone.getByTestId('turn-done').tap();
+	}
+
+	await vote(phones[0], 'cheese-thief', 'Bea');
+	await vote(phones[1], 'cheese-thief', 'Alex');
+	await vote(phones[2], 'cheese-thief', 'Bea');
+	await vote(phones[3], 'cheese-thief', 'Bea');
+	for (const phone of phones) {
+		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'done');
+		await expect(phone.getByTestId('most-voted')).toHaveText('Most votes: Bea.');
+		await expect(phone.getByTestId('every-card').locator('tbody tr')).toHaveCount(4);
+	}
 });
