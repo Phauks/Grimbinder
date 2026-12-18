@@ -1,7 +1,7 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 3,
+	"version": 4,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
 	"terms": {
 		"host": "Moderator",
@@ -11,7 +11,13 @@
 	},
 	"types": [
 		{ "id": "townsfolk", "one": "Villager", "many": "Villagers", "alignment": "good" },
-		{ "id": "minion", "one": "Werewolf team", "many": "Werewolf team", "alignment": "evil" },
+		{
+			"id": "minion",
+			"one": "Werewolf team",
+			"many": "Werewolf team",
+			"alignment": "evil",
+			"shownWith": "demon"
+		},
 		{ "id": "demon", "one": "Werewolf", "many": "Werewolves", "alignment": "evil" },
 		{ "id": "outsider", "one": "Vampire", "many": "Vampires", "alignment": "vampires" }
 	],
