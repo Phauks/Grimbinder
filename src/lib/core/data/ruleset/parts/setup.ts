@@ -1,9 +1,9 @@
 /**
  * How characters are dealt. `table`: counts of each character type by player count, the setup
  * sheet, from `min` to `max` players. `free`: no sheet, the host picks how many of each type
- * for `min` to `max` players. A game that leaves it out deals freely for 3 to 20 players
+ * for `min` to `max` players. A game that leaves it out deals freely for 1 to 20 players
  * (Trevor, 2026-12-18: a part left out does nothing, rather than play as Blood on the
- * Clocktower).
+ * Clocktower; "make fallback 1-20").
  */
 import {
 	about,
@@ -50,7 +50,7 @@ const SPEC = about(
 	)
 );
 
-/** What a game that leaves setup out deals: any counts, for 3 to 20 players. */
-export const FREE_SETUP: SpecValue<typeof SPEC> = { kind: 'free', min: 3, max: 20 };
+/** What a game that leaves setup out deals: any counts, for 1 to 20 players. */
+export const FREE_SETUP: SpecValue<typeof SPEC> = { kind: 'free', min: 1, max: 20 };
 
 export const SETUP = gamePart(SPEC, FREE_SETUP);

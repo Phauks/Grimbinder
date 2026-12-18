@@ -15,13 +15,20 @@ import {
 	type FriendScript,
 	type PublishedScript
 } from '../../src/lib/features/friends/friend-scripts-protocol.ts';
-import { GROUPS_PER_DAY, MAX_GROUPS } from '../../src/lib/features/friends/groups-protocol.ts';
+import { GROUPS_PER_DAY, MAX_GROUPS } from '../../src/lib/features/groups/groups-protocol.ts';
 import {
 	addPushDevice,
 	dropPushDevices,
 	type PushDevice
 } from '../../src/lib/core/sync/invite-push.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
+import type { PushKind } from '../../src/lib/features/friends/friends-protocol.ts';
+
+/** Each kind of notification's own devices: turning one on never turns the other on. */
+const PUSH_TABLES: Record<PushKind, string> = {
+	invites: 'push_device',
+	groups: 'group_push_device'
+};
 import {
 	planReceive,
 	planSend,
@@ -141,6 +148,8 @@ export class FriendBook extends DurableObject {
 			-- Groups this account is in (plan F6), by join code, and when it started each of its own.
 			CREATE TABLE IF NOT EXISTS grouped (code TEXT PRIMARY KEY, joined_at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS group_started (at INTEGER NOT NULL);
+			-- Groups this account asked to join, until their owner answers (plan M119).
+			CREATE TABLE IF NOT EXISTS group_asked (code TEXT PRIMARY KEY, asked_at INTEGER NOT NULL);
 			-- Games this account finished in a live room (plan F11), and the last one's id, so a
 			-- game counts once.
 			CREATE TABLE IF NOT EXISTS stats (
@@ -151,6 +160,14 @@ export class FriendBook extends DurableObject {
 			-- Devices this account gets game invite notifications on (plan F8), by push address,
 			-- and when an invite was last pushed to each.
 			CREATE TABLE IF NOT EXISTS push_device (
+				endpoint TEXT PRIMARY KEY,
+				p256dh TEXT NOT NULL,
+				auth TEXT NOT NULL,
+				added_at INTEGER NOT NULL,
+				pushed_at INTEGER
+			);
+			-- Devices this account gets its groups' new games on (plan M119), apart from invites.
+			CREATE TABLE IF NOT EXISTS group_push_device (
 				endpoint TEXT PRIMARY KEY,
 				p256dh TEXT NOT NULL,
 				auth TEXT NOT NULL,
@@ -422,10 +439,10 @@ export class FriendBook extends DurableObject {
 		this.sql.exec('DELETE FROM invite WHERE id = ?', id);
 	}
 
-	private pushRows(): (PushDevice & { pushedAt: number | null })[] {
+	private pushRows(kind: PushKind): (PushDevice & { pushedAt: number | null })[] {
 		return this.sql
 			.exec<{ endpoint: string; p256dh: string; auth: string; at: number; pushed: number | null }>(
-				'SELECT endpoint, p256dh, auth, added_at AS at, pushed_at AS pushed FROM push_device ORDER BY added_at DESC'
+				`SELECT endpoint, p256dh, auth, added_at AS at, pushed_at AS pushed FROM ${PUSH_TABLES[kind]} ORDER BY added_at DESC`
 			)
 			.toArray()
 			.map(({ endpoint, p256dh, auth, at, pushed }) => ({
@@ -437,16 +454,17 @@ export class FriendBook extends DurableObject {
 	}
 
 	/** Keeps exactly `devices`; one already kept keeps when it was last pushed to. */
-	private keepPushDevices(devices: PushDevice[]): void {
+	private keepPushDevices(kind: PushKind, devices: PushDevice[]): void {
+		const table = PUSH_TABLES[kind];
 		const kept = new Set(devices.map((device) => device.endpoint));
-		for (const row of this.pushRows()) {
+		for (const row of this.pushRows(kind)) {
 			if (!kept.has(row.endpoint)) {
-				this.sql.exec('DELETE FROM push_device WHERE endpoint = ?', row.endpoint);
+				this.sql.exec(`DELETE FROM ${table} WHERE endpoint = ?`, row.endpoint);
 			}
 		}
 		for (const { endpoint, keys, at } of devices) {
 			this.sql.exec(
-				`INSERT INTO push_device (endpoint, p256dh, auth, added_at) VALUES (?, ?, ?, ?)
+				`INSERT INTO ${table} (endpoint, p256dh, auth, added_at) VALUES (?, ?, ?, ?)
 				ON CONFLICT (endpoint) DO UPDATE SET
 					p256dh = excluded.p256dh, auth = excluded.auth, added_at = excluded.added_at`,
 				endpoint,
@@ -457,27 +475,37 @@ export class FriendBook extends DurableObject {
 		}
 	}
 
-	/** Game invites are pushed to this device too (plan F8); the oldest past the cap goes. */
-	async addPushDevice(address: PushAddress, now: number): Promise<void> {
-		this.keepPushDevices(addPushDevice(this.pushRows(), address, now));
+	/**
+	 * Game invites (plan F8), or the account's groups' new games (plan M119), are pushed to this
+	 * device too; the oldest past the cap goes.
+	 */
+	async addPushDevice(
+		address: PushAddress,
+		now: number,
+		kind: PushKind = 'invites'
+	): Promise<void> {
+		this.keepPushDevices(kind, addPushDevice(this.pushRows(kind), address, now));
 	}
 
-	/** These devices stop getting invite notifications: turned off, or gone. */
-	async dropPushDevices(endpoints: string[]): Promise<void> {
-		this.keepPushDevices(dropPushDevices(this.pushRows(), endpoints));
+	/** These devices stop getting `kind` notifications: turned off, or gone. */
+	async dropPushDevices(endpoints: string[], kind: PushKind = 'invites'): Promise<void> {
+		this.keepPushDevices(kind, dropPushDevices(this.pushRows(kind), endpoints));
 	}
 
-	/** Whether the device at `endpoint` gets invite notifications, and when one was last pushed. */
-	async pushDevice(endpoint: string): Promise<{ on: boolean; pushedAt?: number }> {
-		const row = this.pushRows().find((device) => device.endpoint === endpoint);
+	/** Whether the device at `endpoint` gets `kind` notifications, and when one was last pushed. */
+	async pushDevice(
+		endpoint: string,
+		kind: PushKind = 'invites'
+	): Promise<{ on: boolean; pushedAt?: number }> {
+		const row = this.pushRows(kind).find((device) => device.endpoint === endpoint);
 		if (!row) return { on: false };
 		return row.pushedAt === null ? { on: true } : { on: true, pushedAt: row.pushedAt };
 	}
 
-	/** The devices a new invite is pushed to, noting that it was. */
-	async invitePushTargets(now: number): Promise<PushAddress[]> {
-		this.sql.exec('UPDATE push_device SET pushed_at = ?', now);
-		return this.pushRows().map(({ endpoint, keys }) => ({ endpoint, keys }));
+	/** The devices a new invite, or a group's new game, is pushed to, noting that it was. */
+	async invitePushTargets(now: number, kind: PushKind = 'invites'): Promise<PushAddress[]> {
+		this.sql.exec(`UPDATE ${PUSH_TABLES[kind]} SET pushed_at = ?`, now);
+		return this.pushRows(kind).map(({ endpoint, keys }) => ({ endpoint, keys }));
 	}
 
 	/**
@@ -603,17 +631,45 @@ export class FriendBook extends DurableObject {
 			.map((row) => row.code);
 	}
 
-	/** Lists a group; false when this account is in as many groups as it may be. */
+	/** The groups this account asked to join and hasn't heard back from, oldest first. */
+	async askedGroups(): Promise<string[]> {
+		return this.sql
+			.exec<{ code: string }>('SELECT code FROM group_asked ORDER BY asked_at, code')
+			.toArray()
+			.map((row) => row.code);
+	}
+
+	/** Groups in and asked to join, counted together against the limit. */
+	private groupCount(): number {
+		return (
+			this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM grouped').one().n +
+			this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM group_asked').one().n
+		);
+	}
+
+	/** Lists a group, in place of a request to join it; false past the limit. */
 	async addGroup(code: string, now: number): Promise<boolean> {
 		if (this.sql.exec('SELECT 1 FROM grouped WHERE code = ?', code).toArray().length) return true;
-		const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM grouped').one().n;
-		if (count >= MAX_GROUPS) return false;
+		this.sql.exec('DELETE FROM group_asked WHERE code = ?', code);
+		if (this.groupCount() >= MAX_GROUPS) return false;
 		this.sql.exec('INSERT INTO grouped (code, joined_at) VALUES (?, ?)', code, now);
 		return true;
 	}
 
+	/** Notes a request to join (plan M119); false past the limit. */
+	async askGroup(code: string, now: number): Promise<boolean> {
+		if (this.sql.exec('SELECT 1 FROM group_asked WHERE code = ?', code).toArray().length) {
+			return true;
+		}
+		if (this.groupCount() >= MAX_GROUPS) return false;
+		this.sql.exec('INSERT INTO group_asked (code, asked_at) VALUES (?, ?)', code, now);
+		return true;
+	}
+
+	/** Forgets a group, and any request to join it. */
 	async dropGroup(code: string): Promise<void> {
 		this.sql.exec('DELETE FROM grouped WHERE code = ?', code);
+		this.sql.exec('DELETE FROM group_asked WHERE code = ?', code);
 	}
 
 	/** Counts a group this account starts against the day's limit; false when it's spent. */

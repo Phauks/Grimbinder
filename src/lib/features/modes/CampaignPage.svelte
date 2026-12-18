@@ -98,8 +98,8 @@
 	function openHref(open: OpenGame) {
 		const gameId = open.game.gameId;
 		return setupComplete(open.game)
-			? resolve('/grimoire/[gameId]', { gameId })
-			: resolve('/grimoire/[gameId]/setup', { gameId });
+			? resolve('/game/[gameId]', { gameId })
+			: resolve('/game/[gameId]/setup', { gameId });
 	}
 
 	function nameOf(id: CharacterId): Character | undefined {
@@ -271,7 +271,7 @@
 			saveCampaign(next);
 			saved = next;
 			planning = false;
-			await goto(resolve('/grimoire/[gameId]/setup', { gameId: open.game.gameId }));
+			await goto(resolve('/game/[gameId]/setup', { gameId: open.game.gameId }));
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });
 		} finally {

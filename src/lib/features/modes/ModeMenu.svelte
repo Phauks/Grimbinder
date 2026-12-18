@@ -248,8 +248,8 @@
 		const id = town.game.gameId;
 		void goto(
 			setupComplete(town.game)
-				? resolve('/grimoire/[gameId]', { gameId: id })
-				: resolve('/grimoire/[gameId]/setup', { gameId: id })
+				? resolve('/game/[gameId]', { gameId: id })
+				: resolve('/game/[gameId]/setup', { gameId: id })
 		);
 	}
 
@@ -361,7 +361,7 @@
 		<Button
 			variant="quiet"
 			icon="settings"
-			onclick={() => go(resolve('/grimoire/[gameId]/extras', { gameId }))}
+			onclick={() => go(resolve('/game/[gameId]/extras', { gameId }))}
 		>
 			{t('modes.extras.title')}
 		</Button>
@@ -370,7 +370,7 @@
 		<Button
 			variant="quiet"
 			icon="bag"
-			onclick={() => go(resolve('/grimoire/[gameId]/deal', { gameId }))}
+			onclick={() => go(resolve('/game/[gameId]/deal', { gameId }))}
 		>
 			{t('modes.deal.menu')}
 		</Button>

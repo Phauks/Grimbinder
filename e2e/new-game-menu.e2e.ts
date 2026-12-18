@@ -46,7 +46,7 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	const menu = storytellerPane(page);
@@ -89,7 +89,7 @@ test('an ended game offers no way back to Character selection', async ({ page })
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await page.goto(board);

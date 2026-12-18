@@ -63,6 +63,9 @@ export function partsOfGame(game: Ruleset): GameParts {
 	return Object.fromEntries(PART_KEYS.map((key) => [key, game[key]])) as GameParts;
 }
 
+/** A type's id: lower-case, as characters' `team` names it in a script. */
+const TYPE_ID = /^[a-z][a-z0-9-]{0,39}$/;
+
 /** What the parts must agree on between them: the names one part gives that another uses. */
 function checkGame(game: GameParts, path: string, issues: Issues): void {
 	const add = (key: string, message: string) => issues.add(at(path, key), message);
@@ -71,8 +74,12 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 	if (alignments.size !== game.alignments.length) add('alignments', 'two share an id');
 	if (types.size !== game.types.length) add('types', 'two share an id');
 	game.types.forEach((type, i) => {
+		if (!TYPE_ID.test(type.id)) add(`types[${i}].id`, 'lower-case letters, digits and hyphens');
 		if (type.alignment !== undefined && !alignments.has(type.alignment)) {
 			add(`types[${i}].alignment`, `no alignment “${type.alignment}”`);
+		}
+		if (type.shownWith !== undefined && !types.has(type.shownWith)) {
+			add(`types[${i}].shownWith`, `no type “${type.shownWith}”`);
 		}
 	});
 	game.alignments.forEach((alignment, i) => {

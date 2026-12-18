@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { MAX_DEALT_PLAYERS, MIN_PLAYERS } from '#lib/core/rules/setup/distribution.ts';
+	import { dealtRange } from '#lib/core/data/ruleset/ports.ts';
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 	import type { Character } from '#lib/core/data/index.ts';
 	import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
@@ -22,6 +23,9 @@
 	}
 
 	let { players, maxPlayers, travellers = [], ruleCharacters = [] }: Props = $props();
+	// The game on screen: its own table and player counts, never Blood on the Clocktower's 5 to 15
+	// for another game (Trevor, 2026-12-18).
+	const ruleset = $derived(gameRuleset());
 	// In a game only this table's numbers show, every one in a box (Trevor, 2026-10-27), with
 	// what the town knows can change them: the Fabled and Loric, and the Travellers.
 	const game = $derived(
@@ -30,13 +34,14 @@
 			: analyseSetup({
 					players: players + travellers.length,
 					travellers: travellers.length,
-					inPlay: [...ruleCharacters, ...travellers]
+					inPlay: [...ruleCharacters, ...travellers],
+					ruleset
 				})
 	);
-	const counts = Array.from(
-		{ length: MAX_DEALT_PLAYERS - MIN_PLAYERS + 1 },
-		(_, i) => MIN_PLAYERS + i
-	);
+	const counts = $derived.by(() => {
+		const { min, max } = dealtRange(ruleset);
+		return Array.from({ length: max - min + 1 }, (_, i) => min + i);
+	});
 	// Outside a game, tapping a player count highlights its column; tapping it again clears
 	// it (Trevor, 2026-10-16).
 	const COUNT_KEY = 'grim-games:play:player-count';
@@ -58,5 +63,5 @@
 {#if game}
 	<CountsBar analysis={game} travellers={game.travellers} game {maxPlayers} />
 {:else}
-	<SetupTable players={highlighted} onPick={choose} {maxPlayers} />
+	<SetupTable players={highlighted} onPick={choose} {maxPlayers} {ruleset} />
 {/if}

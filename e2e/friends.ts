@@ -55,7 +55,7 @@ export async function liveRoom(
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await toBoard(page);
 	if (storyteller) await nameStoryteller(page, storyteller);
 	const board = new URL(page.url()).pathname;

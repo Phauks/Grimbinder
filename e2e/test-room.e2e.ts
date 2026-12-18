@@ -81,7 +81,7 @@ test('the Storyteller screen’s room closes from the Test room, and the screens
 	await expect(frame.getByTestId('script-choice')).toHaveText('Trouble Brewing');
 	await press(frame.getByRole('button', { name: 'Create game' }));
 	await press(frame.getByTestId('setup-to-board'));
-	await expect.poll(() => screen.url()).toMatch(/\/grimoire\/[\w-]+$/);
+	await expect.poll(() => screen.url()).toMatch(/\/game\/[\w-]+$/);
 	await screen.goto(`${new URL(screen.url()).pathname}/room`);
 	await expect(frame.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const status = page.getByTestId('test-room-status');
