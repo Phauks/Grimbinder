@@ -496,10 +496,11 @@
 </section>
 
 <style>
-	/* Category and Game side by side, the game's names longer (Trevor, 2026-12-18). */
+	/* Category and Game side by side, one above the other where both would be cut short
+	   (Trevor, 2026-12-18). */
 	.game-pick {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 		gap: var(--space-2);
 	}
 	.host {
