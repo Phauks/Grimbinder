@@ -968,7 +968,7 @@ test('a jinxed character shows its partners beside its name, and tapping shows t
 	await expect(page.getByRole('heading', { name: 'Jinx Night', level: 1 })).toBeVisible();
 	// TPI jinx: Alchemist and Marionette (wiki: Djinn's Jinxes list).
 	const mark = page.locator('[data-character="alchemist"] [data-testid="jinx-mark"]');
-	await expect(mark).toHaveAccessibleName('Jinxed with Marionette');
+	await expect(mark).toHaveAccessibleName('Jinx with Marionette');
 	await expect(page.locator('[data-character="chef"] [data-testid="jinx-mark"]')).toHaveCount(0);
 	await mark.tap();
 	const dialog = page.getByRole('dialog', { name: 'Jinxes' });
