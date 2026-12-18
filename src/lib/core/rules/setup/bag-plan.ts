@@ -380,9 +380,7 @@ export function randomSelection(input: RandomSelectionInput): Record<CharacterId
 		}
 		// Past the script's own characters, one that may repeat fills the rest with copies
 		// (Werewolf's Villagers and Werewolves are dealt many times).
-		const copies = input.scriptCharacters.find(
-			(c) => c.type === type && isBagDuplicate(c)
-		);
+		const copies = input.scriptCharacters.find((c) => c.type === type && isBagDuplicate(c));
 		if (copies) for (; i < n; i++) selection[copies.id] = (selection[copies.id] ?? 0) + 1;
 	};
 	const travellersSelected = () =>
