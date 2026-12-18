@@ -42,7 +42,7 @@ static/data/       synced TPI data and icons (generated; see Data)
 | `npm run verify`                                 | check + lint + unit tests; the pre-push hook in `.githooks` runs it (`npm install` turns the hook on)                      |
 | `npm run sync:data`                              | Refresh TPI's data and icons in `static/data/` (see [Data](#data))                                                         |
 | `npm run bots -- <room code> [--players 15]`     | Fake players' phones join a live room and play along (see [Room bots](#room-bots))                                         |
-| `npm run scaffold:rules-tests`                   | Create missing character and jinx test files (see [Rules tests](#rules-tests))                                             |
+| `npm run scaffold:rules-tests`                   | Add missing character and jinx tests (see [Rules tests](#rules-tests))                                                     |
 | `npm run check:rules-coverage`                   | Fail if a character or jinx has no test file; count scenario todos                                                         |
 | `npm run export:setup-prep -- <file>`            | Write every character's setup preparation as JSON for review (from each rules file's `setupPrep`)                          |
 | `npm run export:reminder-placeholders -- <file>` | Write what every `:reminder:` in TPI's night text means as JSON for review (from each rules file's `reminderPlaceholders`) |
@@ -51,14 +51,13 @@ If Chromium is already installed somewhere (for example a sandbox), set `PLAYWRI
 
 ## Rules tests
 
-Every character and every jinx has a test file, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority):
+A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Werewolf and Mafia keep theirs beside the game's file (`<game>.tests.json`).
 
-- `src/lib/core/rules-tests/characters/<characterId>.test.ts`: data checks generated from `roles.json` (type, default alignment, edition, setup, reminders, night sheet, `special`), then one `it.todo` per example in the wiki page's Examples section;
-- `src/lib/core/rules-tests/jinxes/<a>__<b>.test.ts` (ids sorted): the jinx is in `jinxes.json` and applies only with both characters, then an `it.todo` for the rule it imposes.
+A test names its `source` (the wiki page) and `quote` (the wiki text it encodes, word for word; tests never show in the app), sets a `cast`, runs `steps` (deaths, reminders, nominations, votes, or any engine command with `do`), then checks answers from the probes in `src/lib/core/testing/item-tests/probes/` (one file per engine question, named after the engine function). The format is in `src/lib/core/testing/item-tests/format.ts`. A question no probe asks yet is a new probe file. A test still to be written carries `waits` with the reason.
 
-To write a scenario, read the example on the wiki page and replace its `it.todo` with a test that sets up seats, characters and reminders, runs the action and checks the resulting state, prompts or warnings. Paraphrase it: the wiki has no licence, so never copy its prose. Keep the wiki URL at the top of the file. These files run in the `rules` Vitest project without per-file isolation (that keeps 300+ files fast), so don't use `vi.mock` or leave module state behind; read data with `#lib/core/testing/committed-data.ts`.
+`src/lib/core/testing/item-tests/bundled.test.ts` runs every tests file in the `rules` Vitest project, and the parity run (`npm run check:parity`) runs them again with every official character loaded as custom character data. What each character's committed data says is pinned once in `src/lib/core/data/official-pin.test.ts`.
 
-`npm run check:rules-coverage` (part of `npm run lint`, so CI runs it) fails when a character or jinx pair in `static/data/` has no test file, when a file doesn't cite its character's wiki URL, or when a file is left for a character or jinx that no longer exists. When a data sync adds one, run `npm run scaffold:rules-tests`: it only creates missing files, never overwrites. It also prints the number of `todo`s left, which the roadmap takes to zero for 1.0. `-- --fetch-examples` makes one numbered todo per wiki example (it counts them through the wiki's API and writes no wiki text).
+`npm run check:rules-coverage` (part of `npm run lint`, so CI runs it) fails when a character or jinx in `static/data/` has no test, when a tests file doesn't cite its character's wiki page, or when a tests file is left for a character that no longer exists. When a data sync adds one, run `npm run scaffold:rules-tests`: it only adds missing tests, each waiting to be written, and never touches existing ones. `-- --fetch-examples` makes one waiting test per wiki example (it counts them through the wiki's API and writes no wiki text).
 
 ## Room bots
 

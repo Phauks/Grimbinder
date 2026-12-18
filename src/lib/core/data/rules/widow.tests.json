@@ -1,0 +1,484 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Widow poisons the Sailor for the whole game",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Examples",
+			"quote": "The Widow sees the Grimoire and points to the Sailor. The Sailor is poisoned this game. The Sailor is sober, but dies when executed.",
+			"cast": ["widow", "sailor", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["sailor", "widow", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "sailor",
+					"at": "works",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "protection",
+					"seat": "sailor",
+					"by": "execution",
+					"is": null
+				},
+				{
+					"execute": "sailor"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@sailor.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: the good player marked Know is the one shown the Widow token",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Examples",
+			"quote": "On the third night, the Pit-Hag turns themselves into the Widow. That night, the good Scapegoat learns that a Widow is in play.",
+			"cast": ["widow", "scapegoat", "chef", "imp"],
+			"steps": [
+				{
+					"reminder": ["scapegoat", "widow", "Know"]
+				},
+				{
+					"probe": "shownToSeats",
+					"character": "widow",
+					"is": ["@scapegoat"]
+				}
+			]
+		},
+		{
+			"name": "shows the token to no one until a player is marked Know",
+			"source": "https://wiki.bloodontheclocktower.com/Widow",
+			"cast": ["widow", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "shownToSeats",
+					"character": "widow",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: Innkeeper briefly suspends Empath's poisoning",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Examples",
+			"quote": "The Empath is poisoned due to the Widow. The Widow becomes drunk due to the Innkeeper. The Empath is no longer poisoned. The Innkeeper dies. The Widow is now sober and the Empath is poisoned again.",
+			"cast": ["widow", "empath", "innkeeper", "chef", "imp"],
+			"steps": [
+				{
+					"reminder": ["empath", "widow", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "empath",
+					"at": "works",
+					"is": false
+				},
+				{
+					"reminder": ["widow", "innkeeper", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "empath",
+					"at": "works",
+					"is": true
+				},
+				{
+					"dies": "innkeeper"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "empath",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "prepares Know on a good player, never an evil one",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#How_to_Run",
+			"quote": "While preparing the first night, mark a good player with the KNOW reminder.",
+			"cast": ["widow", "sailor", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "widow",
+					"matches": [
+						{
+							"tokens": ["Know"],
+							"target": "a good player"
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "widow",
+						"label": "Know"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "widow",
+						"label": "Know"
+					},
+					"seat": "imp",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "shows the Widow the Grimoire on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#How_to_Run",
+			"quote": "On the first night, wake the Widow and show them the Grimoire for as long as they need.",
+			"steps": [
+				{
+					"probe": "seesGrimoire",
+					"character": "widow",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "lets the Widow poison any player, the Widow included",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#How_to_Run",
+			"quote": "The Widow points to a character token in the Grimoire. Mark them with a POISONED reminder. They are poisoned.",
+			"cast": ["widow", "sailor", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "widow",
+						"label": "Poisoned"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				},
+				{
+					"reminder": ["widow", "widow", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "widow",
+					"matches": {
+						"works": false,
+						"impairments": [
+							{
+								"reason": "poisoned"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: is data in the Widow's rules",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["damsel", "widow", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "damsel",
+					"b": "widow",
+					"is": {
+						"patch": {
+							"when": ["partner-in-play"],
+							"parts": {
+								"impairs": {
+									"self": {
+										"reason": "poisoned"
+									}
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: poisons the Damsel, even once the Widow is dead",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["damsel", "widow", "imp", "chef", "empath"],
+			"cast": ["damsel", "widow", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "poisoned"
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "impairments.0.source",
+					"is": {
+						"characterId": "widow",
+						"seatId": "@widow"
+					}
+				},
+				{
+					"dies": "widow"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "impairments.0.reason",
+					"is": "poisoned"
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: leaves the Damsel healthy with no Widow in play",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["damsel", "widow", "imp", "chef", "empath"],
+			"cast": ["damsel", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: setup suggests a generic Poisoned on the Damsel when both are in play",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["damsel", "widow", "imp", "chef", "empath"],
+			"cast": ["damsel", "widow", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"matches": [
+						{
+							"label": "Poisoned",
+							"seatId": "@damsel",
+							"timing": "setup",
+							"candidates": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: setup suggests no Poisoned once the Damsel carries a Poisoned reminder",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["damsel", "widow", "imp", "chef", "empath"],
+			"cast": ["damsel", "widow", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["damsel", "generic", "Poisoned"]
+				},
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: setup suggests no Poisoned with no Widow in play",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["damsel", "widow", "imp", "chef", "empath"],
+			"cast": ["damsel", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: is data in the Widow's rules",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["widow", "magician", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "widow",
+					"b": "magician",
+					"is": {
+						"grimoire": {
+							"hides": ["partner", "demon"],
+							"when": ["partner-in-play"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: names the Magician and the Demon at its step",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["widow", "magician", "imp", "chef", "empath"],
+			"cast": ["widow", "magician", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "widow",
+					"matches": [
+						{
+							"kind": "grimoire-hides",
+							"seatId": "@magician",
+							"source": {
+								"characterId": "magician",
+								"seatId": "@magician"
+							}
+						},
+						{
+							"kind": "grimoire-hides",
+							"seatId": "@imp",
+							"source": {
+								"characterId": "magician",
+								"seatId": "@magician"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: names nobody when the Magician is not in play",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["widow", "magician", "imp", "chef", "empath"],
+			"cast": ["widow", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "widow",
+					"not": true,
+					"includes": {
+						"kind": "grimoire-hides"
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: is data in the Widow's rules",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["widow", "poppygrower", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "widow",
+					"b": "poppygrower",
+					"is": {
+						"grimoire": {
+							"hides": "all"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: says so at its step while the Poppy Grower lives",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["widow", "poppygrower", "imp", "chef", "empath", "poisoner"],
+			"cast": ["widow", "poppygrower", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "widow",
+					"matches": [
+						{
+							"kind": "no-grimoire",
+							"seatId": "@widow",
+							"source": {
+								"characterId": "poppygrower",
+								"seatId": "@poppygrower"
+							},
+							"works": true
+						}
+					]
+				},
+				{
+					"dies": "poppygrower"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "widow",
+					"not": true,
+					"includes": {
+						"kind": "no-grimoire"
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: marks it not working while the Poppy Grower is poisoned",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Widow#Related_Jinxes",
+			"script": ["widow", "poppygrower", "imp", "chef", "empath", "poisoner"],
+			"cast": ["widow", "poppygrower", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "poppygrower"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "widow",
+					"includes": {
+						"kind": "no-grimoire",
+						"works": false
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "widow",
+					"not": true,
+					"includes": {
+						"kind": "no-grimoire",
+						"works": true
+					}
+				}
+			]
+		}
+	]
+}

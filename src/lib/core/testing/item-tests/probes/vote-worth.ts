@@ -1,13 +1,13 @@
 import { voteWorth } from '#lib/core/rules/day/vote-weights.ts';
 import { gameOf, type Probe } from './probe.ts';
 
-/** What each seat's vote counts as, in seat order (a Mayor's counts twice). */
-export const voteWorthProbe: Probe = {
-	about: 'Each seat in order: what its vote counts as.',
+export const probe: Probe = {
+	id: 'voteWorth',
+	about: 'How many votes a hand raised by `seat` counts as.',
 	game: true,
-	args: {},
-	run: (input) => {
+	args: { seat: { kind: 'seat' } },
+	run: (input, { seat }) => {
 		const at = gameOf(input);
-		return at.game.seating.map((seatId) => voteWorth(at.game, seatId, at.characters));
+		return voteWorth(at.game, seat as string, at.characters);
 	}
 };

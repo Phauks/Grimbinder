@@ -1,0 +1,199 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Chosen Butler executed; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Fearmonger#Examples",
+			"quote": "On the first night, the Fearmonger chooses the Butler. All players learn the Fearmonger has chosen a new player. During the day, the Fearmonger nominates the Butler, and the Butler is executed. Evil wins.",
+			"cast": ["butler", "chef", "empath", "fearmonger", "imp"],
+			"steps": [
+				{
+					"reminder": ["butler", "fearmonger", "Fear"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["fearmonger", "butler"]
+				},
+				{
+					"execute": "butler"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Another player's nominee executed; no win",
+			"source": "https://wiki.bloodontheclocktower.com/Fearmonger#Examples",
+			"quote": "At night, the Fearmonger chooses the Juggler. The Flowergirl nominates the Juggler, and the Juggler is executed. The game continues.",
+			"cast": ["butler", "chef", "empath", "fearmonger", "imp"],
+			"steps": [
+				{
+					"reminder": ["butler", "fearmonger", "Fear"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "butler"]
+				},
+				{
+					"execute": "butler"
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: Fearmonger switches from Empath to Soldier",
+			"source": "https://wiki.bloodontheclocktower.com/Fearmonger#Examples",
+			"quote": "The Fearmonger chooses the Empath. The next night, the Fearmonger chooses the Soldier. The Fearmonger nominates and executes the Empath. The game continues because the Fearmonger has selected the Soldier, not the Empath.",
+			"cast": ["soldier", "chef", "empath", "fearmonger", "imp"],
+			"steps": [
+				{
+					"reminder": ["empath", "fearmonger", "Fear"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"moves": ["fearmonger", "Fear", "soldier"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["fearmonger", "empath"]
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 4: Baron chosen and executed; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Fearmonger#Examples",
+			"quote": "The Fearmonger accidentally chooses the Baron, due to the Poppy Grower being in play. The Fearmonger nominates and executes the Baron. Good wins.",
+			"cast": ["baron", "chef", "empath", "fearmonger", "imp"],
+			"steps": [
+				{
+					"reminder": ["baron", "fearmonger", "Fear"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["fearmonger", "baron"]
+				},
+				{
+					"execute": "baron"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Fear reminder may go on any player",
+			"source": "https://wiki.bloodontheclocktower.com/Fearmonger#How_to_Run",
+			"quote": "Each night, wake the Fearmonger. They point at any player. Put the Fearmonger to sleep. Mark the chosen player with the FEAR reminder.",
+			"cast": ["butler", "chef", "empath", "fearmonger", "imp"],
+			"steps": [
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fearmonger",
+						"label": "Fear"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fearmonger",
+						"label": "Fear"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fearmonger",
+						"label": "Fear"
+					},
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fearmonger",
+						"label": "Fear"
+					},
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fearmonger",
+						"label": "Fear"
+					},
+					"seat": 4,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "ends nothing when its nomination of the Fear player does not execute them",
+			"source": "https://wiki.bloodontheclocktower.com/Fearmonger#How_to_Run",
+			"quote": "If the Fearmonger nominates the player marked FEAR, and that nomination results in their execution, declare that the game is over and which team has won.",
+			"cast": ["butler", "chef", "empath", "fearmonger", "imp"],
+			"steps": [
+				{
+					"reminder": ["butler", "fearmonger", "Fear"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["fearmonger", "butler"]
+				},
+				{
+					"nominate": ["chef", "empath"]
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		}
+	]
+}

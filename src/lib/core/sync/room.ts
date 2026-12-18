@@ -33,6 +33,7 @@ import { grimViewersOf } from './shared-grimoire.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
+import type { RoomArt } from './room-art.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
 import {
 	closeTravellerPick,
@@ -126,6 +127,8 @@ export interface RoomState {
 	countOff?: CountOff;
 	/** Travellers choosing on their phones (room-traveller-pick.ts); a new game closes it. */
 	travellerPick?: TravellerPick;
+	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
+	art?: RoomArt;
 }
 
 /**
@@ -336,6 +339,7 @@ export function playerView(
 	}
 	if (room.choosing) view.choosing = true;
 	if (room.seatingOpen) view.seatingOpen = true;
+	if (room.art) view.art = room.art;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const travellers = travellerPickPlayerView(room, memberId, present);
