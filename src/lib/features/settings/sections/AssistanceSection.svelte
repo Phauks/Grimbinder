@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SITE_URL } from '#lib/core/brand.ts';
 	import { tileFaceOptions } from '#lib/features/setup/tile-face.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ASSIST_LABELS, type AssistKey } from '#lib/ui/assistance.ts';
@@ -28,7 +29,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 
 	/** A room's join link, as the share screen's QR carries, for the preview only. */
-	const SAMPLE_LINK = 'https://grimbinder.com/join/123456';
+	const SAMPLE_LINK = `${SITE_URL}/join/123456`;
 	const centre = $derived(preferences.current.qrCentre);
 	const picture = $derived(centre === 'picture' && !!qrPicture.current);
 
