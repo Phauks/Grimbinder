@@ -40,7 +40,7 @@ import {
 	chooseCollection
 } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
-import { openMenu, openSettingsDialog, theMenu } from './shell.ts';
+import { BOTC_VERSION, openMenu, openSettingsDialog, theMenu } from './shell.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import {
 	bankHandle,
@@ -6074,7 +6074,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -8218,7 +8218,7 @@ test(
 			format: 2,
 			id: 'dead-wake',
 			name: 'Dead Wake',
-			games: [{ id: 'botc', version: 6 }],
+			games: [{ id: 'botc', version: BOTC_VERSION }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } },
 			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }

@@ -70,7 +70,9 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 						terms: { override: 'Jinx', overrides: 'Jinxes', ...file.game.terms }
 					}
 				}
-			: file
+			: file,
+	// 30 added `scripts`, a script's usual counts, a guide only: older files read unchanged.
+	29: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

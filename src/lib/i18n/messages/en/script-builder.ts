@@ -9,7 +9,7 @@ export const scriptBuilder = {
 	'script-builder.author': 'Author',
 	'script-builder.version': 'Version',
 	'script-builder.description': 'Description',
-	'script-builder.teensyville': 'Teensyville',
+	'script-builder.mode': 'Game mode',
 	'script-builder.game': 'Game',
 	'script-builder.gameChangeTitle': 'Build a {game} script?',
 	'script-builder.gameChangeBody':
@@ -39,7 +39,6 @@ export const scriptBuilder = {
 	'script-builder.needsChar': 'needs',
 	'script-builder.notOnScript': 'not on the script',
 	'script-builder.source': 'Characters from',
-	'script-builder.source.official': 'Official',
 	'script-builder.editions': 'Official editions',
 	'script-builder.editions.all': 'Base three and Carousel',
 	'script-builder.editions.base': 'Base three',
