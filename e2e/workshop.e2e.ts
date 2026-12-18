@@ -56,11 +56,14 @@ test('an author publishes, others download and favourite, needs come along', asy
 	expect(mode.body.ok).toBe(true);
 	const ruleId: string = mode.body.id;
 
-	// A new version keeps the item and its id, with the new notes on top.
+	// A new version keeps the item and its id, with the new notes on top. It may carry its own
+	// tests beside its file (M100).
+	const tests = { tests: [{ name: 'Wolves stay silent on Day 1', checks: [] }] };
 	const next = await post(author.page, '/api/workshop/publish', {
 		...rule([gameId], gameId),
 		id: ruleId,
-		notes: 'Wolves may whisper at night.'
+		notes: 'Wolves may whisper at night.',
+		tests
 	});
 	expect(next.body).toEqual({ ok: true, id: ruleId, version: 2 });
 
@@ -85,6 +88,11 @@ test('an author publishes, others download and favourite, needs come along', asy
 
 	const download = await post(player.page, `/api/workshop/items/${ruleId}/download`);
 	expect(download.body).toMatchObject({ id: ruleId, version: 2, file: { id: 'silent-wolves' } });
+	expect(download.body.tests).toEqual(tests);
+	// An item published without tests downloads with none.
+	expect((await get(player.page, `/api/workshop/items/${gameId}/file`)).body).not.toHaveProperty(
+		'tests'
+	);
 
 	const favourite = await post(player.page, `/api/workshop/items/${ruleId}/favourite`, {
 		on: true
