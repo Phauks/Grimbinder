@@ -109,7 +109,9 @@
 		counts &&
 			(table.noMajority
 				? t('day.count.mostVotes')
-				: t('day.votesBadgeLabel', { count: counts.needed, alive: counts.alive }))
+				: counts.needed === undefined
+					? undefined
+					: t('day.votesBadgeLabel', { count: counts.needed, alive: counts.alive }))
 	);
 	const exileLabel = $derived(
 		counts?.exile !== undefined
