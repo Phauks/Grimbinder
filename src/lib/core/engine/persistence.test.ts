@@ -66,8 +66,18 @@ describe('saved games', () => {
 			createdAt: session.game.createdAt,
 			scriptName: 'Test Brewing',
 			seatCount: 6,
-			days: 0
+			days: 0,
+			game: 'botc'
 		});
+	});
+
+	it('names the game its script plays', () => {
+		const { saved } = savedGame();
+		const copy = structuredClone(saved);
+		const created = copy.log.entries[0].events.find((e) => e.type === 'GameCreated');
+		if (created?.type !== 'GameCreated') throw new Error('no GameCreated');
+		created.script = { ...created.script, meta: { name: 'Classic', ruleset: 'werewolf' } };
+		expect(summariseSavedGame(copy).game).toBe('werewolf');
 	});
 
 	it("reads the script's logo for the list: an edition's own, else the author's link", () => {

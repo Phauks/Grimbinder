@@ -83,10 +83,16 @@ export interface LateSeatPlan {
 	replaced: CharacterId[];
 }
 
-/** Counts by type of the seen and undrawn characters. */
-export function countByType(types: readonly SeatedType[]): TypeCounts {
-	const counts: TypeCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
-	for (const type of types) counts[type]++;
+/**
+ * Counts by type of the seen and undrawn characters, every one of `of` (the game's dealt types,
+ * Clocktower's by default) counted even at 0.
+ */
+export function countByType(
+	types: readonly SeatedType[],
+	of: readonly SeatedType[] = SEATED_TYPES
+): TypeCounts {
+	const counts: TypeCounts = Object.fromEntries(of.map((t) => [t, 0]));
+	for (const type of types) counts[type] = (counts[type] ?? 0) + 1;
 	return counts;
 }
 
@@ -115,9 +121,14 @@ export function planLateSeat(input: LateSeatInput): LateSeatPlan {
 	const { random } = input;
 	const keep = input.keepInPlay ?? (() => false);
 	const demonStays = input.demonStays ?? true;
-	const current = countByType([...input.seen, ...input.bag].map((c) => c.type));
-	const players = SEATED_TYPES.reduce((sum, t) => sum + current[t], 0);
-	const wanted = SEATED_TYPES.reduce((sum, t) => sum + input.target[t], 0);
+	// The game's dealt types are the target's; the first (Townsfolk) is the commonest.
+	const types = Object.keys(input.target);
+	const current = countByType(
+		[...input.seen, ...input.bag].map((c) => c.type),
+		types
+	);
+	const players = types.reduce((sum, t) => sum + current[t], 0);
+	const wanted = types.reduce((sum, t) => sum + input.target[t], 0);
 	if (wanted <= players) {
 		throw new RangeError(`The new counts are for ${wanted} players, not more than ${players}.`);
 	}
@@ -125,16 +136,16 @@ export function planLateSeat(input: LateSeatInput): LateSeatPlan {
 	// Fixed by the counts alone, never by who drew what, so each step stays exact.
 	const removed: SeatedType[] = [];
 	const added: SeatedType[] = [];
-	for (const type of SEATED_TYPES) {
+	for (const type of types) {
 		const diff = input.target[type] - current[type];
 		for (let i = 0; i < -diff; i++) removed.push(type);
 		for (let i = 0; i < diff; i++) added.push(type);
 	}
-	// Each extra tile is a Townsfolk while one is added: it is the commonest type, so it most
+	// Each extra tile is a Townsfolk (the first type) while one is added: it is the commonest type, so it most
 	// often lands on a player of its own type and changes nobody.
 	const inserted: SeatedType[] = [];
 	for (let i = players; i < wanted; i++) {
-		const at = added.includes('townsfolk') ? added.indexOf('townsfolk') : 0;
+		const at = Math.max(0, added.indexOf(types[0]));
 		inserted.push(...added.splice(at, 1));
 	}
 

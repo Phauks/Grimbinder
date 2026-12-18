@@ -53,7 +53,7 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await create.tap();
 
 	// Setup as ever: the characters, then the bag, dealt at random.
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await pickNumber(page, 'Players', 6);
 	for (const name of [

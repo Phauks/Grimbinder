@@ -21,8 +21,10 @@ export interface NavItem {
 		| '/build-mode'
 		| '/character-analyzer'
 		| '/info-tokens'
+		| '/room-map'
 		| '/account'
 		| '/friends'
+		| '/groups'
 		| '/reports'
 		| '/live-games'
 		| '/game-history'
@@ -49,7 +51,7 @@ export function navHref(path: NavItem['path']): ResolvedPathname {
 
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
 export interface NavSection {
-	id: 'games' | 'prepare' | 'build' | 'you';
+	id: 'games' | 'workshop' | 'build' | 'you';
 	label: MessageKey;
 	items: readonly NavItem[];
 }
@@ -66,13 +68,18 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
-			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' }
+			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' },
+			// Groups people ask to join, with their games, apart from Friends (plan M119; Trevor,
+			// 2026-12-18: "different from the friend system").
+			{ id: 'groups', path: '/groups', label: 'shell.navGroups', icon: 'groups' }
 			// History is under "You", beside Friends (Trevor, 2026-10-29).
 		]
 	},
 	{
-		id: 'prepare',
-		label: 'shell.navSectionPrepare',
+		// The Workshop's own section, where Prepare was (Trevor, 2026-12-18, option A: one row
+		// each for Search, Charts, Updates and My items, then the Library).
+		id: 'workshop',
+		label: 'shell.navSectionWorkshop',
 		items: [
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
 			// Everything the user has saved or made (Trevor, 2026-10-16).
@@ -80,7 +87,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		]
 	},
 	{
-		// The builders in their own section, apart from Prepare (Trevor, 2026-10-31: "we have a
+		// The builders in their own section, apart from the Workshop (Trevor, 2026-10-31: "we have a
 		// lot of builders, we should separate that into a Builder Section"), headed Create
 		// (Trevor, 2026-11-01).
 		id: 'build',
@@ -109,6 +116,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// too"). The Analyzer is open to everyone (plan M45, Trevor 2026-11-04: "So not admin
 			// locked").
 			{ id: 'info-tokens', path: '/info-tokens', label: 'shell.navInfoTokens', icon: 'info' },
+			// The room every new game starts in, laid out before a game (Trevor, 2026-12-18:
+			// "you should be able to create a game space without going inside of a game", "probably
+			// under creation").
+			{ id: 'room-map', path: '/room-map', label: 'shell.navRoomMap', icon: 'roomMap' },
 			{
 				id: 'reference',
 				path: '/character-analyzer',

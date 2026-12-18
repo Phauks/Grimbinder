@@ -9,7 +9,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import { SEAT_TYPES } from './board.ts';
+	import { seatTypes } from './board.ts';
 	import CharacterPicker from '#lib/features/grimoire/seats/CharacterPicker.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
 
@@ -141,7 +141,7 @@
 	title={`Ability ${title} gains`}
 	{characters}
 	script={game.script}
-	types={SEAT_TYPES}
+	types={seatTypes(game.script)}
 	exclude={held.filter((a) => a.via === undefined).map((a) => a.characterId)}
 	faded={(c) => (inPlay.has(c.id) ? 'In play' : undefined)}
 	onPick={pick}

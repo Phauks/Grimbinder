@@ -3,7 +3,12 @@
  * characters and the Storyteller's own restrictions (part 2), plus characters it always
  * puts on the script (part 7).
  */
-import type { Character, CharacterId, Script } from '#lib/core/data/types.ts';
+import {
+	SEATED_TYPES,
+	type Character,
+	type CharacterId,
+	type Script
+} from '#lib/core/data/types.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { CombinedSetup, GameMode, ModeSection, RuleSection } from './types.ts';
@@ -48,9 +53,7 @@ export function modeCharacters(
 	const pool = mode.setup.pool;
 	const base =
 		pool?.kind === 'all-characters'
-			? official.filter((c) =>
-					(pool.types ?? ['townsfolk', 'outsider', 'minion', 'demon']).includes(c.type)
-				)
+			? official.filter((c) => (pool.types ?? SEATED_TYPES).includes(c.type))
 			: scriptCharacters;
 	const out = base.filter((c) => !banned.has(c.id));
 	const have = new Set(out.map((c) => c.id));

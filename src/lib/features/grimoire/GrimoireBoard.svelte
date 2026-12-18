@@ -466,16 +466,16 @@
 		// History's Export opens the board first, so the picture is the board (Trevor, 2026-10-26).
 		if (location.hash === EXPORT_HASH) {
 			exportOpen = true;
-			replaceState(resolve('/grimoire/[gameId]', { gameId: game.gameId }), {});
+			replaceState(resolve('/game/[gameId]', { gameId: game.gameId }), {});
 			return;
 		}
 		if (location.hash === DAY_HASH) {
 			sidePane.show('day');
-			replaceState(resolve('/grimoire/[gameId]', { gameId: game.gameId }), {});
+			replaceState(resolve('/game/[gameId]', { gameId: game.gameId }), {});
 			return;
 		}
 		if (location.hash !== REMINDERS_HASH) return;
-		replaceState(resolve('/grimoire/[gameId]', { gameId: game.gameId }), {});
+		replaceState(resolve('/game/[gameId]', { gameId: game.gameId }), {});
 	});
 
 	/** This game's ending, if it has ended (End game below). */
@@ -973,7 +973,7 @@
 		ended={!!ended}
 		onGameInfo={() => (modeMenuOpen = true)}
 		onCharacterSelection={startedAt === undefined && !setUp && !ended
-			? () => goto(resolve('/grimoire/[gameId]/setup', { gameId: game.gameId }))
+			? () => goto(resolve('/game/[gameId]/setup', { gameId: game.gameId }))
 			: undefined}
 		onLatePlayer={startedAt === undefined && setUp && game.pastDays.length === 0 && !ended
 			? () => latePlayer?.start()

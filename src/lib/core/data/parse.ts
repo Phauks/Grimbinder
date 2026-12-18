@@ -11,6 +11,7 @@ import {
 	SPECIAL_TIMES,
 	SPECIAL_TYPES,
 	type Character,
+	type CharacterType,
 	type Jinx,
 	type NightSheet,
 	type Special
@@ -59,6 +60,8 @@ export interface CharacterOptions {
 	strict: boolean;
 	/** Allow `image`, numeric night order and `jinxes` (script characters only). */
 	scriptFields: boolean;
+	/** The character types `team` may name: Clocktower's, or the script's game's own too. */
+	types?: readonly CharacterType[];
 }
 
 export function parseSpecial(raw: unknown, path: string, issues: Issues): Special | undefined {
@@ -108,7 +111,7 @@ export function parseCharacter(
 		issues.add(`${path}.id`, `${JSON.stringify(id)} is not lower-case letters and digits`);
 	}
 	const name = readString(raw, 'name', path, issues, true);
-	const type = readEnum(raw, 'team', CHARACTER_TYPES, path, issues, true);
+	const type = readEnum(raw, 'team', options.types ?? CHARACTER_TYPES, path, issues, true);
 	const ability = readString(raw, 'ability', path, issues, true);
 	const edition = readString(raw, 'edition', path, issues, false);
 	const flavor = readString(raw, 'flavor', path, issues, false);

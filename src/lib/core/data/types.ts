@@ -9,8 +9,18 @@ import type { CharacterRules } from './character-rules.ts';
 import type { JinxRules } from './jinx-rules.ts';
 import type { Ruleset } from './ruleset/types.ts';
 
-/** Character types, in TPI's order (`script-schema.json` → `team.enum`). */
-export const CHARACTER_TYPES = [
+/**
+ * A character type's id: one of Blood on the Clocktower's (`CHARACTER_TYPES`), or any a game's
+ * `types` part names (Werewolf's Villagers could be `villager`). What a type does in a game is
+ * its game file's to say (`ruleset/parts/types.ts`), never its id's.
+ */
+export type CharacterType = string;
+
+/**
+ * Blood on the Clocktower's character types, in TPI's order (`script-schema.json` →
+ * `team.enum`): the ones official characters, their rules and jinxes name.
+ */
+export const CHARACTER_TYPES: readonly CharacterType[] = [
 	'townsfolk',
 	'outsider',
 	'minion',
@@ -18,12 +28,16 @@ export const CHARACTER_TYPES = [
 	'traveller',
 	'fabled',
 	'loric'
-] as const;
-export type CharacterType = (typeof CHARACTER_TYPES)[number];
+];
 
-/** The character types dealt from the bag. */
-export const SEATED_TYPES = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
-export type SeatedType = (typeof SEATED_TYPES)[number];
+/**
+ * A character type dealt from the bag. Each game has its own (`gameDealtTypes`); Blood on the
+ * Clocktower's are `SEATED_TYPES`.
+ */
+export type SeatedType = CharacterType;
+
+/** Blood on the Clocktower's character types dealt from the bag, the ones its rules name. */
+export const SEATED_TYPES: readonly SeatedType[] = ['townsfolk', 'outsider', 'minion', 'demon'];
 
 /**
  * Blood on the Clocktower's two alignments, the ones character rules name. A game may have

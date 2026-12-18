@@ -55,6 +55,28 @@ export async function chooseGame(page: Page, name: string): Promise<void> {
 	await pickOption(page, page.getByTestId('new-game-game'), name);
 }
 
+/**
+ * New game for a game with no script (Trevor, 2026-12-18: New game only picks the game): the
+ * Game, then Create, which opens the game's own screen on its setup.
+ */
+export async function createGame(page: Page, name: string, path: RegExp): Promise<void> {
+	await page.goto('/new');
+	await chooseGame(page, name);
+	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(path);
+}
+
+/** Adds each name with a game's setup field for the next player; each gets its seat disc. */
+export async function addPlayers(page: Page, names: readonly string[]): Promise<void> {
+	const field = page.getByTestId('word-game-add-player');
+	for (const name of names) {
+		await field.fill(name);
+		await field.press('Enter');
+	}
+	await expect(page.getByTestId('word-game-player')).toHaveCount(names.length);
+}
+
 /** Sets the Collection drop-down. */
 export async function chooseCollection(
 	page: Page,
@@ -112,12 +134,12 @@ export async function nameStoryteller(page: Page, name: string): Promise<void> {
  * settings opens there since 2026-10-29); this goes on from there to the board without a bag.
  */
 export async function toBoard(page: Page): Promise<void> {
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	// A tap on touch screens: a click would leave the mouse over the board, pausing its toasts.
 	const shortcut = page.getByTestId('setup-to-board');
 	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await shortcut.tap();
 	else await shortcut.click();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 }
 
 /**
@@ -138,7 +160,7 @@ export async function openGameInfo(page: Page) {
  * since 2026-10-29 (Trevor): the screen opens again on them as the sheet closes.
  */
 export async function chooseRulesOnSetup(page: Page, ...names: string[]): Promise<void> {
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const button = page.getByTestId('setup-special-rules');
 	await button.tap();
 	const dialog = page.getByRole('dialog', { name: 'Special rules' });

@@ -19,7 +19,8 @@ import {
 	joinsBeyondTable,
 	typeRole,
 	shownGroups,
-	shownTypeOf
+	shownTypeOf,
+	finalAlive
 } from './ports.ts';
 import { bundledGame } from './read.ts';
 import werewolf from './werewolf.json' with { type: 'json' };
@@ -65,6 +66,10 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(teamLearnsItself(BOTC)).toBe(true);
 	});
 
+	it('its final round has 3 alive, the last before evil wins at two', () => {
+		expect(finalAlive(BOTC)).toBe(3);
+	});
+
 	// https://wiki.bloodontheclocktower.com/Character_Types: Townsfolk and Outsiders start good,
 	// Minions and Demons start evil, and a Traveller's alignment is the Storyteller's choice.
 	it('each character type starts good or evil, and Travellers start with neither', () => {
@@ -94,6 +99,7 @@ describe('Werewolf ruleset', () => {
 			{ alignment: 'good', eliminated: ['demon'] },
 			{ alignment: 'evil', eliminated: [], matchesOthers: true }
 		]);
+		expect(finalAlive(WEREWOLF)).toBeUndefined();
 	});
 
 	it('names its own types', () => {
@@ -147,9 +153,9 @@ describe('a game with every optional part left out', () => {
 		alignments: werewolf.alignments
 	});
 
-	it('has no setup sheet: the host picks every count, for 3 to 20 players', () => {
+	it('has no setup sheet: the host picks every count, for 1 to 20 players', () => {
 		expect(freeSetup(bare)).toBe(true);
-		expect(dealtRange(bare)).toEqual({ min: 3, max: 20 });
+		expect(dealtRange(bare)).toEqual({ min: 1, max: 20 });
 		expect(setupCounts(bare, 8)).toBeUndefined();
 		expect(dealtTypes(bare)).toEqual(['townsfolk', 'demon']);
 		const analysis = analyseSetup({ players: 8, inPlay: [], ruleset: bare });

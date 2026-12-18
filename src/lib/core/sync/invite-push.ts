@@ -83,3 +83,51 @@ export function inviteNotification(
 		)
 	};
 }
+
+/**
+ * A new game in one of the account's groups (plan M119), pushed to the devices its account
+ * turned notifications on for (each member, each group, off until turned on): who started it,
+ * the script and the group's name, never a code. A tap opens Groups, where the game has Join.
+ */
+export interface GroupGamePushMessage {
+	type: 'group-game';
+	/** The Storyteller's username; null when their account has none. */
+	from: string | null;
+	group: string;
+	/** The script's name; empty when there was none. */
+	title: string;
+}
+
+export function groupGamePushMessage(
+	from: string | null,
+	group: string,
+	title: string
+): GroupGamePushMessage {
+	return {
+		type: 'group-game',
+		from,
+		group: group.trim().slice(0, MAX_PUSH_TITLE),
+		title: title.trim().slice(0, MAX_PUSH_TITLE)
+	};
+}
+
+/** Where a tap on a group's game notification opens: Groups, whose games have Join. */
+export const GROUP_PUSH_PATH = '/groups';
+
+/**
+ * The notification's words, from English templates: the title is the group's name, `{name}`
+ * the Storyteller and `{title}` the script.
+ */
+export function groupGameNotification(
+	message: GroupGamePushMessage,
+	words: { body: string; bodyWithScript: string; someone: string }
+): { title: string; body: string } {
+	const name = message.from || words.someone;
+	const template = message.title ? words.bodyWithScript : words.body;
+	return {
+		title: message.group,
+		body: template.replace(/\{(name|title)\}/g, (_, key: string) =>
+			key === 'name' ? name : message.title
+		)
+	};
+}

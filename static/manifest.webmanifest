@@ -1,7 +1,7 @@
 {
 	"name": "Grimbinder",
 	"short_name": "Grimbinder",
-	"description": "A touch-first grimoire for Blood on the Clocktower.",
+	"description": "A touch-first toolkit for running and playing social deduction games.",
 	"id": "/",
 	"start_url": "/",
 	"scope": "/",
