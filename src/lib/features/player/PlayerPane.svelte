@@ -1,10 +1,10 @@
 <script lang="ts" module>
 	/**
-	 * The player's pane: Game holds the Script and the Night, Players the game's Chat (online
-	 * play) and the player's own Notes (the one game screen's plan, Dec 17 2026: "Script,
-	 * Night ... Notes, Guesses"), in the Storyteller's order.
+	 * The player's pane: Game holds the Script and the Night, Players the player's own Notes
+	 * (the one game screen's plan, Dec 17 2026: "Script, Night ... Notes, Guesses") and, in
+	 * online play, the game's Chat after them, so Players still opens on the notes.
 	 */
-	export const PLAYER_PANE = { game: ['script', 'night'], players: ['chat', 'notes'] } as const;
+	export const PLAYER_PANE = { game: ['script', 'night'], players: ['notes', 'chat'] } as const;
 	type Subject = keyof typeof PLAYER_PANE;
 	type View = (typeof PLAYER_PANE)[Subject][number];
 </script>
