@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import GrimoirePage from '#lib/features/grimoire/GrimoirePage.svelte';
 	import NarratorPage from '#lib/features/narrator/NarratorPage.svelte';

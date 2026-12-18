@@ -25,7 +25,7 @@
 	import { PAPER_MM, playerSettings } from './player-settings.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import { imagePdf } from '#lib/core/print/image-pdf.ts';
 	import { downloadBlob, fileNameFor } from '#lib/ui/download.ts';
 	import { screenshot } from '#lib/ui/screenshot.ts';
