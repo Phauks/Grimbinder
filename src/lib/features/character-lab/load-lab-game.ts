@@ -4,7 +4,7 @@ import { placeLabSetup } from '#lib/core/lab/lab-setup.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { replacementReminder } from '#lib/core/rules/setup/bag-characters.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
-import { gameStarts, nightViews } from '#lib/features/board/device-notes.ts';
+import { gameStarts, nightViews, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 
@@ -46,6 +46,7 @@ export async function loadLabGame(
 		...(jinxes.length ? { jinxes } : {})
 	};
 	const open = await OpenGame.create(data, script, built.seats.length);
+	seatLayouts.forget(open.game.gameId);
 	open.game.seating.forEach((seatId, i) => {
 		const characterId = built.seats[i];
 		const character = data.byId.get(characterId);

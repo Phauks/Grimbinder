@@ -26,6 +26,8 @@ export const showcase = {
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
+	'showcase.roomMap': 'Room map',
+	'showcase.roomMapLine': 'Couches, chairs and tables under the seats, from Seating.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',

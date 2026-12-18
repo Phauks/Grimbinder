@@ -88,6 +88,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'seats' }
 			},
 			{
+				id: 'room-map',
+				icon: 'roomMap',
+				title: 'showcase.roomMap',
+				line: 'showcase.roomMapLine',
+				target: { demo: 'day', view: 'seats' }
+			},
+			{
 				id: 'sounds',
 				icon: 'sound',
 				title: 'showcase.sounds',
