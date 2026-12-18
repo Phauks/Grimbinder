@@ -33,7 +33,7 @@ import {
 	type GameId
 } from '#lib/core/model/index.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
-import { endedGames, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { endedGames, roomMaps, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';
 import { IdbGameStore } from './idb-store.ts';
@@ -76,7 +76,8 @@ export class OpenGame {
 
 	/**
 	 * Starts and saves a new game with `playerCount` empty seats, run by `storytellerName`
-	 * when given.
+	 * when given, in this device's remembered room map (`room.map`, on by default) with each
+	 * seat back in its place (`room.seated`, by default only when players are kept).
 	 */
 	static async create(
 		data: Pick<GameData, 'characters'>,
@@ -84,7 +85,8 @@ export class OpenGame {
 		playerCount: number,
 		store: GameStore = gameStore(),
 		ctx?: EngineContext,
-		storytellerName?: string
+		storytellerName?: string,
+		room: { map?: boolean; seated?: boolean } = {}
 	): Promise<OpenGame> {
 		const characters = characterLookup(data, script);
 		const context = ctx ?? systemContext(characters);
@@ -95,22 +97,26 @@ export class OpenGame {
 		if (!created.ok) throw new Error(created.error.message);
 		const game = new OpenGame(created.session, characters, store, context);
 		await game.save();
-		await game.#takePlayers(store);
+		const kept = await game.#takePlayers(store);
+		const { map = true, seated = kept } = room;
+		if (map) roomMaps.startIn(game.game.gameId, game.game.seating, { seated });
 		return game;
 	}
 
 	/**
 	 * A game started from Game info's New game seats the players from the game it replaces,
-	 * in their order, and ends that game (to History) or drops it if it never began.
+	 * in their order, and ends that game (to History) or drops it if it never began. True when
+	 * it kept any player.
 	 */
-	async #takePlayers(store: GameStore): Promise<void> {
+	async #takePlayers(store: GameStore): Promise<boolean> {
 		const next = takeNextGame();
-		if (!next || next.from === this.game.gameId) return;
+		if (!next || next.from === this.game.gameId) return false;
+		const kept = next.names.some(Boolean);
 		this.game.seating.forEach((seatId, i) => {
 			const playerName = next.names[i];
 			if (playerName) this.run({ type: 'RenameSeat', seatId, playerName });
 		});
-		if (!next.from) return;
+		if (!next.from) return kept;
 		markReplaced(next.from);
 		if (next.drop) {
 			await store.delete(next.from);
@@ -121,6 +127,7 @@ export class OpenGame {
 			// An ended game keeps its end, winner and reason.
 			endedGames.end(next.from);
 		}
+		return kept;
 	}
 
 	/** Opens a saved game; undefined when there is no such game. Throws `SavedGameError`. */

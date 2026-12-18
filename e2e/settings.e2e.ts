@@ -55,7 +55,7 @@ test('the grimoire theme is on every page, and the menu ends with Account and Se
 }) => {
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'grimoire');
-	expect(await rootStyle(page, '--font-heading')).toContain('Cinzel');
+	expect(await rootStyle(page, '--font-heading')).toContain('Atkinson Hyperlegible Next');
 	// No app header (2026-10-22): the app's name heads the menu.
 	await expect(page.getByRole('banner')).toHaveCount(0);
 	const menu = await openMenu(page);
@@ -83,7 +83,7 @@ test('a font chosen for one role from its dropdown applies to that role only and
 	const headingBefore = await rootStyle(page, '--font-heading');
 	const trigger = dialog.getByRole('combobox', { name: 'Ability and rules text' });
 	expect((await trigger.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-	await expect(trigger).toContainText('EB Garamond');
+	await expect(trigger).toContainText('Atkinson Hyperlegible Next');
 
 	await chooseFont(page, 'Ability and rules text', /^Lexend/);
 	expect(await rootStyle(page, '--font-ability')).toContain('Lexend');

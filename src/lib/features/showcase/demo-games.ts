@@ -36,7 +36,18 @@ export function demoGameIds(): GameId[] {
 }
 
 async function buildGame(data: GameData, script: Script, upTo: 'day2' | 'over'): Promise<GameId> {
-	const open = await OpenGame.create(data, script, DEMO_SEATS.length);
+	// The demo is the same table on every device, without this device's room map.
+	const open = await OpenGame.create(
+		data,
+		script,
+		DEMO_SEATS.length,
+		undefined,
+		undefined,
+		undefined,
+		{
+			map: false
+		}
+	);
 	for (const step of demoGameSteps(open.game.seating, upTo))
 		open.run(typeof step === 'function' ? step(open.game) : step);
 	await open.save();
