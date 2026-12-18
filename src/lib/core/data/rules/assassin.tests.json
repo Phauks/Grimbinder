@@ -1,0 +1,376 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Assassin waits, later kills Fool (waiting spends nothing; the Fool's unused ability does not stop the Assassin's kill)",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#Examples",
+			"quote": "For the first three nights the Assassin wakes, but chooses not to act. During the fourth night, they choose to kill the Fool. Even though the Fool still has their ability, the Fool dies and stays dead.",
+			"cast": ["assassin", "fool", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["fool", "assassin", "Dead"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "assassin",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "demon",
+					"is": null,
+					"not": true
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "assassin",
+					"is": null
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@fool",
+						"kind": "survives-first-death"
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Protected neighbour dies despite Tea Lady (the Demon's kill on the same player would be stopped)",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#Examples",
+			"quote": "The Tea Lady neighbours two good players. The Assassin chooses to kill one of the Tea Lady’s neighbours, who dies even though they were protected by the Tea Lady.",
+			"cast": ["chef", "tealady", "empath", "assassin", "imp"],
+			"steps": [
+				{
+					"reminder": ["chef", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["empath", "tealady", "Cannot Die"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@chef",
+						"kind": "protected"
+					},
+					"not": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"seatId": "@chef",
+						"kind": "protected"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Assassin fails to kill Moonchild",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#Examples",
+			"quote": "The Minstrel is in play. The Mastermind dies by execution. That night, the Assassin chooses to kill the Moonchild, but they do not die, because the Assassin is drunk due to the Minstrel.",
+			"cast": ["minstrel", "moonchild", "chef", "mastermind", "assassin", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "mastermind"
+				},
+				{
+					"reminder": ["minstrel", "minstrel", "Everyone Is Drunk"]
+				},
+				{
+					"reminder": ["moonchild", "assassin", "Dead"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "assassin",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk",
+							"source": {
+								"characterId": "minstrel"
+							}
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "assassin",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@moonchild",
+						"works": true,
+						"kind": "protected"
+					},
+					"not": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@moonchild",
+						"works": true,
+						"kind": "may-bounce"
+					},
+					"not": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@moonchild",
+						"works": true,
+						"kind": "survives-first-death"
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Example 4: Drunk Assassin's kill fails; Goon turns evil (the Goon's Drunk goes on the Assassin, who chose the Goon first tonight)",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#Examples",
+			"quote": "The Assassin, who was drunk due to the Courtier, chooses to kill the Goon. The Assassin has no ability, so the Goon remains alive but turns evil.",
+			"cast": ["courtier", "goon", "chef", "assassin", "imp"],
+			"steps": [
+				{
+					"reminder": ["assassin", "courtier", "Drunk 3"]
+				},
+				{
+					"reminder": ["goon", "assassin", "Dead"]
+				},
+				{
+					"reminder": ["assassin", "goon", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "assassin",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@goon",
+						"works": true,
+						"kind": "protected"
+					},
+					"not": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@goon",
+						"works": true,
+						"kind": "may-bounce"
+					},
+					"not": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"seatId": "@goon",
+						"works": true,
+						"kind": "survives-first-death"
+					},
+					"not": true
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "assassin",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"is": {
+						"into": "alignment",
+						"seatId": "@goon",
+						"characterId": "goon",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "may choose no one, or any player, themself included",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#How_to_Run",
+			"quote": "Each night except the first, wake the Assassin. They either shake their head no or point at any player.",
+			"cast": ["assassin", "chef", "innkeeper", "sailor", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "assassin",
+						"label": "Dead"
+					},
+					"seat": "assassin",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "assassin",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "assassin",
+						"label": "Dead"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "assassin",
+					"night": "other",
+					"contains": "might choose a player"
+				}
+			]
+		},
+		{
+			"name": "kills through the Innkeeper, but not while poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#How_to_Run",
+			"quote": "If the Assassin chose a player, that player dies— mark them with the DEAD reminder. This cannot be prevented in any way (except if the Assassin doesn’t have their ability, such as if they’re drunk or poisoned).",
+			"cast": ["assassin", "chef", "innkeeper", "sailor", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "innkeeper", "Safe"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"kind": "protected"
+					},
+					"not": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@chef"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "assassin",
+					"night": "other",
+					"contains": "[+Dead]"
+				},
+				{
+					"poisoned": "assassin"
+				},
+				{
+					"reminder": ["sailor", "assassin", "Dead"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "assassin",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "marks the Assassin No Ability once they have chosen",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#How_to_Run",
+			"quote": "The Assassin loses their ability—mark them with the NO ABILITY reminder",
+			"cast": ["assassin", "chef", "innkeeper", "sailor", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "assassin",
+						"label": "No Ability"
+					},
+					"seat": "assassin",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "assassin",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"is": [],
+					"not": true
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "assassin",
+					"night": "other",
+					"contains": "[+No Ability]"
+				}
+			]
+		},
+		{
+			"name": "stops waking the Assassin once they are marked No Ability",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin#How_to_Run",
+			"quote": "and remove their night token from the night sheet. (The Assassin won’t wake again.)",
+			"cast": ["assassin", "chef", "innkeeper", "sailor", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "assassin",
+					"night": "other",
+					"is": true
+				},
+				{
+					"reminder": ["assassin", "assassin", "No Ability"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "assassin",
+					"night": "other",
+					"is": false
+				}
+			]
+		}
+	]
+}
