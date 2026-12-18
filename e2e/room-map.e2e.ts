@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
-import { nameSeat } from './seat-name.ts';
 import { enterSeating, leaveSeating, seatingTools } from './seating.ts';
 
 // Trevor, 2026-12-17: "mapping a room, so you can designate a space as a couch for example, or
-// a chair ... so that the grim is more reflective of the game space". He picked A, furniture
-// drawn under the seats (2026-12-18, plan M105).
+// a chair ... so that the grim is more reflective of the game space" (plan M105). 2026-12-18:
+// "each is just a pre-set seat on a location, or a blocker like a table", with custom shapes
+// at exact angles ("make sure that people can get actual right angles 30, 45, degrees").
 
 async function startGame(page: Page) {
 	await page.goto('/new');
@@ -44,67 +44,79 @@ async function drag(page: Page, from: Locator | Point, to: Point) {
 const seat = (page: Page, n: number) =>
 	page.locator(`[data-testid="seat"][aria-label^="Seat ${n}:"]`);
 
-test('a couch on the room map seats players, moves them with it and stays for the next game', async ({
+/** Where `locator` is on the board, in % of the board. */
+async function onBoard(page: Page, locator: Locator, board = page.locator('.board').first()) {
+	const b = (await board.boundingBox())!;
+	const c = await centre(locator);
+	return { x: ((c.x - b.x) / b.width) * 100, y: ((c.y - b.y) / b.height) * 100 };
+}
+
+const blockers = (page: Page) => page.getByTestId('room-map').locator('[data-blocker]');
+
+test('a seat spot and a blocker stay in the room, and seat 1 sits on its spot in the next game', async ({
 	page
 }) => {
 	await startGame(page);
 	await enterSeating(page);
-	const tools = await roomMapTools(page);
-	await tools.getByRole('button', { name: 'Add couch' }).tap();
+	let tools = await roomMapTools(page);
+	await tools.getByRole('button', { name: 'Add a seat spot' }).tap();
 
-	const map = page.getByTestId('room-map');
-	const couch = map.locator('[data-piece]');
-	await expect(couch).toHaveCount(1);
-	await expect(couch).toHaveAttribute('aria-pressed', 'true');
+	// Seat 1 is the first seat with no spot: it sits on the new spot, mid board.
+	const board = (await page.locator('.board').first().boundingBox())!;
+	await expect.poll(async () => (await onBoard(page, seat(page, 1))).x).toBeCloseTo(50, 0);
 
-	// A seat dropped on the couch sits in its middle place.
-	await drag(page, seat(page, 1), await centre(couch));
-	const sat = await centre(seat(page, 1));
-	const onCouch = await centre(couch);
-	expect(Math.abs(sat.x - onCouch.x)).toBeLessThan(8);
+	// Dragging the seat moves its spot.
+	const from = await centre(seat(page, 1));
+	await drag(page, seat(page, 1), {
+		x: from.x - board.width * 0.15,
+		y: from.y + board.height * 0.2
+	});
+	const spotAt = await onBoard(page, seat(page, 1));
+	expect(spotAt.x).toBeLessThan(42);
 
-	// The couch moves, held by its arm (the player covers its middle), and the player on it
-	// moves too.
-	const board = (await page.locator('.board').boundingBox())!;
-	const couchBox = (await couch.boundingBox())!;
-	const arm = { x: couchBox.x + couchBox.width * 0.03, y: couchBox.y + couchBox.height / 2 };
-	await drag(page, arm, { x: arm.x - board.width * 0.1, y: arm.y + board.height * 0.2 });
+	// A blocker, stretched by a corner and turned to an exact right angle.
+	tools = await roomMapTools(page);
+	await tools.getByRole('button', { name: 'Add blocker' }).tap();
+	await expect(blockers(page)).toHaveCount(1);
+	const table = blockers(page);
+	const before = (await table.boundingBox())!;
+	const handle = page.getByTestId('stretch').nth(2);
+	const h = await centre(handle);
+	await drag(page, h, { x: h.x + board.width * 0.08, y: h.y + 4 });
 	await expect
-		.poll(async () => (await centre(couch)).x)
-		.toBeLessThan(onCouch.x - board.width * 0.05);
-	const moved = await centre(seat(page, 1));
-	expect(moved.y).toBeGreaterThan(sat.y + board.height * 0.1);
-	expect(Math.abs(moved.x - (await centre(couch)).x)).toBeLessThan(8);
+		.poll(async () => (await table.boundingBox())!.width)
+		.toBeGreaterThan(before.width + 10);
+	tools = await roomMapTools(page);
+	await tools.getByRole('combobox', { name: 'Angle' }).tap();
+	await page.getByRole('option', { name: '90°' }).tap();
+	await expect(table).toHaveAttribute('style', /rotate: 90deg/);
+	// A phone's Room map sheet closes over the board.
+	if (await page.getByRole('dialog', { name: 'Room map' }).isVisible())
+		await page.keyboard.press('Escape');
 
-	// Out of Seating the couch is drawn but not a control.
+	// Out of Seating the room is drawn but not a control.
 	await leaveSeating(page);
-	await expect(couch).toHaveCount(1);
-	await expect(map.getByRole('button')).toHaveCount(0);
-	await nameSeat(page, 1, 'Ana');
+	await expect(blockers(page)).toHaveCount(1);
+	await expect(page.getByTestId('room-map').getByRole('button')).toHaveCount(0);
 
-	// The room stays for a reload, and for the next game: New game keeps the seats, so Ana is
-	// back on the couch.
+	// The room stays for a reload and for the next game, players kept or not: seat 1 is
+	// back on its spot.
 	await page.reload();
-	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
+	await expect(blockers(page)).toHaveCount(1);
 	await startGame(page);
-	const next = page.getByTestId('room-map').locator('[data-piece]');
-	await expect(next).toHaveCount(1);
-	const nextBox = (await next.boundingBox())!;
-	const ana = await centre(seat(page, 1));
-	expect(Math.abs(ana.x - (nextBox.x + nextBox.width / 2))).toBeLessThan(8);
-	expect(ana.y).toBeGreaterThan(nextBox.y);
-	expect(ana.y).toBeLessThan(nextBox.y + nextBox.height);
+	await expect(blockers(page)).toHaveCount(1);
+	const again = await onBoard(page, seat(page, 1));
+	expect(Math.abs(again.x - spotAt.x)).toBeLessThan(2);
+	expect(Math.abs(again.y - spotAt.y)).toBeLessThan(2);
 
 	// Removed, the next game starts with none.
 	await enterSeating(page);
-	const box = (await next.boundingBox())!;
-	// By its arm: Ana covers its middle.
-	await next.tap({ position: { x: box.width * 0.03, y: box.height / 2 } });
-	const again = await roomMapTools(page);
-	await again.getByRole('button', { name: 'Remove from the room map' }).tap();
-	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(0);
+	await blockers(page).tap();
+	tools = await roomMapTools(page);
+	await tools.getByRole('button', { name: 'Remove from the room map' }).tap();
+	await expect(blockers(page)).toHaveCount(0);
 	await startGame(page);
-	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(0);
+	await expect(blockers(page)).toHaveCount(0);
 });
 
 test('New game starts in the last room, or with none when Room map is off', async ({ page }) => {
@@ -118,11 +130,11 @@ test('New game starts in the last room, or with none when Room map is off', asyn
 	await startGame(page);
 	await enterSeating(page);
 	const tools = await roomMapTools(page);
-	await tools.getByRole('button', { name: 'Add couch' }).tap();
-	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
+	await tools.getByRole('button', { name: 'Add blocker' }).tap();
+	await expect(blockers(page)).toHaveCount(1);
 	await leaveSeating(page);
 
-	// The room is offered, on; turned off, the next game starts with no furniture.
+	// The room is offered, on; turned off, the next game starts with no room map.
 	await page.goto('/new');
 	await expect(roomMap).toBeEnabled();
 	await expect(roomMap).toBeChecked();
@@ -132,35 +144,71 @@ test('New game starts in the last room, or with none when Room map is off', asyn
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(0);
+	await expect(blockers(page)).toHaveCount(0);
 });
 
 // Trevor, 2026-12-18: "you should be able to create a game space without going inside of a
 // game", "probably under creation".
-test('the Room map page under Create lays out the room a new game starts in', async ({
+test('the Room map page under Create sets where seats sit and draws blockers at exact angles', async ({
 	page
 }, testInfo) => {
 	await page.goto('/room-map');
 	const editor = page.getByTestId('room-map-editor');
+	const board = editor.locator('.board');
 	await expect(editor.getByTestId('seat')).toHaveCount(8);
-	await editor.getByRole('button', { name: 'Add armchair' }).tap();
-	const chair = editor.getByTestId('room-map').locator('[data-piece]');
-	await expect(chair).toHaveCount(1);
-	await drag(page, editor.getByRole('button', { name: 'Seat 3' }), await centre(chair));
-	expect(
-		Math.abs(
-			(await centre(editor.getByRole('button', { name: 'Seat 3' }))).x - (await centre(chair)).x
-		)
-	).toBeLessThan(8);
+	const box = (await board.boundingBox())!;
+	const at = (x: number, y: number) => ({
+		x: box.x + (box.width * x) / 100,
+		y: box.y + (box.height * y) / 100
+	});
+
+	// Seat 3 dragged left of the middle, clear of the other seats: its spot is there, named
+	// as a group.
+	await drag(page, editor.getByRole('button', { name: 'Seat 3' }), at(35, 42));
+	const spot = await onBoard(page, editor.getByRole('button', { name: 'Seat 3' }), board);
+	expect(Math.abs(spot.x - 35)).toBeLessThan(2);
+	await editor.getByRole('textbox', { name: 'Name' }).fill('Black couch');
+	await expect(editor.getByTestId('spot-group')).toHaveText('Black couch');
+
+	// Draw: four corners, a little off square, then the first again to close it.
+	await editor.getByRole('button', { name: 'Draw a blocker' }).tap();
+	const surface = editor.getByTestId('draw-surface');
+	for (const [x, y] of [
+		[55, 55],
+		[80, 56],
+		[81, 80],
+		[56, 79]
+	])
+		await surface.tap({ position: { x: (box.width * x) / 100, y: (box.height * y) / 100 } });
+	await surface.tap({ position: { x: (box.width * 55) / 100, y: (box.height * 55) / 100 } });
+	const drawn = editor.locator('[data-blocker="drawn"]');
+	await expect(drawn).toHaveCount(1);
+	// Each edge snapped to a right angle: the corners line up.
+	const corners = await editor.getByTestId('corner').evaluateAll((els) =>
+		els.map((e) => {
+			const r = e.getBoundingClientRect();
+			return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+		})
+	);
+	expect(corners).toHaveLength(4);
+	expect(Math.abs(corners[0].y - corners[1].y)).toBeLessThan(1);
+	expect(Math.abs(corners[1].x - corners[2].x)).toBeLessThan(1);
+	expect(Math.abs(corners[2].y - corners[3].y)).toBeLessThan(1);
+	expect(Math.abs(corners[3].x - corners[0].x)).toBeLessThan(1);
+	await editor.getByRole('textbox', { name: 'Name' }).fill('Counter');
+
 	await page.screenshot({ path: `test-results/room-map-page-${testInfo.project.name}.png` });
 	if (testInfo.project.name === 'tablet') {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.screenshot({ path: 'test-results/room-map-page-laptop.png' });
 	}
 
-	// Kept on this device, and the next game starts with the armchair.
+	// Kept on this device, and the next game starts in the room with seat 3 on its spot.
 	await page.reload();
-	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
+	await expect(page.locator('[data-blocker="drawn"]')).toHaveCount(1);
 	await startGame(page);
-	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
+	await expect(page.locator('[data-blocker="drawn"]')).toHaveCount(1);
+	await expect(page.getByTestId('spot-group')).toHaveText('Black couch');
+	const inGame = await onBoard(page, seat(page, 3));
+	expect(Math.abs(inGame.x - 35)).toBeLessThan(2);
 });

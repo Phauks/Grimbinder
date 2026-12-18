@@ -96,6 +96,8 @@ export interface OneNightGame {
 	dead?: number[];
 	/** Dead Hunters still to say who they pointed at. */
 	hunters?: number[];
+	/** On each player's own device, whom each seat votes for; none until they vote. */
+	votes?: (number | null)[];
 }
 
 export interface OneNightSetup {
@@ -290,9 +292,6 @@ export function learnedBy(game: OneNightGame, seat: number): Learned[] {
 		});
 	return out.length ? out : [{ kind: 'nothing' }];
 }
-
-/** The card a player sees at the start of their first turn. */
-export const dealtTo = (game: OneNightGame, seat: number): OneNightRole => game.dealt[seat].role;
 
 const withChoice = (game: OneNightGame, seat: number, choice: NightChoice): OneNightGame => ({
 	...game,
