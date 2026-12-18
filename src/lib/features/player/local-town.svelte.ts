@@ -3,6 +3,7 @@
  * same one, so a seat named on one shows on the other at once. One town per notebook key
  * (the script, or a saved script), kept in localStorage beside the guesses.
  */
+import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 import {
 	localPublicSeats,
@@ -87,7 +88,11 @@ export function localPickable(
 	return [...script, ...others];
 }
 
-export const localSeats = (notesKey: string): PublicSeat[] => localPublicSeats(localTown(notesKey));
+/** Whether the dead keep a vote in the game on screen (none in Werewolf). */
+const deadVote = (): boolean => gameRuleset().death.vote !== 'none';
+
+export const localSeats = (notesKey: string): PublicSeat[] =>
+	localPublicSeats(localTown(notesKey), deadVote());
 
 /**
  * The seats of a town this phone keeps, for Notes: none while /play only shows a script, so
@@ -95,7 +100,7 @@ export const localSeats = (notesKey: string): PublicSeat[] => localPublicSeats(l
  */
 export const keptLocalSeats = (notesKey: string): PublicSeat[] => {
 	const kept = keptLocalTown(notesKey);
-	return kept ? localPublicSeats(kept) : [];
+	return kept ? localPublicSeats(kept, deadVote()) : [];
 };
 
 /**

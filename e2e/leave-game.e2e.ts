@@ -25,7 +25,7 @@ test('a Storyteller leaving the board sees the game, then finds it on Home', asy
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await page.goto(board);
 

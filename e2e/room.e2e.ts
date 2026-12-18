@@ -96,7 +96,7 @@ async function startGame(page: Page, storyteller?: string, players = 8) {
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', players);
 	await expect(page.getByTestId('player-count')).toHaveText(String(players));
 	await toBoard(page);

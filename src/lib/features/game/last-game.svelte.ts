@@ -128,7 +128,7 @@ export const lastGame = {
 
 /** Where the game opens, for a link; a players-only town opens through `openLastGame`. */
 export function lastGameHref(game: LastGame): string | undefined {
-	if (game.kind === 'storyteller') return resolve('/grimoire/[gameId]', { gameId: game.gameId });
+	if (game.kind === 'storyteller') return resolve('/game/[gameId]', { gameId: game.gameId });
 	if (game.kind === 'room')
 		return game.town
 			? resolve('/town/[code]', { code: game.code })

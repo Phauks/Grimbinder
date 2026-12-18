@@ -3889,7 +3889,7 @@ test('a finished game exports as a recap file and a grimoire image', async ({ pa
 	await page.goto('/history');
 	await page.getByRole('button', { name: /^Export Trouble Brewing ended/ }).tap();
 	await expect(page.getByRole('dialog', { name: 'Export game' })).toBeVisible();
-	await expect(page).toHaveURL(/\/grimoire\/[^/#]+$/);
+	await expect(page).toHaveURL(/\/game\/[^/#]+$/);
 	await expect(page.locator('.grimoire')).toBeAttached();
 	expect((await read('Image')).name).toBe('trouble-brewing.png');
 });
@@ -4270,7 +4270,7 @@ test("on a crowded table one seat's reminders never cover another's", async ({ p
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 15);
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(15);
@@ -6070,7 +6070,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 5 }],
+		games: [{ id: 'botc', version: 6 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -6091,7 +6091,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		await page.reload();
 		await chooseScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const count = page.getByTestId('player-count');
 		await pickNumber(page, 'Players', players);
 		await expect(count).toContainText(String(players));
@@ -6165,7 +6165,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);
 	const board = page.url();
@@ -8214,7 +8214,7 @@ test(
 			format: 2,
 			id: 'dead-wake',
 			name: 'Dead Wake',
-			games: [{ id: 'botc', version: 5 }],
+			games: [{ id: 'botc', version: 6 }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } },
 			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }

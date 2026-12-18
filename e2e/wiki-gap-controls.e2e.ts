@@ -21,7 +21,7 @@ async function newGame(page: Page, name: string, ids: string[]) {
 	await page.goto('/new');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(5);

@@ -219,14 +219,19 @@ export function setTraveller(
 	return changeSeat(town, id, (seat) => seatOf(id, { ...seat, traveller }));
 }
 
-/** The town as the Grim tab draws a room's: seat numbers clockwise from 1. */
-export function localPublicSeats(town: LocalTown): PublicSeat[] {
+/**
+ * The town as the Grim tab draws a room's: seat numbers clockwise from 1. `deadVote` false for
+ * a game whose dead don't vote (Werewolf): no ghost votes, as a room sends none.
+ */
+export function localPublicSeats(town: LocalTown, deadVote = true): PublicSeat[] {
 	return town.seats.map((seat, i) => ({
 		seatId: seat.id,
 		seatNumber: i + 1,
 		...(seat.name?.trim() ? { playerName: seat.name.trim() as PlayerName } : {}),
 		dead: !!seat.dead,
-		...(seat.dead ? { ghostVote: seat.voteUsed ? ('used' as const) : ('unused' as const) } : {}),
+		...(seat.dead && deadVote
+			? { ghostVote: seat.voteUsed ? ('used' as const) : ('unused' as const) }
+			: {}),
 		...(seat.traveller ? { traveller: seat.traveller } : {})
 	}));
 }

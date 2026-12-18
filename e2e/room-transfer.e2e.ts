@@ -148,15 +148,15 @@ test('a Storyteller hands the room and the game to another device, and the playe
 
 	// The game opens on the new device, with the same seats; the old one is put out of the
 	// room and joins it as a player.
-	await expect(other).toHaveURL(new RegExp(`/grimoire/${gameId}$`));
+	await expect(other).toHaveURL(new RegExp(`/game/${gameId}$`));
 	await expect(other.locator('[data-testid="seat"][aria-label^="Seat 1: Alex"]')).toBeVisible();
 	await expect(page).toHaveURL(new RegExp(`/join/${code}$`));
 
 	// The players never rejoined: the new Storyteller's room lists Alex in seat 1.
-	await other.goto(`/grimoire/${gameId}/room`);
+	await other.goto(`/game/${gameId}/room`);
 	await expect(other.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	await expect(other.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
-	await other.goto(`/grimoire/${gameId}/players`);
+	await other.goto(`/game/${gameId}/players`);
 	await expect(
 		other.getByRole('list', { name: 'Players', exact: true }).getByRole('listitem')
 	).toContainText(['Alex']);
