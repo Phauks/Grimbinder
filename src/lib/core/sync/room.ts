@@ -187,7 +187,6 @@ export * from './room-push.ts';
 export { setLook } from './room-look.ts';
 export { judgePicture, reportPicture } from './room-pictures.ts';
 export {
-	readMessages,
 	sendMessage,
 	setInbox,
 	setSpectatorMessages,

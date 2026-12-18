@@ -6,7 +6,8 @@ import {
 	MAX_MESSAGE_LENGTH,
 	MAX_MESSAGES_PER_MEMBER,
 	MAX_ROOM_MESSAGE_CHARS,
-	MESSAGE_GAP_MS
+	MESSAGE_GAP_MS,
+	readMessages
 } from './room-messages.ts';
 import {
 	hostView,
@@ -14,7 +15,6 @@ import {
 	newRoom,
 	playerView,
 	publish,
-	readMessages,
 	seat,
 	sendMessage,
 	setName,
