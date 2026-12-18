@@ -60,8 +60,12 @@ async function openCall(page: Page, code: string): Promise<void> {
 
 /** Opens one chat from the list (a phone goes back to the list first). */
 async function openChat(page: Page, which: { id: string } | { name: string }) {
-	const back = page.getByRole('button', { name: 'All chats' });
-	if (await back.isVisible()) await back.tap();
+	// A phone's chat name is a drop-down of the other chats and All chats (no Back buttons).
+	const switcher = page.getByTestId('chat-switch');
+	if (await switcher.isVisible()) {
+		await switcher.tap();
+		await page.getByRole('menuitem', { name: 'All chats' }).tap();
+	}
 	const items = page.getByTestId('chat-list-item');
 	const item =
 		'id' in which

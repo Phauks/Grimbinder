@@ -36,7 +36,12 @@
 		/>
 		{#if shown}<ChatThread {call} chat={shown} wide />{/if}
 	{:else if shown}
-		<ChatThread {call} chat={shown} wide={false} onBack={() => (opened = undefined)} />
+		<ChatThread
+			{call}
+			chat={shown}
+			wide={false}
+			switcher={{ chats, onOpen: (id) => (opened = id) }}
+		/>
 	{:else}
 		<ChatList
 			{chats}
