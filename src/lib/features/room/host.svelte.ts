@@ -318,10 +318,7 @@ export class RoomHost {
 			// The character art and Workshop items offered to the phones (host-offers.svelte.ts).
 			this.#resendNeeds = followOffers(
 				() => game.game,
-				() => {
-					const stored = readStored<StoredRoom>(STORAGE_KEY);
-					return this.status === 'open' && stored?.code === this.code ? stored : undefined;
-				},
+				() => (this.status === 'open' ? this.code : undefined),
 				(message) => this.#socket?.send(message) ?? false
 			);
 		});

@@ -10,19 +10,27 @@ import type { ClientMessage } from '#lib/core/sync/room-protocol.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { offerArt } from '#lib/features/art/room-offer.ts';
 import { gameRules } from '#lib/features/modes/game-rules.svelte.ts';
+import { readStored } from '#lib/ui/stored.ts';
+import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { roomNeedsOf, usedItems } from './room-needs-host.ts';
 
 /**
- * Starts the effects (call it inside an effect root). `room` is the open room this device
+ * Starts the effects (call it inside an effect root). `code` is the open room this device
  * hosts, or undefined while there is none; `send` passes a message on. Returns what sends the
  * Workshop items again, for a new connection.
  */
 export function followOffers(
 	game: () => { gameId: GameId; script: Script },
-	room: () => { code: string; key: string } | undefined,
+	code: () => string | undefined,
 	send: (message: ClientMessage) => boolean
 ): () => void {
 	let needs: RoomNeed[] | undefined;
+	/** The room this device hosts while it is open, with its key. */
+	const room = () => {
+		const open = code();
+		const stored = readStored<StoredRoom>(STORAGE_KEY);
+		return open && stored?.code === open ? stored : undefined;
+	};
 	$effect(() => {
 		const pack = characterArt.active;
 		const open = room();
