@@ -73,5 +73,15 @@ export const elections = {
 	'elections.newGame': 'New game',
 	'elections.problem.players': '{game} needs {least} to {most} players.',
 	'elections.problem.names': 'Each player needs their own name.',
-	'elections.start': 'Start'
+	'elections.start': 'Start',
+	'elections.playOn': 'Play on',
+	'elections.playOn.own': "Each player's own device",
+	'elections.playOn.shared': 'This device, passed round',
+	'elections.roomCode': 'Room code',
+	'elections.joinLine': 'Players join with this code in Join game, on their own device.',
+	'elections.yourName': 'Your name',
+	'elections.join': 'Join',
+	'elections.problem.offline': 'The room could not be opened.',
+	'elections.watching': 'You are watching: you joined after the deal.',
+	'elections.lobbyWait': 'Waiting for the game to start.'
 } as const;
