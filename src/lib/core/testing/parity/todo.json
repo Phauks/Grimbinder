@@ -1,1 +1,3 @@
-[]
+[
+	"src/lib/core/testing/item-tests/bundled.test.ts > ruleset/ultimate-werewolf.tests.json the Drunk is shown their role before the Werewolves wake, and the Stalwart and Elder after"
+]
