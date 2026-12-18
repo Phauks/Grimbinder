@@ -1,8 +1,11 @@
+import { t } from '#lib/i18n/locale.svelte.ts';
+import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+
 /**
  * The Storyteller's pane beside the board (plan M86; the grim as the home screen, Trevor
  * 2026-11-16: "make the grim the home screen"). Where the screen is wide it is always shown, so
- * the board never changes size; on a phone it is a full-screen sheet, opened from its button by
- * the grim cover.
+ * the board never changes size; on a phone it covers the board, its subject picked from the bar
+ * along the bottom (Trevor, 2026-12-17, "B Bottom tabs").
  *
  * Three subjects, each with its own views (Trevor, 2026-11-18: "i like nav with sub-nav"; "only
  * game, players, and more"): the pane is also where the board's ⋯ menu went, so the
@@ -26,8 +29,36 @@ export function subjectOf(view: PaneView): PaneSubject {
 	return 'game';
 }
 
+/**
+ * The pane's subjects, as its rail beside the board and its bar on a phone (PaneScreen) name
+ * them. A spectator has no Players. Players counts what waits from them.
+ */
+export function paneSubjects(
+	watching: boolean,
+	waiting: { unread: number; urgent: boolean }
+): { value: PaneSubject; label: string; icon: IconSlot; count?: number; warn?: boolean }[] {
+	return [
+		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
+		...(watching
+			? []
+			: [
+					{
+						value: 'players' as const,
+						label: t('room.players.title'),
+						icon: 'players' as const,
+						count: waiting.unread,
+						warn: waiting.urgent
+					}
+				]),
+		{ value: 'more', label: t('room.pane.more'), icon: 'more' }
+	];
+}
+
+/** The phone's bar: the board first, then the subjects (PaneScreen). */
+export type PaneTab = PaneSubject | 'board';
+
 class SidePane {
-	/** The phone's sheet is open; beside the board the pane is always shown. */
+	/** On a phone the pane is over the board; beside the board it is always shown. */
 	open = $state(false);
 	subject = $state<PaneSubject>('game');
 	/** Each subject keeps the view last chosen in it. */
@@ -44,14 +75,14 @@ class SidePane {
 		return this.views[this.subject];
 	}
 
-	/** Turns to a view without opening a phone's sheet. */
+	/** Turns to a view without opening the pane on a phone. */
 	turnTo(view: PaneView): void {
 		const subject = subjectOf(view);
 		this.views[subject] = view;
 		this.subject = subject;
 	}
 
-	/** Whether the view shows now: beside the board, or in the open sheet. */
+	/** Whether the view shows now: beside the board, or open over the board on a phone. */
 	shows(view: PaneView): boolean {
 		return this.view === view && (this.beside || this.open);
 	}
@@ -61,9 +92,22 @@ class SidePane {
 		this.open = true;
 	}
 
-	/** Back to the board: the phone's sheet closes; beside the board nothing changes. */
+	/** Back to the board: the phone's pane over the board closes; beside the board nothing changes. */
 	hide(): void {
 		this.open = false;
+	}
+
+	/** The phone bar's chosen tab: the board, or the subject shown over it. */
+	get tab(): PaneTab {
+		return this.open ? this.subject : 'board';
+	}
+
+	choose(tab: PaneTab): void {
+		if (tab === 'board') this.hide();
+		else {
+			this.subject = tab;
+			this.open = true;
+		}
 	}
 }
 

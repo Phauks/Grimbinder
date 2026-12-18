@@ -5,6 +5,7 @@ import {
 	itemFacets,
 	MAX_ART_FILE,
 	MAX_FILE,
+	MAX_TESTS,
 	MAX_NAME,
 	parseItemPath,
 	readPublish
@@ -90,6 +91,20 @@ describe('readPublish', () => {
 			pictures: { imp: { default: `${picture}${'A'.repeat(MAX_ART_FILE)}` } }
 		};
 		expect(readPublish({ ...mode, kind: 'art-pack', file: huge })).toBeUndefined();
+	});
+
+	it('keeps a tests file beside the file, and leaves it out when there is none', () => {
+		const tests = { tests: [{ name: 'Night 1', checks: [] }] };
+		expect(readPublish({ ...mode, tests })?.tests).toEqual(tests);
+		expect(readPublish(mode)).not.toHaveProperty('tests');
+	});
+
+	it('refuses tests not shaped like a tests file, or too large', () => {
+		expect(readPublish({ ...mode, tests: [] })).toBeUndefined();
+		expect(readPublish({ ...mode, tests: { tests: ['Night 1'] } })).toBeUndefined();
+		expect(
+			readPublish({ ...mode, tests: { tests: [{ name: 'x'.repeat(MAX_TESTS) }] } })
+		).toBeUndefined();
 	});
 
 	it('refuses a file of the wrong kind or too large', () => {
