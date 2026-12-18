@@ -5,7 +5,10 @@ import { chromiumPath } from './scripts/lib/chromium-path.ts';
 // rule checks (Trevor, 2026-12-17: run e2e tests that only check a game rule on the phone only).
 // What a rule decides doesn't change with the screen, and the rule itself is unit tested, so these
 // files, and tests tagged `@rule-check`, run once to keep CI short. A rule check that is new goes
-// in the game's tests file instead (CLAUDE.md, M100).
+// in the game's tests file instead (CLAUDE.md, M100). Data checks (Trevor, 2026-12-18: tests whose
+// screen size doesn't matter run on the phone only) are the same for what is stored, synced or sent
+// between devices: `DATA_CHECK_FILES` and the `@data-check` tag. A test of a layout or a flow keeps
+// both projects.
 const executablePath = chromiumPath();
 const PORT = Number(process.env.E2E_PORT) || 8787;
 
@@ -22,7 +25,31 @@ const RULE_CHECK_FILES = [
 	'not-in-play.e2e.ts',
 	'philosopher.e2e.ts',
 	'wiki-gap-controls.e2e.ts',
-	'zenomancer.e2e.ts'
+	'zenomancer.e2e.ts',
+	'savant.e2e.ts',
+	'poisoned-info.e2e.ts',
+	'bounty-hunter-setup.e2e.ts',
+	'lord-of-typhon-setup.e2e.ts',
+	'puzzlemaster-drunk.e2e.ts',
+	'night-walk-own-wake.e2e.ts',
+	'neighbour-reminders.e2e.ts',
+	'show-records.e2e.ts',
+	'fabled-abilities.e2e.ts',
+	'claims.e2e.ts',
+	'show-grimoire.e2e.ts'
+];
+
+/** Files that only check what is stored, synced or sent between devices, run on the phone alone. */
+const DATA_CHECK_FILES = [
+	'library-sync.e2e.ts',
+	'role-privacy.e2e.ts',
+	'script-rating.e2e.ts',
+	'feedback-account.e2e.ts',
+	'back-to-town-push.e2e.ts',
+	'invite-push.e2e.ts',
+	'report-offline.e2e.ts',
+	'game-result.e2e.ts',
+	'room-names.e2e.ts'
 ];
 export default defineConfig({
 	testDir: 'e2e',
@@ -79,8 +106,8 @@ export default defineConfig({
 		{
 			name: 'tablet',
 			use: { ...devices['Galaxy Tab S4'], browserName: 'chromium' },
-			testIgnore: RULE_CHECK_FILES.map((file) => `**/${file}`),
-			grepInvert: /@rule-check/
+			testIgnore: [...RULE_CHECK_FILES, ...DATA_CHECK_FILES].map((file) => `**/${file}`),
+			grepInvert: /@rule-check|@data-check/
 		}
 	],
 	// Runs the real Worker (static assets + /api + Durable Object) under workerd.
