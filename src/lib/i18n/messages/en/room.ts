@@ -92,6 +92,8 @@ export const room = {
 	'room.map.remove': 'Remove from the room map',
 	'room.map.name': 'Name',
 	'room.map.places': 'Places',
+	'room.map.seats': 'Seats',
+	'room.map.seat': 'Seat {n}',
 	'room.countOff.title': 'Count off',
 	'room.travellers.title': 'Travellers choose',
 	'room.travellers.choose': 'Choose your Traveller',

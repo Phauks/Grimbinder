@@ -21,6 +21,7 @@ export interface NavItem {
 		| '/build-mode'
 		| '/character-analyzer'
 		| '/info-tokens'
+		| '/room-map'
 		| '/account'
 		| '/friends'
 		| '/reports'
@@ -109,6 +110,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// too"). The Analyzer is open to everyone (plan M45, Trevor 2026-11-04: "So not admin
 			// locked").
 			{ id: 'info-tokens', path: '/info-tokens', label: 'shell.navInfoTokens', icon: 'info' },
+			// The room every new game starts in, laid out before a game (Trevor, 2026-12-18:
+			// "you should be able to create a game space without going inside of a game", "probably
+			// under creation").
+			{ id: 'room-map', path: '/room-map', label: 'shell.navRoomMap', icon: 'roomMap' },
 			{
 				id: 'reference',
 				path: '/character-analyzer',
