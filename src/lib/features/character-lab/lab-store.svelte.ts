@@ -11,10 +11,16 @@ import { OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
+import { knownGame } from '#lib/core/data/game-characters.ts';
 
 const KEY = 'grim-games:character-lab:v1';
 
 export interface LabState {
+	/**
+	 * The game the lab tests in (Trevor, 2026-12-18: the Character analyzer chooses its game),
+	 * as a ruleset id. Absent: Blood on the Clocktower.
+	 */
+	game?: string;
 	playerCount: number;
 	/** The character under test; none until one is picked. */
 	core?: CharacterId;
@@ -53,7 +59,9 @@ export function parseLab(raw: unknown): LabState {
 	const count = Number(raw.playerCount);
 	// M45 and before kept a list of locked characters.
 	const core = typeof raw.core === 'string' ? raw.core : strings(raw.locked)[0];
+	const game = knownGame(raw.game);
 	return {
+		...(game ? { game } : {}),
 		playerCount: Number.isInteger(count) && count >= 1 && count <= 20 ? count : 12,
 		setupTokens: typeof raw.setupTokens === 'boolean' ? raw.setupTokens : DEFAULT_LAB.setupTokens,
 		pickJinxed: raw.pickJinxed === true,

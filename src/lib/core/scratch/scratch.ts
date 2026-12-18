@@ -16,6 +16,29 @@ const MAX_EXTENT = 8;
 export const SCRATCH_COLOURS = ['ink', 'good', 'evil', 'highlight'] as const;
 export type ScratchColour = (typeof SCRATCH_COLOURS)[number];
 
+/**
+ * One ink per player, for a drawing the table makes together (A Fake Artist Goes to New York,
+ * Trevor 2026-12-18): a player's lines keep their colour, so the table sees who drew what.
+ * Seats past the last share an ink with an earlier one.
+ */
+export const PLAYER_INKS = [
+	'player1',
+	'player2',
+	'player3',
+	'player4',
+	'player5',
+	'player6',
+	'player7',
+	'player8',
+	'player9',
+	'player10'
+] as const;
+export type PlayerInk = (typeof PLAYER_INKS)[number];
+export type ScratchInk = ScratchColour | PlayerInk;
+
+/** The ink of the player in this seat (from 0). */
+export const playerInk = (seat: number): PlayerInk => PLAYER_INKS[seat % PLAYER_INKS.length];
+
 export type ScratchTool = 'pen' | 'eraser';
 
 /** Paper colours; the UI maps each to a page colour and inks that read on it. */
@@ -56,7 +79,7 @@ const MIN_POINT_DISTANCE = 0.0015;
 
 export interface ScratchStroke {
 	tool: ScratchTool;
-	colour: ScratchColour;
+	colour: ScratchInk;
 	/** Base width, a fraction of the pad's width (see `sizeWidth`). */
 	size: number;
 	/** Flat x, y, pressure triples; pressure is 0-1 (0.5 when the input has none). */

@@ -20,7 +20,6 @@ import {
 	markHere,
 	judgePicture,
 	reportPicture,
-	readMessages,
 	sendMessage,
 	setInbox,
 	setSeatingOpen,
@@ -58,6 +57,8 @@ import {
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
 import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
+import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
+import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
@@ -116,7 +117,7 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
-import { transcriptCall, voiceMessage, voiceSocketGone, type TranscriptAsk } from './room-voice.ts';
+import * as voice from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
 
@@ -276,8 +277,8 @@ export class Room extends DurableObject<RoomEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	async transcript(ask: TranscriptAsk): Promise<string[]> {
-		return transcriptCall(this.ctx, await this.load(), ask);
+	async transcript(ask: voice.TranscriptAsk): Promise<string[]> {
+		return voice.transcriptCall(this.ctx, await this.load(), ask);
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -384,12 +385,15 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
 		if (!who) return;
-		// Online play's voice and video (spike): its own messages, in room-voice.ts.
-		if (message.type.startsWith('voice-')) {
-			return voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
-		}
+		if (message.type.startsWith('voice-'))
+			return voice.voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host')
 			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
+
+		// The Storyteller chat's edits, reactions and the Storyteller's side (storyteller-chat.ts).
+		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
+		const desk = by && deskMessage(room, by, message, Date.now(), crypto.randomUUID());
+		if (desk) return desk === room ? undefined : this.save(desk);
 
 		if (who.role === 'player') {
 			const id = who.memberId;
@@ -415,7 +419,8 @@ export class Room extends DurableObject<RoomEnv> {
 					message.text,
 					Date.now(),
 					crypto.randomUUID(),
-					message.consult
+					message.consult,
+					message.replyTo
 				);
 				// The phone hears only whether it arrived, never what it said (Trevor, 2026-10-28:
 				// "no message log", but "a confirmation message that a message has been sent").
@@ -597,13 +602,6 @@ export class Room extends DurableObject<RoomEnv> {
 				if (owner) await dropAvatarPicture(this.ctx.storage, message.hash, owner.memberId);
 				break;
 			}
-			case 'read-messages':
-			case 'unread-messages': {
-				const next = readMessages(room, message.ids, message.type === 'read-messages');
-				if (next === room) return;
-				room = next;
-				break;
-			}
 			case 'seat':
 				room = seat(room, message.memberId, message.seatId);
 				break;
@@ -696,7 +694,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
 		if (who?.role === 'town') this.ctx.waitUntil(tellTowns(this.ctx, { going: ws }));
 		const env = { ctx: this.ctx, env: this.env };
-		this.ctx.waitUntil(this.load().then((room) => voiceSocketGone(env, ws, room)));
+		this.ctx.waitUntil(this.load().then((room) => voice.voiceSocketGone(env, ws, room)));
 		if (who?.role === 'player' || who?.role === 'claim') {
 			const room = await this.load();
 			if (room && who.role === 'claim') await claimGone(this.transferRoom(), room, who.keyHash);
@@ -768,6 +766,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
+		voice.followVoiceRoster({ ctx: this.ctx, env: this.env }, room);
 		const present = this.present();
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));

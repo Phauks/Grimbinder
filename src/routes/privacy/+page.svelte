@@ -78,7 +78,7 @@
 				For a game recap you shared, or a game result your room shared, its link and the key to
 				delete it (localStorage).
 			</li>
-			<li>Copies of wiki pages you have opened, and of script lists you have browsed.</li>
+			<li>Copies of script lists you have browsed.</li>
 			<li>A copy of the app itself, so it works offline, plus images from homebrew scripts.</li>
 		</ul>
 		<p>
@@ -252,6 +252,12 @@
 				While online play is on, the room holds who is in which room, who the Storyteller is talking
 				with, the rooms' names and settings, and a list of who went where by day, which only the
 				Storyteller sees. Turning online play off deletes all of it, and so does closing the room.
+			</li>
+			<li>
+				It also holds whom the Storyteller muted, whose camera they turned off and who they took out
+				of the call, and any camera reports: whose camera, and which members reported it, so each
+				counts once. The Storyteller sees only how many reported a camera, never who. Turning online
+				play off deletes these too.
 			</li>
 			<li>
 				Our server limits how fast one person can send chat messages; it keeps the recent times in
@@ -481,12 +487,6 @@
 	</PageSection>
 	<PageSection title="Other sites the app contacts">
 		<ul>
-			<li>
-				<strong>Blood on the Clocktower wiki.</strong> To show rules definitions and character pages,
-				the app downloads the wiki's Glossary page and the page of each character you open from wiki.bloodontheclocktower.com,
-				again after a week, and keeps copies on your device. The wiki sees which character pages you open,
-				but nothing else about you or your games.
-			</li>
 			<li>
 				<strong>BotC Scripts.</strong> When you search or browse botcscripts.com, or load a script from
 				it, the app sends your search words and filters (such as characters, author or edition) or the

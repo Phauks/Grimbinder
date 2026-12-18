@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import { randomCharacterName } from '#lib/core/rules/new-character-name.ts';
@@ -47,6 +48,11 @@
 		onentry?: (entry: HomebrewEntry) => void;
 		/** The form's tab to open on. */
 		tab?: CharacterFormTab;
+		/**
+		 * The game the character is for, when it is going on a script of that game (the Script
+		 * builder's, or a game's own): fixed, so the form's Game drop-down is disabled.
+		 */
+		game?: string;
 	}
 
 	let {
@@ -55,7 +61,8 @@
 		onsaved,
 		entry,
 		onentry,
-		tab = 'character'
+		tab = 'character',
+		game
 	}: Props = $props();
 	let formTab = $state<CharacterFormTab>('character');
 
@@ -66,11 +73,14 @@
 	let wasOpen = false;
 
 	function start(): CharacterDraft {
-		if (entry) return { version: CHARACTER_DRAFT_VERSION, fields: fieldsFromEntry(entry) };
+		const forGame = game && game !== DEFAULT_GAME ? { game } : {};
+		if (entry)
+			return { version: CHARACTER_DRAFT_VERSION, ...forGame, fields: fieldsFromEntry(entry) };
 		const saved = savedId ? savedCharacters.get(savedId) : undefined;
-		if (!saved) return emptyCharacterDraft(savedCharacterNames());
+		if (!saved) return emptyCharacterDraft(savedCharacterNames(), game);
 		return {
 			version: CHARACTER_DRAFT_VERSION,
+			...(saved.game ? { game: saved.game } : {}),
 			fields: fieldsFromEntry(saved.entry),
 			editing: saved.savedId
 		};
@@ -121,7 +131,7 @@
 			onentry(characterEntry(f));
 			return;
 		}
-		const id = savedCharacters.save(f, draft.current.editing);
+		const id = savedCharacters.save(f, draft.current.editing, draft.current.game);
 		const saved = savedCharacters.get(id);
 		close();
 		if (saved) onsaved?.(saved);
@@ -149,7 +159,12 @@
 	<ErrorBoundary area="character-builder">
 		<div class="builder" data-testid="character-builder-dialog">
 			<!-- Afresh for each opening, so it opens on the tab asked for. -->
-			{#key draft}<CharacterForm {draft} {data} bind:tab={formTab} />{/key}
+			{#key draft}<CharacterForm
+					{draft}
+					{data}
+					gameFixed={game !== undefined}
+					bind:tab={formTab}
+				/>{/key}
 		</div>
 	</ErrorBoundary>
 	{#snippet actions()}

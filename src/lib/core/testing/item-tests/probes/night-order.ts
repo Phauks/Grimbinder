@@ -1,4 +1,4 @@
-import { nightOrder } from '#lib/core/rules/night/night-order.ts';
+import { nightOrder, noTeamInfo } from '#lib/core/rules/night/night-order.ts';
 import { lookupOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {
@@ -21,6 +21,7 @@ export const probe: Probe = {
 		const count = (players as number | undefined) ?? game?.seating.length;
 		if (count === undefined) throw new Error('nightOrder needs `players` or a cast');
 		return nightOrder({
+			...noTeamInfo(input.script),
 			night: night as 'first' | 'other',
 			sheet: input.data.nightSheet,
 			official: input.data.byId,

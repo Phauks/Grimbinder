@@ -35,6 +35,20 @@
 		edge?: boolean;
 		/** Showing the board to someone: the bar can't be used, so the pane stays shut. */
 		locked?: boolean;
+		/**
+		 * On a phone, a board taller than the room above the bar scrolls in that room (a
+		 * player's grim keeps its size on a short phone, Trevor 2026-11-16), so the bar and the
+		 * pane over the board stay put.
+		 */
+		scroll?: boolean;
+		/**
+		 * On a phone, the board's own row over it (a CSS length) that stays in view and in use
+		 * while the pane is over the board, which then starts under it: the host keeps the rest
+		 * of its board out of reach (a player's toolbar, with where the game is up to).
+		 */
+		overTop?: string;
+		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
+		testid?: string;
 		pane: Snippet;
 		children: Snippet;
 	}
@@ -48,6 +62,9 @@
 		onChoose,
 		edge = true,
 		locked = false,
+		scroll = false,
+		overTop,
+		testid = 'pane',
 		pane,
 		children
 	}: Props = $props();
@@ -83,19 +100,20 @@
 	style:--screen-room={room}
 	style:--bar-height={placement ? undefined : `${barHeight}px`}
 	style:--beside-bottom={placement ? undefined : `${barHeight}px`}
+	style:--over-top={overTop}
 >
-	<div class="content" inert={over}>
+	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
 		<BesidePane {placement} {label} {room} solid pane={placement ? pane : undefined}
 			>{@render children()}</BesidePane
 		>
 	</div>
 	{#if over}
-		<section class="over" aria-label={label} data-testid="pane-over">
+		<section class="over" aria-label={label} data-testid="{testid}-over">
 			{@render pane()}
 		</section>
 	{/if}
 	{#if !placement}
-		<div class="bar" data-testid="pane-bar" bind:offsetHeight={barHeight} inert={locked}>
+		<div class="bar" data-testid="{testid}-bar" bind:offsetHeight={barHeight} inert={locked}>
 			<Tabs
 				bind:value={() => value, (chosen) => onChoose(chosen)}
 				{tabs}
@@ -117,15 +135,20 @@
 	.pane-screen[data-phone] > .content {
 		--panel-room: var(--room-above);
 	}
+	.content[data-scroll] {
+		height: var(--room-above);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
 	/* Over the board, edge to edge, in the board's own room above the bar. */
 	.over {
 		position: absolute;
-		inset: 0 0 auto;
+		inset: var(--over-top, 0rem) 0 auto;
 		z-index: var(--z-raised);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		height: var(--room-above);
+		height: calc(var(--room-above) - var(--over-top, 0rem));
 		/* The pane keeps its own inset inside each scroll box, so scroll bars meet the edge. */
 		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 		--pin-top: 0rem;
@@ -136,6 +159,11 @@
 		position: relative;
 		z-index: var(--z-raised);
 		--page-gutter: 0rem;
+	}
+	/* Held to the bottom of whatever scrolls, should what is above it run taller than the room. */
+	.pane-screen[data-phone] > .bar {
+		position: sticky;
+		bottom: 0;
 	}
 	/* At the screen's foot the bar takes the safe area below the room given, clear of the
 	   gesture bar by its own padding; inside a dialog it has none to take. */

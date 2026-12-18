@@ -1,5 +1,6 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { BLUFFS_PER_SET } from '#lib/core/engine/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { trueCharacter, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
@@ -134,11 +135,14 @@ export function randomBluffs(
 }
 
 /**
- * Whether the game has Demon bluffs at all: only when a Demon on its script has evil info, which
+ * Whether the game has Demon bluffs at all: only in a game whose file gives them (its night's
+ * `bluffs`), and then only when a Demon on its script has evil info, which
  * is where the Demon learns them. Classic Werewolf's Werewolves have none, so a Werewolf game shows
  * no bluffs (Trevor, 2026-12-17). A script with no Demon keeps them, as Blood on the Clocktower does.
  */
 export function bluffsInGame(game: Game, characters: CharacterLookup): boolean {
+	// Only a game whose file gives them (Trevor, 2026-12-18: "Not all games give demon bluffs").
+	if (!rulesetOf(game.script).night.bluffs) return false;
 	const demons = game.script.entries.flatMap((e) => {
 		const c = e.kind === 'custom' ? e.character : characters.get(e.id);
 		return c?.type === 'demon' ? [c.id] : [];

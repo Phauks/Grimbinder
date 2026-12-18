@@ -9,7 +9,7 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
-		isWordGame
+		isScriptless
 	} from '#lib/features/modes/game-choice.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import type {
@@ -57,7 +57,7 @@
 
 	/** The game's own rules; a secret word game has no script, game mode or special rules. */
 	const ruleset = $derived(rulesetById(game));
-	const hasScripts = $derived(!isWordGame(game));
+	const hasScripts = $derived(!isScriptless(game));
 	/** None first: a choice with no game mode keeps New game's own. */
 	const modes = $derived(ruleset ? modeOptions(ruleset, mode) : []);
 	const modeChoices = $derived([{ value: '', label: t('common.none') }, ...modes]);

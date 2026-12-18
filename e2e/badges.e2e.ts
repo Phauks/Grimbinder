@@ -8,14 +8,34 @@ test('a Traveller badge is half good, half evil until its alignment is set', asy
 	await expect(badge).toHaveCSS('background-image', /linear-gradient/);
 });
 
+test('opening a character shows its summary and jinxes, with nothing fetched', async ({ page }) => {
+	const fetched: string[] = [];
+	page.on('request', (request) => {
+		if (!new URL(request.url()).host.startsWith('localhost')) fetched.push(request.url());
+	});
+	await page.goto('/character-analyzer#witch');
+	await page.getByRole('button', { name: 'About the Witch' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Witch' });
+	// Its reminder tokens, drawn as on the board, sit with the ability, above every section.
+	const reminders = dialog.getByTestId('character-reminders');
+	await expect(reminders.getByTestId('board-reminder')).toHaveText(['Cursed']);
+	// The top band names the type and where the character comes from.
+	await expect(dialog.locator('.character .type')).toHaveText('Minion · Sects & Violets');
+	const sections = dialog.getByRole('navigation', { name: 'About this character' });
+	const wide = (await dialog.boundingBox())!.width >= 40 * 16;
+	await expect(sections.getByRole('button', { name: 'Summary' })).toBeVisible({ visible: wide });
+	// Jinxes lists TPI's (the Witch has none).
+	await sections.getByRole('button', { name: 'Jinxes' }).tap();
+	await expect(dialog.getByTestId('jinx-section')).toContainText('None');
+	await expect(reminders).toBeInViewport();
+	expect(fetched).toEqual([]);
+});
+
 test('the Jinxes section lists every TPI jinx under the other character', async ({ page }) => {
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({ json: { parse: { text: '<h2>Summary</h2><p>Sample.</p>' } } })
-	);
 	await page.goto('/character-analyzer#alchemist');
 	await page.getByRole('button', { name: 'About the Alchemist' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Alchemist' });
-	const sections = dialog.getByRole('navigation', { name: 'More from the wiki' });
+	const sections = dialog.getByRole('navigation', { name: 'About this character' });
 	await sections.getByRole('button', { name: 'Jinxes' }).tap();
 	const jinxes = dialog.getByTestId('jinx-section');
 	// Each jinx is headed by the other character's text-size badge, across the section, with
@@ -32,15 +52,14 @@ test("a character's own badge inside its details brings them back into view", as
 	// Tapping it opened a second copy over the first: a flash, and one more close (Trevor,
 	// 2026-10-19). It stays tappable and highlights the details instead (Trevor, 2026-10-20).
 	// Other characters' badges there still open theirs.
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({
-			json: { parse: { text: '<h2>Summary</h2><p>The Alchemist is not the Boffin.</p>' } }
-		})
-	);
 	await page.goto('/character-analyzer#alchemist');
 	await page.getByRole('button', { name: 'About the Alchemist' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Alchemist' });
-	await expect(dialog).toContainText('is not the');
+	// The jinxes name the Alchemist and the Boffin.
+	await dialog
+		.getByRole('navigation', { name: 'About this character' })
+		.getByRole('button', { name: 'Jinxes' })
+		.tap();
 	const own = dialog.locator('p .badge[data-character-id="alchemist"]').first();
 	await expect(own).toBeVisible();
 	await expect(own).toHaveRole('button');
@@ -59,37 +78,20 @@ test("a character's own badge inside its details brings them back into view", as
 	);
 });
 
-test('the sections list counts tips, examples and jinxes, with lines between', async ({ page }) => {
+test('the sections list counts the jinxes, with lines between', async ({ page }) => {
 	// Trevor, 2026-10-20: a count per section, and lines between the list and the text and
 	// between entries, on a computer as on a phone.
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({
-			json: {
-				parse: {
-					text:
-						'<h2>Summary</h2><p>Sample.</p><h2>How to Run</h2><p>Sample step.</p>' +
-						'<h2>Examples</h2><div class="example"><p>One.</p></div>' +
-						'<div class="example"><p>Two.</p></div>' +
-						'<h2>Tips &amp; Tricks</h2><ul><li>One.</li><li>Two.</li></ul><ul><li>Three.</li></ul>'
-				}
-			}
-		})
-	);
 	await page.goto('/character-analyzer#alchemist');
 	await page.getByRole('button', { name: 'About the Alchemist' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Alchemist' });
-	const sections = dialog.getByRole('navigation', { name: 'More from the wiki' });
+	const sections = dialog.getByRole('navigation', { name: 'About this character' });
 	const count = (name: string) =>
 		sections.getByRole('button', { name }).getByTestId('contents-count');
-	await expect(count('Examples')).toHaveText('2');
-	await expect(count('Tips & Tricks')).toHaveText('3');
 	// As many as the Jinxes section lists.
 	const jinxes = Number(await count('Jinxes').textContent());
 	expect(jinxes).toBeGreaterThan(0);
-	// Plain text has nothing to count.
-	await expect(count('How to Run')).toHaveCount(0);
 	// A line under every entry; beside the text when the list sits on its left.
-	const entry = sections.getByRole('button', { name: 'Examples' });
+	const entry = sections.getByRole('button', { name: 'Jinxes' });
 	await expect(entry).not.toHaveCSS('border-bottom-width', '0px');
 	const wide = (await dialog.boundingBox())!.width >= 40 * 16;
 	if (wide) {
@@ -102,24 +104,13 @@ test('the sections list counts tips, examples and jinxes, with lines between', a
 		expect(Math.abs(top - (summary.y + summary.height))).toBeLessThan(2);
 	}
 
-	// The wiki link is an icon button, like the X beside it.
-	const wiki = dialog.getByRole('link', { name: 'Open wiki' });
-	await expect(wiki).toHaveClass(/icon-button/);
-	await expect(wiki).toHaveAttribute('target', '_blank');
-	await expect(wiki).toHaveAttribute('rel', 'noopener');
-	const close = dialog.getByRole('button', { name: 'Close' });
-	expect((await wiki.boundingBox())!.height).toBeCloseTo((await close.boundingBox())!.height, 0);
-
-	await sections.getByRole('button', { name: 'Jinxes' }).tap();
+	await entry.tap();
 	await expect(dialog.getByTestId('jinx-section').locator('.entry')).toHaveCount(jinxes);
 });
 
 test("a character's type and source open every character of that group", async ({ page }) => {
 	// Trevor, 2026-10-20: a page of all the characters of one source script or the Carousel
 	// and one character type.
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({ json: { parse: { text: '<h2>Summary</h2><p>Sample.</p>' } } })
-	);
 	await page.goto('/character-analyzer#witch');
 	await page.getByRole('button', { name: 'About the Witch' }).tap();
 	const witch = page.getByRole('dialog', { name: 'Witch' });

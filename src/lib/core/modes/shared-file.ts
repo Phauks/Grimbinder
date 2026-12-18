@@ -1,10 +1,11 @@
 /**
  * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
  * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
- * rule, script, character or character collection someone else made is read by the app's own
+ * rule, script, character, character collection or art pack someone else made is read by the app's own
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
+import { readArtPack } from '#lib/core/art/art-pack.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
@@ -19,7 +20,8 @@ export const SHARED_KINDS = [
 	'special-rule',
 	'script',
 	'character',
-	'collection'
+	'collection',
+	'art-pack'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];
 
@@ -80,6 +82,13 @@ export function checkSharedFile(
 				return failed('characters: must list at least one character');
 			const issues = checkCharacters(file.characters, data);
 			return issues.length ? { ok: false, issues } : { ok: true, file };
+		}
+		case 'art-pack': {
+			// Pictures are links or image data, shown only as images; nothing in a pack is run.
+			const read = readArtPack(file);
+			return read.ok
+				? { ok: true, file: read.pack }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 	}
 }

@@ -24,11 +24,19 @@ export interface TypeGroup {
 	characters: Character[];
 }
 
-/** The script's characters by type, in the game's type order, script order within a type. */
-export function groupByType(characters: readonly Character[], keep?: CharacterType): TypeGroup[] {
+/**
+ * The script's characters by type, in the game's type order, script order within a type.
+ * `groupOf` names the group a type is listed in (Ultimate Werewolf lists its Minion with the
+ * Werewolves).
+ */
+export function groupByType(
+	characters: readonly Character[],
+	keep?: CharacterType,
+	groupOf: (type: CharacterType) => CharacterType = (type) => type
+): TypeGroup[] {
 	return CHARACTER_TYPES.map((type) => ({
 		type,
-		characters: characters.filter((c) => c.type === type)
+		characters: characters.filter((c) => groupOf(c.type) === type)
 	})).filter((g) => g.characters.length > 0 || g.type === keep);
 }
 

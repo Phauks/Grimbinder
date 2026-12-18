@@ -1,0 +1,77 @@
+/**
+ * This device's call in the game on its screen (online play, Trevor 2026-12-17: "i meant actual
+ * in-game"): the Storyteller's in the room they host, a player's in the room they joined. It
+ * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
+ */
+import { getContext, setContext, untrack } from 'svelte';
+import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
+import { callSettings } from './call-settings.svelte.ts';
+import { facesOf } from './faces-of.ts';
+import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
+import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
+
+const NONE: ReadonlyMap<string, CallFace> = new Map();
+
+export class GameCall {
+	call = $state.raw<VoiceCall>();
+	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
+	player = $state.raw<RoomPlayer>();
+	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
+	readonly onSeats = $derived(
+		this.call?.on && callSettings.current.view === 'seats'
+			? seatFaces(callFaces(facesOf(this.call), false))
+			: NONE
+	);
+}
+
+const KEY = Symbol('game-call');
+
+/**
+ * Follows the room `socket` (with its code): a call while there is one, a new one when it changes (a Room transfer), none
+ * once it goes. Call from a component's setup; its descendants find it with `gameCallOf`.
+ */
+export function followGameCall(
+	socket: () =>
+		{ socket: VoiceSocket; code: string; player?: RoomPlayer; desk?: StorytellerDesk } | undefined,
+	role: 'host' | 'player'
+): GameCall {
+	const held = new GameCall();
+	setContext(KEY, held);
+	$effect(() => {
+		const current = socket();
+		if (!current) return;
+		const call = new VoiceCall(current.socket, role, current.code);
+		// The Storyteller chat, which the room keeps, in the same chat screen.
+		call.desk = current.desk;
+		held.call = call;
+		held.player = current.player;
+		return () => {
+			call.stop();
+			if (held.call === call) held.call = undefined;
+		};
+	});
+	// In the room is in the call, whenever the game has it on (Trevor, 2026-12-17: "leave the
+	// call doesn't seem like a necessary thing. Because you would just leave the room"): no Join.
+	// The microphone and camera start as this device last left them (CallControls).
+	$effect(() => {
+		const call = held.call;
+		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
+		void call.join(untrack(() => callSettings.current));
+	});
+	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
+	$effect(() => {
+		const call = held.call;
+		if (!call) return;
+		const follow = () => call.away(document.visibilityState === 'hidden');
+		follow();
+		document.addEventListener('visibilitychange', follow);
+		return () => document.removeEventListener('visibilitychange', follow);
+	});
+	return held;
+}
+
+/** The game screen's call, when this component is inside one that follows it. */
+export function gameCallOf(): GameCall | undefined {
+	return getContext<GameCall | undefined>(KEY);
+}

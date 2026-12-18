@@ -40,6 +40,20 @@ describe('builtScriptJson', () => {
 		expect(result.script?.name).toBe('Mine');
 	});
 
+	// Trevor, 2026-12-18: the Script builder chooses the game it is built for.
+	it('names the game in _meta, except Blood on the Clocktower, and it loads back', () => {
+		const villager = { id: 'villager', name: 'Villager', team: 'townsfolk', ability: 'None.' };
+		const json = builtScriptJson(['villager'], { name: 'W', author: '', game: 'werewolf' }, data, {
+			villager
+		});
+		expect(json[0]).toEqual({ id: '_meta', name: 'W', ruleset: 'werewolf' });
+		expect(loadScript(json, data).script?.meta.ruleset).toBe('werewolf');
+		expect(builtScriptJson(['chef'], { name: 'B', author: '', game: 'botc' }, data)[0]).toEqual({
+			id: '_meta',
+			name: 'B'
+		});
+	});
+
 	it('keeps the author when given', () => {
 		expect(builtScriptJson(['chef'], { name: '', author: 'Trevor' }, data)[0]).toEqual({
 			id: '_meta',

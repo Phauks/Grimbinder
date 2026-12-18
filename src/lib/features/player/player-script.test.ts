@@ -40,6 +40,17 @@ describe('player script view', () => {
 		]);
 	});
 
+	it('lists a type in the group its game shows it with', () => {
+		const groups = groupByType(tb.characters, undefined, (type) =>
+			type === 'minion' ? 'demon' : type
+		);
+		expect(groups.map((g) => [g.type, g.characters.length])).toEqual([
+			['townsfolk', 13],
+			['outsider', 4],
+			['demon', 5]
+		]);
+	});
+
 	it("adds an edition's recommended Travellers to its sheet", () => {
 		// https://wiki.bloodontheclocktower.com/Trouble_Brewing: Scapegoat, Gunslinger, Beggar,
 		// Bureaucrat and Thief are its Travellers.

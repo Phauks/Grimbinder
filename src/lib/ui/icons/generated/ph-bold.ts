@@ -6,6 +6,7 @@ import ph_archive_bold from '~icons/ph/archive-bold';
 import ph_armchair_bold from '~icons/ph/armchair-bold';
 import ph_arrow_arc_left_bold from '~icons/ph/arrow-arc-left-bold';
 import ph_arrow_arc_right_bold from '~icons/ph/arrow-arc-right-bold';
+import ph_arrow_bend_up_left_bold from '~icons/ph/arrow-bend-up-left-bold';
 import ph_arrow_bend_up_right_bold from '~icons/ph/arrow-bend-up-right-bold';
 import ph_arrow_clockwise_bold from '~icons/ph/arrow-clockwise-bold';
 import ph_arrow_counter_clockwise_bold from '~icons/ph/arrow-counter-clockwise-bold';
@@ -163,6 +164,8 @@ import ph_mask_happy_bold from '~icons/ph/mask-happy-bold';
 import ph_mask_sad_bold from '~icons/ph/mask-sad-bold';
 import ph_megaphone_bold from '~icons/ph/megaphone-bold';
 import ph_megaphone_simple_bold from '~icons/ph/megaphone-simple-bold';
+import ph_microphone_bold from '~icons/ph/microphone-bold';
+import ph_microphone_slash_bold from '~icons/ph/microphone-slash-bold';
 import ph_minus_bold from '~icons/ph/minus-bold';
 import ph_minus_circle_bold from '~icons/ph/minus-circle-bold';
 import ph_monitor_bold from '~icons/ph/monitor-bold';
@@ -182,6 +185,7 @@ import ph_pen_nib_bold from '~icons/ph/pen-nib-bold';
 import ph_pencil_simple_bold from '~icons/ph/pencil-simple-bold';
 import ph_pencil_simple_line_bold from '~icons/ph/pencil-simple-line-bold';
 import ph_person_simple_walk_bold from '~icons/ph/person-simple-walk-bold';
+import ph_phone_x_bold from '~icons/ph/phone-x-bold';
 import ph_picnic_table_bold from '~icons/ph/picnic-table-bold';
 import ph_play_bold from '~icons/ph/play-bold';
 import ph_play_circle_bold from '~icons/ph/play-circle-bold';
@@ -194,6 +198,7 @@ import ph_prohibit_bold from '~icons/ph/prohibit-bold';
 import ph_prohibit_inset_bold from '~icons/ph/prohibit-inset-bold';
 import ph_projector_screen_bold from '~icons/ph/projector-screen-bold';
 import ph_push_pin_bold from '~icons/ph/push-pin-bold';
+import ph_push_pin_slash_bold from '~icons/ph/push-pin-slash-bold';
 import ph_puzzle_piece_bold from '~icons/ph/puzzle-piece-bold';
 import ph_qr_code_bold from '~icons/ph/qr-code-bold';
 import ph_question_bold from '~icons/ph/question-bold';
@@ -225,6 +230,7 @@ import ph_speaker_high_bold from '~icons/ph/speaker-high-bold';
 import ph_spinner_bold from '~icons/ph/spinner-bold';
 import ph_square_bold from '~icons/ph/square-bold';
 import ph_square_split_horizontal_bold from '~icons/ph/square-split-horizontal-bold';
+import ph_squares_four_bold from '~icons/ph/squares-four-bold';
 import ph_stamp_bold from '~icons/ph/stamp-bold';
 import ph_star_bold from '~icons/ph/star-bold';
 import ph_star_half_bold from '~icons/ph/star-half-bold';
@@ -254,11 +260,14 @@ import ph_user_circle_bold from '~icons/ph/user-circle-bold';
 import ph_user_focus_bold from '~icons/ph/user-focus-bold';
 import ph_user_gear_bold from '~icons/ph/user-gear-bold';
 import ph_user_list_bold from '~icons/ph/user-list-bold';
+import ph_user_minus_bold from '~icons/ph/user-minus-bold';
 import ph_user_plus_bold from '~icons/ph/user-plus-bold';
 import ph_user_switch_bold from '~icons/ph/user-switch-bold';
 import ph_users_bold from '~icons/ph/users-bold';
 import ph_users_four_bold from '~icons/ph/users-four-bold';
 import ph_users_three_bold from '~icons/ph/users-three-bold';
+import ph_video_camera_bold from '~icons/ph/video-camera-bold';
+import ph_video_camera_slash_bold from '~icons/ph/video-camera-slash-bold';
 import ph_warning_bold from '~icons/ph/warning-bold';
 import ph_warning_circle_bold from '~icons/ph/warning-circle-bold';
 import ph_wine_bold from '~icons/ph/wine-bold';
@@ -274,6 +283,7 @@ const icons: IconMap = {
 	'ph:armchair-bold': ph_armchair_bold,
 	'ph:arrow-arc-left-bold': ph_arrow_arc_left_bold,
 	'ph:arrow-arc-right-bold': ph_arrow_arc_right_bold,
+	'ph:arrow-bend-up-left-bold': ph_arrow_bend_up_left_bold,
 	'ph:arrow-bend-up-right-bold': ph_arrow_bend_up_right_bold,
 	'ph:arrow-clockwise-bold': ph_arrow_clockwise_bold,
 	'ph:arrow-counter-clockwise-bold': ph_arrow_counter_clockwise_bold,
@@ -431,6 +441,8 @@ const icons: IconMap = {
 	'ph:mask-sad-bold': ph_mask_sad_bold,
 	'ph:megaphone-bold': ph_megaphone_bold,
 	'ph:megaphone-simple-bold': ph_megaphone_simple_bold,
+	'ph:microphone-bold': ph_microphone_bold,
+	'ph:microphone-slash-bold': ph_microphone_slash_bold,
 	'ph:minus-bold': ph_minus_bold,
 	'ph:minus-circle-bold': ph_minus_circle_bold,
 	'ph:monitor-bold': ph_monitor_bold,
@@ -450,6 +462,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-bold': ph_pencil_simple_bold,
 	'ph:pencil-simple-line-bold': ph_pencil_simple_line_bold,
 	'ph:person-simple-walk-bold': ph_person_simple_walk_bold,
+	'ph:phone-x-bold': ph_phone_x_bold,
 	'ph:picnic-table-bold': ph_picnic_table_bold,
 	'ph:play-bold': ph_play_bold,
 	'ph:play-circle-bold': ph_play_circle_bold,
@@ -462,6 +475,7 @@ const icons: IconMap = {
 	'ph:prohibit-inset-bold': ph_prohibit_inset_bold,
 	'ph:projector-screen-bold': ph_projector_screen_bold,
 	'ph:push-pin-bold': ph_push_pin_bold,
+	'ph:push-pin-slash-bold': ph_push_pin_slash_bold,
 	'ph:puzzle-piece-bold': ph_puzzle_piece_bold,
 	'ph:qr-code-bold': ph_qr_code_bold,
 	'ph:question-bold': ph_question_bold,
@@ -493,6 +507,7 @@ const icons: IconMap = {
 	'ph:spinner-bold': ph_spinner_bold,
 	'ph:square-bold': ph_square_bold,
 	'ph:square-split-horizontal-bold': ph_square_split_horizontal_bold,
+	'ph:squares-four-bold': ph_squares_four_bold,
 	'ph:stamp-bold': ph_stamp_bold,
 	'ph:star-bold': ph_star_bold,
 	'ph:star-half-bold': ph_star_half_bold,
@@ -522,11 +537,14 @@ const icons: IconMap = {
 	'ph:user-focus-bold': ph_user_focus_bold,
 	'ph:user-gear-bold': ph_user_gear_bold,
 	'ph:user-list-bold': ph_user_list_bold,
+	'ph:user-minus-bold': ph_user_minus_bold,
 	'ph:user-plus-bold': ph_user_plus_bold,
 	'ph:user-switch-bold': ph_user_switch_bold,
 	'ph:users-bold': ph_users_bold,
 	'ph:users-four-bold': ph_users_four_bold,
 	'ph:users-three-bold': ph_users_three_bold,
+	'ph:video-camera-bold': ph_video_camera_bold,
+	'ph:video-camera-slash-bold': ph_video_camera_slash_bold,
 	'ph:warning-bold': ph_warning_bold,
 	'ph:warning-circle-bold': ph_warning_circle_bold,
 	'ph:wine-bold': ph_wine_bold,

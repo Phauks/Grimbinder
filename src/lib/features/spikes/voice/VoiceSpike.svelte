@@ -1,19 +1,22 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import { CALL, MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
-	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { MAX_ROOMS, STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { STORAGE_KEY, type StoredRoom } from '#lib/features/room/host-storage.ts';
 	import { deviceKey, lastRoom } from '#lib/features/room/player.svelte.ts';
 	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import CallHealth from '#lib/features/voice/CallHealth.svelte';
+	import ChatPanel from '#lib/features/voice/chat/ChatPanel.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { readStored } from '#lib/ui/stored.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import ModerationBench from './ModerationBench.svelte';
 
 	// Spike for online play (Trevor, 2026-12-17): a bare test bench for the room's voice and
 	// video call, its day rooms and the Storyteller's call. The real screens come after
@@ -22,8 +25,6 @@
 	let code = $state(hosted?.code ?? lastRoom() ?? '');
 	let call = $state<VoiceCall>();
 	let roomName = $state('');
-	let chatText = $state('');
-	let spectatorText = $state('');
 	/** Names the models should spell right, comma separated (transcription spike). */
 	let words = $state('');
 	const wordList = () =>
@@ -45,33 +46,8 @@
 	let gameId = $state(ALL_RULESETS[0].id);
 	/** How the chosen game lets people talk: the game decides, not the Storyteller. */
 	const rulesOf = (id: string) => rulesetById(id)?.communication;
-	let privateTo = $state('');
-	let privateText = $state('');
-	/** Every private line, oldest first, for the bench's one list. */
-	const privateLines = $derived(
-		Object.values(call?.privateChats ?? {})
-			.flat()
-			.sort((a, b) => a.at - b.at)
-	);
-	const thumbsUp = (line: ChatLine) => (line.reactions?.['👍'] ?? []).includes(call?.me ?? '');
-
-	function sendPrivate(): boolean {
-		const text = privateText.trim();
-		const to = call?.privateTo.includes(privateTo) ? privateTo : call?.privateTo[0];
-		if (!text || !to) return false;
-		call?.message(to, text);
-		privateText = '';
-		return false;
-	}
-
-	/** Changes one of this device's lines to what is typed in room chat's box. */
-	function editLine(line: ChatLine): void {
-		const text = chatText.trim() || privateText.trim();
-		if (!text) return;
-		call?.edit(line.id, text);
-		chatText = '';
-		privateText = '';
-	}
+	/** Chat beside its list where there is room, as on a laptop; a phone's list, then one chat. */
+	const wide = new MediaQuery('min-width: 40rem', false);
 	const countChoices = Array.from({ length: MAX_ROOMS + 1 }, (_, n) => ({
 		value: String(n),
 		label: n ? String(n) : 'None'
@@ -89,34 +65,12 @@
 		return Object.keys(people).find((room) => people[room].includes(id)) ?? TOWN;
 	}
 
-	/** Where a chat message was said: Town, a room's name, or the Storyteller's call. */
-	function scopeName(scope: string): string {
-		if (scope === CALL) return 'Call';
-		return call?.view?.rooms.find((room) => room.id === scope)?.name ?? 'Town';
-	}
-
-	function say(): boolean {
-		const text = chatText.trim();
-		if (!text || !call?.canChat) return false;
-		call.say(text);
-		chatText = '';
-		return false;
-	}
-
-	function sayToSpectators(): boolean {
-		const text = spectatorText.trim();
-		if (!text || !call?.canSpectatorChat) return false;
-		call.sayToSpectators(text);
-		spectatorText = '';
-		return false;
-	}
-
 	function connect(): void {
 		const room = normaliseRoomCode(code);
 		if (!room) return;
 		call?.stop();
 		const host = hosted?.code === room;
-		call = new VoiceCall(room, host ? hosted.key : deviceKey(), host ? 'host' : 'player');
+		call = VoiceCall.standalone(room, host ? hosted.key : deviceKey(), host ? 'host' : 'player');
 	}
 
 	function attach(stream: MediaStream) {
@@ -297,9 +251,11 @@
 			<h2>Call</h2>
 			{#if call.status === 'ready'}
 				<div class="row">
-					<Button onclick={() => call?.join(false)}>Join with microphone</Button>
-					<Button onclick={() => call?.join(true)}>Join with camera</Button>
-					<Button onclick={() => call?.join(false, true)}>Listen only</Button>
+					<Button onclick={() => call?.join({ mic: true, camera: false })}
+						>Join with microphone</Button
+					>
+					<Button onclick={() => call?.join({ mic: true, camera: true })}>Join with camera</Button>
+					<Button onclick={() => call?.join({ mic: false, camera: false })}>Microphone off</Button>
 				</div>
 			{:else if call.status === 'in'}
 				<div class="row">
@@ -361,32 +317,7 @@
 			</ul>
 		</section>
 
-		<section>
-			<h2>Room chat</h2>
-			<ol class="chat" data-testid="voice-chat">
-				{#each call.chat as message (message.id)}
-					<li data-from={message.from} data-scope={message.scope} data-id={message.id}>
-						{@render lineOf(message, scopeName(message.scope))}
-					</li>
-				{:else}
-					<li class="hint">None</li>
-				{/each}
-			</ol>
-			<div class="row">
-				<TextField
-					label="Message"
-					bind:value={chatText}
-					maxlength={MAX_CHAT_TEXT}
-					disabled={!call.canChat}
-					enterkeyhint="send"
-					oncommit={say}
-				/>
-				<Button onclick={say} disabled={!call.canChat || !chatText.trim()}>Send</Button>
-			</div>
-			<p class="hint" aria-live="polite" data-testid="voice-chat-refused">
-				{call.chatRefused ? 'Your last message was not sent.' : ''}
-			</p>
-		</section>
+		<ModerationBench {call} {isStoryteller} {people} {nameOf} />
 
 		<section>
 			<h2>Transcription</h2>
@@ -434,101 +365,13 @@
 		</section>
 
 		<section>
-			<h2>Private</h2>
-			<ol
-				class="chat"
-				data-testid="voice-private-chat"
-				data-private-to={call.privateTo.map(nameOf).sort().join(',')}
-			>
-				{#each privateLines as line (line.id)}
-					<li data-from={line.from} data-to={line.to} data-id={line.id}>
-						{@render lineOf(line, `to ${nameOf(line.to ?? '')}`)}
-					</li>
-				{:else}
-					<li class="hint">None</li>
-				{/each}
-			</ol>
-			<div class="row">
-				{#each call.privateTo as id (id)}
-					<Button
-						variant="quiet"
-						aria-pressed={(call.privateTo.includes(privateTo) ? privateTo : call.privateTo[0]) ===
-							id}
-						onclick={() => (privateTo = id)}
-					>
-						To {nameOf(id)}
-					</Button>
-				{/each}
-				<TextField
-					label="Private message"
-					bind:value={privateText}
-					maxlength={MAX_CHAT_TEXT}
-					disabled={!call.privateTo.length}
-					enterkeyhint="send"
-					oncommit={sendPrivate}
-				/>
-				<Button onclick={sendPrivate} disabled={!call.privateTo.length || !privateText.trim()}>
-					Send
-				</Button>
+			<h2>Chat <CountBadge count={unreadCount(call, call.chatRead)} testid="chat-unread-all" /></h2>
+			<div class="chat-box">
+				<ChatPanel {call} layout={wide.current ? 'wide' : 'narrow'} />
 			</div>
-			<p class="hint" aria-live="polite" data-testid="voice-private-refused">
-				{call.privateRefused ? 'Your last message was not sent.' : ''}
-				{call.changeRefused ? 'Your last change was not made.' : ''}
-			</p>
 		</section>
-
-		{#if call.canSpectatorChat}
-			<section>
-				<h2>Spectators</h2>
-				<ol class="chat" data-testid="voice-spectator-chat">
-					{#each call.spectatorChat as message (message.id)}
-						<li data-from={message.from} data-scope={message.scope}>
-							<strong>{nameOf(message.from)}</strong>
-							<span class="hint">{timeOf(message.at)}</span>
-							<p>{message.text}</p>
-						</li>
-					{:else}
-						<li class="hint">None</li>
-					{/each}
-				</ol>
-				<div class="row">
-					<TextField
-						label="Message to spectators"
-						bind:value={spectatorText}
-						maxlength={MAX_CHAT_TEXT}
-						enterkeyhint="send"
-						oncommit={sayToSpectators}
-					/>
-					<Button onclick={sayToSpectators} disabled={!spectatorText.trim()}>Send</Button>
-				</div>
-				<p class="hint" aria-live="polite" data-testid="voice-spectator-chat-refused">
-					{call.spectatorChatRefused ? 'Your last message was not sent.' : ''}
-				</p>
-			</section>
-		{/if}
 	{/if}
 </main>
-
-{#snippet lineOf(line: ChatLine, where: string)}
-	<strong>{nameOf(line.from)}</strong>
-	<span class="hint">{where}, {timeOf(line.at)}</span>
-	<p data-testid="voice-line-text">{line.text}</p>
-	<div class="row">
-		{#if line.history?.length}
-			<span class="hint" data-testid="voice-line-edited">Edited {line.history.length}</span>
-		{/if}
-		<Button
-			variant="quiet"
-			aria-pressed={thumbsUp(line)}
-			onclick={() => call?.react(line.id, '👍', !thumbsUp(line))}
-		>
-			👍 {line.reactions?.['👍']?.length ?? 0}
-		</Button>
-		{#if line.from === call?.me}
-			<Button variant="quiet" onclick={() => editLine(line)}>Edit</Button>
-		{/if}
-	</div>
-{/snippet}
 
 <style>
 	main {
@@ -548,7 +391,6 @@
 	}
 	.rooms,
 	.moves,
-	.chat,
 	.tiles {
 		list-style: none;
 		padding: 0;
@@ -560,9 +402,11 @@
 		gap: var(--u);
 		align-items: center;
 	}
-	.chat p {
-		margin: 0;
-		white-space: pre-wrap;
+	.chat-box {
+		block-size: 70dvh;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		overflow: hidden;
 	}
 	.tiles {
 		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));

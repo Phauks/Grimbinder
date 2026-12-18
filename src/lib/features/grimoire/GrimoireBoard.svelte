@@ -137,6 +137,7 @@
 	import DawnDuskAsks from '#lib/features/grimoire/night/DawnDuskAsks.svelte';
 	import ExplosionAsk from '#lib/features/grimoire/night/ExplosionAsk.svelte';
 	import ReincarnateAsk from '#lib/features/grimoire/night/ReincarnateAsk.svelte';
+	import LinkedDeathAsk from '#lib/features/grimoire/night/LinkedDeathAsk.svelte';
 	import ReminderAsk from '#lib/features/grimoire/reminders/ReminderAsk.svelte';
 	import {
 		NightWalk,
@@ -150,6 +151,7 @@
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
+	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
 
 	interface Props {
 		grimoire: Grimoire;
@@ -394,7 +396,10 @@
 		const host = roomHost();
 		const member = host.code ? host.members.find((m) => m.seatId === seatId) : undefined;
 		const messages = fromMark && !!member && host.inbox.waitingFrom(member.memberId).count > 0;
-		setTimeout(() => playersDialog[messages ? 'showPlayer' : 'showSeat'](seatId));
+		// Waiting messages open that player's chat with the Storyteller; otherwise their notes.
+		setTimeout(() =>
+			member && messages ? playersDialog.showChat(member.memberId) : playersDialog.showSeat(seatId)
+		);
 	}
 	/** A tap on a seat: its avatar opens the profile, its note and gavel their own asks. */
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
@@ -841,6 +846,7 @@
 						: undefined}
 				/>
 			{/if}
+			{#if !watching}<BoardCentreCall />{/if}
 			<BoardSeats
 				{grimoire}
 				{shown}
@@ -1007,6 +1013,7 @@
 <DawnDuskAsks {grimoire} />
 <ExplosionAsk {grimoire} />
 <ReincarnateAsk {grimoire} />
+<LinkedDeathAsk {grimoire} />
 <NominationAsk {grimoire} bind:asks={nominationAsks} />
 <EndGameDialogs
 	{grimoire}

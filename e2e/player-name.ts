@@ -1,15 +1,28 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { openTab, playerFrame } from './tabs.ts';
 
 /**
- * Opens the one Settings from the player screen's cog: the cog opens the Theme sheet (the
- * board's looks, Trevor 2026-11-18), whose own cog opens Settings at its list of sections.
+ * Opens the one Settings from the player screen: on a script's page its cog opens the Theme
+ * sheet (the board's looks, Trevor 2026-11-18), whose own cog opens Settings at its list of
+ * sections; in the game screen, the cog on More > Theme.
  */
 export async function openCogSettings(phone: Page, within: Page | Locator = phone) {
-	await within.getByTestId('you-button').tap();
-	const theme = phone.getByRole('dialog', { name: 'Theme', exact: true });
-	await theme.getByTestId('theme-sheet-settings').tap();
-	await expect(theme).toBeHidden();
 	const settings = phone.getByRole('dialog', { name: 'Settings' });
+	// A room's script turns a script's page into the game screen as it arrives, taking the
+	// cog's sheet with it, so a try the switch interrupts goes again from the new screen.
+	await expect(async () => {
+		if (await settings.isVisible()) return;
+		await expect(within.getByTestId('you-button').or(playerFrame(within)).first()).toBeVisible();
+		if (await within.getByTestId('you-button').count()) {
+			await within.getByTestId('you-button').tap({ timeout: 2000 });
+			const theme = phone.getByRole('dialog', { name: 'Theme', exact: true });
+			await theme.getByTestId('theme-sheet-settings').tap({ timeout: 2000 });
+		} else {
+			await openTab(within, 'Theme');
+			await within.getByTestId('pane-settings').tap({ timeout: 2000 });
+		}
+		await expect(settings).toBeVisible({ timeout: 2000 });
+	}).toPass();
 	await expect(settings).toBeVisible();
 	return settings;
 }
@@ -49,4 +62,27 @@ export async function setPlayerName(phone: Page, name: string) {
 	await modal.getByRole('textbox', { name: 'Your name' }).fill(name);
 	await modal.getByRole('button', { name: 'Save' }).tap();
 	await expect(modal).toBeHidden();
+}
+
+/**
+ * The Settings cog is named for this phone's name in its room (plan E2): in the game screen
+ * it is on More > Theme, so that view opens for the check and the views shown before come
+ * back after it.
+ */
+/** A view's tab inside one of the pane's subjects, rather than a subject of its own. */
+const PANE_VIEWS = new Set(['Script', 'Night', 'Notes', 'Theme', 'Session']);
+
+export async function expectSettingsNamed(phone: Page, name: string) {
+	const named = phone.getByRole('button', { name: `Settings: ${name}`, exact: true });
+	if (!(await playerFrame(phone).count())) return expect(named).toBeVisible();
+	const shown = (await phone.getByRole('tab', { selected: true }).allTextContents()).map((n) =>
+		n.trim()
+	);
+	await openTab(phone, 'Theme');
+	await expect(named).toBeVisible();
+	// The subject first, as a view's tab only shows once its subject is chosen again.
+	const views = shown.filter((tab) => PANE_VIEWS.has(tab));
+	for (const tab of shown.filter((tab) => !views.includes(tab)))
+		await phone.getByRole('tab', { name: tab, exact: true }).first().tap();
+	for (const tab of views) await openTab(phone, tab);
 }

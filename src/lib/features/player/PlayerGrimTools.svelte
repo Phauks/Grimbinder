@@ -7,6 +7,8 @@
 	import HideContentsButton from '#lib/ui/primitives/HideContentsButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import MatchShapeButton from './MatchShapeButton.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
 
@@ -59,6 +61,8 @@
 		height = $bindable(0)
 	}: Props = $props();
 	let infoOpen = $state(false);
+	/** In a room's call (online play): where its faces show, beside the eye. */
+	const gameCall = gameCallOf();
 </script>
 
 <!-- Placed, measured; in Full screen's corner, that corner is measured instead. -->
@@ -75,6 +79,7 @@
 					onChange={onFinal}
 				/></span
 			>{/if}
+		{#if gameCall?.call}<span class="corner-button"><CameraViewMenu /></span>{/if}
 		<span class="corner-button"
 			><HideContentsButton
 				hidden={playerSettings.current.hideGuesses}

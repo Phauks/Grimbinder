@@ -12,6 +12,7 @@ import { SEATED_TYPES } from '#lib/core/data/types.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { ScriptSource, VariationOf } from '#lib/features/scripts/saved-scripts.ts';
 import { TEENSYVILLE_MAX_CHARACTERS } from '#lib/features/scripts/picker-rows.ts';
+import { knownGame } from '#lib/core/data/game-characters.ts';
 
 /** 2: homebrew characters and their credits; 3: the script it is a variation of (2026-10-17). */
 const DRAFT_VERSION = 3;
@@ -24,6 +25,11 @@ export interface DraftCredit {
 
 export interface ScriptDraft {
 	version: typeof DRAFT_VERSION;
+	/**
+	 * The game the script is built for (Trevor, 2026-12-18: "choose the game it is built for"),
+	 * saved as its `_meta.ruleset`. Absent: Blood on the Clocktower.
+	 */
+	game?: string;
 	name: string;
 	author: string;
 	/**
@@ -57,8 +63,17 @@ export interface ScriptDraft {
 	variationOf?: VariationOf;
 }
 
-export function emptyDraft(): ScriptDraft {
-	return { version: DRAFT_VERSION, name: '', author: '', ids: [], homebrew: {}, credits: {} };
+/** An empty script for `game`, the last game chosen (absent: Blood on the Clocktower). */
+export function emptyDraft(game?: string): ScriptDraft {
+	return {
+		version: DRAFT_VERSION,
+		...(game ? { game } : {}),
+		name: '',
+		author: '',
+		ids: [],
+		homebrew: {},
+		credits: {}
+	};
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -113,8 +128,10 @@ export function parseDraft(raw: unknown): ScriptDraft {
 	const variationOf = readVariationOf(raw.variationOf);
 	const expected = readExpected(raw.expected);
 	const ids = Array.isArray(raw.ids) ? raw.ids.filter((id) => typeof id === 'string') : [];
+	const game = knownGame(raw.game);
 	return {
 		version: DRAFT_VERSION,
+		...(game ? { game } : {}),
 		name: text(raw.name),
 		author: text(raw.author),
 		...(text(raw.scriptVersion) ? { scriptVersion: text(raw.scriptVersion) } : {}),

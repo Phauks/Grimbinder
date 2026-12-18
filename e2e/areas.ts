@@ -90,6 +90,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'spyfall.e2e.ts',
 			'insider.e2e.ts',
 			'werewords.e2e.ts',
+			'one-night.e2e.ts',
+			'cheese-thief.e2e.ts',
+			'secret-hitler.e2e.ts',
+			'fake-artist.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',
@@ -126,8 +130,11 @@ export const E2E_AREAS: E2eArea[] = [
 			'ambience.e2e.ts',
 			'badges.e2e.ts',
 			'call-health.e2e.ts',
+			'call-moderation.e2e.ts',
+			'chat-screen.e2e.ts',
 			'feedback-account.e2e.ts',
 			'friends.e2e.ts',
+			'game-call.e2e.ts',
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
 			'offline-share.e2e.ts',
@@ -151,6 +158,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'show-to-player.e2e.ts',
 			'soundboard.e2e.ts',
 			'spectator-messages.e2e.ts',
+			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
 			'test-room.e2e.ts'
 		],
@@ -194,7 +202,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'players-status.e2e.ts',
 			'start-flow.e2e.ts',
 			'timer-wake-lock.e2e.ts',
-			'traveller-pick.e2e.ts'
+			'traveller-pick.e2e.ts',
+			'werewolf-reveal.e2e.ts'
 		],
 		features: ['day', 'game', 'late-player', 'history']
 	},

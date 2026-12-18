@@ -13,7 +13,6 @@ export interface NavItem {
 		| '/'
 		| '/new'
 		| '/join'
-		| '/public-games'
 		| '/history'
 		| '/scripts'
 		| '/library'
@@ -65,10 +64,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		items: [
 			{ id: 'new', path: '/new', label: 'shell.navNewGame', icon: 'add' },
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
-			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28).
-			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' },
-			// Listed online games anyone can join (lobbies step 1, Trevor 2026-12-17).
-			{ id: 'public-games', path: '/public-games', label: 'shell.navPublicGames', icon: 'players' }
+			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
+			// (Trevor, 2026-12-18: one screen).
+			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' }
 			// History is under "You", beside Friends (Trevor, 2026-10-29).
 		]
 	},

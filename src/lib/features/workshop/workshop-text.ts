@@ -13,7 +13,8 @@ export const KIND_ICON: Record<WorkshopKind, IconSlot> = {
 	'special-rule': 'specialRule',
 	script: 'script',
 	character: 'buildCharacter',
-	collection: 'players'
+	collection: 'players',
+	'art-pack': 'appearance'
 };
 
 /** The players an item suits: "7 to 15", one number, or "Any". */

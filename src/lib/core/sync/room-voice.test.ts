@@ -16,6 +16,9 @@ import {
 	setRoomCap,
 	setRoomCount,
 	STORYTELLER,
+	switchCall,
+	hasMedia,
+	chatOn,
 	TOWN,
 	voiceView,
 	type Communication,
@@ -286,6 +289,56 @@ describe('tracks each phone receives', () => {
 		const want = wantedTracks(newVoiceState(), members, publications, 'bob');
 		const have = want.map((t, i) => ({ speaker: t.speaker, track: t.track, mid: String(i) }));
 		expect(noChanges(pullChanges(have, want))).toBe(true);
+	});
+});
+
+// Trevor, 2026-12-17: "make voice and video separate controls, a game can have one but not the
+// other, ex) charades, audio only games".
+describe('voice and video apart', () => {
+	it('turning one on starts the call with only that one', () => {
+		const charades = switchCall(undefined, true, 'video')!;
+		expect(receives(charades, members, 'ann', 'bob', 'video')).toBe(true);
+		expect(receives(charades, members, 'ann', 'bob', 'audio')).toBe(false);
+	});
+
+	it('turning one off keeps the other; all of voice, video and chat off ends it', () => {
+		const audioOnly = switchCall(newVoiceState(), false, 'video')!;
+		expect(receives(audioOnly, members, 'ann', 'bob', 'audio')).toBe(true);
+		expect(receives(audioOnly, members, 'ann', 'bob', 'video')).toBe(false);
+		expect(switchCall(audioOnly, true, 'video')).toEqual(newVoiceState());
+		const chatOnly = switchCall(audioOnly, false, 'audio')!;
+		expect(hasMedia(chatOnly)).toBe(false);
+		expect(chatOn(chatOnly)).toBe(true);
+		expect(switchCall(chatOnly, false, 'chat')).toBeUndefined();
+	});
+
+	it('turning chat on alone starts no call for phones to connect to', () => {
+		const chatOnly = switchCall(undefined, true, 'chat')!;
+		expect(hasMedia(chatOnly)).toBe(false);
+		expect(receives(chatOnly, members, 'ann', 'bob', 'audio')).toBe(false);
+		expect(hasMedia(switchCall(undefined, true, 'audio'))).toBe(true);
+		expect(chatOn(switchCall(undefined, true, 'audio'))).toBe(false);
+	});
+
+	it('the whole call turns on or off with no kind', () => {
+		expect(switchCall(undefined, true)).toEqual(newVoiceState());
+		expect(switchCall(newVoiceState(), false)).toBeUndefined();
+	});
+
+	it('video off is never pulled', () => {
+		const audioOnly = switchCall(newVoiceState(), false, 'video')!;
+		const publications: Record<string, Publication> = {
+			bob: {
+				sessionId: 's-bob',
+				tracks: [
+					{ name: 'mic', kind: 'audio' },
+					{ name: 'cam', kind: 'video' }
+				],
+				connected: true
+			}
+		};
+		const want = wantedTracks(audioOnly, members, publications, 'ann');
+		expect(want.map((t) => t.track)).toEqual(['mic']);
 	});
 });
 
