@@ -9,7 +9,7 @@
  * To change the saved shape (including any event shape in `events.ts`): bump
  * `SAVED_GAME_VERSION` (saved-game-version.ts). Games saved in the old shape then stop opening.
  */
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 import { scriptLogo } from '#lib/core/data/script-logo.ts';
 import { scriptEdition } from '#lib/core/data/script.ts';
 import type { GameId } from '#lib/core/model/index.ts';

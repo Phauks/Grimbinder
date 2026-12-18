@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openMenu, openSettingsDialog } from './shell.ts';
 import { openTheme } from './theme.ts';
+import { BRAND } from '../src/lib/core/brand.ts';
 
 // Local runs use the preview email sender: no email is sent and the code is shown on screen.
 const homebrew = [
@@ -428,7 +429,7 @@ test('my data downloads with the account name and the time in its file name', as
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Download my data' }).tap();
 	expect((await download).suggestedFilename()).toMatch(
-		new RegExp(`^grimbinder-${id}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.json$`)
+		new RegExp(`^${BRAND.fileSlug}-${id}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.json$`)
 	);
 });
 
