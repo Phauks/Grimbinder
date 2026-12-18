@@ -38,8 +38,6 @@ export const CHARACTER_TEMPLATES = {
 
 export type CharacterTemplateName = keyof typeof CHARACTER_TEMPLATES;
 
-export const CHARACTER_TEMPLATE_NAMES = Object.keys(CHARACTER_TEMPLATES) as CharacterTemplateName[];
-
 /** A template with a call site's overrides on top. */
 export function resolveTemplate(
 	name: CharacterTemplateName,

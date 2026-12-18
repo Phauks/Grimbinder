@@ -19,6 +19,7 @@ export const setup = {
 	'setup.couldNot': "Couldn't do that",
 
 	'setup.characters': 'Characters',
+	'setup.game': 'Game',
 	'setup.script': 'Script',
 	'setup.scriptCharacters': 'Script characters in the bag',
 	'setup.bagRole.dealt': 'Dealt as itself',
@@ -52,6 +53,8 @@ export const setup = {
 	'setup.jinxedWith': 'Jinxed with {names}',
 	'setup.addAnother': 'Add another',
 	'setup.addAnotherOf': 'Add another {name}',
+	'setup.removeOne': 'Remove one',
+	'setup.removeOneOf': 'Remove one {name}',
 
 	'setup.clear.title': 'Clear the selection?',
 	'setup.clear.body': {

@@ -7,7 +7,15 @@
  * what arrived while it was in its current room, and forgets it on leaving (the write-up's
  * recommendation, as at a real table).
  */
-import { receives, STORYTELLER, TOWN, type VoiceMember, type VoiceState } from './room-voice.ts';
+import {
+	communicationOf,
+	modeOf,
+	reaches,
+	STORYTELLER,
+	TOWN,
+	type VoiceMember,
+	type VoiceState
+} from './room-voice.ts';
 
 /** A message is cut to this many characters. */
 export const MAX_CHAT_TEXT = 500;
@@ -24,6 +32,15 @@ export const CALL = 'call';
  */
 export const SPECTATORS = 'spectators';
 
+/**
+ * The scope of a private message between two people (Trevor, 2026-12-17, on botc.app's
+ * neighbour whispers): only its sender and the one it's to receive it.
+ */
+export const PRIVATE = 'private';
+/** The reactions a line can get: a fixed set, so a reaction can't carry a message of its own. */
+export const REACTIONS = ['👍', '👎', '😂', '🤔', '😮', '❤️', '👀'] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
 /** Which chat a message is typed in: the room's (by voice rules) or the spectators'. */
 export type ChatChannel = 'room' | typeof SPECTATORS;
 
@@ -36,8 +53,15 @@ export interface ChatMessage {
 	text: string;
 	/** When the room passed it on, in ms since the epoch. */
 	at: number;
-	/** Where it was said: Town, a room id, the Storyteller's call, or the spectators' chat. */
+	/**
+	 * Where it was said: Town, a room id, the Storyteller's call, the spectators' chat, or
+	 * private (to `to`).
+	 */
 	scope: string;
+	/** A private message's other person, by speaker id. */
+	to?: string;
+	/** The line it answers, by id: phones show it from their own chat, when they have it. */
+	replyTo?: string;
 }
 
 /** A message's text, trimmed and cut to length; `null` when empty. */
@@ -64,8 +88,9 @@ export function chatScope(voice: VoiceState, members: readonly VoiceMember[], wh
 }
 
 /**
- * Who receives a message `sender` types now, besides `sender`: everyone in `everyone` who would
- * hear them speak. Empty when nobody would, such as at night outside the Storyteller's call.
+ * Who receives a message `sender` types now, besides `sender`: everyone in `everyone` it reaches
+ * as the game's typed chat works in this phase (the same rooms and call as voice). Empty when it
+ * reaches nobody, such as at night outside the Storyteller's call.
  */
 export function chatRecipients(
 	voice: VoiceState,
@@ -73,20 +98,71 @@ export function chatRecipients(
 	sender: string,
 	everyone: readonly string[]
 ): string[] {
-	return everyone.filter((who) => receives(voice, members, who, sender, 'audio'));
+	const mode = modeOf(voice, 'chat');
+	return everyone.filter((who) => reaches(voice, members, who, sender, mode));
 }
 
 /**
- * Whether `who` may type now. At night only the Storyteller's call (the Storyteller included);
- * by day anyone heard in their room, so a spectator only when spectators may speak.
+ * Whether `who` may type now. With the game's chat open, anyone heard in their room, so a
+ * spectator only when spectators may speak; limited to the call, only the Storyteller's call
+ * (the Storyteller included); off, nobody.
  */
 export function canChat(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
-	if (who === STORYTELLER) return voice.phase === 'day' || inCall(voice, who);
+	const mode = modeOf(voice, 'chat');
+	if (mode === 'off') return false;
+	if (who === STORYTELLER) return mode === 'open' || inCall(voice, who);
 	const member = members.find((m) => m.memberId === who);
 	if (!member) return false;
 	if (inCall(voice, who)) return true;
-	if (voice.phase === 'night') return false;
+	if (mode === 'call') return false;
 	return member.seated || voice.spectatorsSpeak === true;
+}
+
+/**
+ * The players seated either side of `who`, skipping seats with nobody in the room; none for a
+ * spectator. Seats count whether their player is alive or dead.
+ */
+export function neighboursOf(members: readonly VoiceMember[], who: string): string[] {
+	const seated = members
+		.filter((m) => m.seated && m.seat !== undefined)
+		.sort((a, b) => a.seat! - b.seat!);
+	const at = seated.findIndex((m) => m.memberId === who);
+	if (at < 0 || seated.length < 2) return [];
+	const before = seated[(at - 1 + seated.length) % seated.length].memberId;
+	const after = seated[(at + 1) % seated.length].memberId;
+	return [...new Set([before, after])];
+}
+
+/**
+ * Whether `from` may send a private message to `to` now. Anyone may message the Storyteller and
+ * the Storyteller anyone; between players, as the game's `private` says for this phase; a
+ * spectator messages only the Storyteller.
+ */
+export function canMessage(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	from: string,
+	to: string
+): boolean {
+	if (from === to) return false;
+	const known = (who: string) => who === STORYTELLER || members.some((m) => m.memberId === who);
+	if (!known(from) || !known(to)) return false;
+	if (from === STORYTELLER || to === STORYTELLER) return true;
+	const seated = (who: string) => members.some((m) => m.memberId === who && m.seated);
+	if (!seated(from) || !seated(to)) return false;
+	const rule = communicationOf(voice)[voice.phase].private;
+	if (rule === 'anyone') return true;
+	return rule === 'neighbours' && neighboursOf(members, from).includes(to);
+}
+
+/** Everyone in `everyone` that `from` may message privately now. */
+export function messageable(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	from: string,
+	everyone: readonly string[]
+): string[] {
+	return everyone.filter((to) => canMessage(voice, members, from, to));
 }
 
 function isSpectator(members: readonly VoiceMember[], who: string): boolean {
@@ -94,19 +170,30 @@ function isSpectator(members: readonly VoiceMember[], who: string): boolean {
 }
 
 /**
- * Whether `who` may use the spectators' chat: anyone without a seat and the Storyteller, by day
- * or night (spectators aren't in the game, and players never read it).
+ * Whether `who` may use the spectators' chat, when the game has one: anyone without a seat and
+ * the Storyteller, by day or night (spectators aren't in the game, and players never read it).
  */
-export function canSpectatorChat(members: readonly VoiceMember[], who: string): boolean {
+export function canSpectatorChat(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	who: string
+): boolean {
+	if (!communicationOf(voice).spectatorChat) return false;
 	return who === STORYTELLER || isSpectator(members, who);
 }
 
 /** Who receives the spectators' chat among `everyone`: the Storyteller and every spectator. */
 export function spectatorRecipients(
+	voice: VoiceState,
 	members: readonly VoiceMember[],
 	everyone: readonly string[]
 ): string[] {
-	return everyone.filter((who) => canSpectatorChat(members, who));
+	return everyone.filter((who) => canSpectatorChat(voice, members, who));
+}
+
+/** `raw` when it is one of the reactions a line can get. */
+export function cleanReaction(raw: unknown): Reaction | null {
+	return REACTIONS.includes(raw as Reaction) ? (raw as Reaction) : null;
 }
 
 /**
