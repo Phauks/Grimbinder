@@ -33,6 +33,7 @@ export const modes = {
 	'modes.newGame.ask': 'Start a new game?',
 	'modes.newGame.askText': 'The room and players stay.',
 	'modes.newGame.keepSeats': 'Keep seats',
+	'modes.newGame.roomMap': 'Room map',
 	'modes.info.watchers': 'Watching',
 	'modes.info.phase': 'Game phase',
 	'modes.info.onBoard': '{line} on the board',

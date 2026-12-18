@@ -1,3 +1,4 @@
+import { frameNames, openTab, playerFrame } from './tabs.ts';
 import { paneDay, closePane, paneIsSheet } from './players.ts';
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Locator } from '@playwright/test';
@@ -18,23 +19,25 @@ test("the Storyteller's player view has the players' status row and day timer", 
 
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
 	const status = script.getByTestId('players-status');
-	// Setup, over the tabs as on /play.
+	// Setup, over the game screen as on /play.
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	await expect(status).toHaveText('Setup');
 	const statusBox = (await status.boundingBox())!;
-	const tabsBox = (await script.getByRole('tablist').boundingBox())!;
+	const tabsBox = (await script.getByRole('tablist').first().boundingBox())!;
 	expect(statusBox.y + statusBox.height).toBeLessThanOrEqual(tabsBox.y + 1);
 	// On a wide, short window the whole town fits under the tabs, with no scrolling to reach
 	// its bottom seats (Trevor, 2026-10-27: cut off on a desktop window).
 	const device = page.viewportSize()!;
 	await page.setViewportSize({ width: 1600, height: 820 });
-	await script.getByRole('tab', { name: 'Grim' }).tap();
+	// The pane beside the grim, so no bar along the bottom.
+	await expect(script.getByTestId('player-screen-bar')).toHaveCount(0);
+	await openTab(script, 'Grim');
 	await expect(async () => {
 		const town = (await script.getByTestId('player-grim').boundingBox())!;
 		const scroll = (await script.getByTestId('script-scroll').boundingBox())!;
 		expect(town.y + town.height).toBeLessThanOrEqual(scroll.y + scroll.height + 1);
 	}).toPass();
-	await script.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(script, 'Script');
 	await page.setViewportSize(device);
 	await page.keyboard.press('Escape');
 	await expect(script).toBeHidden();
@@ -146,12 +149,12 @@ async function playerScreenButtons(screen: Locator, titleLine: Locator) {
 				.sort()
 		);
 	const title = await names(titleLine.getByRole('button'));
-	await screen.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(screen, 'Grim');
 	const corner = screen.getByTestId('full-screen-corner');
 	await expect(corner.getByRole('button', { name: 'Full screen' })).toBeVisible();
 	const grim = await names(corner.getByRole('button'));
-	const tabs = await names(screen.getByRole('tab'));
-	await screen.getByRole('tab', { name: 'Script' }).tap();
+	const tabs = await frameNames(screen);
+	await openTab(screen, 'Script');
 	return { title, grim, tabs };
 }
 
@@ -177,7 +180,7 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByTestId('message-button')).toBeEnabled();
-	await expect(phone.getByRole('tab', { name: 'Grim' })).toBeVisible();
+	await expect(playerFrame(phone).first()).toBeVisible();
 	const phoneButtons = await playerScreenButtons(
 		phone.locator('main'),
 		phone.getByTestId('page-actions')
@@ -209,7 +212,7 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	await expect(sheet).toBeHidden();
 
 	// Full screen fills the screen from the Storyteller's view as it does on the phone.
-	await script.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(script, 'Grim');
 	await script.getByRole('button', { name: 'Full screen' }).tap();
 	const stage = script.locator('[data-filled]');
 	await expect(stage).toBeVisible();
@@ -222,7 +225,7 @@ test("the Storyteller's player view has every button a phone in the room has", a
 
 /** The Grim tab as drawn: its corner's buttons (and whether each is on) and its seats' places. */
 async function grimLayout(screen: Locator) {
-	await screen.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(screen, 'Grim');
 	const town = screen.getByTestId('player-grim');
 	await expect(town.getByTestId('grim-seat')).toHaveCount(8);
 	const buttons = await screen
@@ -274,7 +277,7 @@ async function grimLayout(screen: Locator) {
 			].join(' ');
 		})
 	);
-	await screen.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(screen, 'Script');
 	return { buttons, places, styles };
 }
 

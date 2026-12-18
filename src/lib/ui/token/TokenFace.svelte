@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { leafLayout, type LeafMarks } from './leaves.ts';
+	import type { TokenMarks } from './marks.ts';
 	import { iconFallback } from './icon-fallback.ts';
 
 	interface Props {
@@ -8,9 +8,9 @@
 		src?: string;
 		/** Shown instead if `src` fails to load (a homebrew image's dead link, or offline). */
 		fallback?: string;
-		/** Accessible name: the character and what the leaves say. */
+		/** Accessible name: the character and what its marks say. */
 		label: string;
-		leaves: LeafMarks;
+		marks: TokenMarks;
 		/** Fixed size in px, so the token never changes size when data or icons arrive. */
 		size?: number;
 		/** The character's name, written along the bottom of the token (grimoire tokens). */
@@ -23,30 +23,38 @@
 		nightNumbers?: { first?: number; other?: number };
 	}
 
-	let { src, fallback, label, leaves, size = 56, name, nightNumbers }: Props = $props();
-	// Theme > Character tokens: the reminder leaves and the night order numbers can be switched.
+	let { src, fallback, label, marks, size = 56, name, nightNumbers }: Props = $props();
+	// Theme > Character tokens: the reminder count and the night order numbers can be switched.
 	const appearance = $derived(preferences.current.tokenAppearance);
 	const shown = $derived({
-		...leaves,
-		...(appearance.reminderLeaves ? {} : { reminders: 0 }),
+		...marks,
+		...(appearance.reminderCount ? {} : { reminders: 0 }),
 		...(appearance.nightBadges ? {} : { firstNight: false, otherNight: false })
 	});
-	// Each badge sits inside the rim at the side, where the night leaves used to be. The
-	// user's Night order badge size (--night-badge-scale) scales it about that point.
+	// Each badge sits inside the rim where the printed tokens' leaves were: the reminder count at
+	// the top, the nights at the sides (Trevor, 2026-12-17). The user's Number badge size
+	// (--token-badge-scale) scales it about that point.
 	const badges = $derived(
 		[
-			{ night: 'first', x: 12.5, value: shown.firstNight ? nightNumbers?.first : undefined },
-			{ night: 'other', x: 87.5, value: shown.otherNight ? nightNumbers?.other : undefined }
+			{
+				kind: 'reminders',
+				x: 50,
+				y: 12.5,
+				value: shown.reminders > 0 ? shown.reminders : undefined
+			},
+			{
+				kind: 'first',
+				x: 12.5,
+				y: 50,
+				value: shown.firstNight ? nightNumbers?.first : undefined
+			},
+			{ kind: 'other', x: 87.5, y: 50, value: shown.otherNight ? nightNumbers?.other : undefined }
 		].flatMap((b) =>
 			b.value === undefined
 				? []
 				: [{ ...b, text: String(b.value), width: Math.max(16, 7 + String(b.value).length * 6.5) }]
 		)
 	);
-	const layout = $derived(leafLayout(shown));
-	// A leaf pointing up from (0,0) to (0,-19), with a midrib. Leaves hang from the rim of the
-	// face towards the middle, always inside the token (Trevor, 2026-10-15).
-	const LEAF = 'M0 0 C7 -5 7 -13 0 -19 C-7 -13 -7 -5 0 0 Z';
 
 	const NAME_SIZE = 13;
 	/**
@@ -78,7 +86,7 @@
 	}
 
 	// Edge: along the bottom inside the rim, clear of the night order badges (at 180° and 0°).
-	// The top of the rim belongs to the reminder leaves.
+	// The top of the rim belongs to the reminder count.
 	const EDGE_R = 37;
 	const EDGE_FROM = 150;
 	const EDGE_TO = 30;
@@ -117,18 +125,7 @@
 			referrerpolicy="no-referrer"
 			{@attach iconFallback(fallback)}
 		/>{/if}
-	<!-- Reminder leaves are drawn over the icon, so they always show. -->
 	<svg class="marks" viewBox="0 0 100 100" aria-hidden="true">
-		{#each layout as leaf, i (i)}
-			<g
-				class="leaf"
-				data-kind="reminder"
-				transform="rotate({leaf.angle + 90} 50 50) translate(50 5) rotate(180) scale(0.8)"
-			>
-				<path d={LEAF} />
-				<path class="rib" d="M0 -2 L0 -16" />
-			</g>
-		{/each}
 		{#if name}
 			<!-- Never seen: only measures the name's width in the token's font. -->
 			<text class="name measure" font-size={NAME_SIZE} {@attach measureName}>{name}</text>
@@ -144,13 +141,14 @@
 		{/if}
 	</svg>
 	{#if badges.length}
-		<svg class="night-badges" viewBox="0 0 100 100" aria-hidden="true">
-			{#each badges as badge (badge.night)}
+		<!-- Drawn over the icon, so they always show. -->
+		<svg class="badges" viewBox="0 0 100 100" aria-hidden="true">
+			{#each badges as badge (badge.kind)}
 				<g
-					class="night-badge"
-					data-testid="night-badge"
-					data-night={badge.night}
-					style:transform="translate({badge.x}px, 50px) scale(var(--night-badge-scale, 1))"
+					class="badge"
+					data-testid={badge.kind === 'reminders' ? 'reminder-count' : 'night-badge'}
+					data-night={badge.kind === 'reminders' ? undefined : badge.kind}
+					style:transform="translate({badge.x}px, {badge.y}px) scale(var(--token-badge-scale, 1))"
 				>
 					<rect x={-badge.width / 2} y="-8" width={badge.width} height="16" rx="8" />
 					<text y="4" font-size="11" text-anchor="middle">{badge.text}</text>
@@ -175,17 +173,17 @@
 		height: 100%;
 	}
 	/* Badges may reach past the rim at large sizes. */
-	.night-badges {
+	.badges {
 		overflow: visible;
 		pointer-events: none;
 	}
 	/* The same neutral pill as the player name badge (PlayerNameMark). */
-	.night-badge rect {
+	.badge rect {
 		fill: var(--surface-raised);
 		stroke: var(--border);
 		stroke-width: 0.75;
 	}
-	.night-badge text {
+	.badge text {
 		fill: var(--on-surface);
 		font-family: var(--font-control);
 		font-weight: 600;
@@ -195,15 +193,6 @@
 		fill: var(--token-face);
 		stroke: var(--token-face-shade, var(--border));
 		stroke-width: 2;
-	}
-	.leaf path {
-		fill: var(--leaf);
-	}
-	.leaf .rib {
-		fill: none;
-		stroke: var(--token-face);
-		stroke-width: 1;
-		opacity: 0.6;
 	}
 	/* Character icon size (Theme > Character tokens) scales it about the middle. */
 	img {

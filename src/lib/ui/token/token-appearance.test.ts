@@ -31,16 +31,18 @@ describe('token appearance', () => {
 		expect(parseTokenAppearance(null)).toEqual(DEFAULT_TOKEN_APPEARANCE);
 		// Night order numbers replace the night leaves, on by default (Trevor, 2026-12-17).
 		expect(parseTokenAppearance({}).nightBadges).toBe(true);
-		expect(parseTokenAppearance({ nightBadges: false, nightBadgeScale: 1.33 })).toMatchObject({
+		expect(parseTokenAppearance({ nightBadges: false, badgeScale: 1.33 })).toMatchObject({
 			nightBadges: false,
-			nightBadgeScale: 1.35
+			badgeScale: 1.35
 		});
 		expect(
 			parseTokenAppearance({ reminderLabelWidth: 2.1, reminderLabelWrap: true })
 		).toMatchObject({ reminderLabelWidth: 2, reminderLabelWrap: true });
 		expect(parseTokenAppearance({ reminderLabelWidth: 9 }).reminderLabelWidth).toBe(3);
 		expect(parseTokenAppearance({ inlineReminderScale: 1.33 }).inlineReminderScale).toBe(1.35);
-		expect(parseTokenAppearance({ reminderLeaves: false }).reminderLeaves).toBe(false);
+		// The reminder count replaces the reminder leaves, on by default (Trevor, 2026-12-17).
+		expect(parseTokenAppearance({}).reminderCount).toBe(true);
+		expect(parseTokenAppearance({ reminderCount: false }).reminderCount).toBe(false);
 		// Reminder highlight (Trevor, 2026-10-20): on, ring.
 		expect(parseTokenAppearance({})).toMatchObject({
 			reminderHighlight: true,
@@ -98,7 +100,7 @@ describe('token appearance', () => {
 				colours: { ink: DARK, rim: DARK, reminderLabel: PALE },
 				tokenScale: 1.25,
 				reminderScale: 0.75,
-				nightBadgeScale: 1.5,
+				badgeScale: 1.5,
 				reminderLabelWidth: 2.5,
 				reminderLabelWrap: true,
 				inlineReminderScale: 1.5,
@@ -113,7 +115,7 @@ describe('token appearance', () => {
 			'--reminder-scale': '0.75',
 			'--token-icon': '1',
 			'--reminder-icon': '1',
-			'--night-badge-scale': '1.5',
+			'--token-badge-scale': '1.5',
 			'--reminder-label-width': '2.5',
 			'--reminder-label-wrap': 'normal',
 			'--reminder-label-min': 'min-content',
@@ -150,17 +152,11 @@ describe('token appearance', () => {
 		});
 	});
 
-	it('an older single text colour becomes the reminder text colour too', () => {
-		expect(parseTokenAppearance({ colours: { ink: DARK } }).colours).toEqual({
-			ink: DARK,
-			reminderInk: DARK
-		});
+	it('keeps the token text and reminder text colours apart', () => {
+		expect(parseTokenAppearance({ colours: { ink: DARK } }).colours).toEqual({ ink: DARK });
 		expect(
 			parseTokenAppearance({ colours: { ink: DARK, reminderInk: PALE } }).colours.reminderInk
 		).toBe(PALE);
-		// Once saved by this build, the reminder text keeps the theme's colour.
-		const saved = parseTokenAppearance({ ...DEFAULT_TOKEN_APPEARANCE, colours: { ink: DARK } });
-		expect(saved.colours).toEqual({ ink: DARK });
 	});
 
 	it('falls back to the theme colours', () => {
