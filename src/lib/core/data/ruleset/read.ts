@@ -85,6 +85,12 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 	game.alignments.forEach((alignment, i) => {
 		if (alignment.win.length === 0) add(`alignments[${i}].win`, 'no way to win');
 	});
+	// The engine plays one phase run as a night, then one run as a day, each round for now
+	// (Trevor, 2026-12-18: a list of named phases; more shapes come as the engine plays them).
+	const runs = game.rounds.phases.map((p) => p.runs).join(',');
+	if (runs !== 'night,day') {
+		add('rounds.phases', 'must be one phase run as a night, then one run as a day, for now');
+	}
 	const { min, max } = game.setup;
 	if (min > max) add('setup.min', 'more than setup.max');
 	if (min < 1) add('setup.min', 'must be at least 1');
@@ -123,7 +129,8 @@ export function readGame(raw: unknown): GameRead {
 	const { id, name, version, source, about, ...rest } = raw;
 	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
 	for (const [key, value] of Object.entries({ id, name, source })) {
-		if (typeof value !== 'string' || !value) {
+		// A game of one's own may have no page for its rules: its source is empty.
+		if (typeof value !== 'string' || (!value && key !== 'source')) {
 			issues.add(key, value === undefined ? 'missing' : 'expected text');
 		}
 	}

@@ -1,4 +1,7 @@
 import type { CombinedSetup } from '#lib/core/modes/index.ts';
+import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { STANDARD, standardAbout } from '#lib/core/modes/index.ts';
+import { customGames } from './custom-games.svelte.ts';
 import {
 	DJINN_THREE_ALIVE,
 	DUPLICATE_DEMONS,
@@ -68,7 +71,14 @@ export const APPROVED_ABOUT: Readonly<Record<string, string>> = {
 
 /** Whether a built-in mode's description is the text Trevor approved. */
 export function aboutApproved(modeId: string, about: string | undefined): boolean {
-	return about !== undefined && APPROVED_ABOUT[modeId] === about;
+	if (about === undefined) return false;
+	// Standard's is the same wording for every game, naming the game (standardFor).
+	if (
+		modeId === STANDARD.id &&
+		[...ALL_RULESETS, ...customGames.list].some((g) => standardAbout(g.name) === about)
+	)
+		return true;
+	return APPROVED_ABOUT[modeId] === about;
 }
 
 /**

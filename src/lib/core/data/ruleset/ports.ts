@@ -108,6 +108,18 @@ export function alignmentWins(ruleset: Ruleset): AlignmentWin[] {
 		});
 }
 
+/**
+ * How many players live in the game's final round before a side wins at few alive: 3 in Blood
+ * on the Clocktower, whose evil team wins at just 2 alive (`aliveAtMost`), so its final 3 is the
+ * last day good can still win. Undefined in a game with no such end.
+ */
+export function finalAlive(ruleset: Ruleset): number | undefined {
+	const most = alignmentWins(ruleset).flatMap((w) =>
+		w.aliveAtMost === undefined ? [] : [w.aliveAtMost]
+	);
+	return most.length === 0 ? undefined : Math.max(...most) + 1;
+}
+
 /** Whether some alignment learns its own players at the start (`informed`). */
 export function teamLearnsItself(ruleset: Ruleset): boolean {
 	return ruleset.alignments.some((a) => a.informed);

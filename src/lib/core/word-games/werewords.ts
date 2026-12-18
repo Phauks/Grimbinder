@@ -23,17 +23,15 @@ import {
 	type RoundClock
 } from './table.ts';
 
-export const WEREWORDS_FORMAT = 1;
+export const WEREWORDS_FORMAT = 2;
 export const WEREWORDS_MIN_PLAYERS = 4;
 export const WEREWORDS_MAX_PLAYERS = 10;
 /** From this many players there are two werewolves. */
 export const TWO_WEREWOLVES = 7;
-export const WEREWORDS_MINUTE_CHOICES = [4, 6, 8] as const;
 /** The Mayor's stock of each answer; Yes and No share one pile. */
 export const ANSWER_STOCK = { yesNo: 36, maybe: 10, soClose: 1 } as const;
 /** How long the werewolves talk over who the Seer is once the word is found. */
 export const SEER_HUNT_MS = 15_000;
-const MINUTE = 60_000;
 
 export type WerewordsRole = 'villager' | 'werewolf' | 'seer';
 export type Answer = 'yes' | 'no' | 'maybe' | 'soClose';
@@ -75,7 +73,8 @@ export interface WerewordsGame {
 	players: string[];
 	list: string;
 	ownWords: string[];
-	minutes: number;
+	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
+	seconds: number;
 	used: string[];
 	round: WerewordsRound;
 }
@@ -84,20 +83,22 @@ export interface WerewordsSetup {
 	players: readonly string[];
 	list: string;
 	ownWords?: readonly string[];
-	minutes: number;
+	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
+	seconds: number;
 }
 
 /** What keeps the setup from starting, or none. */
 export function setupProblem(
 	setup: WerewordsSetup
-): 'players' | 'names' | 'words' | 'list' | undefined {
+): 'players' | 'names' | 'words' | 'list' | 'clock' | undefined {
 	const count = setup.players.length;
 	if (count < WEREWORDS_MIN_PLAYERS || count > WEREWORDS_MAX_PLAYERS) return 'players';
 	const players = playersProblem(setup.players);
 	if (players) return players;
 	const words = sourceWords(setup.list, setup.ownWords);
 	if (!words) return 'list';
-	return words.length ? undefined : 'words';
+	if (!words.length) return 'words';
+	return setup.seconds > 0 ? undefined : 'clock';
 }
 
 /** How many werewolves a table of this size has. */
@@ -130,7 +131,7 @@ function newRound(
 			seer,
 			werewolves: werewolves.sort((a, b) => a - b),
 			dealt: 0,
-			clock: { left: game.minutes * MINUTE },
+			clock: { left: game.seconds * 1000 },
 			answers: { ...ANSWER_STOCK },
 			phase: 'deal'
 		}
@@ -148,7 +149,7 @@ export function startWerewords(setup: WerewordsSetup, random: Random = Math.rand
 			players,
 			list: setup.list,
 			ownWords: setup.list === OWN_WORDS ? [...(sourceWords(OWN_WORDS, setup.ownWords) ?? [])] : [],
-			minutes: setup.minutes,
+			seconds: setup.seconds,
 			used: []
 		},
 		pick(players.length, random),

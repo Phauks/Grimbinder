@@ -8,9 +8,12 @@
 	 */
 	let {
 		view = 'active',
+		game,
 		onCount
 	}: {
 		view?: 'active' | 'previous';
+		/** History's Game drop-down: only this game's ended games (`ALL_GAMES` or none: every game). */
+		game?: string;
 		/** How many games the list shows (unreadable ones too), for a Clear all in the page header. */
 		onCount?: (count: number) => void;
 	} = $props();
@@ -29,17 +32,24 @@
 	import { gameStageText, storytellerGames } from './storyteller-games.ts';
 	import { gameModeName } from './game-mode-name.ts';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
+	import { ALL_GAMES, gameName, teamName } from '#lib/features/history/history-games.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	// ── Saved games ──
 	let all = $state<SavedGameSummary[]>([]);
 	let ended = $state<Record<string, EndedGame>>({});
 	/** Games still being played; ended ones are in History (Trevor, 2026-10-16). */
 	const games = $derived(all.filter((g) => !ended[g.gameId]));
-	const past = $derived(
+	const allPast = $derived(
 		all
 			.filter((g) => ended[g.gameId])
 			.sort((a, b) => ended[b.gameId].endedAt - ended[a.gameId].endedAt)
 	);
+	const past = $derived(
+		!game || game === ALL_GAMES ? allPast : allPast.filter((g) => g.game === game)
+	);
+	/** Each row names its game when the list holds more than one (Trevor, 2026-12-18). */
+	const namesGame = $derived(new Set(past.map((g) => g.game)).size > 1);
 	let unreadable = $state<UnreadableGame[]>([]);
 	let loaded = $state(false);
 	$effect(() => {
@@ -94,10 +104,11 @@
 
 <!-- The mode in its own colour after the script's name, as in the board's corner title. -->
 <!-- Who won, in their team's colour (Trevor, 2026-11-01). -->
-{#snippet winnerText(gameId: GameId)}{@const winner =
-		ended[gameId]?.winner}{#if winner}<AlignmentPill
+<!-- The winning team in its game's own words (Trevor, 2026-12-18): Villagers won, Evil won. -->
+{#snippet winnerText(saved: SavedGameSummary)}{@const winner =
+		ended[saved.gameId]?.winner}{#if winner}<AlignmentPill
 			alignment={winner}
-			text={winner === 'good' ? 'Good won' : 'Evil won'}
+			text={t('history.teamWon', { team: teamName(saved.game, winner) })}
 		/>{:else}Winner not recorded{/if}{/snippet}
 
 {#snippet modeName(gameId: GameId)}{#if gameModeName(gameId)}<span
@@ -160,9 +171,14 @@
 					<!-- Opens read-only, to look around; Reopen is on the board (Trevor, 2026-10-17). -->
 					<a class="open" href={resolve('/grimoire/[gameId]', { gameId: game.gameId })}>
 						<ScriptName name={game.scriptName} logo={game.scriptLogo}
-							>{@render modeName(game.gameId)}{#snippet sub()}{@render winnerText(game.gameId)} · {stageText(
-									game
-								)} · {when.format(ended[game.gameId].endedAt)}{/snippet}</ScriptName
+							>{@render modeName(
+								game.gameId
+							)}{#snippet sub()}<!-- One line of text, the pill in it. --><span
+									>{#if namesGame}{gameName(game.game)} ·
+									{/if}{@render winnerText(game)} · {stageText(game)} · {when.format(
+										ended[game.gameId].endedAt
+									)}</span
+								>{/snippet}</ScriptName
 						>
 					</a>
 					<!-- Export opens the board, so its picture is the board itself (Trevor, 2026-10-26). -->

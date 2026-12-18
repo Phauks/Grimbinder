@@ -16,7 +16,7 @@ const SETUP_KEY = 'grim-games:cheese-thief-setup:v1';
 
 /** Five minutes of talk unless the host sets another length (our default). */
 const DEFAULT_SETUP: CheeseSetup = {
-	players: ['', '', '', ''],
+	players: [],
 	fallMouse: false,
 	clockSeconds: 300
 };

@@ -95,13 +95,6 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'seats' }
 			},
 			{
-				id: 'room-map',
-				icon: 'roomMap',
-				title: 'showcase.roomMap',
-				line: 'showcase.roomMapLine',
-				target: { demo: 'day', view: 'seats' }
-			},
-			{
 				id: 'sounds',
 				icon: 'sound',
 				title: 'showcase.sounds',
@@ -183,6 +176,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.secretHitler',
 				line: 'showcase.secretHitlerLine',
 				target: { page: '/secret-hitler' }
+			},
+			{
+				id: 'avalon',
+				icon: 'players',
+				title: 'showcase.avalon',
+				line: 'showcase.avalonLine',
+				target: { page: '/avalon' }
 			},
 			{
 				id: 'fake-artist',
@@ -274,6 +274,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.infoTokens',
 				line: 'showcase.infoTokensLine',
 				target: { page: '/info-tokens' }
+			},
+			{
+				id: 'room-map',
+				icon: 'roomMap',
+				title: 'showcase.roomMap',
+				line: 'showcase.roomMapLine',
+				target: { page: '/room-map' }
 			},
 			{
 				id: 'analyzer',

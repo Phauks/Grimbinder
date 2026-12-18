@@ -36,6 +36,7 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
+	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
 	 * A player's game screen: their grim, and the pane the Storyteller's board has beside it
@@ -69,7 +70,7 @@
 		status?: Snippet;
 		/** The toolbar's buttons, at its right (Print, Share). */
 		actions?: Snippet;
-		/** More's Session: leaving the game, a Local Grim's New game. None, no Session. */
+		/** More's Session: leaving the game, a Local game's New game. None, no Session. */
 		session?: Snippet;
 		/**
 		 * The screen's tab as the script page names them (`script`, `night`, `grim`, `notes`):
@@ -197,6 +198,8 @@
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead />{/if}
 					<span class="status">{@render status?.()}</span>
+					<!-- The eye first among the buttons (Trevor, 2026-12-18: option A). -->
+					<HideGuessesButton />
 					{@render actions?.()}
 				</GameToolbar>
 			{/if}

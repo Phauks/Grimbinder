@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { seatView, startProblem, tableView, waitingOn } from '#lib/core/elections/game.ts';
 	import { electionRules } from '#lib/core/elections/rules.ts';
 	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
@@ -21,17 +22,23 @@
 	 */
 	interface Props {
 		game: string;
+		/** Over the setup: the choice between this device and each player's own. */
+		playOn?: Snippet;
 	}
 
-	let { game }: Props = $props();
+	let { game, playOn }: Props = $props();
 
 	const store = $derived(sharedElection(game));
 	const rules = $derived(electionRules(game));
 	const shared = $derived(store.shared);
 
 	let players = $state<string[]>([]);
+	// The last names, once for each game: removing every player leaves none.
+	let loaded = '';
 	$effect.pre(() => {
-		if (players.length === 0) players = store.lastPlayers();
+		if (loaded === game) return;
+		loaded = game;
+		players = store.lastPlayers();
 	});
 	const problem = $derived(rules ? startProblem(rules, players) : 'players');
 	const problemText = $derived(
@@ -112,6 +119,7 @@
 	<!-- An unknown game: nothing to set up. -->
 {:else if !shared || !table}
 	<Page title={rules.name} gameMenu>
+		{@render playOn?.()}
 		<PlayersSection bind:players />
 		<SetupProblem problem={problemText} onstart={() => store.start(players)} />
 	</Page>

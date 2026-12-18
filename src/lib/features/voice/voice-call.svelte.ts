@@ -390,7 +390,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	rejoin(): void {
 		const want = this.#want;
-		if (!want) return;
+		// Out of the call: no way back in until the Storyteller lets them.
+		if (!want || this.moderation.removed) return;
 		const kept = this.local?.getTracks().every((t) => t.readyState === 'live')
 			? this.local
 			: undefined;
@@ -494,6 +495,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			...(this.keeper.picked.mirror && { mirrored: true as const })
 		});
 		if (!sentVideo) this.#send({ type: 'voice-camera', on: false });
+		if (this.muted.audio) this.#send({ type: 'voice-mic', on: false });
 	}
 
 	/**
@@ -538,6 +540,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (kind === 'audio') {
 			for (const track of local.getAudioTracks()) track.enabled = !off;
 			await sender?.replaceTrack(off ? null : (local.getAudioTracks()[0] ?? null));
+			// A microphone sending nothing makes the call server wait 8 s for each pull of it.
+			this.#send({ type: 'voice-mic', on: !off });
 			return;
 		}
 		if (!this.camera || !sender) return;
@@ -562,9 +566,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.moderation = view;
 		if (view.muted && !before.muted) this.mute('audio', true);
 		if (view.cameraOff && !before.cameraOff) this.mute('video', true);
-		if (view.removed && !before.removed && this.#pc) {
-			this.#closeConnection();
-			this.status = 'ready';
+		if (view.removed && !before.removed) {
+			// Out of the call: the keeper stops rejoining too, until the person joins again.
+			this.#want = undefined;
+			this.keeper.left();
+			if (this.#pc) {
+				this.#closeConnection();
+				this.status = 'ready';
+			}
 		}
 	}
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { partyPage } from '#lib/features/room/party-route.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { sharedElection } from './shared-election.svelte.ts';
@@ -17,7 +17,9 @@
 
 	function create() {
 		sharedElection(game).clear();
-		void goto(resolve('/secret-hitler'));
+		const page = partyPage(game);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- partyPage resolves it
+		if (page) void goto(page);
 	}
 </script>
 
