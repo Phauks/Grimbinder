@@ -126,7 +126,7 @@
 			"steps": [
 				{
 					"probe": "dayUseOf",
-					"characterId": "cacklejack",
+					"character": "cacklejack",
 					"matches": {
 						"who": "chosen"
 					}

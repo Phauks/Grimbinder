@@ -349,7 +349,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "kazali",
+					"seat": "kazali",
 					"is": 2
 				}
 			]

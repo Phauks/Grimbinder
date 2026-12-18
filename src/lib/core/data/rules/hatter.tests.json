@@ -140,7 +140,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "hatter",
+					"seat": "hatter",
 					"cause": "execution",
 					"is": {
 						"characterId": "hatter",
@@ -160,7 +160,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "hatter",
+					"seat": "hatter",
 					"cause": "imp",
 					"is": {
 						"characterId": "hatter",
@@ -180,7 +180,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "hatter",
+					"seat": "hatter",
 					"cause": "poisoner",
 					"is": {
 						"characterId": "hatter",

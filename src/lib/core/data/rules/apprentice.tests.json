@@ -17,7 +17,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "apprentice",
+					"seat": "apprentice",
 					"is": "apprentice"
 				},
 				{
@@ -65,8 +65,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "gambler",
-					"characterId": "gambler",
+					"seat": "gambler",
+					"character": "gambler",
 					"choice": {
 						"seatId": "@apprentice",
 						"characterId": "tealady"
@@ -78,8 +78,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "gambler",
-					"characterId": "gambler",
+					"seat": "gambler",
+					"character": "gambler",
 					"choice": {
 						"seatId": "@apprentice",
 						"characterId": "chambermaid"
@@ -91,8 +91,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "gambler",
-					"characterId": "gambler",
+					"seat": "gambler",
+					"character": "gambler",
 					"choice": {
 						"seatId": "@apprentice",
 						"characterId": "apprentice"
@@ -170,7 +170,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "apprentice",
+					"seat": "apprentice",
 					"is": "apprentice"
 				},
 				{
@@ -196,7 +196,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": 0,
+					"seat": 0,
 					"is": "apprentice"
 				},
 				{

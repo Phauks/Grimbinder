@@ -22,7 +22,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"is": 2
 				},
 				{
@@ -36,7 +36,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"is": 2
 				}
 			]
@@ -63,7 +63,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"is": 0
 				}
 			]
@@ -84,7 +84,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"is": 0
 				}
 			]
@@ -100,7 +100,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"cause": "imp",
 					"is": {
 						"characterId": "banshee",
@@ -120,7 +120,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"cause": "execution",
 					"is": null
 				}
@@ -137,7 +137,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"cause": "poisoner",
 					"is": null
 				}
@@ -157,7 +157,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"cause": "imp",
 					"is": null
 				}
@@ -268,7 +268,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "banshee",
+					"seat": "banshee",
 					"is": 0
 				},
 				{

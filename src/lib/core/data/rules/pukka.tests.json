@@ -11,15 +11,15 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "chambermaid",
-					"characterId": "chambermaid",
+					"seat": "chambermaid",
+					"character": "chambermaid",
 					"at": "unreliable",
 					"is": "poisoned"
 				},
 				{
 					"probe": "reliability",
-					"seatId": "chambermaid",
-					"characterId": "chambermaid",
+					"seat": "chambermaid",
+					"character": "chambermaid",
 					"at": "impairments.0.source.characterId",
 					"is": "pukka"
 				},

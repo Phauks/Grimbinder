@@ -4,11 +4,11 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'livesWhileDead',
 	about:
-		"Whether `seatId` is marked dead but still alive for the game's end (the Zombuul after its first death).",
+		"Whether `seat` is marked dead but still alive for the game's end (the Zombuul after its first death).",
 	game: true,
-	args: { seatId: { kind: 'seat' } },
-	run: (input, { seatId }) => {
+	args: { seat: { kind: 'seat' } },
+	run: (input, { seat }) => {
 		const at = gameOf(input);
-		return livesWhileDead(at.game, seatId as string, at.characters);
+		return livesWhileDead(at.game, seat as string, at.characters);
 	}
 };

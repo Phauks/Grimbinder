@@ -8,7 +8,7 @@
 			"steps": [
 				{
 					"probe": "dayUseOf",
-					"characterId": "psychopath",
+					"character": "psychopath",
 					"matches": {
 						"who": "chosen",
 						"kills": true
@@ -24,7 +24,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "psychopath",
+					"character": "psychopath",
 					"target": "sailor",
 					"is": "maybe"
 				},
@@ -55,7 +55,7 @@
 			"steps": [
 				{
 					"probe": "executionSavers",
-					"seatId": "psychopath",
+					"seat": "psychopath",
 					"at": "0",
 					"is": {
 						"source": {
@@ -121,7 +121,7 @@
 			"steps": [
 				{
 					"probe": "dayUseDeath",
-					"characterId": "psychopath",
+					"character": "psychopath",
 					"target": "monk",
 					"is": "dies"
 				},
@@ -275,13 +275,13 @@
 			"steps": [
 				{
 					"probe": "executionSavers",
-					"seatId": "psychopath",
+					"seat": "psychopath",
 					"at": "0.source.characterId",
 					"is": "psychopath"
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "psychopath",
+					"seat": "psychopath",
 					"at": "0.problem",
 					"is": null
 				},
@@ -290,7 +290,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "psychopath",
+					"seat": "psychopath",
 					"includes": {
 						"source": {
 							"characterId": "psychopath"
@@ -377,13 +377,13 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "psychopath",
+					"seat": "psychopath",
 					"at": "0.source.characterId",
 					"is": "psychopath"
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "psychopath",
+					"seat": "psychopath",
 					"at": "0.problem",
 					"is": null
 				}

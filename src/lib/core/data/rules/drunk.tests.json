@@ -210,7 +210,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": "drunk"
 				},
 				{

@@ -4,11 +4,11 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'noAttackState',
 	about:
-		"The no-attack rule's state for the Demon at `seatId`: { pending?, finalNight }; null for other players or with no such rule in play.",
+		"The no-attack rule's state for the Demon at `seat`: { pending?, finalNight }; null for other players or with no such rule in play.",
 	game: true,
-	args: { seatId: { kind: 'seat' } },
-	run: (input, { seatId }) => {
+	args: { seat: { kind: 'seat' } },
+	run: (input, { seat }) => {
 		const at = gameOf(input);
-		return noAttackState(at.game, seatId as string, at.characters) ?? null;
+		return noAttackState(at.game, seat as string, at.characters) ?? null;
 	}
 };

@@ -14,7 +14,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "philosopher",
+					"seat": "philosopher",
 					"is": "philosopher"
 				},
 				{
@@ -319,7 +319,7 @@
 					"probe": "abilityChoice",
 					"seat": "philosopher",
 					"via": "philosopher",
-					"characterId": "dreamer",
+					"character": "dreamer",
 					"is": {
 						"dropReminders": [],
 						"hold": "dreamer"
@@ -360,7 +360,7 @@
 					"probe": "abilityChoice",
 					"seat": "philosopher",
 					"via": "philosopher",
-					"characterId": "artist",
+					"character": "artist",
 					"is": {
 						"dropReminders": [],
 						"tokenOn": "@artist"
@@ -398,7 +398,7 @@
 					"probe": "abilityChoice",
 					"seat": "philosopher",
 					"via": "philosopher",
-					"characterId": "dreamer",
+					"character": "dreamer",
 					"is": {
 						"dropReminders": ["id-7"],
 						"hold": "dreamer"

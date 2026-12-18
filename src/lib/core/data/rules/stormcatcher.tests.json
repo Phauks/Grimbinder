@@ -58,7 +58,7 @@
 				},
 				{
 					"probe": "evilLearns",
-					"characterId": "stormcatcher",
+					"character": "stormcatcher",
 					"is": {
 						"evil": ["@imp", "@godfather"],
 						"marked": {
@@ -77,7 +77,7 @@
 			"steps": [
 				{
 					"probe": "evilLearns",
-					"characterId": "stormcatcher",
+					"character": "stormcatcher",
 					"is": {
 						"evil": ["@poisoner", "@imp"]
 					}
@@ -176,7 +176,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "doomsayer",
+					"character": "doomsayer",
 					"target": "general",
 					"is": "maybe"
 				}
@@ -196,7 +196,7 @@
 				},
 				{
 					"probe": "evilLearns",
-					"characterId": "stormcatcher",
+					"character": "stormcatcher",
 					"is": {
 						"evil": ["@poisoner", "@imp"],
 						"named": "empath"
@@ -204,7 +204,7 @@
 				},
 				{
 					"probe": "prepValueCharacter",
-					"characterId": "stormcatcher",
+					"character": "stormcatcher",
 					"key": "named",
 					"is": "good"
 				}

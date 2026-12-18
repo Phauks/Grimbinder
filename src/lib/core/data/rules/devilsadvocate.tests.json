@@ -92,7 +92,7 @@
 				},
 				{
 					"probe": "livesWhileDead",
-					"seatId": "zombuul",
+					"seat": "zombuul",
 					"is": true
 				},
 				{

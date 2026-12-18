@@ -33,8 +33,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "towncrier",
-					"characterId": "towncrier",
+					"seat": "towncrier",
+					"character": "towncrier",
 					"at": "mustBeFalse",
 					"is": true
 				}
@@ -147,7 +147,7 @@
 				},
 				{
 					"probe": "stoppedWaking",
-					"seatId": "imp",
+					"seat": "imp",
 					"is": false
 				},
 				{

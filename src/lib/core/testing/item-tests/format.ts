@@ -6,7 +6,7 @@
  * it runs, so one downloaded from the Workshop is as safe to run as the item itself.
  *
  * A tests file may name the script its tests play on (`script`: a bundled script's id, or the
- * characters on it), then lists the tests. Without one they play on the test script (Trouble
+ * characters on it, a custom one as its script entry), then lists the tests. Without one they play on the test script (Trouble
  * Brewing and the characters tests most often need). A test is:
  * 1. `cast`: the characters in seat order, one seat each (Ana, Ben, Cat, ...), as `scenario`
  *    takes them; left out when no check needs a game (`setup.counts`);
@@ -55,8 +55,11 @@ export interface Step {
 	value: unknown;
 }
 
-/** A bundled script's id, or the ids of the characters on the script. */
-export type TestScript = string | string[];
+/**
+ * A bundled script's id, or the characters on the script: an official character by id, a
+ * custom one as its script entry ({ "id", "name", "team", "ability", "rules", ... }).
+ */
+export type TestScript = string | (string | Record<string, unknown>)[];
 
 export interface ItemTest {
 	name: string;
@@ -87,14 +90,9 @@ const CHECK_KEYS = new Set(['probe', 'not', 'at']);
 function scriptProblem(value: unknown): string | undefined {
 	if (value === undefined) return undefined;
 	if (typeof value === 'string' && value !== '') return undefined;
-	if (
-		Array.isArray(value) &&
-		value.length > 0 &&
-		value.every((v) => typeof v === 'string' && v !== '')
-	) {
-		return undefined;
-	}
-	return "a bundled script's id, or a list of character ids";
+	const entry = (v: unknown) => isText(v) || (isObject(v) && isText(v.id));
+	if (Array.isArray(value) && value.length > 0 && value.every(entry)) return undefined;
+	return "a bundled script's id, or a list of characters: ids, or a custom character's script entry";
 }
 
 /** Reads a tests file, with a problem for each part it can't read, saying where it is. */

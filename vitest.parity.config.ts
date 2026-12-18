@@ -1,6 +1,6 @@
 /**
- * The parity run (M57, /mnt/project-files/engine-audit/engine-parity-audit.md): the rules tests
- * again, with every official character played as a custom one. Run by `npm run check:parity`,
+ * The parity run (M57, /mnt/project-files/engine-audit/engine-parity-audit.md): the characters'
+ * tests files (M100) again, with every official character played as a custom one. Run by `npm run check:parity`,
  * which compares the failures with the shrink-only list in
  * src/lib/core/testing/parity/todo.json. Never part of `vitest run`: failures are expected.
  *
@@ -15,11 +15,7 @@ export default defineConfig({
 	test: {
 		name: 'parity',
 		environment: 'node',
-		include: [
-			'src/lib/core/rules-tests/characters/**/*.test.ts',
-			'src/lib/core/rules-tests/jinxes/**/*.test.ts',
-			'src/lib/core/testing/item-tests/bundled.test.ts'
-		],
+		include: ['src/lib/core/testing/item-tests/bundled.test.ts'],
 		isolate: false,
 		expect: { requireAssertions: true },
 		env: { GRIM_PARITY: '1' }

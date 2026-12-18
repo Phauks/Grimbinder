@@ -7,7 +7,7 @@
 			"steps": [
 				{
 					"probe": "dayTallyOf",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"is": {
 						"label": "Phrase said today",
 						"kills": true
@@ -47,7 +47,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"matches": {
 						"left": 1
 					}
@@ -57,7 +57,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"matches": {
 						"count": 1,
 						"left": 0,
@@ -69,7 +69,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"matches": {
 						"count": 0,
 						"left": 0
@@ -84,7 +84,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"at": "left",
 					"is": 3
 				},
@@ -99,7 +99,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"matches": {
 						"left": 0,
 						"over": false
@@ -152,7 +152,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"is": {
 						"count": 2,
 						"died": ["@heretic", "@golem"],
@@ -169,7 +169,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"matches": {
 						"left": 0,
 						"over": true
@@ -232,7 +232,7 @@
 				},
 				{
 					"probe": "tallyKills",
-					"characterId": "yaggababble",
+					"character": "yaggababble",
 					"matches": {
 						"count": 2,
 						"left": 2

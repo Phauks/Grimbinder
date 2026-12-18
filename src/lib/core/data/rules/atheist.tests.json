@@ -169,8 +169,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "chef",
-					"characterId": "chef",
+					"seat": "chef",
+					"character": "chef",
 					"at": "anyBy",
 					"is": "atheist"
 				}

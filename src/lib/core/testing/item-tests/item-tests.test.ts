@@ -65,7 +65,7 @@ describe('reading a tests file', () => {
 		]);
 		expect(parseItemTests({}).problems).toEqual(['tests: a list of at least one test']);
 		expect(parseItemTests({ script: [], tests: [test] }).problems).toEqual([
-			"script: a bundled script's id, or a list of character ids"
+			"script: a bundled script's id, or a list of characters: ids, or a custom character's script entry"
 		]);
 	});
 });

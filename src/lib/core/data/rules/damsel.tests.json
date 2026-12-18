@@ -23,7 +23,7 @@
 				},
 				{
 					"probe": "dayUseOf",
-					"characterId": "damsel",
+					"character": "damsel",
 					"matches": {
 						"who": "guesser"
 					}
@@ -70,7 +70,7 @@
 				},
 				{
 					"probe": "dayUseOf",
-					"characterId": "damsel",
+					"character": "damsel",
 					"at": "spentToken",
 					"is": "Guess Used"
 				},

@@ -1321,7 +1321,7 @@
 			"steps": [
 				{
 					"probe": "replacingReminder",
-					"characterId": "marionette",
+					"character": "marionette",
 					"is": {
 						"characterId": "marionette",
 						"label": "Is The Marionette"
@@ -1341,7 +1341,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": 3,
+					"seat": 3,
 					"is": "marionette"
 				}
 			]

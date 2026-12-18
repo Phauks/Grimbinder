@@ -6,8 +6,18 @@
 			"quote": "There are seven players alive and nominations are in progress. The Saint gets four votes and is about to die. Then, the Baron is nominated but only gets three votes. No more nominations occur today. The Saint is executed, and evil wins.",
 			"cast": ["saint", "chef", "empath", "baron", "imp"],
 			"steps": [
-				{ "execute": "saint" },
-				{ "probe": "gameEnds", "matches": [{ "rule": "executed-loses", "winner": "evil" }] }
+				{
+					"execute": "saint"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "executed-loses",
+							"winner": "evil"
+						}
+					]
+				}
 			]
 		},
 		{
@@ -15,7 +25,15 @@
 			"source": "https://wiki.bloodontheclocktower.com/Saint#Examples",
 			"quote": "The Imp is nominated, and the players vote. The Gunslinger kills the Saint. The Saint dies, and the game continues.",
 			"cast": ["saint", "chef", "empath", "baron", "imp", "gunslinger"],
-			"steps": [{ "dies": ["saint", "gunslinger"] }, { "probe": "gameEnds", "is": [] }]
+			"steps": [
+				{
+					"dies": ["saint", "gunslinger"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
 		},
 		{
 			"name": "Example 3: Scapegoat dies in Saint's place; game continues",
@@ -23,14 +41,26 @@
 			"quote": "The Saint is executed. However, the Scapegoat's ability is triggered, so the Scapegoat dies instead. The game continues, because the Saint did not die.",
 			"cast": ["saint", "scapegoat", "imp", "chef", "poisoner"],
 			"steps": [
-				{ "becomes": ["scapegoat", "scapegoat", "good"] },
+				{
+					"becomes": ["scapegoat", "scapegoat", "good"]
+				},
 				{
 					"probe": "executedInstead",
-					"seatId": "saint",
-					"is": [{ "seatId": "@scapegoat", "characterId": "scapegoat" }]
+					"seat": "saint",
+					"is": [
+						{
+							"seatId": "@scapegoat",
+							"characterId": "scapegoat"
+						}
+					]
 				},
-				{ "execute": "scapegoat" },
-				{ "probe": "promptable", "is": [] }
+				{
+					"execute": "scapegoat"
+				},
+				{
+					"probe": "promptable",
+					"is": []
+				}
 			]
 		},
 		{
@@ -39,10 +69,15 @@
 			"quote": "If the Saint dies by execution, declare that the game ends and evil wins.",
 			"cast": ["saint", "chef", "empath", "baron", "imp"],
 			"steps": [
-				{ "newDay": true },
+				{
+					"newDay": true
+				},
 				{
 					"probe": "dayReminders",
-					"includes": { "group": "execution-death", "characterId": "saint" }
+					"includes": {
+						"group": "execution-death",
+						"characterId": "saint"
+					}
 				}
 			]
 		},
@@ -51,7 +86,18 @@
 			"source": "https://wiki.bloodontheclocktower.com/Saint#How_to_Run",
 			"quote": "If the Saint dies by execution, declare that the game ends and evil wins.",
 			"cast": ["saint", "chef", "empath", "baron", "imp"],
-			"steps": [{ "newDay": true }, { "dies": ["saint", "imp"] }, { "probe": "gameEnds", "is": [] }]
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["saint", "imp"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
 		},
 		{
 			"name": "gives the win to good when an evil Saint is executed",
@@ -59,9 +105,16 @@
 			"quote": "If the evil Saint is executed, good wins.",
 			"cast": ["saint", "chef", "empath", "baron", "imp"],
 			"steps": [
-				{ "becomes": ["saint", "saint", "evil"] },
-				{ "execute": "saint" },
-				{ "probe": "suggestedWinner", "is": "good" }
+				{
+					"becomes": ["saint", "saint", "evil"]
+				},
+				{
+					"execute": "saint"
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
 			]
 		}
 	]

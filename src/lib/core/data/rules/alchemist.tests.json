@@ -40,7 +40,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": 0,
+					"seat": 0,
 					"is": "alchemist"
 				},
 				{
@@ -73,7 +73,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": 0,
+					"seat": 0,
 					"is": "alchemist"
 				},
 				{

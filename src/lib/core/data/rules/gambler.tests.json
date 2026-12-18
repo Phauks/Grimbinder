@@ -11,8 +11,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "gambler",
-					"characterId": "gambler",
+					"seat": "gambler",
+					"character": "gambler",
 					"choice": {
 						"seatId": "@minstrel",
 						"characterId": "minstrel"
@@ -55,8 +55,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "gambler",
-					"characterId": "gambler",
+					"seat": "gambler",
+					"character": "gambler",
 					"choice": {
 						"seatId": "@devilsadvocate",
 						"characterId": "pacifist"
@@ -88,8 +88,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "gambler",
-					"characterId": "gambler",
+					"seat": "gambler",
+					"character": "gambler",
 					"choice": {
 						"seatId": "@chef"
 					},

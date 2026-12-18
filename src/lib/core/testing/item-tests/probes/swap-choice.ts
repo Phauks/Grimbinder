@@ -4,11 +4,11 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'swapChoice',
 	about:
-		'What `characterId` choosing `chosen` tonight does when it swaps with the Demon: { seatId, withSeatId, mark }, as a SwapCharacters command takes them; null when nothing happens.',
+		'What `character` choosing `chosen` tonight does when it swaps with the Demon: { seatId, withSeatId, mark }, as a SwapCharacters command takes them; null when nothing happens.',
 	game: true,
-	args: { characterId: { kind: 'character' }, chosen: { kind: 'seat' } },
-	run: (input, { characterId, chosen }) => {
+	args: { character: { kind: 'character' }, chosen: { kind: 'seat' } },
+	run: (input, { character, chosen }) => {
 		const at = gameOf(input);
-		return swapChoice(at.game, characterId as string, chosen as string, at.characters);
+		return swapChoice(at.game, character as string, chosen as string, at.characters);
 	}
 };

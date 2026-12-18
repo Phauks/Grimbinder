@@ -6,9 +6,19 @@
 			"quote": "The Slayer chooses the Imp. The Imp dies, and good wins!",
 			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
 			"steps": [
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "dies" },
-				{ "dies": ["imp", "slayer"] },
-				{ "probe": "suggestedWinner", "is": "good" }
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "imp",
+					"is": "dies"
+				},
+				{
+					"dies": ["imp", "slayer"]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
 			]
 		},
 		{
@@ -17,9 +27,19 @@
 			"quote": "The Slayer chooses the Recluse. The Storyteller decides that the Recluse registers as the Imp, so the Recluse dies, but the game continues.",
 			"cast": ["slayer", "recluse", "imp", "chef", "poisoner"],
 			"steps": [
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "recluse", "is": "maybe" },
-				{ "dies": ["recluse", "slayer"] },
-				{ "probe": "gameEnds", "is": [] }
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "recluse",
+					"is": "maybe"
+				},
+				{
+					"dies": ["recluse", "slayer"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
 			]
 		},
 		{
@@ -28,8 +48,17 @@
 			"quote": "The Imp is bluffing as the Slayer. They declare that they use their Slayer ability on the Scarlet Woman. Nothing happens.",
 			"cast": ["imp", "scarletwoman", "chef", "monk", "empath"],
 			"steps": [
-				{ "probe": "dayUseOf", "characterId": "imp", "is": null },
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "scarletwoman", "is": "no" }
+				{
+					"probe": "dayUseOf",
+					"character": "imp",
+					"is": null
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "scarletwoman",
+					"is": "no"
+				}
 			]
 		},
 		{
@@ -38,10 +67,27 @@
 			"quote": "If the chosen player is an alive Demon, declare that the chosen player dies—put a shroud on their character token in the Grimoire. If the chosen player is not an alive Demon, say \"Nothing happens.\"",
 			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
 			"steps": [
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "dies" },
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "chef", "is": "no" },
-				{ "dies": ["imp", "execution"] },
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "no" }
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "imp",
+					"is": "dies"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "chef",
+					"is": "no"
+				},
+				{
+					"dies": ["imp", "execution"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "imp",
+					"is": "no"
+				}
 			]
 		},
 		{
@@ -50,8 +96,17 @@
 			"quote": "If the chosen player is an alive Demon, declare that the chosen player dies—put a shroud on their character token in the Grimoire.",
 			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
 			"steps": [
-				{ "probe": "validDeathCauses", "seat": "imp", "contains": "slayer" },
-				{ "probe": "validDeathCauses", "seat": "chef", "not": true, "contains": "slayer" }
+				{
+					"probe": "validDeathCauses",
+					"seat": "imp",
+					"contains": "slayer"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "chef",
+					"not": true,
+					"contains": "slayer"
+				}
 			]
 		},
 		{
@@ -71,12 +126,23 @@
 				{
 					"probe": "game.at",
 					"path": "seats.@slayer.reminders",
-					"includes": { "characterId": "slayer", "label": "No Ability" }
+					"includes": {
+						"characterId": "slayer",
+						"label": "No Ability"
+					}
 				},
 				{
-					"do": { "type": "UseAbility", "seatId": "@slayer", "characterId": "slayer", "on": "@imp" }
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@slayer",
+						"characterId": "slayer",
+						"on": "@imp"
+					}
 				},
-				{ "probe": "warnings", "contains": "already-used" }
+				{
+					"probe": "warnings",
+					"contains": "already-used"
+				}
 			]
 		},
 		{
@@ -86,9 +152,17 @@
 			"cast": ["imp", "scarletwoman", "chef", "monk", "empath"],
 			"steps": [
 				{
-					"do": { "type": "UseAbility", "seatId": "@imp", "characterId": "slayer", "on": "@chef" }
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@imp",
+						"characterId": "slayer",
+						"on": "@chef"
+					}
 				},
-				{ "probe": "warnings", "contains": "not-seat-character" }
+				{
+					"probe": "warnings",
+					"contains": "not-seat-character"
+				}
 			]
 		},
 		{
@@ -97,8 +171,15 @@
 			"quote": "If a player is bluffing as the Slayer and declares they wish to use their ability, act as if they were indeed the Slayer—allow time for discussion, let them make the decision, and act like you're fiddling with tokens in your Grimoire, then say \"Nothing happens.\"",
 			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
 			"steps": [
-				{ "drunk": "slayer" },
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "no" }
+				{
+					"drunk": "slayer"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "imp",
+					"is": "no"
+				}
 			]
 		},
 		{
@@ -109,12 +190,18 @@
 			"script": ["slayer", "lleech", "chef", "empath", "monk"],
 			"cast": ["slayer", "lleech", "chef", "empath", "monk"],
 			"steps": [
-				{ "reminder": ["chef", "lleech", "Poisoned"] },
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
 				{
 					"probe": "ownJinxRules",
 					"owner": "slayer",
 					"partner": "lleech",
-					"is": { "killsMarked": { "token": "Poisoned" } }
+					"is": {
+						"killsMarked": {
+							"token": "Poisoned"
+						}
+					}
 				}
 			]
 		},
@@ -126,9 +213,21 @@
 			"script": ["slayer", "lleech", "chef", "empath", "monk"],
 			"cast": ["slayer", "lleech", "chef", "empath", "monk"],
 			"steps": [
-				{ "reminder": ["chef", "lleech", "Poisoned"] },
-				{ "probe": "killsMarkedBy", "killer": "slayer", "seatId": "chef", "is": "lleech" },
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "chef", "is": "dies" }
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
+				{
+					"probe": "killsMarkedBy",
+					"killer": "slayer",
+					"seat": "chef",
+					"is": "lleech"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "chef",
+					"is": "dies"
+				}
 			]
 		},
 		{
@@ -139,8 +238,15 @@
 			"script": ["slayer", "lleech", "chef", "empath", "monk"],
 			"cast": ["slayer", "lleech", "chef", "empath", "monk"],
 			"steps": [
-				{ "reminder": ["chef", "lleech", "Poisoned"] },
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "empath", "is": "no" }
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "empath",
+					"is": "no"
+				}
 			]
 		}
 	]

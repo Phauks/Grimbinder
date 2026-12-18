@@ -8,7 +8,7 @@
 			"steps": [
 				{
 					"probe": "executionSavers",
-					"seatId": "innkeeper",
+					"seat": "innkeeper",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -47,7 +47,7 @@
 			"steps": [
 				{
 					"probe": "executionSavers",
-					"seatId": "washerwoman",
+					"seat": "washerwoman",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -74,7 +74,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "librarian",
+					"seat": "librarian",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -101,7 +101,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "investigator",
+					"seat": "investigator",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -128,7 +128,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "chef",
+					"seat": "chef",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -155,7 +155,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "empath",
+					"seat": "empath",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -215,7 +215,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "professor",
+					"seat": "professor",
 					"includes": {
 						"source": {
 							"characterId": "pacifist"
@@ -264,7 +264,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "pacifist",
+					"seat": "pacifist",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -297,7 +297,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "chef",
+					"seat": "chef",
 					"contains": {
 						"source": {
 							"characterId": "pacifist",
@@ -307,7 +307,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "poisoner",
+					"seat": "poisoner",
 					"includes": {
 						"source": {
 							"characterId": "pacifist"

@@ -14,8 +14,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "mathematician",
-					"characterId": "mathematician",
+					"seat": "mathematician",
+					"character": "mathematician",
 					"at": "unreliable",
 					"is": "drunk"
 				}
@@ -226,7 +226,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "sweetheart",
+					"seat": "sweetheart",
 					"cause": "execution",
 					"is": {
 						"characterId": "sweetheart",
@@ -239,7 +239,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "sweetheart",
+					"seat": "sweetheart",
 					"cause": "execution",
 					"is": null
 				}
@@ -259,7 +259,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "sweetheart",
+					"seat": "sweetheart",
 					"cause": "execution",
 					"is": null
 				}

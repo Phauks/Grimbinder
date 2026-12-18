@@ -121,7 +121,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "undertaker",
+					"seat": "undertaker",
 					"is": "marionette"
 				},
 				{
@@ -131,8 +131,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "undertaker",
-					"characterId": "undertaker",
+					"seat": "undertaker",
+					"character": "undertaker",
 					"matches": {
 						"unreliable": "no-ability",
 						"impairments": [
@@ -267,7 +267,7 @@
 			"steps": [
 				{
 					"probe": "trueCharacter",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": "chef"
 				},
 				{
@@ -302,7 +302,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "fortuneteller",
+					"seat": "fortuneteller",
 					"is": "marionette"
 				},
 				{

@@ -236,7 +236,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "doomsayer",
+					"character": "doomsayer",
 					"target": "imp",
 					"is": "dies"
 				},

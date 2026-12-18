@@ -5,11 +5,11 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'deathReminder',
 	about:
-		"The reminder `seatId`'s death by `cause` offers to place: { characterId, label, chosen? }, or null.",
+		"The reminder `seat`'s death by `cause` offers to place: { characterId, label, chosen? }, or null.",
 	game: true,
-	args: { seatId: { kind: 'seat' }, cause: { kind: 'text', optional: true } },
-	run: (input, { seatId, cause }) => {
+	args: { seat: { kind: 'seat' }, cause: { kind: 'text', optional: true } },
+	run: (input, { seat, cause }) => {
 		const at = gameOf(input);
-		return deathReminder(at.game, seatId as string, cause as DeathCause | undefined, at.characters);
+		return deathReminder(at.game, seat as string, cause as DeathCause | undefined, at.characters);
 	}
 };

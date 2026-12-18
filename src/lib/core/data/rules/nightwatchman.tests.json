@@ -61,8 +61,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "nightwatchman",
-					"characterId": "nightwatchman",
+					"seat": "nightwatchman",
+					"character": "nightwatchman",
 					"matches": {
 						"mustBeFalse": true,
 						"falseBy": "vortox",

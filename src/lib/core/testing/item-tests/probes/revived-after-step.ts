@@ -6,21 +6,21 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'revivedAfterStep',
 	about:
-		"Whether `seatId`, revived since dawn, was revived by an ability whose step comes after `stepId` in the `night`'s order (the night sheet with each character's own place), so they do not wake for it.",
+		"Whether `seat`, revived since dawn, was revived by an ability whose step comes after `stepId` in the `night`'s order (the night sheet with each character's own place), so they do not wake for it.",
 	game: true,
 	args: {
-		seatId: { kind: 'seat' },
+		seat: { kind: 'seat' },
 		stepId: { kind: 'text' },
 		night: { kind: 'choice', of: ['first', 'other'] }
 	},
-	run: (input, { seatId, stepId, night }) => {
+	run: (input, { seat, stepId, night }) => {
 		const at = gameOf(input);
 		const sheet = input.data.nightSheet[night === 'first' ? 'firstNight' : 'otherNight'];
 		const order = sheetWithOwnPlaces(sheet, night as 'first' | 'other', input.data.characters);
 		const revived = revivedSinceNewDay(at.session.log.entries.flatMap((e) => e.events));
 		return revivedAfterStep(
 			at.game,
-			seatId as string,
+			seat as string,
 			stepId as string,
 			order,
 			at.characters,

@@ -11,8 +11,8 @@
 				},
 				{
 					"probe": "dayUseAnswer",
-					"seatId": "puzzlemaster",
-					"characterId": "puzzlemaster",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
 					"target": "empath",
 					"is": {
 						"kind": "right",
@@ -38,8 +38,8 @@
 				},
 				{
 					"probe": "dayUseAnswer",
-					"seatId": "puzzlemaster",
-					"characterId": "puzzlemaster",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
 					"target": "sailor",
 					"is": {
 						"kind": "wrong",
@@ -55,7 +55,7 @@
 			"steps": [
 				{
 					"probe": "dayUseOf",
-					"characterId": "puzzlemaster",
+					"character": "puzzlemaster",
 					"is": {
 						"who": "guessed",
 						"spentToken": "Guess Used",
@@ -80,8 +80,8 @@
 				},
 				{
 					"probe": "dayUseAnswer",
-					"seatId": "puzzlemaster",
-					"characterId": "puzzlemaster",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
 					"target": 2,
 					"is": {
 						"kind": "any"
@@ -102,8 +102,8 @@
 				},
 				{
 					"probe": "dayUseAnswer",
-					"seatId": "puzzlemaster",
-					"characterId": "puzzlemaster",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
 					"target": 2,
 					"is": {
 						"kind": "dead"

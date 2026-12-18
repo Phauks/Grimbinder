@@ -95,7 +95,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": true
 				}
 			]
@@ -244,7 +244,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": "juggler",
+					"seat": "juggler",
 					"is": true
 				}
 			]
@@ -372,7 +372,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": "dreamer",
+					"seat": "dreamer",
 					"is": true
 				},
 				{

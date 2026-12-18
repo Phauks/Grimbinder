@@ -11,7 +11,7 @@
 				},
 				{
 					"probe": "livesWhileDead",
-					"seatId": "zombuul",
+					"seat": "zombuul",
 					"is": true
 				},
 				{
@@ -94,7 +94,7 @@
 				},
 				{
 					"probe": "livesWhileDead",
-					"seatId": "zombuul",
+					"seat": "zombuul",
 					"is": true
 				},
 				{
@@ -136,7 +136,7 @@
 				{
 					"probe": "reminderPrompt",
 					"label": "Died Today",
-					"characterId": "zombuul",
+					"character": "zombuul",
 					"is": "markDead"
 				}
 			]
@@ -223,7 +223,7 @@
 				},
 				{
 					"probe": "livesWhileDead",
-					"seatId": "zombuul",
+					"seat": "zombuul",
 					"is": true
 				},
 				{
@@ -256,7 +256,7 @@
 				},
 				{
 					"probe": "livesWhileDead",
-					"seatId": "zombuul",
+					"seat": "zombuul",
 					"is": false
 				},
 				{

@@ -4,11 +4,11 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'reliability',
 	about:
-		'How far the info `seatId` gets as `characterId` tonight can be trusted: { unreliable?, mustBeFalse?, misregister, registrations, impairments, ... }.',
+		'How far the info `seat` gets as `character` tonight can be trusted: { unreliable?, mustBeFalse?, misregister, registrations, impairments, ... }.',
 	game: true,
-	args: { seatId: { kind: 'seat' }, characterId: { kind: 'character' } },
-	run: (input, { seatId, characterId }) => {
+	args: { seat: { kind: 'seat' }, character: { kind: 'character' } },
+	run: (input, { seat, character }) => {
 		const at = gameOf(input);
-		return reliability(at.game, seatId as string, characterId as string, at.characters);
+		return reliability(at.game, seat as string, character as string, at.characters);
 	}
 };

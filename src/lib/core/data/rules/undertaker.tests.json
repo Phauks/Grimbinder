@@ -6,12 +6,17 @@
 			"quote": "The Mayor is executed today. That night, the Undertaker is shown the Mayor token.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "execute": "mayor" },
+				{
+					"execute": "mayor"
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
 					"character": "undertaker",
-					"matches": { "kind": "character", "value": "mayor" }
+					"matches": {
+						"kind": "character",
+						"value": "mayor"
+					}
 				}
 			]
 		},
@@ -21,13 +26,20 @@
 			"quote": "The Drunk, who thinks they are the Virgin, is executed today. At night, the Undertaker is shown the Drunk token, because the Undertaker learns a player's true character, as opposed to the one they believe they are.",
 			"cast": ["undertaker", "virgin", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "drunk": "virgin" },
-				{ "execute": "virgin" },
+				{
+					"drunk": "virgin"
+				},
+				{
+					"execute": "virgin"
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
 					"character": "undertaker",
-					"matches": { "kind": "character", "value": "drunk" }
+					"matches": {
+						"kind": "character",
+						"value": "drunk"
+					}
 				}
 			]
 		},
@@ -37,16 +49,44 @@
 			"quote": "The Spy is executed. Two Travellers are exiled. That night, the Undertaker is shown the Butler token, because the Spy is registering as the Butler, and because the exiles are not executions.",
 			"cast": ["undertaker", "spy", "imp", "monk", "chef", "beggar", "gunslinger"],
 			"steps": [
-				{ "do": { "type": "SetAlignment", "seatId": "@beggar", "alignment": "good" } },
-				{ "do": { "type": "SetAlignment", "seatId": "@gunslinger", "alignment": "good" } },
-				{ "do": { "type": "Exile", "seatId": "@beggar" } },
-				{ "do": { "type": "Exile", "seatId": "@gunslinger" } },
-				{ "execute": "spy" },
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@beggar",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@beggar"
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@gunslinger"
+					}
+				},
+				{
+					"execute": "spy"
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
 					"character": "undertaker",
-					"matches": { "kind": "character", "value": "spy", "because": ["@spy"] }
+					"matches": {
+						"kind": "character",
+						"value": "spy",
+						"because": ["@spy"]
+					}
 				},
 				{
 					"probe": "nightAnswer",
@@ -70,7 +110,9 @@
 			"quote": "Nobody was executed today. That night, the Undertaker does not wake.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "newDay": true },
+				{
+					"newDay": true
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
@@ -86,16 +128,24 @@
 			"quote": "If a player dies by execution, put the Undertaker's DIED TODAY reminder token by the dead player's character token.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "execute": "mayor" },
+				{
+					"execute": "mayor"
+				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "undertaker", "label": "Died Today" },
+					"reminder": {
+						"characterId": "undertaker",
+						"label": "Died Today"
+					},
 					"seat": "mayor",
 					"is": []
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "undertaker", "label": "Died Today" },
+					"reminder": {
+						"characterId": "undertaker",
+						"label": "Died Today"
+					},
 					"seat": "monk",
 					"is": ["life"]
 				}
@@ -110,10 +160,15 @@
 				{
 					"probe": "reminderPrompt",
 					"label": "Died Today",
-					"characterId": "undertaker",
+					"character": "undertaker",
 					"is": "markDead"
 				},
-				{ "probe": "promptApplies", "prompt": "markDead", "dead": false, "is": true }
+				{
+					"probe": "promptApplies",
+					"prompt": "markDead",
+					"dead": false,
+					"is": true
+				}
 			]
 		},
 		{
@@ -122,13 +177,20 @@
 			"quote": "Show the character token marked DIED TODAY to the Undertaker.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "dies": "mayor" },
-				{ "reminder": ["mayor", "undertaker", "Died Today"] },
+				{
+					"dies": "mayor"
+				},
+				{
+					"reminder": ["mayor", "undertaker", "Died Today"]
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
 					"character": "undertaker",
-					"matches": { "kind": "character", "value": "mayor" }
+					"matches": {
+						"kind": "character",
+						"value": "mayor"
+					}
 				}
 			]
 		},
@@ -138,9 +200,15 @@
 			"quote": "Each night except the first, if any player died by execution today, wake the Undertaker. Remove the Undertaker's reminder token when convenient.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "dies": "mayor" },
-				{ "reminder": ["mayor", "undertaker", "Died Today"] },
-				{ "newDay": true },
+				{
+					"dies": "mayor"
+				},
+				{
+					"reminder": ["mayor", "undertaker", "Died Today"]
+				},
+				{
+					"newDay": true
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
@@ -156,8 +224,18 @@
 			"quote": "In other editions, there may be more than one execution per day (in which case the Storyteller chooses which character to show the Undertaker) or the execution does not cause a death (in which case the Undertaker learns nothing).",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner", "pacifist"],
 			"steps": [
-				{ "do": { "type": "Execute", "seatId": "@mayor", "savedBy": "pacifist" } },
-				{ "probe": "game.at", "path": "seats.@mayor.dead", "is": false },
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@mayor",
+						"savedBy": "pacifist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.dead",
+					"is": false
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
@@ -173,13 +251,20 @@
 			"quote": "In other editions, there may be more than one execution per day (in which case the Storyteller chooses which character to show the Undertaker) or the execution does not cause a death (in which case the Undertaker learns nothing).",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "execute": "mayor" },
-				{ "execute": "monk" },
+				{
+					"execute": "mayor"
+				},
+				{
+					"execute": "monk"
+				},
 				{
 					"probe": "nightAnswer",
 					"seat": "undertaker",
 					"character": "undertaker",
-					"matches": { "kind": "character", "value": "monk" }
+					"matches": {
+						"kind": "character",
+						"value": "monk"
+					}
 				},
 				{
 					"probe": "nightAnswer",
@@ -194,8 +279,14 @@
 					"character": "undertaker",
 					"at": "possible",
 					"is": [
-						{ "kind": "character", "value": "monk" },
-						{ "kind": "character", "value": "mayor" }
+						{
+							"kind": "character",
+							"value": "monk"
+						},
+						{
+							"kind": "character",
+							"value": "mayor"
+						}
 					]
 				}
 			]
@@ -206,11 +297,18 @@
 			"quote": "If a player dies by execution, put the Undertaker's DIED TODAY reminder token by the dead player's character token.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "execute": "mayor" },
+				{
+					"execute": "mayor"
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@mayor.reminders",
-					"matches": [{ "characterId": "undertaker", "label": "Died Today" }]
+					"matches": [
+						{
+							"characterId": "undertaker",
+							"label": "Died Today"
+						}
+					]
 				}
 			]
 		},
@@ -220,11 +318,18 @@
 			"quote": "If a player dies by execution, put the Undertaker's DIED TODAY reminder token by the dead player's character token.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "execute": "undertaker" },
+				{
+					"execute": "undertaker"
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@undertaker.reminders",
-					"matches": [{ "characterId": "undertaker", "label": "Died Today" }]
+					"matches": [
+						{
+							"characterId": "undertaker",
+							"label": "Died Today"
+						}
+					]
 				}
 			]
 		},
@@ -234,19 +339,33 @@
 			"quote": "If a player dies by execution, put the Undertaker's DIED TODAY reminder token by the dead player's character token.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "execute": "mayor" },
-				{ "newDay": true },
-				{ "execute": "monk" },
+				{
+					"execute": "mayor"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "monk"
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@mayor.reminders",
 					"not": true,
-					"includes": { "characterId": "undertaker", "label": "Died Today" }
+					"includes": {
+						"characterId": "undertaker",
+						"label": "Died Today"
+					}
 				},
 				{
 					"probe": "game.at",
 					"path": "seats.@monk.reminders",
-					"matches": [{ "characterId": "undertaker", "label": "Died Today" }]
+					"matches": [
+						{
+							"characterId": "undertaker",
+							"label": "Died Today"
+						}
+					]
 				}
 			]
 		},
@@ -256,13 +375,20 @@
 			"quote": "If a player dies by execution, put the Undertaker's DIED TODAY reminder token by the dead player's character token.",
 			"cast": ["undertaker", "mayor", "imp", "monk", "poisoner"],
 			"steps": [
-				{ "dies": "undertaker" },
-				{ "execute": "mayor" },
+				{
+					"dies": "undertaker"
+				},
+				{
+					"execute": "mayor"
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@mayor.reminders",
 					"not": true,
-					"includes": { "characterId": "undertaker", "label": "Died Today" }
+					"includes": {
+						"characterId": "undertaker",
+						"label": "Died Today"
+					}
 				}
 			]
 		}

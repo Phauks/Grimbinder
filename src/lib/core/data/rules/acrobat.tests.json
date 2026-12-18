@@ -11,8 +11,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "acrobat",
-					"characterId": "acrobat",
+					"seat": "acrobat",
+					"character": "acrobat",
 					"choice": {
 						"seatId": "@sailor"
 					},
@@ -32,8 +32,8 @@
 			"steps": [
 				{
 					"probe": "deathVerdict",
-					"seatId": "acrobat",
-					"characterId": "acrobat",
+					"seat": "acrobat",
+					"character": "acrobat",
 					"choice": {
 						"seatId": "@tinker"
 					},
@@ -52,8 +52,8 @@
 			"steps": [
 				{
 					"probe": "deathVerdict",
-					"seatId": "acrobat",
-					"characterId": "acrobat",
+					"seat": "acrobat",
+					"character": "acrobat",
 					"choice": {
 						"seatId": "@preacher"
 					},
@@ -66,8 +66,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "acrobat",
-					"characterId": "acrobat",
+					"seat": "acrobat",
+					"character": "acrobat",
 					"choice": {
 						"seatId": "@preacher"
 					},
@@ -163,8 +163,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "acrobat",
-					"characterId": "acrobat",
+					"seat": "acrobat",
+					"character": "acrobat",
 					"choice": {
 						"seatId": "@chef"
 					},

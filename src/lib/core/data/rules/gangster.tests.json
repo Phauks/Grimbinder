@@ -11,7 +11,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gangster",
+					"character": "gangster",
 					"target": "saint",
 					"is": "dies"
 				},
@@ -49,25 +49,25 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gangster",
+					"character": "gangster",
 					"target": "chambermaid",
 					"is": "no"
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gangster",
+					"character": "gangster",
 					"target": "engineer",
 					"is": "dies"
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gangster",
+					"character": "gangster",
 					"target": "po",
 					"is": "dies"
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gangster",
+					"character": "gangster",
 					"target": "chef",
 					"is": "no"
 				},
@@ -105,7 +105,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gangster",
+					"character": "gangster",
 					"target": "fool",
 					"not": true,
 					"is": "dies"

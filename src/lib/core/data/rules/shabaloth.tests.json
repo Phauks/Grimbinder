@@ -6,10 +6,18 @@
 			"quote": "The Shabaloth attacks the Gossip, then the Gambler. The Gossip dies, but the Gambler, who was protected by the Innkeeper, remains alive.",
 			"cast": ["shabaloth", "gossip", "gambler", "innkeeper", "poisoner"],
 			"steps": [
-				{ "reminder": ["gambler", "innkeeper", "Safe"] },
-				{ "reminder": ["gossip", "shabaloth", "Dead"] },
-				{ "reminder": ["gambler", "shabaloth", "Dead"] },
-				{ "dies": ["gossip", "shabaloth"] },
+				{
+					"reminder": ["gambler", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["gossip", "shabaloth", "Dead"]
+				},
+				{
+					"reminder": ["gambler", "shabaloth", "Dead"]
+				},
+				{
+					"dies": ["gossip", "shabaloth"]
+				},
 				{
 					"probe": "nightStepAlerts",
 					"character": "shabaloth",
@@ -17,7 +25,9 @@
 						"kind": "protected",
 						"seatId": "@gambler",
 						"works": true,
-						"source": { "characterId": "innkeeper" }
+						"source": {
+							"characterId": "innkeeper"
+						}
 					}
 				}
 			]
@@ -28,41 +38,68 @@
 			"quote": "The Shabaloth attacks the alive Courtier and the dead Exorcist. The Courtier dies. The next night, the Storyteller decides that the Exorcist becomes alive again. The Exorcist doesn't act tonight--they normally act before the Shabaloth.",
 			"cast": ["shabaloth", "courtier", "exorcist", "chef", "poisoner"],
 			"steps": [
-				{ "dies": "exorcist" },
-				{ "reminder": ["courtier", "shabaloth", "Dead"] },
-				{ "reminder": ["exorcist", "shabaloth", "Dead"] },
-				{ "dies": ["courtier", "shabaloth"] },
-				{ "newDay": true },
+				{
+					"dies": "exorcist"
+				},
+				{
+					"reminder": ["courtier", "shabaloth", "Dead"]
+				},
+				{
+					"reminder": ["exorcist", "shabaloth", "Dead"]
+				},
+				{
+					"dies": ["courtier", "shabaloth"]
+				},
+				{
+					"newDay": true
+				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "shabaloth", "label": "Alive" },
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Alive"
+					},
 					"seat": "exorcist",
 					"is": []
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "shabaloth", "label": "Alive" },
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Alive"
+					},
 					"seat": "chef",
 					"contains": "life"
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "shabaloth", "label": "Alive" },
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Alive"
+					},
 					"seat": "chef",
 					"contains": "with-label"
 				},
-				{ "do": { "type": "SetDead", "seatId": "@exorcist", "dead": false } },
-				{ "reminder": ["exorcist", "shabaloth", "Alive"] },
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@exorcist",
+						"dead": false
+					}
+				},
+				{
+					"reminder": ["exorcist", "shabaloth", "Alive"]
+				},
 				{
 					"probe": "revivedAfterStep",
-					"seatId": "exorcist",
+					"seat": "exorcist",
 					"stepId": "exorcist",
 					"night": "other",
 					"is": true
 				},
 				{
 					"probe": "revivedAfterStep",
-					"seatId": "exorcist",
+					"seat": "exorcist",
 					"stepId": "dawn",
 					"night": "other",
 					"is": false
@@ -75,18 +112,38 @@
 			"quote": "The Shabaloth attacks the Tea Lady’s neighbour, then the Tea Lady. The Tea Lady’s neighbour, who is protected by the Tea Lady, doesn’t die, but then the Tea Lady dies.",
 			"cast": ["tealady", "chef", "shabaloth", "empath", "monk"],
 			"steps": [
-				{ "reminder": ["chef", "tealady", "Cannot Die"] },
-				{ "reminder": ["chef", "shabaloth", "Dead"] },
-				{ "reminder": ["tealady", "shabaloth", "Dead"] },
+				{
+					"reminder": ["chef", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["chef", "shabaloth", "Dead"]
+				},
+				{
+					"reminder": ["tealady", "shabaloth", "Dead"]
+				},
 				{
 					"probe": "protection",
 					"seat": "chef",
 					"by": "demon",
-					"matches": { "characterId": "tealady", "seatId": "@tealady" }
+					"matches": {
+						"characterId": "tealady",
+						"seatId": "@tealady"
+					}
 				},
-				{ "probe": "protection", "seat": "tealady", "by": "demon", "is": null },
-				{ "dies": ["tealady", "shabaloth"] },
-				{ "probe": "game.at", "path": "seats.@chef.dead", "is": false }
+				{
+					"probe": "protection",
+					"seat": "tealady",
+					"by": "demon",
+					"is": null
+				},
+				{
+					"dies": ["tealady", "shabaloth"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				}
 			]
 		},
 		{
@@ -95,8 +152,12 @@
 			"quote": "Each night except the first, wake the Shabaloth. They point at any two players, one at a time. Put the Shabaloth to sleep. In the order chosen, each chosen player dies—mark them with DEAD reminders.",
 			"cast": ["shabaloth", "gossip", "gambler", "chef", "poisoner"],
 			"steps": [
-				{ "newDay": true },
-				{ "dies": ["chef", "execution"] },
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "execution"]
+				},
 				{
 					"probe": "nightKill",
 					"seat": "shabaloth",
@@ -106,19 +167,28 @@
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "shabaloth", "label": "Dead" },
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Dead"
+					},
 					"seat": "shabaloth",
 					"is": []
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "shabaloth", "label": "Dead" },
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Dead"
+					},
 					"seat": "gossip",
 					"is": []
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "shabaloth", "label": "Dead" },
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Dead"
+					},
 					"seat": "chef",
 					"is": []
 				},
@@ -127,14 +197,28 @@
 					"character": "shabaloth",
 					"night": "other",
 					"at": "1",
-					"is": { "tokens": [{ "label": "Dead", "action": "place" }] }
+					"is": {
+						"tokens": [
+							{
+								"label": "Dead",
+								"action": "place"
+							}
+						]
+					}
 				},
 				{
 					"probe": "placeholdersFor",
 					"character": "shabaloth",
 					"night": "other",
 					"at": "2",
-					"is": { "tokens": [{ "label": "Dead", "action": "place" }] }
+					"is": {
+						"tokens": [
+							{
+								"label": "Dead",
+								"action": "place"
+							}
+						]
+					}
 				},
 				{
 					"probe": "placeholdersFor",
@@ -156,9 +240,17 @@
 					"character": "shabaloth",
 					"night": "other",
 					"at": "0.tokens.0",
-					"is": { "label": "Alive", "action": "place" }
+					"is": {
+						"label": "Alive",
+						"action": "place"
+					}
 				},
-				{ "probe": "reminderPrompt", "label": "Alive", "characterId": "shabaloth", "is": "revive" }
+				{
+					"probe": "reminderPrompt",
+					"label": "Alive",
+					"character": "shabaloth",
+					"is": "revive"
+				}
 			]
 		},
 		{
@@ -173,8 +265,14 @@
 					"at": "0",
 					"is": {
 						"tokens": [
-							{ "label": "Alive", "action": "place" },
-							{ "label": "Dead", "action": "remove" }
+							{
+								"label": "Alive",
+								"action": "place"
+							},
+							{
+								"label": "Dead",
+								"action": "remove"
+							}
 						]
 					}
 				}

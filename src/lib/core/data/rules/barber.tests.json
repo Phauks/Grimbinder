@@ -203,7 +203,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "barber",
+					"seat": "barber",
 					"cause": "execution",
 					"is": {
 						"characterId": "barber",
@@ -223,7 +223,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "barber",
+					"seat": "barber",
 					"cause": "imp",
 					"is": {
 						"characterId": "barber",
@@ -243,7 +243,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "barber",
+					"seat": "barber",
 					"cause": "poisoner",
 					"is": {
 						"characterId": "barber",
@@ -263,7 +263,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "barber",
+					"seat": "barber",
 					"is": {
 						"characterId": "barber",
 						"label": "Haircuts Tonight"
@@ -285,7 +285,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "barber",
+					"seat": "barber",
 					"cause": "execution",
 					"is": null
 				}
@@ -305,7 +305,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "barber",
+					"seat": "barber",
 					"cause": "execution",
 					"is": null
 				}

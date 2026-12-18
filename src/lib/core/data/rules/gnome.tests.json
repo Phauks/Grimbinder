@@ -39,7 +39,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gnome",
+					"character": "gnome",
 					"target": "engineer",
 					"is": "dies"
 				},
@@ -77,7 +77,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gnome",
+					"character": "gnome",
 					"target": "boffin",
 					"is": "dies"
 				},
@@ -92,7 +92,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gnome",
+					"character": "gnome",
 					"target": "zealot",
 					"is": "dies"
 				},
@@ -107,7 +107,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "gnome",
+					"character": "gnome",
 					"target": "villageidiot",
 					"is": "dies"
 				},

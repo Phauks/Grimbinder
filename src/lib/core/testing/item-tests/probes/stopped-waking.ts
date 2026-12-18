@@ -3,11 +3,11 @@ import { gameOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {
 	id: 'stoppedWaking',
-	about: 'Whether something stops `seatId` waking tonight.',
+	about: 'Whether something stops `seat` waking tonight.',
 	game: true,
-	args: { seatId: { kind: 'seat' } },
-	run: (input, { seatId }) => {
+	args: { seat: { kind: 'seat' } },
+	run: (input, { seat }) => {
 		const at = gameOf(input);
-		return stoppedWaking(at.game, seatId as string, at.characters);
+		return stoppedWaking(at.game, seat as string, at.characters);
 	}
 };

@@ -41,13 +41,23 @@ function loadContext(script?: TestScript): ItemTestContext {
 	const data = committedGameData();
 	if (script === undefined) return { script: testScript, data, problems: [] };
 	if (Array.isArray(script)) {
+		if (script.every((entry) => typeof entry === 'string')) {
+			return {
+				script: {
+					meta: { name: 'Test script' },
+					entries: script.map((id) => ({ kind: 'official' as const, id }))
+				},
+				data,
+				problems: []
+			};
+		}
+		// A custom character is its script entry, read as the app reads a script file.
+		const loaded = loadScript([{ id: '_meta', name: 'Test script' }, ...script], data);
+		if (!loaded.script) throw new Error('the test script did not load');
 		return {
-			script: {
-				meta: { name: 'Test script' },
-				entries: script.map((id) => ({ kind: 'official' as const, id }))
-			},
+			script: toScript(loaded.script),
 			data,
-			problems: []
+			problems: loaded.problems.map((p) => p.message)
 		};
 	}
 	const found = SCRIPT_COLLECTIONS.flatMap(collectionScripts).find(

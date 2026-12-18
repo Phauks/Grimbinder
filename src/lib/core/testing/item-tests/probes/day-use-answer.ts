@@ -4,15 +4,15 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'dayUseAnswer',
 	about:
-		'What `seatId` as `characterId` may be told for a day ability used on `target`: { kind: right or wrong, demons }, any or dead; null for no such answer.',
+		'What `seat` as `character` may be told for a day ability used on `target`: { kind: right or wrong, demons }, any or dead; null for no such answer.',
 	game: true,
-	args: { seatId: { kind: 'seat' }, characterId: { kind: 'character' }, target: { kind: 'seat' } },
-	run: (input, { seatId, characterId, target }) => {
+	args: { seat: { kind: 'seat' }, character: { kind: 'character' }, target: { kind: 'seat' } },
+	run: (input, { seat, character, target }) => {
 		const at = gameOf(input);
 		return dayUseAnswer(
 			at.game,
-			seatId as string,
-			characterId as string,
+			seat as string,
+			character as string,
 			target as string,
 			at.characters
 		);

@@ -561,13 +561,13 @@
 			"steps": [
 				{
 					"probe": "storytellerGains",
-					"seatId": "summoner",
+					"seat": "summoner",
 					"by": "engineer",
 					"is": "summoner"
 				},
 				{
 					"probe": "storytellerGains",
-					"seatId": "chef",
+					"seat": "chef",
 					"by": "engineer",
 					"is": null
 				}
@@ -630,7 +630,7 @@
 				},
 				{
 					"probe": "storytellerGains",
-					"seatId": "summoner",
+					"seat": "summoner",
 					"by": "engineer",
 					"is": null
 				}
@@ -646,7 +646,7 @@
 			"steps": [
 				{
 					"probe": "storytellerGains",
-					"seatId": "summoner",
+					"seat": "summoner",
 					"by": "pithag",
 					"is": null
 				}
@@ -695,7 +695,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": true
 				}
 			]
@@ -723,7 +723,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -751,7 +751,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -776,7 +776,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -824,7 +824,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": true
 				}
 			]
@@ -852,7 +852,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -880,7 +880,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -905,7 +905,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -953,7 +953,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": true
 				}
 			]
@@ -981,7 +981,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -1009,7 +1009,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -1034,7 +1034,7 @@
 				{
 					"probe": "arbitraryDeathsTonight",
 					"changer": "summoner",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				}
 			]
@@ -1155,7 +1155,7 @@
 					"probe": "neighbourBecoming",
 					"changer": "summoner",
 					"created": "lordoftyphon",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": {
 						"type": "minion",
 						"fits": true,
@@ -1176,7 +1176,7 @@
 					"probe": "neighbourBecoming",
 					"changer": "summoner",
 					"created": "lordoftyphon",
-					"seatId": "monk",
+					"seat": "monk",
 					"is": {
 						"type": "minion",
 						"fits": false
@@ -1199,7 +1199,7 @@
 					"probe": "neighbourBecoming",
 					"changer": "summoner",
 					"created": "lordoftyphon",
-					"seatId": "empath",
+					"seat": "empath",
 					"is": {
 						"type": "minion",
 						"fits": true,
@@ -1220,7 +1220,7 @@
 					"probe": "neighbourBecoming",
 					"changer": "summoner",
 					"created": "imp",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": null
 				}
 			]
@@ -1317,7 +1317,7 @@
 				},
 				{
 					"probe": "earlyOnly",
-					"characterId": "summoner",
+					"character": "summoner",
 					"is": ["pukka"]
 				}
 			]
@@ -1340,7 +1340,7 @@
 				},
 				{
 					"probe": "earlyOnly",
-					"characterId": "summoner",
+					"character": "summoner",
 					"is": null
 				}
 			]
@@ -1418,7 +1418,7 @@
 				},
 				{
 					"probe": "livesWhileDead",
-					"seatId": "monk",
+					"seat": "monk",
 					"is": true
 				},
 				{

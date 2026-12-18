@@ -4,11 +4,11 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'executedInstead',
 	about:
-		'Who may be executed instead of `seatId` (the Scapegoat): { seatId, characterId } each; [] when no one.',
+		'Who may be executed instead of `seat` (the Scapegoat): { seatId, characterId } each; [] when no one.',
 	game: true,
-	args: { seatId: { kind: 'seat' } },
-	run: (input, { seatId }) => {
+	args: { seat: { kind: 'seat' } },
+	run: (input, { seat }) => {
 		const at = gameOf(input);
-		return executedInstead(at.game, seatId as string, at.characters);
+		return executedInstead(at.game, seat as string, at.characters);
 	}
 };

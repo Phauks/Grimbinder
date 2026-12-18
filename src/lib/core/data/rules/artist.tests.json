@@ -52,7 +52,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "eviltwin",
+					"seat": "eviltwin",
 					"is": "eviltwin"
 				},
 				{

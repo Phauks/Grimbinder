@@ -6,19 +6,35 @@
 			"quote": "The Fortune Teller is about to be executed, but the Storyteller chooses to execute the good Scapegoat instead. The Fortune Teller lives and the Scapegoat dies. That night, the Undertaker learns that a Scapegoat was executed today.",
 			"cast": ["fortuneteller", "undertaker", "poisoner", "spy", "imp", "scapegoat"],
 			"steps": [
-				{ "becomes": ["scapegoat", "scapegoat", "good"] },
+				{
+					"becomes": ["scapegoat", "scapegoat", "good"]
+				},
 				{
 					"probe": "executedInstead",
-					"seatId": "fortuneteller",
-					"is": [{ "seatId": "@scapegoat", "characterId": "scapegoat" }]
+					"seat": "fortuneteller",
+					"is": [
+						{
+							"seatId": "@scapegoat",
+							"characterId": "scapegoat"
+						}
+					]
 				},
-				{ "execute": "scapegoat" },
+				{
+					"execute": "scapegoat"
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@scapegoat",
-					"matches": { "dead": true, "deathCause": "execution" }
+					"matches": {
+						"dead": true,
+						"deathCause": "execution"
+					}
 				},
-				{ "probe": "game.at", "path": "seats.@fortuneteller.dead", "is": false }
+				{
+					"probe": "game.at",
+					"path": "seats.@fortuneteller.dead",
+					"is": false
+				}
 			]
 		},
 		{
@@ -27,9 +43,19 @@
 			"quote": "The Poisoner is about to be executed, but the Storyteller chooses to execute the evil Scapegoat instead. The Storyteller could have let the Poisoner die as normal, but chose not to.",
 			"cast": ["fortuneteller", "undertaker", "poisoner", "spy", "imp", "scapegoat"],
 			"steps": [
-				{ "becomes": ["scapegoat", "scapegoat", "evil"] },
-				{ "probe": "executedInstead", "seatId": "poisoner", "matches": [{}] },
-				{ "probe": "executedInstead", "seatId": "fortuneteller", "is": [] }
+				{
+					"becomes": ["scapegoat", "scapegoat", "evil"]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": "poisoner",
+					"matches": [{}]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": "fortuneteller",
+					"is": []
+				}
 			]
 		},
 		{
@@ -38,9 +64,19 @@
 			"quote": "The Spy is about to be executed. The good Scapegoat dies instead.",
 			"cast": ["fortuneteller", "undertaker", "poisoner", "spy", "imp", "scapegoat"],
 			"steps": [
-				{ "becomes": ["scapegoat", "scapegoat", "good"] },
-				{ "probe": "executedInstead", "seatId": "spy", "matches": [{}] },
-				{ "probe": "executedInstead", "seatId": "imp", "is": [] }
+				{
+					"becomes": ["scapegoat", "scapegoat", "good"]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": "spy",
+					"matches": [{}]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": "imp",
+					"is": []
+				}
 			]
 		},
 		{
@@ -49,16 +85,26 @@
 			"quote": "If a player of the same alignment as the Scapegoat would be executed, you may choose that the Scapegoat is executed instead.",
 			"cast": ["fortuneteller", "undertaker", "poisoner", "chef", "imp", "scapegoat"],
 			"steps": [
-				{ "becomes": ["scapegoat", "scapegoat", "good"] },
-				{ "newDay": true },
+				{
+					"becomes": ["scapegoat", "scapegoat", "good"]
+				},
+				{
+					"newDay": true
+				},
 				{
 					"probe": "dayReminders",
 					"character": "scapegoat",
 					"at": "0.characterId",
 					"is": "scapegoat"
 				},
-				{ "dies": ["scapegoat", "imp"] },
-				{ "probe": "dayReminders", "character": "scapegoat", "is": [] }
+				{
+					"dies": ["scapegoat", "imp"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "scapegoat",
+					"is": []
+				}
 			]
 		},
 		{
@@ -67,14 +113,26 @@
 			"quote": "You should always use an evil Scapegoat’s ability to prevent evil from losing the game.",
 			"cast": ["fortuneteller", "undertaker", "poisoner", "chef", "imp", "scapegoat"],
 			"steps": [
-				{ "becomes": ["scapegoat", "scapegoat", "evil"] },
+				{
+					"becomes": ["scapegoat", "scapegoat", "evil"]
+				},
 				{
 					"probe": "executedInstead",
-					"seatId": "imp",
-					"is": [{ "seatId": "@scapegoat", "characterId": "scapegoat" }]
+					"seat": "imp",
+					"is": [
+						{
+							"seatId": "@scapegoat",
+							"characterId": "scapegoat"
+						}
+					]
 				},
-				{ "execute": "scapegoat" },
-				{ "probe": "gameEnds", "is": [] }
+				{
+					"execute": "scapegoat"
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
 			]
 		},
 		{
@@ -83,9 +141,17 @@
 			"quote": "You should always use an evil Scapegoat’s ability to prevent evil from losing the game.",
 			"cast": ["fortuneteller", "undertaker", "poisoner", "chef", "imp", "scapegoat"],
 			"steps": [
-				{ "becomes": ["scapegoat", "scapegoat", "evil"] },
-				{ "execute": "imp" },
-				{ "probe": "gameEnds", "not": true, "is": [] }
+				{
+					"becomes": ["scapegoat", "scapegoat", "evil"]
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"not": true,
+					"is": []
+				}
 			]
 		}
 	]

@@ -114,7 +114,7 @@
 			"steps": [
 				{
 					"probe": "madAsOf",
-					"seatId": "pixie",
+					"seat": "pixie",
 					"is": []
 				},
 				{
@@ -127,7 +127,7 @@
 				},
 				{
 					"probe": "madAsOf",
-					"seatId": "pixie",
+					"seat": "pixie",
 					"is": [
 						{
 							"characterId": "washerwoman",
@@ -138,7 +138,7 @@
 				},
 				{
 					"probe": "madAsOf",
-					"seatId": "washerwoman",
+					"seat": "washerwoman",
 					"is": []
 				}
 			]
@@ -265,8 +265,8 @@
 				},
 				{
 					"probe": "deathVerdict",
-					"seatId": "pixie",
-					"characterId": "lycanthrope",
+					"seat": "pixie",
+					"character": "lycanthrope",
 					"choice": {
 						"seatId": "@chef"
 					},

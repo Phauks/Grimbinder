@@ -4,11 +4,11 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'dayTallyOf',
 	about:
-		"`characterId`'s day tally rule, while its ability is in play: { label, kills? }; null when it keeps none.",
+		"`character`'s day tally rule, while its ability is in play: { label, kills? }; null when it keeps none.",
 	game: true,
-	args: { characterId: { kind: 'character' } },
-	run: (input, { characterId }) => {
+	args: { character: { kind: 'character' } },
+	run: (input, { character }) => {
 		const at = gameOf(input);
-		return dayTallyOf(at.game, characterId as string, at.characters) ?? null;
+		return dayTallyOf(at.game, character as string, at.characters) ?? null;
 	}
 };

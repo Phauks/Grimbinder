@@ -78,7 +78,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "poppygrower",
+					"seat": "poppygrower",
 					"cause": "execution",
 					"is": {
 						"characterId": "poppygrower",
@@ -98,7 +98,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "poppygrower",
+					"seat": "poppygrower",
 					"cause": "imp",
 					"is": {
 						"characterId": "poppygrower",
@@ -118,7 +118,7 @@
 				},
 				{
 					"probe": "deathReminder",
-					"seatId": "poppygrower",
+					"seat": "poppygrower",
 					"cause": "poisoner",
 					"is": {
 						"characterId": "poppygrower",

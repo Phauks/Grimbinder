@@ -64,7 +64,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": false
 				},
 				{

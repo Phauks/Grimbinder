@@ -6,19 +6,43 @@
 			"quote": "On the second night, when five players are alive, the Imp chooses not to attack, which allows it to act during the final night. On the third night, when four players are alive, it kills a player.",
 			"cast": ["chef", "empath", "monk", "soldier", "mayor", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "toymaker" },
-				{ "reminder": ["imp", "toymaker", "Final Night: No Attack"] },
-				{ "dies": ["chef", "execution"] },
-				{ "dies": ["empath", "execution"] },
+				{
+					"rule": "toymaker"
+				},
+				{
+					"reminder": ["imp", "toymaker", "Final Night: No Attack"]
+				},
+				{
+					"dies": ["chef", "execution"]
+				},
+				{
+					"dies": ["empath", "execution"]
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@imp.reminders.0.label",
 					"is": "Final Night: No Attack"
 				},
-				{ "do": { "type": "RemoveReminder", "reminderId": "id-9" } },
-				{ "probe": "game.at", "path": "seats.@imp.reminders", "is": [] },
-				{ "dies": ["mayor", "execution"] },
-				{ "probe": "noAttackState", "seatId": "imp", "at": "finalNight", "is": false }
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.reminders",
+					"is": []
+				},
+				{
+					"dies": ["mayor", "execution"]
+				},
+				{
+					"probe": "noAttackState",
+					"seat": "imp",
+					"at": "finalNight",
+					"is": false
+				}
 			]
 		},
 		{
@@ -27,14 +51,35 @@
 			"quote": "On the second night, the Imp kills a player. On the third night, when just three players are alive, the Imp cannot attack because it is the final night.",
 			"cast": ["chef", "empath", "monk", "soldier", "mayor", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "toymaker" },
-				{ "reminder": ["imp", "toymaker", "Final Night: No Attack"] },
-				{ "dies": ["chef", "execution"] },
-				{ "dies": ["empath", "imp"] },
-				{ "dies": ["monk", "execution"] },
-				{ "dies": ["soldier", "execution"] },
-				{ "probe": "blockThreshold", "at": "alive", "is": 3 },
-				{ "probe": "noAttackState", "seatId": "imp", "at": "finalNight", "is": true }
+				{
+					"rule": "toymaker"
+				},
+				{
+					"reminder": ["imp", "toymaker", "Final Night: No Attack"]
+				},
+				{
+					"dies": ["chef", "execution"]
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"dies": ["monk", "execution"]
+				},
+				{
+					"dies": ["soldier", "execution"]
+				},
+				{
+					"probe": "blockThreshold",
+					"at": "alive",
+					"is": 3
+				},
+				{
+					"probe": "noAttackState",
+					"seat": "imp",
+					"at": "finalNight",
+					"is": true
+				}
 			]
 		},
 		{
@@ -43,17 +88,26 @@
 			"quote": "At the start of the game, declare that the Toymaker is in play. Add the Toymaker token to the Grimoire, and mark the Demon with the Toymaker’s FINAL NIGHT: NO ATTACK reminder.",
 			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "toymaker" },
+				{
+					"rule": "toymaker"
+				},
 				{
 					"probe": "setupReminders",
 					"character": "toymaker",
 					"matches": [
-						{ "label": "Final Night: No Attack", "seatId": "@imp", "candidates": ["@imp"] }
+						{
+							"label": "Final Night: No Attack",
+							"seatId": "@imp",
+							"candidates": ["@imp"]
+						}
 					]
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "toymaker", "label": "Final Night: No Attack" },
+					"reminder": {
+						"characterId": "toymaker",
+						"label": "Final Night: No Attack"
+					},
 					"seat": "chef",
 					"is": ["type"]
 				}
@@ -64,7 +118,14 @@
 			"source": "https://wiki.bloodontheclocktower.com/Toymaker#How_to_Run",
 			"quote": "On the first night, resolve the \"Minion info\" and \"Demon info” steps on the night sheet even though there are fewer than seven players.",
 			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
-			"steps": [{ "probe": "night.steps", "night": "first", "not": true, "contains": "minioninfo" }]
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "minioninfo"
+				}
+			]
 		},
 		{
 			"name": "keeps the Minion info and Demon info steps on the first night with five players (with the Toymaker)",
@@ -72,9 +133,19 @@
 			"quote": "On the first night, resolve the \"Minion info\" and \"Demon info” steps on the night sheet even though there are fewer than seven players.",
 			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "toymaker" },
-				{ "probe": "night.steps", "night": "first", "contains": "minioninfo" },
-				{ "probe": "night.steps", "night": "first", "contains": "demoninfo" }
+				{
+					"rule": "toymaker"
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "minioninfo"
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "demoninfo"
+				}
 			]
 		},
 		{
@@ -83,21 +154,37 @@
 			"quote": "On the second night, when five players are alive, the Imp chooses not to attack, which allows it to act during the final night. On the third night, when four players are alive, it kills a player.",
 			"cast": ["imp", "washerwoman", "empath", "monk", "soldier", "chef"],
 			"steps": [
-				{ "rule": "toymaker" },
-				{ "dies": "washerwoman" },
-				{ "dies": "empath" },
+				{
+					"rule": "toymaker"
+				},
+				{
+					"dies": "washerwoman"
+				},
+				{
+					"dies": "empath"
+				},
 				{
 					"probe": "nightStepAlerts",
 					"character": "imp",
-					"includes": { "kind": "may-skip-attack" }
+					"includes": {
+						"kind": "may-skip-attack"
+					}
 				},
 				{
 					"probe": "nightStepAlerts",
 					"character": "imp",
 					"not": true,
-					"includes": { "kind": "final-night" }
+					"includes": {
+						"kind": "final-night"
+					}
 				},
-				{ "probe": "nightStepAlerts", "character": "imp", "includes": { "kind": "protected" } }
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "protected"
+					}
+				}
 			]
 		},
 		{
@@ -106,17 +193,35 @@
 			"quote": "On the second night, the Imp kills a player. On the third night, when just three players are alive, the Imp cannot attack because it is the final night.",
 			"cast": ["imp", "washerwoman", "empath", "monk", "soldier", "chef"],
 			"steps": [
-				{ "rule": "toymaker" },
-				{ "reminder": ["imp", "toymaker", "Final Night: No Attack"] },
-				{ "dies": "washerwoman" },
-				{ "dies": "empath" },
-				{ "dies": "monk" },
-				{ "probe": "nightStepAlerts", "character": "imp", "includes": { "kind": "final-night" } },
+				{
+					"rule": "toymaker"
+				},
+				{
+					"reminder": ["imp", "toymaker", "Final Night: No Attack"]
+				},
+				{
+					"dies": "washerwoman"
+				},
+				{
+					"dies": "empath"
+				},
+				{
+					"dies": "monk"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "final-night"
+					}
+				},
 				{
 					"probe": "nightStepAlerts",
 					"character": "imp",
 					"not": true,
-					"includes": { "kind": "protected" }
+					"includes": {
+						"kind": "protected"
+					}
 				}
 			]
 		},
@@ -125,18 +230,26 @@
 			"source": "https://wiki.bloodontheclocktower.com/Toymaker",
 			"cast": ["imp", "washerwoman", "empath", "monk", "soldier", "chef"],
 			"steps": [
-				{ "rule": "toymaker" },
-				{ "reminder": ["imp", "toymaker", "Final Night: No Attack"] },
+				{
+					"rule": "toymaker"
+				},
+				{
+					"reminder": ["imp", "toymaker", "Final Night: No Attack"]
+				},
 				{
 					"probe": "nightStepAlerts",
 					"character": "imp",
-					"includes": { "kind": "must-skip-attack" }
+					"includes": {
+						"kind": "must-skip-attack"
+					}
 				},
 				{
 					"probe": "nightStepAlerts",
 					"character": "imp",
 					"not": true,
-					"includes": { "kind": "final-night" }
+					"includes": {
+						"kind": "final-night"
+					}
 				}
 			]
 		}

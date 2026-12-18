@@ -21,7 +21,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "mutant",
+					"seat": "mutant",
 					"is": "mutant"
 				},
 				{
@@ -74,7 +74,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "philosopher",
+					"seat": "philosopher",
 					"is": "philosopher"
 				},
 				{
@@ -119,7 +119,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "eviltwin",
+					"seat": "eviltwin",
 					"is": "eviltwin"
 				},
 				{
@@ -159,8 +159,8 @@
 			"steps": [
 				{
 					"probe": "reliability",
-					"seatId": "dreamer",
-					"characterId": "dreamer",
+					"seat": "dreamer",
+					"character": "dreamer",
 					"matches": {
 						"mustBeFalse": true,
 						"falseBy": "vortox"
@@ -181,13 +181,13 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "vortox",
+					"seat": "vortox",
 					"is": "vortox"
 				},
 				{
 					"probe": "reliability",
-					"seatId": "dreamer",
-					"characterId": "dreamer",
+					"seat": "dreamer",
+					"character": "dreamer",
 					"at": "mustBeFalse",
 					"is": true
 				},
@@ -365,7 +365,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": "chef"
 				},
 				{
@@ -417,7 +417,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "nodashii",
+					"seat": "nodashii",
 					"is": "nodashii"
 				},
 				{

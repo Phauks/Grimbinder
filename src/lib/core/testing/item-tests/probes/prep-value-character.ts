@@ -4,9 +4,9 @@ import { lookupOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'prepValueCharacter',
 	about:
-		'Which characters `characterId`\'s setup value `key` names ("good"), or null when it names none.',
+		'Which characters `character`\'s setup value `key` names ("good"), or null when it names none.',
 	game: false,
-	args: { characterId: { kind: 'character' }, key: { kind: 'text' } },
-	run: (input, { characterId, key }) =>
-		prepValueCharacter(characterId as string, key as string, lookupOf(input))
+	args: { character: { kind: 'character' }, key: { kind: 'text' } },
+	run: (input, { character, key }) =>
+		prepValueCharacter(character as string, key as string, lookupOf(input))
 };

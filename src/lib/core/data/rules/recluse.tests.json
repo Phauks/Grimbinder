@@ -8,7 +8,7 @@
 			"steps": [
 				{
 					"probe": "dayUseDeath",
-					"characterId": "slayer",
+					"character": "slayer",
 					"target": "recluse",
 					"is": "maybe"
 				},

@@ -83,7 +83,7 @@
 			"steps": [
 				{
 					"probe": "executionSavers",
-					"seatId": "vizier",
+					"seat": "vizier",
 					"at": "0",
 					"is": {
 						"source": {
@@ -191,7 +191,7 @@
 			"steps": [
 				{
 					"probe": "notDeclared",
-					"characterId": "vizier",
+					"character": "vizier",
 					"is": true
 				}
 			]
@@ -206,7 +206,7 @@
 			"steps": [
 				{
 					"probe": "notDeclared",
-					"characterId": "vizier",
+					"character": "vizier",
 					"is": false
 				}
 			]
@@ -301,7 +301,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "vizier",
+					"seat": "vizier",
 					"at": "0",
 					"is": {
 						"source": {
@@ -580,7 +580,7 @@
 			"steps": [
 				{
 					"probe": "notDeclared",
-					"characterId": "vizier",
+					"character": "vizier",
 					"is": true
 				}
 			]
@@ -595,7 +595,7 @@
 			"steps": [
 				{
 					"probe": "notDeclared",
-					"characterId": "vizier",
+					"character": "vizier",
 					"is": false
 				}
 			]
@@ -720,7 +720,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "vizier",
+					"seat": "vizier",
 					"includes": {
 						"source": {
 							"characterId": "vizier"
@@ -1007,7 +1007,7 @@
 				},
 				{
 					"probe": "executionSavers",
-					"seatId": "vizier",
+					"seat": "vizier",
 					"at": "0",
 					"is": {
 						"source": {

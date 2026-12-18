@@ -97,8 +97,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "savant",
-					"characterId": "savant",
+					"seat": "savant",
+					"character": "savant",
 					"at": "unreliable",
 					"is": "poisoned"
 				},
@@ -524,8 +524,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "chef",
-					"characterId": "chef",
+					"seat": "chef",
+					"character": "chef",
 					"at": "impairments",
 					"matches": [
 						{
@@ -685,8 +685,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "chef",
-					"characterId": "chef",
+					"seat": "chef",
+					"character": "chef",
 					"at": "impairments",
 					"matches": [
 						{

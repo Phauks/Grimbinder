@@ -142,7 +142,7 @@
 				{
 					"probe": "reminderPrompt",
 					"label": "Alive",
-					"characterId": "professor",
+					"character": "professor",
 					"is": "revive"
 				},
 				{
@@ -182,14 +182,14 @@
 				},
 				{
 					"probe": "revivedAfterStep",
-					"seatId": "innkeeper",
+					"seat": "innkeeper",
 					"stepId": "innkeeper",
 					"night": "other",
 					"is": true
 				},
 				{
 					"probe": "revivedAfterStep",
-					"seatId": "empath",
+					"seat": "empath",
 					"stepId": "empath",
 					"night": "other",
 					"is": false

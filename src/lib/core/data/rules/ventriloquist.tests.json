@@ -6,17 +6,40 @@
 			"quote": "Abdallah is the Gambler. On the 1st day, he is mad that he is the Gambler. When nominated, he is mad that he is the Hatter. Later that day, Abdallah is executed and does not die.",
 			"cast": ["gambler", "chef", "empath", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "ventriloquist" },
-				{ "reminder": ["gambler", "ventriloquist", "Mad"] },
+				{
+					"rule": "ventriloquist"
+				},
+				{
+					"reminder": ["gambler", "ventriloquist", "Mad"]
+				},
 				{
 					"probe": "executionSavers",
-					"seatId": "gambler",
+					"seat": "gambler",
 					"at": "0",
-					"matches": { "source": { "characterId": "ventriloquist" } }
+					"matches": {
+						"source": {
+							"characterId": "ventriloquist"
+						}
+					}
 				},
-				{ "probe": "executionSavers", "seatId": "gambler", "at": "0.problem", "is": null },
-				{ "do": { "type": "Execute", "seatId": "@gambler", "savedBy": "ventriloquist" } },
-				{ "probe": "game.at", "path": "seats.@gambler.dead", "is": false }
+				{
+					"probe": "executionSavers",
+					"seat": "gambler",
+					"at": "0.problem",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@gambler",
+						"savedBy": "ventriloquist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@gambler.dead",
+					"is": false
+				}
 			]
 		},
 		{
@@ -25,17 +48,40 @@
 			"quote": "Marianna is the Professor. She has been claiming to be the Empath all game. When nominated, she claims to be the Huntsman. When executed, Marianna does not die.",
 			"cast": ["professor", "chef", "empath", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "ventriloquist" },
-				{ "reminder": ["professor", "ventriloquist", "Mad"] },
+				{
+					"rule": "ventriloquist"
+				},
+				{
+					"reminder": ["professor", "ventriloquist", "Mad"]
+				},
 				{
 					"probe": "executionSavers",
-					"seatId": "professor",
+					"seat": "professor",
 					"at": "0",
-					"matches": { "source": { "characterId": "ventriloquist" } }
+					"matches": {
+						"source": {
+							"characterId": "ventriloquist"
+						}
+					}
 				},
-				{ "probe": "executionSavers", "seatId": "professor", "at": "0.problem", "is": null },
-				{ "do": { "type": "Execute", "seatId": "@professor", "savedBy": "ventriloquist" } },
-				{ "probe": "game.at", "path": "seats.@professor.dead", "is": false }
+				{
+					"probe": "executionSavers",
+					"seat": "professor",
+					"at": "0.problem",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@professor",
+						"savedBy": "ventriloquist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@professor.dead",
+					"is": false
+				}
 			]
 		},
 		{
@@ -44,17 +90,29 @@
 			"quote": "Julian is the Hermit. Julian is quiet for 3 days. When nominated, Julian is mad as the Knight, and says that Evin and Alex are not the Demon. When executed, Julian dies, because he was not mad as a fresh character.",
 			"cast": ["hermit", "chef", "empath", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "ventriloquist" },
+				{
+					"rule": "ventriloquist"
+				},
 				{
 					"probe": "executionSavers",
-					"seatId": "hermit",
-					"includes": { "source": { "characterId": "ventriloquist" }, "problem": "not-this-player" }
+					"seat": "hermit",
+					"includes": {
+						"source": {
+							"characterId": "ventriloquist"
+						},
+						"problem": "not-this-player"
+					}
 				},
-				{ "execute": "hermit" },
+				{
+					"execute": "hermit"
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@hermit",
-					"matches": { "dead": true, "deathCause": "execution" }
+					"matches": {
+						"dead": true,
+						"deathCause": "execution"
+					}
 				}
 			]
 		},
@@ -64,27 +122,44 @@
 			"quote": "When a player is nominated, before the vote is completed, if they are mad as a character that is different from a character they have been mad as previously, even if either character is their true character, and that player becomes about to die, mark them with the MAD reminder.",
 			"cast": ["gambler", "chef", "empath", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "ventriloquist" },
-				{ "dies": "chef" },
+				{
+					"rule": "ventriloquist"
+				},
+				{
+					"dies": "chef"
+				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "ventriloquist", "label": "Mad" },
+					"reminder": {
+						"characterId": "ventriloquist",
+						"label": "Mad"
+					},
 					"seat": "gambler",
 					"is": []
 				},
 				{
 					"probe": "reminderTargetMisses",
-					"reminder": { "characterId": "ventriloquist", "label": "Mad" },
+					"reminder": {
+						"characterId": "ventriloquist",
+						"label": "Mad"
+					},
 					"seat": "chef",
 					"is": ["life"]
 				},
-				{ "nominate": ["empath", "gambler"] },
-				{ "reminder": ["gambler", "ventriloquist", "Mad"] },
+				{
+					"nominate": ["empath", "gambler"]
+				},
+				{
+					"reminder": ["gambler", "ventriloquist", "Mad"]
+				},
 				{
 					"probe": "dayReminders",
 					"character": "ventriloquist",
 					"matches": [
-						{ "group": "madness", "text": "[ventriloquist] has made mad [gambler · Ana]" }
+						{
+							"group": "madness",
+							"text": "[ventriloquist] has made mad [gambler · Ana]"
+						}
 					]
 				}
 			]
@@ -95,9 +170,19 @@
 			"quote": "If an execution occurs, and the executee is marked MAD due to the Ventriloquist, declare that they are executed and you may declare that they do not die.",
 			"cast": ["gambler", "chef", "empath", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "ventriloquist" },
-				{ "reminder": ["gambler", "ventriloquist", "Mad"] },
-				{ "do": { "type": "Execute", "seatId": "@gambler", "savedBy": "ventriloquist" } },
+				{
+					"rule": "ventriloquist"
+				},
+				{
+					"reminder": ["gambler", "ventriloquist", "Mad"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@gambler",
+						"savedBy": "ventriloquist"
+					}
+				},
 				{
 					"probe": "game.at",
 					"path": "today.entries",
@@ -106,7 +191,9 @@
 							"kind": "execution",
 							"seatId": "@gambler",
 							"died": false,
-							"savedBy": { "characterId": "ventriloquist" }
+							"savedBy": {
+								"characterId": "ventriloquist"
+							}
 						}
 					]
 				}

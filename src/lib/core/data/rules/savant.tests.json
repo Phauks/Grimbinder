@@ -137,7 +137,7 @@
 				},
 				{
 					"probe": "savantStatements",
-					"seatId": "savant",
+					"seat": "savant",
 					"includes": {
 						"key": "in-play:snakecharmer",
 						"truth": "true"
@@ -145,7 +145,7 @@
 				},
 				{
 					"probe": "savantStatements",
-					"seatId": "savant",
+					"seat": "savant",
 					"includes": {
 						"key": "townsfolk-true-info:",
 						"truth": "false"
@@ -169,7 +169,7 @@
 			"steps": [
 				{
 					"probe": "savantStatements",
-					"seatId": "savant",
+					"seat": "savant",
 					"includes": {
 						"template": "alignment",
 						"parts": [
@@ -249,7 +249,7 @@
 			"steps": [
 				{
 					"probe": "savantStatements",
-					"seatId": "savant",
+					"seat": "savant",
 					"includes": {
 						"template": "same-alignment",
 						"parts": [
@@ -271,7 +271,7 @@
 				},
 				{
 					"probe": "savantStatements",
-					"seatId": "savant",
+					"seat": "savant",
 					"includes": {
 						"key": "outsiders:1",
 						"truth": "true"
@@ -341,7 +341,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.1,
 					"includes": {
@@ -350,7 +350,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.1,
 					"includes": {
@@ -359,7 +359,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.1,
 					"at": "2",
@@ -367,7 +367,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.6,
 					"includes": {
@@ -376,7 +376,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.6,
 					"includes": {
@@ -385,7 +385,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.6,
 					"at": "2",
@@ -393,7 +393,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.9,
 					"includes": {
@@ -402,7 +402,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.9,
 					"includes": {
@@ -411,7 +411,7 @@
 				},
 				{
 					"probe": "savantPair",
-					"seatId": "savant",
+					"seat": "savant",
 					"mode": "one-each",
 					"random": 0.9,
 					"at": "2",

@@ -20,7 +20,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "golem",
+					"character": "golem",
 					"target": "poppygrower",
 					"is": "dies"
 				},
@@ -55,7 +55,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "golem",
+					"character": "golem",
 					"target": "recluse",
 					"is": "maybe"
 				},
@@ -98,7 +98,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "golem",
+					"character": "golem",
 					"target": "chef",
 					"is": "dies"
 				}
@@ -118,7 +118,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "golem",
+					"character": "golem",
 					"target": "imp",
 					"is": "no"
 				},
@@ -143,7 +143,7 @@
 				},
 				{
 					"probe": "dayUseOf",
-					"characterId": "golem",
+					"character": "golem",
 					"at": "spentToken",
 					"is": "May Not Nominate"
 				},

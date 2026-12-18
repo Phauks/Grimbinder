@@ -184,8 +184,8 @@
 			"steps": [
 				{
 					"probe": "reliability",
-					"seatId": "juggler",
-					"characterId": "juggler",
+					"seat": "juggler",
+					"character": "juggler",
 					"at": "mustBeFalse",
 					"is": true
 				},
@@ -199,8 +199,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "juggler",
-					"characterId": "pithag",
+					"seat": "juggler",
+					"character": "pithag",
 					"at": "mustBeFalse",
 					"is": null
 				}
@@ -234,8 +234,8 @@
 			"steps": [
 				{
 					"probe": "reliability",
-					"seatId": "chef",
-					"characterId": "chef",
+					"seat": "chef",
+					"character": "chef",
 					"matches": {
 						"mustBeFalse": true,
 						"falseSeat": "@vortox",
@@ -244,8 +244,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "recluse",
-					"characterId": "recluse",
+					"seat": "recluse",
+					"character": "recluse",
 					"at": "mustBeFalse",
 					"is": null
 				}
@@ -261,8 +261,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "chef",
-					"characterId": "chef",
+					"seat": "chef",
+					"character": "chef",
 					"at": "mustBeFalse",
 					"is": null
 				}
@@ -276,8 +276,8 @@
 			"steps": [
 				{
 					"probe": "reliability",
-					"seatId": "empath",
-					"characterId": "empath",
+					"seat": "empath",
+					"character": "empath",
 					"at": "mustBeFalse",
 					"is": true
 				},
@@ -286,8 +286,8 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "empath",
-					"characterId": "empath",
+					"seat": "empath",
+					"character": "empath",
 					"at": "mustBeFalse",
 					"is": null
 				}
@@ -407,15 +407,15 @@
 				},
 				{
 					"probe": "reliability",
-					"seatId": "banshee",
-					"characterId": "banshee",
+					"seat": "banshee",
+					"character": "banshee",
 					"at": "mustBeFalse",
 					"is": null
 				},
 				{
 					"probe": "reliability",
-					"seatId": "chef",
-					"characterId": "chef",
+					"seat": "chef",
+					"character": "chef",
 					"matches": {
 						"mustBeFalse": true,
 						"falseBy": "vortox"
@@ -472,6 +472,46 @@
 					"includes": {
 						"kind": "true-info"
 					}
+				}
+			]
+		},
+		{
+			"name": "a custom character with the same rule makes its types false",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Examples",
+			"script": [
+				"chef",
+				"recluse",
+				"imp",
+				"monk",
+				{
+					"id": "fogbank",
+					"name": "Fogbank",
+					"team": "minion",
+					"ability": "Outsider abilities yield false info.",
+					"rules": {
+						"falseInfo": {
+							"types": ["outsider"]
+						}
+					}
+				}
+			],
+			"cast": ["chef", "recluse", "imp", "fogbank", "monk"],
+			"steps": [
+				{
+					"probe": "reliability",
+					"seat": "recluse",
+					"character": "recluse",
+					"matches": {
+						"mustBeFalse": true,
+						"falseBy": "fogbank"
+					}
+				},
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"at": "mustBeFalse",
+					"is": null
 				}
 			]
 		}

@@ -6,7 +6,9 @@
 			"quote": "Julian, Alex, Evin, Lachlan, Sarah, Marianna and Amy do not know which character they are. Evin wakes each night and learns a thumbs up, but does not know why. Sarah wakes each night to choose a player, but does not know why. Amy wakes each night to choose a player, but does not know why. Sarah is executed and learns that she is the good Monk. Lachlan, guessing that he might be the Slayer, publicly says that he is the Slayer, and chooses Amy. Amy dies. Evin was the General, Lachlan was the Slayer and Amy was the Imp.",
 			"cast": ["chef", "empath", "general", "slayer", "monk", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "tor" },
+				{
+					"rule": "tor"
+				},
 				{
 					"probe": "setupModifierFor",
 					"character": "tor",
@@ -19,16 +21,34 @@
 					"at": "id",
 					"is": "tor"
 				},
-				{ "execute": "monk" },
+				{
+					"execute": "monk"
+				},
 				{
 					"probe": "game.at",
 					"path": "seats.@monk",
-					"matches": { "dead": true, "deathCause": "execution" }
+					"matches": {
+						"dead": true,
+						"deathCause": "execution"
+					}
 				},
-				{ "newDay": true },
-				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "dies" },
-				{ "dies": ["imp", "slayer"] },
-				{ "probe": "game.at", "path": "seats.@imp.deathCause", "is": "slayer" }
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "slayer",
+					"target": "imp",
+					"is": "dies"
+				},
+				{
+					"dies": ["imp", "slayer"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.deathCause",
+					"is": "slayer"
+				}
 			]
 		},
 		{
@@ -40,11 +60,21 @@
 				{
 					"probe": "seatRoles",
 					"is": {
-						"@0": { "characterId": "chef" },
-						"@1": { "characterId": "empath" },
-						"@2": { "characterId": "monk" },
-						"@3": { "characterId": "poisoner" },
-						"@4": { "characterId": "imp" }
+						"@0": {
+							"characterId": "chef"
+						},
+						"@1": {
+							"characterId": "empath"
+						},
+						"@2": {
+							"characterId": "monk"
+						},
+						"@3": {
+							"characterId": "poisoner"
+						},
+						"@4": {
+							"characterId": "imp"
+						}
 					}
 				}
 			]
@@ -54,7 +84,15 @@
 			"source": "https://wiki.bloodontheclocktower.com/Tor#How_to_Run",
 			"quote": "During setup, do not pass the bag to the players. Instead, draw the character tokens from the bag and place them in order in the Grimoire.",
 			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
-			"steps": [{ "rule": "tor" }, { "probe": "seatRoles", "is": {} }]
+			"steps": [
+				{
+					"rule": "tor"
+				},
+				{
+					"probe": "seatRoles",
+					"is": {}
+				}
+			]
 		},
 		{
 			"name": "tells a player who dies what character they are",
@@ -62,9 +100,20 @@
 			"quote": "If a player dies during the day, privately tell them what character and alignment they are.",
 			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "tor" },
-				{ "execute": "monk" },
-				{ "probe": "seatRoles", "is": { "@2": { "characterId": "monk" } } }
+				{
+					"rule": "tor"
+				},
+				{
+					"execute": "monk"
+				},
+				{
+					"probe": "seatRoles",
+					"is": {
+						"@2": {
+							"characterId": "monk"
+						}
+					}
+				}
 			]
 		},
 		{
@@ -73,13 +122,28 @@
 			"quote": "If a player dies at night, wake them, show them the YOU ARE info token, their character token, the YOU ARE info token, and either a thumbs up or a thumbs down.",
 			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
 			"steps": [
-				{ "rule": "tor" },
-				{ "probe": "night.steps", "night": "other", "contains": "tor" },
+				{
+					"rule": "tor"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "tor"
+				},
 				{
 					"probe": "stepInfoCards",
 					"character": "tor",
 					"night": "other",
-					"matches": [{ "token": { "id": "you-are" }, "filled": { "upTo": 1 } }]
+					"matches": [
+						{
+							"token": {
+								"id": "you-are"
+							},
+							"filled": {
+								"upTo": 1
+							}
+						}
+					]
 				}
 			]
 		}

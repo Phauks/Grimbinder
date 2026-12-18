@@ -23,7 +23,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": 1,
+					"seat": 1,
 					"is": true
 				},
 				{
@@ -34,7 +34,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": 1,
+					"seat": 1,
 					"is": false
 				},
 				{
@@ -165,7 +165,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": "empath",
+					"seat": "empath",
 					"is": false
 				}
 			]
@@ -203,7 +203,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": "empath",
+					"seat": "empath",
 					"is": true
 				}
 			]
@@ -307,7 +307,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": 2
 				},
 				{
@@ -365,7 +365,7 @@
 				},
 				{
 					"probe": "mayNominate",
-					"seatId": "empath",
+					"seat": "empath",
 					"is": true
 				},
 				{
@@ -441,7 +441,7 @@
 				},
 				{
 					"probe": "nominationsPerDay",
-					"seatId": "chef",
+					"seat": "chef",
 					"is": 1
 				},
 				{

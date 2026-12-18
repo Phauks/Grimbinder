@@ -4,20 +4,20 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'abilityChoice',
 	about:
-		'What choosing the ability of `characterId` (none: taking the choice back) as `via` on `seat` does: { dropReminders, hold?, tokenOn?, dropHeld? }, or null.',
+		'What choosing the ability of `character` (none: taking the choice back) as `via` on `seat` does: { dropReminders, hold?, tokenOn?, dropHeld? }, or null.',
 	game: true,
 	args: {
 		seat: { kind: 'seat' },
 		via: { kind: 'character' },
-		characterId: { kind: 'character', optional: true }
+		character: { kind: 'character', optional: true }
 	},
-	run: (input, { seat, via, characterId }) => {
+	run: (input, { seat, via, character }) => {
 		const at = gameOf(input);
 		return abilityChoice(
 			at.game,
 			seat as string,
 			via as string,
-			characterId as string | undefined,
+			character as string | undefined,
 			at.characters
 		);
 	}

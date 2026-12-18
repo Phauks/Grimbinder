@@ -186,7 +186,7 @@
 			"steps": [
 				{
 					"probe": "swapChoice",
-					"characterId": "snakecharmer",
+					"character": "snakecharmer",
 					"chosen": "imp",
 					"is": {
 						"seatId": "@imp",
@@ -254,13 +254,13 @@
 			"steps": [
 				{
 					"probe": "swapChoice",
-					"characterId": "snakecharmer",
+					"character": "snakecharmer",
 					"chosen": "chef",
 					"is": null
 				},
 				{
 					"probe": "swapChoice",
-					"characterId": "snakecharmer",
+					"character": "snakecharmer",
 					"chosen": "snakecharmer",
 					"is": null
 				}
@@ -280,7 +280,7 @@
 				},
 				{
 					"probe": "swapChoice",
-					"characterId": "snakecharmer",
+					"character": "snakecharmer",
 					"chosen": "imp",
 					"is": {
 						"seatId": "@imp",
@@ -312,7 +312,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "imp",
+					"seat": "imp",
 					"is": "philosopher"
 				},
 				{
@@ -336,7 +336,7 @@
 				},
 				{
 					"probe": "trueCharacter",
-					"seatId": "philosopher",
+					"seat": "philosopher",
 					"is": "imp"
 				}
 			]
@@ -352,7 +352,7 @@
 				},
 				{
 					"probe": "swapChoice",
-					"characterId": "snakecharmer",
+					"character": "snakecharmer",
 					"chosen": "imp",
 					"is": null
 				}
@@ -372,7 +372,7 @@
 				},
 				{
 					"probe": "swapChoice",
-					"characterId": "snakecharmer",
+					"character": "snakecharmer",
 					"chosen": "nodashii",
 					"is": {
 						"seatId": "@nodashii",
@@ -527,7 +527,7 @@
 				},
 				{
 					"probe": "swapChoice",
-					"characterId": "snakecharmer",
+					"character": "snakecharmer",
 					"chosen": "chef",
 					"is": {
 						"seatId": "@chef",

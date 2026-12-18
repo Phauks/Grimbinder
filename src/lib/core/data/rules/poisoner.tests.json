@@ -17,7 +17,7 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"characterId": "slayer",
+					"character": "slayer",
 					"target": "imp",
 					"is": "maybe"
 				},

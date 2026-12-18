@@ -3,11 +3,11 @@ import { gameOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {
 	id: 'notDeclared',
-	about: "Whether a jinx on the script says the Storyteller doesn't declare `characterId` in play.",
+	about: "Whether a jinx on the script says the Storyteller doesn't declare `character` in play.",
 	game: true,
-	args: { characterId: { kind: 'character' } },
-	run: (input, { characterId }) => {
+	args: { character: { kind: 'character' } },
+	run: (input, { character }) => {
 		const at = gameOf(input);
-		return notDeclared(at.game, characterId as string, at.characters);
+		return notDeclared(at.game, character as string, at.characters);
 	}
 };

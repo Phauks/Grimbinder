@@ -188,12 +188,8 @@ function ocrFiles(): Plugin {
 	};
 }
 
-const rulesTests = [
-	'src/lib/core/rules-tests/characters/**/*.test.ts',
-	'src/lib/core/rules-tests/jinxes/**/*.test.ts',
-	// The characters' and games' own tests files (`*.tests.json`, M100) run from here.
-	'src/lib/core/testing/item-tests/bundled.test.ts'
-];
+// The characters' and games' own tests files (`*.tests.json`, M100) run from here.
+const rulesTests = ['src/lib/core/testing/item-tests/bundled.test.ts'];
 
 export default defineConfig({
 	build: {
@@ -282,9 +278,8 @@ export default defineConfig({
 			},
 
 			{
-				// The per-character and per-jinx rules tests (04-architecture.md §10): over 300 small
-				// files of pure core tests, run in node without per-file isolation, which keeps them
-				// to a few seconds instead of ~25. They must not use vi.mock or leave module state.
+				// The characters' and games' tests files (M100): pure core tests, run in node without
+				// per-file isolation. They must not use vi.mock or leave module state.
 				extends: './vite.config.ts',
 				test: {
 					name: 'rules',
