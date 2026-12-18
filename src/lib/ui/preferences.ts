@@ -9,7 +9,13 @@ import {
 	type IconSetId,
 	type IconSlot
 } from '#lib/ui/icons/catalogue.ts';
-import { DEFAULT_ASSISTANCE, parseAssistance, type Assistance } from '#lib/ui/assistance.ts';
+import {
+	DEFAULT_ASSISTANCE,
+	GAME_ASSIST_KEYS,
+	parseAssistance,
+	type AssistKey,
+	type Assistance
+} from '#lib/ui/assistance.ts';
 import { DEFAULT_CORNER_LINES, parseCornerLines, type CornerLines } from '#lib/ui/corner-lines.ts';
 import { DEFAULT_THEME_ID, isThemeId } from '#lib/ui/themes/registry.ts';
 import {
@@ -174,6 +180,100 @@ export interface Preferences {
 	 */
 	qrModules: QrModules;
 	qrFinders: QrFinders;
+	/**
+	 * Each game's own settings, by its game id (Trevor, 2026-12-18: a Settings tab per game):
+	 * what it changed from the values above, which every game starts from.
+	 */
+	games: Readonly<Record<string, GamePreferences>>;
+}
+
+/** The settings a game keeps for itself, besides its help switches (`GAME_ASSIST_KEYS`). */
+export const GAME_PREFERENCE_KEYS = [
+	'setupForPlayers',
+	'dayForPlayers',
+	'ownWording',
+	'tileFace',
+	'tileOrderRandom',
+	'requireName',
+	'holdToReveal',
+	'slotMachine',
+	'reminderRemoval',
+	'countingReminders'
+] as const satisfies readonly (keyof Preferences)[];
+type GamePreferenceKey = (typeof GAME_PREFERENCE_KEYS)[number];
+
+/** What one game changed of its own settings. */
+export type GamePreferences = Partial<Pick<Preferences, GamePreferenceKey>> & {
+	assistance?: Partial<Assistance>;
+};
+
+const isGameKey = (key: string): key is GamePreferenceKey =>
+	(GAME_PREFERENCE_KEYS as readonly string[]).includes(key);
+const isGameAssist = (key: string): key is AssistKey =>
+	(GAME_ASSIST_KEYS as readonly string[]).includes(key);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	!!value && typeof value === 'object' && !Array.isArray(value);
+
+/** One game's saved settings, keeping only the valid ones it set. */
+function parseGamePreferences(raw: Record<string, unknown>): GamePreferences {
+	const full = parsePreferences(raw);
+	const out: Record<string, unknown> = {};
+	for (const key of GAME_PREFERENCE_KEYS) if (key in raw) out[key] = full[key];
+	if (isRecord(raw.assistance)) {
+		const assistance: Partial<Assistance> = {};
+		for (const key of GAME_ASSIST_KEYS)
+			if (typeof raw.assistance[key] === 'boolean') assistance[key] = full.assistance[key];
+		out.assistance = assistance;
+	}
+	return out as GamePreferences;
+}
+
+/** A game id as saved: short, so a hand-edited record can't grow without limit. */
+const MAX_GAME_ID = 64;
+
+function parseGames(raw: unknown): Preferences['games'] {
+	if (!isRecord(raw)) return {};
+	const games: Record<string, GamePreferences> = {};
+	for (const [id, value] of Object.entries(raw))
+		if (id.length <= MAX_GAME_ID && isRecord(value)) games[id] = parseGamePreferences(value);
+	return games;
+}
+
+/** The preferences as one game sees them: its own settings over the rest. */
+export function preferencesFor(prefs: Preferences, gameId: string): Preferences {
+	const own = prefs.games[gameId];
+	if (!own) return prefs;
+	const { assistance, ...rest } = own;
+	return { ...prefs, ...rest, assistance: { ...prefs.assistance, ...assistance } };
+}
+
+/** A change made while `gameId` is the game: its settings go to that game alone. */
+export function withChange(
+	prefs: Preferences,
+	gameId: string,
+	change: Partial<Preferences>
+): Preferences {
+	const own: Record<string, unknown> = { ...prefs.games[gameId] };
+	const shared: Record<string, unknown> = {};
+	for (const [key, value] of Object.entries(change)) {
+		if (key === 'assistance' && isRecord(value)) {
+			const mine = { ...(own.assistance as object | undefined) } as Record<string, unknown>;
+			const all = { ...prefs.assistance } as Record<string, unknown>;
+			for (const [k, v] of Object.entries(value)) (isGameAssist(k) ? mine : all)[k] = v;
+			own.assistance = mine;
+			shared.assistance = all;
+		} else if (isGameKey(key)) own[key] = value;
+		else shared[key] = value;
+	}
+	return parsePreferences({ ...prefs, ...shared, games: { ...prefs.games, [gameId]: own } });
+}
+
+/** One game's settings back to the app's defaults; the other games' stay. */
+export function withGameReset(prefs: Preferences, gameId: string): Preferences {
+	const own: Record<string, unknown> = {};
+	for (const key of GAME_PREFERENCE_KEYS) own[key] = DEFAULT_PREFERENCES[key];
+	own.assistance = Object.fromEntries(GAME_ASSIST_KEYS.map((k) => [k, DEFAULT_ASSISTANCE[k]]));
+	return parsePreferences({ ...prefs, games: { ...prefs.games, [gameId]: own } });
 }
 
 export const QR_CENTRES = ['script', 'picture', 'none'] as const;
@@ -289,7 +389,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	qrPictureZoom: 1,
 	qrPictureCorners: 'rounded',
 	qrModules: 'square',
-	qrFinders: 'square'
+	qrFinders: 'square',
+	games: {}
 };
 
 function oneOf<T extends string>(values: readonly T[], input: unknown, fallback: T): T {
@@ -360,6 +461,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		qrPictureCorners: oneOf(QR_PICTURE_CORNERS, input.qrPictureCorners, 'rounded'),
 		qrModules: oneOf(QR_MODULES, input.qrModules, 'square'),
 		qrFinders: oneOf(QR_FINDERS, input.qrFinders, 'square'),
+		games: parseGames(input.games),
 		soundVolume: parseScale(input.soundVolume, SOUND_VOLUME, DEFAULT_PREFERENCES.soundVolume),
 		ambienceOn: input.ambienceOn === true,
 		ambienceLevel: parseScale(

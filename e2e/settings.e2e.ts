@@ -11,7 +11,7 @@ async function openSettings(page: Page, section: string) {
 	await expect(dialog).toBeVisible();
 	await dialog
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: section })
+		.getByRole('button', { name: section, exact: true })
 		.tap();
 	await expect(dialog.getByRole('heading', { name: section, level: 2 })).toBeVisible();
 	return dialog;
@@ -115,9 +115,9 @@ test('a font chosen for one role from its dropdown applies to that role only and
 	);
 });
 
-test('Storyteller settings is a list of switches, saved on the device', async ({ page }) => {
+test("a game's settings are a list of switches, saved on the device", async ({ page }) => {
 	await page.goto('/');
-	const dialog = await openSettings(page, 'Storyteller');
+	const dialog = await openSettings(page, 'Blood on the Clocktower');
 	await expect(dialog.getByRole('radiogroup')).toHaveCount(0);
 	const walkthrough = dialog.getByRole('checkbox', {
 		name: 'Walk me through the night',
@@ -128,7 +128,7 @@ test('Storyteller settings is a list of switches, saved on the device', async ({
 	await expect(walkthrough).not.toBeChecked();
 
 	await page.reload();
-	const again = await openSettings(page, 'Storyteller');
+	const again = await openSettings(page, 'Blood on the Clocktower');
 	await expect(
 		again.getByRole('checkbox', { name: 'Walk me through the night', includeHidden: true })
 	).not.toBeChecked();
@@ -193,14 +193,14 @@ test('the board looks and background are in Theme, saved for the board', async (
 });
 
 // Trevor (2026-10-17): every setting is in Settings too, including the day timer's. Its sound
-// is in Sound with every other sound (plan U1), its mode in Storyteller.
-test('the day timer sound is in Sound settings and its mode in Storyteller', async ({ page }) => {
+// is in Sound with every other sound (plan U1), its mode in Hosting.
+test('the day timer sound is in Sound settings and its mode in Hosting', async ({ page }) => {
 	await page.goto('/');
 	const sound = await openSettings(page, 'Sound');
 	await sound.getByRole('combobox', { name: 'Timer sound' }).tap();
 	await page.getByRole('option', { name: 'Chime', exact: true }).tap();
 	await page.reload();
-	const dialog = await openSettings(page, 'Storyteller');
+	const dialog = await openSettings(page, 'Hosting');
 	await expect(dialog.getByRole('combobox', { name: 'Timer sound' })).toHaveCount(0);
 	// Two states, so a switch under the Day timer heading (Trevor, 2026-11-06).
 	await dialog.getByText('Stopwatch', { exact: true }).tap();
@@ -209,7 +209,7 @@ test('the day timer sound is in Sound settings and its mode in Storyteller', asy
 		0
 	);
 	await page.reload();
-	const again = await openSettings(page, 'Storyteller');
+	const again = await openSettings(page, 'Hosting');
 	await expect(
 		again.getByRole('checkbox', { name: 'Stopwatch', includeHidden: true })
 	).toBeChecked();
@@ -256,11 +256,13 @@ test('interface icon size changes interface icons only, not text or character ic
 	expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe(text);
 });
 
-test('the rules term switch is with theme and text, not Storyteller settings', async ({ page }) => {
+test("the rules term switch is with theme and text, not a game's settings", async ({ page }) => {
 	await page.goto('/');
-	const help = await openSettings(page, 'Storyteller');
+	const help = await openSettings(page, 'Blood on the Clocktower');
 	await expect(
-		help.getByRole('region', { name: 'Storyteller', exact: true }).getByText(/rules terms/i)
+		help
+			.getByRole('region', { name: 'Blood on the Clocktower', exact: true })
+			.getByText(/rules terms/i)
 	).toHaveCount(0);
 	await page.reload();
 	const terms = await openSettings(page, 'Text');
@@ -279,34 +281,63 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await openSettingsDialog(page);
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
 	const nav = dialog.getByRole('navigation', { name: 'Settings sections' });
-	// Trevor, 2026-10-17: every Storyteller-only setting is in Storyteller settings. (Install
-	// app, where offered, sits below the list.)
+	// Trevor, 2026-10-17: one list by topic; 2026-12-18: what any host uses in Hosting, and each
+	// game's own settings in its own tab. (Install app, where offered, sits below the list.)
 	await expect(nav.getByRole('list').getByRole('button')).toHaveText([
 		'Theme',
 		'Text',
 		'Icons',
-		'Storyteller',
+		'Hosting',
 		'Sound',
+		'Blood on the Clocktower',
+		'Werewolf',
+		'Ultimate Werewolf',
+		'Mafia',
 		'Player',
 		'Print',
 		'Language',
 		'Data'
 	]);
 	await expect(nav.getByRole('heading')).toHaveCount(0);
-	await nav.getByRole('button', { name: 'Storyteller', exact: true }).tap();
+	await nav.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await expect(dialog).not.toContainText('Applies to');
 	await expect(dialog.getByRole('heading', { level: 3 })).toHaveText([
-		// Setup, Reminders and Day timer have their own headings (Trevor, 2026-11-06).
+		// Setup and Reminders have their own headings (Trevor, 2026-11-06).
 		'Night',
 		'Setup',
 		'Bag draw',
 		'Day',
-		'Reminders',
+		'Reminders'
+	]);
+	const back = dialog.getByRole('button', { name: 'All settings' });
+	if (await back.isVisible()) await back.tap();
+	await nav.getByRole('button', { name: 'Hosting', exact: true }).tap();
+	await expect(dialog.getByRole('heading', { level: 3 })).toHaveText([
 		'Day timer',
 		'PIN and locks',
 		'Share',
 		'QR codes'
 	]);
+});
+
+// Trevor picked a Settings tab per game (2026-12-18): a game keeps its own settings, and shows
+// none of the help that works from characters it doesn't have.
+test("each game's tab keeps its own settings", async ({ page }) => {
+	await page.goto('/');
+	const werewolf = await openSettings(page, 'Werewolf');
+	await expect(werewolf.getByText('Suggest Savant information', { exact: true })).toHaveCount(0);
+	await werewolf.getByText('Walk me through the night', { exact: true }).tap();
+	await page.reload();
+	const again = await openSettings(page, 'Werewolf');
+	await expect(
+		again.getByRole('checkbox', { name: 'Walk me through the night', includeHidden: true })
+	).not.toBeChecked();
+	await page.reload();
+	const botc = await openSettings(page, 'Blood on the Clocktower');
+	await expect(botc.getByText('Suggest Savant information', { exact: true })).toBeVisible();
+	await expect(
+		botc.getByRole('checkbox', { name: 'Walk me through the night', includeHidden: true })
+	).toBeChecked();
 });
 
 test('text alignment switches body text between left aligned and justified', async ({ page }) => {

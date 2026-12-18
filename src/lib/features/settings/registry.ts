@@ -17,7 +17,10 @@ export interface SettingsSection {
 	 */
 	label: string | Message;
 	icon: IconSlot;
-	component: Component;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- drawn with `props`, whatever they are
+	component: Component<any>;
+	/** What the component is drawn with, such as a game's tab's game. */
+	props?: Record<string, unknown>;
 	/** Optional control shown beside the section heading, such as Diagnostics' Refresh icon. */
 	headingAction?: Component;
 	/**

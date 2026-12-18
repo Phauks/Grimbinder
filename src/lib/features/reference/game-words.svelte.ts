@@ -11,6 +11,7 @@ import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
+import { preferences } from '#lib/ui/preferences.svelte.ts';
 
 let active = $state.raw<Ruleset>(BOTC);
 
@@ -29,10 +30,13 @@ export function useGameWords(get: () => Ruleset | undefined): void {
 		if (!ruleset) return;
 		active = ruleset;
 		locale.useGame(ruleset);
+		// The game's own settings, from its Settings tab.
+		preferences.game = ruleset.id;
 		return () => {
 			if (active !== ruleset) return;
 			active = BOTC;
 			locale.useGame(BOTC);
+			preferences.game = BOTC.id;
 		};
 	});
 }

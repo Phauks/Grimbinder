@@ -1,5 +1,6 @@
 import { registerSettingsSection } from '../registry.ts';
-import AssistanceSection from './AssistanceSection.svelte';
+import HostingSection from './HostingSection.svelte';
+import { registerGameSections } from './game-sections.ts';
 import ThemeSection from './ThemeSection.svelte';
 import TextSection from './TextSection.svelte';
 import { resets } from './resets.ts';
@@ -40,14 +41,16 @@ registerSettingsSection({
 	reset: resets.icons,
 	order: 20
 });
+// What any host uses whatever the game, then each game's own tab (Trevor picked A, 2026-12-18).
 registerSettingsSection({
-	id: 'assistance',
-	label: { key: 'settings.storyteller' },
+	id: 'hosting',
+	label: { key: 'settings.hosting' },
 	icon: 'assistance',
-	component: AssistanceSection,
-	reset: resets.assistance,
+	component: HostingSection,
+	reset: resets.hosting,
 	order: 35
 });
+registerGameSections(36.5);
 registerSettingsSection({
 	// The interface language, per device (Trevor, 2026-10-25: English only for now).
 	id: 'language',

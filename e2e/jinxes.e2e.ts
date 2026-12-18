@@ -276,14 +276,14 @@ async function openDay(page: Page) {
 	return day;
 }
 
-/** Turns on Settings › Storyteller › Track nominations, for the seats' nomination marks. */
+/** Turns on Settings › Blood on the Clocktower › Track nominations, for the seats' nomination marks. */
 async function trackNominations(page: Page) {
 	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
 	await page.getByRole('dialog').getByRole('button', { name: 'Settings' }).tap();
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();

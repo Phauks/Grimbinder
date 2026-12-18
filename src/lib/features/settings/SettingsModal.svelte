@@ -153,14 +153,14 @@
 							/></span
 						>{/if}
 				</div>
-				<active.component />
+				<active.component {...active.props} />
 			</section>
 		{/if}
 	</div>
 	{#if searching && !found}<div class="index" hidden inert bind:this={indexHost}>
 			{#each sections as section (section.id)}
 				<div data-section={section.id} data-section-label={sectionLabel(section.label, say)}>
-					<section.component />
+					<section.component {...section.props} />
 				</div>
 			{/each}
 		</div>{/if}

@@ -12,7 +12,7 @@
 
 	/**
 	 * One game's settings (Trevor, 2026-10-28), the same rows in the start flow's Game settings
-	 * step and in the board's Game settings: each changes this game only. Settings › Storyteller
+	 * step and in the board's Game settings: each changes this game only. Settings › each game's tab
 	 * holds the same rows as the default for new games. Day and Bag draw are tabs, so the
 	 * dialog fits a phone without a long scroll (Trevor, 2026-10-29).
 	 */

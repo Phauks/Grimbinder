@@ -16,7 +16,7 @@ export const settings = {
 	'settings.groupSetupPhase': 'Setup',
 	'settings.groupReminders': 'Reminders',
 	'settings.icons': 'Icons',
-	'settings.storyteller': '{Host}',
+	'settings.hosting': 'Hosting',
 	'settings.reset': 'Reset settings',
 	'settings.data': 'Data',
 	'settings.sectionLanguage': 'Language',
