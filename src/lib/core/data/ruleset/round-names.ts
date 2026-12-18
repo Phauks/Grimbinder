@@ -1,23 +1,40 @@
-/**
- * A game's names for its nights and days (`parts/rounds.ts`): what the board, the pane, Game
- * info, Resume and the night order call them. The game state counts nights and days from 1; a
- * game whose first night is Night 0 shows every night one lower, and its days as they are.
- */
+import type { PhaseRuns } from './parts/rounds.ts';
 import type { Ruleset } from './types.ts';
+
+/**
+ * A game's names for its phases (`parts/rounds.ts`): what the board, the pane, Game info, Resume
+ * and the night order call them. The game state counts nights and days from 1; a phase whose
+ * first one is numbered 0 shows every one of them one lower.
+ */
 
 const filled = (name: string, number: number): string =>
 	name.replaceAll('{number}', String(number));
 
+/** The game's phase that runs as `runs`, or Blood on the Clocktower's words for it. */
+function phaseOf(ruleset: Ruleset, runs: PhaseRuns) {
+	return (
+		ruleset.rounds.phases.find((p) => p.runs === runs) ?? {
+			runs,
+			name: runs === 'night' ? 'Night {number}' : 'Day {number}'
+		}
+	);
+}
+
+/** The phase run as `runs` in round `number` (counted from 1), in the game's words. */
+export function phaseName(ruleset: Ruleset, runs: PhaseRuns, number: number): string {
+	const phase = phaseOf(ruleset, runs);
+	if (number === 1 && phase.first) return phase.first;
+	return filled(phase.name, number - 1 + (phase.firstNumber ?? 1));
+}
+
 /** Night `number` (counted from 1) in the game's words: "Night 1", "Night 0" or "Prologue". */
 export function nightName(ruleset: Ruleset, number: number): string {
-	const rounds = ruleset.rounds;
-	if (number === 1 && rounds.firstNight) return rounds.firstNight;
-	return filled(rounds.night, number - 1 + (rounds.firstNightNumber ?? 1));
+	return phaseName(ruleset, 'night', number);
 }
 
 /** Day `number` (counted from 1) in the game's words: "Day 3". */
 export function dayName(ruleset: Ruleset, number: number): string {
-	return filled(ruleset.rounds.day, number);
+	return phaseName(ruleset, 'day', number);
 }
 
 /** The night order's heading for the first night, or for every later night. */

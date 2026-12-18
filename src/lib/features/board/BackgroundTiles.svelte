@@ -18,7 +18,13 @@
 		stillDefaults,
 		type StillId
 	} from '#lib/core/backgrounds/still.ts';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { BackgroundChoice } from './backgrounds.ts';
+	import { libraryBackgrounds, sameScene } from './library-backgrounds.svelte.ts';
 
 	/**
 	 * The background tiles, in the open board's Background row and the default's in Settings:
@@ -37,18 +43,28 @@
 	/** Still pictures of each moving background at its first preset, drawn by its own scene. */
 	const THUMBS: Record<MovingId, string> = { vortex, fire, rain, stars, yinyang };
 
-	const stillId = $derived(current?.kind === 'preset' ? current.id : undefined);
+	/** The Library background the choice is, settings and all (Trevor, 2026-12-18). */
+	const fromLibrary = $derived(
+		current && libraryBackgrounds.list.find((b) => sameScene(b.scene, current))
+	);
+	const stillId = $derived(current?.kind === 'preset' && !fromLibrary ? current.id : undefined);
 	const stillTiles = STILL_IDS.map((id) => ({
 		id,
 		css: stillCss({ id, params: stillDefaults(id) })
 	}));
+
+	/** Search, open on the Workshop's backgrounds. */
+	function findInWorkshop() {
+		keepSearchKind('background');
+		void goto(resolve('/scripts'));
+	}
 
 	function chooseStill(id: StillId) {
 		if (stillId === id) return;
 		onChoose({ kind: 'preset', id, params: stillDefaults(id) });
 	}
 	function chooseMoving(id: MovingId) {
-		if (current?.kind === 'moving' && current.id === id) return;
+		if (current?.kind === 'moving' && current.id === id && !fromLibrary) return;
 		onChoose({ kind: 'moving', id, params: movingDefaults(id) });
 	}
 </script>
@@ -90,7 +106,7 @@
 					type="button"
 					class="preset"
 					data-moving={id}
-					aria-pressed={current?.kind === 'moving' && current.id === id}
+					aria-pressed={current?.kind === 'moving' && current.id === id && !fromLibrary}
 					onclick={() => chooseMoving(id)}
 				>
 					<img class="swatch" src={THUMBS[id]} alt="" />
@@ -98,6 +114,31 @@
 				</button>
 			{/each}
 		</div>
+	</div>
+	<div class="group" role="group" aria-labelledby="{labelledBy}-library">
+		<span class="heading" id="{labelledBy}-library">{t('settings.backgroundLibrary')}</span>
+		<div class="presets">
+			{#each libraryBackgrounds.list as background (background.id)}
+				{@const scene = background.scene}
+				<button
+					type="button"
+					class="preset"
+					data-library={background.id}
+					aria-pressed={fromLibrary?.id === background.id}
+					onclick={() => onChoose({ ...scene, params: { ...scene.params } } as BackgroundChoice)}
+				>
+					{#if scene.kind === 'moving'}
+						<img class="swatch" src={THUMBS[scene.id]} alt="" />
+					{:else}
+						<span class="swatch" style:background={stillCss(scene)}></span>
+					{/if}
+					<span>{background.name}</span>
+				</button>
+			{:else}
+				<NoneState />
+			{/each}
+		</div>
+		<Button icon="search" onclick={findInWorkshop}>{t('settings.backgroundFind')}</Button>
 	</div>
 </div>
 

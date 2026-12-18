@@ -10,6 +10,7 @@
  */
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
+import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
@@ -20,8 +21,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 
 /**
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
- * art pack a picture for each of some characters, 2026-12-18; achievements a set for one game,
- * Trevor 2026-12-18).
+ * art pack a picture for each of some characters, a background one of the app's scenes with
+ * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -31,6 +32,7 @@ export const WORKSHOP_KINDS = [
 	'character',
 	'collection',
 	'art-pack',
+	'background',
 	'achievements'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
@@ -44,7 +46,11 @@ export const WORKSHOP_TAGS = [
 	'Chaotic',
 	'Information heavy',
 	'Homebrew characters',
-	'No night deaths'
+	'No night deaths',
+	'Moving',
+	'Still',
+	'Dark',
+	'Calm'
 ] as const;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[number];
 
@@ -113,6 +119,11 @@ export interface WorkshopPublish {
 	tests?: unknown;
 }
 
+/** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
+export interface WorkshopPublishRequest extends WorkshopPublish {
+	checksum: string;
+}
+
 /** One item, as Search lists it. */
 export interface WorkshopItem {
 	id: string;
@@ -149,6 +160,8 @@ export interface WorkshopVersion {
 	notes: string;
 	/** Its file is still kept, so it can be downloaded. */
 	kept: boolean;
+	/** The checksum of its file and tests (`workshopChecksum`), while they are kept. */
+	checksum?: string;
 }
 
 /** `GET /api/workshop/items/<id>`: an item's page. */
@@ -179,6 +192,11 @@ export interface WorkshopDownload {
 	file: unknown;
 	/** The version's tests file, when its author published one. */
 	tests?: unknown;
+	/**
+	 * The checksum of `file` and `tests` (`workshopChecksum`), taken when the version was
+	 * published; the app checks it before anything reaches the Library.
+	 */
+	checksum: string;
 }
 
 /** `GET /api/workshop/mine`: what the signed-in account published and favourited. */
@@ -215,6 +233,9 @@ export function parseItemPath(
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 
+/** Kinds that fit any game, so an item of them may name a game or none: a background fits any board. */
+export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background'];
+
 /** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
 	if (typeof value !== 'string') return undefined;
@@ -235,6 +256,7 @@ function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
 export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'script') return Array.isArray(file) && file.length > 0;
 	if (kind === 'art-pack') return readArtPack(file).ok;
+	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (kind === 'achievements') return readAchievementSet(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
@@ -277,7 +299,7 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
  * The publish request in `body`, checked; undefined when any part is missing or wrong. The
  * file's own contents are the app's to check when it opens: here only its shape and size.
  */
-export function readPublish(body: unknown): WorkshopPublish | undefined {
+export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!isObject(body)) return undefined;
 	const kind = WORKSHOP_KINDS.find((k) => k === body.kind);
 	const name = text(body.name, MAX_NAME);
@@ -287,8 +309,16 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
 	if (typeof body.listed !== 'boolean') return undefined;
 
+	// A game names none; a kind that fits any game may name one or none.
 	const game = body.game;
-	if (kind === 'game' ? game !== undefined : typeof game !== 'string' || !GAME_ID.test(game)) {
+	const gameValid = typeof game === 'string' && GAME_ID.test(game);
+	if (
+		kind === 'game'
+			? game !== undefined
+			: GAME_OPTIONAL_KINDS.includes(kind)
+				? game !== undefined && !gameValid
+				: !gameValid
+	) {
 		return undefined;
 	}
 	const players = readPlayers(body.players);
@@ -312,6 +342,7 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 		return undefined;
 	}
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
+	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
 
 	return {
 		...(body.id === undefined ? {} : { id: body.id as string }),
@@ -325,7 +356,8 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 		listed: body.listed,
 		needs: needs as string[],
 		file: body.file,
-		...(body.tests === undefined ? {} : { tests: body.tests })
+		...(body.tests === undefined ? {} : { tests: body.tests }),
+		checksum: body.checksum
 	};
 }
 
@@ -357,4 +389,33 @@ export function allNeeds(id: string, needsOf: (id: string) => string[] | undefin
 	};
 	visit(id);
 	return order;
+}
+
+/** A checksum's shape: the hash's name, then its 64 hex digits. */
+const CHECKSUM = /^sha256-[0-9a-f]{64}$/;
+
+/**
+ * `value` as JSON with every object's keys in order, so the same data always gives the same
+ * text, whichever order a sender wrote its keys in.
+ */
+export function canonicalJson(value: unknown): string {
+	if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+	if (isObject(value)) {
+		const keys = Object.keys(value)
+			.filter((key) => value[key] !== undefined)
+			.sort();
+		return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
+	}
+	return JSON.stringify(value) ?? 'null';
+}
+
+/**
+ * The checksum of one version (Trevor, 2026-12-18: "all downloads should have a checksum"):
+ * SHA-256 of its file and tests as canonical JSON. Publish sends it, the Workshop checks and
+ * keeps it, and the app checks a download against it before anything reaches the Library.
+ */
+export async function workshopChecksum(file: unknown, tests?: unknown): Promise<string> {
+	const text = canonicalJson(tests === undefined ? { file } : { file, tests });
+	const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+	return `sha256-${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }

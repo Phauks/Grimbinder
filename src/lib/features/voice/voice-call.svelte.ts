@@ -494,6 +494,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			...(this.keeper.picked.mirror && { mirrored: true as const })
 		});
 		if (!sentVideo) this.#send({ type: 'voice-camera', on: false });
+		if (this.muted.audio) this.#send({ type: 'voice-mic', on: false });
 	}
 
 	/**
@@ -538,6 +539,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (kind === 'audio') {
 			for (const track of local.getAudioTracks()) track.enabled = !off;
 			await sender?.replaceTrack(off ? null : (local.getAudioTracks()[0] ?? null));
+			// A microphone sending nothing makes the call server wait 8 s for each pull of it.
+			this.#send({ type: 'voice-mic', on: !off });
 			return;
 		}
 		if (!this.camera || !sender) return;

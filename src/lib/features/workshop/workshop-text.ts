@@ -15,6 +15,7 @@ export const KIND_ICON: Record<WorkshopKind, IconSlot> = {
 	character: 'buildCharacter',
 	collection: 'players',
 	'art-pack': 'appearance',
+	background: 'boardSettings',
 	achievements: 'achievement'
 };
 
