@@ -168,10 +168,7 @@
 		 * the app's items live.
 		 */
 		watchedHistory?: boolean;
-		/**
-		 * The board's height in a box smaller than the screen (Grim view's dialog), in pixels;
-		 * by default the screen's.
-		 */
+		/** The board's height, in pixels, in a box smaller than the screen (Grim view's). */
 		boxHeight?: number;
 	}
 
@@ -388,8 +385,7 @@
 	 * After the tap's click, so it doesn't land in the field.
 	 */
 	function editNote(seatId: SeatId, fromMark = false) {
-		// The pane is under no sheet, beside the board or over it on a phone: the seat's sheet
-		// steps aside for it.
+		// The pane is under no sheet, beside the board or over it: the seat's sheet steps aside.
 		sheetOpen = false;
 		const host = roomHost();
 		const member = host.code ? host.members.find((m) => m.seatId === seatId) : undefined;
