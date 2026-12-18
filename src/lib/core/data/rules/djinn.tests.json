@@ -1,0 +1,157 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Storyteller blocks Pit-Hag from creating Heretic (the rule to read out)",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn#Examples",
+			"quote": "The Pit-Hag and the Heretic are Jinxed. At the start of the game, the Storyteller reads out the Djinn's special rule: “A Pit-Hag cannot create a Heretic.” Later in the game, the Pit-Hag tries to create a Heretic. The Storyteller shakes their head, and the Pit-Hag must choose another character to create.",
+			"script": ["pithag", "heretic", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"characters": ["heretic", "pithag"]
+						}
+					]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["pithag", "heretic"],
+					"matches": [{}]
+				}
+			]
+		},
+		{
+			"name": "Example 1: Storyteller blocks Pit-Hag from creating Heretic (creating the Heretic warns)",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn#Examples",
+			"quote": "The Pit-Hag and the Heretic are Jinxed. At the start of the game, the Storyteller reads out the Djinn's special rule: “A Pit-Hag cannot create a Heretic.” Later in the game, the Pit-Hag tries to create a Heretic. The Storyteller shakes their head, and the Pit-Hag must choose another character to create.",
+			"cast": ["pithag", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "heretic"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "jinxed-character"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Spy jinx read aloud to hide Minion",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn#Examples",
+			"quote": "The Spy and the Magician are Jinxed. At the start of the game, the Storyteller reads out the Djinn's special rule: \"When the Spy sees the grimoire, the Demon and the Magician's character tokens are removed.\" There is no Spy and no Magician in play, but the Storyteller reads this aloud anyway so that the good team doesn't know which Minion is in play.",
+			"script": ["spy", "magician", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"characters": ["magician", "spy"]
+						}
+					]
+				},
+				{
+					"probe": "activeJinxes",
+					"inPlay": ["chef", "empath", "poisoner", "imp"],
+					"is": []
+				},
+				{
+					"probe": "startingRuleCharacters",
+					"script": [
+						{
+							"id": "_meta",
+							"name": "Jinxed"
+						},
+						"spy",
+						"magician",
+						"chef",
+						"empath",
+						"poisoner",
+						"imp",
+						"djinn"
+					],
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "has jinxes to read out only when jinxed characters are on the character sheet (none)",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn#How_to_Run",
+			"quote": "At the start of the game, if there are jinxed characters on the character sheet, declare that the Djinn is in play and inform the group of all Djinn special rules for this game.",
+			"script": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "has jinxes to read out only when jinxed characters are on the character sheet (the Spy and the Magician)",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn#How_to_Run",
+			"quote": "At the start of the game, if there are jinxed characters on the character sheet, declare that the Djinn is in play and inform the group of all Djinn special rules for this game.",
+			"script": ["spy", "magician", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [{}]
+				}
+			]
+		},
+		{
+			"name": "shows the Djinn as in play on the day panel once declared",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn#How_to_Run",
+			"quote": "declare that the Djinn is in play",
+			"cast": ["spy", "magician", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"rule": "djinn"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "djinn",
+					"matches": [
+						{
+							"group": "announcement",
+							"text": "[djinn] is in play"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "applies a jinx whose two characters are both in play",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn#How_to_Run",
+			"quote": "Follow the Djinn instructions as listed on the Script Tool printout.",
+			"script": ["spy", "magician", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"characters": ["magician", "spy"]
+						}
+					]
+				},
+				{
+					"probe": "activeJinxes",
+					"inPlay": ["spy", "magician", "chef", "imp"],
+					"matches": [
+						{
+							"characters": ["magician", "spy"]
+						}
+					]
+				},
+				{
+					"probe": "activeJinxes",
+					"inPlay": ["spy", "chef", "imp"],
+					"is": []
+				}
+			]
+		}
+	]
+}

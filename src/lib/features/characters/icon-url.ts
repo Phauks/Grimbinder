@@ -7,6 +7,7 @@ import {
 	type Alignment,
 	type Character
 } from '#lib/core/data/index.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 
 /**
  * A character's icon. Official characters have one emoji icon for either alignment. Homebrew
@@ -16,6 +17,9 @@ import {
  * flipped-alignment icon. A homebrew character with no image gets the generic icon.
  */
 export function iconUrl(character: Character, alignment?: Alignment): string | undefined {
+	// The device's chosen art pack first, for the characters it has a picture of (2026-12-17).
+	const art = characterArt.picture(character.id, alignment ?? defaultAlignment(character.type));
+	if (art) return art;
 	if (!character.edition) {
 		const usual = defaultAlignment(character.type);
 		const own = homebrewImage(

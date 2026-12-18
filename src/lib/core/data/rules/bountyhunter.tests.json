@@ -1,0 +1,289 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Bounty Hunter finds an evil Harpy, then another",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter#Examples",
+			"quote": "Alex is the Bounty Hunter, Ben is the Harpy, and Abdallah is the Tea Lady. During setup, the Storyteller decides that Abdallah will be the Evil Tea Lady. On the first night, Alex learns Ben. On day 3, Ben is executed. That night, Alex learns Abdallah.",
+			"cast": ["bountyhunter", "harpy", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"choice": {
+						"seats": ["@harpy"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"choice": {
+						"seats": ["@imp"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"choice": {
+						"seats": ["@chef"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned Bounty Hunter gets a good player instead",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter#Examples",
+			"quote": "On the first night, the Bounty Hunter learns Julian, who is the evil Baron. When Julian dies, the Poisoner targets the Bounty Hunter. That night, the Bounty Hunter learns Evin, who is the good Magician.",
+			"cast": ["bountyhunter", "baron", "magician", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"choice": {
+						"seats": ["@baron"]
+					},
+					"is": true
+				},
+				{
+					"execute": "baron"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"poisoned": "bountyhunter"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"choice": {
+						"seats": ["@magician"]
+					},
+					"is": false
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"choice": {
+						"seats": ["@magician"]
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Bounty Hunter learns two good players",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter#Examples",
+			"quote": "Lachlan is the Drunk who thinks he is the Bounty Hunter. No evil Townsfolk was added at setup, because the Bounty Hunter is not in play. On the first night, Lachlan learns Marianna, who is the good Empath. When Marianna dies, Lachlan learns Doug, who is the good Flowergirl.",
+			"cast": ["bountyhunter", "harpy", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"drunk": "bountyhunter"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "bountyhunter",
+					"character": "bountyhunter",
+					"choice": {
+						"seats": ["@chef"]
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "never learns the same evil player twice",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter#Summary",
+			"quote": "The Bounty Hunter cannot learn the same evil player twice.",
+			"cast": ["bountyhunter", "harpy", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["harpy", "bountyhunter", "Know"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"moves": ["bountyhunter", "Know", "poisoner"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyhunter",
+						"label": "Know"
+					},
+					"seat": "harpy",
+					"is": ["earlier-pick"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyhunter",
+						"label": "Know"
+					},
+					"seat": "poisoner",
+					"is": ["earlier-pick"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyhunter",
+						"label": "Know"
+					},
+					"seat": "imp",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "asks for one evil Townsfolk at setup",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter#How_to_Run",
+			"quote": "During setup, turn one Townsfolk character token upside down, to represent that they are evil.",
+			"cast": ["bountyhunter", "harpy", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "setupAlignmentTasks",
+					"matches": [
+						{
+							"characterId": "bountyhunter",
+							"type": "townsfolk",
+							"alignment": "evil",
+							"count": 1,
+							"done": false
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "setupAlignmentTasks",
+					"matches": [
+						{
+							"seats": ["@chef"],
+							"done": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "prepares the Know reminder for an evil player only",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter#How_to_Run",
+			"quote": "Mark one evil player with the KNOW reminder.",
+			"cast": ["bountyhunter", "harpy", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "bountyhunter",
+					"at": "0",
+					"matches": {
+						"tokens": ["Know"],
+						"target": "an evil player"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyhunter",
+						"label": "Know"
+					},
+					"seat": "harpy",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyhunter",
+						"label": "Know"
+					},
+					"seat": "chef",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "wakes on a later night only when the player marked Know has died",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter#How_to_Run",
+			"quote": "Each time the player marked KNOW dies, mark a new evil player with the KNOW reminder. That night, wake the Bounty Hunter, point to the player marked KNOW, then put the Bounty Hunter to sleep.",
+			"cast": ["bountyhunter", "harpy", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"reminder": ["harpy", "bountyhunter", "Know"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "bountyhunter",
+					"holder": "bountyhunter",
+					"is": false
+				},
+				{
+					"execute": "harpy"
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "bountyhunter",
+					"holder": "bountyhunter",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Kazali jinx: creates no evil Townsfolk once the Kazali makes the Bounty Hunter a Minion",
+			"jinx": "kazali",
+			"source": "https://wiki.bloodontheclocktower.com/Bounty_Hunter (Related Jinxes)",
+			"cast": ["bountyhunter", "chef", "empath", "kazali"],
+			"steps": [
+				{
+					"probe": "setupAlignmentTasks",
+					"matches": [{}]
+				},
+				{
+					"becomes": ["bountyhunter", "poisoner", "evil"]
+				},
+				{
+					"probe": "setupAlignmentTasks",
+					"is": []
+				}
+			]
+		}
+	]
+}

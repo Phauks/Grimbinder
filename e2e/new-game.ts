@@ -6,7 +6,7 @@ import { paneButton } from './players.ts';
 const BASE_THREE = ['Trouble Brewing', 'Bad Moon Rising', 'Sects & Violets'];
 
 /** Picks `name` from a drop-down, unless it already shows it. */
-async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
+export async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
 	if ((await trigger.textContent())?.trim() === name) return;
 	const option = page.getByRole('option', { name, exact: true });
 	// A tap straight after the page loads can land before the drop-down listens: try again.
