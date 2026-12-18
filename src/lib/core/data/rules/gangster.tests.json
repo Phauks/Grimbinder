@@ -1,0 +1,222 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Baron agrees, and the Saint dies",
+			"source": "https://wiki.bloodontheclocktower.com/Gangster#Examples",
+			"quote": "The Gangster neighbors the Saint and the Baron. The Gangster asks the Baron if they want to kill the Saint. The Baron agrees and the Saint dies.",
+			"cast": ["gangster", "saint", "imp", "chef", "baron"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gangster",
+					"target": "saint",
+					"is": "dies"
+				},
+				{
+					"dies": ["saint", "gangster"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@saint",
+					"matches": {
+						"dead": true,
+						"deathCause": "gangster"
+					}
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Engineer asks for Po's death; Gangster agrees",
+			"source": "https://wiki.bloodontheclocktower.com/Gangster#Examples",
+			"quote": "The Gangster neighbours the Chambermaid and the Poppy Grower, but they are both dead. The Gangster’s two living neighbours are the Engineer and the Po. The Gangster talks with the Po and offers to kill the Engineer. The Po declines. The Gangster talks with the Engineer and the Engineer asks the Gangster to kill the Po. The Gangster agrees, and the Po dies. Good wins.",
+			"cast": ["gangster", "chambermaid", "engineer", "chef", "monk", "po", "poppygrower"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": "chambermaid"
+				},
+				{
+					"dies": "poppygrower"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gangster",
+					"target": "chambermaid",
+					"is": "no"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gangster",
+					"target": "engineer",
+					"is": "dies"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gangster",
+					"target": "po",
+					"is": "dies"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gangster",
+					"target": "chef",
+					"is": "no"
+				},
+				{
+					"dies": ["po", "gangster"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"holds": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Fool's ability blocks Sage and Gangster's kill",
+			"source": "https://wiki.bloodontheclocktower.com/Gangster#Examples",
+			"quote": "The Gangster neighbours the Fool and the Sage. The Sage and the Gangster kill the Fool but the Fool doesn’t die, because of the Fool's ability. The Gangster may not use their ability again today.",
+			"cast": ["gangster", "fool", "imp", "chef", "sage"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "gangster",
+					"matches": {
+						"spentToken": "No Ability"
+					}
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gangster",
+					"target": "fool",
+					"not": true,
+					"is": "dies"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@gangster",
+						"characterId": "gangster",
+						"on": "@fool"
+					}
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@gangster",
+						"characterId": "gangster",
+						"on": "@sage"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["already-used"]
+				}
+			]
+		},
+		{
+			"name": "may use its ability again on a later day",
+			"source": "https://wiki.bloodontheclocktower.com/Gangster#How_to_Run",
+			"quote": "Once per day, the Gangster can declare that they wish to use their ability.",
+			"cast": ["gangster", "saint", "imp", "chef", "baron"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@gangster",
+						"characterId": "gangster",
+						"on": "@saint"
+					}
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@gangster",
+						"characterId": "gangster",
+						"on": "@baron"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["already-used"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@gangster",
+						"characterId": "gangster",
+						"on": "@baron"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "offers the Gangster as a cause of death for its alive neighbours only",
+			"source": "https://wiki.bloodontheclocktower.com/Gangster#How_to_Run",
+			"quote": "If so, ask if an alive neighbor agrees. If an alive neighbor agrees, the other alive neighbor dies. If both alive neighbors agree, the Gangster chooses which alive neighbor dies.",
+			"cast": ["gangster", "chambermaid", "engineer", "chef", "monk", "po"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chambermaid", "po"]
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "engineer",
+					"day": true,
+					"contains": "gangster"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "po",
+					"day": true,
+					"contains": "gangster"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "chef",
+					"day": true,
+					"not": true,
+					"contains": "gangster"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "gangster",
+					"day": true,
+					"not": true,
+					"contains": "gangster"
+				}
+			]
+		}
+	]
+}

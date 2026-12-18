@@ -1,0 +1,463 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Night-two swap turns Imp into Lleech",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Examples",
+			"quote": "On the second night, the Engineer chooses that the Demon is a Lleech. Lewis, who was the Imp, is now the Lleech.",
+			"cast": ["engineer", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "characterChanger",
+					"character": "engineer",
+					"is": "@engineer"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "engineer",
+					"is": ["@imp", "@poisoner"]
+				},
+				{
+					"becomes": ["imp", "lleech"]
+				},
+				{
+					"reminder": ["engineer", "engineer", "No Ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.characterId",
+					"is": "lleech"
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "imp",
+					"is": "evil"
+				},
+				{
+					"probe": "characterChanger",
+					"character": "engineer",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Baron becomes Boomdandy, extra Outsiders stay",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Examples",
+			"quote": "On the first night, the Engineer changes the Baron into the Boomdandy. There are still an extra two Outsiders in play.",
+			"cast": ["engineer", "baron", "imp", "butler", "saint", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "changeableSeats",
+					"character": "engineer",
+					"contains": "@baron"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "engineer",
+					"not": true,
+					"contains": "@butler"
+				},
+				{
+					"becomes": ["baron", "boomdandy"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@baron.characterId",
+					"is": "boomdandy"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "baron",
+					"is": "minion"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "butler",
+					"is": "outsider"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "saint",
+					"is": "outsider"
+				}
+			]
+		},
+		{
+			"name": "Example 3: Fearmonger and Psychopath become Mezepheles and Spy",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Examples",
+			"quote": "The Fearmonger and the Psychopath are in play, and causing havoc. The Engineer chooses that the Mezepheles and the Spy are in play. The Storyteller chooses to change the Fearmonger into the Mezepheles and the Psychopath into the Spy.",
+			"cast": ["engineer", "fearmonger", "psychopath", "imp", "chef", "monk", "empath", "soldier"],
+			"steps": [
+				{
+					"probe": "changeableSeats",
+					"character": "engineer",
+					"is": ["@fearmonger", "@psychopath", "@imp"]
+				},
+				{
+					"becomes": ["fearmonger", "mezepheles"]
+				},
+				{
+					"becomes": ["psychopath", "spy"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@fearmonger.characterId",
+					"is": "mezepheles"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@psychopath.characterId",
+					"is": "spy"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "fearmonger",
+					"is": "minion"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "psychopath",
+					"is": "minion"
+				}
+			]
+		},
+		{
+			"name": "Example 4: Witch alone becomes Mezepheles; others stay",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Examples",
+			"quote": "The Spy, Assassin, and Witch are in play. The Engineer chooses that the Spy, Assassin and Mezepheles are in play. The Witch turns into the Mezepheles.",
+			"cast": [
+				"engineer",
+				"spy",
+				"assassin",
+				"witch",
+				"imp",
+				"chef",
+				"monk",
+				"empath",
+				"soldier",
+				"mayor"
+			],
+			"steps": [
+				{
+					"becomes": ["witch", "mezepheles"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@witch.characterId",
+					"is": "mezepheles"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@spy.characterId",
+					"is": "spy"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@assassin.characterId",
+					"is": "assassin"
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "witch",
+					"is": "evil"
+				}
+			]
+		},
+		{
+			"name": "keeps its ability after a night it shook its head",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#How_to_Run",
+			"quote": "If they shake their head no, nothing happens. Put the Engineer to sleep.",
+			"cast": ["engineer", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "characterChanger",
+					"character": "engineer",
+					"is": "@engineer"
+				}
+			]
+		},
+		{
+			"name": "shows each changed player You Are with their new character",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#How_to_Run",
+			"quote": "Wake each evil player that changed character, show the YOU ARE info token, then their new character token, then put them to sleep.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "engineer",
+					"night": "other",
+					"changed": ["lleech"],
+					"includes": {
+						"token": {
+							"id": "you-are"
+						},
+						"filled": {
+							"characterIds": ["lleech"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "the No Ability reminder goes on the Engineer only",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#How_to_Run",
+			"quote": "The Engineer loses their ability—mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["engineer", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "engineer",
+						"label": "No Ability"
+					},
+					"seat": "engineer",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "engineer",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "stops waking once marked No Ability",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#How_to_Run",
+			"quote": "The Engineer loses their ability—mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["engineer", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"reminder": ["engineer", "engineer", "No Ability"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "engineer",
+					"seat": "engineer",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is data in both rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Related_Jinxes",
+			"script": ["engineer", "legion", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "engineer",
+					"b": "legion",
+					"is": {
+						"patch": {
+							"when": ["partner-in-play"],
+							"parts": {
+								"impairs": {
+									"self": {
+										"reason": "no-ability"
+									}
+								}
+							}
+						},
+						"learns": {
+							"what": "no-ability",
+							"when": [
+								{
+									"night": 1
+								}
+							]
+						},
+						"allEvilBecome": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: every evil player becoming Legion is data in the Engineer's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"script": ["engineer", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["engineer", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "engineer",
+					"partner": "legion",
+					"matches": {
+						"allEvilBecome": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: turns every other evil player, alive or dead, into Legion",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"quote": "all evil players become Legion.",
+			"script": ["engineer", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["engineer", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"dies": "poisoner"
+				},
+				{
+					"becomes": ["imp", "legion"]
+				},
+				{
+					"probe": "allEvilBecoming",
+					"changer": "engineer",
+					"created": "legion",
+					"is": ["@poisoner"]
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: leaves the evil team alone for any other character",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"quote": "all evil players become Legion.",
+			"script": ["engineer", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["engineer", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"becomes": ["imp", "legion"]
+				},
+				{
+					"probe": "allEvilBecoming",
+					"changer": "engineer",
+					"created": "imp",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: leaves the evil team alone off the jinxed script",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"quote": "all evil players become Legion.",
+			"script": ["engineer", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"cast": ["engineer", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "allEvilBecoming",
+					"changer": "engineer",
+					"created": "legion",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: takes the Engineer ability while Legion is in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Related_Jinxes",
+			"quote": "If Legion is in play, the Engineer starts knowing this but has no ability.",
+			"script": ["engineer", "legion", "imp", "chef", "empath", "monk"],
+			"cast": ["legion", "legion", "legion", "engineer", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "engineer",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "engineer",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability",
+							"source": {
+								"characterId": "legion"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: keeps the Engineer ability without Legion in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Related_Jinxes",
+			"quote": "If Legion is in play, the Engineer starts knowing this but has no ability.",
+			"script": ["engineer", "legion", "imp", "chef", "empath", "monk"],
+			"cast": ["imp", "engineer", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "engineer",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: learns this at the Engineer's step on the first night only",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Related_Jinxes",
+			"quote": "If Legion is in play, the Engineer starts knowing this but has no ability.",
+			"script": ["engineer", "legion", "imp", "chef", "empath", "monk"],
+			"cast": ["legion", "legion", "legion", "engineer", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "engineer",
+					"includes": {
+						"kind": "learns-no-ability",
+						"seatId": "@engineer",
+						"source": {
+							"characterId": "engineer"
+						},
+						"partner": "legion",
+						"works": true
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "engineer",
+					"not": true,
+					"includes": {
+						"kind": "learns-no-ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: the Engineer learns nothing without Legion in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Engineer#Related_Jinxes",
+			"quote": "If Legion is in play, the Engineer starts knowing this but has no ability.",
+			"script": ["engineer", "legion", "imp", "chef", "empath", "monk"],
+			"cast": ["imp", "engineer", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "engineer",
+					"not": true,
+					"includes": {
+						"kind": "learns-no-ability"
+					}
+				}
+			]
+		}
+	]
+}
