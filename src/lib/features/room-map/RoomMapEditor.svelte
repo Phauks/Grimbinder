@@ -176,7 +176,7 @@
 	}
 	.seat.dragging {
 		cursor: grabbing;
-		z-index: 1;
+		z-index: var(--z-held);
 	}
 	.tools {
 		display: flex;
