@@ -9,6 +9,7 @@ import { handleHomebrewScripts } from './homebrew-scripts.ts';
 import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import { Room, type RoomEnv } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
+import { handleWorkshop } from './workshop-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
@@ -128,6 +129,8 @@ export default {
 		if (rating) return rating;
 		const reports = await handleReports(request, env, url);
 		if (reports) return reports;
+		const shop = await handleWorkshop(request, env, url);
+		if (shop) return shop;
 		const profile = await handleProfiles(request, env, url);
 		if (profile) return profile;
 		const friends = await handleFriends(request, env, url);

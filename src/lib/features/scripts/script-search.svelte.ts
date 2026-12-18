@@ -18,6 +18,7 @@ import {
 import { collectionScripts } from './collection.svelte.ts';
 import { bloodstarScripts } from './bloodstar.svelte.ts';
 import { homebrewScripts } from './homebrew-scripts.svelte.ts';
+import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
 import { fetchRemote, remotePreviews } from './remote-previews.svelte.ts';
 import { worldCupScripts } from './world-cup.svelte.ts';
 import { recentScripts } from './current-script.svelte.ts';
@@ -96,6 +97,7 @@ export class ScriptSearch {
 			untrack(() => {
 				if (wanted.includes('collection')) void collectionScripts.load();
 				if (wanted.includes('homebrew')) void homebrewScripts.load();
+				if (wanted.includes('workshop')) void workshopList.load();
 				if (wanted.includes('bloodstar')) void bloodstarScripts.load();
 				if (wanted.includes('worldcup2023')) void worldCupScripts.load('2023');
 				if (wanted.includes('worldcup2025')) void worldCupScripts.load('2025');
@@ -130,6 +132,7 @@ export class ScriptSearch {
 				collection: collectionScripts.list,
 				homebrew: homebrewScripts.list,
 				bloodstar: bloodstarScripts.list,
+				workshop: workshopList.items,
 				recent: recentScripts.list,
 				profile: [],
 				describe: describeSource,
@@ -255,6 +258,12 @@ export class ScriptSearch {
 				return listState(homebrewScripts.status, homebrewScripts.list.length);
 			case 'bloodstar':
 				return listState(bloodstarScripts.status, bloodstarScripts.list.length);
+			case 'workshop':
+				return workshopList.status === 'ready'
+					? 'done'
+					: workshopList.status === 'failed'
+						? 'failed'
+						: 'loading';
 			case 'worldcup2023':
 				return listState(worldCupScripts.status('2023'), worldCupScripts.list('2023').length);
 			case 'worldcup2025':
