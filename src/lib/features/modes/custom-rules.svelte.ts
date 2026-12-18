@@ -24,7 +24,8 @@ let list = $state.raw<SpecialRule[]>(read());
 function write(next: SpecialRule[]) {
 	list = next;
 	// Storage blocked: the rule stays for this visit only.
-	writeStored(KEY, next);
+	// The stored copy carries the format revision; the list holds what was read.
+	writeStored(KEY, next.map(stampRevision));
 }
 
 export const customRules = {
@@ -37,7 +38,7 @@ export const customRules = {
 		if (!parsed.ok) return parsed;
 		if (specialRuleById(parsed.rule.id))
 			return { ok: false as const, issues: ['id: is a built-in rule; give your rule its own id'] };
-		write([...list.filter((r) => r.id !== parsed.rule.id), stampRevision(parsed.rule)]);
+		write([...list.filter((r) => r.id !== parsed.rule.id), parsed.rule]);
 		return parsed;
 	},
 	remove(id: string): void {

@@ -158,7 +158,12 @@
 					customGames.list.find((g) => g.id === draft.editing))
 			: undefined
 	);
-	const isSaved = $derived(!!savedOne && !!built && modeFileText(savedOne) === modeFileText(built));
+	/** A file's text without its revision stamp, which this device's saved copies leave off. */
+	const unstampedText = (m: GameMode | SpecialRule | GameFile) =>
+		modeFileText({ ...m, revision: undefined } as typeof m);
+	const isSaved = $derived(
+		!!savedOne && !!built && unstampedText(savedOne) === unstampedText(built)
+	);
 
 	let openOpen = $state(false);
 	let clearOpen = $state(false);

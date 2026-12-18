@@ -34,7 +34,8 @@ let list = $state.raw<GameMode[]>(read());
 function write(next: GameMode[]) {
 	list = next;
 	// Storage blocked: the mode stays for this visit only.
-	writeStored(KEY, next);
+	// The stored copy carries the format revision; the list holds what was read.
+	writeStored(KEY, next.map(stampRevision));
 }
 
 export const customModes = {
@@ -56,7 +57,7 @@ export const customModes = {
 		if (!parsed.ok) return parsed;
 		if (gameModeById(parsed.mode.id))
 			return { ok: false, issues: ['id: is a built-in mode; give your mode its own id'] };
-		write([...list.filter((m) => m.id !== parsed.mode.id), stampRevision(parsed.mode)]);
+		write([...list.filter((m) => m.id !== parsed.mode.id), parsed.mode]);
 		return parsed;
 	},
 	remove(id: string): void {
