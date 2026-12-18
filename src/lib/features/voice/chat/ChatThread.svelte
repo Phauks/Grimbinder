@@ -15,6 +15,7 @@
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import ChatBubble from './ChatBubble.svelte';
 	import ChatComposer from './ChatComposer.svelte';
+	import ChatReport from './ChatReport.svelte';
 	import ChatFace from './ChatFace.svelte';
 	import ChatHistory from './ChatHistory.svelte';
 	import { speakerName, type Conversation } from './conversations.ts';
@@ -207,31 +208,39 @@
 	</header>
 	<ol class="lines" bind:this={list} data-testid="chat-lines">
 		{#each chat.lines as line, i (line.id)}
-			<ChatBubble
-				{line}
-				first={i === 0 || chat.lines[i - 1].from !== line.from}
-				you={call.you}
-				people={named}
-				{nameOf}
-				picture={call.pictures[line.from]}
-				quoted={line.replyTo ? byId.get(line.replyTo) : undefined}
-				{wide}
-				marked={line.id === found ||
-					line.id === selected ||
-					(actionsOpen && line.id === actionsFor?.id)}
-				canReply={chat.canSend}
-				onActions={actions}
-				onReact={(l, anchor) => {
-					reactFor = l;
-					reactAnchor = anchor;
-					reactOpen = true;
-				}}
-				onToggle={(l, emoji, on) => call.react(l.id, emoji, on)}
-				onReply={reply}
-				onEdit={edit}
-				onHistory={history}
-				onQuote={toOriginal}
-			/>
+			{#if line.report && call.desk?.judge}
+				{@const report = line.report}
+				<ChatReport
+					name={nameOf(line.from)}
+					src={call.desk.pictureUrl?.(report.picture)}
+					count={report.count}
+					onJudge={(allow) => call.desk?.judge?.(report.picture, allow)}
+				/>
+			{:else}<ChatBubble
+					{line}
+					first={i === 0 || chat.lines[i - 1].from !== line.from}
+					you={call.you}
+					people={named}
+					{nameOf}
+					picture={call.pictures[line.from]}
+					quoted={line.replyTo ? byId.get(line.replyTo) : undefined}
+					{wide}
+					marked={line.id === found ||
+						line.id === selected ||
+						(actionsOpen && line.id === actionsFor?.id)}
+					canReply={chat.canSend}
+					onActions={actions}
+					onReact={(l, anchor) => {
+						reactFor = l;
+						reactAnchor = anchor;
+						reactOpen = true;
+					}}
+					onToggle={(l, emoji, on) => call.react(l.id, emoji, on)}
+					onReply={reply}
+					onEdit={edit}
+					onHistory={history}
+					onQuote={toOriginal}
+				/>{/if}
 		{:else}
 			<NoneState as="li" />
 		{/each}

@@ -121,14 +121,6 @@ describe('player messages', () => {
 		expect(readMessages(read, 'm2')).toBe(read);
 	});
 
-	it('can be marked unread again (Trevor, 2026-10-28)', () => {
-		const r = readMessages(sendMessage(room(), 'alex', 'One', 1000, 'm1'), ['m1']);
-		const unread = readMessages(r, ['m1'], false);
-		expect(unread.messages?.[0]).not.toHaveProperty('read');
-		expect(hostView(unread).messages?.[0].read).toBeUndefined();
-		expect(readMessages(unread, ['m1'], false)).toBe(unread);
-	});
-
 	it('belong to their game: a new game empties the inbox', () => {
 		const r = sendMessage(room(), 'alex', 'One', 1000, 'm1');
 		expect(publish(r, 'g1', table()).messages).toHaveLength(1);

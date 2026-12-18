@@ -244,7 +244,6 @@ export type ClientMessage =
 	 * code: takes the room handed to this account, which the Storyteller already chose.
 	 */
 	| { type: 'take-room'; code?: string; offer?: true; name?: string }
-	| { type: 'unread-messages'; ids: string[] } // The Storyteller marked them unread again.
 	| { type: 'close' };
 
 /** What the Storyteller's device sees. */

@@ -9,6 +9,7 @@ import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { PRIVATE, type Reaction } from '#lib/core/sync/room-chat.ts';
 import type { PlayerMessage } from '#lib/core/sync/room-messages.ts';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import type { RoomInbox } from '#lib/features/room/inbox.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 
@@ -25,6 +26,10 @@ export interface StorytellerDesk {
 	react(id: string, emoji: Reaction, on: boolean): boolean;
 	/** This device read the chat with `to` up to `at`. */
 	markRead(to: string, at: number): void;
+	/** A reported picture's address, by its hash (the Storyteller's). */
+	pictureUrl?(hash: string): string | undefined;
+	/** Lets a reported picture stand, or takes it away for this game (the Storyteller's). */
+	judge?(hash: string, allow: boolean): void;
 }
 
 /** A kept message as the chat screen shows it. */
@@ -51,9 +56,9 @@ export class PlayerDesk implements StorytellerDesk {
 	constructor(player: RoomPlayer) {
 		this.#player = player;
 	}
+	/** Always listed, even empty or closed to it, so the chat list never shifts. */
 	get chats(): Record<string, ChatLine[]> {
-		const lines = (this.#player.view?.messages ?? []).map(chatLineOf);
-		return lines.length ? { [STORYTELLER]: lines } : {};
+		return { [STORYTELLER]: (this.#player.view?.messages ?? []).map(chatLineOf) };
 	}
 	get writeTo(): string[] {
 		return this.#player.view?.inbox ? [STORYTELLER] : [];
@@ -75,17 +80,43 @@ export class PlayerDesk implements StorytellerDesk {
 export class HostDesk implements StorytellerDesk {
 	#inbox: RoomInbox;
 	#members: () => readonly string[];
+	#code: () => string | undefined;
 	/** The chat goes both ways now (the game, and whether it is played online). */
 	twoWay = $state(false);
-	constructor(inbox: RoomInbox, members: () => readonly string[]) {
+	constructor(inbox: RoomInbox, members: () => readonly string[], code: () => string | undefined) {
 		this.#inbox = inbox;
 		this.#members = members;
+		this.#code = code;
 	}
+	/**
+	 * Each player's chat, with their reported picture among its lines (Trevor, 2026-10-27:
+	 * "notifications from players about bad images also goes" with the messages).
+	 */
 	get chats(): Record<string, ChatLine[]> {
 		const chats: Record<string, ChatLine[]> = {};
 		for (const message of this.#inbox.chat)
 			(chats[message.memberId] ??= []).push(chatLineOf(message));
+		for (const report of this.#inbox.pictureReports) {
+			const lines = (chats[report.memberId] ??= []);
+			lines.push({
+				id: `picture:${report.hash}`,
+				from: report.memberId,
+				to: STORYTELLER,
+				text: '',
+				at: report.at ?? 0,
+				scope: PRIVATE,
+				report: { picture: report.hash, count: report.count }
+			});
+			lines.sort((a, b) => a.at - b.at);
+		}
 		return chats;
+	}
+	pictureUrl(hash: string): string | undefined {
+		const code = this.#code();
+		return code ? roomImagePath(code, hash) : undefined;
+	}
+	judge(hash: string, allow: boolean): void {
+		this.#inbox.judgePicture(hash, allow);
 	}
 	get writeTo(): readonly string[] {
 		return this.twoWay ? this.#members() : [];

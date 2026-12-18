@@ -14,6 +14,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
 
 	/**
 	 * Where a chat's message is typed: what it answers or that it changes an earlier one above
@@ -112,12 +113,16 @@
 		</Button>
 	</div>
 	{#if consultable}
-		<Toggle
-			label={t('room.message.consult')}
-			checked={consult}
-			disabled={!canSend || editing}
-			onChange={(on) => (consult = on)}
-		/>
+		<!-- Asked of every player who writes to the Storyteller (Trevor, 2026-10-27). -->
+		<div class="consult">
+			<Toggle
+				label={t('room.message.consult')}
+				checked={consult}
+				disabled={!canSend || editing}
+				onChange={(on) => (consult = on)}
+			/>
+			<FairPlayNotice kind="message" info />
+		</div>
 	{/if}
 	<p class="problem" aria-live="polite" data-testid="chat-problem">{problem ?? ''}</p>
 </div>
@@ -129,6 +134,12 @@
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-3) 0;
 		border-block-start: 1px solid var(--border);
+	}
+	.consult {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
 	}
 	.mentions {
 		position: absolute;

@@ -38,7 +38,11 @@
 	// Online play's call rides the room's own socket (features/voice); none in an app frame,
 	// which never opens a room.
 	const host = roomHost();
-	const desk = new HostDesk(host.inbox, () => host.members.map((m) => m.memberId));
+	const desk = new HostDesk(
+		host.inbox,
+		() => host.members.map((m) => m.memberId),
+		() => host.code
+	);
 	const gameCall = followGameCall(() => {
 		const socket = host.framed ? undefined : host.voiceSocket;
 		return socket && host.code ? { socket, code: host.code, desk } : undefined;

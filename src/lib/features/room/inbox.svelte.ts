@@ -97,23 +97,6 @@ export class RoomInbox {
 		return { count: fresh.length, urgent: fresh.some((i) => i.kind === 'picture' || i.consult) };
 	}
 
-	/**
-	 * The Storyteller opened this message, or marked it unread again (Trevor, 2026-10-28:
-	 * "only marked as read when entered").
-	 */
-	markRead(id: string, read = true): void {
-		const message = this.messages.find((m) => m.id === id);
-		if (!message || !!message.read === read) return;
-		if (!this.#send({ type: read ? 'read-messages' : 'unread-messages', ids: [id] })) return;
-		this.chat = this.chat.map((m) => {
-			if (m.id !== id) return m;
-			if (read) return { ...m, read: true };
-			const { read: _read, ...unread } = m;
-			void _read;
-			return unread;
-		});
-	}
-
 	/** The Storyteller read `memberId`'s chat up to `at`: its unread messages up to then are read. */
 	readUpTo(memberId: string, at: number): void {
 		const ids = this.messages

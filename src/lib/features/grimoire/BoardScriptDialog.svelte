@@ -83,7 +83,7 @@
 	lead={logo ? logoLead : undefined}
 >
 	{#snippet headActions()}
-		<PlayerScriptActions {script} {version} {share} {room} {rules} storyteller />
+		<PlayerScriptActions {script} {version} {share} {room} {rules} />
 	{/snippet}
 	{#snippet subtitle()}
 		<ScriptByline

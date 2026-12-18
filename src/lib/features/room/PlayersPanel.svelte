@@ -16,7 +16,6 @@
 	import { removeFromRoom } from './host-seating.ts';
 	import { playersDialog } from './players-dialog.svelte.ts';
 	import PlayerDisc, { type Phone } from './PlayerDisc.svelte';
-	import PlayerInbox from './PlayerInbox.svelte';
 	import RemovedPlayers from './RemovedPlayers.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -75,8 +74,6 @@
 
 	/** What waits from this player (the seat's mark on the board shows the same). */
 	const waiting = (memberId: string) => host.inbox.waitingFrom(memberId);
-	const inboxCount = (memberId: string) =>
-		host.inbox.items.filter((i) => i.memberId === memberId).length;
 
 	const pictureOf = (m: RoomMember) => host.memberPicture(m);
 
@@ -251,18 +248,15 @@
 				name={entry.name}
 				disabled={viewOnly}
 			/>{/if}
-		{#if entry.inboxId}
-			{@const count = inboxCount(entry.inboxId)}
-			<Collapsible
-				title={t('room.inbox.title')}
-				level={4}
-				storageKey="players-messages"
-				pinned={false}
-				{count}
-				countOpen
+		<!-- Their messages and reported picture are in their chat with the Storyteller (Trevor,
+		     2026-12-17: chat takes over messaging, "Yes, as a two-way chat"). -->
+		{#if entry.inboxId && host.code}
+			{@const memberId = entry.inboxId}
+			<Button
+				icon="messages"
+				data-testid="player-chat"
+				onclick={() => playersDialog.showChat(memberId)}>{t('voice.chat.title')}</Button
 			>
-				<PlayerInbox memberId={entry.inboxId} name={entry.name} />
-			</Collapsible>
 		{/if}
 	</div>
 {/snippet}

@@ -157,7 +157,7 @@ async function playerScreenButtons(screen: Locator, titleLine: Locator) {
 
 // The two sides are one screen (Trevor, 2026-10-28: "It should be the same feature!!!!"): a
 // button a phone in the room has on its title line or its Grim tab, the Storyteller's view has
-// too (Messages and Full screen were missing).
+// too (Full screen was missing).
 test("the Storyteller's player view has every button a phone in the room has", async ({
 	page,
 	browser
@@ -176,7 +176,6 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await expect(phone.getByTestId('message-button')).toBeEnabled();
 	await expect(phone.getByRole('tab', { name: 'Grim' })).toBeVisible();
 	const phoneButtons = await playerScreenButtons(
 		phone.locator('main'),
@@ -199,14 +198,6 @@ test("the Storyteller's player view has every button a phone in the room has", a
 		const edge = (await side.boundingBox())!;
 		expect(Math.abs(row.y - (byline.y + byline.height) - (row.x - edge.x))).toBeLessThan(3);
 	}
-
-	// The Storyteller's copy of the message sheet sends nothing: no player of the room is behind it.
-	await script.getByTestId('message-button').tap();
-	const sheet = page.getByRole('dialog', { name: 'Message the Storyteller' });
-	await sheet.getByRole('textbox', { name: 'Message' }).fill('Hello');
-	await expect(sheet.getByRole('button', { name: 'Send' })).toBeDisabled();
-	await page.keyboard.press('Escape');
-	await expect(sheet).toBeHidden();
 
 	// Full screen fills the screen from the Storyteller's view as it does on the phone.
 	await script.getByRole('tab', { name: 'Grim' }).tap();

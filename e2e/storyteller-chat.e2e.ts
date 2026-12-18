@@ -1,27 +1,13 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
+import { openChat, phoneChat, words } from './storyteller-chat.ts';
 
 // The Storyteller chat (Trevor, 2026-12-17: chat takes over players' messages to the
 // Storyteller, "Yes, as a two-way chat"; "Chat directionality is a game rule, that may depend if
 // the game is in person or not"). Blood on the Clocktower: one-way at a table, a chat online.
 // The room keeps it for the game.
-
-/** One chat in a chat screen, from its list (a phone shows the list first). */
-async function openChat(place: Locator, name: string | RegExp): Promise<Locator> {
-	const item = place.getByTestId('chat-list-item').filter({ hasText: name });
-	if (await item.isVisible()) await item.tap();
-	return place.getByTestId('chat-thread');
-}
-
-const words = (chat: Locator, text: string) =>
-	chat.getByTestId('chat-line-text').filter({ hasText: text });
-
-async function phoneChat(phone: Page): Promise<Locator> {
-	await phone.getByRole('tab', { name: /^Chat/ }).tap();
-	return openChat(phone.getByTestId('chat-panel'), 'Storyteller');
-}
 
 test('players message the Storyteller one-way at a table, and both write once the game is online', async ({
 	page,

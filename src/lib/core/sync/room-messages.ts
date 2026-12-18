@@ -120,25 +120,15 @@ export function addMessage(
 }
 
 /**
- * The Storyteller opened these messages, or with `read` false marked them unread again
- * (Trevor, 2026-10-28: "mark as unread, and only marked as read when entered"). Unknown ids
- * are ignored.
+ * The Storyteller read these messages in their chat with the player (Trevor, 2026-10-28: "only
+ * marked as read when entered"). Unknown ids are ignored.
  */
-export function readMessages(room: RoomState, ids: unknown, read = true): RoomState {
+export function readMessages(room: RoomState, ids: unknown): RoomState {
 	if (!Array.isArray(ids) || !room.messages) return room;
 	const chosen = new Set(ids.filter((i): i is string => typeof i === 'string'));
-	const change = (m: PlayerMessage) => chosen.has(m.id) && !!m.read !== read;
+	const change = (m: PlayerMessage) => chosen.has(m.id) && !m.read;
 	if (!room.messages.some(change)) return room;
-	return {
-		...room,
-		messages: room.messages.map((m) => {
-			if (!change(m)) return m;
-			if (read) return { ...m, read: true };
-			const { read: _read, ...unread } = m;
-			void _read;
-			return unread;
-		})
-	};
+	return { ...room, messages: room.messages.map((m) => (change(m) ? { ...m, read: true } : m)) };
 }
 
 /**

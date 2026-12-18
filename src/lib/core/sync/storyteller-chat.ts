@@ -137,8 +137,7 @@ export function deskMessage(
 		case 'storyteller-two-way':
 			return setTwoWay(room, message.on);
 		case 'read-messages':
-		case 'unread-messages':
-			return readMessages(room, message.ids, message.type === 'read-messages');
+			return readMessages(room, message.ids);
 	}
 	return undefined;
 }

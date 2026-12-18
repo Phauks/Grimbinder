@@ -2,6 +2,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ChatPanel from './chat/ChatPanel.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
+	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 
 	/**
 	 * The game's chat wherever it is put (Trevor, 2026-12-17: video and messages are
@@ -21,7 +22,11 @@
 </script>
 
 <div class="chat-here" bind:clientWidth={width} data-testid="chat-here">
-	{#if gameCall?.call}<ChatPanel call={gameCall.call} {layout} />{:else}<NoneState as="div" />{/if}
+	{#if gameCall?.call}<ChatPanel
+			call={gameCall.call}
+			{layout}
+			bind:open={playersDialog.chatWith}
+		/>{:else}<NoneState as="div" />{/if}
 </div>
 
 <style>
