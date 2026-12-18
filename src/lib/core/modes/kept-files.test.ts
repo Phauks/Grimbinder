@@ -1,0 +1,94 @@
+/**
+ * Shared files keep reading in every later build (Trevor, 2026-12-17): each revision from
+ * KEPT_FROM_REVISION has an upgrade step, and every frozen file in `kept-files/` still reads.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { GAME_MODE_REVISION } from './guide-fields.ts';
+import {
+	KEPT_FROM_REVISION,
+	readGameModeFile,
+	readSpecialRuleFile,
+	stampRevision,
+	upgradeFile,
+	UPGRADES
+} from './kept-files.ts';
+
+const DIR = new URL('./kept-files/', import.meta.url);
+const FROZEN = readdirSync(DIR).filter((name) => /^revision-\d+\.json$/.test(name));
+
+describe('files kept readable across revisions', () => {
+	it('has an upgrade step for every revision since files were kept', () => {
+		expect(GAME_MODE_REVISION).toBeGreaterThanOrEqual(KEPT_FROM_REVISION);
+		for (let r = KEPT_FROM_REVISION; r < GAME_MODE_REVISION; r++)
+			expect(
+				UPGRADES[r],
+				`GAME_MODE_REVISION went past ${r}: add UPGRADES[${r}] in kept-files.ts, even one that returns the file unchanged`
+			).toBeTypeOf('function');
+	});
+
+	it('keeps a frozen file from the first kept revision', () => {
+		expect(FROZEN).toContain(`revision-${KEPT_FROM_REVISION}.json`);
+	});
+
+	it.each(FROZEN)('still reads every mode and rule in %s', (name) => {
+		const frozen = JSON.parse(readFileSync(new URL(name, DIR), 'utf8')) as {
+			modes: unknown[];
+			rules: unknown[];
+		};
+		for (const mode of frozen.modes) {
+			const read = readGameModeFile(mode);
+			expect(read.ok ? [] : read.issues, JSON.stringify(mode).slice(0, 80)).toEqual([]);
+		}
+		for (const rule of frozen.rules) {
+			const read = readSpecialRuleFile(rule);
+			expect(read.ok ? [] : read.issues, JSON.stringify(rule).slice(0, 80)).toEqual([]);
+		}
+	});
+
+	it('runs each step in order and writes the revision it reached', () => {
+		const steps = {
+			[KEPT_FROM_REVISION]: (f: Record<string, unknown>) => ({ ...f, trail: ['a'] }),
+			[KEPT_FROM_REVISION + 1]: (f: Record<string, unknown>) => ({
+				...f,
+				trail: [...(f.trail as string[]), 'b']
+			})
+		};
+		const up = upgradeFile(
+			{ id: 'x', revision: KEPT_FROM_REVISION },
+			steps,
+			KEPT_FROM_REVISION + 2
+		);
+		expect(up).toEqual({
+			ok: true,
+			file: { id: 'x', revision: KEPT_FROM_REVISION + 2, trail: ['a', 'b'] }
+		});
+	});
+
+	it('asks for a refresh to read a file from a newer build', () => {
+		const up = upgradeFile({ id: 'x', revision: GAME_MODE_REVISION + 1 });
+		expect(up.ok).toBe(false);
+		expect(up.ok ? '' : up.issues[0]).toContain('Refresh the app');
+	});
+
+	it('reads a file with no revision, or an older one, as it is', () => {
+		const plain = { id: 'x' };
+		expect(upgradeFile(plain)).toEqual({ ok: true, file: plain });
+		const old = { id: 'x', revision: KEPT_FROM_REVISION - 1 };
+		expect(upgradeFile(old)).toEqual({ ok: true, file: old });
+	});
+
+	it('stamps the current revision on a file being saved or shared', () => {
+		expect(stampRevision({ id: 'x', revision: 3 }).revision).toBe(GAME_MODE_REVISION);
+	});
+});
+
+describe('reading a stamped file', () => {
+	it('leaves the stamp off the mode or rule it reads, so kept rules compare equal', () => {
+		const rule = JSON.parse(
+			readFileSync(new URL(`revision-${KEPT_FROM_REVISION}.json`, DIR), 'utf8')
+		).rules[0];
+		const read = readSpecialRuleFile(stampRevision(rule));
+		expect(read.ok && 'revision' in read.rule).toBe(false);
+	});
+});

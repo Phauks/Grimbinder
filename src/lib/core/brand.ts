@@ -1,0 +1,52 @@
+/**
+ * The app's brand: its name, tagline, web addresses, repository and icons, in one place
+ * (Trevor, 2026-12-17: "our name will be changing in the near future, make sure the framework
+ * is ready so that swapping is easy"). Everything people see reads from here.
+ *
+ * Renaming the app: change this file, run `npm run brand:sync` (it copies these values into the
+ * files that can't import this one: the web app manifest, the start-up failure screen, the
+ * Worker's sign-in sender and the Room bots workflow), then follow `docs/RENAME.md` for what
+ * lives outside the repository. `scripts/brand-files.test.ts` fails until the copies match.
+ *
+ * Not here, on purpose: storage keys (`grim-games:*`), the Worker and Durable Object names and
+ * other ids nobody sees. They keep working under any name, so a rename leaves them alone.
+ */
+export const BRAND = {
+	/** The app's name wherever people see it (Trevor, 2026-10-18: matches the domain). */
+	name: 'Grimbinder',
+	/** The installed app's name under its Home Screen icon, where space is short. */
+	shortName: 'Grimbinder',
+	/** The line under the name on About. */
+	tagline: 'A digital toolkit for players of social deduction games.',
+	/** What an install prompt or app store listing says the app is (the web app manifest). */
+	description: 'A touch-first grimoire for Blood on the Clocktower.',
+	/** Production's host. Previews are served as `<alias>.<domain>`. */
+	domain: 'grimbinder.com',
+	/** The beta Worker Preview's alias, so beta is `beta.<domain>`. */
+	betaAlias: 'beta',
+	/** The address sign-in emails come from (Cloudflare Email Service, onboarded per domain). */
+	signInEmail: 'sign-in@grimbinder.com',
+	/** The start of every file the app names for a download, such as an account export. */
+	fileSlug: 'grimbinder',
+	/** The public GitHub repository, as owner/name: build links, the changelog and reports. */
+	githubRepo: 'Phauks/Grimbinder',
+	/**
+	 * The app icon in each size, under `static/`. A new logo replaces these files under the same
+	 * names; `src/app.html` names the Apple touch icon itself.
+	 */
+	icons: {
+		small: '/icons/icon-192.png',
+		large: '/icons/icon-512.png',
+		maskable: '/icons/icon-maskable-512.png',
+		appleTouch: '/icons/apple-touch-icon.png'
+	}
+} as const;
+
+/** The app's name, as `BRAND.name`: the one most text needs. */
+export const APP_NAME: string = BRAND.name;
+
+/** Production's address, such as `https://grimbinder.com`. */
+export const SITE_URL = `https://${BRAND.domain}`;
+
+/** The repository on GitHub, for links to commits, pull requests and new issues. */
+export const REPOSITORY_URL = `https://github.com/${BRAND.githubRepo}`;

@@ -1,0 +1,582 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Day-one claim prompts Demon suicide; evil wins (a No Dashii, so no Minion takes over the Demon)",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic#Examples",
+			"quote": "On the first day, the Heretic publicly claims to be the Heretic. That night, the Demon kills themself. Evil wins.",
+			"cast": ["heretic", "chef", "empath", "monk", "poisoner", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["nodashii", "nodashii"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "evil",
+							"flippedBy": {
+								"characterId": "heretic",
+								"seatId": "@heretic"
+							}
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "evil"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Heretic waits, forces good execution; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic#Examples",
+			"quote": "The Heretic does not reveal their character until the final day, when 3 players are alive. They convince the good team to execute a good player, leaving 2 players alive, one of which is the Demon. Good wins.",
+			"cast": ["heretic", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"dies": ["poisoner", "execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "two-alive",
+							"winner": "good"
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 3: Saint executed while Heretic dead; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic#Examples",
+			"quote": "The Heretic is dead. The Saint is executed. Good wins.",
+			"cast": ["heretic", "saint", "chef", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": ["heretic", "imp"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "saint"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "executed-loses",
+							"winner": "good"
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 4: Poisoned Heretic; Assassin kills Demon, good wins (a Poisoner in play, as poison ends when no Poisoner is left)",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic#Examples",
+			"quote": "The Heretic is poisoned. The Assassin kills the Demon. Good wins.",
+			"cast": ["heretic", "poisoner", "empath", "monk", "assassin", "imp"],
+			"steps": [
+				{
+					"poisoned": "heretic"
+				},
+				{
+					"dies": ["imp", "assassin"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0.flippedBy",
+					"is": null
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 5: Demon executed with three alive; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic#Examples",
+			"quote": "There are 3 players alive. The Demon is executed. Because there is a Heretic in play, evil wins.",
+			"cast": ["heretic", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"dies": ["poisoner", "execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "evil"
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "evil"
+				}
+			]
+		},
+		{
+			"name": "turns an evil win into a good win (the Goblin marked Claimed is executed)",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic#How_to_Run",
+			"quote": "If the game ends and the evil team would have won, declare that the good team wins and the evil team loses.",
+			"cast": ["heretic", "goblin", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["goblin", "goblin", "Claimed"]
+				},
+				{
+					"execute": "goblin"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"characterId": "goblin",
+							"winner": "good",
+							"flippedBy": {
+								"characterId": "heretic",
+								"seatId": "@heretic"
+							}
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "turns a good win into an evil win (the player babysitting Lil' Monsta is executed)",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic#How_to_Run",
+			"quote": "If the game ends and the good team would have won, declare that the evil team wins and the good team loses.",
+			"cast": ["heretic", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"reminder": ["poisoner", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "poisoner"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "evil",
+							"flippedBy": {
+								"characterId": "heretic",
+								"seatId": "@heretic"
+							}
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "evil"
+				}
+			]
+		},
+		{
+			"name": "Baron jinx: is data in the Heretic rules: only one of the two may be in play",
+			"jinx": "baron",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "heretic",
+					"b": "baron",
+					"is": {
+						"exclusive": true
+					}
+				},
+				{
+					"probe": "jinxRulesBetween",
+					"a": "baron",
+					"b": "heretic",
+					"is": {
+						"exclusive": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Baron jinx: warns at setup when both are chosen, and not when one is",
+			"jinx": "baron",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"script": ["heretic", "baron", "chef"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"exclusive": true
+						}
+					]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "baron"],
+					"matches": [{}]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "chef"],
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Godfather jinx: is data in the Heretic rules: only one of the two may be in play",
+			"jinx": "godfather",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "heretic",
+					"b": "godfather",
+					"is": {
+						"exclusive": true
+					}
+				},
+				{
+					"probe": "jinxRulesBetween",
+					"a": "godfather",
+					"b": "heretic",
+					"is": {
+						"exclusive": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Godfather jinx: warns at setup when both are chosen, and not when one is",
+			"jinx": "godfather",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"script": ["heretic", "godfather", "chef"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"exclusive": true
+						}
+					]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "godfather"],
+					"matches": [{}]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "chef"],
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Lleech jinx: is data in the Heretic rules: only one of the two may be in play",
+			"jinx": "lleech",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "heretic",
+					"b": "lleech",
+					"is": {
+						"exclusive": true
+					}
+				},
+				{
+					"probe": "jinxRulesBetween",
+					"a": "lleech",
+					"b": "heretic",
+					"is": {
+						"exclusive": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Lleech jinx: warns at setup when both are chosen, and not when one is",
+			"jinx": "lleech",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"script": ["heretic", "lleech", "chef"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"exclusive": true
+						}
+					]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "lleech"],
+					"matches": [{}]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "chef"],
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: is data in the Heretic rules: only one of the two may be in play",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "heretic",
+					"b": "pithag",
+					"is": {
+						"exclusive": true
+					}
+				},
+				{
+					"probe": "jinxRulesBetween",
+					"a": "pithag",
+					"b": "heretic",
+					"is": {
+						"exclusive": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: warns at setup when both are chosen, and not when one is",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"script": ["heretic", "pithag", "chef"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"exclusive": true
+						}
+					]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "pithag"],
+					"matches": [{}]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "chef"],
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: warns when a player becomes the Heretic while the Pit-Hag is in play, but not the Pit-Hag's own seat",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn",
+			"cast": ["pithag", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "jinxForbidsBecoming",
+					"seat": "chef",
+					"character": "heretic",
+					"is": "pithag"
+				},
+				{
+					"probe": "jinxForbidsBecoming",
+					"seat": "pithag",
+					"character": "heretic",
+					"is": null
+				},
+				{
+					"probe": "jinxForbidsBecoming",
+					"seat": "chef",
+					"character": "saint",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "heretic"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "jinxed-character"
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: warns when a player becomes the Pit-Hag while the Heretic is in play",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Djinn",
+			"cast": ["heretic", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "jinxForbidsBecoming",
+					"seat": "chef",
+					"character": "pithag",
+					"is": "heretic"
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: is data in the Heretic rules: only one of the two may be in play",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "heretic",
+					"b": "spy",
+					"is": {
+						"exclusive": true
+					}
+				},
+				{
+					"probe": "jinxRulesBetween",
+					"a": "spy",
+					"b": "heretic",
+					"is": {
+						"exclusive": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: warns at setup when both are chosen, and not when one is",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"script": ["heretic", "spy", "chef"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"exclusive": true
+						}
+					]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "spy"],
+					"matches": [{}]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "chef"],
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: is data in the Heretic rules: only one of the two may be in play",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "heretic",
+					"b": "widow",
+					"is": {
+						"exclusive": true
+					}
+				},
+				{
+					"probe": "jinxRulesBetween",
+					"a": "widow",
+					"b": "heretic",
+					"is": {
+						"exclusive": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: warns at setup when both are chosen, and not when one is",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Heretic (Related Jinxes)",
+			"script": ["heretic", "widow", "chef"],
+			"steps": [
+				{
+					"probe": "scriptJinxes",
+					"matches": [
+						{
+							"exclusive": true
+						}
+					]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "widow"],
+					"matches": [{}]
+				},
+				{
+					"probe": "jinxSetupWarnings",
+					"inPlay": ["heretic", "chef"],
+					"is": []
+				}
+			]
+		}
+	]
+}

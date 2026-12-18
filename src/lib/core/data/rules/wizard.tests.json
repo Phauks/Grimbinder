@@ -1,0 +1,197 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Wizard asks to view the Grimoire",
+			"source": "https://wiki.bloodontheclocktower.com/Wizard#Examples",
+			"quote": "The Wizard wishes to see the Grimoire. The Storyteller grants this wish, and there is no price and no clue.",
+			"cast": ["wizard", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "wizard",
+					"includes": { "text": "[wizard · Ana] may make a wish" }
+				},
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "To see the Grimoire",
+						"granted": true
+					}
+				},
+				{ "probe": "wishes", "matches": [{ "granted": true, "text": "To see the Grimoire" }] },
+				{ "probe": "wishes", "at": "0.price", "is": null },
+				{ "probe": "wishes", "at": "0.clue", "is": null },
+				{ "probe": "dayReminders", "character": "wizard", "is": [] }
+			]
+		},
+		{
+			"name": "Example 2: Every good player drunk, info falsified",
+			"source": "https://wiki.bloodontheclocktower.com/Wizard#Examples",
+			"quote": "The Wizard wishes that all good players are drunk. The Storyteller grants the wish. Later, they declare that the Wizard has made a wish and that “Things are wrong” but provide no further context. For the rest of the game, the Storyteller makes all information false.",
+			"cast": ["wizard", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "All good players are drunk",
+						"granted": true,
+						"clue": "Things are wrong",
+						"effect": "good-drunk"
+					}
+				},
+				{ "newDay": true },
+				{ "newDay": true },
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"matches": { "unreliable": "drunk", "anyAllowed": true }
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "impairments.0.source",
+					"matches": { "characterId": "wizard" }
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"matches": { "unreliable": "drunk", "anyAllowed": true }
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "impairments.0.source",
+					"matches": { "characterId": "wizard" }
+				},
+				{ "probe": "abilityState", "seat": "poisoner", "at": "works", "is": true },
+				{ "probe": "wishes", "at": "0", "matches": { "clue": "Things are wrong" } }
+			]
+		},
+		{
+			"name": "Example 3: Wizard becomes Demon, replacing the Lord of Typhon",
+			"source": "https://wiki.bloodontheclocktower.com/Wizard#Examples",
+			"quote": "The Wizard wishes that they become a Demon. The Storyteller grants the wish. Later, they declare that the Wizard has made a wish, and that “The student has become the master.” The Storyteller kills the Lord of Typhon and turns the Wizard into the Ojo.",
+			"cast": ["wizard", "chef", "poisoner", "lordoftyphon", "witch", "empath"],
+			"steps": [
+				{ "dies": "lordoftyphon" },
+				{ "becomes": ["wizard", "ojo", "evil"] },
+				{ "probe": "gameEnds", "is": [] }
+			]
+		},
+		{
+			"name": "Example 4: Wish for victory, narrowed to three suspects",
+			"source": "https://wiki.bloodontheclocktower.com/Wizard#Examples",
+			"quote": "The Wizard wishes to win the game. The Storyteller grants the wish, and tells the Wizard that the evil team will win the game at the end of the day. The Storyteller declares that the Wizard has made a wish, and that either Ben, Amy, or Lewis is the Demon. The group executes Ben, who is the Demon, and good wins.",
+			"cast": ["wizard", "imp", "chef", "empath", "poisoner", "monk"],
+			"steps": [
+				{ "newDay": true },
+				{ "execute": "imp" },
+				{ "probe": "gameEnds", "matches": [{ "rule": "demon-dead", "winner": "good" }] }
+			]
+		},
+		{
+			"name": "Example 5: Wish for five lives declined as too awkward",
+			"source": "https://wiki.bloodontheclocktower.com/Wizard#Examples",
+			"quote": "The Wizard wishes that all players have 5 lives, and all reminder tokens for the script are added to characters. The Storyteller judges that this wish is too awkward, confusing and boring, declines the wish, and asks the Wizard to wish again.",
+			"cast": ["wizard", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "All players have 5 lives",
+						"granted": false
+					}
+				},
+				{ "probe": "wishes", "matches": [{ "granted": false }] },
+				{
+					"probe": "dayReminders",
+					"character": "wizard",
+					"includes": { "text": "[wizard · Ana] may make a wish" }
+				}
+			]
+		},
+		{
+			"name": "lets the Wizard wish again after a declined wish, but warns at a second granted one",
+			"source": "https://wiki.bloodontheclocktower.com/Wizard#How_to_Run",
+			"quote": "When the Wizard makes a wish, either verbally or via text, decide whether to accept or decline the wish. If the wish is declined, prompt the Wizard to wish again, or tell them that they have no more wishes.",
+			"cast": ["wizard", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "To learn who the Demon is",
+						"granted": false
+					}
+				},
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "To learn who the Demon is",
+						"granted": true
+					}
+				},
+				{ "probe": "warnings", "is": [] },
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "To learn who the Demon is",
+						"granted": true
+					}
+				},
+				{ "probe": "warnings", "contains": "already-wished" }
+			]
+		},
+		{
+			"name": "records a price and a clue for a granted wish, then or later",
+			"source": "https://wiki.bloodontheclocktower.com/Wizard#How_to_Run",
+			"quote": "Now or later, you may make a price: make whatever mechanical adjustments to the game you feel are necessary for the wish to be balanced. Now or later, you may declare publicly that the Wizard has made a wish, then give the good team a clue about what was wished.",
+			"cast": ["wizard", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "To learn who the Demon is",
+						"granted": true
+					}
+				},
+				{ "probe": "wishes", "at": "0.entryId", "is": "id-7" },
+				{
+					"do": {
+						"type": "RecordWish",
+						"seatId": "@wizard",
+						"characterId": "wizard",
+						"text": "To learn who the Demon is",
+						"granted": true,
+						"price": "The Chef is drunk",
+						"clue": "Someone knows too much",
+						"entryId": "id-7"
+					}
+				},
+				{
+					"probe": "wishes",
+					"matches": [
+						{ "granted": true, "price": "The Chef is drunk", "clue": "Someone knows too much" }
+					]
+				}
+			]
+		}
+	]
+}

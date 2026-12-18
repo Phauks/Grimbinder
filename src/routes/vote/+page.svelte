@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import RoomVote from '#lib/features/room/RoomVote.svelte';
 	import { pickFromVote, type VotePick } from '#lib/features/room/vote-pick.ts';

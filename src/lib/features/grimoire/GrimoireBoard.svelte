@@ -66,7 +66,8 @@
 		followSeating,
 		isDefaultLayout,
 		isRotation,
-		boardAspect
+		boardAspect,
+		sitsPlaced
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { rememberBoard } from '#lib/ui/seating/last-board.svelte.ts';
 	import { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
@@ -191,6 +192,15 @@
 	const characters = $derived(grimoire.open.characters);
 
 	let board = $state<HTMLElement>();
+	const seatArr: SeatArranging = new SeatArranging(() => ({
+		table: grimoire,
+		seating: game.seating,
+		layout,
+		points,
+		size,
+		board: boardSize,
+		element: board
+	}));
 	// ── Where everything sits on the board (board-sizing.svelte.ts) ──
 	const root = watchRootFont();
 	const rootFont = $derived(root.current);
@@ -231,7 +241,7 @@
 			observer.disconnect();
 		};
 	});
-	const layout = $derived(grimoire.layout);
+	const layout = $derived(seatArr.pieces.shown(grimoire.layout));
 	// Today's nomination marks on the seats, while Track nominations is on.
 	const seatNominationMarks = $derived(
 		gameSettings.of(game.gameId).trackNominations
@@ -325,15 +335,6 @@
 	const heldDrag = $derived(remDrag.held);
 
 	// ── Arranging seats (seat-arranging.svelte.ts) ──
-	const seatArr: SeatArranging = new SeatArranging(() => ({
-		table: grimoire,
-		seating: game.seating,
-		layout,
-		points,
-		size,
-		board: boardSize,
-		element: board
-	}));
 	const shown = $derived(seatArr.shown);
 	onMount(() => {
 		if (seatingRequested(game.gameId)) enterSeating(seatArr); // From Character selection.
@@ -703,7 +704,7 @@
 		logo: boardLogo,
 		room: watching ? undefined : roomHost().code,
 		characters,
-		layout: { ...layout, aspect },
+		layout: { ...sitsPlaced(layout, aspect), aspect },
 		corner: cornerInfo,
 		...lookNow.shown,
 		pictureRoom: watching ? grimoire.room : undefined,

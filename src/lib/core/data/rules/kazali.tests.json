@@ -1,0 +1,243 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Kazali turns three players into Minions (a scenario seats at most 12, so twelve players and two Minions to make, not three)",
+			"source": "https://wiki.bloodontheclocktower.com/Kazali#Examples",
+			"quote": "There are 15 players and no Minions in play yet. The Kazali wakes and chooses that Doug becomes the evil Organ Grinder, that Amy becomes the evil Vizier, and that Lewis becomes the evil Goblin.",
+			"cast": [
+				"kazali",
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"washerwoman",
+				"librarian",
+				"investigator",
+				"fortuneteller",
+				"undertaker",
+				"soldier",
+				"virgin"
+			],
+			"steps": [
+				{
+					"probe": "minionsLeft",
+					"is": 2
+				},
+				{
+					"probe": "characterChanger",
+					"character": "kazali",
+					"is": "@kazali"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "kazali",
+					"not": true,
+					"contains": "@kazali"
+				},
+				{
+					"becomes": ["chef", "organgrinder", "evil"]
+				},
+				{
+					"probe": "minionsLeft",
+					"is": 1
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "kazali",
+					"not": true,
+					"contains": "@chef"
+				},
+				{
+					"becomes": ["empath", "vizier", "evil"]
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "empath",
+					"is": "evil"
+				},
+				{
+					"probe": "minionsLeft",
+					"is": 0
+				},
+				{
+					"probe": "characterChanger",
+					"character": "kazali",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "deals no Minions and lets the Outsider count change",
+			"source": "https://wiki.bloodontheclocktower.com/Kazali#How_to_Run",
+			"quote": "While setting up the game, remove all Minion tokens and add Townsfolk or Outsider tokens.",
+			"cast": ["kazali", "chef", "empath", "monk", "mayor", "saint", "soldier"],
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"at": "expected.minion",
+					"is": [0]
+				},
+				{
+					"probe": "analyseSetup",
+					"at": "expected.outsider",
+					"contains": 0
+				},
+				{
+					"probe": "analyseSetup",
+					"at": "expected.outsider",
+					"contains": 1
+				},
+				{
+					"probe": "analyseSetup",
+					"at": "expected.outsider",
+					"contains": 2
+				},
+				{
+					"probe": "analyseSetup",
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "turns the chosen players into evil Minions not in play on the first night only",
+			"source": "https://wiki.bloodontheclocktower.com/Kazali#How_to_Run",
+			"quote": "During the first night, wake the Kazali. The Kazali points at a player and a Minion on the character sheet. Replace their old character token with the Minion token, show them the “You Are” info token then the Minion character token, and give a thumbs down. Repeat until the normal number of Minions exist. Put the Kazali to sleep.",
+			"cast": ["kazali", "chef", "empath", "monk", "mayor", "saint", "soldier"],
+			"steps": [
+				{
+					"probe": "rulesOf",
+					"character": "kazali",
+					"at": "changesCharacter",
+					"matches": {
+						"types": ["minion"],
+						"notInPlay": true,
+						"alignment": "evil",
+						"firstNight": true
+					}
+				},
+				{
+					"probe": "characterChanger",
+					"character": "kazali",
+					"is": "@kazali"
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "kazali",
+					"tokenId": "you-are",
+					"count": 1,
+					"not": true,
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "characterChanger",
+					"character": "kazali",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "kills the player the Kazali points at on each night after the first",
+			"source": "https://wiki.bloodontheclocktower.com/Kazali#How_to_Run",
+			"quote": "Each night except the first, wake the Kazali. They point at any player. That player dies.",
+			"cast": ["kazali", "chef", "empath", "monk", "mayor", "saint", "soldier"],
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "kazali",
+					"night": "other",
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "kazali",
+					"character": "kazali",
+					"is": {
+						"max": 1,
+						"delayed": []
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "kazali",
+						"label": "Dead"
+					},
+					"seat": "kazali",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: leaves the Marionette out of the setup counts (the Kazali deals no Minions; the Marionette enters play after it as its neighbour, so it is neither counted nor given a good token of its own)",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Kazali (Related Jinxes)",
+			"cast": ["kazali", "marionette", "chef", "empath", "monk", "mayor", "saint", "butler"],
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "notDealt",
+					"contains": "marionette"
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "count-mismatch"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "total-mismatch"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "missing-required"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "duplicate"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "unread-setup-text"
+					}
+				}
+			]
+		}
+	]
+}
