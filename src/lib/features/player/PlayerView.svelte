@@ -376,7 +376,15 @@
 		!!script && !error && !voting && (!!inRoom || (localGame && !!key && framed.has(key)))
 	);
 	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
-	holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
+	const held = holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
+	/**
+	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
+	 * Storyteller shows it (Game settings).
+	 */
+	const townDay = $derived.by(() => {
+		const table = held.player?.view?.public;
+		return table?.today && { seats: table.seats, today: table.today };
+	});
 
 	/** The script came from an offline code and no room sent it: the game is offline. */
 	const offline = $derived(!!script && !inRoom && !join && offlineScript.key === scriptKey(script));
@@ -541,6 +549,7 @@
 					status={game ? room : undefined}
 					actions={game ? gameActions : undefined}
 					session={game ? gameSession : undefined}
+					day={game ? townDay : undefined}
 					bind:tab
 				/>{/await}{/key}
 	{/if}
