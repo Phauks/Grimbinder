@@ -9,14 +9,15 @@ const BASE_THREE = ['Trouble Brewing', 'Bad Moon Rising', 'Sects & Violets'];
 export async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
 	if ((await trigger.textContent())?.trim() === name) return;
 	const option = page.getByRole('option', { name, exact: true });
-	// A tap straight after the page loads can land before the drop-down listens: try again.
+	// A tap straight after the page loads can land before the drop-down listens, the trigger's
+	// or the option's (on a slow CI runner, Saved tapped and Starter still shown): try again.
 	// Taps, not clicks: a click leaves the mouse where a later toast shows, pausing it there.
 	await expect(async () => {
 		if (!(await option.isVisible())) await trigger.tap();
 		await expect(option).toBeVisible({ timeout: 2000 });
+		await option.tap({ timeout: 2000 });
+		await expect(trigger).toHaveText(name, { timeout: 2000 });
 	}).toPass();
-	await option.tap();
-	await expect(trigger).toHaveText(name);
 }
 
 /**
