@@ -48,7 +48,8 @@ test('the host sets up on the game’s own screen and the phones play three roun
 	page,
 	browser
 }, testInfo) => {
-	test.slow();
+	// Six phones and three timed rounds: slower than most tests on a busy runner.
+	test.setTimeout(180_000);
 	const code = await hostGame(page);
 	const phones = [page];
 	for (const name of PHONES) phones.push(await phoneJoins(browser, testInfo, code, name));
