@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
-	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
+	import { dayLabel, gameRuleset, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { untrack } from 'svelte';
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
 	import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
@@ -99,7 +98,9 @@
 		const lookup = characters?.() ?? officialData.current?.byId;
 		return seats && lookup ? townVoting(seats, lookup) : {};
 	});
-	const counts = $derived(!showsConnected && seats ? townCounts(seats, table) : undefined);
+	const counts = $derived(
+		!showsConnected && seats ? townCounts(seats, table, gameRuleset()) : undefined
+	);
 	const taps = $derived(showsConnected || !!counts);
 	const aliveLabel = $derived(
 		counts && t('day.aliveLabel', { count: counts.alive, total: counts.total })
@@ -108,7 +109,9 @@
 		counts &&
 			(table.noMajority
 				? t('day.count.mostVotes')
-				: t('day.votesBadgeLabel', { count: counts.needed, alive: counts.alive }))
+				: counts.needed === undefined
+					? undefined
+					: t('day.votesBadgeLabel', { count: counts.needed, alive: counts.alive }))
 	);
 	const exileLabel = $derived(
 		counts?.exile !== undefined
@@ -357,11 +360,14 @@
 					})}</CountBadge
 				><span>{aliveLabel}</span>
 			</li>
-			<li>
-				<CountBadge kind="votes" label={votesLabel!} testid="players-votes-needed"
-					><Icon name="vote" />{counts.needed}</CountBadge
-				><span>{votesLabel}</span>
-			</li>
+			<!-- None in a game with no day vote the app counts (its day part is none). -->
+			{#if counts.needed !== undefined}
+				<li>
+					<CountBadge kind="votes" label={votesLabel!} testid="players-votes-needed"
+						><Icon name="vote" />{counts.needed}</CountBadge
+					><span>{votesLabel}</span>
+				</li>
+			{/if}
 			{#if counts.exile !== undefined}
 				<!-- Only while a living Traveller is in play: nobody else can be exiled. -->
 				<li>

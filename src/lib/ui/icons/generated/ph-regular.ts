@@ -47,6 +47,7 @@ import ph_cylinder from '~icons/ph/cylinder';
 import ph_database from '~icons/ph/database';
 import ph_desk from '~icons/ph/desk';
 import ph_device_mobile from '~icons/ph/device-mobile';
+import ph_device_tablet from '~icons/ph/device-tablet';
 import ph_door from '~icons/ph/door';
 import ph_dots_three from '~icons/ph/dots-three';
 import ph_dots_three_vertical from '~icons/ph/dots-three-vertical';
@@ -126,8 +127,10 @@ import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
 import ph_sparkle from '~icons/ph/sparkle';
 import ph_speaker_high from '~icons/ph/speaker-high';
 import ph_stamp from '~icons/ph/stamp';
+import ph_star from '~icons/ph/star';
 import ph_star_half from '~icons/ph/star-half';
 import ph_stop_circle from '~icons/ph/stop-circle';
+import ph_storefront from '~icons/ph/storefront';
 import ph_sun from '~icons/ph/sun';
 import ph_swap from '~icons/ph/swap';
 import ph_tag from '~icons/ph/tag';
@@ -195,6 +198,7 @@ const icons: IconMap = {
 	'ph:database': ph_database,
 	'ph:desk': ph_desk,
 	'ph:device-mobile': ph_device_mobile,
+	'ph:device-tablet': ph_device_tablet,
 	'ph:door': ph_door,
 	'ph:dots-three': ph_dots_three,
 	'ph:dots-three-vertical': ph_dots_three_vertical,
@@ -274,8 +278,10 @@ const icons: IconMap = {
 	'ph:sparkle': ph_sparkle,
 	'ph:speaker-high': ph_speaker_high,
 	'ph:stamp': ph_stamp,
+	'ph:star': ph_star,
 	'ph:star-half': ph_star_half,
 	'ph:stop-circle': ph_stop_circle,
+	'ph:storefront': ph_storefront,
 	'ph:sun': ph_sun,
 	'ph:swap': ph_swap,
 	'ph:tag': ph_tag,

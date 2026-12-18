@@ -79,6 +79,7 @@ import ph_cylinder_duotone from '~icons/ph/cylinder-duotone';
 import ph_database_duotone from '~icons/ph/database-duotone';
 import ph_desk_duotone from '~icons/ph/desk-duotone';
 import ph_device_mobile_duotone from '~icons/ph/device-mobile-duotone';
+import ph_device_tablet_duotone from '~icons/ph/device-tablet-duotone';
 import ph_diamond_duotone from '~icons/ph/diamond-duotone';
 import ph_dice_five_duotone from '~icons/ph/dice-five-duotone';
 import ph_door_duotone from '~icons/ph/door-duotone';
@@ -229,6 +230,7 @@ import ph_star_duotone from '~icons/ph/star-duotone';
 import ph_star_half_duotone from '~icons/ph/star-half-duotone';
 import ph_stop_duotone from '~icons/ph/stop-duotone';
 import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
+import ph_storefront_duotone from '~icons/ph/storefront-duotone';
 import ph_sun_duotone from '~icons/ph/sun-duotone';
 import ph_sun_horizon_duotone from '~icons/ph/sun-horizon-duotone';
 import ph_swap_duotone from '~icons/ph/swap-duotone';
@@ -345,6 +347,7 @@ const icons: IconMap = {
 	'ph:database-duotone': ph_database_duotone,
 	'ph:desk-duotone': ph_desk_duotone,
 	'ph:device-mobile-duotone': ph_device_mobile_duotone,
+	'ph:device-tablet-duotone': ph_device_tablet_duotone,
 	'ph:diamond-duotone': ph_diamond_duotone,
 	'ph:dice-five-duotone': ph_dice_five_duotone,
 	'ph:door-duotone': ph_door_duotone,
@@ -495,6 +498,7 @@ const icons: IconMap = {
 	'ph:star-half-duotone': ph_star_half_duotone,
 	'ph:stop-duotone': ph_stop_duotone,
 	'ph:stop-circle-duotone': ph_stop_circle_duotone,
+	'ph:storefront-duotone': ph_storefront_duotone,
 	'ph:sun-duotone': ph_sun_duotone,
 	'ph:sun-horizon-duotone': ph_sun_horizon_duotone,
 	'ph:swap-duotone': ph_swap_duotone,

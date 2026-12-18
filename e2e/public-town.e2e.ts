@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openSoundSettings, playSound } from './board-menu.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
 import { toBoard, chooseScript } from './new-game.ts';
-import { closePane, paneButton } from './players.ts';
+import { closePane, openPane, paneBar, paneButton, storytellerPane } from './players.ts';
 import { openBoardTheme } from './theme.ts';
 
 // Public Town (Trevor, 2026-10-26): "an additional tablet could be used to display the player
@@ -173,6 +173,79 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	await recent.tap();
 	await expect(tablet).toHaveURL(new RegExp(`/town/${code}$`));
 	await expect(seats).toHaveCount(8);
+	await tabletContext.close();
+});
+
+test('the Storyteller adds, names, sees as and removes Public Towns from Players', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-18: "Public Town will need some sort of name, for example, if there were
+	// two. Or a quick way to add a public town from this part of the screen"; "move trash into a
+	// ... menu".
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.getByRole('link', { name: 'Grimoire' }).tap();
+
+	const pane = await openPane(page, 'Players');
+	const towns = pane.getByTestId('room-towns');
+	await towns.scrollIntoViewIfNeeded();
+	await expect(towns.getByTestId('room-town')).toHaveCount(0);
+	await expect(towns).toContainText('None');
+	// Add Public Town: the room's code and its /town link, on the one share screen.
+	await towns.getByTestId('add-town').tap();
+	const add = page.getByRole('dialog', { name: 'Add Public Town' });
+	await expect(add.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
+	await expect(add.getByRole('textbox')).toHaveValue(new RegExp(`/town/${code}$`));
+	await page.keyboard.press('Escape');
+	await expect(add).toBeHidden();
+
+	const tabletContext = await browser.newContext({ ...testInfo.project.use });
+	const tablet = await tabletContext.newPage();
+	await tablet.goto(`/town/${code}`);
+	await expect(tablet.getByTestId('player-grim').getByTestId('grim-seat')).toHaveCount(8);
+
+	// Listed by number, connected, drawn in the Storyteller's board's shape (the default).
+	const row = towns.getByTestId('room-town');
+	await expect(row).toHaveCount(1);
+	await expect(row).toContainText('Public Town 1');
+	await expect(row).toContainText('Connected · Board shape');
+	// Rename, under the row's ⋯.
+	await row.getByRole('button', { name: 'Public Town 1 options' }).tap();
+	await page.getByRole('menuitem', { name: 'Rename' }).tap();
+	const rename = page.getByRole('dialog', { name: 'Rename' });
+	await rename.getByRole('textbox', { name: 'Name' }).fill('Living room TV');
+	await rename.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(row).toContainText('Living room TV');
+
+	// See as Town: the town in the board's place; the toolbar's See as Town brings the board back.
+	await row.getByRole('button', { name: 'See as Town' }).tap();
+	const preview = page.getByTestId('town-preview');
+	await expect(preview.getByTestId('grim-seat')).toHaveCount(8);
+	await expect(preview.getByRole('button')).toHaveCount(0);
+	const toolbarToggle = page.getByTestId('see-as-town');
+	await expect(toolbarToggle).toHaveAttribute('aria-pressed', 'true');
+	if (await paneBar(page).isVisible()) await expect(storytellerPane(page)).toBeHidden();
+	await toolbarToggle.tap();
+	await expect(preview).toBeHidden();
+	await expect(toolbarToggle).toHaveAttribute('aria-pressed', 'false');
+
+	// Remove, under ⋯ too: the display closes and says why; the list is empty again.
+	await openPane(page, 'Players');
+	await towns.scrollIntoViewIfNeeded();
+	await row.getByRole('button', { name: 'Living room TV options' }).tap();
+	await page.getByRole('menuitem', { name: 'Remove' }).tap();
+	await page
+		.getByRole('alertdialog')
+		.or(page.getByRole('dialog', { name: 'Remove Living room TV?' }))
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(tablet.getByTestId('town-status')).toContainText(
+		'The Storyteller removed this Public Town.'
+	);
+	await expect(row).toHaveCount(0);
 	await tabletContext.close();
 });
 

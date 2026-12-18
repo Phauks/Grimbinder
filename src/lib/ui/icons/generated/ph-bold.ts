@@ -79,6 +79,7 @@ import ph_cylinder_bold from '~icons/ph/cylinder-bold';
 import ph_database_bold from '~icons/ph/database-bold';
 import ph_desk_bold from '~icons/ph/desk-bold';
 import ph_device_mobile_bold from '~icons/ph/device-mobile-bold';
+import ph_device_tablet_bold from '~icons/ph/device-tablet-bold';
 import ph_diamond_bold from '~icons/ph/diamond-bold';
 import ph_dice_five_bold from '~icons/ph/dice-five-bold';
 import ph_door_bold from '~icons/ph/door-bold';
@@ -229,6 +230,7 @@ import ph_star_bold from '~icons/ph/star-bold';
 import ph_star_half_bold from '~icons/ph/star-half-bold';
 import ph_stop_bold from '~icons/ph/stop-bold';
 import ph_stop_circle_bold from '~icons/ph/stop-circle-bold';
+import ph_storefront_bold from '~icons/ph/storefront-bold';
 import ph_sun_bold from '~icons/ph/sun-bold';
 import ph_sun_horizon_bold from '~icons/ph/sun-horizon-bold';
 import ph_swap_bold from '~icons/ph/swap-bold';
@@ -345,6 +347,7 @@ const icons: IconMap = {
 	'ph:database-bold': ph_database_bold,
 	'ph:desk-bold': ph_desk_bold,
 	'ph:device-mobile-bold': ph_device_mobile_bold,
+	'ph:device-tablet-bold': ph_device_tablet_bold,
 	'ph:diamond-bold': ph_diamond_bold,
 	'ph:dice-five-bold': ph_dice_five_bold,
 	'ph:door-bold': ph_door_bold,
@@ -495,6 +498,7 @@ const icons: IconMap = {
 	'ph:star-half-bold': ph_star_half_bold,
 	'ph:stop-bold': ph_stop_bold,
 	'ph:stop-circle-bold': ph_stop_circle_bold,
+	'ph:storefront-bold': ph_storefront_bold,
 	'ph:sun-bold': ph_sun_bold,
 	'ph:sun-horizon-bold': ph_sun_horizon_bold,
 	'ph:swap-bold': ph_swap_bold,
