@@ -24,6 +24,7 @@ import type { PlayerMessage } from './room-messages.ts';
 import type { GameOver, RoomMember } from './room.ts';
 import type { TransferDetails, TransferStatus } from './room-transfer.ts';
 import type { PushAddress } from './web-push.ts';
+import type { TownsView } from './room-towns.ts';
 import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
@@ -41,7 +42,8 @@ export type ClientMessage =
 	| {
 			type: 'hello';
 			/**
-			 * `town`: a Public Town display (`TownView`); its key is ignored, as it sends nothing.
+			 * `town`: a Public Town display (`TownView`); its key names it in the Storyteller's
+			 * Players (room-towns.ts), and it sends nothing but how it draws the board.
 			 * `claim`: a device taking the room over (room-transfer.ts); its key is its new host key.
 			 */
 			role: 'host' | 'player' | 'town' | 'claim';
@@ -54,7 +56,11 @@ export type ClientMessage =
 			builtAt?: string;
 			/** From the Storyteller: its app shows players' messages (room-messages.ts). */
 			inbox?: boolean;
+			/** From a Public Town: it draws the board in the Storyteller's shape (`town-shape`). */
+			shape?: boolean;
 	  }
+	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
+	| { type: 'town-shape'; on: boolean }
 	/**
 	 * From the Storyteller: their game in Public games (public-games.ts), or off the list with
 	 * `null`. Only a signed-in Storyteller can list a game.
@@ -204,6 +210,10 @@ export type ClientMessage =
 	 * Storyteller's pick (Trevor, 2026-11-06); without one each phone plays its own.
 	 */
 	| { type: 'call-town'; sound?: string }
+	/** Names a Public Town display, or gives it back its number with a blank name (room-towns.ts). */
+	| { type: 'rename-town'; id: string; name: string }
+	/** Closes a Public Town display and forgets it; its link joins it again as a new one. */
+	| { type: 'remove-town'; id: string }
 	/**
 	 * Soundboard sounds for the room's devices to play (plan U10): `to` names them, and older
 	 * apps, which send none, reach the Public Town alone.
@@ -398,6 +408,8 @@ export type ServerMessage =
 	| GrimoireView
 	/** To the Storyteller: how many phones with Grim view are connected right now. */
 	| { type: 'watchers'; count: number }
+	/** To the Storyteller: the room's Public Town displays (room-towns.ts); older apps ignore it. */
+	| TownsView
 	/**
 	 * To the players: the Storyteller calls everyone back to town (plan U2). Sent once, never
 	 * kept, so a phone that joins later doesn't sound; older apps ignore it. `sound`, when the
@@ -445,7 +457,8 @@ export type ServerMessage =
 
 /**
  * `too-old`: the app must update before it can use the room; the room itself is fine.
- * `removed`: the Storyteller removed this phone for the current game (plan J37).
+ * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
+ * this Public Town display.
  * `sign-in`: the game is in Public games, which only signed-in people can join.
  */
 export type RefusedReason =

@@ -61,7 +61,6 @@
 {#if shows('token')}<SettingGroup title={t('characters.group.token')}>
 		<TokenAppearanceRow key="tokenScale" {value} {onChange} />
 		<TokenAppearanceRow key="tokenIconScale" {value} {onChange} />
-		<TokenAppearanceRow key="boardNames" {value} {onChange} />
 		<!-- Night order numbers on the sides, in place of the night leaves (Trevor, 2026-12-17). -->
 		<TokenAppearanceRow key="nightBadges" {value} {onChange} />
 		<!-- Always shown, so switching the badges on or off never moves the settings below;

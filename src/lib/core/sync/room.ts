@@ -200,6 +200,7 @@ export {
 export type * from './room-protocol.ts';
 export * from './room-transfer.ts';
 export * from './room-removed.ts';
+export * from './room-towns.ts';
 export * from './room-seating-open.ts';
 export * from './room-count-off.ts';
 export {

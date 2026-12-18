@@ -79,6 +79,7 @@ import ph_cylinder_fill from '~icons/ph/cylinder-fill';
 import ph_database_fill from '~icons/ph/database-fill';
 import ph_desk_fill from '~icons/ph/desk-fill';
 import ph_device_mobile_fill from '~icons/ph/device-mobile-fill';
+import ph_device_tablet_fill from '~icons/ph/device-tablet-fill';
 import ph_diamond_fill from '~icons/ph/diamond-fill';
 import ph_dice_five_fill from '~icons/ph/dice-five-fill';
 import ph_door_fill from '~icons/ph/door-fill';
@@ -346,6 +347,7 @@ const icons: IconMap = {
 	'ph:database-fill': ph_database_fill,
 	'ph:desk-fill': ph_desk_fill,
 	'ph:device-mobile-fill': ph_device_mobile_fill,
+	'ph:device-tablet-fill': ph_device_tablet_fill,
 	'ph:diamond-fill': ph_diamond_fill,
 	'ph:dice-five-fill': ph_dice_five_fill,
 	'ph:door-fill': ph_door_fill,

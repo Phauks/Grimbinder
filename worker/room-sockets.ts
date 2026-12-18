@@ -11,7 +11,8 @@ export type Attachment =
 	| { role: 'host'; voice?: true }
 	/** `showing`: the app is on the phone's screen, so Back to town isn't pushed to it too. */
 	| { role: 'player'; memberId: string; showing?: boolean; voice?: true }
-	| { role: 'town' }
+	/** `townId`: its id in the room's list (room-towns.ts); `shape`: it draws the Storyteller's shape. */
+	| { role: 'town'; townId: string; shape?: boolean }
 	| { role: 'admin' }
 	/** A device typing a transfer code (room-transfer.ts), by its new host key's hash. */
 	| { role: 'claim'; keyHash: string };

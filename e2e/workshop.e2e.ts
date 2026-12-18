@@ -56,11 +56,14 @@ test('an author publishes, others download and favourite, needs come along', asy
 	expect(mode.body.ok).toBe(true);
 	const ruleId: string = mode.body.id;
 
-	// A new version keeps the item and its id, with the new notes on top.
+	// A new version keeps the item and its id, with the new notes on top. It may carry its own
+	// tests beside its file (M100).
+	const tests = { tests: [{ name: 'Wolves stay silent on Day 1', checks: [] }] };
 	const next = await post(author.page, '/api/workshop/publish', {
 		...rule([gameId], gameId),
 		id: ruleId,
-		notes: 'Wolves may whisper at night.'
+		notes: 'Wolves may whisper at night.',
+		tests
 	});
 	expect(next.body).toEqual({ ok: true, id: ruleId, version: 2 });
 
@@ -85,6 +88,11 @@ test('an author publishes, others download and favourite, needs come along', asy
 
 	const download = await post(player.page, `/api/workshop/items/${ruleId}/download`);
 	expect(download.body).toMatchObject({ id: ruleId, version: 2, file: { id: 'silent-wolves' } });
+	expect(download.body.tests).toEqual(tests);
+	// An item published without tests downloads with none.
+	expect((await get(player.page, `/api/workshop/items/${gameId}/file`)).body).not.toHaveProperty(
+		'tests'
+	);
 
 	const favourite = await post(player.page, `/api/workshop/items/${ruleId}/favourite`, {
 		on: true
@@ -378,4 +386,34 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
 	const item = await get(page, `/api/workshop/items/${published.body.id}`);
 	expect(item.body.item.downloads).toBe(0);
+});
+
+// A download keeps its version until Update, which shows What's new first and replaces the
+// Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
+test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
+	const author = await signedIn(browser, 'versioner');
+	const first = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule('steady-rule', 'Steady Rule', [])
+	);
+	const { page } = await signedIn(browser, 'keeper');
+	await page.goto(`/workshop/${first.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await post(author.page, '/api/workshop/publish', {
+		...quietRule('steady-rule', 'Steady Rule', []),
+		id: first.body.id,
+		notes: 'Whispers allowed at dawn.'
+	});
+	await page.reload();
+	await page.getByRole('button', { name: 'Update to version 2' }).tap();
+	const dialog = page.getByRole('alertdialog', { name: 'Update Steady Rule?' });
+	await expect(dialog.getByTestId('workshop-whats-new')).toContainText('Whispers allowed at dawn.');
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.goto('/library');
+	await expect(page.getByText('Steady Rule', { exact: true })).toHaveCount(1);
 });

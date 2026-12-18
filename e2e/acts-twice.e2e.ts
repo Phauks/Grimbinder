@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
+import { closePane } from './players.ts';
 import { putReminder } from './reminder-bank.ts';
 import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
 
@@ -89,11 +90,7 @@ async function walkTo(page: Page, title: string) {
 }
 
 async function closeStep(page: Page) {
-	const game = page.getByRole('dialog', { name: 'Game' });
-	if (await game.isVisible()) {
-		await page.keyboard.press('Escape');
-		await expect(game).toBeHidden();
-	}
+	await closePane(page);
 }
 
 test('the Barista shows which effect, and a Cerenovus acting twice has a second Mad', async ({

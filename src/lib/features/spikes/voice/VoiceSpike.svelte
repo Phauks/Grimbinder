@@ -24,6 +24,16 @@
 	let roomName = $state('');
 	let chatText = $state('');
 	let spectatorText = $state('');
+	/** Names the models should spell right, comma separated (transcription spike). */
+	let words = $state('');
+	const wordList = () =>
+		words
+			.split(',')
+			.map((word) => word.trim())
+			.filter(Boolean);
+	/** Seconds from the end of speech to the text arriving. */
+	const delayOf = (line: { endedAt: number; heardAt: number }) =>
+		((line.heardAt - line.endedAt) / 1000).toFixed(1);
 	const isStoryteller = $derived(call !== undefined && hosted?.code === normaliseRoomCode(code));
 	const people = $derived(Object.keys(call?.names ?? {}).filter((id) => id !== STORYTELLER));
 	const nameOf = (id: string) => call?.names[id] ?? id.slice(0, 6);
@@ -376,6 +386,51 @@
 			<p class="hint" aria-live="polite" data-testid="voice-chat-refused">
 				{call.chatRefused ? 'Your last message was not sent.' : ''}
 			</p>
+		</section>
+
+		<section>
+			<h2>Transcription</h2>
+			{#if isStoryteller}
+				<TextField
+					label="Names to spell right"
+					bind:value={words}
+					disabled={!call.transcription.available}
+				/>
+				<Toggle
+					label="Transcription on"
+					checked={call.transcription.on}
+					disabled={!call.transcription.available}
+					onChange={(on) => call?.transcribe(on, wordList())}
+				/>
+			{/if}
+			<Toggle
+				label="Transcribe my voice"
+				checked={call.transcription.me}
+				disabled={!call.transcription.on}
+				onChange={(on) => call?.transcribeMe(on)}
+			/>
+			<p class="hint" data-testid="voice-transcribing">
+				{call.transcription.speakers.length
+					? `Transcribing ${call.transcription.speakers.map(nameOf).join(', ')}`
+					: 'Transcribing None'}
+			</p>
+			<ol class="chat" data-testid="voice-transcript">
+				{#each call.transcript as line (line.id)}
+					<li
+						data-speaker={line.speaker}
+						data-model={line.model}
+						data-started={line.startedAt}
+						data-ended={line.endedAt}
+						data-heard={line.heardAt}
+					>
+						<strong>{nameOf(line.speaker)}</strong>
+						<span class="hint">{line.model}, {timeOf(line.startedAt)}, {delayOf(line)} s</span>
+						<p>{line.text}</p>
+					</li>
+				{:else}
+					<li class="hint">None</li>
+				{/each}
+			</ol>
 		</section>
 
 		<section>

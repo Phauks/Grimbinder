@@ -66,7 +66,7 @@ test("a seated player's message marks their seat, and the mark opens them in Pla
 	const pane = storytellerPane(page);
 	await expect(pane).toBeVisible();
 	await expect(
-		pane.getByRole('tablist', { name: 'Game' }).getByRole('tab', { name: /^Players/ })
+		page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab', { name: /^Players/ })
 	).toHaveAttribute('aria-selected', 'true');
 	const row = pane.getByTestId('room-player').filter({ hasText: 'Alex' });
 	await expect(row.getByRole('button').first()).toHaveAttribute('aria-expanded', 'true');

@@ -26,13 +26,20 @@ export type FrameTarget =
 
 /** A game's own screen that is not in the menu: a secret word game's or a party game's, which New game opens. */
 export type GamePage =
-	'/imposter' | '/undercover' | '/spyfall' | '/insider' | '/werewords' | '/two-rooms';
+	| '/imposter'
+	| '/undercover'
+	| '/spyfall'
+	| '/insider'
+	| '/werewords'
+	| '/fake-artist'
+	| '/two-rooms';
 const GAME_PAGES: readonly GamePage[] = [
 	'/imposter',
 	'/undercover',
 	'/spyfall',
 	'/insider',
 	'/werewords',
+	'/fake-artist',
 	'/two-rooms'
 ];
 
@@ -49,6 +56,8 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/insider');
 		case '/werewords':
 			return resolve('/werewords');
+		case '/fake-artist':
+			return resolve('/fake-artist');
 		case '/two-rooms':
 			return resolve('/two-rooms');
 		default:
