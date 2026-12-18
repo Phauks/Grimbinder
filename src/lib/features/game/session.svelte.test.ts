@@ -6,8 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/index.ts';
 import { MemoryGameStore, type EngineContext } from '#lib/core/engine/index.ts';
 import { endedGames, roomMaps, seatLayouts } from '#lib/features/board/device-notes.ts';
-import { addPiece, EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
-import { DEFAULT_SEAT_LAYOUT, withSit } from '#lib/ui/seating/seat-layout.ts';
+import { addBlocker, addSpot, EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
 import { carryFrom, setNextGame } from './next-game.ts';
 import { OpenGame } from './session.svelte.ts';
 
@@ -150,40 +149,27 @@ describe('the room map a new game starts in', () => {
 		let id = 0;
 		return { ...context(), newId: () => `${prefix}-${++id}` };
 	}
-	const map = addPiece(EMPTY_ROOM_MAP, 'couch', { x: 50, y: 80 });
+	// Trevor, 2026-12-18: "you should be able to design a room so that certain seats always
+	// show up on a couch or chair": seat 2's spot, and a table.
+	const map = addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box');
 
-	it('lays the furniture, and seats each player back in place only when players are kept', async () => {
+	it('starts every new game in the room, each seat with a spot on it', async () => {
 		const store = new MemoryGameStore();
-		const old = await OpenGame.create(data, script, 5, store, named('room-old'), undefined, {
-			map: false
-		});
-		const [first] = old.game.seating;
-		old.run({ type: 'RenameSeat', seatId: first, playerName: 'Ana' });
-		roomMaps.remember(
-			withSit({ ...DEFAULT_SEAT_LAYOUT, map }, first, { piece: 'p1', place: 1 }),
-			old.game.seating
-		);
+		roomMaps.remember(map);
 		try {
-			expect(roomMaps.read()?.map).toEqual(map);
+			expect(roomMaps.read()).toEqual(map);
 
-			// Keep seats off: the furniture, with no one on it.
-			const empty = await OpenGame.create(data, script, 5, store, named('room-empty'));
-			expect(seatLayouts.read(empty.game.gameId)).toMatchObject({ map, sits: {} });
+			// No players kept: seat 2 still sits on its spot.
+			const fresh = await OpenGame.create(data, script, 5, store, named('room-fresh'));
+			expect(seatLayouts.read(fresh.game.gameId).map).toEqual(map);
 
-			// Players kept: each back in the place they had.
-			setNextGame(carryFrom(old.game, false));
-			const kept = await OpenGame.create(data, script, 5, store, named('room-kept'));
-			expect(seatLayouts.read(kept.game.gameId).sits).toEqual({
-				[kept.game.seating[0]]: { piece: 'p1', place: 1 }
-			});
-
-			// Asked for none: no furniture.
+			// Asked for none (the demo game): no room map.
 			const bare = await OpenGame.create(data, script, 5, store, named('room-bare'), undefined, {
 				map: false
 			});
 			expect(seatLayouts.read(bare.game.gameId).map).toEqual(EMPTY_ROOM_MAP);
 		} finally {
-			roomMaps.remember(DEFAULT_SEAT_LAYOUT, []);
+			roomMaps.remember(EMPTY_ROOM_MAP);
 		}
 		expect(roomMaps.read()).toBeUndefined();
 	});
