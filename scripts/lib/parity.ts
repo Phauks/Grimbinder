@@ -15,19 +15,13 @@ export interface ParityResult {
 /** A file that failed to load has no tests; it counts as one failure under this name. */
 export const FILE_FAILED = '(file failed to load)';
 
-/**
- * Data checks pin TPI's data (edition, night sheet, reminders), which a custom character
- * doesn't have by design, so they are not behaviour and never count.
- */
-const DATA_BLOCK = 'data (roles.json)';
-
 export const parityKey = (r: Pick<ParityResult, 'file' | 'name'>): string =>
 	`${r.file} > ${r.name}`;
 
-/** The behaviour tests that fail in the parity run, as list keys, sorted. */
+/** The tests that fail in the parity run, as list keys, sorted. */
 export function parityFailures(results: readonly ParityResult[]): string[] {
 	return results
-		.filter((r) => r.status === 'failed' && !r.name.includes(DATA_BLOCK))
+		.filter((r) => r.status === 'failed')
 		.map(parityKey)
 		.sort();
 }

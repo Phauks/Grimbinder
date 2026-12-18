@@ -1,0 +1,204 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Empath is falsely told an evil neighbour",
+			"source": "https://wiki.bloodontheclocktower.com/Fibbin#Examples",
+			"quote": "On the first night, all players get correct information. On the second night, the Empath learns they are neighbouring one evil player, but both their neighbours are actually good. For the rest of the game, all good players get correct information.",
+			"cast": ["chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"rule": "fibbin"
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Dying Ravenkeeper is told false information (the Virgin works)",
+			"source": "https://wiki.bloodontheclocktower.com/Fibbin#Examples",
+			"quote": "The Virgin is nominated by a Townsfolk. This Townsfolk is executed immediately because the Fibbin cannot make an ability malfunction. Later, the Monk protects a player. Again, the Monk's ability cannot fail due to the Fibbin ability. Later, the Ravenkeeper dies at night and gets false information, because information from an ability can be affected by the Fibbin ability.",
+			"cast": ["virgin", "chef", "monk", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{
+					"rule": "fibbin"
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "chef",
+					"nominee": "virgin",
+					"is": [
+						{
+							"kind": "execute-nominator",
+							"characterId": "virgin",
+							"nominator": "@chef",
+							"nominee": "@virgin"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Dying Ravenkeeper is told false information (the Monk works)",
+			"source": "https://wiki.bloodontheclocktower.com/Fibbin#Examples",
+			"quote": "The Virgin is nominated by a Townsfolk. This Townsfolk is executed immediately because the Fibbin cannot make an ability malfunction. Later, the Monk protects a player. Again, the Monk's ability cannot fail due to the Fibbin ability. Later, the Ravenkeeper dies at night and gets false information, because information from an ability can be affected by the Fibbin ability.",
+			"cast": ["virgin", "chef", "monk", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{
+					"rule": "fibbin"
+				},
+				{
+					"reminder": ["ravenkeeper", "monk", "Safe"]
+				},
+				{
+					"probe": "protection",
+					"seat": "ravenkeeper",
+					"by": "demon",
+					"matches": {
+						"characterId": "monk"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Dying Ravenkeeper is told false information (the Ravenkeeper may be told false information)",
+			"source": "https://wiki.bloodontheclocktower.com/Fibbin#Examples",
+			"quote": "The Virgin is nominated by a Townsfolk. This Townsfolk is executed immediately because the Fibbin cannot make an ability malfunction. Later, the Monk protects a player. Again, the Monk's ability cannot fail due to the Fibbin ability. Later, the Ravenkeeper dies at night and gets false information, because information from an ability can be affected by the Fibbin ability.",
+			"cast": ["virgin", "chef", "monk", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{
+					"rule": "fibbin"
+				},
+				{
+					"dies": ["ravenkeeper", "imp"]
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@chef"],
+						"characterId": "monk"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "never lets an evil player be given false information",
+			"source": "https://wiki.bloodontheclocktower.com/Fibbin#How_to_Run",
+			"quote": "Once per game, when a good player gains information from an ability, you can give them incorrect information.",
+			"cast": ["chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"rule": "fibbin"
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@empath",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "puts its No Ability reminder beside the Fibbin, not on a seat",
+			"source": "https://wiki.bloodontheclocktower.com/Fibbin#How_to_Run",
+			"quote": "The Fibbin loses their ability—put their NO ABILITY reminder token by their token.",
+			"cast": ["chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"rule": "fibbin"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fibbin",
+						"label": "No Ability"
+					},
+					"seat": "empath",
+					"is": ["global"]
+				}
+			]
+		},
+		{
+			"name": "gives good players true information again once No Ability is beside it",
+			"source": "https://wiki.bloodontheclocktower.com/Fibbin#How_to_Run",
+			"quote": "Once per game, when a good player gains information from an ability, you can give them incorrect information. The Fibbin loses their ability",
+			"cast": ["chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"rule": "fibbin"
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "fibbin",
+						"reminder": {
+							"characterId": "fibbin",
+							"label": "No Ability"
+						}
+					}
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": false
+				}
+			]
+		}
+	]
+}

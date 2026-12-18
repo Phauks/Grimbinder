@@ -1,0 +1,270 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Drunk who thinks they're Soldier dies to Imp",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#Examples",
+			"quote": "The Drunk, who thinks they are the Soldier, is attacked by the Imp. The Drunk dies.",
+			"cast": ["soldier", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"drunk": "soldier"
+				},
+				{
+					"probe": "protection",
+					"seat": "soldier",
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Empath gets false numbers two nights",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#Examples",
+			"quote": "The Drunk, who thinks they are the Empath, wakes and learns a \"0,” even though they are sitting next to one evil player. The next night, they learn a \"1.\".",
+			"cast": ["empath", "imp", "chef", "monk", "saint"],
+			"steps": [
+				{
+					"drunk": "empath"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"matches": {
+						"unreliable": "drunk",
+						"anyAllowed": true,
+						"range": {
+							"truth": 1
+						}
+					}
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Ravenkeeper picks Saint, is shown Poisoner",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#Examples",
+			"quote": "The Drunk, who thinks they are the Ravenkeeper, is killed at night. They choose the Saint, but learn that this player is the Poisoner.",
+			"cast": ["ravenkeeper", "saint", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"drunk": "ravenkeeper"
+				},
+				{
+					"dies": ["ravenkeeper", "imp"]
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@saint"],
+						"characterId": "poisoner"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@saint"],
+						"characterId": "poisoner"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 4: Drunk Undertaker learns the Drunk was executed",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#Examples",
+			"quote": "The Fortune Teller is executed. That night, the Drunk, who thinks they are Undertaker, learns that the Drunk died today.",
+			"cast": ["undertaker", "fortuneteller", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"drunk": "undertaker"
+				},
+				{
+					"execute": "fortuneteller"
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"matches": {
+						"kind": "character",
+						"value": "fortuneteller",
+						"unreliable": "drunk"
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps the Drunk token out of the bag and holds back its Is The Drunk reminder",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#How_to_Run",
+			"quote": "While setting up the game, before putting character tokens in the bag, remove the Drunk token and add a Townsfolk character token. Add the Drunk's IS THE DRUNK reminder token to the Grimoire. Put the swapped Townsfolk character token in the bag, not the Drunk character token.",
+			"steps": [
+				{
+					"probe": "planBag",
+					"selection": {
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"drunk": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptCharacters": ["chef", "empath", "monk", "drunk", "poisoner", "imp"],
+					"at": "tiles",
+					"not": true,
+					"includes": {
+						"grimoire": "drunk"
+					}
+				},
+				{
+					"probe": "planBag",
+					"selection": {
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"drunk": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptCharacters": ["chef", "empath", "monk", "drunk", "poisoner", "imp"],
+					"at": "unseated",
+					"is": [
+						{
+							"characterId": "drunk",
+							"label": "Is The Drunk"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts Is The Drunk on the Drunk first, beside a Townsfolk token only",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#How_to_Run",
+			"quote": "While preparing the first night, put the Drunk's IS THE DRUNK reminder token by any Townsfolk character token, changing that player's character to the Drunk.",
+			"cast": ["washerwoman", "chef", "drunk", "imp", "saint"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"at": "0",
+					"matches": {
+						"label": "Is The Drunk",
+						"seatId": "@drunk",
+						"first": true
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "drunk",
+						"label": "Is The Drunk"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "drunk",
+						"label": "Is The Drunk"
+					},
+					"seat": "saint",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "makes that player an Outsider without the Townsfolk ability they were shown",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#How_to_Run",
+			"quote": "They are now an Outsider, and do not have the ability of this Townsfolk character. (But they think they do.)",
+			"cast": ["chef", "empath", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"drunk": "chef"
+				},
+				{
+					"probe": "trueCharacter",
+					"seat": "chef",
+					"is": "drunk"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "chef",
+					"is": "outsider"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "chef",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "chef",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "wakes the Drunk at the shown Townsfolk's night step, flagged as drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Drunk#How_to_Run",
+			"quote": "During the game, act as if the Drunk is actually this Townsfolk character. (If that character would wake to act at night, the Drunk wakes to act. If their ability would give them information, you can give false information to them if you wish. See \"Drunkenness and Poisoning\" in the rulebook.)",
+			"cast": ["washerwoman", "empath", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"drunk": "washerwoman"
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "washerwoman",
+						"impaired": [
+							{
+								"seatId": "@washerwoman"
+							}
+						],
+						"info": {
+							"pickers": [
+								{
+									"unreliable": "drunk"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

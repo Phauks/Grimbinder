@@ -1,0 +1,182 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Alchemist becomes Farmer, skipping evil Fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Farmer#Examples",
+			"quote": "Julian is the Farmer. The Demon kills him at night. Evin is the Fearmonger, and Sarah is the Alchemist. Sarah becomes the Farmer that night. Evin could not become the Farmer, because he is evil.",
+			"cast": ["farmer", "fearmonger", "alchemist", "imp", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["farmer", "imp"]
+				},
+				{
+					"probe": "onDeathApplies",
+					"character": "farmer",
+					"cause": "imp",
+					"is": true
+				},
+				{
+					"probe": "passOnSeats",
+					"character": "farmer",
+					"is": ["@alchemist", "@chef"]
+				},
+				{
+					"becomes": ["alchemist", "farmer"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@alchemist.characterId",
+					"is": "farmer"
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "alchemist",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Farmer chain passes to Choirboy, then Heretic",
+			"source": "https://wiki.bloodontheclocktower.com/Farmer#Examples",
+			"quote": "On the 2nd night, the Farmer dies. The Choirboy becomes the Farmer. On the 3rd night, the new Farmer dies, and the Heretic becomes a Farmer. There is now no Heretic and no Choirboy in play, and there are three Farmers in play, two of which are dead.",
+			"cast": ["farmer", "choirboy", "heretic", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["farmer", "imp"]
+				},
+				{
+					"becomes": ["choirboy", "farmer"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["choirboy", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@choirboy.deathCause",
+					"is": "imp"
+				},
+				{
+					"probe": "onDeathApplies",
+					"character": "farmer",
+					"cause": "imp",
+					"is": true
+				},
+				{
+					"becomes": ["heretic", "farmer"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@farmer",
+					"matches": {
+						"characterId": "farmer",
+						"dead": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@choirboy",
+					"matches": {
+						"characterId": "farmer",
+						"dead": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@heretic",
+					"matches": {
+						"characterId": "farmer",
+						"dead": false
+					}
+				}
+			]
+		},
+		{
+			"name": "is set off by a death at night, not by an execution",
+			"source": "https://wiki.bloodontheclocktower.com/Farmer#How_to_Run",
+			"quote": "If the Farmer died tonight, wake an alive good player.",
+			"cast": ["farmer", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "onDeathApplies",
+					"character": "farmer",
+					"cause": "imp",
+					"is": true
+				},
+				{
+					"probe": "onDeathApplies",
+					"character": "farmer",
+					"cause": "execution",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "shows the new Farmer You Are with the Farmer token",
+			"source": "https://wiki.bloodontheclocktower.com/Farmer#How_to_Run",
+			"quote": "Show them the YOU ARE info token and a Farmer character token, then put them to sleep.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "farmer",
+					"night": "other",
+					"includes": {
+						"token": {
+							"id": "you-are"
+						},
+						"filled": {
+							"characterIds": ["farmer"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "who may become the Farmer: leaves out dead players and players already a Farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Farmer",
+			"cast": ["farmer", "choirboy", "heretic", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["farmer", "imp"]
+				},
+				{
+					"becomes": ["choirboy", "farmer"]
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"probe": "passOnSeats",
+					"character": "farmer",
+					"is": ["@heretic"]
+				}
+			]
+		},
+		{
+			"name": "who may become the Farmer: is empty for a character without the rule",
+			"source": "https://wiki.bloodontheclocktower.com/Farmer",
+			"cast": ["farmer", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "passOnSeats",
+					"character": "chef",
+					"is": []
+				}
+			]
+		}
+	]
+}

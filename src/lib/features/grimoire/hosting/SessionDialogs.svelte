@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import RoomTransferDialog from './RoomTransferDialog.svelte';
+	import ListingDialog from '#lib/features/public-games/ListingDialog.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { sessionDialogs } from './session-dialogs.svelte.ts';
 
@@ -14,6 +15,7 @@
 {#if gameId}<GameSettingsDialog bind:open={sessionDialogs.gameSettings} {gameId} />{/if}
 
 <RoomTransferDialog bind:open={sessionDialogs.transfer} />
+<ListingDialog bind:open={sessionDialogs.listing} inGame />
 
 <!-- Close room deletes the room and sends every phone out (Trevor, 2026-10-26). -->
 <ConfirmDialog

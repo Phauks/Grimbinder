@@ -6,7 +6,7 @@ import { paneButton } from './players.ts';
 const BASE_THREE = ['Trouble Brewing', 'Bad Moon Rising', 'Sects & Violets'];
 
 /** Picks `name` from a drop-down, unless it already shows it. */
-async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
+export async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
 	if ((await trigger.textContent())?.trim() === name) return;
 	const option = page.getByRole('option', { name, exact: true });
 	// A tap straight after the page loads can land before the drop-down listens: try again.
@@ -20,8 +20,9 @@ async function pickOption(page: Page, trigger: Locator, name: string): Promise<v
 }
 
 /**
- * Chooses a script by its Collection and Script drop-downs (Trevor, 2026-12-16): one of the
- * base three from Starter, or a script already listed in the chosen collection. `scope` is the
+ * Chooses a script by its Collection drop-down, then its line in the Script list (New game,
+ * Trevor 2026-12-17) or its Script drop-down (elsewhere, Trevor 2026-12-16): one of the base
+ * three from Starter, or a script already listed in the chosen collection. `scope` is the
  * picker's dialog or panel when it is not New game's own.
  */
 export async function chooseScript(
@@ -30,6 +31,15 @@ export async function chooseScript(
 	scope: Page | Locator = page
 ): Promise<void> {
 	if (BASE_THREE.includes(name)) await chooseCollection(page, 'Starter', scope);
+	const list = scope.getByTestId('script-list').filter({ visible: true }).first();
+	if (await list.count()) {
+		const line = list.getByText(name, { exact: true });
+		// A tap on touch screens, a click in a computer window.
+		if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await line.tap();
+		else await line.click();
+		await expect(list.getByTestId('script-choice')).toHaveText(name);
+		return;
+	}
 	await pickOption(
 		page,
 		scope.getByTestId('script-choice').filter({ visible: true }).first(),
@@ -72,7 +82,7 @@ export async function pickScript(page: Page, name: string): Promise<void> {
 	await expect(field).toHaveText(name);
 }
 
-/** Opens the Choose a script sheet from the Collection list's last item; returns the Script field. */
+/** Opens the Choose a script sheet from the Collection list's last item; returns the chosen script. */
 export async function openCustomSheet(page: Page, scope: Page | Locator = page) {
 	const trigger = scope.getByTestId('script-collection').filter({ visible: true }).first();
 	const find = page.getByRole('option', { name: 'Find more scripts' });

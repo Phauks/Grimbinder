@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** Live rooms: the Storyteller's Share page and the players' join pages. */
 export const room = {
@@ -77,6 +77,21 @@ export const room = {
 	'room.seating.unlock': 'Unlock seating',
 	'room.players.letBackIn': 'Let back in',
 	'room.seating.title': 'Seating',
+	'room.map.title': 'Room map',
+	'room.map.add.couch': 'Add couch',
+	'room.map.add.armchair': 'Add armchair',
+	'room.map.add.chair': 'Add chair',
+	'room.map.add.cushion': 'Add floor cushion',
+	'room.map.add.table': 'Add table',
+	'room.map.couch': 'Couch',
+	'room.map.armchair': 'Armchair',
+	'room.map.chair': 'Chair',
+	'room.map.cushion': 'Floor cushion',
+	'room.map.table': 'Table',
+	'room.map.turn': 'Turn',
+	'room.map.remove': 'Remove from the room map',
+	'room.map.name': 'Name',
+	'room.map.places': 'Places',
 	'room.countOff.title': 'Count off',
 	'room.travellers.title': 'Travellers choose',
 	'room.travellers.choose': 'Choose your Traveller',
@@ -115,6 +130,9 @@ export const room = {
 	'room.countOff.name': 'Player for {number}',
 	'room.countOff.done': 'Done',
 	'room.removedYou': 'The Storyteller removed you from this game.',
+	// A game listed in Public games takes newcomers who are signed in.
+	'room.signInPublic':
+		'This game is in Public games, so joining it needs an account. Sign in, then join again.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',
 	'room.closeRoom': 'Close room',

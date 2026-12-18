@@ -80,18 +80,19 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	);
 	// Standard's count is Character selection's (Trevor, 2026-10-28); a mode keeps its own.
 	await expect(page.getByTestId('player-count')).toHaveCount(0);
-	// Game mode, About and Script share the page's one section header (Trevor, 2026-10-19).
+	// Game mode (with its About) and Script share the page's one section header (Trevor,
+	// 2026-10-19), each a card (Trevor, 2026-12-17).
 	const headings = (names: string[]) =>
 		Promise.all(
 			names.map((name) =>
 				expect(modesPanel(page).getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
 			)
 		);
-	await headings(['Game mode', 'About', 'Script']);
+	await headings(['Game mode', 'Script']);
 	await chooseMode(page, 'Whale Buffet');
 	await expect(page.getByTestId('mode-about')).toBeVisible();
 	await expect(page.getByTestId('player-count')).toHaveCount(1);
-	await headings(['Game mode', 'About', 'Game mode settings', 'Script']);
+	await headings(['Game mode', 'Game mode settings', 'Script']);
 	await chooseMode(page, 'Standard');
 	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -102,16 +103,20 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 	page
 }) => {
 	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
-	await page.setViewportSize({ width: 1920, height: 1200 });
+	// A window tall enough for every settings card (Public games joined them).
+	await page.setViewportSize({ width: 2560, height: 1440 });
 	await page.goto('/new');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();
 	const sizes = await page.evaluate(() => {
-		const aside = document.querySelector<HTMLElement>('[data-testid="script-preview"]')!;
+		// The preview's card scrolls under its heading (Trevor, 2026-12-17: cards).
+		const body = document.querySelector<HTMLElement>(
+			'[data-testid="script-preview"] section > .body'
+		)!;
 		const doc = document.scrollingElement!;
 		return {
 			page: doc.scrollHeight - doc.clientHeight,
-			preview: aside.scrollHeight - aside.clientHeight
+			preview: body.scrollHeight - body.clientHeight
 		};
 	});
 	expect(sizes.page).toBeLessThanOrEqual(0);
@@ -1904,9 +1909,10 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 		'by Emily'
 	);
 	expect(await create.boundingBox()).toEqual(before);
-	// Saved with nothing saved: its Script drop-down says None.
+	// Saved with nothing saved: its Script list says None.
 	await chooseCollection(page, 'Saved');
-	await expect(script).toHaveText('None');
+	await expect(script).toHaveCount(0);
+	await expect(page.getByTestId('script-list')).toContainText('None');
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill('no such script');
@@ -1923,6 +1929,28 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	await expect(page).toHaveURL(/\/new$/);
 	await chooseScript(page, 'Trouble Brewing');
 	await expect(collection).toHaveText('Starter');
+});
+
+test('New game groups its settings in cards, and the script is a line in a list beside its preview', async ({
+	page
+}) => {
+	// Trevor, 2026-12-17: "i don't want these floating" (option A, Cards), and "only dropdown
+	// for collection, script becomes a list, because it gets previewed next to it".
+	await page.goto('/new');
+	for (const name of ['Game', 'Game mode', 'Script', 'Script preview']) {
+		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+	}
+	const list = page.getByTestId('script-list');
+	await expect(list.getByTestId('script-choice')).toHaveText('Trouble Brewing');
+	await list.getByText('Bad Moon Rising', { exact: true }).tap();
+	await expect(list.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
+	await expect(
+		page.getByTestId('script-preview').getByRole('heading', { name: 'Bad Moon Rising' })
+	).toBeVisible();
+	// The list keeps its height in every collection, so nothing under it moves.
+	const before = await list.boundingBox();
+	await chooseCollection(page, 'Crowd favourites');
+	expect((await list.boundingBox())?.height).toBe(before?.height);
 });
 
 test('special rules stack on a mode: two at once, a conflict warns, and the game starts anyway', async ({
