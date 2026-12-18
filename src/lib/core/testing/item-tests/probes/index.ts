@@ -6,6 +6,7 @@
 import { deadVotes } from './dead-votes.ts';
 import { gameEndsProbe } from './game-ends.ts';
 import { killMax } from './kill-max.ts';
+import { linkedDeathsProbe } from './linked-deaths.ts';
 import { nightSteps } from './night-steps.ts';
 import type { Probe } from './probe.ts';
 import { scriptCustom } from './script-custom.ts';
@@ -27,6 +28,7 @@ export const PROBES = {
 	'day.votesNeeded': votesNeeded,
 	'day.deadVotes': deadVotes,
 	'day.voteWorth': voteWorthProbe,
+	'death.linked': linkedDeathsProbe,
 	'game.ends': gameEndsProbe
 } satisfies Record<string, Probe>;
 
