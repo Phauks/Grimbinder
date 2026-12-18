@@ -3,7 +3,11 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { allRules } from '#lib/features/modes/custom-rules.svelte.ts';
-	import { scriptChoices, searchableScripts } from '#lib/features/modes/script-choices.svelte.ts';
+	import {
+		collectionChoices,
+		scriptChoices,
+		searchableScripts
+	} from '#lib/features/modes/script-choices.svelte.ts';
 	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { holdChoosing } from './choosing.ts';
 	import { roomHost } from './host.svelte.ts';
@@ -34,9 +38,12 @@
 		return holdChoosing();
 	});
 
-	/** New game's own scripts: the base three, recent and saved, and search results. */
+	/**
+	 * New game's own scripts: the base three, recent and saved, search results, and every
+	 * collection's, so another game's scripts are named on the ballot too.
+	 */
 	const choices = $derived.by(() => {
-		const all = [...scriptChoices(), ...searchableScripts()];
+		const all = [...scriptChoices(), ...searchableScripts(), ...collectionChoices()];
 		return all.filter((c, i) => all.findIndex((d) => d.value === c.value) === i);
 	});
 	/** New game's modes, Standard first (Trevor, 2026-10-23). */

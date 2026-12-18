@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
+import { nameSeat } from './seat-name.ts';
 import { enterSeating, leaveSeating, seatingTools } from './seating.ts';
 
 // Trevor, 2026-12-17: "mapping a room, so you can designate a space as a couch for example, or
@@ -29,8 +30,10 @@ async function centre(locator: Locator) {
 	return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
-async function drag(page: Page, from: Locator, to: { x: number; y: number }) {
-	const start = await centre(from);
+type Point = { x: number; y: number };
+
+async function drag(page: Page, from: Locator | Point, to: Point) {
+	const start = 'x' in from ? from : await centre(from);
 	await page.mouse.move(start.x, start.y);
 	await page.mouse.down();
 	await page.mouse.move(start.x + 10, start.y + 10, { steps: 3 });
@@ -60,31 +63,43 @@ test('a couch on the room map seats players, moves them with it and stays for th
 	const onCouch = await centre(couch);
 	expect(Math.abs(sat.x - onCouch.x)).toBeLessThan(8);
 
-	// The couch moves, and the player on it moves too.
+	// The couch moves, held by its arm (the player covers its middle), and the player on it
+	// moves too.
 	const board = (await page.locator('.board').boundingBox())!;
-	await drag(page, couch, { x: board.x + board.width / 2, y: board.y + board.height * 0.7 });
+	const couchBox = (await couch.boundingBox())!;
+	const arm = { x: couchBox.x + couchBox.width * 0.03, y: couchBox.y + couchBox.height / 2 };
+	await drag(page, arm, { x: arm.x - board.width * 0.1, y: arm.y + board.height * 0.2 });
 	await expect
-		.poll(async () => (await centre(seat(page, 1))).y)
-		.toBeGreaterThan(sat.y + board.height * 0.1);
+		.poll(async () => (await centre(couch)).x)
+		.toBeLessThan(onCouch.x - board.width * 0.05);
 	const moved = await centre(seat(page, 1));
+	expect(moved.y).toBeGreaterThan(sat.y + board.height * 0.1);
 	expect(Math.abs(moved.x - (await centre(couch)).x)).toBeLessThan(8);
 
 	// Out of Seating the couch is drawn but not a control.
 	await leaveSeating(page);
 	await expect(couch).toHaveCount(1);
 	await expect(map.getByRole('button')).toHaveCount(0);
+	await nameSeat(page, 1, 'Ana');
 
-	// The room stays for a reload, and for the next game, its player back on the couch.
+	// The room stays for a reload, and for the next game: New game keeps the seats, so Ana is
+	// back on the couch.
 	await page.reload();
 	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
 	await startGame(page);
 	const next = page.getByTestId('room-map').locator('[data-piece]');
 	await expect(next).toHaveCount(1);
-	expect(Math.abs((await centre(seat(page, 1))).x - (await centre(next)).x)).toBeLessThan(8);
+	const nextBox = (await next.boundingBox())!;
+	const ana = await centre(seat(page, 1));
+	expect(Math.abs(ana.x - (nextBox.x + nextBox.width / 2))).toBeLessThan(8);
+	expect(ana.y).toBeGreaterThan(nextBox.y);
+	expect(ana.y).toBeLessThan(nextBox.y + nextBox.height);
 
 	// Removed, the next game starts with none.
 	await enterSeating(page);
-	await page.getByTestId('room-map').locator('[data-piece]').tap();
+	const box = (await next.boundingBox())!;
+	// By its arm: Ana covers its middle.
+	await next.tap({ position: { x: box.width * 0.03, y: box.height / 2 } });
 	const again = await roomMapTools(page);
 	await again.getByRole('button', { name: 'Remove from the room map' }).tap();
 	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(0);

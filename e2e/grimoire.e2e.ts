@@ -3,6 +3,7 @@ import { chooseExecution } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { withMotion } from './motion.ts';
 import {
 	addNote,
 	assignNote,
@@ -17,6 +18,7 @@ import {
 import {
 	closePane,
 	closeStep,
+	paneBar,
 	paneIsSheet,
 	openPane,
 	openPlayers,
@@ -24,6 +26,7 @@ import {
 	paneDay,
 	paneButton,
 	closeTimerSheet,
+	roomAboveBar,
 	timerControls
 } from './players.ts';
 import {
@@ -277,10 +280,12 @@ async function watchStep(page: Page, title: string) {
 					Number(getComputedStyle(e).opacity) >= 0.95 &&
 					e.querySelector('[data-step-name]')?.getAttribute('data-step-name') === title
 			);
-			// Beside the board the step is in the pane, which never closes.
-			const besideStep = [...document.querySelectorAll('aside [data-step-name]')].some(
-				(e) => e.getAttribute('data-step-name') === title && e.checkVisibility()
-			);
+			// The step is in the pane: beside the board, which never closes, or over it on a phone.
+			const besideStep = [
+				...document.querySelectorAll(
+					'aside [data-step-name], [data-testid="pane-over"] [data-step-name]'
+				)
+			].some((e) => e.getAttribute('data-step-name') === title && e.checkVisibility());
 			const shown = document.querySelector<HTMLDialogElement>('[data-testid="show-to-player"]');
 			if (!step && !besideStep && !shown?.open) {
 				const states = dialogs.map((e) => {
@@ -798,9 +803,8 @@ test("Demon bluffs open in the pane's Game, and a seat shows its token to the pl
 	await show.tap();
 	const shown = page.locator('[data-testid="show-to-player"][open]');
 	await expect(shown).toBeVisible();
-	// The token follows the character name setting, off by default (Trevor, 2026-10-18);
-	// token-settings.e2e covers it switched on.
-	await expect(shown.getByTestId('token-name')).toHaveCount(0);
+	// The name is always on the token (Trevor, 2026-12-17).
+	await expect(shown.getByTestId('token-name')).toHaveText('Empath');
 	// The seat's sheet stays open underneath the whole time (Trevor, 2026-10-17).
 	await expect(sheet).toHaveAttribute('data-state', 'open');
 	// A tap on the player view doesn't reach the sheet, and Esc closes only the view.
@@ -1137,6 +1141,7 @@ test('a reminder on the board drags to another seat (the Sailor picks again)', a
 });
 
 test('every reminder on a crowded seat is shown and can be dragged off', async ({ page }) => {
+	await roomAboveBar(page);
 	await startGame(page);
 	// Three characters in play, each with two reminders, plus the Drunk's: seven on one seat.
 	for (const [seat, name] of [
@@ -2505,17 +2510,19 @@ test('the board background can be an image from the device, kept after a reload'
 		.tap();
 	await expect(page.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
 	// The whole screen, under the toolbar too (Trevor, 2026-10-18), but for the Game pane beside
-	// or under the board, so it is centred on the board (Trevor, 2026-11-17).
+	// or under the board, so it is centred on the board (Trevor, 2026-11-17), and a phone's bar
+	// along the bottom (2026-12-17).
 	const viewport = page.viewportSize()!;
 	const pane = (await page.getByTestId('beside-pane').count())
 		? await page.getByTestId('beside-pane').boundingBox()
 		: null;
+	const bar = (await paneBar(page).count()) ? await paneBar(page).boundingBox() : null;
 	const under = !!pane && pane.y > 1;
 	expect(await page.getByTestId('board-background').boundingBox()).toEqual({
 		x: 0,
 		y: 0,
 		width: pane && !under ? pane.x : viewport.width,
-		height: under ? pane.y : viewport.height
+		height: under ? pane.y : bar ? bar.y : viewport.height
 	});
 	// The board's looks, in Theme's Board band (Trevor, 2026-11-18).
 	await expect(page.getByTestId('vignette')).toBeAttached();
@@ -3917,20 +3924,17 @@ test('a Traveller in play is marked on the script with its player', async ({ pag
 	await expect(script.getByTestId('traveller-in-play')).toHaveCount(1);
 });
 
-test('game notes and Players have a button beside the grim cover, styled like it, in every game', async ({
+test('game notes and Players are a tab of the bar along the bottom of a phone, in every game', async ({
 	page
 }) => {
-	// Trevor (2026-11-01): "place the notes button next to the grim cover button? style it that
-	// way?", in every game. It shows and hides the pane of Game notes and Players (plan M86,
-	// 2026-11-15: "move the players button out of ... and into the header"), so it is on every
-	// screen. With ⋯ gone into the pane (Trevor, 2026-11-18), Info tokens and Share stay on the
-	// toolbar on every phone.
+	// Trevor (2026-11-01) put the pane's button by the grim cover, in every game; on a phone the
+	// bar along the bottom took its place (2026-12-17, "B Bottom tabs"), Grim, Game, Players and
+	// More, as on a player's phone. With ⋯ gone into the pane (Trevor, 2026-11-18), Info tokens
+	// and Share stay on the toolbar on every phone.
 	test.setTimeout(60_000);
 	await startGame(page);
-	const cover = page.getByTestId('cover-button');
-	// One Game button on a phone (2026-11-16); beside the board the pane always shows instead.
-	const button = page.getByTestId('game-pane-button');
 	const sheet = await paneIsSheet(page);
+	const bar = paneBar(page);
 	// Nothing on the toolbar runs off the screen.
 	const last = (await page
 		.getByRole('toolbar', { name: 'Grimoire' })
@@ -3938,18 +3942,17 @@ test('game notes and Players have a button beside the grim cover, styled like it
 		.last()
 		.boundingBox())!;
 	expect(last.x + last.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+	const viewport = page.viewportSize()!;
 	if (sheet) {
-		await expect(button).toBeVisible();
-		await expect(button).toHaveAccessibleName('Game');
-		await expect(button).toHaveAttribute('aria-pressed', 'false');
-		const c = (await cover.boundingBox())!;
-		const b = (await button.boundingBox())!;
-		expect(Math.abs(c.width - b.width)).toBeLessThanOrEqual(1);
-		expect(Math.abs(c.y - b.y)).toBeLessThanOrEqual(1);
-		expect(b.x).toBeGreaterThan(c.x + c.width - 1);
-		const coverEdge = await cover.evaluate((el) => getComputedStyle(el).borderTopStyle);
-		await expect(button).toHaveCSS('border-top-style', coverEdge);
-	} else await expect(button).toHaveCount(0);
+		// Along the bottom, edge to edge, under the board rather than over it.
+		const b = (await bar.boundingBox())!;
+		expect(b.y + b.height).toBeGreaterThanOrEqual(viewport.height - 1);
+		expect(b.width).toBeGreaterThanOrEqual(viewport.width - 1);
+		const board = (await page.locator('.grimoire').boundingBox())!;
+		expect(board.y + board.height).toBeLessThanOrEqual(b.y + 1);
+		for (const name of ['Grim', 'Game', 'Players', 'More'])
+			await expect(bar.getByRole('tab', { name: new RegExp(`^${name}`) })).toBeVisible();
+	} else await expect(bar).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Share', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Info tokens', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
@@ -3963,18 +3966,29 @@ test('game notes and Players have a button beside the grim cover, styled like it
 	await expectNotes(gameNotes, ['Bluffs']);
 	await page.screenshot({ path: `test-results/game-notes-button-${test.info().project.name}.png` });
 	// Beside the board (under it on an upright tablet) the pane leaves the board whole; a phone
-	// has it over the screen, its button pressed.
+	// has it over the board, above the bar, Players chosen there.
 	if (!sheet) {
 		const board = (await page.locator('.grimoire').boundingBox())!;
 		const side = (await pane.boundingBox())!;
 		expect(board.y + board.height <= side.y + 1 || board.x + board.width <= side.x + 1).toBe(true);
-	} else await expect(button).toHaveAttribute('aria-pressed', 'true');
+	} else {
+		await expect(bar.getByRole('tab', { name: /^Players/ })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		const over = (await pane.boundingBox())!;
+		expect(over.y + over.height).toBeLessThanOrEqual((await bar.boundingBox())!.y + 1);
+	}
 	// Players is the pane's other tab, apart from the game's notes.
 	const players = await openPlayers(page);
 	await expect(players.getByTestId('room-player').first()).toBeVisible();
 	await expect(gameNotes).toBeHidden();
 	await closePane(page);
-	if (sheet) await expect(button).toHaveAttribute('aria-pressed', 'false');
+	if (sheet)
+		await expect(bar.getByRole('tab', { name: 'Grim', exact: true })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 });
 
 test("the Storyteller keeps every note on Notes, each the game's or a player's", async ({
@@ -4116,6 +4130,7 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 
 test("on a crowded table one seat's reminders never cover another's", async ({ page }) => {
 	// Fifteen players (Trevor, 2026-10-16): neighbours sit close together.
+	await roomAboveBar(page);
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -5068,6 +5083,8 @@ test('the Storm Catcher named character is picked before the day and kept at its
 test("Dusk, Minion info, Demon info and Dawn are drawn as a character's step is", async ({
 	page
 }) => {
+	// It checks the Dusk art moves, then holds still with Reduce motion.
+	await withMotion(page);
 	// Trevor, 2026-11-06: "Minion and demon info need to be treated like character with the
 	// night order steps and eyes and the rest ... Similar to dawn and dusk". Every step opens with
 	// the same parts: its row, then its text as numbered Steps (`step-parts.test.ts` guards the
@@ -5694,7 +5711,14 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	const pane = await openPane(page);
 	const tabs = (rail: string) =>
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
-	await expect(tabs('Game')).toHaveText(['Game', /^Players/, 'More']);
+	// On a phone the subjects are the bar's along the bottom, after Grim.
+	const subjects = page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab');
+	await expect(subjects).toHaveText([
+		...((await paneIsSheet(page)) ? ['Grim'] : []),
+		'Game',
+		/^Players/,
+		'More'
+	]);
 	await expect(tabs('Game views')).toHaveText(['Day', 'Night', 'Bluffs', 'History']);
 	await openPane(page, 'Notes');
 	await expect(tabs('Players views')).toHaveText([/^Players/, 'Notes']);
@@ -6535,6 +6559,8 @@ test('placing the Scarlet Woman\'s "Is The Demon" offers to change her into the 
 test('the night walk-through rises into place, and appears at once with animations off', async ({
 	page
 }) => {
+	// It checks the walk-through rises, then appears at once with Reduce motion.
+	await withMotion(page);
 	phoneStrip();
 	// Trevor (2026-10-19): a transition instead of appearing instantly; the shared `rise`.
 	await startGame(page);

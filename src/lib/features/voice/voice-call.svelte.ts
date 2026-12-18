@@ -26,6 +26,10 @@ import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import { MediaOpenError, openMedia, problemText, thisPlatform } from './call-media.ts';
+import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
+
+/** The most transcript lines a device keeps while open (spike). */
+const TRANSCRIPT_KEPT = 500;
 
 /** Why voice can't be used, in words. */
 const UNAVAILABLE: Record<
@@ -137,6 +141,13 @@ export class VoiceCall implements KeptCall {
 	me = $state<string>();
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
+	/**
+	 * Transcription (spike): whether this server can, whether the Storyteller turned it on,
+	 * whether this device's own voice is transcribed, and whose voices are now.
+	 */
+	transcription = $state({ available: false, on: false, me: false, speakers: [] as string[] });
+	/** The lines this device heard live, oldest first; kept only on this device while it's open. */
+	transcript = $state<TranscriptLine[]>([]);
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
 
@@ -230,6 +241,16 @@ export class VoiceCall implements KeptCall {
 		for (const [who, lines] of Object.entries(this.privateChats))
 			chats[who] = step(lines) as ChatLine[];
 		this.privateChats = chats;
+	}
+
+	/** The Storyteller's switch for the game, with names the models should spell right. */
+	transcribe(on: boolean, words?: string[]): void {
+		this.#send(words ? { type: 'voice-transcribe', on, words } : { type: 'voice-transcribe', on });
+	}
+
+	/** Opts this device's own voice in or out. */
+	transcribeMe(on: boolean): void {
+		this.#send({ type: 'voice-transcribe-me', on });
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -525,6 +546,17 @@ export class VoiceCall implements KeptCall {
 				return;
 			case 'voice-history':
 				this.moves = message.moves;
+				return;
+			case 'voice-transcribing':
+				this.transcription = {
+					available: message.available,
+					on: message.on,
+					me: message.me,
+					speakers: message.speakers
+				};
+				return;
+			case 'voice-transcript':
+				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;

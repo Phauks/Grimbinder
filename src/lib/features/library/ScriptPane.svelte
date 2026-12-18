@@ -35,6 +35,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
@@ -60,6 +61,7 @@
 
 	let { open = $bindable(false), row, data, inline, onchanged }: Props = $props();
 	let changingKind = $state(false);
+	let publishing = $state(false);
 
 	/**
 	 * The version shown: the saved one, or another BotC Scripts version picked in the details
@@ -180,6 +182,15 @@
 	// Any saved script opens in the Script builder (Trevor, 2026-10-17); a profile-only script
 	// has no copy on this device yet, so Edit stays there but disabled.
 	const editable = $derived(row.listing.saved);
+
+	/** The game a script plays: its `_meta.ruleset`, else Blood on the Clocktower. */
+	function scriptGame(json: unknown[]): string {
+		const meta = json.find(
+			(entry): entry is { id: string; ruleset?: unknown } =>
+				typeof entry === 'object' && entry !== null && (entry as { id?: unknown }).id === '_meta'
+		);
+		return typeof meta?.ruleset === 'string' ? meta.ruleset : 'botc';
+	}
 </script>
 
 <ItemPane bind:open title={row.listing.row.name || t('common.none')} {inline}>
@@ -229,6 +240,12 @@
 				label={t('library.changeKind')}
 				onclick={() => (changingKind = true)}
 			/>
+			<IconButton
+				icon="publish"
+				label={t('workshop.publish.button')}
+				disabled={!editable || Boolean(editable.edition)}
+				onclick={() => (publishing = true)}
+			/>
 			<DeleteButton label={t('library.remove')} onclick={() => (removing = true)} />
 		{/if}
 	{/snippet}
@@ -252,6 +269,17 @@
 		</ScriptView>
 	{/key}
 </ItemPane>
+
+{#if publishing && editable}
+	<PublishDialog
+		bind:open={publishing}
+		kind="script"
+		itemKey={row.key}
+		file={editable.json}
+		name={editable.name}
+		game={scriptGame(editable.json)}
+	/>
+{/if}
 
 {#snippet labelRows()}
 	{#if variation}

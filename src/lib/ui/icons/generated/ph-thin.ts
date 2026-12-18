@@ -79,6 +79,7 @@ import ph_cylinder_thin from '~icons/ph/cylinder-thin';
 import ph_database_thin from '~icons/ph/database-thin';
 import ph_desk_thin from '~icons/ph/desk-thin';
 import ph_device_mobile_thin from '~icons/ph/device-mobile-thin';
+import ph_device_tablet_thin from '~icons/ph/device-tablet-thin';
 import ph_diamond_thin from '~icons/ph/diamond-thin';
 import ph_dice_five_thin from '~icons/ph/dice-five-thin';
 import ph_door_thin from '~icons/ph/door-thin';
@@ -229,6 +230,7 @@ import ph_star_thin from '~icons/ph/star-thin';
 import ph_star_half_thin from '~icons/ph/star-half-thin';
 import ph_stop_thin from '~icons/ph/stop-thin';
 import ph_stop_circle_thin from '~icons/ph/stop-circle-thin';
+import ph_storefront_thin from '~icons/ph/storefront-thin';
 import ph_sun_thin from '~icons/ph/sun-thin';
 import ph_sun_horizon_thin from '~icons/ph/sun-horizon-thin';
 import ph_swap_thin from '~icons/ph/swap-thin';
@@ -345,6 +347,7 @@ const icons: IconMap = {
 	'ph:database-thin': ph_database_thin,
 	'ph:desk-thin': ph_desk_thin,
 	'ph:device-mobile-thin': ph_device_mobile_thin,
+	'ph:device-tablet-thin': ph_device_tablet_thin,
 	'ph:diamond-thin': ph_diamond_thin,
 	'ph:dice-five-thin': ph_dice_five_thin,
 	'ph:door-thin': ph_door_thin,
@@ -495,6 +498,7 @@ const icons: IconMap = {
 	'ph:star-half-thin': ph_star_half_thin,
 	'ph:stop-thin': ph_stop_thin,
 	'ph:stop-circle-thin': ph_stop_circle_thin,
+	'ph:storefront-thin': ph_storefront_thin,
 	'ph:sun-thin': ph_sun_thin,
 	'ph:sun-horizon-thin': ph_sun_horizon_thin,
 	'ph:swap-thin': ph_swap_thin,

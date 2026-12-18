@@ -1,7 +1,7 @@
 /**
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
- * history (worker/game-ledger.ts), for production and every preview of the app (worker/shared-data.ts). Live rooms and
+ * history (worker/game-ledger.ts) and the Workshop (worker/workshop.ts), for production and every preview of the app (worker/shared-data.ts). Live rooms and
  * the script mirror stay in each build: a room only lasts one game and its protocol can
  * differ between builds, and the mirror is a cache.
  *
@@ -23,6 +23,7 @@ import type { DataCall, DataKind } from './shared-data.ts';
 import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
 import { GameLedger } from './game-ledger.ts';
+import { Workshop } from './workshop.ts';
 
 export {
 	AccountDirectory,
@@ -33,7 +34,8 @@ export {
 	FriendGroup,
 	GameLedger,
 	ReportBox,
-	SharedScript
+	SharedScript,
+	Workshop
 };
 
 type DataEnv = Omit<AccountEnv, 'DATA'> &
@@ -42,6 +44,7 @@ type DataEnv = Omit<AccountEnv, 'DATA'> &
 		FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 		FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
 		GAME_LEDGER: DurableObjectNamespace<GameLedger>;
+		WORKSHOPS: DurableObjectNamespace<Workshop>;
 	};
 
 /** Each kind's class, and its object by key. */
@@ -57,7 +60,8 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 	reports: [ReportBox, localReports],
 	friends: [FriendBook, (env, key) => env.FRIEND_BOOKS.get(env.FRIEND_BOOKS.idFromName(key))],
 	groups: [FriendGroup, (env, key) => env.FRIEND_GROUPS.get(env.FRIEND_GROUPS.idFromName(key))],
-	ledger: [GameLedger, (env, key) => env.GAME_LEDGER.get(env.GAME_LEDGER.idFromName(key))]
+	ledger: [GameLedger, (env, key) => env.GAME_LEDGER.get(env.GAME_LEDGER.idFromName(key))],
+	workshop: [Workshop, (env, key) => env.WORKSHOPS.get(env.WORKSHOPS.idFromName(key))]
 };
 
 /** The methods the app may call on each kind of object: its own, not the runtime's. */
