@@ -68,7 +68,7 @@
 	}
 </script>
 
-<PageSection title={t('public-games.title')}>
+<PageSection title={t('public-games.title')} card>
 	{#snippet aside()}
 		<Button variant="quiet" icon="edit" {disabled} onclick={() => (editing = true)}
 			>{t('public-games.listing')}</Button
