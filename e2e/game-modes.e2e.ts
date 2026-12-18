@@ -16,6 +16,7 @@ import { expectTitleBesideOrUnder } from './title-row.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
 import { savesSettled, trackSaves } from './saves.ts';
+import { touchDrag } from './touch.ts';
 import { pickNumber } from './number-select.ts';
 
 /**
@@ -97,6 +98,29 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
+});
+
+test('on a phone a swipe over the script preview scrolls the page, and every script has its name', async ({
+	page
+}) => {
+	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview", and
+	// "Collection was missing names for scripts".
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/new');
+	await chooseCollection(page, 'First games');
+	const list = page.getByTestId('script-list');
+	await expect(list).toContainText('Trouble with Violets');
+	await expect(list).not.toContainText('136');
+	await chooseScript(page, 'Trouble with Violets');
+	const preview = page.getByTestId('script-preview');
+	await expect(preview.getByRole('heading', { name: 'Trouble with Violets' })).toBeVisible();
+	// Swipes up over the preview reach the foot of the page.
+	await preview.scrollIntoViewIfNeeded();
+	const bottom = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
+	await expect(async () => {
+		await touchDrag(page, { x: 195, y: 700 }, { x: 195, y: 200 });
+		expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(bottom - 1);
+	}).toPass({ timeout: 20_000 });
 });
 
 test('on a computer only the script preview scrolls when the settings fit the window', async ({
