@@ -1,7 +1,7 @@
 /**
  * A recording as stored (recording, hidden on test builds): one folder per recording, each
- * recorded line of speech a WAV file whose metadata names who said it, when, and the people who
- * heard all of it live. Only those people (and the speaker) can play it back, and the whole
+ * recorded line of speech an Opus file (webm.ts) whose metadata names who said it, when, and
+ * the people who heard all of it live. Only those people (and the speaker) can play it back, and the whole
  * recording is deleted `RECORDING_DAYS` after it started.
  */
 
@@ -49,7 +49,7 @@ export interface RecordingPeople {
 	startedAt: number;
 }
 
-export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId}.wav`;
+export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId}.webm`;
 export const peopleKey = (id: string) => `rec/${id}/people.json`;
 export const timelineKey = (id: string) => `rec/${id}/timeline.json`;
 
@@ -68,7 +68,7 @@ export function lineFromMetadata(
 	key: string,
 	meta: Record<string, string> | undefined
 ): RecordedLine | undefined {
-	const id = /\/lines\/([0-9a-f-]{36})\.wav$/.exec(key)?.[1];
+	const id = /\/lines\/([0-9a-f-]{36})\.webm$/.exec(key)?.[1];
 	if (!id || !meta) return undefined;
 	const startedAt = Number(meta.startedAt);
 	const endedAt = Number(meta.endedAt);

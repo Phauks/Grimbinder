@@ -13,7 +13,9 @@ import type { Room } from '../room.ts';
 import { transcribersOf, type TranscribeEnv } from './adapters/index.ts';
 import { readersOfLine } from '../../src/lib/core/transcribe/transcribe-rules.ts';
 import { lineKey, lineMetadata } from '../../src/lib/core/record/recording.ts';
-import { wavOf } from '../../src/lib/core/record/wav.ts';
+import { encodeVoice } from '../../src/lib/core/record/opus.ts';
+import { WEBM_TYPE, webmOf } from '../../src/lib/core/record/webm.ts';
+import opusWasm from '@evan/opus/wasm/opus.wasm';
 
 export interface TranscriberEnv extends TranscribeEnv {
 	ROOMS: DurableObjectNamespace<Room>;
@@ -165,8 +167,10 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 				endedAt,
 				readers
 			};
-			await this.env.RECORDINGS.put(lineKey(expected.record, line.id), wavOf(pcm, MODEL_RATE), {
-				httpMetadata: { contentType: 'audio/wav' },
+			// Opus in WebM, about a tenth the size of the 16 kHz samples (opus.ts).
+			const file = webmOf(await encodeVoice(opusWasm, pcm), pcm.length);
+			await this.env.RECORDINGS.put(lineKey(expected.record, line.id), file, {
+				httpMetadata: { contentType: WEBM_TYPE },
 				customMetadata: lineMetadata(line)
 			});
 		} catch (error) {

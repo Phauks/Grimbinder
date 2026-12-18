@@ -22,6 +22,7 @@ import {
 	type RecordingListing,
 	type RecordingPeople
 } from '../../src/lib/core/record/recording.ts';
+import { WEBM_TYPE } from '../../src/lib/core/record/webm.ts';
 import { noStore, text } from '../http.ts';
 import type { RecordEnv } from '../room-record.ts';
 
@@ -103,7 +104,7 @@ async function playLine(
 	const line = object && lineFromMetadata(object.key, object.customMetadata);
 	if (!object || !line || !mayPlay(line, speaker)) return text('Not found', 404);
 	return new Response(object.body, {
-		headers: { ...noStore, 'Content-Type': 'audio/wav' }
+		headers: { ...noStore, 'Content-Type': WEBM_TYPE }
 	});
 }
 
