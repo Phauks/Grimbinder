@@ -47,6 +47,8 @@ import type { Night, NightStepOverride } from '#lib/core/model/overrides.ts';
 import type { NightStepInfo } from '#lib/core/rules/night/info/steps.ts';
 import type { JinxChoiceStep } from '#lib/core/rules/jinxes/jinx-choices.ts';
 import { evilTeamInfoRemovedBy, hasEvilTeamInfo } from '#lib/core/rules/setup/teensyville.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { teamLearnsItself } from '#lib/core/data/ruleset/ports.ts';
 
 export interface NightOrderInput {
 	night: Night;
@@ -73,6 +75,11 @@ export interface NightOrderInput {
 	 * bluffs by a jinx (the Alchemist-Summoner).
 	 */
 	noAbility?: readonly CharacterId[];
+	/**
+	 * The game being played, when no team learns its own players at the start (its alignments'
+	 * `informed`): no Minion info or Demon info, whatever the player count.
+	 */
+	noTeamInfo?: { game: string };
 }
 
 /** Why a step is where it is. */
@@ -434,6 +441,17 @@ export function actsTonight(character: Character, night: Night): boolean {
 	return reminderFor(character, night) !== undefined || numberFor(character, night) !== undefined;
 }
 
+/**
+ * `noTeamInfo` for a script's game: set when none of its alignments learns its own players at
+ * the start (`informed`), so the first night has no Minion or Demon info.
+ */
+export function noTeamInfo(
+	script: { meta?: { ruleset?: string } } | undefined
+): Pick<NightOrderInput, 'noTeamInfo'> {
+	const ruleset = rulesetOf(script);
+	return teamLearnsItself(ruleset) ? {} : { noTeamInfo: { game: ruleset.name } };
+}
+
 export function nightOrder(input: NightOrderInput): NightOrder {
 	const { night } = input;
 	const omitted: OmittedStep[] = [];
@@ -444,7 +462,10 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 	const markers: NightMarker[] = ['dusk'];
 	if (night === 'first') {
 		const removedBy = input.wholeSheet ? undefined : evilTeamInfoRemovedBy(input.inPlay);
-		if (removedBy) {
+		if (input.noTeamInfo) {
+			const reason = `${input.noTeamInfo.game}: no team learns its own players.`;
+			omitted.push({ id: 'minioninfo', reason }, { id: 'demoninfo', reason });
+		} else if (removedBy) {
 			const reason = `${removedBy.name}: no Minion or Demon info.`;
 			omitted.push({ id: 'minioninfo', reason }, { id: 'demoninfo', reason });
 		} else if (hasEvilTeamInfo(input.players, input.inPlay))

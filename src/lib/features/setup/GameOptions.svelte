@@ -1,14 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { STANDARD } from '#lib/core/modes/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { optionalRuleChoices } from '#lib/core/rules/optional-rules.ts';
 	import GameSettingsDialog from '#lib/features/game-settings/GameSettingsDialog.svelte';
 	import { seedStartSettings } from '#lib/features/game-settings/start-settings.ts';
 	import AddModeDialog from '#lib/features/modes/AddModeDialog.svelte';
-	import { findMode } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { findRule } from '#lib/features/modes/custom-rules.svelte.ts';
-	import { readGameMode } from '#lib/features/modes/game-mode-store.ts';
+	import { modeOfRecord, readGameMode } from '#lib/features/modes/game-mode-store.ts';
 	import { applyGameRules } from '#lib/features/modes/game-rules.svelte.ts';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
 	import { choicesOf, type SwitchChoices } from '#lib/features/modes/rule-switches.ts';
@@ -29,7 +27,7 @@
 	const game = $derived(port.game);
 	const starting = $derived(game ? notBegun(game) : false);
 	const record = $derived(game ? readGameMode(game.gameId) : undefined);
-	const mode = $derived(findMode(record?.modeId ?? STANDARD.id) ?? STANDARD);
+	const mode = $derived(modeOfRecord(record));
 	// Characters' optional rules, set straight on the game: chosen before it begins.
 	const optionalRules = $derived(
 		game && port.lookup
