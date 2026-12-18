@@ -8,8 +8,9 @@ import type { Character, CharacterId } from '#lib/core/data/types.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { analyseSelection } from './bag-plan.ts';
 import { isBagDisabled, isNotDealt, isReplacedAfterDraw } from './bag-characters.ts';
-import { type TypeCounts } from './distribution.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { gameDealtTypes, type TypeCounts } from './distribution.ts';
 import { countByType, planLateSeat, type SeenSeat, type UndrawnTile } from './late-seat.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
@@ -44,15 +45,16 @@ export interface LateSeatProposal {
 	outOfPlay: CharacterId[];
 }
 
-const isSeated = (type: string): type is SeatedType =>
-	(SEATED_TYPES as readonly string[]).includes(type);
-
-/** The drawn players, the tiles still in the bag, and every character in play. */
+/**
+ * The drawn players, the tiles still in the bag, and every character in play, each by the
+ * game's dealt type it has (its first, Townsfolk, for one it doesn't deal).
+ */
 export function drawState(game: Game, lookup: (id: CharacterId) => Character | undefined) {
 	const tiles = Object.values(game.bag?.tiles ?? {});
+	const types = gameDealtTypes(rulesetOf(game.script));
 	const typeOf = (id: CharacterId): SeatedType => {
 		const type = lookup(id)?.type;
-		return type && isSeated(type) ? type : 'townsfolk';
+		return type && types.includes(type) ? type : (types[0] ?? 'townsfolk');
 	};
 	const seen: SeenSeat[] = tiles
 		.filter((t) => t.drawnBySeat !== undefined)
@@ -63,7 +65,7 @@ export function drawState(game: Game, lookup: (id: CharacterId) => Character | u
 	});
 	const unseated = (game.bag?.unseated ?? []).map((r) => r.characterId);
 	const inPlay = [...tiles.map((t) => t.grimoire), ...unseated];
-	return { seen, bag, unseated, inPlay, typeOf };
+	return { seen, bag, unseated, inPlay, typeOf, types };
 }
 
 /**
@@ -80,23 +82,26 @@ function pickCounts(
 ): TypeCounts | undefined {
 	let best: TypeCounts[] = [];
 	let bestDistance = Infinity;
-	for (const townsfolk of expected.townsfolk)
-		for (const outsider of expected.outsider)
-			for (const minion of expected.minion)
-				for (const demon of expected.demon) {
-					const counts = { townsfolk, outsider, minion, demon };
-					if (townsfolk + outsider + minion + demon !== total) continue;
-					const distance = SEATED_TYPES.reduce((n, t) => n + Math.abs(counts[t] - before[t]), 0);
-					if (distance < bestDistance) [best, bestDistance] = [[], distance];
-					if (distance === bestDistance) best.push(counts);
-				}
+	const types = Object.keys(expected);
+	const walk = (at: number, counts: TypeCounts, sum: number) => {
+		if (at === types.length) {
+			if (sum !== total) return;
+			const distance = types.reduce((n, t) => n + Math.abs(counts[t] - (before[t] ?? 0)), 0);
+			if (distance < bestDistance) [best, bestDistance] = [[], distance];
+			if (distance === bestDistance) best.push(counts);
+			return;
+		}
+		const type = types[at];
+		for (const n of expected[type]) walk(at + 1, { ...counts, [type]: n }, sum + n);
+	};
+	walk(0, {}, 0);
 	return best.length ? best[Math.floor(random() * best.length)] : undefined;
 }
 
 export function proposeLateSeat(input: LateSeatProposalInput): LateSeatProposal {
 	const { game, lookup, random } = input;
 	const extra = Math.max(1, input.extra ?? 1);
-	const { seen, bag, unseated, inPlay, typeOf } = drawState(game, lookup);
+	const { seen, bag, unseated, inPlay, typeOf, types } = drawState(game, lookup);
 	const scriptOrder = input.scriptCharacters.map((c) => c.id);
 	const selection: Record<CharacterId, number> = {};
 	for (const id of inPlay) selection[id] = (selection[id] ?? 0) + 1;
@@ -111,7 +116,7 @@ export function proposeLateSeat(input: LateSeatProposalInput): LateSeatProposal 
 			homebrewJinxes: game.script.jinxes,
 			lookup
 		});
-	const before = countByType(inPlay.map(typeOf));
+	const before = countByType(inPlay.map(typeOf), types);
 	const next = analysis(dealt + extra);
 	const after = pickCounts(next.expected, dealt + extra, before, random) ?? { ...next.base };
 
@@ -119,7 +124,7 @@ export function proposeLateSeat(input: LateSeatProposalInput): LateSeatProposal 
 	const tileTarget = { ...after };
 	for (const id of unseated) {
 		tileTarget[typeOf(id)]--;
-		tileTarget.townsfolk++;
+		tileTarget[types[0]]++;
 	}
 
 	const characters = new Map(input.scriptCharacters.map((c) => [c.id, c]));
@@ -129,7 +134,8 @@ export function proposeLateSeat(input: LateSeatProposalInput): LateSeatProposal 
 	const keepInPlay = (id: CharacterId) =>
 		!!rulesFor(game, id, characters)?.setupModifier || needed.has(id);
 	const scriptCounts = countByType(
-		input.scriptCharacters.filter((c) => isSeated(c.type)).map((c) => c.type as SeatedType)
+		input.scriptCharacters.map((c) => c.type).filter((type) => types.includes(type)),
+		types
 	);
 	const plan = planLateSeat({ seen, bag, target: tileTarget, scriptCounts, keepInPlay, random });
 

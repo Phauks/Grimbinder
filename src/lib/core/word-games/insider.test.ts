@@ -31,7 +31,7 @@ const sequence = (...values: number[]) => {
 /** Word Pancake, Alex (seat 0) the Master, Cal (seat 2) the Insider, 5 minutes. */
 function game(): InsiderGame {
 	let g = startInsider(
-		{ players: PLAYERS, list: OWN_WORDS, ownWords: ['Pancake'], minutes: 5 },
+		{ players: PLAYERS, list: OWN_WORDS, ownWords: ['Pancake'], seconds: 300 },
 		sequence(0, 0, 0.25)
 	);
 	while (g.round.phase === 'deal') g = seen(g);
@@ -75,8 +75,8 @@ describe('Insider', () => {
 	});
 
 	it('needs 4 players: the Master, the Insider and two others at least', () => {
-		expect(setupProblem({ players: ['A', 'B', 'C'], list: 'food', minutes: 5 })).toBe('players');
-		expect(setupProblem({ players: PLAYERS, list: OWN_WORDS, ownWords: [], minutes: 5 })).toBe(
+		expect(setupProblem({ players: ['A', 'B', 'C'], list: 'food', seconds: 300 })).toBe('players');
+		expect(setupProblem({ players: PLAYERS, list: OWN_WORDS, ownWords: [], seconds: 300 })).toBe(
 			'words'
 		);
 	});
@@ -88,6 +88,6 @@ describe('Insider', () => {
 	it('reads back a saved game, and no game from another format', () => {
 		const g = game();
 		expect(readInsider(JSON.parse(JSON.stringify(g)))).toEqual(g);
-		expect(readInsider({ ...g, format: 2 })).toBeUndefined();
+		expect(readInsider({ ...g, format: 1 })).toBeUndefined();
 	});
 });

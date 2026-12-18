@@ -67,12 +67,7 @@
 	import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 	import ElectionCreate from '#lib/features/elections/ElectionCreate.svelte';
 	import CreateTableGame from '#lib/features/one-night/CreateTableGame.svelte';
-	import FakeArtistSetup from '#lib/features/word-games/FakeArtistSetup.svelte';
-	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
-	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
-	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
-	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
-	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
+	import CreateWordGame from '#lib/features/word-games/CreateWordGame.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 
 	interface Props {
@@ -424,19 +419,7 @@
 		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
 	{:else if isWordGame(game)}
 		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
-		{#if game === 'undercover'}
-			<UndercoverSetup />
-		{:else if game === 'spyfall'}
-			<SpyfallSetup />
-		{:else if game === 'insider'}
-			<InsiderSetup />
-		{:else if game === 'werewords'}
-			<WerewordsSetup />
-		{:else if game === 'fake-artist'}
-			<FakeArtistSetup />
-		{:else}
-			<ImposterSetup />
-		{/if}
+		<CreateWordGame {game} />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel

@@ -68,6 +68,28 @@ export async function chooseGameCategory(page: Page, name: string): Promise<void
 	await pickOption(page, page.getByTestId('new-game-category'), name);
 }
 
+/**
+ * New game for a game with no script (Trevor, 2026-12-18: New game only picks the game): the
+ * Game, then Create, which opens the game's own screen on its setup.
+ */
+export async function createGame(page: Page, name: string, path: RegExp): Promise<void> {
+	await page.goto('/new');
+	await chooseGame(page, name);
+	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(path);
+}
+
+/** Adds each name with a game's setup field for the next player; each gets its seat disc. */
+export async function addPlayers(page: Page, names: readonly string[]): Promise<void> {
+	const field = page.getByTestId('word-game-add-player');
+	for (const name of names) {
+		await field.fill(name);
+		await field.press('Enter');
+	}
+	await expect(page.getByTestId('word-game-player')).toHaveCount(names.length);
+}
+
 /** Sets the Collection drop-down. */
 export async function chooseCollection(
 	page: Page,

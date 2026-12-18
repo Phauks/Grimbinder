@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
+import { closePane, openPane, openPlayerSheet, openPlayers } from './players.ts';
 
 // The Storyteller's moderation in the online play call (Trevor, 2026-12-17: mockups OK'd,
 // "Seems fine"; camera reports go to the Storyteller only). The controls are the real ones
@@ -117,4 +118,69 @@ test('the Storyteller mutes, takes out and lets back in; a reported camera reach
 	await expect(out.locator('li[data-member]')).toHaveCount(0);
 	await expect(alexRow).toBeVisible();
 	await expect(alexCall.getByTestId('call-removed')).toHaveCount(0);
+});
+
+// In the game (Trevor, 2026-12-18: "Are these still not in? ... continue"): the Storyteller's ⋯
+// on a player's row in Players, their reported camera judged there, and "Out of the call" at the
+// foot of Players. The player's screen says what was done to them.
+test("in the game, the Storyteller moderates from Players; a reported camera waits on the player's row", async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const code = await hostRoom(page);
+	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	const alex = await joinAs(browser, testInfo, code, 'Alex');
+	const bea = await joinAs(browser, testInfo, code, 'Bea');
+
+	// The call starts from More's Session; with no SFU in CI it is on, though not set up.
+	const session = await openPane(page, 'Session');
+	await session.getByText('Voice', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
+	await closePane(page);
+
+	// Mute from Alex's row: Alex is told.
+	let sheet = await openPlayerSheet(page, 'Alex');
+	await sheet.getByRole('button', { name: 'Alex in the call' }).tap();
+	await page.getByRole('menuitem', { name: 'Mute' }).tap();
+	await expect(alex.getByText('The Storyteller muted you')).toBeVisible();
+	await sheet.getByRole('button', { name: 'Alex in the call' }).tap();
+	await expect(page.getByRole('menuitem', { name: 'Unmute' })).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	// Bea reports Alex's camera (from the call's bench, as CI has no faces to flag): it waits on
+	// Alex's row for the Storyteller, never saying who sent it.
+	const beaCall = await openCall(bea, code);
+	await beaCall
+		.locator('li[data-member]')
+		.filter({ hasText: 'Alex' })
+		.getByTestId('report-camera')
+		.tap();
+	await bea
+		.getByRole('alertdialog', { name: 'Report this camera?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	const players = await openPlayers(page);
+	const alexRow = players.getByTestId('room-player').filter({ hasText: 'Alex' });
+	await expect(alexRow.getByTestId('room-player-waiting')).toHaveText('1');
+	sheet = await openPlayerSheet(page, 'Alex');
+	const report = sheet.getByTestId('camera-report');
+	await expect(report).toContainText('Reported by 1 player');
+	await expect(sheet).not.toContainText('Bea');
+	await report.tap();
+	const opened = page.getByRole('dialog', { name: 'Reported camera' });
+	await opened.getByRole('button', { name: 'Turn off camera' }).tap();
+	await expect(opened).toBeHidden();
+	await expect(sheet.getByTestId('camera-report')).toHaveCount(0);
+	await expect(alexRow.getByTestId('room-player-waiting')).toHaveCount(0);
+	await expect(alex.getByText('The Storyteller turned off your camera')).toBeVisible();
+
+	// Out of the call: a section at the foot of Players, Let back in empties it.
+	await sheet.getByRole('button', { name: 'Alex in the call' }).tap();
+	await page.getByRole('menuitem', { name: 'Take out of the call' }).tap();
+	const out = players.getByTestId('call-out-list');
+	await expect(out).toContainText('Alex');
+	await page.screenshot({ path: `test-results/call-out-${testInfo.project.name}.png` });
+	await out.getByRole('button', { name: 'Let Alex back in' }).tap();
+	await expect(out).toHaveCount(0);
 });

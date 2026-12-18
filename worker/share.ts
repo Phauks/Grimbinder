@@ -11,6 +11,7 @@ import {
 	type CreatedShare
 } from '../src/lib/features/scripts/share-codes-api.ts';
 import { remote, type DataBinding } from './shared-data.ts';
+import { readCappedText } from '../src/lib/core/sync/request-body.ts';
 
 export interface ShareEnv {
 	SHARED_SCRIPTS: DurableObjectNamespace<SharedScript>;
@@ -85,8 +86,8 @@ export async function hashKey(key: string): Promise<string> {
 
 /** The script JSON as compact text, or an error message. Only shape is checked here. */
 async function readScriptBody(request: Request): Promise<string | { error: string }> {
-	const raw = await request.text();
-	if (new TextEncoder().encode(raw).length > MAX_SHARED_BYTES) return { error: 'Too large' };
+	const raw = await readCappedText(request, MAX_SHARED_BYTES);
+	if (raw === undefined) return { error: 'Too large' };
 	let json: unknown;
 	try {
 		json = JSON.parse(raw);
