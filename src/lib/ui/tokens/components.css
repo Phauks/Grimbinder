@@ -22,6 +22,12 @@
 		),
 		var(--page-background);
 
+	/*
+	 * A raised panel that holds one group of controls (PageSection `card`, New game, Trevor
+	 * 2026-12-17): the raised surface with a little of the page showing through.
+	 */
+	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */
