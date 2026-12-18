@@ -140,6 +140,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',

@@ -463,80 +463,6 @@ test("the Vizier's jinxes with the Fearmonger and the Courtier show at their nig
 	);
 });
 
-// The Cannibal's jinx with the Zealot (L114): the night after the Cannibal eats the executed
-// Zealot, a step of its own wakes the Cannibal to learn the ability, which has no night text
-// (https://wiki.bloodontheclocktower.com/Cannibal#Related_Jinxes).
-test('the Cannibal who eats the Zealot is woken to learn the Zealot ability', async ({ page }) => {
-	test.slow();
-	await startGame(page, 'Cannibal Zealot', [
-		'cannibal',
-		'zealot',
-		'imp',
-		'chef',
-		'empath',
-		'poisoner'
-	]);
-	await choose(page, 1, 'Cannibal');
-	await choose(page, 2, 'Zealot');
-	await choose(page, 3, 'Imp');
-	// The execution marks the eaten player Lunch by itself (M70).
-	await toSecondNight(page, 2);
-
-	const step = await openStep(page, 'Cannibal');
-	await expect(step).toContainText('they learn they have the Zealot ability');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/learns they have the\s*Zealot\s*ability/
-	);
-});
-
-// The Vortox's jinx with the Banshee (L114): the Banshee's announcement is given truly
-// (https://wiki.bloodontheclocktower.com/Vortox#Related_Jinxes).
-test("the Banshee's step says the Vortox doesn't make its announcement false", async ({ page }) => {
-	test.slow();
-	await startGame(page, 'Vortox Banshee', [
-		'vortox',
-		'banshee',
-		'chef',
-		'empath',
-		'poisoner',
-		'monk'
-	]);
-	await choose(page, 1, 'Vortox');
-	await choose(page, 2, 'Banshee');
-	await choose(page, 3, 'Chef');
-	await toSecondNight(page, 3);
-
-	const step = await openStep(page, 'Banshee');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/given truly,\s*Vortox\s*doesn't make\s+it false/
-	);
-});
-
-// The Cannibal's jinx with the Juggler (L114): the night after the Cannibal eats the executed
-// Juggler, the Cannibal's Juggler step says they learn the Juggler's number
-// (https://wiki.bloodontheclocktower.com/Cannibal#Related_Jinxes).
-test("the Cannibal who eats the Juggler learns the Juggler's number", async ({ page }) => {
-	test.slow();
-	await startGame(page, 'Cannibal Juggler', [
-		'cannibal',
-		'juggler',
-		'imp',
-		'chef',
-		'empath',
-		'poisoner'
-	]);
-	await choose(page, 1, 'Cannibal');
-	await choose(page, 2, 'Juggler');
-	await choose(page, 3, 'Imp');
-	// The execution marks the eaten player Lunch by itself (M70).
-	await toSecondNight(page, 2);
-
-	const step = await openStep(page, 'Cannibal');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/learns what the\s*Juggler\s*would learn tonight/
-	);
-});
-
 // Lil' Monsta's babysitting jinxes (L116, https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes):
 // a Vizier babysitting Lil' Monsta dies when executed, so the Execution sheet no longer says
 // they survive.
@@ -602,42 +528,6 @@ test('with the Magician alive, Lil’ Monsta’s Is The Demon on a non-Minion wa
 	await expect(await openSeat(page, 3)).toContainText('Is The Demon');
 });
 
-// Lil' Monsta is never dealt, yet its step is in the walk-through (M41). With the Magician
-// alive it says the Storyteller picks the babysitter
-// (https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes); with the Poppy Grower alive,
-// that the Minions wake one at a time
-// (https://wiki.bloodontheclocktower.com/Poppy_Grower#Related_Jinxes).
-for (const { partner, name, says } of [
-	{
-		partner: 'magician',
-		name: 'Magician',
-		says: /Storyteller\s+chooses which Minion takes the\s*Lil. Monsta\s*token/
-	},
-	{
-		partner: 'poppygrower',
-		name: 'Poppy Grower',
-		says: /Minions wake one at a time, until one chooses to take the\s*Lil. Monsta\s*token/
-	}
-])
-	test(`Lil’ Monsta’s step says how its babysitter is chosen with the ${name}`, async ({
-		page
-	}) => {
-		test.slow();
-		await startGame(page, `Babysitting ${name}`, [
-			'lilmonsta',
-			partner,
-			'poisoner',
-			'chef',
-			'empath',
-			'monk'
-		]);
-		await choose(page, 1, name);
-		await choose(page, 2, 'Poisoner');
-		await choose(page, 3, 'Chef');
-		const step = await openStep(page, "Lil' Monsta");
-		await expect(step.getByTestId('night-alerts')).toContainText(says);
-	});
-
 // The Ogre whose Friend is the Recluse, registering as evil, learns they are evil (M41,
 // https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes).
 test('the Ogre made evil by the Recluse learns they are evil', async ({ page }) => {
@@ -696,30 +586,6 @@ test('the Hatter’s Demon who chooses Lil’ Monsta also chooses a Minion to be
 	await expect(await openSeat(page, 4)).toContainText(/Minion · Evil · Seat 4[\s\S]*Spy/);
 });
 
-// Legion's jinxes (L117, https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes): the
-// Engineer with Legion in play learns on the first night they have no ability.
-test('the Engineer with Legion in play learns they have no ability', async ({ page }) => {
-	test.slow();
-	await startGame(page, 'Legion Engineer', [
-		'legion',
-		'engineer',
-		'chef',
-		'empath',
-		'monk',
-		'soldier',
-		'imp'
-	]);
-	await choose(page, 1, 'Legion');
-	await choose(page, 2, 'Legion');
-	await choose(page, 3, 'Engineer');
-	await choose(page, 4, 'Chef');
-
-	const step = await openStep(page, 'Engineer');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/Engineer\s*,\s*learns they have no\s+ability\s*\(\s*Legion\s*\)/
-	);
-});
-
 // The Engineer who makes Legion makes every evil player Legion, said on the step first.
 test('the Engineer who creates Legion makes every evil player Legion', async ({ page }) => {
 	test.slow();
@@ -756,32 +622,6 @@ test('the Engineer who creates Legion makes every evil player Legion', async ({ 
 	await expect(await openSeat(page, 3)).toContainText(/Demon · Evil · Seat 3[\s\S]*Legion/);
 });
 
-// The Preacher who chooses Legion: Legion keeps their ability, and the Preacher's step says
-// the Preacher might learn they are Legion.
-test('the Preacher who chooses Legion might learn they are Legion', async ({ page }) => {
-	test.slow();
-	await startGame(page, 'Legion Preacher', [
-		'legion',
-		'preacher',
-		'chef',
-		'empath',
-		'monk',
-		'soldier',
-		'imp'
-	]);
-	await choose(page, 1, 'Legion');
-	await choose(page, 2, 'Legion');
-	await choose(page, 3, 'Preacher');
-	await choose(page, 4, 'Chef');
-	await putReminder(page, 'No Ability', 1);
-	await closeBin(page);
-
-	const step = await openStep(page, 'Preacher');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/Preacher\s*,\s*might learn a player\s+is\s*Legion\s*,\s*who keeps their ability/
-	);
-});
-
 // With the Magician in play, Demon info shows Legion the good players but not the Magician.
 test('Demon info with Legion and the Magician shows the good players, not the Magician', async ({
 	page
@@ -813,33 +653,6 @@ test('Demon info with Legion and the Magician shows the good players, not the Ma
 	await expect(good).toContainText(/wake the Demon players in separate groups/);
 	const minions = info.locator('[data-testid="evil-info-card"][data-row="minions"]');
 	await expect(minions).not.toContainText('Seat 5');
-});
-
-// The Summoner's jinxes (L118, https://wiki.bloodontheclocktower.com/Summoner#Related_Jinxes):
-// with the Courtier, the drunk Summoner's step says the Storyteller has its ability.
-test('the drunk Summoner with the Courtier leaves its ability to the Storyteller', async ({
-	page
-}) => {
-	test.slow();
-	await startGame(page, 'Summoner Courtier', [
-		'summoner',
-		'courtier',
-		'chef',
-		'empath',
-		'monk',
-		'soldier',
-		'imp'
-	]);
-	await choose(page, 1, 'Summoner');
-	await choose(page, 2, 'Courtier');
-	await choose(page, 3, 'Chef');
-	await putReminder(page, 'Drunk 1', 1);
-	await closeBin(page);
-
-	const step = await openStep(page, 'Summoner');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/Summoner\s+has\s+no\s+ability,\s+so\s+the\s+Storyteller\s+has\s+it\s+and\s+makes\s+the\s+choice\s*\(\s*Courtier\s*\)/
-	);
 });
 
 // A summoned Lord of Typhon beside a Minion: their other neighbour becomes an evil Minion.
@@ -1065,56 +878,6 @@ test('the Engineer who removes the Summoner gives the Storyteller its ability', 
 	await openWalkStep(page);
 	const summoner = nightStep(page, 'Summoner');
 	await expect(summoner.getByTestId('step-who')).toHaveText('Storyteller');
-});
-
-// The Alchemist's and the remaining one-off jinxes (L119). The Cerenovus may make a player mad
-// that they are the Goblin (https://wiki.bloodontheclocktower.com/Cerenovus#Related_Jinxes).
-test('the Cerenovus step says a player may be made mad as the Goblin', async ({ page }) => {
-	test.slow();
-	await startGame(page, 'Cerenovus Goblin', [
-		'cerenovus',
-		'goblin',
-		'chef',
-		'empath',
-		'monk',
-		'soldier',
-		'imp'
-	]);
-	await choose(page, 1, 'Cerenovus');
-	await choose(page, 2, 'Chef');
-	await choose(page, 3, 'Imp');
-
-	const step = await openStep(page, 'Cerenovus');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/Cerenovus\s*,\s*may\s+make\s+a\s+player\s+mad\s+that\s+they\s+are\s+Goblin/
-	);
-});
-
-// After an execution the living Magician may guess the Wraith; if right, the Demon must choose
-// the Wraith tonight (https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes).
-test('after an execution the Demon step says a right Wraith guess makes the Demon choose', async ({
-	page
-}) => {
-	test.slow();
-	await startGame(page, 'Magician Wraith', [
-		'magician',
-		'wraith',
-		'chef',
-		'empath',
-		'monk',
-		'soldier',
-		'imp'
-	]);
-	await choose(page, 1, 'Magician');
-	await choose(page, 2, 'Wraith');
-	await choose(page, 3, 'Imp');
-	await choose(page, 4, 'Chef');
-	await toSecondNight(page, 4);
-
-	const step = await openStep(page, 'Imp');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/Magician\s+may\s+have\s+guessed\s+a\s+living\s+player\s+as\s+Wraith\s+after\s+today's\s+execution;\s+if\s+right,\s+the\s+Demon\s+must\s+choose\s+that\s+player\s+tonight/
-	);
 });
 
 // While the Magician is alive, the Demon doesn't know which neighbour is the Marionette

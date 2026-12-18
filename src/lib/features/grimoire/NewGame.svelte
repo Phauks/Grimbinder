@@ -11,6 +11,7 @@
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import AboutRows from '#lib/features/modes/AboutRows.svelte';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
 	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -70,12 +71,17 @@
 	}
 	let { compact = false, onRoomVote }: Props = $props();
 
-	/** What the Storyteller played from the room vote, over what New game showed. */
 	/** Whether the vote played a script, which New game keeps over its draft. */
 	function votedScript(voted: VotePick | undefined): boolean {
 		return voted?.subject === 'script' || (voted?.subject === 'choice' && !!voted.script);
 	}
 
+	/** The game the vote named (Trevor, 2026-12-17: the room votes on the game too). */
+	function votedGame(voted: VotePick | undefined): string | undefined {
+		return voted?.subject === 'choice' || voted?.subject === 'rules' ? voted.game : undefined;
+	}
+
+	/** What the Storyteller played from the room vote, over what New game showed. */
 	export function applyVote(voted: VotePick | undefined): void {
 		if (voted?.subject === 'mode') modeId = voted.id;
 		if (voted?.subject === 'rules') ruleIds = voted.ids;
@@ -85,7 +91,10 @@
 			if (voted.mode) modeId = voted.mode;
 			if (voted.rules.length) ruleIds = voted.rules;
 		}
-		if (votedScript(voted)) game = gameOfChoice(edition);
+		const named = votedGame(voted);
+		// A game with no script named starts on its first script, as picking it on New game does.
+		if (named) chooseGame(named);
+		else if (votedScript(voted)) game = gameOfChoice(edition);
 	}
 
 	/**
@@ -104,8 +113,8 @@
 		const voted = takeVotePick();
 		applyVote(voted);
 		if (carried) players = carried;
-		// A script the vote played, even over a carried game (seat count only), is kept.
-		else if (!votedScript(voted)) {
+		// A script or game the vote played, even over a carried game (seat count only), is kept.
+		else if (!votedScript(voted) && !votedGame(voted)) {
 			if (quickPlayScript.takeRequest()) edition = `recent:${QUICK_PLAY_ID}`;
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (openedByBack()) {
@@ -114,7 +123,7 @@
 				if (draft.players) players = draft.players;
 			}
 		}
-		game = gameOfChoice(edition);
+		game = votedGame(voted) ?? gameOfChoice(edition);
 		// The room's phones see the Storyteller choosing the next script (plan R1).
 		return holdChoosing();
 	});
@@ -165,6 +174,8 @@
 	const chosenRuleset = $derived(rulesetById(game));
 	/** A source link's words: the site it is on. */
 	const sourceTitle = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
+	// The script preview says the chosen game's own words (Villagers, not Townsfolk).
+	useGameWords(() => chosenGame);
 	/** New game's Public games section (not over a game's board, whose room is already open). */
 	let publicSection = $state<NewGamePublic>();
 
@@ -304,7 +315,8 @@
 
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
-	{#if isWordGame(game) && !compact}
+	<!-- Over a game's board too, so a game the room voted for can start from there. -->
+	{#if isWordGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		{#if game === 'undercover'}
 			<UndercoverSetup />
@@ -331,21 +343,21 @@
 		>
 			{#snippet top()}
 				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
-				     option A, "Cards"; 2026-12-18: Host its own card). Game and Host aren't over a
-				     game's board: that sheet starts the Storyteller's next game, so its one card is
-				     the players'. -->
+				     option A, "Cards"; 2026-12-18: Host its own card). Host isn't over a game's
+				     board: that sheet starts the Storyteller's next game. The game is there too, so a
+				     game the room voted for can start from over the board. -->
+				<PageSection title={t('modes.game')} card>
+					{@render gameSelect()}
+					<!-- What the game is, as the Game mode card says what the mode is (Trevor,
+					     2026-12-18, option A). -->
+					{#if chosenRuleset}<AboutRows
+							description={chosenRuleset.about}
+							sources={[{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]}
+							compact
+							testid="game-about"
+						/>{/if}
+				</PageSection>
 				{#if !compact}
-					<PageSection title={t('modes.game')} card>
-						{@render gameSelect()}
-						<!-- What the game is, as the Game mode card says what the mode is (Trevor,
-						     2026-12-18, option A). -->
-						{#if chosenRuleset}<AboutRows
-								description={chosenRuleset.about}
-								sources={[{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]}
-								compact
-								testid="game-about"
-							/>{/if}
-					</PageSection>
 					<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a dropdown,
 					     not buttons"), in the settings' column (Trevor, 2026-11-06). -->
 					<PageSection title={t('player.local.host')} card>
@@ -395,7 +407,7 @@
 						label="Script"
 						value={edition}
 						onChange={(v) => (edition = v)}
-						game={compact ? undefined : game}
+						{game}
 						list
 					/>
 				</PageSection>

@@ -7,7 +7,7 @@
 import type { Character, CharacterId } from '#lib/core/data/index.ts';
 import type { TargetRule } from '#lib/core/data/parts/reminder-targets.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { TYPE_PLURALS } from './labels.ts';
+import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 
 /** The rule's words, or undefined for a token with no rule (homebrew, unlisted labels). */
 export function reminderTargetLabel(
@@ -33,7 +33,7 @@ export function describeTarget(rule: TargetRule, nameOf: (id: CharacterId) => st
 	const noun = rule.characters
 		? rule.characters.map(nameOf).join(or)
 		: rule.types
-			? rule.types.map((type) => TYPE_PLURALS[type]).join(or)
+			? rule.types.map((type) => typePlural(type)).join(or)
 			: undefined;
 
 	const qualifiers: string[] = [];
@@ -50,14 +50,14 @@ export function describeTarget(rule: TargetRule, nameOf: (id: CharacterId) => st
 			qualifiers.push(
 				same
 					? t('reference.target.nearestEachSide')
-					: t('reference.target.nearestTypeEachSide', { type: TYPE_PLURALS[near.type!] })
+					: t('reference.target.nearestTypeEachSide', { type: typePlural(near.type!) })
 			);
 		} else {
 			if (near.type) {
-				qualifiers.push(t('reference.target.nearest', { type: TYPE_PLURALS[near.type] }));
+				qualifiers.push(t('reference.target.nearest', { type: typePlural(near.type) }));
 			}
 			if (near.ofType) {
-				qualifiers.push(t('reference.target.nextTo', { label: TYPE_PLURALS[near.ofType] }));
+				qualifiers.push(t('reference.target.nextTo', { label: typePlural(near.ofType) }));
 			} else if (near.of === 'self') {
 				qualifiers.push(t('reference.target.neighbours'));
 			} else {

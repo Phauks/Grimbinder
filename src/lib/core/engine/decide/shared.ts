@@ -1,4 +1,5 @@
 /** What the engine's deciders share: limits, refusing a command, and the checks they use. */
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import {
 	defaultAlignment,
 	isSeatable,
@@ -171,13 +172,14 @@ export function allowsDuplicates(character: Character): boolean {
 export function alignmentFromCharacters(
 	token: Character,
 	reminders: readonly Reminder[],
-	ctx: EngineContext
+	ctx: EngineContext,
+	ruleset: Ruleset
 ): Alignment | undefined {
 	for (const reminder of reminders) {
 		const source = replacedBy(reminder, ctx.characters);
-		if (source) return defaultAlignment(source.type);
+		if (source) return defaultAlignment(source.type, ruleset);
 	}
-	return defaultAlignment(token.type);
+	return defaultAlignment(token.type, ruleset);
 }
 
 /**

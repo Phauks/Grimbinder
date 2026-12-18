@@ -1,3 +1,4 @@
+import type { Alignment } from '#lib/core/data/types.ts';
 import { parsePlayersPhase, type PlayersPhase } from '#lib/core/rules/game-phase.ts';
 
 /**
@@ -9,7 +10,7 @@ export type PlayerStatus =
 	| { kind: 'joining' }
 	| { kind: 'offline' }
 	| { kind: 'choosing' }
-	| { kind: 'over'; winner?: 'good' | 'evil' }
+	| { kind: 'over'; winner?: Alignment }
 	| { kind: 'character' }
 	| { kind: 'selectSeat' }
 	| { kind: 'phase'; phase: PlayersPhase }
@@ -24,7 +25,7 @@ export interface PlayerStatusFacts {
 	/** The Storyteller is choosing the next script. */
 	choosing?: boolean;
 	/** The game on the table is over, with who won where the Storyteller said. */
-	over?: { winner?: 'good' | 'evil' };
+	over?: { winner?: Alignment };
 	/** Players may see their characters now. */
 	character?: boolean;
 	/** This phone has a seat to pick, away from where seats are picked. */

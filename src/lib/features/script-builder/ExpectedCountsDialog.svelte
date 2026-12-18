@@ -7,7 +7,7 @@
 		MAX_EXPECTED_COUNT,
 		expectedScriptCounts
 	} from '#lib/core/rules/setup/script-builder.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -36,10 +36,10 @@
 		/>{/snippet}
 	<div class="expected-counts">
 		{#each types as type (type)}
-			<span class="label" data-type={type} aria-hidden="true">{TYPE_PLURALS[type]}</span>
+			<span class="label" data-type={type} aria-hidden="true">{typePlural(type)}</span>
 			<NumberSelect
 				value={expected[type]}
-				label={TYPE_PLURALS[type]}
+				label={typePlural(type)}
 				hideLabel
 				min={0}
 				max={MAX_EXPECTED_COUNT}

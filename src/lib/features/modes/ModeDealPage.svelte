@@ -32,7 +32,7 @@
 	import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
 	import SharedPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { TYPE_LABELS, TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import BagTiles from '#lib/features/setup/BagTiles.svelte';
 	import type { SetupGamePort } from '#lib/features/setup/game-port.ts';
 	import RevealDialog from '#lib/features/setup/RevealDialog.svelte';
@@ -510,7 +510,7 @@
 			{@const by = byId.get(turnedBy)}
 			<p class="prompt" data-testid="turned-by">
 				{t('modes.deal.turned', {
-					type: TYPE_LABELS[progress.state.onlyType]
+					type: typeLabel(progress.state.onlyType)
 				})}{#if by}<CharacterPiece template="badge" characterId={by.id} character={by} />{/if}
 			</p>
 		{:else if forcedBy}
@@ -525,7 +525,7 @@
 		{:else}
 			<p class="prompt">
 				{dealtType
-					? t('modes.deal.dealtType', { type: TYPE_LABELS[dealtType] })
+					? t('modes.deal.dealtType', { type: typeLabel(dealtType) })
 					: t('modes.deal.offer')}
 			</p>
 		{/if}
@@ -566,7 +566,7 @@
 		testid="draft-ask"
 		onRedraft={redraftNow}
 	>
-		<p class="prompt">{t('modes.deal.askCount', { type: TYPE_PLURALS[ask.type] })}</p>
+		<p class="prompt">{t('modes.deal.askCount', { type: typePlural(ask.type) })}</p>
 		<div class="options">
 			{#each ask.options as total (total)}
 				<Button onclick={() => answer(total)}>{String(total)}</Button>
@@ -636,7 +636,7 @@
 		<div class="options">
 			<Button onclick={() => draftAgain(undefined)}>{t('modes.deal.redraftAny')}</Button>
 			{#each redraftTypes as type (type)}
-				<Button onclick={() => draftAgain(type)}>{TYPE_LABELS[type]}</Button>
+				<Button onclick={() => draftAgain(type)}>{typeLabel(type)}</Button>
 			{/each}
 		</div>
 	</div>
@@ -670,7 +670,7 @@
 		<div class="ask" data-testid="draft-reserved">
 			<p class="prompt">
 				{t('modes.deal.reservedPrompt', {
-					type: TYPE_LABELS[reserve.nextTo]
+					type: typeLabel(reserve.nextTo)
 				})}<CharacterPiece
 					template="badge"
 					characterId={reservedCharacter.id}
