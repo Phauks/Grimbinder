@@ -20,6 +20,14 @@ describe('script builder draft', () => {
 		expect(parseDraft(stored)).toEqual(stored);
 	});
 
+	// Trevor, 2026-12-18: the builder chooses the game it is built for.
+	it('keeps a game the app plays, and drops any other', () => {
+		expect(parseDraft({ version: 3, ids: [], game: 'werewolf' }).game).toBe('werewolf');
+		expect(parseDraft({ version: 3, ids: [], game: 'chess' })).not.toHaveProperty('game');
+		expect(emptyDraft('mafia').game).toBe('mafia');
+		expect(emptyDraft()).not.toHaveProperty('game');
+	});
+
 	it('keeps Teensyville only when it is set', () => {
 		expect(parseDraft({ version: 3, ids: [], teensyville: 'yes' }).teensyville).toBeUndefined();
 	});

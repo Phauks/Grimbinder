@@ -41,12 +41,15 @@ export async function chooseExecution(page: Page, choice = 'No execution'): Prom
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 }
 
-/** The reminder bank's end button: Execution by day, End night by night. */
+/**
+ * The reminder bank's end button: Execution by day (named by the game, so Lynch in Werewolf),
+ * End night by night.
+ */
 export const bankExecution = (page: Page) =>
 	page
 		.getByRole('list', { name: 'Reminder bank' })
 		.locator('..')
-		.getByRole('button', { name: 'Execution', exact: true });
+		.getByRole('button', { name: /^(Execution|Lynch)$/ });
 
 /**
  * Asks the day's Execution from the bank, the only Execution since the Day moved into the pane

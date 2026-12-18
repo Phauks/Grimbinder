@@ -4,6 +4,7 @@ import { dawnGames, pickHistory, type Command } from '#lib/core/engine/index.ts'
 import { becomesOffer, followedAlignmentOffer } from '#lib/core/rules/abilities/becomes.ts';
 import { reincarnatedBy } from '#lib/core/rules/abilities/reincarnation.ts';
 import { survivesFirstDeath, deathReminder } from '#lib/core/rules/abilities/first-death.ts';
+import { linkedDeaths, type LinkedDeaths } from '#lib/core/rules/abilities/linked-death.ts';
 import { explosionOf, type Explosion } from '#lib/core/rules/day/explosion.ts';
 import { remindersRunOutByDawn } from '#lib/core/rules/reminders/reminder-ends.ts';
 import { counterMoves } from '#lib/core/rules/reminders/counters.ts';
@@ -464,8 +465,19 @@ export class Grimoire {
 			return;
 		}
 		const via = reincarnatedBy(this.open.game, death.seatId, this.open.characters);
-		if (via) this.reincarnateAsk = { seatId: death.seatId, via };
+		if (via) {
+			this.reincarnateAsk = { seatId: death.seatId, via };
+			return;
+		}
+		const linked = linkedDeaths(this.open.game, death.seatId, this.open.characters);
+		if (linked) this.linkedDeathAsk = { seatId: death.seatId, ...linked };
 	}
+
+	/**
+	 * A player just marked dead who takes others with them (Cupid's Lovers, `linkedDeaths`): the
+	 * board offers to mark the other players carrying that reminder dead too.
+	 */
+	linkedDeathAsk = $state.raw<({ seatId: SeatId } & LinkedDeaths) | undefined>();
 
 	/**
 	 * A player just marked dead who is reborn as a Traveller the Storyteller picks (the Hindu's
