@@ -8,9 +8,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  */
 export function storytellerPane(page: Page): Locator {
 	const name = 'Game';
+	// The phone's pane is PaneScreen's region; New game's "Game" card is a region too.
 	return page
 		.getByRole('complementary', { name, exact: true })
-		.or(page.getByRole('region', { name, exact: true }));
+		.or(page.getByRole('region', { name, exact: true }).and(page.getByTestId('pane-over')));
 }
 
 /** A phone's bar along the bottom: Grim, then the pane's subjects. */
