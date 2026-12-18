@@ -16,7 +16,7 @@
 	} from '#lib/core/stats/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
@@ -469,7 +469,7 @@
 			{#if column.id === 'character'}
 				<CharacterPiece template="badge" characterId={c.characterId} text={c.name} />
 			{:else if column.id === 'type'}
-				{TYPE_PLURALS[c.type]}
+				{typePlural(c.type)}
 			{:else if column.id === 'rate'}
 				{percent(c.wins, c.decided)}
 			{:else}
@@ -481,7 +481,7 @@
 				<FilterOptions
 					legend={column.label}
 					hideLegend
-					options={CHARACTER_TYPES.map((type) => ({ value: type, label: TYPE_PLURALS[type] }))}
+					options={CHARACTER_TYPES.map((type) => ({ value: type, label: typePlural(type) }))}
 					values={typeFilter}
 					ontoggle={(type, on) => toggleType(type as CharacterType, on)}
 				/>

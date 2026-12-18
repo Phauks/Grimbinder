@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import MarkerToken from '#lib/ui/token/MarkerToken.svelte';
 	import type { PlayerNight } from './player-script.ts';
@@ -17,7 +17,7 @@
 </script>
 
 <section class="strip" data-night-strip={night.night}>
-	<h2>{night.night === 'first' ? t('player.firstNight') : t('player.otherNights')}</h2>
+	<h2>{nightOrderLabel(night.night)}</h2>
 	<ol>
 		{#each night.entries as entry, i (i)}
 			<li data-step={entry.kind === 'marker' ? entry.id : entry.character.id}>

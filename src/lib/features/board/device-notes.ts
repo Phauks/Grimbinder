@@ -5,6 +5,7 @@
  *
  * All live in localStorage with a version in the key, and anything unreadable is ignored.
  */
+import { isAlignmentId, type Alignment } from '#lib/core/data/types.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import { parseEndReason, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import {
@@ -14,6 +15,7 @@ import {
 	parseRoomCarry,
 	parseSeatLayout,
 	roomCarry,
+	type RoomCarry,
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
@@ -132,14 +134,27 @@ export const roomMaps = {
 			// Storage full or blocked: the next game starts without the map.
 		}
 	},
-	/** Starts the new game `gameId` in the remembered room, its seats back in their places. */
-	startIn(gameId: GameId, seating: readonly SeatId[]): void {
+	/** The remembered room, read fresh: undefined when there is none (New game's Room map row). */
+	read(): RoomCarry | undefined {
 		try {
 			const raw = globalThis.localStorage?.getItem(ROOM_MAP_KEY);
-			if (raw) seatLayouts.write(gameId, fromRoomCarry(parseRoomCarry(JSON.parse(raw)), seating));
+			const carry = raw ? parseRoomCarry(JSON.parse(raw)) : undefined;
+			return carry?.map.pieces.length ? carry : undefined;
 		} catch {
-			// Unreadable: the game starts without the map.
+			return undefined;
 		}
+	},
+	/**
+	 * Starts the new game `gameId` in the remembered room: its furniture, and with `seated`
+	 * each seat back in the place it had by seating order.
+	 */
+	startIn(gameId: GameId, seating: readonly SeatId[], { seated = true } = {}): void {
+		const carry = this.read();
+		if (carry)
+			seatLayouts.write(
+				gameId,
+				fromRoomCarry(seated ? carry : { map: carry.map, sitting: [] }, seating)
+			);
 	}
 };
 
@@ -397,7 +412,7 @@ const ENDED_KEY = 'grim-games:ended-games:v1';
  */
 export interface EndedGame {
 	endedAt: number;
-	winner?: 'good' | 'evil';
+	winner?: Alignment;
 	reason?: EndReason;
 	/**
 	 * Players on the other team who won too, the Storyteller's call (the Politician winning with
@@ -415,7 +430,7 @@ function readEnded(): Record<string, EndedGame> {
 			const e = v as Record<string, unknown> | null;
 			if (!e || typeof e.endedAt !== 'number') continue;
 			out[id] = { endedAt: e.endedAt };
-			if (e.winner === 'good' || e.winner === 'evil') out[id].winner = e.winner;
+			if (isAlignmentId(e.winner)) out[id].winner = e.winner;
 			const reason = out[id].winner ? parseEndReason(e.reason) : undefined;
 			if (reason) out[id].reason = reason;
 			const also = Array.isArray(e.alsoWon)
@@ -445,7 +460,7 @@ export const endedGames = {
 	read: readEnded,
 	end(
 		gameId: GameId,
-		winner?: 'good' | 'evil',
+		winner?: Alignment,
 		reason?: EndReason,
 		alsoWon: readonly SeatId[] = []
 	): void {

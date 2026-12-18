@@ -29,8 +29,6 @@ describe('token appearance', () => {
 			reminderScale: 2
 		});
 		expect(parseTokenAppearance(null)).toEqual(DEFAULT_TOKEN_APPEARANCE);
-		expect(parseTokenAppearance({ boardNames: true }).boardNames).toBe(true);
-		expect(parseTokenAppearance({ boardNames: 'yes' }).boardNames).toBe(false);
 		// Night order numbers replace the night leaves, on by default (Trevor, 2026-12-17).
 		expect(parseTokenAppearance({}).nightBadges).toBe(true);
 		expect(parseTokenAppearance({ nightBadges: false, badgeScale: 1.33 })).toMatchObject({

@@ -13,7 +13,6 @@ import {
 export const TOKEN_APPEARANCE_ROWS = {
 	tokenScale: { label: 'characters.tokenSize', range: TOKEN_SCALE },
 	tokenIconScale: { label: 'characters.tokenIconSize', range: ICON_SCALE },
-	boardNames: { label: 'characters.boardNames' },
 	nightBadges: { label: 'characters.nightBadges' },
 	reminderCount: { label: 'characters.reminderCount' },
 	badgeScale: { label: 'characters.badgeSize', range: TOKEN_SCALE },

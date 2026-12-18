@@ -150,6 +150,8 @@ export const ICON_SLOTS = {
 	assistance: { label: 'Storyteller', choices: ['ph:lifebuoy', 'ph:hand-heart'] },
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
+	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
+	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },
 	/**

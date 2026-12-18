@@ -229,6 +229,7 @@ import ph_star_thin from '~icons/ph/star-thin';
 import ph_star_half_thin from '~icons/ph/star-half-thin';
 import ph_stop_thin from '~icons/ph/stop-thin';
 import ph_stop_circle_thin from '~icons/ph/stop-circle-thin';
+import ph_storefront_thin from '~icons/ph/storefront-thin';
 import ph_sun_thin from '~icons/ph/sun-thin';
 import ph_sun_horizon_thin from '~icons/ph/sun-horizon-thin';
 import ph_swap_thin from '~icons/ph/swap-thin';
@@ -495,6 +496,7 @@ const icons: IconMap = {
 	'ph:star-half-thin': ph_star_half_thin,
 	'ph:stop-thin': ph_stop_thin,
 	'ph:stop-circle-thin': ph_stop_circle_thin,
+	'ph:storefront-thin': ph_storefront_thin,
 	'ph:sun-thin': ph_sun_thin,
 	'ph:sun-horizon-thin': ph_sun_horizon_thin,
 	'ph:swap-thin': ph_swap_thin,

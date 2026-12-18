@@ -14,9 +14,11 @@ import { isAlternateEnd } from '#lib/core/rules/game-end/end-reason.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { GameRecord, RecordSeat } from './record.ts';
 
+/** Counts by alignment: good and evil always, and any other team a game has. */
 export interface TeamCounts {
 	good: number;
 	evil: number;
+	[alignment: string]: number;
 }
 
 export interface Summary {
@@ -107,18 +109,18 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 	const sorted = [...records].sort((a, b) => b.endedAt - a.endedAt);
 	const wins: TeamCounts = { good: 0, evil: 0 };
 	let alternateWins = 0;
-	const finalThree = { games: 0, wins: { good: 0, evil: 0 } };
+	const finalThree: { games: number; wins: TeamCounts } = { games: 0, wins: { good: 0, evil: 0 } };
 	const scripts = new Map<string, ScriptStats>();
 	const characters = new Map<CharacterId, CharacterStats>();
 	const players = new Map<string, PlayerStats>();
 	const storytellers = new Map<string, StorytellerStats>();
 
 	for (const record of sorted) {
-		if (record.winner) wins[record.winner]++;
+		if (record.winner) wins[record.winner] = (wins[record.winner] ?? 0) + 1;
 		if (record.winner && isAlternateEnd(record.endReason)) alternateWins++;
 		if (record.finalThree) {
 			finalThree.games++;
-			if (record.winner) finalThree.wins[record.winner]++;
+			if (record.winner) finalThree.wins[record.winner] = (finalThree.wins[record.winner] ?? 0) + 1;
 		}
 
 		const key = scriptKey(record.script);
@@ -137,7 +139,7 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 		}
 		script.games++;
 		script.gameIds.push(record.gameId);
-		if (record.winner) script.wins[record.winner]++;
+		if (record.winner) script.wins[record.winner] = (script.wins[record.winner] ?? 0) + 1;
 
 		const runBy = record.storyteller?.trim();
 		const storytellerKey = runBy ? playerKey(runBy) : '';
@@ -148,7 +150,7 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 			storytellers.set(storytellerKey, storyteller);
 		}
 		storyteller.games++;
-		if (record.winner) storyteller.wins[record.winner]++;
+		if (record.winner) storyteller.wins[record.winner] = (storyteller.wins[record.winner] ?? 0) + 1;
 
 		for (const seat of record.seats) {
 			const team = seat.end?.alignment ?? seat.start?.alignment;
@@ -180,7 +182,7 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 				players.set(playerKey(name), player);
 			}
 			player.games++;
-			if (team) player.teams[team]++;
+			if (team) player.teams[team] = (player.teams[team] ?? 0) + 1;
 			if (record.winner && team) player.decided++;
 			if (won(record, team)) player.wins++;
 			if (seat.dead) player.deaths++;

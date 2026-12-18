@@ -61,7 +61,6 @@
 {#if shows('token')}<SettingGroup title={t('characters.group.token')}>
 		<TokenAppearanceRow key="tokenScale" {value} {onChange} />
 		<TokenAppearanceRow key="tokenIconScale" {value} {onChange} />
-		<TokenAppearanceRow key="boardNames" {value} {onChange} />
 		<!-- Numbers in place of the printed tokens' leaves (Trevor, 2026-12-17): night order on the
 	     sides, the reminder count at the top. -->
 		<TokenAppearanceRow key="nightBadges" {value} {onChange} />

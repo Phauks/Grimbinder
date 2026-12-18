@@ -204,51 +204,31 @@ test('names and reminders in text each have their own text, icon and badge sizes
 	});
 });
 
-test('character names on grimoire tokens are off by default and shown when switched on', async ({
-	page
-}) => {
+test('character names are always on grimoire tokens', async ({ page }) => {
+	// Trevor (2026-12-17): "characters on the grim need to have the name of the character on
+	// the token, not just the icon". No setting turns them off.
 	await boardWith(page, ['Fortune Teller']);
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	const token = seat(page, 1).locator('.token');
 	await expect(token).toBeVisible();
-	await expect(seat(page, 1).getByTestId('token-name')).toHaveCount(0);
-	const size = (await token.boundingBox())!;
-	/** Where the number badges and the icon are: no name setting may move or resize them. */
-	const marks = () =>
-		token.evaluate((el) => {
-			const t = el.getBoundingClientRect();
-			return [...el.querySelectorAll('.badge, img')].map((m) => {
-				const r = m.getBoundingClientRect();
-				return [r.x - t.x, r.y - t.y, r.width, r.height].map(Math.round).join(',');
-			});
-		});
-	const before = await marks();
 
 	await inTheme(page, 'Character tokens', async (theme) => {
-		const label = 'Show character names on tokens';
-		const toggle = theme.getByRole('checkbox', { name: label, includeHidden: true });
-		await expect(toggle).not.toBeChecked();
-		await theme.getByText(label, { exact: true }).tap();
-		await expect(toggle).toBeChecked();
+		await expect(theme.getByText('Show character names on tokens')).toHaveCount(0);
 		// The player name is always a badge on the token (Trevor, 2026-10-17); no setting.
 		await expect(theme.getByText('Player name placement', { exact: false })).toHaveCount(0);
 	});
 
-	// Curved along the edge, inside the token, which keeps its size; leaves and icon stay put.
+	// Curved along the edge, inside the token.
 	const name = seat(page, 1).getByTestId('token-name');
 	await expect(name).toHaveText('Fortune Teller');
 	const box = (await token.boundingBox())!;
-	expect(box.width).toBeCloseTo(size.width, 0);
 	const text = (await name.boundingBox())!;
 	expect(text.x).toBeGreaterThanOrEqual(box.x);
 	expect(text.x + text.width).toBeLessThanOrEqual(box.x + box.width + 1);
 	expect(text.y + text.height).toBeLessThanOrEqual(box.y + box.height + 1);
-	expect(await marks()).toEqual(before);
-	await page.reload();
-	await expect(name).toHaveText('Fortune Teller');
 
-	// Every token follows the setting (Trevor, 2026-10-18): Show to player's too. The seat
-	// sheet draws no token now, only the standard character row (Trevor, 2026-10-31).
+	// Show to player's token too. The seat sheet draws no token, only the standard character
+	// row (Trevor, 2026-10-31).
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	await expect(sheet.getByTestId('token-name')).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Show to player' }).tap();

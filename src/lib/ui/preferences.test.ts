@@ -53,7 +53,6 @@ describe('parsePreferences', () => {
 				colours: {},
 				tokenScale: 1.25,
 				reminderScale: 0.75,
-				boardNames: true,
 				nightBadges: false,
 				badgeScale: 0.75,
 				reminderLabelWidth: 2,

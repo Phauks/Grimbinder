@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { boardNightSteps, tonight } from '#lib/core/rules/night/board-steps.ts';
 	import { narrateNight } from '#lib/core/rules/night/narration.ts';
@@ -66,9 +67,7 @@
 	>
 		<header>
 			<h2>
-				{daytime
-					? t('narrator.day', { number: game.pastDays.length })
-					: t('narrator.night', { number: nightNumber })}
+				{daytime ? dayLabel(game.pastDays.length) : nightLabel(nightNumber)}
 			</h2>
 			<span class="count" class:hidden={!narrator || narrator.part === 'done'}>
 				{t('narrator.step', {

@@ -14,6 +14,7 @@
  *   app never mentions it, since jinxes show on their own (Trevor, 2026-10-17).
  */
 import { rulesOf, rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import type { Character, CharacterId, Script, ScriptMeta } from '#lib/core/data/types.ts';
 
 /** Whether a character carries a script's own rules (its `carriesScriptRules`, the Bootlegger). */
@@ -84,7 +85,12 @@ export function startingRuleCharacters(
 	const ids: CharacterId[] = [];
 	let homebrew = false;
 	for (const entry of script.entries) {
-		if (entry.kind === 'custom' && !carriesScriptRules(entry.character)) homebrew = true;
+		if (
+			entry.kind === 'custom' &&
+			isCustomCharacter(entry.character) &&
+			!carriesScriptRules(entry.character)
+		)
+			homebrew = true;
 		const character = entry.kind === 'official' ? characters.get(entry.id) : entry.character;
 		if (!character || ids.includes(character.id)) continue;
 		if (rulesOf(character.id, characters)?.jinxesOnly) continue;

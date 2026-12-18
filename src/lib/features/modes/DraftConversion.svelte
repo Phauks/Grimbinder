@@ -3,7 +3,7 @@
 	import { turnOffer, type Conversion } from '#lib/core/modes/index.ts';
 	import SharedPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -48,7 +48,7 @@
 	let at = $state<number | undefined>();
 	const left = $derived(seats.filter((i) => turned[i] === undefined));
 	const options = $derived(characters.filter((c) => !Object.values(turned).includes(c.id)));
-	const type = $derived(TYPE_LABELS[conversion.type]);
+	const type = $derived(typeLabel(conversion.type));
 	/** Each player picks their own, seat by seat. */
 	const own = $derived(conversion.players === 'neighbours');
 	let refused = $state<CharacterId[]>([]);
