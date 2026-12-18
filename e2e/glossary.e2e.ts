@@ -231,8 +231,7 @@ test('the Glossary links the current script’s almanac when it has one', async 
 			.or(page.getByRole('region', { name: 'Almanac Test' }))
 	).toBeVisible();
 	glossary = await openGlossary();
-	await expect(glossary.getByRole('link', { name: 'Open the script’s almanac' })).toHaveAttribute(
-		'href',
-		'https://example.com/almanac-test'
-	);
+	await expect(
+		glossary.getByRole('link', { name: 'Open the script’s almanac on example.com' })
+	).toHaveAttribute('href', 'https://example.com/almanac-test');
 });

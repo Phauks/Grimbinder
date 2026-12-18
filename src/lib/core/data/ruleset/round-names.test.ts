@@ -1,11 +1,22 @@
 import { describe, expect, test } from 'vitest';
 import { BOTC } from './botc.ts';
-import { dayName, nightName, nightOrderHeading } from './round-names.ts';
+import { dayName, nightName, nightOrderHeading, phaseName } from './round-names.ts';
 import type { Ruleset } from './types.ts';
 
-const withRounds = (rounds: Partial<Ruleset['rounds']>): Ruleset => ({
+type Phase = Ruleset['rounds']['phases'][number];
+const withRounds = (
+	night: Partial<Phase>,
+	day: Partial<Phase> = {},
+	nightOrder = BOTC.rounds.nightOrder
+): Ruleset => ({
 	...BOTC,
-	rounds: { ...BOTC.rounds, ...rounds }
+	rounds: {
+		phases: [
+			{ runs: 'night', name: 'Night {number}', ...night },
+			{ runs: 'day', name: 'Day {number}', ...day }
+		],
+		nightOrder
+	}
 });
 
 describe('round names', () => {
@@ -22,7 +33,7 @@ describe('round names', () => {
 	});
 
 	test('a game whose first night is Night 0 shows every night one lower, and its days as they are', () => {
-		const game = withRounds({ firstNightNumber: 0 });
+		const game = withRounds({ firstNumber: 0 });
 		expect([nightName(game, 1), dayName(game, 1), nightName(game, 2)]).toEqual([
 			'Night 0',
 			'Day 1',
@@ -31,17 +42,24 @@ describe('round names', () => {
 	});
 
 	test('the first night can have its own name, and every night and day its own word', () => {
-		const game = withRounds({
-			firstNight: 'Prologue',
-			night: 'Dusk {number}',
-			day: 'Morning {number}',
-			nightOrder: { first: 'Prologue', other: 'Each dusk' }
-		});
+		const game = withRounds(
+			{ first: 'Prologue', name: 'Dusk {number}' },
+			{ name: 'Morning {number}' },
+			{ first: 'Prologue', other: 'Each dusk' }
+		);
 		expect([nightName(game, 1), dayName(game, 1), nightName(game, 2)]).toEqual([
 			'Prologue',
 			'Morning 1',
 			'Dusk 2'
 		]);
 		expect(nightOrderHeading(game, 'other')).toBe('Each dusk');
+	});
+
+	test('a game names its phases in its own words, whatever they run as', () => {
+		const game = withRounds({ name: 'Mission {number}' }, { name: 'Council {number}' });
+		expect([phaseName(game, 'night', 2), phaseName(game, 'day', 2)]).toEqual([
+			'Mission 2',
+			'Council 2'
+		]);
 	});
 });

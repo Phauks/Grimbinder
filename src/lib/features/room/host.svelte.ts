@@ -67,17 +67,12 @@ import { BoardLook } from './board-look.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
-import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
-import { offerArt } from '#lib/features/art/room-offer.ts';
-import { gameRules } from '#lib/features/modes/game-rules.svelte.ts';
-import { roomNeedsOf, usedItems } from './room-needs-host.ts';
-import type { RoomArt } from '#lib/core/sync/room-art.ts';
-import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
 import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { followOffers } from './host-offers.svelte.ts';
 import { RolesShown } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { applySeats, boardPlaces, grantSit } from './host-seating.ts';
@@ -158,8 +153,12 @@ export class RoomHost {
 	/** The same, for the grimoire sent to other devices to follow; only #publish writes it. */
 	#table = $state.raw<{ gameId: string; state: PublicGameState }>();
 	#script: Script | undefined;
-	/** The Workshop items the game uses, as last named to the room (room-needs.ts). */
-	#needs: RoomNeed[] | undefined;
+	/** Names the room the Workshop items the game uses again (host-offers.svelte.ts). */
+	#resendNeeds = (): void => {};
+	/** The room has answered this device as its host, so it knows the Storyteller's account. */
+	#viewed = false;
+	/** Waiting for the room to know the account and the game; see `onceLinked`. */
+	#linked: ((room: string, title: string) => void)[] = [];
 
 	constructor() {
 		const stored = readStored<StoredRoom>(STORAGE_KEY);
@@ -251,6 +250,7 @@ export class RoomHost {
 		if (this.#game === game) return;
 		this.#stopWatching?.();
 		this.#game = game;
+		this.#runLinked();
 		this.#stopWatching = $effect.root(() => {
 			// The whole grimoire, for Grim view while anyone has it, an admin or a transfer.
 			$effect(() => {
@@ -312,25 +312,15 @@ export class RoomHost {
 				this.#script = script;
 				this.#socket?.send({ type: 'script', script });
 			});
-			// The character art this device shows, offered to the phones (Trevor, 2026-12-17).
-			$effect(() => {
-				const pack = characterArt.active;
-				const stored = readStored<StoredRoom>(STORAGE_KEY);
-				if (this.status !== 'open' || !this.code || stored?.code !== this.code) return;
-				const send = (art: RoomArt | null) => this.#socket?.send({ type: 'art', art }) ?? false;
-				void offerArt(this.code, stored.key, pack, send);
-			});
-			// The Workshop items the game uses, so phones can ask their players (room-needs.ts).
-			$effect(() => {
-				void gameRules.version;
-				const used = usedItems(game.game.gameId, game.game.script);
-				if (this.status !== 'open') return;
-				void roomNeedsOf(used).then((needs) => {
-					if (JSON.stringify(needs) === JSON.stringify(this.#needs ?? [])) return;
-					this.#needs = needs;
-					this.#socket?.send({ type: 'needs', needs });
-				});
-			});
+			// The character art and Workshop items offered to the phones (host-offers.svelte.ts).
+			this.#resendNeeds = followOffers(
+				() => game.game,
+				() => {
+					const stored = readStored<StoredRoom>(STORAGE_KEY);
+					return this.status === 'open' && stored?.code === this.code ? stored : undefined;
+				},
+				(message) => this.#socket?.send(message) ?? false
+			);
 		});
 	}
 
@@ -680,6 +670,8 @@ export class RoomHost {
 			this.scriptVote = message.scriptVote;
 			this.rolesSeen = message.rolesSeen ?? [];
 			this.inbox.receive(message);
+			this.#viewed = true;
+			this.#runLinked();
 			// Saved with the ended game, as the room forgets it once a game runs again.
 			if (message.feedback && message.feedbackGameId) {
 				gameFeedback.save(message.feedbackGameId, message.feedback);
@@ -702,6 +694,18 @@ export class RoomHost {
 			// The room expired, or this device no longer owns it (another took it over).
 			this.#forget();
 		}
+	}
+
+	/** Runs `run` once the room knows the account and has the game: New game's Show in (M119). */
+	onceLinked(run: (room: string, title: string) => void): void {
+		this.#linked.push(run);
+		this.#runLinked();
+	}
+
+	#runLinked(): void {
+		if (!this.#viewed || !this.code || !this.#game || !this.#linked.length) return;
+		const title = this.#game.game.script.meta?.name ?? '';
+		for (const run of this.#linked.splice(0)) run(this.code, title);
 	}
 
 	#queueGrimoire(grimoire: { whole: SharedGrimoire; shared: SharedGrimoire }): void {
@@ -738,13 +742,14 @@ export class RoomHost {
 		this.#sendEnded();
 		if (this.#choosing) this.#socket?.send({ type: 'choosing', on: true });
 		if (this.#script) this.#socket?.send({ type: 'script', script: this.#script });
-		if (this.#needs) this.#socket?.send({ type: 'needs', needs: this.#needs });
+		this.#resendNeeds();
 		this.listing.resend();
 		this.#sendGrimoire();
 	}
 
 	#forget(): void {
 		this.#socket?.stop();
+		this.#viewed = false;
 		this.#socket = undefined;
 		this.watchers = 0;
 		this.towns = [];

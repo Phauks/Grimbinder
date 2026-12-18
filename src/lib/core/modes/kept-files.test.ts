@@ -135,6 +135,26 @@ describe('a whole game written before revision 24', () => {
 		});
 	});
 
+	it('keeps its nights and days, named as before, from before rounds were phases', () => {
+		const rounds = {
+			kind: 'night-day',
+			night: 'Dusk {number}',
+			day: 'Morning {number}',
+			firstNightNumber: 0,
+			firstNight: 'Prologue',
+			nightOrder: { first: 'Prologue', other: 'Each dusk' }
+		};
+		const read = readGameFile({ ...game, game: { ...game.game, rounds }, revision: 26 });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.game.game.rounds).toEqual({
+			phases: [
+				{ runs: 'night', name: 'Dusk {number}', firstNumber: 0, first: 'Prologue' },
+				{ runs: 'day', name: 'Morning {number}' }
+			],
+			nightOrder: { first: 'Prologue', other: 'Each dusk' }
+		});
+	});
+
 	it('plays them as nothing from revision 24 on', () => {
 		const read = readGameFile(stampRevision(game));
 		expect(read.ok && read.game.game.day).toEqual({ kind: 'none' });

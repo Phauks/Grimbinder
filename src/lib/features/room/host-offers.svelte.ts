@@ -1,0 +1,45 @@
+/**
+ * What the Storyteller's device offers its open room beside the game, kept in step by effects:
+ * the character art it shows (Trevor, 2026-12-17: offered to phones, art/room-offer.ts) and the
+ * Workshop items the game uses (core/sync/room-needs.ts), so phones can ask their players.
+ */
+import type { Script } from '#lib/core/data/index.ts';
+import type { GameId } from '#lib/core/model/index.ts';
+import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
+import type { ClientMessage } from '#lib/core/sync/room-protocol.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { offerArt } from '#lib/features/art/room-offer.ts';
+import { gameRules } from '#lib/features/modes/game-rules.svelte.ts';
+import { roomNeedsOf, usedItems } from './room-needs-host.ts';
+
+/**
+ * Starts the effects (call it inside an effect root). `room` is the open room this device
+ * hosts, or undefined while there is none; `send` passes a message on. Returns what sends the
+ * Workshop items again, for a new connection.
+ */
+export function followOffers(
+	game: () => { gameId: GameId; script: Script },
+	room: () => { code: string; key: string } | undefined,
+	send: (message: ClientMessage) => boolean
+): () => void {
+	let needs: RoomNeed[] | undefined;
+	$effect(() => {
+		const pack = characterArt.active;
+		const open = room();
+		if (open) void offerArt(open.code, open.key, pack, (art) => send({ type: 'art', art }));
+	});
+	$effect(() => {
+		void gameRules.version;
+		const { gameId, script } = game();
+		const used = usedItems(gameId, script);
+		if (!room()) return;
+		void roomNeedsOf(used).then((named) => {
+			if (JSON.stringify(named) === JSON.stringify(needs ?? [])) return;
+			needs = named;
+			send({ type: 'needs', needs });
+		});
+	});
+	return () => {
+		if (needs) send({ type: 'needs', needs });
+	};
+}

@@ -16,7 +16,6 @@ import { findJinx } from './jinxes.ts';
 import { withSpecialParts } from './tpi-special-hooks.ts';
 import { normaliseCharacterId, parseCharacter, parseSpecial } from './parse.ts';
 import {
-	CHARACTER_TYPES,
 	NIGHT_MARKERS,
 	TEXT_META_KEYS,
 	type Character,
@@ -29,7 +28,8 @@ import {
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
-import { readScriptGame } from './ruleset/index.ts';
+import { readScriptGame, rulesetOf } from './ruleset/index.ts';
+import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { bundledScriptsOf, canonical, isBundledGameCharacter } from './script-collections.ts';
 import { suggest } from './script-suggest.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
@@ -199,21 +199,6 @@ function failed(where: string, message: string): ScriptLoadResult {
 	return { problems: [error(where, message)], ok: false };
 }
 
-/** Plain-language list of the character types, for error messages. */
-const TYPE_LIST = CHARACTER_TYPES.join(', ');
-
-/** Team spellings seen in the wild: capitals, plurals, US "traveler". */
-function normaliseTeam(raw: unknown): CharacterType | undefined {
-	if (typeof raw !== 'string') return undefined;
-	let key = raw.trim().toLowerCase().replace(/\s+/g, '');
-	if (key === 'traveler' || key === 'travelers') key = 'traveller';
-	if (key === 'fable') key = 'fabled';
-	if (!(CHARACTER_TYPES as readonly string[]).includes(key) && key.endsWith('s')) {
-		key = key.slice(0, -1);
-	}
-	return (CHARACTER_TYPES as readonly string[]).includes(key) ? (key as CharacterType) : undefined;
-}
-
 function label(index: number, id?: unknown): string {
 	return typeof id === 'string' && id !== '' ? `Entry ${index + 1} (${id})` : `Entry ${index + 1}`;
 }
@@ -302,6 +287,14 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 		return undefined;
 	};
 
+	const types = scriptTypes(
+		metaRaw ??
+			list.find(
+				(raw): raw is Json =>
+					isObject(raw) && typeof raw.id === 'string' && normaliseCharacterId(raw.id) === 'meta'
+			)
+	);
+
 	list.forEach((raw, index) => {
 		if (typeof raw === 'string') {
 			const where = label(index, raw);
@@ -345,7 +338,7 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 			pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, problems));
 			return;
 		}
-		const character = loadHomebrew(raw, index, where, problems, () => ++customCount);
+		const character = loadHomebrew(raw, index, where, problems, types, () => ++customCount);
 		if (!character) return;
 		// The official character written out word for word loads as the official one (M58).
 		const same = data.byId.get(character.id);
@@ -390,8 +383,9 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 		problems.push(error('Script', 'No characters could be loaded from this script.'));
 		return { problems, ok: false };
 	}
-	const seatable = characters.filter((c) => PLAYABLE_TYPES.includes(c.type));
-	if (!seatable.some((c) => c.type === 'demon')) {
+	// A Demon is needed only in a game that has one (Clocktower's or a game naming the type).
+	const hasDemonType = rulesetOf({ meta }).types.some((t) => t.id === 'demon');
+	if (hasDemonType && !characters.some((c) => c.type === 'demon')) {
 		problems.push(warn('Script', 'The script has no Demon.'));
 	}
 	// Another game's own characters are not Blood on the Clocktower homebrew.
@@ -434,6 +428,7 @@ function loadHomebrew(
 	index: number,
 	where: string,
 	problems: ScriptProblem[],
+	types: ReadonlyMap<string, CharacterType>,
 	nextCustom: () => number
 ): Character | undefined {
 	const fixed: Json = { ...raw };
@@ -463,14 +458,14 @@ function loadHomebrew(
 		problems.push(warn(where, `This character has no name; showing its id “${id}” instead.`));
 	} else fixed.name = name;
 
-	const team = normaliseTeam(raw.team);
+	const team = normaliseTeam(raw.team, types);
 	if (!team) {
 		problems.push(
 			error(
 				where,
 				raw.team === undefined
 					? `${fixed.name} has no character type (team). Skipped.`
-					: `${fixed.name} has an unknown character type “${String(raw.team)}” (expected one of: ${TYPE_LIST}). Skipped.`
+					: `${fixed.name} has an unknown character type “${String(raw.team)}” (expected one of: ${[...new Set(types.values())].join(', ')}). Skipped.`
 			)
 		);
 		return undefined;
@@ -590,7 +585,8 @@ function loadHomebrew(
 	const issues = new Issues();
 	const character = parseCharacter(fixed, `[${index}]`, issues, {
 		strict: false,
-		scriptFields: true
+		scriptFields: true,
+		types: [...new Set(types.values())]
 	});
 	if (!character) {
 		// Should not happen after the repairs above; report rather than crash.

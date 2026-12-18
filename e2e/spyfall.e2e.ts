@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame, pickOption } from './new-game.ts';
+import { addPlayers, createGame, pickOption } from './new-game.ts';
 
 /**
  * Spyfall (Trevor, 2026-12-17, the third of the secret word family), on one phone passed round
@@ -19,12 +19,9 @@ async function saved(page: Page): Promise<Saved> {
 
 /** New game, the players, then everyone sees their card. */
 async function startAndDeal(page: Page): Promise<Saved['round']> {
-	await page.goto('/new');
-	await chooseGame(page, 'Spyfall (Beta)');
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of PLAYERS.entries()) await names.nth(i).fill(name);
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/spyfall$/);
+	await createGame(page, 'Spyfall (Beta)', /\/spyfall$/);
+	await addPlayers(page, PLAYERS);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const { round } = await saved(page);
 	for (const [seat, name] of PLAYERS.entries()) {
 		await expect(page.getByTestId('spyfall')).toContainText(

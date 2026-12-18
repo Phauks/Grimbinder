@@ -26,6 +26,7 @@ import {
 import { jinxRulesBetween } from '#lib/core/rules/jinxes/jinx-pairs.ts';
 import { reservedHidden } from '#lib/core/modes/draft-seats.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
+import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
@@ -218,11 +219,16 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 		...(setup.ruleset ? { ruleset: setup.ruleset } : {})
 	});
 	const seatedOf = (type: SeatedType) => fixed.filter((id) => typeOf(id) === type).length;
+	// The game's dealt types; the first (Townsfolk) fills what the others leave.
+	const [fill = 'townsfolk', ...others] = gameDealtTypes(analysis.ruleset);
 	const counts = {} as Record<SeatedType, number>;
-	for (const type of ['outsider', 'minion', 'demon'] as const)
+	for (const type of others)
 		counts[type] = pickCount(analysis.expected[type], analysis.base[type], seatedOf(type));
-	counts.townsfolk = Math.max(0, analysis.dealt - counts.outsider - counts.minion - counts.demon);
-	for (const type of SEATED_TYPES) counts[type] = Math.max(0, counts[type] - seatedOf(type));
+	counts[fill] = Math.max(
+		0,
+		others.reduce((left, type) => left - counts[type], analysis.dealt)
+	);
+	for (const type of [fill, ...others]) counts[type] = Math.max(0, counts[type] - seatedOf(type));
 
 	// Kept off the seats: everything already placed, and an opponent that isn't in play.
 	const used = new Set<CharacterId>([...wanted, ...fixed]);
@@ -231,7 +237,7 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 	// A chosen character that may repeat and sets its own type's count fills it (Legion).
 	for (const c of inPlay) {
 		const type = c.type;
-		if (!isSeated(type) || !canDuplicate(c, inPlay)) continue;
+		if (!(type in counts) || !canDuplicate(c, inPlay)) continue;
 		const ownCount = setupModifierFor(c)?.ops.some((op) => op.kind === 'set' && op.type === type);
 		while (ownCount && counts[type] > 0 && filled.length < open) {
 			filled.push(c.id);
@@ -250,7 +256,7 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 	};
 	const pool =
 		setup.filler === 'all' ? officials : officials.filter((c) => c.edition === setup.filler);
-	for (const type of SEATED_TYPES) {
+	for (const type of [fill, ...others]) {
 		const take = (from: readonly Character[]) => {
 			for (const c of shuffled(from, random)) {
 				if (counts[type] === 0 || filled.length === open) return;

@@ -45,6 +45,79 @@ export interface Publication {
 	connected?: true;
 	/** Its camera is off: nobody is sent it, so faces show the picture instead. */
 	cameraOff?: true;
+	/**
+	 * Its microphone is off and sends nothing. Who already receives it keeps it (no new offer on
+	 * every mute), but nobody new asks for it until it is back on: the SFU holds a request for a
+	 * track with no data for about 8 s before refusing it (measured Dec 18), and the room's other
+	 * call messages wait behind that request.
+	 */
+	micOff?: true;
+	/**
+	 * Tracks the SFU refused as sending no data (`empty_track_error`), by name: not asked for
+	 * again until `until`, or until the device turns that track back on.
+	 */
+	empty?: Record<string, EmptyTrack>;
+}
+
+/** A track the SFU called empty: when it may be asked for again, and how often it was empty. */
+export interface EmptyTrack {
+	until: number;
+	tries: number;
+}
+
+/** How long a track the SFU called empty is first left alone; each refusal after doubles it. */
+export const EMPTY_RETRY_MS = 20_000;
+/** Refusals after which the room stops asking again on its own, and waits for any other change. */
+export const EMPTY_TIMED_TRIES = 4;
+
+/** Whether `track` of `publication` sends nothing now, as far as the room knows. */
+export function sendsNothing(
+	publication: Publication | undefined,
+	track: string,
+	now: number
+): boolean {
+	if (!publication) return false;
+	const kind = publication.tracks.find((t) => t.name === track)?.kind;
+	if (kind === 'audio' && publication.micOff) return true;
+	const empty = publication.empty?.[track];
+	return empty !== undefined && now < empty.until;
+}
+
+/** Notes that the SFU refused `track` as empty at `now`, leaving it alone twice as long as before. */
+export function markEmpty(publication: Publication, track: string, now: number): void {
+	const tries = (publication.empty?.[track]?.tries ?? 0) + 1;
+	const until = now + EMPTY_RETRY_MS * 2 ** (tries - 1);
+	publication.empty = { ...publication.empty, [track]: { until, tries } };
+}
+
+/**
+ * When the room should next ask again for a track the SFU called empty on its own, if any
+ * still has timed tries left. Without one, the next join, switch or move asks again.
+ */
+export function nextEmptyRetry(
+	publications: Readonly<Record<string, Publication>>
+): number | undefined {
+	const times = Object.values(publications).flatMap((p) =>
+		Object.values(p.empty ?? {})
+			.filter((e) => e.tries <= EMPTY_TIMED_TRIES)
+			.map((e) => e.until)
+	);
+	return times.length ? Math.min(...times) : undefined;
+}
+
+/**
+ * `changes` without new requests for tracks that send nothing: the SFU would hold each for
+ * seconds and then refuse it. Tracks already received stay, and closes and picture swaps go on.
+ */
+export function onlySending(
+	changes: PullChanges,
+	publications: Readonly<Record<string, Publication>>,
+	now: number
+): PullChanges {
+	return {
+		...changes,
+		add: changes.add.filter((want) => !sendsNothing(publications[want.speaker], want.track, now))
+	};
 }
 
 /** A track a phone receives: whose, which, and where it arrives on its connection (`mid`). */

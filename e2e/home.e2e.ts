@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { chooseScript } from './new-game.ts';
 
 // Home (plan M69, Trevor 2026-11-06: option A, with the room code typed on Home itself).
-test('Home starts a game, takes a room code and links the Prepare and Create pages', async ({
+test('Home starts a game, takes a room code and links the Workshop and Create pages', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -19,7 +19,7 @@ test('Home starts a game, takes a room code and links the Prepare and Create pag
 	await expect(main.getByTestId('room-preview')).toHaveText('No open game has this code.');
 	await expect(join).toBeDisabled();
 
-	// Every place in the menu's Prepare and Create groups, each a big enough tap target.
+	// Every place in the menu's Workshop and Create groups, each a big enough tap target.
 	const places = main.getByTestId('home-places').getByRole('link');
 	await expect(places).toHaveText([
 		'Search',
@@ -28,6 +28,7 @@ test('Home starts a game, takes a room code and links the Prepare and Create pag
 		'Character builder',
 		'Mode builder',
 		'Info tokens',
+		'Room map',
 		'Character Analyzer'
 	]);
 	for (const box of await Promise.all((await places.all()).map((l) => l.boundingBox()))) {
