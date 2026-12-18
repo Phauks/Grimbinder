@@ -25,7 +25,8 @@
  * A check has one expectation: `is` (equal), `matches` (has these fields, as Vitest's
  * `toMatchObject`), `includes` (a list with an item that matches) or `contains` (text with this
  * text in it, or a list with an item equal to it); `"not": true` turns it round, and `"at"`
- * checks one part of the answer by its path ("0.reminder", "@imp").
+ * checks one part of the answer by its path ("0.reminder", "@imp", "-1" for the last item,
+ * "length" for a list's length).
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import { PROBES, type ProbeId } from './probes/index.ts';

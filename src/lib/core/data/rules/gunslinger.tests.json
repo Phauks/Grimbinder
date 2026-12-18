@@ -95,6 +95,77 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "kills the chosen voter by day, but not a voter who is already dead",
+			"source": "https://wiki.bloodontheclocktower.com/Gunslinger#How_to_Run",
+			"quote": "If so, the Gunslinger points at any player who voted for this execution. The chosen player dies.",
+			"cast": ["gunslinger", "chef", "imp", "monk", "poisoner", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"votes": ["monk", "empath"]
+				},
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "monk",
+					"day": true,
+					"includes": {
+						"cause": "gunslinger",
+						"flags": []
+					}
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gunslinger",
+					"target": "monk",
+					"is": "dies"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gunslinger",
+					"target": "empath",
+					"is": "no"
+				}
+			]
+		},
+		{
+			"name": "keeps who voted on the nomination, so the Storyteller can check the choice",
+			"source": "https://wiki.bloodontheclocktower.com/Gunslinger#How_to_Run",
+			"quote": "When the Gunslinger wants to use their ability, you may need to ask all players who voted to raise their hand again, so the Gunslinger doesn’t accidentally choose a player that didn’t vote.",
+			"cast": ["gunslinger", "chef", "imp", "monk", "poisoner", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"votes": ["monk", "poisoner"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.-1.votes.voters",
+					"is": ["@monk", "@poisoner"]
+				}
+			]
 		}
 	]
 }

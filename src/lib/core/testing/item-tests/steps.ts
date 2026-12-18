@@ -124,6 +124,19 @@ export const STEPS = {
 		check: seatProblem,
 		run: (at, seat) => at.nomineeChose(seat as SeatRef)
 	},
+	votes: {
+		about: "The seats that voted on today's latest nomination, recorded.",
+		check: (value, seats) =>
+			Array.isArray(value)
+				? value.map((v) => seatProblem(v, seats)).find(Boolean)
+				: 'a list of seats',
+		run: (at, value) =>
+			at.do({
+				type: 'RecordVotes',
+				entryId: withSeatIds('#nomination', at) as string,
+				voters: (value as SeatRef[]).map((v) => at.seat(v))
+			})
+	},
 	execute: {
 		about: 'The seat is executed.',
 		check: seatProblem,
@@ -141,7 +154,7 @@ export const STEPS = {
 	},
 	do: {
 		about:
-			'Any engine command, as the engine takes it, with seats as "@2" or "@imp"; a refused command fails the test.',
+			'Any engine command, as the engine takes it, with seats as "@2" or "@imp" and what the game made as "#nomination", "#entry" or "#reminder/<character>/<label>"; a refused command fails the test.',
 		check: (value) =>
 			typeof value === 'object' &&
 			value !== null &&

@@ -86,6 +86,7 @@ function partAt(answer: unknown, path: string, at: Scenario | undefined): unknow
 	return path.split('.').reduce<unknown>((value, part) => {
 		const key = expectedSeats(part, at) as string;
 		if (typeof value !== 'object' || value === null) return null;
+		if (Array.isArray(value) && /^-\d+$/.test(key)) return value.at(Number(key)) ?? null;
 		return (value as Record<string, unknown>)[key] ?? null;
 	}, answer);
 }

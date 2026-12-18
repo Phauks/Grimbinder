@@ -4,6 +4,10 @@
  * character first cast there ("@imp"), as `scenario` names seats. The engine's answers name
  * seats by id, so before comparing, each seat id in an answer becomes "@" and its place, and
  * each "@imp" in the expected value becomes the same.
+ *
+ * A command may also name what the game made, by id: "#nomination" (today's latest nomination),
+ * "#entry" (today's latest day entry) and "#reminder/<character>/<label>" (the latest such
+ * reminder placed).
  */
 import type { Scenario } from '../scenario.ts';
 
@@ -15,9 +19,30 @@ function refOf(text: string): number | string | undefined {
 	return /^\d+$/.test(m[1]) ? Number(m[1]) : m[1];
 }
 
-/** The value with each "@seat" text turned into that seat's id. */
+/** The id a "#..." text names in the game so far, or the text when it names nothing. */
+function madeId(text: string, at: Scenario): string {
+	const entries = at.game.today.entries;
+	if (text === '#entry') return need(entries.at(-1)?.entryId, text);
+	if (text === '#nomination') {
+		return need(entries.findLast((e) => e.kind === 'nomination')?.entryId, text);
+	}
+	const m = /^#reminder\/([^/]+)\/(.+)$/.exec(text);
+	if (!m) return text;
+	const token = at.game.seating
+		.flatMap((id) => at.game.seats[id].reminders)
+		.findLast((r) => r.characterId === m[1] && r.label === m[2]);
+	return need(token?.reminderId, text);
+}
+
+function need(id: string | undefined, text: string): string {
+	if (id === undefined) throw new Error(`nothing for ${text} in the game`);
+	return id;
+}
+
+/** The value with each "@seat" text turned into that seat's id, and each "#..." into its id. */
 export function withSeatIds(value: unknown, at: Scenario | undefined): unknown {
 	return mapStrings(value, (text) => {
+		if (text.startsWith('#') && at) return madeId(text, at);
 		const ref = refOf(text);
 		if (ref === undefined) return text;
 		if (!at) throw new Error(`${text} needs a cast`);
