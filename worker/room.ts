@@ -115,11 +115,11 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
-import { voiceMessage, voiceSocketGone } from './room-voice.ts';
+import { transcriptCall, voiceMessage, voiceSocketGone, type TranscriptAsk } from './room-voice.ts';
+import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
-import type { RealtimeEnv } from './realtime-sfu.ts';
 
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv {
+export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -136,11 +136,7 @@ export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv
  * nothing then (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
  */
 const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
-/**
- * Public state is small (names and flags for at most a few dozen seats). Only the
- * Storyteller's device may send more, for a script with its own characters or the whole
- * grimoire for the view-only link.
- */
+/** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
 const MAX_MESSAGE_BYTES = 64 * 1024;
 const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 
@@ -271,12 +267,16 @@ export class Room extends DurableObject<RoomEnv> {
 		// Only the admins' route (worker/live-games.ts) reaches a room on this path, after
 		// checking the account. An admin's watching doesn't keep the room alive.
 		const admin = new URL(request.url).pathname.startsWith('/api/admin/');
-		if (room && !admin) await this.touch();
+		if (!admin) await Promise.all([room && this.touch(), noteOrigin(this.ctx, request.url)]);
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair);
 		this.ctx.acceptWebSocket(server, admin ? [] : accountTags(requestAccount(request)));
 		if (admin) server.serializeAttachment({ role: 'admin' } satisfies Attachment);
 		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	async transcript(ask: TranscriptAsk): Promise<string[]> {
+		return transcriptCall(this.ctx, await this.load(), ask);
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
