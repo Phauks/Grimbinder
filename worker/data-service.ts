@@ -50,6 +50,7 @@ type DataEnv = Omit<AccountEnv, 'DATA'> &
 		WORKSHOPS: DurableObjectNamespace<Workshop>;
 		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
+		WORKSHOP_FILES: R2Bucket;
 	};
 
 /** Each kind's class, and its object by key. */
