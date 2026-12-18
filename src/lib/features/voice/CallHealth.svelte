@@ -8,6 +8,7 @@
 	import { onDestroy } from 'svelte';
 	import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 	import type { MediaInput } from '#lib/core/sync/call-devices.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -96,30 +97,32 @@
 <div class="health">
 	<div class="row">
 		<Select
-			label="Microphone"
+			label={t('voice.health.mic')}
 			value={keeper.picked.audio ?? DEFAULT}
 			options={choices(keeper.mics, 'audio')}
 			onChange={(id) => keeper.pick('audio', id || undefined)}
 			testid="call-mic"
 		/>
 		<Select
-			label="Camera"
+			label={t('voice.health.camera')}
 			value={keeper.picked.video ?? DEFAULT}
 			options={choices(keeper.cameras, 'video')}
 			onChange={(id) => keeper.pick('video', id || undefined)}
 			testid="call-camera"
 		/>
 		<Toggle
-			label="Mirror my camera"
+			label={t('voice.health.mirror')}
 			checked={keeper.picked.mirror === true}
 			onChange={(mirrored) => keeper.setMirror(mirrored)}
 		/>
-		<Button onclick={check} disabled={checking} data-testid="call-check">Check microphone</Button>
+		<Button onclick={check} disabled={checking} data-testid="call-check"
+			>{t('voice.health.check')}</Button
+		>
 	</div>
 	<div
 		class="level"
 		role="meter"
-		aria-label="Microphone level"
+		aria-label={t('voice.health.level')}
 		aria-valuemin="0"
 		aria-valuemax="100"
 		aria-valuenow={Math.round(level * 100)}
@@ -129,11 +132,11 @@
 		<span style:inline-size="{level * 100}%"></span>
 	</div>
 	<p class="line" aria-live="polite" data-testid="call-reconnecting">
-		{keeper.reconnecting ? 'Reconnecting to the call.' : ''}
+		{keeper.reconnecting ? t('voice.health.reconnecting') : ''}
 	</p>
 	<p class="line problem" aria-live="polite" data-testid="call-problem">{problem ?? ''}</p>
 	<Button onclick={() => keeper.hear()} disabled={keeper.silent === 0} data-testid="call-hear"
-		>Tap to hear the others</Button
+		>{t('voice.health.hear')}</Button
 	>
 </div>
 

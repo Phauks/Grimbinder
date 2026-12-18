@@ -1,0 +1,45 @@
+import type { ModerationView } from '#lib/core/sync/room-voice-moderation.ts';
+import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
+import { toast } from '#lib/ui/primitives/toaster.ts';
+
+type Switch = 'muted' | 'cameraOff';
+
+/** What a player is told as the Storyteller flips a switch on them, either way. */
+const NOTICES: Record<Switch, { on: () => string; off: () => string }> = {
+	muted: { on: () => t('voice.notice.muted'), off: () => t('voice.notice.unmuted') },
+	cameraOff: { on: () => t('voice.notice.cameraOff'), off: () => t('voice.notice.cameraOn') }
+};
+
+/** The notices between two of a player's views: none on the first view, nor on the Storyteller's. */
+export function moderationNotices(
+	before: ModerationView | undefined,
+	now: ModerationView
+): string[] {
+	if (!before || now.all) return [];
+	return (Object.keys(NOTICES) as Switch[])
+		.filter((key) => !!before[key] !== !!now[key])
+		.map((key) => (now[key] ? NOTICES[key].on() : NOTICES[key].off()));
+}
+
+/**
+ * Tells a player, in a toast, when the Storyteller mutes them or turns their camera off, and
+ * when that is undone (Trevor, 2026-12-17: moderation mockups OK'd). Taken out of the call is
+ * said where the call was (CallRemovedState). Call once, from a component's setup.
+ */
+export function watchModeration(call: () => VoiceCall | undefined): void {
+	let before: ModerationView | undefined;
+	let watched: VoiceCall | undefined;
+	$effect(() => {
+		const current = call();
+		const now = current?.moderation;
+		if (current !== watched) {
+			// A new call (another room) starts fresh: what it held already isn't news.
+			watched = current;
+			before = undefined;
+		}
+		if (!now) return;
+		for (const notice of moderationNotices(before, now)) toast(notice);
+		before = now;
+	});
+}

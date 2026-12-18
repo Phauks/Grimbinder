@@ -2,10 +2,15 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Where a player's tab went in the game screen (PlayerPane): Script and Night are views of the
- * pane's Game, Notes of its Players, and the Grim is the board, with a tab of its own only in a
+ * pane's Game, Chat (online play) and Notes of its Players, and the Grim is the board, with a tab of its own only in a
  * phone's bar.
  */
-const PANE_SUBJECT: Record<string, string> = { Script: 'Game', Night: 'Game', Notes: 'Players' };
+const PANE_SUBJECT: Record<string, string> = {
+	Script: 'Game',
+	Night: 'Game',
+	Chat: 'Players',
+	Notes: 'Players'
+};
 
 /** The player's game screen, the grim with the pane, rather than the script's page of tabs. */
 export function playerFrame(scope: Page | Locator): Locator {

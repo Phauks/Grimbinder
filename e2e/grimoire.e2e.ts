@@ -5839,7 +5839,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	]);
 	await expect(tabs('Game views')).toHaveText(['Day', 'Night', 'Bluffs', 'History']);
 	await openPane(page, 'Notes');
-	await expect(tabs('Players views')).toHaveText([/^Players/, 'Notes']);
+	await expect(tabs('Players views')).toHaveText([/^Players/, /^Chat/, 'Notes']);
 	await openPane(page, 'Seats');
 	// More's views fit across the pane, with no "More tabs" ⋯.
 	await expect(tabs('More views')).toHaveText(['Seats', 'Sounds', 'Theme', 'Session']);
