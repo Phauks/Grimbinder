@@ -82,6 +82,10 @@ export const account = {
 		one: '{count} character collection',
 		other: '{count} character collections'
 	},
+	'account.firstSync.game-file': {
+		one: '{count} game, game mode or special rule',
+		other: '{count} games, game modes and special rules'
+	},
 	'account.sync.otherDevice': '{name} (other device)',
 
 	'account.devices.title': 'Signed-in devices',
