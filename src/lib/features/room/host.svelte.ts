@@ -69,7 +69,10 @@ import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { offerArt } from '#lib/features/art/room-offer.ts';
+import { gameRules } from '#lib/features/modes/game-rules.svelte.ts';
+import { roomNeedsOf, usedItems } from './room-needs-host.ts';
 import type { RoomArt } from '#lib/core/sync/room-art.ts';
+import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
@@ -155,6 +158,8 @@ export class RoomHost {
 	/** The same, for the grimoire sent to other devices to follow; only #publish writes it. */
 	#table = $state.raw<{ gameId: string; state: PublicGameState }>();
 	#script: Script | undefined;
+	/** The Workshop items the game uses, as last named to the room (room-needs.ts). */
+	#needs: RoomNeed[] | undefined;
 
 	constructor() {
 		const stored = readStored<StoredRoom>(STORAGE_KEY);
@@ -314,6 +319,17 @@ export class RoomHost {
 				if (this.status !== 'open' || !this.code || stored?.code !== this.code) return;
 				const send = (art: RoomArt | null) => this.#socket?.send({ type: 'art', art }) ?? false;
 				void offerArt(this.code, stored.key, pack, send);
+			});
+			// The Workshop items the game uses, so phones can ask their players (room-needs.ts).
+			$effect(() => {
+				void gameRules.version;
+				const used = usedItems(game.game.gameId, game.game.script);
+				if (this.status !== 'open') return;
+				void roomNeedsOf(used).then((needs) => {
+					if (JSON.stringify(needs) === JSON.stringify(this.#needs ?? [])) return;
+					this.#needs = needs;
+					this.#socket?.send({ type: 'needs', needs });
+				});
 			});
 		});
 	}
@@ -722,6 +738,7 @@ export class RoomHost {
 		this.#sendEnded();
 		if (this.#choosing) this.#socket?.send({ type: 'choosing', on: true });
 		if (this.#script) this.#socket?.send({ type: 'script', script: this.#script });
+		if (this.#needs) this.#socket?.send({ type: 'needs', needs: this.#needs });
 		this.listing.resend();
 		this.#sendGrimoire();
 	}
