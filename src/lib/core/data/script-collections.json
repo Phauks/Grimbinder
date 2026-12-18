@@ -1348,7 +1348,11 @@
 						"ability": "Each night, wake with the other Werewolves and together choose a player who is not a Werewolf: they are eliminated.",
 						"rules": {
 							"kills": {
-								"by": "demon"
+								"by": "demon",
+								"charged": {
+									"token": "Two Kills",
+									"count": 2
+								}
 							},
 							"deathCause": {
 								"kind": "kills"
@@ -1369,10 +1373,18 @@
 								"Dead": {
 									"seat": "any",
 									"note": "The player the Werewolves choose tonight."
+								},
+								"Two Kills": {
+									"seat": "self",
+									"types": ["demon"],
+									"note": "On a Werewolf the night after the Wolf Cub dies: the Werewolves choose two players."
 								}
 							},
 							"reminderPrompts": {
 								"Dead": "markDead"
+							},
+							"reminderEnds": {
+								"Two Kills": "dawn"
 							}
 						},
 						"special": [
@@ -1383,7 +1395,7 @@
 						],
 						"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player who is not a Werewolf. Place the Dead token beside them.",
 						"otherNightReminder": "The Werewolves wake. Together, they point to a player who is not a Werewolf. Place the Dead token beside them.",
-						"reminders": ["Dead"]
+						"reminders": ["Dead", "Two Kills"]
 					},
 					{
 						"id": "seer",
@@ -1712,6 +1724,105 @@
 							}
 						},
 						"reminders": ["No Kill"]
+					},
+					{
+						"id": "wolfcub",
+						"name": "Wolf Cub",
+						"team": "demon",
+						"ability": "You are a Werewolf, and wake with them. If you are eliminated, the Werewolves choose two players to eliminate the following night.",
+						"rules": {
+							"actsWhenDead": true,
+							"onDeath": {
+								"by": "any"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "stops-kills"
+								},
+								"other": {
+									"stage": "stops-kills"
+								}
+							}
+						},
+						"firstNightReminder": "The Wolf Cub wakes with the Werewolves.",
+						"otherNightReminder": "If the Wolf Cub died since last night, place Two Kills beside a Werewolf: the Werewolves point to two players tonight."
+					},
+					{
+						"id": "stalwart",
+						"name": "Stalwart",
+						"team": "townsfolk",
+						"ability": "If the Werewolves choose you, you are not eliminated that night, but the following night.",
+						"rules": {
+							"protects": {
+								"who": "self",
+								"from": "demon"
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "reacts"
+								}
+							},
+							"reminderTargets": {
+								"Wounded": {
+									"seat": "self",
+									"note": "On the Stalwart the night the Werewolves choose them."
+								},
+								"Dead": {
+									"seat": "self",
+									"withLabel": "Wounded",
+									"note": "On the Stalwart the night after they were wounded."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"firstNightReminder": "If the Werewolves chose the Stalwart, place Wounded beside them: they survive tonight.",
+						"otherNightReminder": "If the Stalwart is Wounded from last night, they are eliminated: place Dead beside them. If the Werewolves chose them tonight, place Wounded instead.",
+						"reminders": ["Wounded", "Dead"]
+					},
+					{
+						"id": "elder",
+						"name": "Elder",
+						"team": "townsfolk",
+						"ability": "You are eliminated on the night after as many nights as there are Werewolves, plus one, as well as anyone else that night. Each Werewolf eliminated shortens your life by a night.",
+						"rules": {
+							"nightOrder": {
+								"other": {
+									"stage": "reacts"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "self",
+									"note": "On the Elder the night their time runs out."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"otherNightReminder": "Count the nights: if this is the night after as many nights as living Werewolves plus one, the Elder is eliminated: place Dead beside them.",
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "uwdrunk",
+						"name": "Drunk",
+						"team": "townsfolk",
+						"ability": "You believe you are a Villager. On the third night, you are shown your real role.",
+						"rules": {
+							"believesOtherCharacter": true,
+							"believesType": "townsfolk",
+							"wakesWhen": {
+								"nightAfterDay": 2
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "changes"
+								}
+							}
+						},
+						"otherNightReminder": "On the third night, wake the Drunk and show them their real role."
 					},
 					{
 						"id": "uwfool",

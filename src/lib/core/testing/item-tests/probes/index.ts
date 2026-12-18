@@ -5,6 +5,7 @@
  */
 import { deadVotes } from './dead-votes.ts';
 import { gameEndsProbe } from './game-ends.ts';
+import { killMax } from './kill-max.ts';
 import { nightSteps } from './night-steps.ts';
 import type { Probe } from './probe.ts';
 import { scriptCustom } from './script-custom.ts';
@@ -22,6 +23,7 @@ export const PROBES = {
 	'setup.counts': setupCountsProbe,
 	'setup.check': setupCheck,
 	'night.steps': nightSteps,
+	'night.killMax': killMax,
 	'day.votesNeeded': votesNeeded,
 	'day.deadVotes': deadVotes,
 	'day.voteWorth': voteWorthProbe,

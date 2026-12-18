@@ -217,6 +217,102 @@
 					"is": [null, null, null, 0, null, null, null]
 				}
 			]
+		},
+		{
+			"name": "the Wolf Cub is a Werewolf, dealt as one, and its step comes before the Werewolves choose",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): \"The Wolf Cub is a Werewolf\".",
+			"cast": [
+				"werewolf",
+				"wolfcub",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [7],
+							"demon": [2]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "bodyguard", "wolfcub", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Drunk is shown their role before the Werewolves wake, and the Stalwart and Elder after",
+			"cast": ["werewolf", "stalwart", "elder", "uwdrunk", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "stalwart", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "uwdrunk", "werewolf", "stalwart", "elder", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "after the Wolf Cub dies, the Werewolves choose two players",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): if the Wolf Cub dies, the Werewolves eat two players the following night.",
+			"cast": [
+				"werewolf",
+				"wolfcub",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "night.killMax",
+					"is": [1, null, null, null, null, null, null, null, null]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "werewolf", "Two Kills"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [2, null, null, null, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "after the Werewolves eat the Diseased, they kill no one the next night",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): if the Diseased is eaten by Werewolves, they do not hunt the following night.",
+			"cast": ["werewolf", "diseased", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "diseased", "No Kill"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [0, null, null, null, null, null]
+				}
+			]
 		}
 	]
 }
