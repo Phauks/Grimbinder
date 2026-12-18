@@ -5,10 +5,6 @@
  */
 export const twoRooms = {
 	'two-rooms.name': 'Two Rooms and a Boom',
-	'two-rooms.players': 'Players',
-	'two-rooms.roomCode': 'Room code',
-	'two-rooms.yourName': 'Your name',
-	'two-rooms.join': 'Join',
 	'two-rooms.lobby': 'Lobby',
 	'two-rooms.rounds': 'Rounds',
 	'two-rooms.roundCount': '{count} rounds',
@@ -18,7 +14,6 @@ export const twoRooms = {
 	'two-rooms.problem.rounds': 'Five rounds need more than {count} players.',
 	'two-rooms.problem.clock': 'Each round needs between {least} seconds and {most} minutes.',
 	'two-rooms.problem.extras': 'Too many characters for this many players.',
-	'two-rooms.problem.offline': 'The room could not be opened.',
 	'two-rooms.round': 'Round {number} of {count}',
 	'two-rooms.room': 'Room {number}',
 	'two-rooms.hostages': 'Hostages: {count}',

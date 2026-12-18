@@ -5,7 +5,9 @@
 import { resolve } from '$app/paths';
 
 const PARTY_PAGES: Record<string, () => string> = {
-	'two-rooms': () => resolve('/two-rooms')
+	'two-rooms': () => resolve('/two-rooms'),
+	'one-night': () => resolve('/one-night'),
+	'cheese-thief': () => resolve('/cheese-thief')
 };
 
 /** The screen for a party of `kind` in room `code`; none for a kind this build doesn't play. */

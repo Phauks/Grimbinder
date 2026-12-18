@@ -17,6 +17,12 @@ export const room = {
 		'This game stays on this device, so it has no room. Start a game of your own for players to join.',
 	'room.openFailed': 'Could not open a room. Check the connection and try again.',
 	'room.joinCode': 'Join code',
+	// A party game's lobby (features/room/PartyLobby.svelte), the same for every game
+	'room.party.players': 'Players',
+	'room.party.roomCode': 'Room code',
+	'room.party.yourName': 'Your name',
+	'room.party.join': 'Join',
+	'room.party.offline': 'The room could not be opened.',
 	'room.qrLabel': 'QR code to join the room',
 	'room.share': 'Share',
 	'room.shareText': `Join the game on ${APP_NAME}. Room code: {code}`,
