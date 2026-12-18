@@ -266,7 +266,8 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 			extraFor.push(character);
 	}
 	for (const character of extraFor) {
-		if (character.type !== 'outsider') {
+		// The Marionette's extra may be an Outsider; a Drunk's is always one of its own type.
+		if (character.type === 'minion') {
 			applyOp({ kind: 'delta', type: 'outsider', values: [0, 1] });
 		}
 	}

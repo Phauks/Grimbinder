@@ -481,17 +481,22 @@
 			"waits": "Open alignments: a third team wins only when every listed team is dead (game-end eliminatedWins, engine thread)"
 		},
 		{
-			"name": "the Drunk's own card goes in the bag, and their real role is drawn in secret",
+			"name": "the Drunk never goes in the bag: a Villager goes in instead, and who is the Drunk is marked after the draw",
 			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Drunk",
-			"quote": "While setting up the game, mix a Werewolf, a Villager, and all the roles not otherwise in play together, and draw one without revealing it",
+			"quote": "The Drunk believes they're an ordinary Villager until the third night.",
 			"steps": [
+				{
+					"probe": "isReplacedAfterDraw",
+					"character": "uwdrunk",
+					"is": true
+				},
 				{
 					"probe": "planBag",
 					"selection": {
 						"werewolf": 1,
 						"seer": 1,
 						"uwdrunk": 1,
-						"villager": 3
+						"villager": 4
 					},
 					"scriptCharacters": ["werewolf", "seer", "uwdrunk", "villager"],
 					"matches": {
@@ -503,7 +508,7 @@
 								"shows": "seer"
 							},
 							{
-								"shows": "uwdrunk"
+								"shows": "villager"
 							},
 							{
 								"shows": "villager"
@@ -514,7 +519,32 @@
 							{
 								"shows": "villager"
 							}
+						],
+						"unseated": [
+							{
+								"characterId": "uwdrunk",
+								"label": "Is The Drunk"
+							}
 						]
+					}
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 6,
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"uwdrunk": 1,
+						"villager": 4
+					},
+					"matches": {
+						"expected": {
+							"townsfolk": [6],
+							"outsider": [0],
+							"minion": [0],
+							"demon": [1]
+						},
+						"warnings": []
 					}
 				}
 			]

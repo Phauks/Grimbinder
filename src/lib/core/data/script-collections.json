@@ -1820,27 +1820,43 @@
 								}
 							},
 							"reminderTargets": {
-								"Real role": {
-									"seat": "self",
-									"note": "The role drawn in secret for the Drunk at setup."
+								"Is The Drunk": {
+									"seat": "any",
+									"shown": ["townsfolk"],
+									"note": "Beside the Villager token of the player who is really the Drunk."
 								}
 							},
 							"setupPrep": {
 								"reminders": [
 									{
-										"label": "Real role",
-										"text": "Mix a Werewolf, a Villager and all the roles not otherwise in play, and draw one without revealing it: it becomes the Drunk's role. Put [Real role] on the Drunk and note the role.",
+										"label": "Is The Drunk",
+										"text": "Put [Is The Drunk] on the Drunk. Mix a Werewolf, a Villager and all the roles not otherwise in play, and draw one without revealing it: it becomes the Drunk's role",
 										"target": {
 											"self": true
 										},
-										"reason": "The Drunk's real role is drawn in secret at setup",
+										"reason": "The Drunk is dealt a Villager; this marks who really is the Drunk",
 										"first": true
 									}
 								]
+							},
+							"setupModifier": {
+								"summary": "Dealt a Villager",
+								"ops": [],
+								"notes": ["Put a Villager in the bag instead of the Drunk."]
 							}
 						},
 						"otherNightReminder": "On the third night, wake the Drunk and show them their real role.",
-						"reminders": ["Real role"]
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-disabled"
+							},
+							{
+								"type": "reveal",
+								"name": "replace-character"
+							}
+						],
+						"remindersGlobal": ["Is The Drunk"]
 					},
 					{
 						"id": "minion",
