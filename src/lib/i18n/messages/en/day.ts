@@ -241,6 +241,7 @@ export const day = {
 	'day.voteNotes.secret': 'Votes are secret',
 	'day.announce.died': '{name}, in seat {seat}, died in the night.',
 	'day.announce.diedUnnamed': 'The player in seat {seat} died in the night.',
+	'day.announce.revealed': 'They were the {character}.',
 	'day.announce.custom': 'Custom characters: not every announcement may be listed here.',
 	'day.announce.revived': '{name}, in seat {seat}, is alive.',
 	'day.announce.revivedUnnamed': 'The player in seat {seat} is alive.',
@@ -252,7 +253,7 @@ export const day = {
 	'day.announce.noCause': 'no cause recorded',
 	'day.announce.executed': 'executed',
 	'day.announce.exiled': 'exiled',
-	'day.announce.demon': 'killed by the Demon',
+	'day.announce.demon': 'killed by the {demon}',
 	'day.announce.other': 'something else',
 	'day.announce.killedBy': 'killed by {killer}',
 	'day.logNomination': '{nominator} nominated {nominee}',
@@ -308,5 +309,10 @@ export const day = {
 	'day.wishEffect.good-drunk': 'Every good player is drunk',
 	'day.wishSave': 'Save',
 	'day.wishDeclinedNote': 'A declined wish lets them wish again.',
-	'day.wishAgain': 'A wish of theirs was already granted.'
+	'day.wishAgain': 'A wish of theirs was already granted.',
+	// A death that takes other players with it (Cupid's Lovers, `linkedDeath`).
+	'day.linkedDeath.title': 'Mark them dead too?',
+	'day.linkedDeath.died': 'Died',
+	'day.linkedDeath.also': 'Also dies',
+	'day.linkedDeath.reminder': 'Linked by'
 } as const;

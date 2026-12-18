@@ -8,7 +8,6 @@
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import { finalGrimoireOf, type PlayerGrimTown } from './player-grim-town.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
-	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { gameKey, lastRoom } from '#lib/features/room/player.svelte.ts';
@@ -64,8 +63,7 @@
 		type Guesses,
 		type SeatGuess
 	} from './grim-guesses.ts';
-	import GenericGuessToken from './GenericGuessToken.svelte';
-	import SplitGuessFace from './SplitGuessFace.svelte';
+	import PlayerSeatFace from './PlayerSeatFace.svelte';
 	import SeatGuessChips from './SeatGuessChips.svelte';
 	import SeatNotesDialog from '#lib/ui/notes/SeatNotesDialog.svelte';
 	import { deleteSeatNote, saveSeatNote, seatNotes } from './seat-notes.svelte.ts';
@@ -422,14 +420,14 @@
 			name: nameOf(seat),
 			mine: seat.seatId === mine,
 			traveller: characterOf(seat.traveller)?.name,
+			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
 			note: !!notes[seat.seatId]
 		});
 </script>
 
-<!-- Loaded only once a final grimoire arrives: it brings the Storyteller's whole board, which
-     every joining phone would otherwise download before Join game shows. -->
+<!-- Loaded only with a final grimoire, so joining phones don't download the whole board first. -->
 {#if final}{#await import('./FinalGrimoireDialog.svelte') then { default: FinalGrimoireDialog }}<FinalGrimoireDialog
 			bind:open={showFinal}
 			grimoire={final.grimoire}
@@ -479,7 +477,7 @@
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
-				{@const known = characterOf(seat.traveller)}
+				{@const known = characterOf(seat.traveller ?? seat.revealed)}
 				<!-- A Traveller's seat takes only an alignment, shown in its icon's colour. -->
 				{@const team = known && !hiding ? travellerTeam(guesses, seat.seatId)?.team : undefined}
 				<!-- Every guess on the token at once, split when there are two or three (Trevor,
@@ -527,18 +525,7 @@
 						<SeatNoteMark />
 					{/snippet}
 					{#snippet face()}
-						{#if !known && all.length > 1}<SplitGuessFace
-								entries={all}
-								{size}
-							/>{:else if shown && 'key' in shown}<GenericGuessToken
-								guess={shown}
-								label={genericLabel(shown)}
-								{size}
-							/>{:else if shown}<CharacterToken
-								character={shown}
-								alignment={shown === known ? team : undefined}
-								{size}
-							/>{/if}
+						<PlayerSeatFace {known} {all} {team} {size} label={genericLabel} />
 					{/snippet}
 				</svelte:element>
 			{/each}

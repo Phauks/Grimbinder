@@ -19,6 +19,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -42,6 +43,8 @@
 	let withNeeds = $state(true);
 	let busy = $state(false);
 	let sharing = $state(false);
+	/** Update asks first, showing what changed since the version in the Library. */
+	let updating = $state(false);
 
 	onMount(() => {
 		void (async () => {
@@ -59,6 +62,10 @@
 	const current = $derived(item !== undefined && have === item.version);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
 	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
+	/** The versions newer than the Library's, newest first, for Update's What's new. */
+	const newer = $derived(
+		have === undefined ? [] : (page?.versions ?? []).filter((v) => v.version > have)
+	);
 	const playable = $derived(
 		item?.kind === 'script' || item?.kind === 'game-mode' || item?.kind === 'special-rule'
 	);
@@ -210,7 +217,7 @@
 					<Button
 						icon="download"
 						disabled={!item || busy || item.kind === 'game'}
-						onclick={() => void download()}
+						onclick={() => (have === undefined ? void download() : (updating = true))}
 					>
 						{have === undefined || !item
 							? t('workshop.download')
@@ -292,6 +299,23 @@
 	{/if}
 </Page>
 
+<ConfirmDialog
+	bind:open={updating}
+	title={t('workshop.updateTitle', { name: item?.name ?? '' })}
+	onConfirm={() => void download()}
+>
+	<p class="what-new">{t('workshop.updateBody', { version: have ?? 0 })}</p>
+	<ol class="rows" data-testid="workshop-whats-new">
+		{#each newer as version (version.version)}
+			<li class="version">
+				<span class="vname">{t('workshop.versionName', { version: version.version })}</span>
+				<span class="muted">{date(version.at)}</span>
+				<span class="notes">{version.notes}</span>
+			</li>
+		{/each}
+	</ol>
+</ConfirmDialog>
+
 <Dialog bind:open={sharing} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}
@@ -348,6 +372,9 @@
 		border: var(--card-border);
 		font-size: 0.85em;
 		white-space: nowrap;
+	}
+	.what-new {
+		margin: 0 0 var(--space-2);
 	}
 	.about {
 		margin: 0;

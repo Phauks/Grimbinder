@@ -91,8 +91,7 @@ test.describe('no sideways scrolling on phones', () => {
 							iconScale: size.iconScale,
 							tokenAppearance: {
 								tokenScale: size.tokenScale,
-								reminderScale: size.tokenScale,
-								boardNames: true
+								reminderScale: size.tokenScale
 							}
 						})
 					]

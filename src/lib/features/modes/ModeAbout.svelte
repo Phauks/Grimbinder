@@ -1,10 +1,9 @@
 <script lang="ts">
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import type { GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { shownAbout } from './own-wording.svelte.ts';
-	import ModeValue from './ModeValue.svelte';
+	import AboutRows from './AboutRows.svelte';
 
 	/**
 	 * A mode's About (Trevor, 2026-10-18: "an about section that describes each game mode ...
@@ -20,8 +19,6 @@
 
 	let { mode, compact = false }: Props = $props();
 
-	const description = $derived(shownAbout(mode));
-
 	/** "Werewolf, version 1", and the app's own version when the file was written for another. */
 	function gameLine(game: GameVersion): string {
 		const ruleset = rulesetById(game.id);
@@ -36,27 +33,13 @@
 	}
 </script>
 
-<dl class="about" class:compact data-testid="mode-about">
-	<div class="row">
-		<dt>{t('modes.description')}</dt>
-		<dd data-testid="inspect-about">{description ?? t('common.none')}</dd>
-	</div>
-	<div class="row">
-		<dt>{t('modes.authors')}</dt>
-		<dd data-testid="inspect-authors">
-			{#each mode.authors ?? [] as author (author.title + author.url)}<span class="item"
-					><ModeValue field="author" value={author} /></span
-				>{:else}<NoneState inline />{/each}
-		</dd>
-	</div>
-	<div class="row">
-		<dt>{t('modes.sources')}</dt>
-		<dd>
-			{#each mode.sources as source (source.url)}<span class="item"
-					><ModeValue field="source" value={source} /></span
-				>{:else}<NoneState inline />{/each}
-		</dd>
-	</div>
+<AboutRows
+	description={shownAbout(mode)}
+	authors={mode.authors}
+	sources={mode.sources}
+	{compact}
+	testid="mode-about"
+>
 	{#if !compact}
 		<!-- The games it is written for, each at the version of its rules (Trevor, 2026-12-17). -->
 		<div class="row">
@@ -72,38 +55,10 @@
 			<dd>{mode.aliases.join(', ')}</dd>
 		</div>
 	{/if}
-</dl>
+</AboutRows>
 
 <style>
-	.about {
-		display: grid;
-		margin: 0;
-	}
-	.row {
-		display: grid;
-		grid-template-columns: minmax(6rem, 1fr) minmax(0, 3fr);
-		gap: var(--space-3);
-		padding: var(--space-1) 0;
-		border-bottom: 1px solid var(--border);
-	}
-	.row:last-child {
-		border-bottom: 0;
-	}
 	.item + .item::before {
 		content: ', ';
-	}
-	dt {
-		color: var(--on-surface-muted);
-	}
-	dd {
-		margin: 0;
-		min-width: 0;
-	}
-	/* One line a row on New game, except the description, which wraps so it can be read
-	   whole (Trevor, 2026-10-18); the inspector shows every line. */
-	.compact dd:not([data-testid='inspect-about']) {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

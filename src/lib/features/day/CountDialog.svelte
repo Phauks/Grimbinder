@@ -92,12 +92,16 @@
 <Dialog bind:open {title}>
 	{#if count === 'votes'}
 		<ul class="votes" data-testid="count-votes">
-			<li>
-				<span class="badge"
-					><CountBadge kind="votes" label={blockLine}><Icon name="vote" />{block.needed}</CountBadge
-					></span
-				><span>{blockLine}</span>
-			</li>
+			<!-- None in a game with no day vote the app counts (its day part is none). -->
+			{#if block.needed !== undefined}
+				<li>
+					<span class="badge"
+						><CountBadge kind="votes" label={blockLine}
+							><Icon name="vote" />{block.needed}</CountBadge
+						></span
+					><span>{blockLine}</span>
+				</li>
+			{/if}
 			{#if exile !== undefined}
 				<li>
 					<span class="badge"
