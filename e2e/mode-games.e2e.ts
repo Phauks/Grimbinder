@@ -47,7 +47,7 @@ test(
 				format: 2,
 				id: 'later-buffet',
 				name: 'Later Buffet',
-				games: [{ id: 'botc', version: 6 }],
+				games: [{ id: 'botc', version: 7 }],
 				sources: [],
 				setup: { assignment: { kind: 'bag' } }
 			})
@@ -59,7 +59,7 @@ test(
 		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
-			'Blood on the Clocktower, version 6 (this app plays version 5)'
+			'Blood on the Clocktower, version 7 (this app plays version 6)'
 		);
 	}
 );
@@ -78,7 +78,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 			format: 2,
 			id: 'werewolf-on-the-block',
 			name: 'Werewolf on the block',
-			games: [{ id: 'werewolf', version: 3 }],
+			games: [{ id: 'werewolf', version: 4 }],
 			sources: [],
 			setup: {},
 			game: { day: { kind: 'block', votes: 'sequence' } }
@@ -125,7 +125,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	await chooseGame(page, 'No Minions (Custom)');
 	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody [data-current]')).toHaveText(['4', '0', '0', '1']);

@@ -7,7 +7,9 @@ import { resolve } from '$app/paths';
 const PARTY_PAGES: Record<string, () => string> = {
 	'two-rooms': () => resolve('/two-rooms'),
 	'secret-hitler': () => resolve('/secret-hitler'),
-	avalon: () => resolve('/avalon')
+	avalon: () => resolve('/avalon'),
+	'one-night': () => resolve('/one-night'),
+	'cheese-thief': () => resolve('/cheese-thief')
 };
 
 /** A party game's own screen; none for a kind this build doesn't play. */

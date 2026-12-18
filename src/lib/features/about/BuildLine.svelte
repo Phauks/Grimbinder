@@ -3,10 +3,8 @@
 	import { describeBuild, REPOSITORY_URL, shortCommit } from './report-issue.ts';
 </script>
 
-<!-- The version and its commit, one small line at the bottom of
-     the menu above the CCC logo (2026-10-23: the footer's place). Fixed size: more build detail
-     is on the About page, never inline; the switch to the other build is a menu row in App
-     (Trevor, 2026-10-29). -->
+<!-- The version and its commit, one small line at the bottom of the menu (2026-10-23: the
+     footer's place). Fixed size: more build detail is on the About page, never inline. -->
 <p class="build" title={describeBuild(info)} data-testid="build-info">
 	<span>v{info.version}</span>
 	<span aria-hidden="true">·</span>

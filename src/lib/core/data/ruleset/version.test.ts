@@ -20,16 +20,23 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		2: '72742e0845dce08c',
 		3: 'b412e96bde4e8213',
 		4: '10ab7333ff234e51',
-		5: 'a82087eadc256401'
+		5: 'a82087eadc256401',
+		6: 'd19ba2c4714f98ea'
 	},
 	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64' },
-	werewolf: { 1: '0321d63db9492992', 2: '33d35395a5b6cd04', 3: '886d3ad2f7b66076' },
+	werewolf: {
+		1: '0321d63db9492992',
+		2: '33d35395a5b6cd04',
+		3: '886d3ad2f7b66076',
+		4: '407ac9f02b57a1e6'
+	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
 		2: '5a6e1702810ecdb1',
 		3: 'f00b4932b5c71494',
 		4: 'babb9361875802a7',
-		5: '1477edbe0cdfc29a'
+		5: '1477edbe0cdfc29a',
+		6: '08aa483959b19787'
 	}
 };
 

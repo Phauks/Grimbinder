@@ -8,6 +8,7 @@ import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { shownTypeOf, typeOrder, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
 import { typeTone, type TypeTone } from '#lib/core/data/character-type.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
@@ -73,6 +74,11 @@ export function shownType<T extends CharacterType>(type: T): T {
 /** Whether the game shows a group of this type: it has the type, not shown with another. */
 export function gameShowsType(type: CharacterType): boolean {
 	return gameHasType(type) && shownType(type) === type;
+}
+
+/** How a seat's status names a player the day eliminated: "Executed" in Clocktower. */
+export function eliminatedLabel(): string {
+	return termWords(active).Eliminated;
 }
 
 /** Night `number` (counted from 1) in the game's words: "Night 1", "Night 0" or "Prologue". */
