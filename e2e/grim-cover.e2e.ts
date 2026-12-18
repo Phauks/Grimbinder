@@ -1,6 +1,5 @@
 import { openNotes, tabNames } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { withMotion } from './motion.ts';
 import { addNote, leaveNote, newNoteRow, noteSummaries, noteTitle } from './notes.ts';
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
@@ -96,9 +95,6 @@ test('a player hides their guesses and notes on the Grim tab, and has no cover',
 });
 
 test('the Storyteller covers the screen from the board, beside ☰', async ({ page }) => {
-	// With Reduce motion on, the phone's player view kept a note after closing and reopening
-	// (4 of 4 runs, 2026-12-18; the tablet passed): reported, so this test keeps animations on.
-	await withMotion(page);
 	await startGame(page);
 	// Who runs the game shows too (Trevor, 2026-10-27: "Include storyteller name on grim cover").
 	await nameStoryteller(page, 'Trev');
