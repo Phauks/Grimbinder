@@ -52,7 +52,8 @@
 
 	$effect(() => {
 		const id = gameId;
-		// untrack: a change of the game's words (useGameWords) must not reopen the game.
+		// Untracked: the loading words name the game's host, and opening the game changes them,
+		// which would open it again.
 		view = untrack(loading);
 		opened = undefined;
 		let cancelled = false;

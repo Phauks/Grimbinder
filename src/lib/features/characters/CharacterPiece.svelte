@@ -58,6 +58,8 @@
 		tags?: Snippet;
 		/** Marks at the band's end (jinx partners). */
 		marks?: Snippet;
+		/** Buttons on the band before its marks (ring only; the copies' − and +). */
+		bandControls?: Snippet;
 		/**
 		 * How many official jinxes it has, as a count at the band's end (ring only; the Lab's
 		 * Select character, Trevor 2026-11-04: "makes it easier to identify which jinxes may
@@ -104,6 +106,7 @@
 		joined,
 		tags,
 		marks,
+		bandControls,
 		jinxCount = false,
 		controls,
 		aside,
@@ -178,6 +181,7 @@
 			{describedby}
 			afterName={tags}
 			marks={jinxCount ? endMarks : marks}
+			{bandControls}
 			{hidden}
 			end={controls}
 			{aside}
