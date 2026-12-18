@@ -1,0 +1,2209 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Two good players executed early, so evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#Examples",
+			"quote": "On the first day, the Monk nominates the Virgin, and is executed. On the second day, the Courtier is executed. Evil wins.",
+			"cast": ["chef", "empath", "monk", "mayor", "baron", "leviathan"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "executions-of-alignment",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Two evil executed, then one good (one good player executed is not enough; the Leviathan is alive at the end of day 5)",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#Examples",
+			"quote": "On the second day, the Scarlet Woman is executed. On the third day, the Poisoner is executed. On the fifth day, the Soldier is executed. Evil wins.",
+			"cast": [
+				"leviathan",
+				"scarletwoman",
+				"poisoner",
+				"soldier",
+				"chef",
+				"empath",
+				"monk",
+				"mayor"
+			],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "scarletwoman"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "poisoner"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "soldier"
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"matches": [
+						{
+							"rule": "survives-day",
+							"day": 5,
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "announces the Leviathan and places Day 1 just after the first dawn",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#How_to_Run",
+			"quote": "Immediately after dawn on the first day, declare that the Leviathan is in play. Mark the Leviathan with the DAY 1 reminder.",
+			"cast": ["leviathan", "baron", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "leviathan",
+					"matches": [
+						{
+							"tokens": ["Day 1"],
+							"target": "the Leviathan"
+						}
+					]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "leviathan",
+						"afterDawn": true
+					}
+				}
+			]
+		},
+		{
+			"name": "moves the Leviathan to the next day token at the start of each day",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#How_to_Run",
+			"quote": "At the beginning of each following day, mark the Leviathan with DAY 2, then DAY 3, then DAY 4, then DAY 5 reminders.",
+			"cast": ["leviathan", "baron", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "leviathan",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "Day 2"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "leviathan",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "Day 3"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "leviathan",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "Day 4"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "leviathan",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "Day 5"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "leviathan",
+						"label": "Day 2"
+					},
+					"seat": "leviathan",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "leviathan",
+						"label": "Day 2"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "gives evil the win when day 5 ends, not before",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#How_to_Run",
+			"quote": "If a day ends and the Leviathan is marked with the DAY 5 reminder, declare that evil wins.",
+			"cast": ["leviathan", "baron", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"matches": [
+						{
+							"rule": "survives-day",
+							"day": 5,
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts Good Player Executed only on a good player",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#How_to_Run",
+			"quote": "If a good player is executed, mark them with the GOOD PLAYER EXECUTED reminder.",
+			"cast": ["leviathan", "baron", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					},
+					"seat": "baron",
+					"is": ["alignment"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the execution marks the first good player executed: an executed good player, and only the first",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#How_to_Run",
+			"quote": "If a good player is executed, mark them with the GOOD PLAYER EXECUTED reminder.",
+			"cast": ["chef", "empath", "monk", "mayor", "baron", "leviathan"],
+			"steps": [
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@baron.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@leviathan.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@baron.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@leviathan.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				}
+			]
+		},
+		{
+			"name": "the execution marks the first good player executed: no evil player",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan#How_to_Run",
+			"quote": "If a good player is executed, mark them with the GOOD PLAYER EXECUTED reminder.",
+			"cast": ["chef", "empath", "monk", "mayor", "baron", "leviathan"],
+			"steps": [
+				{
+					"execute": "baron"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@baron.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@leviathan.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "leviathan",
+						"label": "Good Player Executed"
+					}
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: is data in the Leviathan's rules",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "banshee",
+					"is": {
+						"nightChoice": {
+							"chooses": "good",
+							"partner": "dies"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: adds a choice step on other nights, before the partner acts",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"poisoner",
+						"jinx-choice:leviathan",
+						"banshee",
+						"empath",
+						"leviathan",
+						"dawn"
+					]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: has no choice without the partner on the script",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: a chosen partner dies and gains its ability (killed by the Demon, its own ability is set off as usual)",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "banshee",
+							"by": {
+								"characterId": "leviathan",
+								"seatId": "@0"
+							},
+							"outcome": "dies"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "banshee",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "dies"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "leviathan",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "dies"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				},
+				{
+					"probe": "onDeathApplies",
+					"character": "banshee",
+					"cause": "leviathan",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: another player chosen sets nothing off",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "banshee",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: fades the dead and anyone chosen on an earlier night",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Demon chooses a player each night: fades the evil: only a good player",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: good wins when the Leviathan executes the player the Exorcist chose: is data in the Leviathan's rules",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "exorcist",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"nominatedBySelf": true,
+							"winner": "good",
+							"token": "Chosen"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: good wins when the Leviathan executes the player the Exorcist chose: ends the game for good",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "exorcist", "Chosen"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "exorcist",
+							"seats": ["@2", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: good wins when the Leviathan executes the player the Exorcist chose: does not when someone else nominated them",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "exorcist", "Chosen"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: good wins when the Leviathan executes the player the Exorcist chose: does not when they were not chosen",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 5]
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: good wins when the Leviathan executes the player the Exorcist chose: is held while the Exorcist is poisoned",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"reminder": [2, "exorcist", "Chosen"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"holds": [
+								{
+									"rule": "impaired",
+									"characterId": "exorcist",
+									"seats": ["@1"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0.holds.0.wiki",
+					"not": true,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: is data in the Leviathan's rules",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "farmer",
+					"is": {
+						"nightChoice": {
+							"chooses": "good",
+							"partner": "acts"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: adds a choice step on other nights, before the partner acts",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"poisoner",
+						"jinx-choice:leviathan",
+						"farmer",
+						"empath",
+						"leviathan",
+						"dawn"
+					]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: has no choice without the partner on the script",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: a chosen partner uses its ability but does not die",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "farmer",
+							"by": {
+								"characterId": "leviathan",
+								"seatId": "@0"
+							},
+							"outcome": "acts"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "farmer",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "leviathan",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: another player chosen sets nothing off",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "farmer",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: fades the dead and anyone chosen on an earlier night",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: the Demon chooses a player each night: fades the evil: only a good player",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: evil wins when the Grandchild is executed: is data in the Leviathan's rules",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "grandmother",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"died": true,
+							"winner": "evil",
+							"token": "Grandchild"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: evil wins when the Grandchild is executed: ends the game for evil",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["leviathan", "grandmother", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "grandmother", "Grandchild"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "marked-executed",
+							"winner": "evil",
+							"jinxedWith": "grandmother",
+							"seats": ["@2"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: evil wins when the Grandchild is executed: does not when the Grandchild died another way",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["leviathan", "grandmother", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "grandmother", "Grandchild"]
+				},
+				{
+					"dies": [2, "leviathan"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: evil wins when the Grandchild is executed: does not when the Leviathan is not in play",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["imp", "grandmother", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "grandmother", "Grandchild"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: good wins when the Leviathan executes the player the Innkeeper protects: is data in the Leviathan's rules",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "innkeeper",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"nominatedBySelf": true,
+							"winner": "good",
+							"token": "Safe"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: good wins when the Leviathan executes the player the Innkeeper protects: ends the game for good",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "innkeeper", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "innkeeper",
+							"seats": ["@2", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: good wins when the Leviathan executes the player the Innkeeper protects: does not when someone else nominated them",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "innkeeper", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: good wins when the Leviathan executes the player the Innkeeper protects: does not when they were not protected",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 5]
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: good wins when the Leviathan executes the player the Innkeeper protects: is held while the Innkeeper is poisoned",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"reminder": [2, "innkeeper", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"holds": [
+								{
+									"rule": "impaired",
+									"characterId": "innkeeper",
+									"seats": ["@1"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0.holds.0.wiki",
+					"not": true,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: good wins on day 5 with the Mayor alive and no execution: is data in the Leviathan's rules",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "mayor",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "day-without-execution",
+							"event": "day-ends",
+							"noExecution": true,
+							"bothAlive": true,
+							"winner": "good",
+							"day": 5
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: good wins on day 5 with the Mayor alive and no execution: ends the game for good, not evil, when day 5 ends",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"matches": [{}]
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.rule",
+					"is": "day-without-execution"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.winner",
+					"is": "good"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.jinxedWith",
+					"is": "mayor"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.holds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: good wins on day 5 with the Mayor alive and no execution: leaves the Leviathan its win after an execution on day 5",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": 4
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"matches": [{}]
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.rule",
+					"is": "survives-day"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.winner",
+					"is": "evil"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.jinxedWith",
+					"is": null
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.holds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: good wins on day 5 with the Mayor alive and no execution: leaves the Leviathan its win with the Mayor dead",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"dies": [1, "demon"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"matches": [{}]
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.rule",
+					"is": "survives-day"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.winner",
+					"is": "evil"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.jinxedWith",
+					"is": null
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.holds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: good wins on day 5 with the Mayor alive and no execution: lists both, with a hold, while the Mayor is poisoned",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "mayor", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"matches": [{}, {}]
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.rule",
+					"is": "day-without-execution"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.winner",
+					"is": "good"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.jinxedWith",
+					"is": "mayor"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "0.holds",
+					"matches": [{}]
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "1.rule",
+					"is": "survives-day"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "1.winner",
+					"is": "evil"
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "1.jinxedWith",
+					"is": null
+				},
+				{
+					"probe": "gameEndsWith",
+					"dayEnded": true,
+					"at": "1.holds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: good wins when the Leviathan executes the player the Monk protects: is data in the Leviathan's rules",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "monk",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"nominatedBySelf": true,
+							"winner": "good",
+							"token": "Safe"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: good wins when the Leviathan executes the player the Monk protects: ends the game for good",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "monk", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "monk",
+							"seats": ["@2", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: good wins when the Leviathan executes the player the Monk protects: does not when someone else nominated them",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "monk", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: good wins when the Leviathan executes the player the Monk protects: does not when they were not protected",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 5]
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: good wins when the Leviathan executes the player the Monk protects: is held while the Monk is poisoned",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"reminder": [2, "monk", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"holds": [
+								{
+									"rule": "impaired",
+									"characterId": "monk",
+									"seats": ["@1"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0.holds.0.wiki",
+					"not": true,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: is data in the Leviathan's rules",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "ravenkeeper",
+					"is": {
+						"nightChoice": {
+							"chooses": "any",
+							"partner": "acts"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: adds a choice step on other nights, before the partner acts",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"poisoner",
+						"jinx-choice:leviathan",
+						"ravenkeeper",
+						"empath",
+						"leviathan",
+						"dawn"
+					]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: has no choice without the partner on the script",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: a chosen partner uses its ability but does not die",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "ravenkeeper",
+							"by": {
+								"characterId": "leviathan",
+								"seatId": "@0"
+							},
+							"outcome": "acts"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ravenkeeper",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "leviathan",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: another player chosen sets nothing off",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ravenkeeper",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: fades the dead and anyone chosen on an earlier night",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: the Demon chooses a player each night: may choose an evil player",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: is data in the Leviathan's rules",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "sage",
+					"is": {
+						"nightChoice": {
+							"chooses": "good",
+							"partner": "acts"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: adds a choice step on other nights, before the partner acts",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "poisoner", "jinx-choice:leviathan", "sage", "empath", "leviathan", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: has no choice without the partner on the script",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:leviathan"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: a chosen partner uses its ability but does not die",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "sage",
+							"by": {
+								"characterId": "leviathan",
+								"seatId": "@0"
+							},
+							"outcome": "acts"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "sage",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "leviathan",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: another player chosen sets nothing off",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "sage",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: fades the dead and anyone chosen on an earlier night",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "leviathan",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: the Demon chooses a player each night: fades the evil: only a good player",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["leviathan", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "leviathan",
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Soldier jinx: good wins when the Leviathan executes the Soldier: is data in the Leviathan's rules",
+			"jinx": "soldier",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "leviathan",
+					"partner": "soldier",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "partner",
+							"nominatedBySelf": true,
+							"winner": "good"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Soldier jinx: good wins when the Leviathan executes the Soldier: ends the game for good",
+			"jinx": "soldier",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 1]
+				},
+				{
+					"execute": 1
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "soldier",
+							"seats": ["@1", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Soldier jinx: good wins when the Leviathan executes the Soldier: does not when someone else nominated them",
+			"jinx": "soldier",
+			"source": "https://wiki.bloodontheclocktower.com/Leviathan (Related Jinxes)",
+			"script": ["leviathan", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["leviathan", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 1]
+				},
+				{
+					"execute": 1
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		}
+	]
+}

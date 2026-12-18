@@ -1,0 +1,317 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Juggler's three guesses yield two correct",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#Examples",
+			"quote": "During the first day, the Juggler guesses that Alex is the Town Crier, Mia is the No Dashii, and Julian is the Sage. That night, the Juggler learns a \"2,\" meaning two of those guesses were correct.",
+			"cast": ["juggler", "towncrier", "nodashii", "savant"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@towncrier",
+								"characterId": "towncrier"
+							},
+							{
+								"seatId": "@nodashii",
+								"characterId": "nodashii"
+							},
+							{
+								"seatId": "@savant",
+								"characterId": "sage"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "juggler",
+					"character": "juggler",
+					"matches": {
+						"kind": "number",
+						"value": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Savant-turned Juggler gets one right",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#Examples",
+			"quote": "During the fourth night, the Savant gets turned into the Juggler. The next day, the new Juggler guesses that Benjamin is the Pit-Hag, that Benjamin is the Witch, and that Amy is the Pit-Hag. That night, the Juggler learns a \"1.”",
+			"cast": ["juggler", "witch", "pithag", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@witch",
+								"characterId": "pithag"
+							},
+							{
+								"seatId": "@witch",
+								"characterId": "witch"
+							},
+							{
+								"seatId": "@pithag",
+								"characterId": "witch"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "juggler",
+					"character": "juggler",
+					"matches": {
+						"kind": "number",
+						"value": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "Correct reminders: may go on any player, the Juggler included",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "For each correct guess, mark the Juggler with a CORRECT reminder. Show them fingers (0, 1, 2, etc.) equaling the number of CORRECT reminders.",
+			"cast": ["juggler", "witch", "nodashii", "savant"],
+			"steps": [
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "juggler",
+						"label": "Correct"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Correct reminders: give the Juggler how many Correct reminders are on the board",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "For each correct guess, mark the Juggler with a CORRECT reminder. Show them fingers (0, 1, 2, etc.) equaling the number of CORRECT reminders.",
+			"cast": ["juggler", "witch", "nodashii", "savant"],
+			"steps": [
+				{
+					"reminder": ["juggler", "juggler", "Correct"]
+				},
+				{
+					"reminder": ["witch", "juggler", "Correct"]
+				},
+				{
+					"reminder": ["witch", "juggler", "Correct"]
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "juggler",
+					"character": "juggler",
+					"matches": {
+						"kind": "number",
+						"value": 3,
+						"because": ["@juggler", "@witch"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Correct reminders: the reminders win over the logged guesses once any are placed",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "For each correct guess, mark the Juggler with a CORRECT reminder. Show them fingers (0, 1, 2, etc.) equaling the number of CORRECT reminders.",
+			"cast": ["juggler", "witch", "nodashii", "savant"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@witch",
+								"characterId": "witch"
+							},
+							{
+								"seatId": "@nodashii",
+								"characterId": "nodashii"
+							}
+						]
+					}
+				},
+				{
+					"reminder": ["savant", "juggler", "Correct"]
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "juggler",
+					"character": "juggler",
+					"matches": {
+						"kind": "number",
+						"value": 1,
+						"because": ["@savant"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Correct reminders: count the same right guess made twice as two",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "For each correct guess, mark the Juggler with a CORRECT reminder. Show them fingers (0, 1, 2, etc.) equaling the number of CORRECT reminders.",
+			"cast": ["juggler", "witch", "nodashii", "savant"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@witch",
+								"characterId": "witch"
+							},
+							{
+								"seatId": "@witch",
+								"characterId": "witch"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "juggler",
+					"character": "juggler",
+					"matches": {
+						"kind": "number",
+						"value": 2,
+						"because": ["@witch"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Correct reminders: with no reminders and no right guesses, the Juggler learns 0",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "For each correct guess, mark the Juggler with a CORRECT reminder. Show them fingers (0, 1, 2, etc.) equaling the number of CORRECT reminders.",
+			"cast": ["juggler", "witch", "nodashii", "savant"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@witch",
+								"characterId": "savant"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "juggler",
+					"character": "juggler",
+					"matches": {
+						"kind": "number",
+						"value": 0,
+						"because": []
+					}
+				}
+			]
+		},
+		{
+			"name": "may make up to five guesses on the first day",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "During the first day, if the Juggler declares that they are using their ability, then you enter the circle, holding the Grimoire. The Juggler can make up to five guesses, each of any one player and any one character.",
+			"cast": ["juggler", "witch", "nodashii", "savant", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "juggler",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "dayClaim",
+					"character": "juggler",
+					"is": "guesses"
+				},
+				{
+					"probe": "guessLimit",
+					"character": "juggler",
+					"is": 5
+				}
+			]
+		},
+		{
+			"name": "is not offered guesses after the first day",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "During the first day, if the Juggler declares that they are using their ability, then you enter the circle, holding the Grimoire.",
+			"cast": ["juggler", "witch", "nodashii", "savant", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "juggler",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "wakes only on the night after the first day",
+			"source": "https://wiki.bloodontheclocktower.com/Juggler#How_to_Run",
+			"quote": "Remove the CORRECT reminders and the Juggler’s night token when convenient.",
+			"cast": ["juggler", "witch", "nodashii", "savant", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "juggler",
+					"night": "other",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "juggler",
+					"night": "other",
+					"is": false
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,210 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Three nights: Chef, Goblin, then misleading Drunk (Doug is the Drunk who thinks he is the Empath; any player is a valid answer)",
+			"source": "https://wiki.bloodontheclocktower.com/High_Priestess#Examples",
+			"quote": "On the first night, the High Priestess learns Julian. Julian is the Chef and has useful information to share. On the second night, the High Priestess is shown Marianna. Marianna is the Goblin and the Storyteller thinks that the High Priestess would benefit most from talking to Marianna to find this out as early as possible. On the third night, the High Priestess is shown Doug. Doug is the Drunk whose information is wrong and harming the good team.",
+			"cast": ["highpriestess", "chef", "goblin", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"drunk": "empath"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"not": true,
+					"is": null
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@chef"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@goblin"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@empath"]
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Saint for three nights, then the Imp",
+			"source": "https://wiki.bloodontheclocktower.com/High_Priestess#Examples",
+			"quote": "For three nights in a row, the High Priestess learns Sarah. Sarah is the Saint and the good team are trying to execute her. On the last night, the High Priestess learns Lewis. Lewis is the Imp, and his story is clashing with several good players.",
+			"cast": ["highpriestess", "saint", "imp", "chef", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"not": true,
+					"is": null
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@saint"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@imp"]
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "the player the Storyteller picks: offers every other player, never herself, with nothing to check",
+			"source": "https://wiki.bloodontheclocktower.com/High_Priestess",
+			"cast": ["highpriestess", "saint", "imp", "chef", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"matches": {
+						"kind": "players",
+						"seatCount": 1,
+						"anyAllowed": false
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"at": "options",
+					"matches": [
+						{
+							"seats": ["@1"]
+						},
+						{
+							"seats": ["@2"]
+						},
+						{
+							"seats": ["@3"]
+						},
+						{
+							"seats": ["@4"]
+						},
+						{
+							"seats": ["@5"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the player the Storyteller picks: is still the Storyteller’s pick under the Vortox: no answer must be false",
+			"source": "https://wiki.bloodontheclocktower.com/High_Priestess",
+			"cast": ["highpriestess", "saint", "vortox", "chef", "monk", "witch"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"at": "mustBeFalse",
+					"is": null
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@vortox"]
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "wakes the High Priestess on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/High_Priestess#How_to_Run",
+			"quote": "Each night, wake the High Priestess.",
+			"cast": ["highpriestess", "saint", "imp", "chef", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "highpriestess"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "highpriestess"
+				}
+			]
+		},
+		{
+			"name": "asks for one player to point to, night after night",
+			"source": "https://wiki.bloodontheclocktower.com/High_Priestess#How_to_Run",
+			"quote": "Point to a player. Put the High Priestess to sleep.",
+			"cast": ["highpriestess", "saint", "imp", "chef", "monk", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"matches": {
+						"kind": "players",
+						"seatCount": 1
+					}
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@imp"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "highpriestess",
+					"character": "highpriestess",
+					"choice": {
+						"seats": ["@saint", "@chef"]
+					},
+					"is": false
+				}
+			]
+		}
+	]
+}
