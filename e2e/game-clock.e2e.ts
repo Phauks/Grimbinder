@@ -1,12 +1,15 @@
 import { walkThrough } from './night-step.ts';
 import { expect, test } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
+import { roomAboveBar } from './players.ts';
 
 // How long the game has run, under the join code in the board's corner (Trevor, 2026-10-23:
 // "starts when first night begins"). Kept on the device, so a reload keeps it.
 
 test('the board shows how long the game has run since the first night began', async ({ page }) => {
 	await page.clock.install();
+	// The corner as tall a board leaves it: on the phone's shorter board it has no line to spare.
+	await roomAboveBar(page);
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
