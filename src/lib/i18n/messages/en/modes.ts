@@ -345,7 +345,7 @@ export const modes = {
 	'modes.part.setup': 'Dealing',
 	'modes.part.day': 'Day vote',
 	'modes.part.nominations': 'Day limits',
-	'modes.field.nominations.perDay': 'Nominations each player makes a day',
+	'modes.field.nominations.perDay': 'Nominations by each player a day',
 	'modes.field.nominations.livingOnly': 'Only the living nominate',
 	'modes.field.nominations.nominatedOnce': 'Each player is nominated once a day',
 	'modes.field.nominations.executionsPerDay': 'Eliminations a day',
