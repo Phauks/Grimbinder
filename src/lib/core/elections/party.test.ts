@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partyRules } from '#lib/core/party/registry.ts';
-import { parseAction, SECRET_HITLER } from './party.ts';
+import { AVALON, parseAction, SECRET_HITLER } from './party.ts';
 
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus'];
 
@@ -26,7 +26,7 @@ describe('party entry', () => {
 	it('reads only well-formed actions from a phone', () => {
 		expect(parseAction({ kind: 'vote', yes: true })).toEqual({ kind: 'vote', yes: true });
 		expect(parseAction({ kind: 'vote', yes: 'yes' })).toBeNull();
-		expect(parseAction({ kind: 'nominate', seat: -1 })).toBeNull();
+		expect(parseAction({ kind: 'nominate', seats: [-1] })).toBeNull();
 		expect(parseAction({ kind: 'enact', index: 1.5 })).toBeNull();
 		expect(parseAction({ kind: 'power' })).toEqual({ kind: 'power' });
 		expect(parseAction('veto')).toBeNull();
@@ -35,7 +35,7 @@ describe('party entry', () => {
 
 	it('has no host moves', () => {
 		const game = party.start({ game: 'secret-hitler' }, NAMES.slice(0, 5), seeded(), 0);
-		expect(party.act(game, 'host', { kind: 'nominate', seat: 1 }, seeded(), 0)).toBe(
+		expect(party.act(game, 'host', { kind: 'nominate', seats: [1] }, seeded(), 0)).toBe(
 			'not-your-turn'
 		);
 	});
@@ -52,4 +52,21 @@ describe('party entry', () => {
 
 it("is in the room's registry", () => {
 	expect(partyRules('secret-hitler')).toBe(SECRET_HITLER);
+});
+
+describe('Avalon party entry', () => {
+	it('reads a team, a quest card and a named seat', () => {
+		expect(parseAction({ kind: 'nominate', seats: [0, 2] })).toEqual({
+			kind: 'nominate',
+			seats: [0, 2]
+		});
+		expect(parseAction({ kind: 'play', card: 'fail' })).toEqual({ kind: 'play', card: 'fail' });
+		expect(parseAction({ kind: 'play', card: 3 })).toBeNull();
+		expect(parseAction({ kind: 'name', seat: 2 })).toEqual({ kind: 'name', seat: 2 });
+	});
+
+	it('is in the room registry', () => {
+		expect(partyRules('avalon')).toBe(AVALON);
+		expect(AVALON.parseSetup({}, 5)).toEqual({ game: 'avalon' });
+	});
 });

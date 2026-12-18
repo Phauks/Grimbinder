@@ -33,6 +33,7 @@ export type GamePage =
 	| '/werewords'
 	| '/fake-artist'
 	| '/secret-hitler'
+	| '/avalon'
 	| '/two-rooms';
 const GAME_PAGES: readonly GamePage[] = [
 	'/imposter',
@@ -42,6 +43,7 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/werewords',
 	'/fake-artist',
 	'/secret-hitler',
+	'/avalon',
 	'/two-rooms'
 ];
 
@@ -62,6 +64,8 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/fake-artist');
 		case '/secret-hitler':
 			return resolve('/secret-hitler');
+		case '/avalon':
+			return resolve('/avalon');
 		case '/two-rooms':
 			return resolve('/two-rooms');
 		default:

@@ -33,7 +33,9 @@ export function parseAction(raw: unknown): Action | null {
 	if (!isRecord(raw)) return null;
 	switch (raw.kind) {
 		case 'nominate':
-			return isSeat(raw.seat) ? { kind: 'nominate', seat: raw.seat } : null;
+			return Array.isArray(raw.seats) && raw.seats.length <= 10 && raw.seats.every(isSeat)
+				? { kind: 'nominate', seats: raw.seats }
+				: null;
 		case 'vote':
 			return typeof raw.yes === 'boolean' ? { kind: 'vote', yes: raw.yes } : null;
 		case 'discard':
@@ -46,6 +48,12 @@ export function parseAction(raw: unknown): Action | null {
 		case 'power':
 			if (raw.seat === undefined) return { kind: 'power' };
 			return isSeat(raw.seat) ? { kind: 'power', seat: raw.seat } : null;
+		case 'play':
+			return typeof raw.card === 'string' && raw.card.length <= 40
+				? { kind: 'play', card: raw.card }
+				: null;
+		case 'name':
+			return isSeat(raw.seat) ? { kind: 'name', seat: raw.seat } : null;
 		default:
 			return null;
 	}
@@ -66,7 +74,7 @@ export function electionParty(rules: ElectionRules): ElectionParty {
 		},
 		start: (_setup, names, random) => startGame(rules, names, random),
 		parseAction,
-		// No host moves: the Secret Hitler table has no Storyteller, only its seats.
+		// No host moves: these tables have no Storyteller, only their seats.
 		act: (state, by, action, random) =>
 			by === 'host' ? 'not-your-turn' : act(state, by, action, random),
 		seatView: (state, seat) => seatView(state, seat),
@@ -75,5 +83,6 @@ export function electionParty(rules: ElectionRules): ElectionParty {
 	};
 }
 
-/** Secret Hitler in the room (core/party/registry.ts). */
+/** Secret Hitler and Avalon in the room (core/party/registry.ts). */
 export const SECRET_HITLER: ElectionParty = electionParty(electionRules('secret-hitler')!);
+export const AVALON: ElectionParty = electionParty(electionRules('avalon')!);

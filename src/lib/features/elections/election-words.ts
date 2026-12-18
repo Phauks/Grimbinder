@@ -3,7 +3,8 @@
  * the app's around them from the catalog.
  */
 import type { Power } from '#lib/core/elections/rules.ts';
-import { roleOf, teamOf, type ElectionRules } from '#lib/core/elections/rules.ts';
+import type { TableView } from '#lib/core/elections/game.ts';
+import { cardsOf, roleOf, teamOf, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 export const roleName = (rules: ElectionRules, id: string): string => roleOf(rules, id)?.name ?? id;
@@ -11,11 +12,11 @@ export const roleName = (rules: ElectionRules, id: string): string => roleOf(rul
 export const teamName = (rules: ElectionRules, id: string): string => teamOf(rules, id)?.name ?? id;
 
 export const cardName = (rules: ElectionRules, id: string): string =>
-	rules.policies.cards.find((c) => c.id === id)?.name ?? id;
+	cardsOf(rules).find((c) => c.id === id)?.name ?? id;
 
 /** A card's or role's side, for its colour: good or evil. */
 export function sideOfCard(rules: ElectionRules, card: string): 'good' | 'evil' | undefined {
-	const team = rules.policies.cards.find((c) => c.id === card)?.team;
+	const team = cardsOf(rules).find((c) => c.id === card)?.team;
 	return team ? teamOf(rules, team)?.side : undefined;
 }
 
@@ -24,7 +25,11 @@ export function sideOfRole(rules: ElectionRules, role: string): 'good' | 'evil' 
 	return team ? teamOf(rules, team)?.side : undefined;
 }
 
-export const roundName = (rules: ElectionRules, round: number): string =>
-	rules.words.round.replace('{number}', String(round));
+/** The round's name: the quest being played, or the government's number. */
+export function roundName(rules: ElectionRules, table: TableView): string {
+	const played = table.quests.filter((q) => q.result).length;
+	const number = table.quests.length ? Math.min(played + 1, table.quests.length) : table.round;
+	return rules.words.round.replace('{number}', String(number));
+}
 
 export const powerName = (power: Power): string => t(`elections.power.${power}`);
