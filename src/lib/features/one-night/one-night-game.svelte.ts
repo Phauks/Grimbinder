@@ -11,6 +11,7 @@ import {
 	type OneNightRole,
 	type OneNightSetup
 } from '#lib/core/one-night/one-night.ts';
+import type { OneNightTableSetup } from '#lib/core/one-night/one-night-party.ts';
 import { oneNightResult } from '#lib/features/history/table-games.ts';
 import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -64,6 +65,11 @@ class OneNightStore {
 	/** The same players and cards, dealt again. */
 	again(): void {
 		this.start(this.lastSetup());
+	}
+
+	/** A game started in a room: its setup kept for next time, with the typed names as they were. */
+	remember(setup: OneNightTableSetup): void {
+		writeStored(SETUP_KEY, { ...this.lastSetup(), ...setup });
 	}
 
 	set(game: OneNightGame | undefined): void {
