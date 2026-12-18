@@ -9,5 +9,5 @@ export const EXPORT_HASH = '#export';
 
 /** The board of `gameId` with Export game open. */
 export function exportHref(gameId: string): ResolvedPathname {
-	return `${resolve('/grimoire/[gameId]', { gameId })}${EXPORT_HASH}` as ResolvedPathname;
+	return `${resolve('/game/[gameId]', { gameId })}${EXPORT_HASH}` as ResolvedPathname;
 }

@@ -429,11 +429,18 @@
 				Turn off "Let friends see when I'm on" on Friends and they see none of this.
 			</li>
 			<li>
-				A group keeps its name, its join code, who started it and who is in it, until its starter
-				deletes it. Only the starter sees the members' usernames; others see how many there are.
-				When a Storyteller shows their live game in a group, the group keeps the room's code, the
-				script's name and the Storyteller's username for up to 12 hours, and its members can see
-				them. Nothing is sent to members.
+				A group keeps its name, its join code, who started it, who is in it and who asked to join,
+				until its starter deletes it. Only the starter sees the members' and askers' usernames;
+				others see how many members there are. Asking to join waits for the starter, who approves or
+				declines it; cancelling or leaving removes it. When a Storyteller shows their live game in a
+				group, the group keeps the room's code, the script's name and the Storyteller's username for
+				up to 12 hours, and its members can see them and join the game.
+			</li>
+			<li>
+				If you turn on "Notify me of new games" on a group's page, the group keeps that choice and
+				your account keeps that device's push address (up to 5 devices, apart from game invites) to
+				tell you when a game is shown in the group, until you turn it off or leave. Only members who
+				turned it on are sent anything.
 			</li>
 			<li>
 				Blocking someone is not shown to them. Requests are limited per account using Cloudflare's

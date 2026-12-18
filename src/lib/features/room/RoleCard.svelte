@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { defaultAlignment, type Character, type PlayerName } from '#lib/core/data/index.ts';
 	import type { SeatRole } from '#lib/core/sync/seat-roles.ts';
@@ -76,7 +77,7 @@
 				<CharacterToken {character} size={160} />
 			{:else}
 				<span class="alignment-face" data-alignment={alignment}
-					>{alignment === 'evil' ? t('room.role.evil') : t('room.role.good')}</span
+					>{t('room.role.team', { team: alignmentLabel(alignment ?? 'good') })}</span
 				>
 			{/if}
 		</HoldToSee>
@@ -97,9 +98,7 @@
 		<!-- An alignment the player is told (a Traveller's, or one the Storyteller chose). -->
 		<p class="told" class:secret={!held} aria-hidden={!held} data-testid="role-alignment">
 			{role?.alignment && !alignmentOnly
-				? role.alignment === 'evil'
-					? t('room.role.evil')
-					: t('room.role.good')
+				? t('room.role.team', { team: alignmentLabel(role.alignment) })
 				: ''}
 		</p>
 		<!-- Before and while the character shows (Trevor, 2026-10-27). -->

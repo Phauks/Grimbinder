@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alignmentLabel, gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character, PlayerName } from '#lib/core/data/index.ts';
@@ -277,8 +278,7 @@
 					value={alignment === '' ? 'none' : alignment}
 					options={[
 						{ value: 'none', label: t('common.none') },
-						{ value: 'good', label: t('setup.reveal.good') },
-						{ value: 'evil', label: t('setup.reveal.evil') }
+						...gameRuleset().alignments.map((a) => ({ value: a.id, label: alignmentLabel(a.id) }))
 					]}
 					onChange={(v) => (alignment = v === 'none' ? '' : (v as Alignment))}
 				/>

@@ -90,7 +90,7 @@
 				<h1>{t('setup.lock.boardTitle')}</h1>
 				<p>{t('setup.lock.boardBody')}</p>
 				<div class="actions">
-					<Button href={resolve('/grimoire/[gameId]/draw', { gameId })} icon="back"
+					<Button href={resolve('/game/[gameId]/draw', { gameId })} icon="back"
 						>{t('setup.lock.backToDraw')}</Button
 					>
 					<Button variant="accent" icon="lock" onclick={() => (pinOpen = true)}

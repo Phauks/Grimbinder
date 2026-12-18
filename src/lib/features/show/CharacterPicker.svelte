@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character, CharacterId } from '#lib/core/data/index.ts';
@@ -159,7 +160,7 @@
 			{#if onlyAlignment}
 				<div class="filter">
 					<Toggle
-						label={t(onlyAlignment === 'good' ? 'show.goodOnly' : 'show.evilOnly')}
+						label={t('show.teamOnly', { team: alignmentLabel(onlyAlignment) })}
 						checked={alignmentOnly}
 						onChange={(checked) => (alignmentOnly = checked)}
 					/>

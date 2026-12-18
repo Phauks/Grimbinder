@@ -110,7 +110,7 @@ export async function startInMode<
  * bag (Sushi Buffet, Whale Buffet) goes on from there to its draft (Trevor, 2026-10-29).
  */
 export function setupHref(gameId: GameId): ResolvedPathname {
-	return resolve('/grimoire/[gameId]/setup', { gameId });
+	return resolve('/game/[gameId]/setup', { gameId });
 }
 
 interface TownsInput<G> {

@@ -11,7 +11,7 @@ import { townGroupOf } from './town-groups.ts';
 export function withinModeSession(gameId: GameId, url: URL): boolean {
 	const path = url.pathname;
 	const group = townGroupOf(gameId);
-	if (group?.gameIds.some((id) => path.startsWith(`/grimoire/${id}`))) return true;
+	if (group?.gameIds.some((id) => path.startsWith(`/game/${id}`))) return true;
 	if (group && path.startsWith(`/towns/${group.groupId}`)) return true;
 	const campaign = campaignOf(gameId);
 	return campaign !== undefined && path.startsWith(`/campaigns/${campaign.campaignId}`);
