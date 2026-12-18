@@ -31,26 +31,18 @@ describe('token appearance', () => {
 		expect(parseTokenAppearance(null)).toEqual(DEFAULT_TOKEN_APPEARANCE);
 		expect(parseTokenAppearance({ boardNames: true }).boardNames).toBe(true);
 		expect(parseTokenAppearance({ boardNames: 'yes' }).boardNames).toBe(false);
-		expect(parseTokenAppearance({ nightLeaves: 'off', nightBadgeScale: 1.33 })).toMatchObject({
-			nightLeaves: 'off',
+		// Night order numbers replace the night leaves, on by default (Trevor, 2026-12-17).
+		expect(parseTokenAppearance({}).nightBadges).toBe(true);
+		expect(parseTokenAppearance({ nightBadges: false, nightBadgeScale: 1.33 })).toMatchObject({
+			nightBadges: false,
 			nightBadgeScale: 1.35
 		});
-		expect(parseTokenAppearance({ nightLeaves: 'wide' }).nightLeaves).toBe('leaves');
-		// Earlier builds' night order numbers switch: on keeps the numbers on the leaves.
-		expect(parseTokenAppearance({ nightNumbers: true }).nightLeaves).toBe('numbers');
-		expect(parseTokenAppearance({ nightNumbers: false }).nightLeaves).toBe('leaves');
 		expect(
 			parseTokenAppearance({ reminderLabelWidth: 2.1, reminderLabelWrap: true })
 		).toMatchObject({ reminderLabelWidth: 2, reminderLabelWrap: true });
 		expect(parseTokenAppearance({ reminderLabelWidth: 9 }).reminderLabelWidth).toBe(3);
 		expect(parseTokenAppearance({ inlineReminderScale: 1.33 }).inlineReminderScale).toBe(1.35);
-		expect(parseTokenAppearance({ reminderLeaves: false, setupFlower: true })).toMatchObject({
-			reminderLeaves: false,
-			setupFlower: true
-		});
-		// The flower leaves the name in place unless asked (Trevor, 2026-10-19).
-		expect(parseTokenAppearance({}).setupMovesName).toBe(false);
-		expect(parseTokenAppearance({ setupMovesName: true }).setupMovesName).toBe(true);
+		expect(parseTokenAppearance({ reminderLeaves: false }).reminderLeaves).toBe(false);
 		// Reminder highlight (Trevor, 2026-10-20): on, ring.
 		expect(parseTokenAppearance({})).toMatchObject({
 			reminderHighlight: true,

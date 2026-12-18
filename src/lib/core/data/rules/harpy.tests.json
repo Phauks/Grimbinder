@@ -1,0 +1,261 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Monk made mad as Investigator to frame Engineer",
+			"source": "https://wiki.bloodontheclocktower.com/Harpy#Examples",
+			"quote": "The Harpy chooses the Monk and the Engineer. The Monk claims to be the Investigator who saw the Engineer and campaigns for them to be executed. When challenged, they are emphatic in their claims that the Engineer is most likely evil due to their information, and so avoid death.",
+			"cast": ["harpy", "monk", "engineer", "imp", "chef"],
+			"steps": [
+				{
+					"reminder": ["monk", "harpy", "Mad"]
+				},
+				{
+					"reminder": ["engineer", "harpy", "2nd"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "harpy",
+					"seat": "monk",
+					"is": {
+						"characterId": "harpy",
+						"seatId": "@monk",
+						"breaking": "death",
+						"dies": ["@monk", "@engineer"]
+					}
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "harpy",
+					"seat": "engineer",
+					"is": null
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@harpy.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@engineer.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Oracle trusts dead Alchemist and gets killed",
+			"source": "https://wiki.bloodontheclocktower.com/Harpy#Examples",
+			"quote": "The Harpy chooses the Oracle and the dead Alchemist. The Oracle claims that they trust the Alchemist because their Oracle information indicates that they were not evil. The Storyteller declares that the Oracle dies.",
+			"cast": ["harpy", "oracle", "alchemist", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "alchemist"
+				},
+				{
+					"reminder": ["oracle", "harpy", "Mad"]
+				},
+				{
+					"reminder": ["alchemist", "harpy", "2nd"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "harpy",
+					"seat": "oracle",
+					"matches": {
+						"breaking": "death",
+						"dies": ["@oracle"]
+					}
+				},
+				{
+					"dies": ["oracle", "harpy"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@oracle",
+					"matches": {
+						"dead": true,
+						"deathCause": "harpy"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Farmer clears others, leaving target suspected",
+			"source": "https://wiki.bloodontheclocktower.com/Harpy#Examples",
+			"quote": "The Farmer is chosen by the Harpy. As they don't have any information themselves to claim in order to imply that the other player is evil, they make a concerted effort to find information that might clear each of the other living people, leaving their target as the remaining Demon candidate and therefore evil by implication.",
+			"cast": ["harpy", "farmer", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["farmer", "harpy", "Mad"]
+				},
+				{
+					"reminder": ["chef", "harpy", "2nd"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "harpy",
+					"seat": "farmer",
+					"matches": {
+						"breaking": "death",
+						"dies": ["@farmer", "@chef"]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@harpy.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@farmer.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "places Mad on the first player and 2nd on the second at its night step",
+			"source": "https://wiki.bloodontheclocktower.com/Harpy#How_to_Run",
+			"quote": "Each night, wake the Harpy. The Harpy points to one player, then another player. Mark the first player with the MAD reminder and the second player with the 2ND reminder.",
+			"steps": [
+				{
+					"probe": "nightTextRaw",
+					"character": "harpy",
+					"night": "first",
+					"contains": "[+Mad] [+2nd]"
+				},
+				{
+					"probe": "nightTextRaw",
+					"character": "harpy",
+					"night": "other",
+					"contains": "[+Mad] [+2nd]"
+				}
+			]
+		},
+		{
+			"name": "lets 2nd go on any player, dead or the Harpy",
+			"source": "https://wiki.bloodontheclocktower.com/Harpy#How_to_Run",
+			"quote": "The Harpy points to one player, then another player.",
+			"cast": ["harpy", "monk", "engineer", "imp", "chef"],
+			"steps": [
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "harpy",
+						"label": "2nd"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "harpy",
+						"label": "2nd"
+					},
+					"seat": "harpy",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "harpy",
+						"label": "2nd"
+					},
+					"seat": "engineer",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "shows the Mad player the Harpy token on This character selected you",
+			"source": "https://wiki.bloodontheclocktower.com/Harpy#How_to_Run",
+			"quote": "Wake the player marked MAD. Show the THIS CHARACTER SELECTED YOU info token then the Harpy token, then point to the player marked 2ND.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "harpy",
+					"tokenId": "selected-you",
+					"count": 1,
+					"matches": {
+						"characterIds": ["harpy"]
+					}
+				}
+			]
+		},
+		{
+			"name": "offers the Harpy as the cause of death for the Mad and 2nd players by day",
+			"source": "https://wiki.bloodontheclocktower.com/Harpy#How_to_Run",
+			"quote": "Tomorrow, if the player marked MAD is not mad that the player marked 2ND is evil, you may kill one or both players.",
+			"cast": ["harpy", "monk", "engineer", "imp", "chef"],
+			"steps": [
+				{
+					"reminder": ["monk", "harpy", "Mad"]
+				},
+				{
+					"reminder": ["engineer", "harpy", "2nd"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "monk",
+					"day": true,
+					"contains": "harpy"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "engineer",
+					"day": true,
+					"contains": "harpy"
+				}
+			]
+		}
+	]
+}

@@ -6,6 +6,7 @@ class SessionDialogs {
 	gameSettings = $state(false);
 	transfer = $state(false);
 	closeRoom = $state(false);
+	listing = $state(false);
 }
 
 export const sessionDialogs = new SessionDialogs();

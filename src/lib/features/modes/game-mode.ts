@@ -8,22 +8,20 @@ import type { AnyDuplicates } from '#lib/core/rules/setup/bag-characters.ts';
 import {
 	allowedOffScript,
 	modeRule,
-	STANDARD,
 	withRules,
 	type CombinedSetup,
 	type GameMode,
 	type SpecialRule
 } from '#lib/core/modes/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
-import { findMode } from './custom-modes.svelte.ts';
-import { readGameMode } from './game-mode-store.ts';
+import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 import { readExtras } from './mode-extras.ts';
 
 /** The game's mode with its rules; undefined for a game started without one (standard). */
 export function gameModeOf(gameId: GameId): (GameMode & { setup: CombinedSetup }) | undefined {
 	const record = readGameMode(gameId);
 	if (!record) return undefined;
-	return withRules(findMode(record.modeId) ?? STANDARD, record.rules);
+	return withRules(modeOfRecord(record), record.rules);
 }
 
 /**
@@ -35,7 +33,7 @@ export function gameModeOf(gameId: GameId): (GameMode & { setup: CombinedSetup }
 export function playedRules(gameId: GameId): SpecialRule[] {
 	const record = readGameMode(gameId);
 	if (!record) return [];
-	const own = modeRule(findMode(record.modeId) ?? STANDARD);
+	const own = modeRule(modeOfRecord(record));
 	return [...(own ? [own] : []), ...record.rules];
 }
 

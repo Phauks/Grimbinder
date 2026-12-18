@@ -1,0 +1,349 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Judge stops Po's execution; Slayer remains doomed (the Judge uses the ability)",
+			"source": "https://wiki.bloodontheclocktower.com/Judge#Examples",
+			"quote": "The Slayer was about to die, but the Po is nominated and every alive player votes, so now the Po is about to die. The evil Judge decides that the Po’s execution fails. So, as before, the Slayer is about to die, and the nomination process continues.",
+			"cast": ["judge", "slayer", "chef", "empath", "monk", "po"],
+			"steps": [
+				{
+					"becomes": ["judge", "judge", "evil"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "slayer"]
+				},
+				{
+					"nominate": ["empath", "po"]
+				},
+				{
+					"probe": "dayUseWho",
+					"character": "judge",
+					"is": "nominee"
+				},
+				{
+					"probe": "dayUseSuggestion",
+					"seat": "judge",
+					"who": "nominee",
+					"is": "@po"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@judge",
+						"characterId": "judge",
+						"on": "@po"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@judge.reminders",
+					"matches": [
+						{
+							"characterId": "judge",
+							"label": "No Ability"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 1: Judge stops Po's execution; Slayer remains doomed (the Po's execution fails, so nobody is executed and who is about to die stays the Storyteller's)",
+			"source": "https://wiki.bloodontheclocktower.com/Judge#Examples",
+			"quote": "The Slayer was about to die, but the Po is nominated and every alive player votes, so now the Po is about to die. The evil Judge decides that the Po’s execution fails. So, as before, the Slayer is about to die, and the nomination process continues.",
+			"cast": ["judge", "slayer", "chef", "empath", "monk", "po"],
+			"steps": [
+				{
+					"becomes": ["judge", "judge", "evil"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "slayer"]
+				},
+				{
+					"nominate": ["empath", "po"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@po",
+						"outcome": {
+							"kind": "failed",
+							"characterId": "judge"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@po.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"at": "3.kind",
+					"is": "execution-failed"
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"not": true,
+					"includes": {
+						"kind": "execution"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@judge.reminders",
+					"matches": [
+						{
+							"characterId": "judge",
+							"label": "No Ability"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Judge forces Goon's execution after Grandmother's nomination (only another player's nomination counts)",
+			"source": "https://wiki.bloodontheclocktower.com/Judge#Examples",
+			"quote": "The good Judge nominates the Professor. Nobody votes, but the Judge may not use their ability. A Traveller's exile is voted on. Once again, the Judge may not use their ability. The Grandmother nominates the Goon. Even though the Goon got only one vote, the Judge decides that the Goon is executed immediately.",
+			"cast": ["judge", "professor", "grandmother", "goon", "gunslinger", "imp"],
+			"steps": [
+				{
+					"becomes": ["judge", "judge", "good"]
+				},
+				{
+					"becomes": ["gunslinger", "gunslinger", "evil"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["judge", "professor"]
+				},
+				{
+					"probe": "dayUseSuggestion",
+					"seat": "judge",
+					"who": "nominee",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@gunslinger"
+					}
+				},
+				{
+					"probe": "dayUseSuggestion",
+					"seat": "judge",
+					"who": "nominee",
+					"is": null
+				},
+				{
+					"nominate": ["grandmother", "goon"]
+				},
+				{
+					"probe": "dayUseSuggestion",
+					"seat": "judge",
+					"who": "nominee",
+					"is": "@goon"
+				},
+				{
+					"execute": "goon"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@goon.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@goon.deathCause",
+					"is": "execution"
+				},
+				{
+					"probe": "isExecution",
+					"cause": "execution",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "may rule on the latest nomination, until another player is nominated",
+			"source": "https://wiki.bloodontheclocktower.com/Judge#How_to_Run",
+			"quote": "At any time during a nomination for execution—from the moment that the nomination is declared to the moment before a new player is nominated for execution—the Judge can declare that this execution succeeds or fails.",
+			"cast": ["judge", "chef", "empath", "monk", "goon", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "goon"]
+				},
+				{
+					"probe": "dayUseSuggestion",
+					"seat": "judge",
+					"who": "nominee",
+					"is": "@goon"
+				},
+				{
+					"probe": "executionOutcomes",
+					"nominee": "goon",
+					"is": [
+						{
+							"kind": "force",
+							"characterId": "judge",
+							"seatId": "@judge",
+							"works": true
+						}
+					]
+				},
+				{
+					"nominate": ["empath", "monk"]
+				},
+				{
+					"probe": "dayUseSuggestion",
+					"seat": "judge",
+					"who": "nominee",
+					"is": "@monk"
+				}
+			]
+		},
+		{
+			"name": "executes the nominee when the Judge says the execution succeeds",
+			"source": "https://wiki.bloodontheclocktower.com/Judge#How_to_Run",
+			"quote": "If the Judge declares that it succeeds, the nominated player is executed and you may proceed to the night phase (as there may only be one execution per day).",
+			"cast": ["judge", "chef", "empath", "monk", "goon", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "goon"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@goon",
+						"outcome": {
+							"kind": "forced",
+							"characterId": "judge"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@goon.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"at": "2",
+					"matches": {
+						"kind": "execution",
+						"seatId": "@goon",
+						"forcedBy": {
+							"characterId": "judge"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "logs a failed execution as no execution, and nominations go on",
+			"source": "https://wiki.bloodontheclocktower.com/Judge#How_to_Run",
+			"quote": "If the Judge declares that it fails, the nominated player is no longer about to die and they are treated as receiving zero votes for execution, and the nomination process continues.",
+			"cast": ["judge", "chef", "empath", "monk", "goon", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "goon"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@goon",
+						"outcome": {
+							"kind": "failed",
+							"characterId": "judge"
+						}
+					}
+				},
+				{
+					"nominate": ["empath", "monk"]
+				},
+				{
+					"execute": "monk"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@goon.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "marks the Judge No Ability, after which a ruling is flagged as used",
+			"source": "https://wiki.bloodontheclocktower.com/Judge#How_to_Run",
+			"quote": "The Judge loses their ability—put the Judge’s NO ABILITY reminder token by the Judge token.",
+			"cast": ["judge", "chef", "empath", "monk", "goon", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "goon"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@goon",
+						"outcome": {
+							"kind": "forced",
+							"characterId": "judge"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@judge.reminders",
+					"matches": [
+						{
+							"characterId": "judge",
+							"label": "No Ability"
+						}
+					]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["empath", "monk"]
+				},
+				{
+					"probe": "executionOutcomes",
+					"nominee": "monk",
+					"matches": [
+						{
+							"characterId": "judge",
+							"problem": "used"
+						}
+					]
+				}
+			]
+		}
+	]
+}

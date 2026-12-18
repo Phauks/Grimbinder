@@ -1,0 +1,580 @@
+{
+	"tests": [
+		{
+			"name": "rebirth: offers a rebirth to a player who just died",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [1, "demon"]
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 1,
+					"is": "hindu"
+				}
+			]
+		},
+		{
+			"name": "rebirth: offers none without the Hindu",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": [1, "demon"]
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 1,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "rebirth: offers none to a living player",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 2,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "rebirth: keeps an evil player evil",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [4, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@4",
+						"characterId": "gunslinger"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@4",
+					"matches": {
+						"characterId": "gunslinger",
+						"dead": false
+					}
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": 4,
+					"is": "evil"
+				}
+			]
+		},
+		{
+			"name": "rebirth: ends the game for good when the Demon is among the first four to die",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [5, "execution"]
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 5,
+					"is": null
+				},
+				{
+					"probe": "rebirthOf",
+					"seat": 5,
+					"is": "hindu"
+				},
+				{
+					"probe": "promptable",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"characterId": "hindu"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rebirth: lets a living Scarlet Woman keep the game going (the Demon is not reborn, so its death works as any Demon's)",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "scarletwoman", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [5, "execution"]
+				},
+				{
+					"probe": "promptable",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "rebirth: lets the Imp's star pass keep the game going",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [5, "demon"]
+				},
+				{
+					"probe": "promptable",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "rebirth: ends it as usual once four have been reborn",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": [
+				"princess",
+				"chef",
+				"empath",
+				"monk",
+				"scarletwoman",
+				"imp",
+				"mayor",
+				"soldier",
+				"ravenkeeper",
+				"undertaker"
+			],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [0, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@0",
+						"characterId": "gunslinger"
+					}
+				},
+				{
+					"dies": [1, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@1",
+						"characterId": "beggar"
+					}
+				},
+				{
+					"dies": [2, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@2",
+						"characterId": "thief"
+					}
+				},
+				{
+					"dies": [3, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@3",
+						"characterId": "bureaucrat"
+					}
+				},
+				{
+					"dies": [5, "execution"]
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0.characterId",
+					"is": null
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0.holds",
+					"includes": {
+						"rule": "becomes-demon"
+					}
+				}
+			]
+		},
+		{
+			"name": "optional rule: offers the Demon a rebirth while a Minion lives to take it on",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "hindu",
+						"on": true
+					}
+				},
+				{
+					"dies": [5, "demon"]
+				},
+				{
+					"probe": "game.at",
+					"path": "optionalRules",
+					"is": ["hindu"]
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 5,
+					"is": "hindu"
+				},
+				{
+					"probe": "demonHeirs",
+					"seat": 5,
+					"via": "hindu",
+					"is": ["@4"]
+				}
+			]
+		},
+		{
+			"name": "optional rule: offers none, and good wins, with no living Minion",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "hindu",
+						"on": true
+					}
+				},
+				{
+					"dies": [4, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@4",
+						"characterId": "gunslinger"
+					}
+				},
+				{
+					"dies": [5, "demon"]
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 5,
+					"is": null
+				},
+				{
+					"probe": "promptable",
+					"matches": [{}]
+				}
+			]
+		},
+		{
+			"name": "optional rule: off, the Demon has no heirs",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [5, "demon"]
+				},
+				{
+					"probe": "demonHeirs",
+					"seat": 5,
+					"via": "hindu",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "optional rule: the Minion becomes the Demon the reborn Demon was",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "hindu",
+						"on": true
+					}
+				},
+				{
+					"dies": [5, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@5",
+						"characterId": "gunslinger"
+					}
+				},
+				{
+					"becomes": [4, "imp", "evil"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@5",
+					"matches": {
+						"characterId": "gunslinger",
+						"dead": false
+					}
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": 5,
+					"is": "evil"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@4",
+					"matches": {
+						"characterId": "imp",
+						"dead": false
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "rebirth: offers a reborn player none when they die again",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [1, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@1",
+						"characterId": "gangster"
+					}
+				},
+				{
+					"dies": [1, "demon"]
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 1,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 1: the executed Princess becomes the Gangster, still good",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu#Examples",
+			"quote": "Julian is a Princess. He is executed and becomes the Gangster.",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": ["princess", "execution"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@princess",
+						"characterId": "gangster"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@princess",
+					"matches": {
+						"characterId": "gangster",
+						"dead": false
+					}
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "princess",
+					"is": "good"
+				},
+				{
+					"probe": "game.at",
+					"path": "reincarnated",
+					"is": ["@princess"]
+				}
+			]
+		},
+		{
+			"name": "Example 2: four rebirths, then the fifth player stays dead",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu#Examples",
+			"quote": "Lachlan is the Sweetheart. He dies and becomes the Cacklejack. Nobody is drunk because the Sweetheart is no longer in play. Evin is the Engineer. He dies and becomes the Judge. That night, the Po kills Marianna, Abdallah, and Lewis. Marianna becomes the Gnome and Abdallah becomes the Harlot.",
+			"cast": ["sweetheart", "engineer", "chef", "empath", "monk", "poisoner", "po"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": [0, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@0",
+						"characterId": "cacklejack"
+					}
+				},
+				{
+					"dies": [1, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@1",
+						"characterId": "judge"
+					}
+				},
+				{
+					"dies": [2, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@2",
+						"characterId": "gnome"
+					}
+				},
+				{
+					"dies": [3, "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@3",
+						"characterId": "harlot"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "reincarnated",
+					"is": ["@0", "@1", "@2", "@3"]
+				},
+				{
+					"dies": [4, "demon"]
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": 4,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "offers a rebirth to a player who is executed, as to one killed at night",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu#How_to_Run",
+			"quote": "If a player dies, they become a Traveller character of your choice.",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "reincarnatedBy",
+					"seat": "chef",
+					"is": "hindu"
+				}
+			]
+		},
+		{
+			"name": "warns when a dead player is reborn as a character that is not a Traveller",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu#How_to_Run",
+			"quote": "If a player dies, they become a Traveller character of your choice. Declare which Traveller they are.",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@chef",
+						"characterId": "soldier"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["not-traveller"]
+				}
+			]
+		},
+		{
+			"name": "does not warn when a dead player is reborn as a Traveller",
+			"source": "https://wiki.bloodontheclocktower.com/Hindu#How_to_Run",
+			"quote": "If a player dies, they become a Traveller character of your choice. Declare which Traveller they are.",
+			"cast": ["princess", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "hindu"
+				},
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"do": {
+						"type": "Reincarnate",
+						"seatId": "@chef",
+						"characterId": "gunslinger"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		}
+	]
+}

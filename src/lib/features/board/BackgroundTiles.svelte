@@ -113,8 +113,6 @@
 	.heading {
 		color: var(--on-surface-muted);
 		font: 600 0.8rem var(--font-control);
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 	}
 	.presets {
 		display: grid;

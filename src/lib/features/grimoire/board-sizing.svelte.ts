@@ -12,7 +12,9 @@ import { preferences } from '#lib/ui/preferences.svelte.ts';
 import {
 	clearOfCorner,
 	keepInside,
+	onRing,
 	reminderTokenSize,
+	ringOnly,
 	seatPoints,
 	seatTokenSize,
 	type SeatLayout,
@@ -121,8 +123,8 @@ export class BoardSizing {
 			keepInside(seatPoints(game.seating, l, board, spacedFor), board, this.size / 2 + UNIT);
 		return clearOfCorner(
 			onBoard(layout),
-			game.seating.map((id) => !layout.placed[id]),
-			onBoard({ ...layout, placed: {} }),
+			game.seating.map((id) => onRing(layout, id)),
+			onBoard(ringOnly(layout)),
 			board,
 			{ w: this.timerW + 12, h: this.timerH + 12 },
 			this.size / 2

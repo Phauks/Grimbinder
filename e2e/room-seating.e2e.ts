@@ -257,6 +257,27 @@ test('Character selection opens Seating, and Done comes back to it', async ({ pa
 	await expect(page).toHaveURL(setup);
 });
 
+test('Done in Seating ends a seat still waiting for its place, with its Cancel and spots', async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await enterSeating(page);
+	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
+	const spots = page.getByRole('button', { name: /^Place between/ });
+	await seatingTools(page).getByRole('button', { name: 'Add seat' }).tap();
+	await expect(spots.first()).toBeVisible();
+	await expect(bar.getByRole('button', { name: 'Cancel' })).toBeVisible();
+	// A phone's bar swaps to the seat's own Cancel; beside the board the pane keeps Done
+	// (Trevor, 2026-12-17: after Done, Cancel and the spots between seats stayed).
+	const done = page.getByTestId('pane-seats').getByRole('button', { name: 'Done' });
+	await ((await done.isVisible()) ? done : bar.getByRole('button', { name: 'Cancel' })).tap();
+	await expect(spots).toHaveCount(0);
+	await expect(bar.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+});
+
 test('the bag draw opens Seating as Character selection does, and Done comes back to the draw', async ({
 	page
 }) => {

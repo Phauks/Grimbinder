@@ -36,7 +36,7 @@ import {
 	toBoard,
 	chooseScript
 } from './new-game.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { openMenu, openSettingsDialog, theMenu } from './shell.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import {
@@ -57,10 +57,11 @@ import {
 	tapToSeat
 } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
-import { addSeat, seatingTools } from './seating.ts';
+import { addSeat, distributeButton, seatingTools } from './seating.ts';
 import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
+import { savedGame } from './saved-game.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -77,11 +78,19 @@ async function removeReminders(
 	await expect(settings).toBeHidden();
 }
 
-async function startGame(page: Page, script = 'Trouble Brewing') {
-	await page.goto('/new');
-	await pickScript(page, script);
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await toBoard(page);
+/**
+ * A new game on the board, loaded from a saved copy after the worker's first walk (saved-game.ts).
+ * A test of the browser's Back walks New game itself: a loaded game has no New game behind it.
+ */
+async function startGame(page: Page, script = 'Trouble Brewing', walk = false) {
+	const create = async () => {
+		await page.goto('/new');
+		await pickScript(page, script);
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await toBoard(page);
+	};
+	if (walk) await create();
+	else await savedGame(page, script, create);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 }
 
@@ -964,8 +973,10 @@ test('seats can be arranged: dragged anywhere, kept through a rotation, distribu
 
 	// Distribute (Trevor, 2026-11-01: was Spread evenly) puts everyone back round the table.
 	await menu(page, 'Seating');
-	await toolbar.getByRole('button', { name: 'Distribute' }).tap();
-	await expect(toolbar.getByRole('button', { name: 'Distribute' })).toBeDisabled();
+	await (await distributeButton(page)).tap();
+	await expect(await distributeButton(page)).toBeDisabled();
+	if (await page.getByRole('dialog', { name: 'Room map' }).count())
+		await page.keyboard.press('Escape');
 	const spread = await centre(1);
 	expect(Math.abs(spread.x - from.x)).toBeLessThan(4);
 	expect(Math.abs(spread.y - from.y)).toBeLessThan(4);
@@ -983,7 +994,7 @@ test('seats can be arranged: dragged anywhere, kept through a rotation, distribu
 	await page.mouse.move((c2.x + past.x) / 2, (c2.y + past.y) / 2, { steps: 4 });
 	await page.mouse.move(past.x, past.y, { steps: 4 });
 	await page.mouse.up();
-	await toolbar.getByRole('button', { name: 'Distribute' }).tap();
+	await (await distributeButton(page)).tap();
 	// Seats 3 and 4 move up one place; the dragged seat is now Seat 4, where seat 4 was.
 	const four = await centre(4);
 	expect(Math.abs(four.x - c4.x)).toBeLessThan(4);
@@ -1793,7 +1804,7 @@ test('the board can go full screen from the app menu, and back', async ({ page }
 	const toolbar = page.getByRole('toolbar', { name: 'Grimoire' });
 	await expect(toolbar.getByRole('button', { name: 'Full screen' })).toHaveCount(0);
 	// The drawer closes as an item runs, so each look opens the menu again.
-	const drawer = page.getByRole('dialog', { name: 'Grimbinder' });
+	const drawer = page.getByRole('dialog', { name: APP_NAME });
 	const item = async () =>
 		((await drawer.isVisible()) ? drawer : await theMenu(page)).getByRole('button', {
 			name: 'Full screen',
@@ -4466,7 +4477,7 @@ test('a reminder dragged out of the bank at a shallow angle, or after a hold, is
 
 test('Back closes an open sheet first, then asks before leaving the game', async ({ page }) => {
 	// Trevor, 2026-10-17: the browser's Back, a back swipe or Android's Back button.
-	await startGame(page);
+	await startGame(page, 'Trouble Brewing', true);
 	const board = page.url();
 	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
 
@@ -5840,7 +5851,10 @@ test("a game mode is named where the script's name is, apart from it", async ({ 
 	await page.reload();
 	// Trevor (2026-10-18): different text and styling for alternative game modes.
 	await expect(page.getByTestId('game-mode')).toHaveText('Sushi Buffet');
-	await expect(page.getByTestId('script-title')).toContainText(/Trouble Brewing\s*Sushi Buffet/);
+	// The game's name follows the script's, on a line of its own or starting the mode's.
+	await expect(page.getByTestId('script-title')).toContainText(
+		/Trouble Brewing\s*Blood on the Clocktower[\s·]*Sushi Buffet/
+	);
 });
 
 test('the script name in the corner keeps clear of every seat, and a town names its mode once', async ({

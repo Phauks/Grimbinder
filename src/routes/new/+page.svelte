@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import NewGame from '#lib/features/grimoire/NewGame.svelte';

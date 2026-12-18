@@ -1,0 +1,424 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Reads two, then zero: Exorcist woke Shabaloth",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid#Examples",
+			"quote": "The Chambermaid chooses the Exorcist and the Innkeeper, and learns a \"2.\" The next night, the Exorcist chooses the Shabaloth, which will wake the Shabaloth. Later, Chambermaid chooses the Shabaloth and the Fool. Since the Shabaloth only woke due to the Exorcist ability, the Chambermaid learns a \"0\".",
+			"cast": ["chambermaid", "exorcist", "innkeeper", "fool", "shabaloth", "goon"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@exorcist", "@innkeeper"],
+						"number": 2
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["shabaloth", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@fool", "@shabaloth"],
+						"number": 0
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Chambermaid's reading of two is wrong",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid#Examples",
+			"quote": "It is the second night. The Chambermaid chooses the Grandmother and the evil Goon, and learns a \"2.\" Only the Goon will wake tonight, but the Chambermaid is drunk.",
+			"cast": ["chambermaid", "grandmother", "goon", "chef", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@goon",
+						"alignment": "evil"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"drunk": "chambermaid"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"choice": {
+						"seats": ["@grandmother", "@goon"],
+						"number": 2
+					},
+					"is": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"not": true,
+					"includes": {
+						"seats": ["@grandmother", "@goon"],
+						"number": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Assassin's idle wake counts; Gossip stays hidden",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid#Examples",
+			"quote": "It is the first night. The Chambermaid chooses the Assassin and the Moonchild, and learns a \"0\" because the Assassin does not wake to use their ability on the first night. The next night, they choose the Assassin and the Gossip. The Assassin woke but did not use their ability. The Gossip ability is used, but the Gossip does not wake to use it. The Chambermaid learns a \"1\".",
+			"cast": ["chambermaid", "assassin", "moonchild", "gossip", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "first",
+					"at": "options",
+					"includes": {
+						"seats": ["@assassin", "@moonchild"],
+						"number": 0
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@assassin", "@gossip"],
+						"number": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "chooses two players and is shown a number, on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid#How_to_Run",
+			"quote": "Each night, wake the Chambermaid. They point at any two alive players except themself.",
+			"cast": ["chambermaid", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "first",
+					"matches": {
+						"kind": "number",
+						"seatCount": 2
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"matches": {
+						"kind": "number",
+						"seatCount": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "counts how many of the two woke tonight, from zero to two",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid#How_to_Run",
+			"quote": "Show the Chambermaid fingers (0, 1, or 2) equaling the number of chosen characters who woke tonight.",
+			"cast": ["chambermaid", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "first",
+					"at": "options",
+					"includes": {
+						"seats": ["@chef", "@poisoner"],
+						"number": 2
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "first",
+					"at": "options",
+					"includes": {
+						"seats": ["@chef", "@monk"],
+						"number": 1
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "first",
+					"at": "options",
+					"includes": {
+						"seats": ["@monk", "@imp"],
+						"number": 0
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@monk", "@imp"],
+						"number": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "is not woken while fewer than two other players are alive",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid#How_to_Run",
+			"quote": "Do not wake the Chambermaid if there are not two players alive to be chosen (due to the Mastermind, Zombuul, etc.).",
+			"cast": ["chambermaid", "chef", "mastermind", "imp"],
+			"steps": [
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"dies": ["mastermind", "demon"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Chambermaid info: counts a player whose character wakes on other nights, not one who does not",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid",
+			"cast": ["chambermaid", "chef", "empath", "seamstress", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@chef", "@empath"],
+						"number": 1
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@empath", "@poisoner"],
+						"number": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "Chambermaid info: counts a Seamstress asked whether to use their ability, until it is used",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid",
+			"cast": ["chambermaid", "chef", "empath", "seamstress", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@chef", "@seamstress"],
+						"number": 1
+					}
+				},
+				{
+					"reminder": ["seamstress", "seamstress", "No Ability"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@chef", "@seamstress"],
+						"number": 0
+					}
+				}
+			]
+		},
+		{
+			"name": "Chambermaid info: leaves out dead players and the Chambermaid",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid",
+			"cast": ["chambermaid", "chef", "empath", "seamstress", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": ["empath", "demon"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"matches": [
+						{
+							"seats": ["@chef", "@seamstress"]
+						},
+						{
+							"seats": ["@chef", "@poisoner"]
+						},
+						{
+							"seats": ["@chef", "@imp"]
+						},
+						{
+							"seats": ["@seamstress", "@poisoner"]
+						},
+						{
+							"seats": ["@seamstress", "@imp"]
+						},
+						{
+							"seats": ["@poisoner", "@imp"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Mathematician jinx: the Mathematician wakes later in the night than the Chambermaid",
+			"jinx": "mathematician",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid (Related Jinxes)",
+			"quote": "The Chambermaid can detect if the Mathematician will wake tonight.",
+			"script": ["chambermaid", "mathematician", "soldier", "empath", "imp"],
+			"cast": ["chambermaid", "mathematician", "soldier", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "empath", "chambermaid", "mathematician", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "imp", "empath", "chambermaid", "mathematician", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "Mathematician jinx: counts the Mathematician as waking tonight, every night",
+			"jinx": "mathematician",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid (Related Jinxes)",
+			"quote": "The Chambermaid can detect if the Mathematician will wake tonight.",
+			"script": ["chambermaid", "mathematician", "soldier", "empath", "imp"],
+			"cast": ["chambermaid", "mathematician", "soldier", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "first",
+					"at": "options",
+					"includes": {
+						"seats": ["@mathematician", "@soldier"],
+						"number": 1
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@mathematician", "@soldier"],
+						"number": 1
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@mathematician", "@empath"],
+						"number": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "Mathematician jinx: counts a poisoned Mathematician, who still wakes",
+			"jinx": "mathematician",
+			"source": "https://wiki.bloodontheclocktower.com/Chambermaid (Related Jinxes)",
+			"quote": "if the Mathematician will wake tonight",
+			"script": ["chambermaid", "mathematician", "soldier", "empath", "imp"],
+			"cast": ["chambermaid", "mathematician", "soldier", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"poisoned": "mathematician"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@mathematician", "@soldier"],
+						"number": 1
+					}
+				}
+			]
+		}
+	]
+}

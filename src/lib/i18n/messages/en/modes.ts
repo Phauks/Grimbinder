@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /**
  * Game modes (src/lib/features/modes): the mode picker on New game, Inspect and restricted
@@ -24,6 +24,7 @@ export const modes = {
 	'modes.gameVersion': '{game}, version {version}',
 	'modes.gameVersionNow': '{game}, version {version} (this app plays version {current})',
 	'modes.info.title': 'Game info',
+	'modes.info.game': 'Game',
 	'modes.info.script': 'Script',
 	'modes.info.author': 'Author',
 	'modes.info.version': 'Version',
@@ -382,8 +383,11 @@ export const modes = {
 	'modes.field.death.speak': 'The dead speak',
 	'modes.field.death.vote': 'The dead vote',
 	'modes.field.night.narrated': 'The app can run it',
-	'modes.part.chat': 'Room chat',
-	'modes.field.chat.onMove': 'When a player moves rooms',
+	'modes.part.communication': 'Talking online',
+	'modes.field.communication.day': 'By day',
+	'modes.field.communication.night': 'At night',
+	'modes.field.communication.chatOnMove': 'Typed chat when a player moves',
+	'modes.field.communication.spectatorChat': 'Spectators chat',
 	'modes.field.cite': 'Source',
 	'modes.field.instructions': 'Storyteller instructions',
 	'modes.field.types': 'Types',

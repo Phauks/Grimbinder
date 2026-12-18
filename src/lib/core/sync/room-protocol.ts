@@ -24,8 +24,10 @@ import type { PlayerMessage } from './room-messages.ts';
 import type { GameOver, RoomMember } from './room.ts';
 import type { TransferDetails, TransferStatus } from './room-transfer.ts';
 import type { PushAddress } from './web-push.ts';
+import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
+import type { RoomArt } from './room-art.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
@@ -52,6 +54,11 @@ export type ClientMessage =
 			/** From the Storyteller: its app shows players' messages (room-messages.ts). */
 			inbox?: boolean;
 	  }
+	/**
+	 * From the Storyteller: their game in Public games (public-games.ts), or off the list with
+	 * `null`. Only a signed-in Storyteller can list a game.
+	 */
+	| { type: 'listing'; listing: PublicListing | null }
 	// From a player.
 	/** The player's name (the Storyteller seats them); older apps also send a seat, ignored. */
 	| { type: 'request'; name: string; seatId?: SeatId }
@@ -204,6 +211,8 @@ export type ClientMessage =
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
 	/** Lets spectators message the Storyteller, or stops them (Trevor, 2026-11-03). */
 	| { type: 'spectator-messages'; allow: boolean }
+	// The character art pack offered to phones (room-art.ts), or null for none.
+	| { type: 'art'; art: RoomArt | null }
 	/** Opens a room transfer with this code's hash, or changes whether it brings the game. */
 	| { type: 'open-transfer'; codeHash: string; bringGame: boolean }
 	| { type: 'close-transfer' }
@@ -336,6 +345,7 @@ export interface PlayerView {
 	seatingOpen?: true; // This phone may drag its own disc (plan J38).
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
+	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 }
 
 /**
@@ -421,10 +431,17 @@ export type ServerMessage =
 	/** To the Storyteller's device: where a phone asks to sit (plan J38); never kept. */
 	| SitWish
 	| { type: 'refused'; reason: RefusedReason }
+	/**
+	 * To the Storyteller's device: the room's public listing now, after it changed or when it
+	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in).
+	 */
+	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'invalid' }
 	| { type: 'closed' };
 
 /**
  * `too-old`: the app must update before it can use the room; the room itself is fine.
  * `removed`: the Storyteller removed this phone for the current game (plan J37).
+ * `sign-in`: the game is in Public games, which only signed-in people can join.
  */
-export type RefusedReason = 'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed';
+export type RefusedReason =
+	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in';

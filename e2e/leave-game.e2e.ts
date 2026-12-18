@@ -1,6 +1,6 @@
 import { expectOnGrim } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openPlayers } from './players.ts';
 
