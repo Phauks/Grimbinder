@@ -118,6 +118,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:library-labels-before-sync': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:library-labels-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:library-preview': { home: 'device', why: "the Library's preview on this screen" },
+	'grim-games:backgrounds:library:v1': {
+		home: 'device',
+		why: 'Workshop backgrounds kept on this device (library-backgrounds)'
+	},
 	'grim-games:mode-inspect-changed-only': { home: 'device', why: 'a view choice on this screen' },
 	'grim-games:nav-collapsed': { home: 'device', why: 'the sidebar folded on this screen' },
 	'grim-games:new-game-draft:v1': { home: 'device', why: 'a New game being filled in' },
