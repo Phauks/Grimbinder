@@ -1,6 +1,7 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { CHARACTER_TYPES } from '#lib/core/data/index.ts';
+	import { gameHasType } from '#lib/features/reference/game-words.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import AddCharactersDialog from '#lib/features/setup/AddCharactersDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -8,6 +9,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { lab } from './lab-store.svelte.ts';
 	import type { LabSession } from './lab-session.svelte.ts';
+	import Select from '#lib/ui/primitives/Select.svelte';
+	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 
 	/**
 	 * The Character Lab's core character, on the left above its row (plan M47, Trevor
@@ -21,11 +24,25 @@
 	let { session }: Props = $props();
 
 	const setup = $derived(session.setup);
+	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
 	let adding = $state(false);
 </script>
 
 <section class="select" aria-label={t('lab.core')} data-testid="lab-select">
 	<div class="row">
+		<!-- The game the lab tests in, first (Trevor picked A, 2026-12-18: beside the core
+		     character, as the builders' Game drop-down comes first). -->
+		<div class="game">
+			<Select
+				label={t('lab.game')}
+				hideLabel
+				value={session.game}
+				options={gameOptions}
+				testid="lab-game"
+				disabled={session.loading}
+				onChange={(game: string) => session.setGame(game)}
+			/>
+		</div>
 		<div class="nav" data-testid="lab-core-nav">
 			<IconButton
 				icon="back"
@@ -60,7 +77,7 @@
 	<AddCharactersDialog
 		bind:open={adding}
 		title={t('lab.addTitle')}
-		types={CHARACTER_TYPES}
+		types={CHARACTER_TYPES.filter(gameHasType)}
 		characters={data.characters}
 		selected={session.core ? [session.core] : []}
 		jinxCounts
@@ -92,11 +109,17 @@
 	.select {
 		display: grid;
 		gap: var(--space-1);
+		container: lab-select / inline-size;
 	}
 	.row {
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
+	}
+	.game {
+		flex: 0 1 calc(var(--u) * 14);
+		min-width: 0;
 	}
 	.nav {
 		flex: 1;
@@ -111,6 +134,15 @@
 		justify-content: center;
 		min-width: 0;
 		color: var(--on-surface-muted);
+	}
+	/* A phone's row has no room for the game beside the character: the game takes its own line. */
+	@container lab-select (max-width: 36rem) {
+		.row {
+			flex-wrap: wrap;
+		}
+		.game {
+			flex-basis: 100%;
+		}
 	}
 	.filters {
 		display: grid;

@@ -11,3 +11,5 @@ static/data/
 # Written by Vitest (toMatchFileSnapshot)
 src/lib/core/data/official-pin.snap.json
 .claude/
+# Written by npm run words:generate
+scripts/word-lists/sources.json

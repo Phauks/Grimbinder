@@ -5,6 +5,8 @@
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import ViewerShare from './ViewerShare.svelte';
@@ -66,6 +68,7 @@
 		lead,
 		timer
 	}: Props = $props();
+	const gameCall = gameCallOf();
 	let viewerShareOpen = $state(false);
 	/** The room map's tools, in a sheet from Seating's bar (beside the board they are in the pane). */
 	let mapOpen = $state(false);
@@ -143,6 +146,8 @@
 		     shows, isn't theirs (Trevor, 2026-11-15). -->
 		<!-- Info tokens on every phone, in the room More left (Trevor, 2026-11-18). Not a
 		     spectator's. -->
+		<!-- Where the call's faces show (online play), while this board hosts a room. -->
+		{#if !watching && gameCall?.call}<CameraViewMenu />{/if}
 		{#if !watching}<Button
 				variant="quiet"
 				icon="info"
@@ -191,7 +196,7 @@
 		/* A fixed height, so swapping in the arranging controls never moves the board. */
 		flex: none;
 		box-sizing: border-box;
-		height: calc(var(--tap-target) + var(--space-2));
+		height: var(--board-toolbar-height);
 		display: flex;
 		align-items: center;
 		/* One spacing step everywhere (Trevor, 2026-10-16): the same inset from the screen's

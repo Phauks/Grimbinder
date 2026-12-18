@@ -3,7 +3,7 @@
  * of alignment is what is their win condition"). An alignment wins when every one of its
  * conditions holds. Required.
  */
-import { about, list, NUM, obj, STR, T, B, variants } from '#lib/core/data/field-spec.ts';
+import { about, B, INT, list, NUM, obj, opt, STR, T, variants } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
 
 /**
@@ -39,6 +39,12 @@ export const ALIGNMENTS = gamePart(
 				id: about('Lower-case id that character types name.', STR),
 				name: about('Its name, as players read it.', STR),
 				informed: about('Its players learn each other at the start.', B),
+				informedFrom: opt(
+					about(
+						'The fewest players at which they learn each other; at any number when left out.',
+						INT
+					)
+				),
 				win: about('It wins when all of these hold.', list(WIN))
 			})
 		)

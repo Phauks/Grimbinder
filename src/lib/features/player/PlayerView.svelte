@@ -79,6 +79,11 @@
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
+	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
+	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
+	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
+	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
+	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 
 	// A reading page for players, not a grimoire (Trevor, 2026-10-16): no seats or controls.
 
@@ -250,6 +255,25 @@
 			currentScript.current === script ? currentScript.saved : undefined
 		);
 	});
+
+	// Online play's call rides this phone's connection to the room it is in (features/voice):
+	// the room row's own, shared, so the phone stays one member with one socket.
+	let callRoom = $state.raw<RoomPlayer>();
+	$effect(() => {
+		const code = inRoom && inRoom === lastRoom() ? inRoom : undefined;
+		if (!code) return;
+		const player = useRoom(code);
+		callRoom = player;
+		return () => {
+			callRoom = undefined;
+			releaseRoom(player);
+		};
+	});
+	const gameCall = followGameCall(
+		() => callRoom && { socket: callRoom.voiceSocket, code: callRoom.code, player: callRoom },
+		'player'
+	);
+	watchModeration(() => gameCall.call);
 
 	/**
 	 * A players-only game's town (as PlayerGrim reads it, with no room) gives the Script and
@@ -478,6 +502,7 @@
 	{/if}
 </Page>
 <StorytellerSoundsAsk />
+{#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
 
 <!-- Overlays go beside the Page, not inside it. -->
 <!-- Leaving the script asks first (Trevor, 2026-10-19), but a room's link, a typed code and a

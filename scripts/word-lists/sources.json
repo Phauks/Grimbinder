@@ -1,0 +1,12027 @@
+{
+	"note": "Where each generated word came from: its Wikidata item (or WordNet) and its English Wikipedia views that month.",
+	"month": "2026-11",
+	"lists": {
+		"movies": [
+			[
+				"Avengers: Doomsday",
+				"Q113244839",
+				1454851
+			],
+			[
+				"The Odyssey",
+				"Q131547207",
+				1379878
+			],
+			[
+				"Obsession",
+				"Q136163067",
+				873142
+			],
+			[
+				"Spider-Man: Brand New Day",
+				"Q113244935",
+				792063
+			],
+			[
+				"The Hunger Games",
+				"Q212965",
+				505252
+			],
+			[
+				"Backrooms",
+				"Q125131076",
+				503886
+			],
+			[
+				"I, Robot",
+				"Q200572",
+				500475
+			],
+			[
+				"No Time to Die",
+				"Q21534241",
+				401039
+			],
+			[
+				"Rocky",
+				"Q188652",
+				359053
+			],
+			[
+				"Dune",
+				"Q60834962",
+				320042
+			],
+			[
+				"Avengers: Endgame",
+				"Q23781155",
+				314853
+			],
+			[
+				"Casino Royale",
+				"Q151904",
+				308799
+			],
+			[
+				"Project Hail Mary",
+				"Q107105860",
+				300665
+			],
+			[
+				"Interstellar",
+				"Q13417189",
+				298273
+			],
+			[
+				"The Batman",
+				"Q61117344",
+				296321
+			],
+			[
+				"Blade Runner",
+				"Q184843",
+				258932
+			],
+			[
+				"Meet the Parents",
+				"Q623724",
+				258648
+			],
+			[
+				"Little Fockers",
+				"Q921985",
+				248184
+			],
+			[
+				"Dune: Part Two",
+				"Q109228991",
+				241780
+			],
+			[
+				"Skyfall",
+				"Q4941",
+				241124
+			],
+			[
+				"Home Alone",
+				"Q105031",
+				230516
+			],
+			[
+				"Weapons",
+				"Q126487478",
+				229641
+			],
+			[
+				"Meet the Fockers",
+				"Q740489",
+				224747
+			],
+			[
+				"Thunderbolts*",
+				"Q112322474",
+				219086
+			],
+			[
+				"Spectre",
+				"Q18602670",
+				218068
+			],
+			[
+				"Dangal",
+				"Q20762668",
+				214641
+			],
+			[
+				"Tenet",
+				"Q63985561",
+				211948
+			],
+			[
+				"Sinners",
+				"Q125473145",
+				208612
+			],
+			[
+				"Superman",
+				"Q116547790",
+				195362
+			],
+			[
+				"Oppenheimer",
+				"Q108839994",
+				185423
+			],
+			[
+				"Quantum of Solace",
+				"Q181540",
+				182861
+			],
+			[
+				"Michael",
+				"Q116677364",
+				181616
+			],
+			[
+				"One Battle After Another",
+				"Q117085614",
+				180779
+			],
+			[
+				"The Graduate",
+				"Q217627",
+				166185
+			],
+			[
+				"Heat",
+				"Q42198",
+				166114
+			],
+			[
+				"The Godfather",
+				"Q47703",
+				165765
+			],
+			[
+				"GoldenEye",
+				"Q19089",
+				162639
+			],
+			[
+				"Carrie",
+				"Q162672",
+				159533
+			],
+			[
+				"Nosferatu",
+				"Q116361132",
+				158944
+			],
+			[
+				"Love Actually",
+				"Q190588",
+				157739
+			],
+			[
+				"Die Another Day",
+				"Q30931",
+				155724
+			],
+			[
+				"Prisoners",
+				"Q3404003",
+				152127
+			],
+			[
+				"The Sound of Music",
+				"Q60072",
+				151070
+			],
+			[
+				"V for Vendetta",
+				"Q5890",
+				150839
+			],
+			[
+				"Deadpool & Wolverine",
+				"Q102180106",
+				149240
+			],
+			[
+				"The Prestige",
+				"Q46551",
+				148449
+			],
+			[
+				"Remember Me",
+				"Q632680",
+				147750
+			],
+			[
+				"Kingdom of Heaven",
+				"Q207698",
+				143068
+			],
+			[
+				"Inglourious Basterds",
+				"Q153723",
+				140334
+			],
+			[
+				"The Shining",
+				"Q186341",
+				138342
+			],
+			[
+				"Spider-Man: No Way Home",
+				"Q68934496",
+				137742
+			],
+			[
+				"Arrival",
+				"Q20382729",
+				137323
+			],
+			[
+				"The Wizard of Oz",
+				"Q193695",
+				136728
+			],
+			[
+				"Friday the 13th",
+				"Q1243029",
+				135540
+			],
+			[
+				"The Shawshank Redemption",
+				"Q172241",
+				135068
+			],
+			[
+				"The Banshees of Inisherin",
+				"Q108314506",
+				131640
+			],
+			[
+				"Elf",
+				"Q949879",
+				130448
+			],
+			[
+				"The Lovely Bones",
+				"Q839123",
+				128868
+			],
+			[
+				"Inception",
+				"Q25188",
+				127342
+			],
+			[
+				"The Sixth Sense",
+				"Q183063",
+				125206
+			],
+			[
+				"Titanic",
+				"Q44578",
+				124831
+			],
+			[
+				"The Matrix",
+				"Q83495",
+				123937
+			],
+			[
+				"Avatar: Fire and Ash",
+				"Q29580929",
+				123900
+			],
+			[
+				"Never Say Never Again",
+				"Q180279",
+				121205
+			],
+			[
+				"Contact",
+				"Q270215",
+				120941
+			],
+			[
+				"Sicario",
+				"Q17337292",
+				119110
+			],
+			[
+				"It's a Wonderful Life",
+				"Q204191",
+				118458
+			],
+			[
+				"Dr. No",
+				"Q102754",
+				117688
+			],
+			[
+				"The Gentlemen",
+				"Q60614686",
+				117617
+			],
+			[
+				"Gladiator",
+				"Q128518",
+				117050
+			],
+			[
+				"The Dark Knight",
+				"Q163872",
+				117050
+			],
+			[
+				"The Avengers",
+				"Q182218",
+				115510
+			],
+			[
+				"Midsommar",
+				"Q55907451",
+				115262
+			],
+			[
+				"Me Before You",
+				"Q20735644",
+				113406
+			],
+			[
+				"Anora",
+				"Q123185887",
+				113160
+			],
+			[
+				"The Thing",
+				"Q210756",
+				112523
+			],
+			[
+				"Knives Out",
+				"Q57982486",
+				111617
+			],
+			[
+				"Shutter Island",
+				"Q210364",
+				111491
+			],
+			[
+				"Star Wars",
+				"Q17738",
+				111081
+			],
+			[
+				"Pulp Fiction",
+				"Q104123",
+				110505
+			],
+			[
+				"A Clockwork Orange",
+				"Q181086",
+				109834
+			],
+			[
+				"The Substance",
+				"Q113380226",
+				108730
+			],
+			[
+				"Avatar",
+				"Q24871",
+				108588
+			],
+			[
+				"It",
+				"Q25136484",
+				108417
+			],
+			[
+				"There Will Be Blood",
+				"Q244315",
+				108203
+			],
+			[
+				"Avengers: Infinity War",
+				"Q23780914",
+				106872
+			],
+			[
+				"Get Out",
+				"Q25136235",
+				105923
+			],
+			[
+				"Good Will Hunting",
+				"Q193835",
+				105727
+			],
+			[
+				"Requiem for a Dream",
+				"Q487181",
+				105305
+			],
+			[
+				"Gone with the Wind",
+				"Q2875",
+				105148
+			],
+			[
+				"Wicked",
+				"Q24797403",
+				104960
+			],
+			[
+				"Die Hard",
+				"Q105598",
+				104946
+			],
+			[
+				"RRR",
+				"Q60424165",
+				104696
+			],
+			[
+				"Back to the Future",
+				"Q91540",
+				104254
+			],
+			[
+				"Tomorrow Never Dies",
+				"Q207916",
+				104149
+			],
+			[
+				"Apocalypse Now",
+				"Q182692",
+				104111
+			],
+			[
+				"Godzilla vs. Kong",
+				"Q56307503",
+				103533
+			],
+			[
+				"The Exorcist",
+				"Q274167",
+				103434
+			],
+			[
+				"28 Years Later",
+				"Q125392328",
+				102999
+			],
+			[
+				"Seven",
+				"Q190908",
+				102638
+			],
+			[
+				"American Psycho",
+				"Q1405126",
+				101833
+			],
+			[
+				"Dead Poets Society",
+				"Q106316",
+				101699
+			],
+			[
+				"Jurassic World Rebirth",
+				"Q124380480",
+				101575
+			],
+			[
+				"Halloween",
+				"Q221103",
+				101335
+			],
+			[
+				"X-Men",
+				"Q106182",
+				101302
+			],
+			[
+				"Whiplash",
+				"Q15648198",
+				100469
+			],
+			[
+				"The Marvels",
+				"Q89474225",
+				100423
+			],
+			[
+				"Forrest Gump",
+				"Q134773",
+				100017
+			],
+			[
+				"The Departed",
+				"Q172975",
+				99434
+			],
+			[
+				"Gladiator II",
+				"Q115789958",
+				99096
+			],
+			[
+				"Scarface",
+				"Q47075",
+				98600
+			],
+			[
+				"Godzilla",
+				"Q7731172",
+				98561
+			],
+			[
+				"Donnie Darko",
+				"Q426828",
+				97814
+			],
+			[
+				"The Day After Tomorrow",
+				"Q14320",
+				97597
+			],
+			[
+				"Avengers: Age of Ultron",
+				"Q14171368",
+				97512
+			],
+			[
+				"Goodfellas",
+				"Q42047",
+				97030
+			],
+			[
+				"The Terminator",
+				"Q162255",
+				96942
+			],
+			[
+				"The Green Mile",
+				"Q208263",
+				96934
+			],
+			[
+				"The Dark Knight Rises",
+				"Q189330",
+				96213
+			],
+			[
+				"Mystic River",
+				"Q221586",
+				96156
+			],
+			[
+				"Fight Club",
+				"Q190050",
+				95846
+			],
+			[
+				"Top Gun: Maverick",
+				"Q31202708",
+				95143
+			],
+			[
+				"Primal Fear",
+				"Q822057",
+				94793
+			],
+			[
+				"Hacksaw Ridge",
+				"Q21010856",
+				94278
+			],
+			[
+				"Troy",
+				"Q186587",
+				94220
+			],
+			[
+				"Black Panther: Wakanda Forever",
+				"Q54860489",
+				94146
+			],
+			[
+				"Dunkirk",
+				"Q21935651",
+				94144
+			],
+			[
+				"Taxi Driver",
+				"Q47221",
+				93622
+			],
+			[
+				"Alien",
+				"Q103569",
+				93053
+			],
+			[
+				"Iron Man",
+				"Q192724",
+				92874
+			],
+			[
+				"Come and See",
+				"Q1130395",
+				92816
+			],
+			[
+				"Thor: Love and Thunder",
+				"Q65768604",
+				92811
+			],
+			[
+				"Eternals",
+				"Q23894629",
+				92726
+			],
+			[
+				"The Notebook",
+				"Q223374",
+				92065
+			],
+			[
+				"Memento",
+				"Q190525",
+				91706
+			],
+			[
+				"Green Book",
+				"Q48673898",
+				91605
+			],
+			[
+				"Saving Private Ryan",
+				"Q165817",
+				90055
+			],
+			[
+				"A History of Violence",
+				"Q300439",
+				89862
+			],
+			[
+				"Casablanca",
+				"Q132689",
+				89677
+			],
+			[
+				"Jurassic World Dominion",
+				"Q55178974",
+				89626
+			],
+			[
+				"A Few Good Men",
+				"Q108946",
+				89375
+			],
+			[
+				"Annihilation",
+				"Q25136228",
+				89357
+			],
+			[
+				"Schindler's List",
+				"Q483941",
+				89106
+			],
+			[
+				"The Pelican Brief",
+				"Q728404",
+				89032
+			],
+			[
+				"The Holiday",
+				"Q478748",
+				88942
+			],
+			[
+				"Twilight",
+				"Q160071",
+				88554
+			],
+			[
+				"Gone Girl",
+				"Q14920425",
+				88435
+			],
+			[
+				"Parasite",
+				"Q61448040",
+				88290
+			],
+			[
+				"Moonlight",
+				"Q21527875",
+				88087
+			],
+			[
+				"The Truman Show",
+				"Q214801",
+				87828
+			]
+		],
+		"tv": [
+			[
+				"VisionQuest",
+				"Q126092795",
+				1487777
+			],
+			[
+				"Black Doves",
+				"Q123153922",
+				1023608
+			],
+			[
+				"From",
+				"Q107072432",
+				813770
+			],
+			[
+				"Slow Horses",
+				"Q104880809",
+				630939
+			],
+			[
+				"The Gilded Age",
+				"Q48816554",
+				588870
+			],
+			[
+				"The Diplomat",
+				"Q117425241",
+				506151
+			],
+			[
+				"East of Eden",
+				"Q130633026",
+				472888
+			],
+			[
+				"Dexter: Resurrection",
+				"Q127919404",
+				426357
+			],
+			[
+				"The Terminal List",
+				"Q105753211",
+				408548
+			],
+			[
+				"Yellowjackets",
+				"Q106830311",
+				393343
+			],
+			[
+				"Crystal Lake",
+				"Q135166893",
+				335710
+			],
+			[
+				"Tulsa King",
+				"Q111967146",
+				317582
+			],
+			[
+				"Ted Lasso",
+				"Q96407897",
+				297626
+			],
+			[
+				"The Gentlemen",
+				"Q115860329",
+				292577
+			],
+			[
+				"Nobody Wants This",
+				"Q117184121",
+				288497
+			],
+			[
+				"Harry Potter",
+				"Q117662601",
+				275865
+			],
+			[
+				"Widow's Bay",
+				"Q136498700",
+				265878
+			],
+			[
+				"Silo",
+				"Q108456738",
+				240909
+			],
+			[
+				"Ghosts",
+				"Q107122133",
+				226550
+			],
+			[
+				"Grey's Anatomy",
+				"Q438406",
+				220070
+			],
+			[
+				"Lupin",
+				"Q104082429",
+				214741
+			],
+			[
+				"The Mentalist",
+				"Q204228",
+				209603
+			],
+			[
+				"The Empress",
+				"Q105686533",
+				205216
+			],
+			[
+				"The Rookie",
+				"Q48744320",
+				202088
+			],
+			[
+				"Dexter",
+				"Q23577",
+				201582
+			],
+			[
+				"Breaking Bad",
+				"Q1079",
+				187004
+			],
+			[
+				"Lanterns",
+				"Q110556821",
+				184324
+			],
+			[
+				"The Sopranos",
+				"Q23628",
+				181208
+			],
+			[
+				"Agatha All Along",
+				"Q108837156",
+				175798
+			],
+			[
+				"Stranger Things",
+				"Q19798734",
+				175541
+			],
+			[
+				"Severance",
+				"Q101096725",
+				175196
+			],
+			[
+				"The Pitt",
+				"Q131431817",
+				171588
+			],
+			[
+				"Game of Thrones",
+				"Q23572",
+				170929
+			],
+			[
+				"Twin Peaks",
+				"Q2085",
+				168831
+			],
+			[
+				"Saturday Night Live",
+				"Q13979",
+				167303
+			],
+			[
+				"Friends",
+				"Q79784",
+				160186
+			],
+			[
+				"3 Body Problem",
+				"Q110652727",
+				157325
+			],
+			[
+				"Heated Rivalry",
+				"Q136813219",
+				150354
+			],
+			[
+				"Pluribus",
+				"Q122155720",
+				148436
+			],
+			[
+				"The White Lotus",
+				"Q106679014",
+				147808
+			],
+			[
+				"Gilmore Girls",
+				"Q193462",
+				146341
+			],
+			[
+				"Abbott Elementary",
+				"Q107072019",
+				145247
+			],
+			[
+				"American Horror Story",
+				"Q53922",
+				144518
+			],
+			[
+				"Off Campus",
+				"Q138862091",
+				143853
+			],
+			[
+				"Doctor Who",
+				"Q34316",
+				143702
+			],
+			[
+				"Yellowstone",
+				"Q47452423",
+				135335
+			],
+			[
+				"NCIS",
+				"Q4525",
+				134634
+			],
+			[
+				"Mayor of Kingstown",
+				"Q108392632",
+				134067
+			],
+			[
+				"The Chosen",
+				"Q60787503",
+				133782
+			],
+			[
+				"The Walking Dead",
+				"Q232737",
+				131818
+			],
+			[
+				"The Office",
+				"Q23831",
+				130676
+			],
+			[
+				"The Big Bang Theory",
+				"Q8539",
+				129516
+			],
+			[
+				"Reacher",
+				"Q109901438",
+				129471
+			],
+			[
+				"Better Call Saul",
+				"Q14925221",
+				127603
+			],
+			[
+				"House of the Dragon",
+				"Q72930269",
+				127139
+			],
+			[
+				"Succession",
+				"Q30599007",
+				124773
+			],
+			[
+				"The Americans",
+				"Q498438",
+				122403
+			],
+			[
+				"Fargo",
+				"Q15931555",
+				121286
+			],
+			[
+				"WandaVision",
+				"Q65980217",
+				120563
+			],
+			[
+				"The Handmaid's Tale",
+				"Q25207350",
+				117425
+			],
+			[
+				"Dark",
+				"Q28443710",
+				116153
+			],
+			[
+				"Supernatural",
+				"Q130585",
+				113813
+			],
+			[
+				"Power",
+				"Q15072855",
+				112442
+			],
+			[
+				"Shetland",
+				"Q16934235",
+				111590
+			],
+			[
+				"Modern Family",
+				"Q16756",
+				110682
+			],
+			[
+				"The Wire",
+				"Q478360",
+				106678
+			],
+			[
+				"For All Mankind",
+				"Q54958409",
+				106535
+			],
+			[
+				"Yes, Dear",
+				"Q738447",
+				105735
+			],
+			[
+				"Young Sheldon",
+				"Q30014613",
+				105654
+			],
+			[
+				"Shameless",
+				"Q23599",
+				105147
+			],
+			[
+				"The West Wing",
+				"Q3577037",
+				105016
+			],
+			[
+				"Euphoria",
+				"Q56275505",
+				104556
+			],
+			[
+				"The Blacklist",
+				"Q13148212",
+				104356
+			],
+			[
+				"The X-Files",
+				"Q2744",
+				104144
+			],
+			[
+				"Black Mirror",
+				"Q558112",
+				102425
+			],
+			[
+				"Criminal Minds",
+				"Q202141",
+				102196
+			],
+			[
+				"Outlander",
+				"Q15072906",
+				101648
+			],
+			[
+				"True Detective",
+				"Q7847400",
+				101625
+			],
+			[
+				"The Last of Us",
+				"Q87131973",
+				100479
+			],
+			[
+				"House",
+				"Q23558",
+				100079
+			],
+			[
+				"Mad Men",
+				"Q223977",
+				100013
+			],
+			[
+				"The Middle",
+				"Q1138000",
+				97861
+			],
+			[
+				"Seinfeld",
+				"Q23733",
+				96842
+			],
+			[
+				"9-1-1",
+				"Q30611820",
+				96837
+			],
+			[
+				"Person of Interest",
+				"Q564345",
+				96818
+			],
+			[
+				"Wednesday",
+				"Q105553568",
+				95890
+			],
+			[
+				"Industry",
+				"Q65047096",
+				94565
+			],
+			[
+				"Loki",
+				"Q64349029",
+				94513
+			],
+			[
+				"Bridgerton",
+				"Q85748936",
+				93449
+			],
+			[
+				"Downton Abbey",
+				"Q83071",
+				92959
+			],
+			[
+				"Paradise",
+				"Q126126253",
+				92075
+			],
+			[
+				"Law & Order",
+				"Q321423",
+				91297
+			],
+			[
+				"Homeland",
+				"Q23594",
+				91170
+			],
+			[
+				"Desperate Housewives",
+				"Q131758",
+				89131
+			],
+			[
+				"The Tudors",
+				"Q326731",
+				88875
+			],
+			[
+				"Sex and the City",
+				"Q35791",
+				88615
+			],
+			[
+				"Dexter: New Blood",
+				"Q107132222",
+				88281
+			],
+			[
+				"ER",
+				"Q207375",
+				87628
+			],
+			[
+				"The Witcher",
+				"Q47500433",
+				86529
+			],
+			[
+				"Foundation",
+				"Q56281007",
+				86173
+			],
+			[
+				"The Crown",
+				"Q20707362",
+				85670
+			],
+			[
+				"The Boys",
+				"Q48796994",
+				84335
+			],
+			[
+				"Glee",
+				"Q152178",
+				83946
+			],
+			[
+				"The Vampire Diaries",
+				"Q28537",
+				83942
+			],
+			[
+				"Andor",
+				"Q60462338",
+				83878
+			],
+			[
+				"Star Trek: Picard",
+				"Q62573305",
+				83729
+			],
+			[
+				"The Lincoln Lawyer",
+				"Q106536181",
+				82843
+			],
+			[
+				"Parks and Recreation",
+				"Q218035",
+				81177
+			],
+			[
+				"The Expanse",
+				"Q18389644",
+				80197
+			],
+			[
+				"The Good Wife",
+				"Q19570",
+				79940
+			],
+			[
+				"Mr. Bean",
+				"Q484020",
+				79881
+			],
+			[
+				"Fallout",
+				"Q113127312",
+				79741
+			],
+			[
+				"Shōgun",
+				"Q56276181",
+				79507
+			],
+			[
+				"Midnight Mass",
+				"Q98915688",
+				78824
+			],
+			[
+				"Fleabag",
+				"Q16868648",
+				78564
+			],
+			[
+				"Lost",
+				"Q23567",
+				78481
+			],
+			[
+				"Unforgettable",
+				"Q590572",
+				77984
+			],
+			[
+				"The Beast in Me",
+				"Q130342708",
+				77706
+			],
+			[
+				"Rectify",
+				"Q7303179",
+				77317
+			],
+			[
+				"Ozark",
+				"Q25205293",
+				77154
+			],
+			[
+				"Suits",
+				"Q370185",
+				76677
+			],
+			[
+				"Chicago Fire",
+				"Q1187416",
+				76310
+			],
+			[
+				"Girls",
+				"Q618329",
+				75416
+			],
+			[
+				"Community",
+				"Q728553",
+				74566
+			],
+			[
+				"Buffy the Vampire Slayer",
+				"Q183513",
+				74142
+			],
+			[
+				"The Leftovers",
+				"Q16468818",
+				73948
+			],
+			[
+				"Miami Vice",
+				"Q559321",
+				73581
+			],
+			[
+				"Big Little Lies",
+				"Q19873404",
+				73198
+			],
+			[
+				"Malcolm in the Middle",
+				"Q242596",
+				73085
+			],
+			[
+				"The Neighborhood",
+				"Q7753382",
+				72861
+			],
+			[
+				"The Twilight Zone",
+				"Q742103",
+				72621
+			],
+			[
+				"Fire Country",
+				"Q114434662",
+				72359
+			],
+			[
+				"Beef",
+				"Q112168983",
+				71925
+			],
+			[
+				"Mindhunter",
+				"Q25340152",
+				71360
+			],
+			[
+				"The Night Manager",
+				"Q19865538",
+				71216
+			],
+			[
+				"M*A*S*H",
+				"Q494244",
+				71068
+			],
+			[
+				"The Golden Girls",
+				"Q912467",
+				70856
+			],
+			[
+				"Schitt's Creek",
+				"Q17111973",
+				70827
+			],
+			[
+				"Cheers",
+				"Q732063",
+				70710
+			],
+			[
+				"Midsomer Murders",
+				"Q751917",
+				70316
+			],
+			[
+				"Sesame Street",
+				"Q155629",
+				70274
+			],
+			[
+				"13 Reasons Why",
+				"Q18464203",
+				70128
+			],
+			[
+				"Dune: Prophecy",
+				"Q64969653",
+				69945
+			],
+			[
+				"Once Upon a Time",
+				"Q23673",
+				69428
+			],
+			[
+				"Curb Your Enthusiasm",
+				"Q23722",
+				69364
+			],
+			[
+				"Death in Paradise",
+				"Q1181286",
+				69208
+			],
+			[
+				"Final Destination",
+				"Q223261",
+				68997
+			],
+			[
+				"Strike",
+				"Q28443753",
+				68923
+			],
+			[
+				"The Good Doctor",
+				"Q29908604",
+				68811
+			],
+			[
+				"Babylon Berlin",
+				"Q22998408",
+				67501
+			]
+		],
+		"bands": [
+			[
+				"Duran Duran",
+				"Q58381",
+				401224
+			],
+			[
+				"The Beach Boys",
+				"Q183048",
+				394325
+			],
+			[
+				"U2",
+				"Q396",
+				300813
+			],
+			[
+				"Wu-Tang Clan",
+				"Q52463",
+				300638
+			],
+			[
+				"The Beatles",
+				"Q1299",
+				258435
+			],
+			[
+				"Beastie Boys",
+				"Q214039",
+				203285
+			],
+			[
+				"Fontaines D.C.",
+				"Q65056403",
+				191061
+			],
+			[
+				"S Club",
+				"Q500759",
+				189811
+			],
+			[
+				"Eagles",
+				"Q189635",
+				184322
+			],
+			[
+				"Fleetwood Mac",
+				"Q106648",
+				181408
+			],
+			[
+				"My Chemical Romance",
+				"Q483285",
+				177942
+			],
+			[
+				"Led Zeppelin",
+				"Q2331",
+				168011
+			],
+			[
+				"Tame Impala",
+				"Q9619",
+				152830
+			],
+			[
+				"Kings of Leon",
+				"Q192486",
+				145228
+			],
+			[
+				"The Rolling Stones",
+				"Q11036",
+				143040
+			],
+			[
+				"Linkin Park",
+				"Q261",
+				139526
+			],
+			[
+				"Justice",
+				"Q329178",
+				133920
+			],
+			[
+				"Metallica",
+				"Q15920",
+				133377
+			],
+			[
+				"ABBA",
+				"Q18233",
+				131698
+			],
+			[
+				"Guns N' Roses",
+				"Q11895",
+				131394
+			],
+			[
+				"BTS",
+				"Q13580495",
+				130956
+			],
+			[
+				"Red Hot Chili Peppers",
+				"Q10708",
+				123592
+			],
+			[
+				"Queen",
+				"Q15862",
+				118558
+			],
+			[
+				"Iron Maiden",
+				"Q42482",
+				113086
+			],
+			[
+				"Bee Gees",
+				"Q133405",
+				112276
+			],
+			[
+				"Genesis",
+				"Q151012",
+				111147
+			],
+			[
+				"Fall Out Boy",
+				"Q485811",
+				109536
+			],
+			[
+				"Lynyrd Skynyrd",
+				"Q158462",
+				107986
+			],
+			[
+				"Gorillaz",
+				"Q189991",
+				105235
+			],
+			[
+				"The Prodigy",
+				"Q7256860",
+				105003
+			],
+			[
+				"Korn",
+				"Q80304",
+				104897
+			],
+			[
+				"Journey",
+				"Q464749",
+				101918
+			],
+			[
+				"Nirvana",
+				"Q11649",
+				101555
+			],
+			[
+				"Kaiser Chiefs",
+				"Q192308",
+				100519
+			],
+			[
+				"Rammstein",
+				"Q25177",
+				98657
+			],
+			[
+				"Slipknot",
+				"Q254138",
+				96008
+			],
+			[
+				"Rush",
+				"Q203871",
+				95624
+			],
+			[
+				"Radiohead",
+				"Q44190",
+				94715
+			],
+			[
+				"The Cranberries",
+				"Q483810",
+				93875
+			],
+			[
+				"Depeche Mode",
+				"Q482964",
+				92789
+			],
+			[
+				"Kiss",
+				"Q124179",
+				92224
+			],
+			[
+				"Daft Punk",
+				"Q185828",
+				88394
+			],
+			[
+				"Backstreet Boys",
+				"Q17140",
+				88294
+			],
+			[
+				"Alice in Chains",
+				"Q484255",
+				86824
+			],
+			[
+				"The Band",
+				"Q600344",
+				86602
+			],
+			[
+				"One Direction",
+				"Q146027",
+				86393
+			],
+			[
+				"System of a Down",
+				"Q45165",
+				83025
+			],
+			[
+				"Dire Straits",
+				"Q50040",
+				83024
+			],
+			[
+				"Sex Pistols",
+				"Q82545",
+				82242
+			],
+			[
+				"Steely Dan",
+				"Q852435",
+				81816
+			],
+			[
+				"The Cure",
+				"Q484427",
+				81203
+			],
+			[
+				"Boney M.",
+				"Q156298",
+				80486
+			],
+			[
+				"Tokio Hotel",
+				"Q386216",
+				80329
+			],
+			[
+				"Joy Division",
+				"Q172763",
+				79485
+			],
+			[
+				"Tool",
+				"Q184827",
+				78820
+			],
+			[
+				"Green Day",
+				"Q47871",
+				78510
+			],
+			[
+				"Creedence Clearwater Revival",
+				"Q192463",
+				77738
+			],
+			[
+				"Traveling Wilburys",
+				"Q332399",
+				77546
+			],
+			[
+				"Rage Against the Machine",
+				"Q72092",
+				74606
+			],
+			[
+				"The Who",
+				"Q93346",
+				73699
+			],
+			[
+				"Sugababes",
+				"Q193697",
+				73085
+			],
+			[
+				"Black Eyed Peas",
+				"Q134541",
+				72555
+			],
+			[
+				"Aerosmith",
+				"Q126826",
+				71385
+			],
+			[
+				"The Monkees",
+				"Q464036",
+				70900
+			],
+			[
+				"Yes",
+				"Q184386",
+				70572
+			],
+			[
+				"Talking Heads",
+				"Q205001",
+				70449
+			],
+			[
+				"Van Halen",
+				"Q190155",
+				68560
+			],
+			[
+				"Pentatonix",
+				"Q3374926",
+				68555
+			],
+			[
+				"Destiny's Child",
+				"Q153056",
+				68361
+			],
+			[
+				"Faith No More",
+				"Q320499",
+				67460
+			],
+			[
+				"Limp Bizkit",
+				"Q240767",
+				67031
+			],
+			[
+				"Jamiroquai",
+				"Q202041",
+				66721
+			],
+			[
+				"Mumford & Sons",
+				"Q953918",
+				66241
+			],
+			[
+				"ZZ Top",
+				"Q136591",
+				66115
+			],
+			[
+				"Mazzy Star",
+				"Q1132765",
+				66048
+			],
+			[
+				"BigBang",
+				"Q282104",
+				65598
+			],
+			[
+				"Geese",
+				"Q110565450",
+				65285
+			],
+			[
+				"Stray Kids",
+				"Q46134670",
+				65196
+			],
+			[
+				"Television",
+				"Q1160206",
+				64761
+			],
+			[
+				"Bon Jovi",
+				"Q259254",
+				63743
+			],
+			[
+				"Westlife",
+				"Q151241",
+				63415
+			],
+			[
+				"Chicago",
+				"Q371938",
+				62121
+			],
+			[
+				"Arctic Monkeys",
+				"Q170599",
+				62081
+			],
+			[
+				"The xx",
+				"Q869367",
+				60698
+			],
+			[
+				"Nine Inch Nails",
+				"Q11647",
+				60620
+			],
+			[
+				"Blondie",
+				"Q202741",
+				60270
+			],
+			[
+				"Ramones",
+				"Q483407",
+				60023
+			],
+			[
+				"Sixpence None the Richer",
+				"Q1056973",
+				59567
+			],
+			[
+				"The Wiggles",
+				"Q1409039",
+				59459
+			],
+			[
+				"Coldplay",
+				"Q45188",
+				59027
+			],
+			[
+				"Anthrax",
+				"Q109871",
+				58068
+			],
+			[
+				"Milli Vanilli",
+				"Q850540",
+				57957
+			],
+			[
+				"The Doors",
+				"Q45354",
+				57786
+			],
+			[
+				"Sepultura",
+				"Q239074",
+				57568
+			],
+			[
+				"Def Leppard",
+				"Q182890",
+				57182
+			],
+			[
+				"The Offspring",
+				"Q157041",
+				56937
+			],
+			[
+				"The Killers",
+				"Q220730",
+				56083
+			],
+			[
+				"The B-52s",
+				"Q950309",
+				55844
+			],
+			[
+				"Sum 41",
+				"Q483558",
+				55793
+			],
+			[
+				"Jonas Brothers",
+				"Q134233",
+				55785
+			],
+			[
+				"Misfits",
+				"Q311785",
+				55231
+			],
+			[
+				"The Pogues",
+				"Q48304",
+				55098
+			],
+			[
+				"Steps",
+				"Q1457831",
+				55045
+			],
+			[
+				"Grateful Dead",
+				"Q212533",
+				54774
+			],
+			[
+				"N.W.A",
+				"Q216856",
+				54275
+			],
+			[
+				"Ateez",
+				"Q59793088",
+				53578
+			],
+			[
+				"Judas Priest",
+				"Q83468",
+				53303
+			],
+			[
+				"Wilson Phillips",
+				"Q1358683",
+				52416
+			],
+			[
+				"TLC",
+				"Q742804",
+				51823
+			],
+			[
+				"Pantera",
+				"Q180880",
+				51170
+			],
+			[
+				"The Carpenters",
+				"Q223495",
+				50969
+			],
+			[
+				"Foreigner",
+				"Q275059",
+				50453
+			],
+			[
+				"Trivium",
+				"Q390684",
+				50393
+			],
+			[
+				"The Clash",
+				"Q125603",
+				50356
+			],
+			[
+				"Electric Light Orchestra",
+				"Q218255",
+				49865
+			],
+			[
+				"Type O Negative",
+				"Q633405",
+				49725
+			],
+			[
+				"Roxette",
+				"Q173790",
+				49536
+			],
+			[
+				"5 Seconds of Summer",
+				"Q4641147",
+				49358
+			],
+			[
+				"INXS",
+				"Q489801",
+				48889
+			],
+			[
+				"Pixies",
+				"Q188464",
+				48834
+			]
+		],
+		"singers": [
+			[
+				"Mckenna Grace",
+				"Q20752077",
+				1192454
+			],
+			[
+				"Katy Perry",
+				"Q42493",
+				674581
+			],
+			[
+				"Miley Cyrus",
+				"Q4235",
+				637252
+			],
+			[
+				"Michael Jackson",
+				"Q2831",
+				600510
+			],
+			[
+				"Leighton Meester",
+				"Q199931",
+				547540
+			],
+			[
+				"Phil Collins",
+				"Q144622",
+				547274
+			],
+			[
+				"Zendaya",
+				"Q189489",
+				513918
+			],
+			[
+				"Avril Lavigne",
+				"Q30449",
+				459303
+			],
+			[
+				"Ariana Grande",
+				"Q151892",
+				454004
+			],
+			[
+				"Scarlett Johansson",
+				"Q34436",
+				451145
+			],
+			[
+				"Hailee Steinfeld",
+				"Q231726",
+				426971
+			],
+			[
+				"James Blunt",
+				"Q130799",
+				426900
+			],
+			[
+				"Bruce Willis",
+				"Q2680",
+				408356
+			],
+			[
+				"Phoebe Bridgers",
+				"Q24883319",
+				385970
+			],
+			[
+				"Tatyana Ali",
+				"Q240541",
+				385725
+			],
+			[
+				"Dua Lipa",
+				"Q21914464",
+				360221
+			],
+			[
+				"George Michael",
+				"Q130311",
+				356926
+			],
+			[
+				"Bob Dylan",
+				"Q392",
+				353616
+			],
+			[
+				"Jennifer Lopez",
+				"Q40715",
+				352540
+			],
+			[
+				"Taylor Swift",
+				"Q26876",
+				351775
+			],
+			[
+				"Olivia Rodrigo",
+				"Q63243883",
+				345215
+			],
+			[
+				"Hayden Panettiere",
+				"Q171571",
+				343306
+			],
+			[
+				"Mariah Carey",
+				"Q41076",
+				322507
+			],
+			[
+				"Zara Larsson",
+				"Q4177928",
+				315659
+			],
+			[
+				"Delta Goodrem",
+				"Q228818",
+				303584
+			],
+			[
+				"Freddie Mercury",
+				"Q15869",
+				301934
+			],
+			[
+				"Elvis Presley",
+				"Q303",
+				300835
+			],
+			[
+				"Dick Van Dyke",
+				"Q310295",
+				289753
+			],
+			[
+				"David Bowie",
+				"Q5383",
+				281060
+			],
+			[
+				"Bono",
+				"Q834621",
+				269249
+			],
+			[
+				"Kanye West",
+				"Q15935",
+				268667
+			],
+			[
+				"Judy Garland",
+				"Q11637",
+				264449
+			],
+			[
+				"Miranda Lambert",
+				"Q231233",
+				260290
+			],
+			[
+				"Paul McCartney",
+				"Q2599",
+				259786
+			],
+			[
+				"Brian Wilson",
+				"Q313013",
+				259247
+			],
+			[
+				"Madonna",
+				"Q1744",
+				256598
+			],
+			[
+				"Frank Sinatra",
+				"Q40912",
+				253911
+			],
+			[
+				"Bruno Mars",
+				"Q1450",
+				250378
+			],
+			[
+				"Eminem",
+				"Q5608",
+				249760
+			],
+			[
+				"Julie Andrews",
+				"Q161819",
+				246393
+			],
+			[
+				"Prince",
+				"Q7542",
+				245810
+			],
+			[
+				"XXXTentacion",
+				"Q28561969",
+				240988
+			],
+			[
+				"John Lennon",
+				"Q1203",
+				237011
+			],
+			[
+				"Raye",
+				"Q28071144",
+				234903
+			],
+			[
+				"Nicki Minaj",
+				"Q162202",
+				233647
+			],
+			[
+				"George Harrison",
+				"Q2643",
+				231729
+			],
+			[
+				"Marilyn Monroe",
+				"Q4616",
+				230120
+			],
+			[
+				"Shaquille O'Neal",
+				"Q169452",
+				227573
+			],
+			[
+				"Cher",
+				"Q12003",
+				226197
+			],
+			[
+				"Lisa Marie Presley",
+				"Q237324",
+				223532
+			],
+			[
+				"Will Smith",
+				"Q40096",
+				219186
+			],
+			[
+				"Matt Lucas",
+				"Q317251",
+				216584
+			],
+			[
+				"Billy Bob Thornton",
+				"Q202735",
+				216051
+			],
+			[
+				"Gracie Abrams",
+				"Q106301562",
+				215609
+			],
+			[
+				"Lenny Kravitz",
+				"Q180224",
+				213753
+			],
+			[
+				"Alanis Morissette",
+				"Q130742",
+				213446
+			],
+			[
+				"Rihanna",
+				"Q36844",
+				213204
+			],
+			[
+				"Dennis Wilson",
+				"Q453611",
+				212986
+			],
+			[
+				"Stevie Wonder",
+				"Q714",
+				208435
+			],
+			[
+				"Britney Spears",
+				"Q11975",
+				207642
+			],
+			[
+				"Willie Nelson",
+				"Q206112",
+				202699
+			],
+			[
+				"Lana Del Rey",
+				"Q37150",
+				194685
+			],
+			[
+				"Julianne Hough",
+				"Q232646",
+				194348
+			],
+			[
+				"Asia Argento",
+				"Q232052",
+				193270
+			],
+			[
+				"Billy Ray Cyrus",
+				"Q231259",
+				192758
+			],
+			[
+				"Rosalía",
+				"Q28843759",
+				190938
+			],
+			[
+				"Barbra Streisand",
+				"Q4636",
+				189314
+			],
+			[
+				"Lady Gaga",
+				"Q19848",
+				188871
+			],
+			[
+				"Stevie Nicks",
+				"Q234691",
+				185759
+			],
+			[
+				"Elton John",
+				"Q2808",
+				185194
+			],
+			[
+				"The Weeknd",
+				"Q2121062",
+				184595
+			],
+			[
+				"Jeff Buckley",
+				"Q215855",
+				180851
+			],
+			[
+				"Christopher Lee",
+				"Q180338",
+				180393
+			],
+			[
+				"Johnny Cash",
+				"Q42775",
+				177886
+			],
+			[
+				"Whoopi Goldberg",
+				"Q49001",
+				177547
+			],
+			[
+				"Ozzy Osbourne",
+				"Q133151",
+				177141
+			],
+			[
+				"Dolores O'Riordan",
+				"Q541599",
+				176539
+			],
+			[
+				"Chris Cornell",
+				"Q270935",
+				176499
+			],
+			[
+				"Whitney Houston",
+				"Q34389",
+				174400
+			],
+			[
+				"Paris Hilton",
+				"Q47899",
+				173971
+			],
+			[
+				"Justin Bieber",
+				"Q34086",
+				173732
+			],
+			[
+				"Billie Eilish",
+				"Q29564107",
+				173421
+			],
+			[
+				"Sade",
+				"Q194187",
+				172757
+			],
+			[
+				"Bill Cosby",
+				"Q213512",
+				171873
+			],
+			[
+				"Priyanka Chopra",
+				"Q158957",
+				169616
+			],
+			[
+				"Beyoncé",
+				"Q36153",
+				169140
+			],
+			[
+				"Hugh Laurie",
+				"Q49017",
+				167723
+			],
+			[
+				"Miranda Cosgrove",
+				"Q5104",
+				166822
+			],
+			[
+				"Chester Bennington",
+				"Q19198",
+				165330
+			],
+			[
+				"Juliette Lewis",
+				"Q230523",
+				165074
+			],
+			[
+				"MGK",
+				"Q1354843",
+				163749
+			],
+			[
+				"Madison Beer",
+				"Q15059490",
+				163576
+			],
+			[
+				"Mick Jagger",
+				"Q128121",
+				162286
+			],
+			[
+				"Celine Dion",
+				"Q5105",
+				161700
+			],
+			[
+				"Emmy Rossum",
+				"Q35912",
+				160952
+			],
+			[
+				"Amy Winehouse",
+				"Q15897",
+				160613
+			],
+			[
+				"Robbie Williams",
+				"Q47875",
+				160380
+			],
+			[
+				"Eric Clapton",
+				"Q48187",
+				159604
+			],
+			[
+				"Jaden Smith",
+				"Q221364",
+				158751
+			],
+			[
+				"Nelly",
+				"Q218992",
+				157332
+			],
+			[
+				"Lisa",
+				"Q26707663",
+				154577
+			],
+			[
+				"Queen Latifah",
+				"Q1112005",
+				152956
+			],
+			[
+				"Nicole Scherzinger",
+				"Q167696",
+				152604
+			],
+			[
+				"FKA Twigs",
+				"Q15291033",
+				152461
+			],
+			[
+				"Tom Waits",
+				"Q184805",
+				151515
+			],
+			[
+				"Tim McGraw",
+				"Q356487",
+				151255
+			],
+			[
+				"Rita Wilson",
+				"Q234144",
+				150748
+			],
+			[
+				"Shakira",
+				"Q34424",
+				149845
+			],
+			[
+				"Bing Crosby",
+				"Q72984",
+				149781
+			],
+			[
+				"Ashanti",
+				"Q161877",
+				149036
+			],
+			[
+				"Gwen Stefani",
+				"Q483379",
+				147367
+			],
+			[
+				"Eddie Murphy",
+				"Q43874",
+				147198
+			],
+			[
+				"Tina Turner",
+				"Q131814",
+				146718
+			],
+			[
+				"Richard Harris",
+				"Q106775",
+				146544
+			],
+			[
+				"Mandy Moore",
+				"Q187832",
+				146277
+			],
+			[
+				"Tate McRae",
+				"Q95129121",
+				145866
+			],
+			[
+				"Glenn Frey",
+				"Q472051",
+				144928
+			],
+			[
+				"Grimes",
+				"Q117970",
+				143431
+			],
+			[
+				"Taylor Momsen",
+				"Q193509",
+				142827
+			],
+			[
+				"Janet Jackson",
+				"Q131324",
+				142091
+			],
+			[
+				"Drake",
+				"Q33240",
+				141876
+			],
+			[
+				"Marilyn Manson",
+				"Q186327",
+				141526
+			],
+			[
+				"Liam Payne",
+				"Q2756349",
+				141460
+			],
+			[
+				"Dannii Minogue",
+				"Q188461",
+				141200
+			],
+			[
+				"Chris Martin",
+				"Q712860",
+				140172
+			],
+			[
+				"Jennifer Love Hewitt",
+				"Q175104",
+				139874
+			],
+			[
+				"Emily Osment",
+				"Q188401",
+				138213
+			],
+			[
+				"Jared Leto",
+				"Q484523",
+				137949
+			],
+			[
+				"Dean Martin",
+				"Q215359",
+				137165
+			],
+			[
+				"Travis Scott",
+				"Q13605596",
+				136810
+			],
+			[
+				"Yoko Ono",
+				"Q117012",
+				136189
+			],
+			[
+				"Courtney Love",
+				"Q222071",
+				135401
+			],
+			[
+				"Jimi Hendrix",
+				"Q5928",
+				134940
+			],
+			[
+				"Steven Tyler",
+				"Q194045",
+				134702
+			],
+			[
+				"Linda Ronstadt",
+				"Q229375",
+				132556
+			],
+			[
+				"Joe Walsh",
+				"Q354033",
+				132275
+			],
+			[
+				"Kylie Minogue",
+				"Q11998",
+				132169
+			],
+			[
+				"Neil Young",
+				"Q633",
+				132123
+			],
+			[
+				"Lindsay Lohan",
+				"Q44903",
+				131714
+			],
+			[
+				"The Edge",
+				"Q714845",
+				131501
+			],
+			[
+				"LL Cool J",
+				"Q52440",
+				131061
+			],
+			[
+				"Carly Rae Jepsen",
+				"Q52583",
+				130311
+			],
+			[
+				"Billy Joel",
+				"Q194333",
+				129994
+			],
+			[
+				"Michael Hutchence",
+				"Q331759",
+				129930
+			],
+			[
+				"Quincy Jones",
+				"Q193645",
+				129873
+			],
+			[
+				"Gerard Way",
+				"Q204132",
+				129099
+			],
+			[
+				"Bob Marley",
+				"Q409",
+				127815
+			],
+			[
+				"Don Henley",
+				"Q316454",
+				127542
+			],
+			[
+				"Hayley Williams",
+				"Q201562",
+				126755
+			],
+			[
+				"John Denver",
+				"Q105460",
+				126289
+			]
+		],
+		"songs": [
+			[
+				"We Are the World",
+				"Q308895",
+				44041
+			],
+			[
+				"Zombie",
+				"Q169298",
+				40350
+			],
+			[
+				"Money for Nothing",
+				"Q1165404",
+				36987
+			],
+			[
+				"In the Air Tonight",
+				"Q546425",
+				34723
+			],
+			[
+				"Que Sera, Sera",
+				"Q257915",
+				34397
+			],
+			[
+				"Mr. Brightside",
+				"Q1999714",
+				30573
+			],
+			[
+				"Patient Zero",
+				"Q141537874",
+				30469
+			],
+			[
+				"Iris",
+				"Q1932351",
+				29393
+			],
+			[
+				"Can't Let Go",
+				"Q144274",
+				26302
+			],
+			[
+				"Bring Me to Life",
+				"Q303783",
+				26206
+			],
+			[
+				"Gangnam Style",
+				"Q890",
+				25874
+			],
+			[
+				"Hey There Delilah",
+				"Q195326",
+				24480
+			],
+			[
+				"Beat It",
+				"Q210218",
+				24444
+			],
+			[
+				"Pumped Up Kicks",
+				"Q2411420",
+				24084
+			],
+			[
+				"Gangsta's Paradise",
+				"Q1493554",
+				23516
+			],
+			[
+				"Hello",
+				"Q21172725",
+				23509
+			],
+			[
+				"Good Vibrations",
+				"Q842176",
+				22529
+			],
+			[
+				"Where Is My Husband!",
+				"Q136352145",
+				22438
+			],
+			[
+				"Prisencolinensinainciusol",
+				"Q1750334",
+				21614
+			],
+			[
+				"Bitter Sweet Symphony",
+				"Q1338452",
+				21351
+			],
+			[
+				"Creep",
+				"Q863433",
+				21089
+			],
+			[
+				"Space Oddity",
+				"Q581952",
+				18540
+			],
+			[
+				"Another Day in Paradise",
+				"Q568004",
+				18186
+			],
+			[
+				"Kiss from a Rose",
+				"Q385974",
+				17758
+			],
+			[
+				"Wrecking Ball",
+				"Q14661781",
+				17749
+			],
+			[
+				"Teardrop",
+				"Q1027829",
+				17437
+			],
+			[
+				"Sign of the Times",
+				"Q29341805",
+				17349
+			],
+			[
+				"Dancing on My Own",
+				"Q3488185",
+				17324
+			],
+			[
+				"Paint It Black",
+				"Q1046717",
+				16732
+			],
+			[
+				"Low",
+				"Q1579259",
+				16584
+			],
+			[
+				"The Fox",
+				"Q14865006",
+				16543
+			],
+			[
+				"Stan",
+				"Q312122",
+				16331
+			],
+			[
+				"Baker Street",
+				"Q804380",
+				16186
+			],
+			[
+				"Blue",
+				"Q696600",
+				16185
+			],
+			[
+				"Nothing Compares 2 U",
+				"Q678516",
+				15941
+			],
+			[
+				"Like a Prayer",
+				"Q1420677",
+				15905
+			],
+			[
+				"Die with a Smile",
+				"Q129169212",
+				15875
+			],
+			[
+				"Blinding Lights",
+				"Q76566134",
+				15733
+			],
+			[
+				"Drive",
+				"Q169987",
+				15614
+			],
+			[
+				"Seven Nation Army",
+				"Q1420378",
+				15388
+			],
+			[
+				"APT.",
+				"Q130554183",
+				15338
+			],
+			[
+				"Blurred Lines",
+				"Q12207092",
+				15154
+			],
+			[
+				"Lose Yourself",
+				"Q957616",
+				15108
+			],
+			[
+				"Pink Pony Club",
+				"Q126900010",
+				15012
+			],
+			[
+				"(Don't Fear) The Reaper",
+				"Q2667755",
+				14567
+			],
+			[
+				"Funkytown",
+				"Q1474712",
+				14456
+			],
+			[
+				"You're Beautiful",
+				"Q65622067",
+				14433
+			],
+			[
+				"Free Bird",
+				"Q251304",
+				14020
+			],
+			[
+				"A Thousand Miles",
+				"Q2219037",
+				13739
+			],
+			[
+				"Bette Davis Eyes",
+				"Q832297",
+				13735
+			],
+			[
+				"Puff, the Magic Dragon",
+				"Q2117625",
+				13733
+			],
+			[
+				"Every Breath You Take",
+				"Q1330171",
+				13651
+			],
+			[
+				"Easy Lover",
+				"Q530144",
+				13631
+			],
+			[
+				"Hey Ya!",
+				"Q281085",
+				13275
+			],
+			[
+				"Hit 'Em Up",
+				"Q2070735",
+				13256
+			],
+			[
+				"Tom's Diner",
+				"Q202915",
+				13062
+			],
+			[
+				"Yeah!",
+				"Q744297",
+				13049
+			],
+			[
+				"Torn",
+				"Q1193181",
+				12501
+			],
+			[
+				"Uptown Funk",
+				"Q18559542",
+				12452
+			],
+			[
+				"Suicide Is Painless",
+				"Q650438",
+				12426
+			],
+			[
+				"Toxic",
+				"Q379751",
+				12329
+			],
+			[
+				"Party Rock Anthem",
+				"Q672515",
+				12148
+			],
+			[
+				"Mmm Mmm Mmm Mmm",
+				"Q628972",
+				12132
+			],
+			[
+				"For What It's Worth",
+				"Q2551974",
+				12070
+			],
+			[
+				"All Star",
+				"Q1404968",
+				11899
+			],
+			[
+				"What Is Love",
+				"Q550158",
+				11881
+			],
+			[
+				"Somewhere Only We Know",
+				"Q2267706",
+				11752
+			],
+			[
+				"Murder on the Dancefloor",
+				"Q953740",
+				11619
+			],
+			[
+				"We Are Young",
+				"Q119452",
+				11490
+			],
+			[
+				"Killing in the Name",
+				"Q1129215",
+				11412
+			],
+			[
+				"See You Again",
+				"Q19756862",
+				11272
+			],
+			[
+				"Old Town Road",
+				"Q62587323",
+				11269
+			],
+			[
+				"Empire State of Mind",
+				"Q21123",
+				11253
+			],
+			[
+				"Sk8er Boi",
+				"Q543058",
+				11214
+			],
+			[
+				"Rapper's Delight",
+				"Q944039",
+				11105
+			],
+			[
+				"All by Myself",
+				"Q2320274",
+				10986
+			],
+			[
+				"Lola",
+				"Q2706015",
+				10905
+			],
+			[
+				"Waka Waka",
+				"Q155894",
+				10889
+			],
+			[
+				"Losing My Religion",
+				"Q901333",
+				10863
+			],
+			[
+				"Enjoy the Silence",
+				"Q279097",
+				10856
+			],
+			[
+				"It's Raining Men",
+				"Q2204587",
+				10798
+			],
+			[
+				"Jeremy",
+				"Q1786535",
+				10719
+			],
+			[
+				"I'm with You",
+				"Q834275",
+				10689
+			],
+			[
+				"WAP",
+				"Q98066028",
+				10686
+			],
+			[
+				"Happy",
+				"Q15275920",
+				10650
+			],
+			[
+				"Be My Baby",
+				"Q812819",
+				10641
+			],
+			[
+				"Mickey",
+				"Q257424",
+				10562
+			],
+			[
+				"Enter Sandman",
+				"Q672508",
+				10414
+			],
+			[
+				"Dream On",
+				"Q686850",
+				10406
+			],
+			[
+				"Smooth",
+				"Q1036227",
+				10389
+			],
+			[
+				"Take Me to Church",
+				"Q18220127",
+				10380
+			],
+			[
+				"Smack My Bitch Up",
+				"Q371487",
+				10268
+			],
+			[
+				"Song 2",
+				"Q85357",
+				10265
+			],
+			[
+				"Dai Dai",
+				"Q139736014",
+				10008
+			],
+			[
+				"In the End",
+				"Q20003",
+				9990
+			],
+			[
+				"California Girls",
+				"Q176544",
+				9947
+			],
+			[
+				"Feel Good Inc.",
+				"Q2061766",
+				9907
+			],
+			[
+				"SexyBack",
+				"Q928089",
+				9863
+			],
+			[
+				"Umbrella",
+				"Q155447",
+				9802
+			],
+			[
+				"With or Without You",
+				"Q1131812",
+				9773
+			],
+			[
+				"Orinoco Flow",
+				"Q942178",
+				9725
+			],
+			[
+				"One More Time",
+				"Q2617236",
+				9576
+			],
+			[
+				"Clint Eastwood",
+				"Q770786",
+				9525
+			],
+			[
+				"Thunderstruck",
+				"Q2430003",
+				9522
+			],
+			[
+				"Carry On Wayward Son",
+				"Q1749091",
+				9517
+			],
+			[
+				"Take It Easy",
+				"Q2524459",
+				9506
+			],
+			[
+				"Land of Confusion",
+				"Q1529432",
+				9452
+			],
+			[
+				"Con te partirò",
+				"Q153202",
+				9415
+			],
+			[
+				"One",
+				"Q938656",
+				9409
+			],
+			[
+				"Livin' on a Prayer",
+				"Q1894466",
+				9400
+			],
+			[
+				"Yellow",
+				"Q529026",
+				9342
+			],
+			[
+				"Pretty Fly",
+				"Q2082791",
+				9328
+			],
+			[
+				"Get Lucky",
+				"Q11510350",
+				9306
+			],
+			[
+				"Don't Speak",
+				"Q908516",
+				9291
+			],
+			[
+				"Party in the U.S.A.",
+				"Q547537",
+				9291
+			],
+			[
+				"Children",
+				"Q2606509",
+				9232
+			],
+			[
+				"Earth Song",
+				"Q164599",
+				9207
+			],
+			[
+				"Tik Tok",
+				"Q164100",
+				9153
+			],
+			[
+				"Under the Bridge",
+				"Q970993",
+				9110
+			],
+			[
+				"I'm Still Standing",
+				"Q2354146",
+				9105
+			]
+		],
+		"video-games": [
+			[
+				"Grand Theft Auto VI",
+				"Q23648408",
+				4601097
+			],
+			[
+				"Grand Theft Auto V",
+				"Q17452",
+				913187
+			],
+			[
+				"Grand Theft Auto IV",
+				"Q94797",
+				498474
+			],
+			[
+				"Wordle",
+				"Q110367996",
+				400548
+			],
+			[
+				"Grand Theft Auto III",
+				"Q149106",
+				383213
+			],
+			[
+				"Grand Theft Auto",
+				"Q94501",
+				376974
+			],
+			[
+				"Red Dead Redemption 2",
+				"Q27438121",
+				305641
+			],
+			[
+				"Roblox",
+				"Q692989",
+				245481
+			],
+			[
+				"Grand Theft Auto 2",
+				"Q94460",
+				211301
+			],
+			[
+				"Minecraft",
+				"Q49740",
+				171097
+			],
+			[
+				"Red Dead Redemption",
+				"Q548203",
+				136821
+			],
+			[
+				"Grand Theft Auto Online",
+				"Q14594724",
+				116071
+			],
+			[
+				"Resident Evil Requiem",
+				"Q124983920",
+				95652
+			],
+			[
+				"Clair Obscur: Expedition 33",
+				"Q126462072",
+				93621
+			],
+			[
+				"World of Warcraft",
+				"Q131007",
+				87197
+			],
+			[
+				"Elden Ring",
+				"Q64826862",
+				80547
+			],
+			[
+				"Fortnite",
+				"Q349375",
+				76755
+			],
+			[
+				"Crimson Desert",
+				"Q85979990",
+				68277
+			],
+			[
+				"Final Fantasy VII Remake",
+				"Q20155152",
+				64959
+			],
+			[
+				"Manhunt",
+				"Q853344",
+				64874
+			],
+			[
+				"Doki Doki Literature Club!",
+				"Q42266827",
+				64845
+			],
+			[
+				"Tetris",
+				"Q71910",
+				62265
+			],
+			[
+				"Baldur's Gate 3",
+				"Q64441774",
+				61210
+			],
+			[
+				"Red Dead Revolver",
+				"Q641697",
+				59469
+			],
+			[
+				"The Legend of Zelda",
+				"Q12395",
+				57348
+			],
+			[
+				"L.A. Noire",
+				"Q1129094",
+				56184
+			],
+			[
+				"Marvel's Wolverine",
+				"Q108479474",
+				55771
+			],
+			[
+				"Grand Theft Auto Advance",
+				"Q648099",
+				55345
+			],
+			[
+				"Bully",
+				"Q822849",
+				54229
+			],
+			[
+				"Final Fantasy VII",
+				"Q214232",
+				53295
+			],
+			[
+				"Disco Elysium",
+				"Q71693825",
+				51491
+			],
+			[
+				"Death Stranding",
+				"Q24666782",
+				49316
+			],
+			[
+				"League of Legends",
+				"Q223341",
+				48680
+			],
+			[
+				"Geometry Dash",
+				"Q16190030",
+				46725
+			],
+			[
+				"Ghost of Yōtei",
+				"Q130360297",
+				46004
+			],
+			[
+				"Ghost of Tsushima",
+				"Q42564798",
+				45908
+			],
+			[
+				"Max Payne 3",
+				"Q736040",
+				45825
+			],
+			[
+				"Control",
+				"Q54935655",
+				45631
+			],
+			[
+				"Detroit: Become Human",
+				"Q21246348",
+				44090
+			],
+			[
+				"Deltarune",
+				"Q58045522",
+				43140
+			],
+			[
+				"Resident Evil",
+				"Q1248594",
+				43130
+			],
+			[
+				"Mafia: The Old Country",
+				"Q111272660",
+				42975
+			],
+			[
+				"Undertale",
+				"Q21039924",
+				42530
+			],
+			[
+				"Super Mario Bros.",
+				"Q11168",
+				42306
+			],
+			[
+				"Genshin Impact",
+				"Q65059474",
+				41403
+			],
+			[
+				"Star Citizen",
+				"Q581039",
+				41367
+			],
+			[
+				"Among Us",
+				"Q96417649",
+				41319
+			],
+			[
+				"Manhunt 2",
+				"Q1799879",
+				41138
+			],
+			[
+				"Resident Evil 4",
+				"Q275950",
+				41040
+			],
+			[
+				"Pac-Man",
+				"Q173626",
+				40749
+			],
+			[
+				"Dispatch",
+				"Q131436199",
+				40739
+			],
+			[
+				"Hogwarts Legacy",
+				"Q99397854",
+				39588
+			],
+			[
+				"Stardew Valley",
+				"Q23013817",
+				39299
+			],
+			[
+				"It Takes Two",
+				"Q105038239",
+				38891
+			],
+			[
+				"Until Dawn",
+				"Q7897632",
+				38477
+			],
+			[
+				"Black Myth: Wukong",
+				"Q98582386",
+				38235
+			],
+			[
+				"Hollow Knight",
+				"Q29300592",
+				37957
+			],
+			[
+				"Resident Evil Village",
+				"Q96216515",
+				36690
+			],
+			[
+				"Max Payne",
+				"Q1175156",
+				36670
+			],
+			[
+				"Free Fire",
+				"Q51883198",
+				36547
+			],
+			[
+				"God of War Ragnarök",
+				"Q99397916",
+				36522
+			],
+			[
+				"Kingdom Come: Deliverance II",
+				"Q125430996",
+				36298
+			],
+			[
+				"Half-Life",
+				"Q279744",
+				36102
+			],
+			[
+				"Bloodborne",
+				"Q17154554",
+				36059
+			],
+			[
+				"Starfield",
+				"Q55286432",
+				35511
+			],
+			[
+				"Resident Evil 7: Biohazard",
+				"Q24577667",
+				35249
+			],
+			[
+				"Persona 5",
+				"Q15225985",
+				34602
+			],
+			[
+				"Assassin's Creed Shadows",
+				"Q117716202",
+				34453
+			],
+			[
+				"The Last of Us",
+				"Q1986744",
+				34274
+			],
+			[
+				"God of War",
+				"Q18345138",
+				34173
+			],
+			[
+				"Tekken 3",
+				"Q1062106",
+				34061
+			],
+			[
+				"Sleeping Dogs",
+				"Q960786",
+				33676
+			],
+			[
+				"Astro Bot",
+				"Q126199700",
+				33635
+			],
+			[
+				"Silent Hill 2",
+				"Q752835",
+				32536
+			],
+			[
+				"Marvel's Spider-Man 2",
+				"Q108479502",
+				31964
+			],
+			[
+				"Resident Evil 2",
+				"Q733992",
+				31545
+			],
+			[
+				"Poppy Playtime",
+				"Q109278524",
+				31179
+			],
+			[
+				"Hollow Knight: Silksong",
+				"Q63294487",
+				30969
+			],
+			[
+				"Final Fantasy XVI",
+				"Q99397792",
+				30693
+			],
+			[
+				"PUBG: Battlegrounds",
+				"Q28937399",
+				30606
+			],
+			[
+				"Nier: Automata",
+				"Q21078985",
+				30473
+			],
+			[
+				"Doom",
+				"Q189784",
+				30405
+			],
+			[
+				"Silent Hill f",
+				"Q114772020",
+				30404
+			],
+			[
+				"Alan Wake 2",
+				"Q108417001",
+				30186
+			],
+			[
+				"Garry's Mod",
+				"Q837923",
+				30087
+			],
+			[
+				"BioShock",
+				"Q57270",
+				29997
+			],
+			[
+				"Half-Life 2",
+				"Q193581",
+				29587
+			],
+			[
+				"Call of Duty",
+				"Q211096",
+				29410
+			],
+			[
+				"Lemmings",
+				"Q864177",
+				29386
+			],
+			[
+				"Pokémon Legends: Z-A",
+				"Q124672125",
+				28983
+			],
+			[
+				"Battlefield 6",
+				"Q132178505",
+				27913
+			],
+			[
+				"Forza Horizon 6",
+				"Q136148940",
+				27718
+			],
+			[
+				"Kingdom Come: Deliverance",
+				"Q15408545",
+				27682
+			],
+			[
+				"Alan Wake",
+				"Q575505",
+				27572
+			],
+			[
+				"Shadow of the Colossus",
+				"Q846051",
+				27126
+			],
+			[
+				"Horizon Zero Dawn",
+				"Q20155528",
+				27123
+			],
+			[
+				"Silent Hill",
+				"Q753164",
+				27001
+			],
+			[
+				"Dinosaur Game",
+				"Q82235406",
+				26819
+			],
+			[
+				"Dead by Daylight",
+				"Q24514682",
+				26777
+			],
+			[
+				"Fallout 4",
+				"Q10493813",
+				26476
+			],
+			[
+				"Flappy Bird",
+				"Q15707420",
+				26449
+			],
+			[
+				"Metal Gear Solid",
+				"Q6582527",
+				26397
+			],
+			[
+				"Mario Kart World",
+				"Q131767872",
+				25938
+			],
+			[
+				"Myst",
+				"Q6497116",
+				25706
+			],
+			[
+				"Marvel's Spider-Man",
+				"Q25340029",
+				25656
+			],
+			[
+				"Terraria",
+				"Q332697",
+				25520
+			],
+			[
+				"The Binding of Isaac",
+				"Q1041427",
+				25209
+			],
+			[
+				"Tamagotchi",
+				"Q207786",
+				24655
+			],
+			[
+				"Chrono Trigger",
+				"Q761815",
+				24636
+			],
+			[
+				"Super Mario 64",
+				"Q216995",
+				24260
+			],
+			[
+				"Assassin's Creed Mirage",
+				"Q113675008",
+				23947
+			],
+			[
+				"The Witness",
+				"Q1711359",
+				23824
+			],
+			[
+				"Pragmata",
+				"Q96240015",
+				23807
+			],
+			[
+				"Batman: Arkham Knight",
+				"Q15891648",
+				23669
+			],
+			[
+				"Midnight Club: Los Angeles",
+				"Q1514674",
+				23511
+			],
+			[
+				"Sekiro: Shadows Die Twice",
+				"Q54906424",
+				23505
+			],
+			[
+				"Street Fighter II",
+				"Q1133204",
+				23133
+			],
+			[
+				"Hades",
+				"Q59756366",
+				22992
+			],
+			[
+				"Star Wars Jedi: Survivor",
+				"Q112704136",
+				22839
+			],
+			[
+				"Middle-earth: Shadow of Mordor",
+				"Q15709637",
+				22834
+			]
+		],
+		"characters": [
+			[
+				"Doctor Doom",
+				"Q430178",
+				295965
+			],
+			[
+				"Spider-Man",
+				"Q79037",
+				114257
+			],
+			[
+				"Santa Claus",
+				"Q315796",
+				112302
+			],
+			[
+				"Human Torch",
+				"Q1004568",
+				109241
+			],
+			[
+				"Clayface",
+				"Q551747",
+				102169
+			],
+			[
+				"Jean Grey",
+				"Q5350072",
+				89477
+			],
+			[
+				"Batman",
+				"Q2695156",
+				85016
+			],
+			[
+				"Mickey Mouse",
+				"Q11934",
+				62515
+			],
+			[
+				"Superman",
+				"Q79015",
+				62487
+			],
+			[
+				"Ultron",
+				"Q2474195",
+				60029
+			],
+			[
+				"Rogue",
+				"Q838097",
+				58555
+			],
+			[
+				"Winnie-the-Pooh",
+				"Q188574",
+				53287
+			],
+			[
+				"Nightcrawler",
+				"Q5342183",
+				52778
+			],
+			[
+				"Cyclops",
+				"Q857921",
+				52561
+			],
+			[
+				"Kang the Conqueror",
+				"Q1982051",
+				51473
+			],
+			[
+				"Loch Ness Monster",
+				"Q49658",
+				50651
+			],
+			[
+				"Snoopy",
+				"Q207369",
+				50537
+			],
+			[
+				"Darth Vader",
+				"Q12206942",
+				50297
+			],
+			[
+				"Vision",
+				"Q2307071",
+				47483
+			],
+			[
+				"Gambit",
+				"Q2639150",
+				44480
+			],
+			[
+				"Kenny McCormick",
+				"Q47386",
+				44215
+			],
+			[
+				"Count Dracula",
+				"Q3266236",
+				42317
+			],
+			[
+				"Wonder Woman",
+				"Q338430",
+				41779
+			],
+			[
+				"Mario",
+				"Q12379",
+				41057
+			],
+			[
+				"Iron Man",
+				"Q180704",
+				39817
+			],
+			[
+				"Eric Cartman",
+				"Q47352",
+				39756
+			],
+			[
+				"Wolverine",
+				"Q186422",
+				39452
+			],
+			[
+				"Hulk",
+				"Q188760",
+				39434
+			],
+			[
+				"Mister Sinister",
+				"Q302534",
+				39290
+			],
+			[
+				"Dexter Morgan",
+				"Q942938",
+				38526
+			],
+			[
+				"Galactus",
+				"Q1429836",
+				37408
+			],
+			[
+				"Victor Zsasz",
+				"Q2663997",
+				36467
+			],
+			[
+				"Bugs Bunny",
+				"Q183102",
+				36314
+			],
+			[
+				"Thanos",
+				"Q2276627",
+				36094
+			],
+			[
+				"Skynet",
+				"Q478507",
+				35654
+			],
+			[
+				"SpongeBob SquarePants",
+				"Q935079",
+				35274
+			],
+			[
+				"Joker",
+				"Q217533",
+				35219
+			],
+			[
+				"Palpatine",
+				"Q51770",
+				35183
+			],
+			[
+				"J.A.R.V.I.S.",
+				"Q65089566",
+				35107
+			],
+			[
+				"Zorro",
+				"Q226822",
+				35089
+			],
+			[
+				"Popeye",
+				"Q199796",
+				34416
+			],
+			[
+				"Betty Boop",
+				"Q583810",
+				34014
+			],
+			[
+				"Magneto",
+				"Q840291",
+				33684
+			],
+			[
+				"Charlie Brown",
+				"Q1168491",
+				33668
+			],
+			[
+				"Punisher",
+				"Q729150",
+				33488
+			],
+			[
+				"James T. Kirk",
+				"Q16311",
+				32821
+			],
+			[
+				"Harley Quinn",
+				"Q849477",
+				32709
+			],
+			[
+				"Deadpool",
+				"Q1631090",
+				31916
+			],
+			[
+				"Humpty Dumpty",
+				"Q783947",
+				30833
+			],
+			[
+				"Namor",
+				"Q613067",
+				29927
+			],
+			[
+				"Paddington Bear",
+				"Q632908",
+				29286
+			],
+			[
+				"Pepe the Frog",
+				"Q21994166",
+				29019
+			],
+			[
+				"King Kong",
+				"Q216810",
+				28936
+			],
+			[
+				"Stitch",
+				"Q602854",
+				28913
+			],
+			[
+				"Peter Griffin",
+				"Q28465",
+				28123
+			],
+			[
+				"Apocalypse",
+				"Q2071805",
+				28111
+			],
+			[
+				"Ghost Rider",
+				"Q868958",
+				27959
+			],
+			[
+				"Felix the Cat",
+				"Q692603",
+				27958
+			],
+			[
+				"Mystique",
+				"Q737236",
+				27536
+			],
+			[
+				"Dick Grayson",
+				"Q660051",
+				27454
+			],
+			[
+				"Spock",
+				"Q16341",
+				27369
+			],
+			[
+				"Mister Fantastic",
+				"Q865017",
+				27292
+			],
+			[
+				"Doctor Strange",
+				"Q907767",
+				27118
+			],
+			[
+				"John Constantine",
+				"Q2663841",
+				26506
+			],
+			[
+				"Kitty Pryde",
+				"Q547306",
+				25800
+			],
+			[
+				"Uncle Sam",
+				"Q184689",
+				25782
+			],
+			[
+				"Professor X",
+				"Q838076",
+				25330
+			],
+			[
+				"John Stewart",
+				"Q2556873",
+				25275
+			],
+			[
+				"He-Man",
+				"Q550404",
+				25222
+			],
+			[
+				"Yelena Belova",
+				"Q4009216",
+				25144
+			],
+			[
+				"Catwoman",
+				"Q158952",
+				25077
+			],
+			[
+				"Lightning McQueen",
+				"Q864418",
+				24931
+			],
+			[
+				"Moon Knight",
+				"Q1037532",
+				24867
+			],
+			[
+				"Silver Surfer",
+				"Q95153",
+				24666
+			],
+			[
+				"Kylo Ren",
+				"Q21515016",
+				24397
+			],
+			[
+				"Conan the Barbarian",
+				"Q189169",
+				24388
+			],
+			[
+				"Cable",
+				"Q2267017",
+				24075
+			],
+			[
+				"Kyle Broflovski",
+				"Q47345",
+				23926
+			],
+			[
+				"Spawn",
+				"Q839858",
+				23736
+			],
+			[
+				"Padmé Amidala",
+				"Q51789",
+				23679
+			],
+			[
+				"Bart Simpson",
+				"Q5480",
+				23548
+			],
+			[
+				"Two-Face",
+				"Q295599",
+				23417
+			],
+			[
+				"Homer Simpson",
+				"Q7810",
+				23408
+			],
+			[
+				"Goofy",
+				"Q111135",
+				23244
+			],
+			[
+				"Lara Croft",
+				"Q223684",
+				23201
+			],
+			[
+				"Jason Todd",
+				"Q1087546",
+				23103
+			],
+			[
+				"Sonic the Hedgehog",
+				"Q191626",
+				23094
+			],
+			[
+				"Mephisto",
+				"Q2418665",
+				23033
+			],
+			[
+				"Emma Frost",
+				"Q1995969",
+				22939
+			],
+			[
+				"Ra's al Ghul",
+				"Q158931",
+				22790
+			],
+			[
+				"Quicksilver",
+				"Q929273",
+				22709
+			],
+			[
+				"Bane",
+				"Q158940",
+				22687
+			],
+			[
+				"Hal Jordan",
+				"Q2345627",
+				22630
+			],
+			[
+				"Pippi Longstocking",
+				"Q6668",
+				22570
+			],
+			[
+				"Venom",
+				"Q1621261",
+				22251
+			],
+			[
+				"Agatha Harkness",
+				"Q2339646",
+				22187
+			],
+			[
+				"Kingpin",
+				"Q1753322",
+				22163
+			],
+			[
+				"Storm",
+				"Q632212",
+				22157
+			],
+			[
+				"Donald Duck",
+				"Q6550",
+				21892
+			],
+			[
+				"Beast",
+				"Q302186",
+				21709
+			],
+			[
+				"Morticia Addams",
+				"Q500727",
+				21599
+			],
+			[
+				"Princess Leia",
+				"Q51797",
+				21316
+			],
+			[
+				"Obi-Wan Kenobi",
+				"Q51740",
+				21248
+			],
+			[
+				"Martian Manhunter",
+				"Q675179",
+				20935
+			],
+			[
+				"Shazam",
+				"Q534153",
+				20933
+			],
+			[
+				"Doctor Manhattan",
+				"Q2519257",
+				20931
+			],
+			[
+				"Iceman",
+				"Q838088",
+				20865
+			],
+			[
+				"Velma Dinkley",
+				"Q929855",
+				20757
+			],
+			[
+				"Poison Ivy",
+				"Q375671",
+				20746
+			],
+			[
+				"Shang-Chi",
+				"Q2262357",
+				20714
+			],
+			[
+				"Lex Luthor",
+				"Q694790",
+				20681
+			],
+			[
+				"Homelander",
+				"Q104880994",
+				20545
+			],
+			[
+				"Wednesday Addams",
+				"Q2575084",
+				20486
+			],
+			[
+				"Riddler",
+				"Q836789",
+				20358
+			],
+			[
+				"Hellboy",
+				"Q1150106",
+				20313
+			],
+			[
+				"Cruella de Vil",
+				"Q388605",
+				20228
+			],
+			[
+				"Penguin",
+				"Q384193",
+				20164
+			],
+			[
+				"Elsa",
+				"Q15620419",
+				19987
+			],
+			[
+				"Stan Marsh",
+				"Q47255",
+				19936
+			],
+			[
+				"Cheshire Cat",
+				"Q934013",
+				19877
+			],
+			[
+				"Oswald the Lucky Rabbit",
+				"Q1419509",
+				19741
+			],
+			[
+				"X-23",
+				"Q1872439",
+				19718
+			],
+			[
+				"Robin",
+				"Q59996",
+				19696
+			],
+			[
+				"Shaggy Rogers",
+				"Q848673",
+				19670
+			],
+			[
+				"Darkseid",
+				"Q430698",
+				19621
+			],
+			[
+				"Doomsday",
+				"Q126680",
+				19528
+			],
+			[
+				"Luke Skywalker",
+				"Q51746",
+				19509
+			],
+			[
+				"Sadako Yamamura",
+				"Q2596301",
+				19485
+			],
+			[
+				"Deathstroke",
+				"Q1181328",
+				19399
+			],
+			[
+				"Bucky Barnes",
+				"Q28006858",
+				19370
+			],
+			[
+				"Sabretooth",
+				"Q431862",
+				19231
+			],
+			[
+				"Jack Frost",
+				"Q626939",
+				19211
+			],
+			[
+				"Black Panther",
+				"Q998220",
+				19064
+			],
+			[
+				"Havok",
+				"Q849486",
+				18928
+			],
+			[
+				"Carol Danvers",
+				"Q726756",
+				18849
+			],
+			[
+				"Daffy Duck",
+				"Q319918",
+				18529
+			],
+			[
+				"Hawkeye",
+				"Q5685072",
+				18459
+			],
+			[
+				"Daredevil",
+				"Q327553",
+				18392
+			],
+			[
+				"Kraven the Hunter",
+				"Q654588",
+				18309
+			],
+			[
+				"Patrick Star",
+				"Q1077456",
+				18261
+			],
+			[
+				"Ariel",
+				"Q892442",
+				18137
+			],
+			[
+				"Shrek",
+				"Q52401",
+				17973
+			],
+			[
+				"Foghorn Leghorn",
+				"Q1339544",
+				17892
+			],
+			[
+				"Blade",
+				"Q881024",
+				17856
+			],
+			[
+				"Guy Gardner",
+				"Q59528",
+				17717
+			],
+			[
+				"Negan",
+				"Q15378790",
+				17416
+			],
+			[
+				"Raven",
+				"Q245928",
+				17353
+			],
+			[
+				"Casper the Friendly Ghost",
+				"Q1442531",
+				17278
+			],
+			[
+				"Office Assistant",
+				"Q1042885",
+				17254
+			],
+			[
+				"Woody Woodpecker",
+				"Q741321",
+				17232
+			]
+		],
+		"actors": [
+			[
+				"Russell Brand",
+				"Q296609",
+				4366461
+			],
+			[
+				"Robert Pattinson",
+				"Q36767",
+				3650631
+			],
+			[
+				"Patrick Stewart",
+				"Q16296",
+				1042430
+			],
+			[
+				"Sylvester Stallone",
+				"Q40026",
+				1029215
+			],
+			[
+				"Matthew Perry",
+				"Q171758",
+				773269
+			],
+			[
+				"Amanda Seyfried",
+				"Q189226",
+				722145
+			],
+			[
+				"Jennifer Lawrence",
+				"Q189490",
+				706509
+			],
+			[
+				"Daniel Craig",
+				"Q4547",
+				608692
+			],
+			[
+				"Pierce Brosnan",
+				"Q81520",
+				585436
+			],
+			[
+				"Rob Lowe",
+				"Q296505",
+				577009
+			],
+			[
+				"Tom Hardy",
+				"Q208026",
+				573255
+			],
+			[
+				"Keira Knightley",
+				"Q42581",
+				572107
+			],
+			[
+				"Florence Pugh",
+				"Q22277803",
+				555318
+			],
+			[
+				"Macaulay Culkin",
+				"Q103578",
+				550492
+			],
+			[
+				"Ben Whishaw",
+				"Q342617",
+				540016
+			],
+			[
+				"Johnny Depp",
+				"Q37175",
+				527926
+			],
+			[
+				"Anne Hathaway",
+				"Q36301",
+				526125
+			],
+			[
+				"Anthony Bourdain",
+				"Q426582",
+				524874
+			],
+			[
+				"John Malkovich",
+				"Q172261",
+				508937
+			],
+			[
+				"Robert De Niro",
+				"Q36949",
+				503037
+			],
+			[
+				"Brad Pitt",
+				"Q35332",
+				446138
+			],
+			[
+				"Ian McKellen",
+				"Q170510",
+				424674
+			],
+			[
+				"Tom Holland",
+				"Q2023710",
+				417734
+			],
+			[
+				"Olivia Wilde",
+				"Q200355",
+				417726
+			],
+			[
+				"Sean Connery",
+				"Q4573",
+				417363
+			],
+			[
+				"Margaret Qualley",
+				"Q17380672",
+				408971
+			],
+			[
+				"Jessica Chastain",
+				"Q229313",
+				408175
+			],
+			[
+				"Philip Seymour Hoffman",
+				"Q180560",
+				401712
+			],
+			[
+				"Mike Tyson",
+				"Q79031",
+				397763
+			],
+			[
+				"Kristen Stewart",
+				"Q126599",
+				397469
+			],
+			[
+				"Henry Cavill",
+				"Q295498",
+				395867
+			],
+			[
+				"Kieran Culkin",
+				"Q313204",
+				392742
+			],
+			[
+				"Sienna Miller",
+				"Q193458",
+				388498
+			],
+			[
+				"Dakota Johnson",
+				"Q2315802",
+				386188
+			],
+			[
+				"James Stewart",
+				"Q102462",
+				385499
+			],
+			[
+				"Alexander Skarsgård",
+				"Q310637",
+				384673
+			],
+			[
+				"Pedro Pascal",
+				"Q14752155",
+				379104
+			],
+			[
+				"Jared Padalecki",
+				"Q215757",
+				374630
+			],
+			[
+				"Dwayne Johnson",
+				"Q10738",
+				372847
+			],
+			[
+				"Glenn Close",
+				"Q372311",
+				371603
+			],
+			[
+				"Woody Harrelson",
+				"Q201279",
+				369255
+			],
+			[
+				"Chris Pratt",
+				"Q503706",
+				363948
+			],
+			[
+				"Sydney Sweeney",
+				"Q49561909",
+				360020
+			],
+			[
+				"Jason Sudeikis",
+				"Q14539",
+				356026
+			],
+			[
+				"Kristen Bell",
+				"Q178882",
+				355837
+			],
+			[
+				"Julia Garner",
+				"Q13560358",
+				350908
+			],
+			[
+				"Tom Cruise",
+				"Q37079",
+				347881
+			],
+			[
+				"Catherine O'Hara",
+				"Q233365",
+				346396
+			],
+			[
+				"Dolly Parton",
+				"Q180453",
+				339017
+			],
+			[
+				"Liev Schreiber",
+				"Q298368",
+				338139
+			],
+			[
+				"Dustin Hoffman",
+				"Q42930",
+				336850
+			],
+			[
+				"Rose Byrne",
+				"Q228717",
+				335984
+			],
+			[
+				"Jennifer Connelly",
+				"Q103343",
+				335176
+			],
+			[
+				"Matthew McConaughey",
+				"Q188955",
+				334987
+			],
+			[
+				"Heidi Klum",
+				"Q60036",
+				329504
+			],
+			[
+				"Keanu Reeves",
+				"Q43416",
+				329108
+			],
+			[
+				"Sam Rockwell",
+				"Q316446",
+				328353
+			],
+			[
+				"Ralph Fiennes",
+				"Q28493",
+				327885
+			],
+			[
+				"Nicholas Hoult",
+				"Q298347",
+				324886
+			],
+			[
+				"Bill Murray",
+				"Q29250",
+				319679
+			],
+			[
+				"Josh Hutcherson",
+				"Q217004",
+				317209
+			],
+			[
+				"Robin Williams",
+				"Q83338",
+				316412
+			],
+			[
+				"Timothée Chalamet",
+				"Q19877770",
+				312656
+			],
+			[
+				"Leonardo DiCaprio",
+				"Q38111",
+				312546
+			],
+			[
+				"Ashton Kutcher",
+				"Q164782",
+				311199
+			],
+			[
+				"Rachel Zegler",
+				"Q61693947",
+				311074
+			],
+			[
+				"James Spader",
+				"Q296928",
+				310992
+			],
+			[
+				"Owen Wilson",
+				"Q161916",
+				310665
+			],
+			[
+				"Max Verstappen",
+				"Q2239218",
+				310611
+			],
+			[
+				"Colin Farrell",
+				"Q172035",
+				309947
+			],
+			[
+				"Ryan Gosling",
+				"Q193815",
+				307291
+			],
+			[
+				"John Candy",
+				"Q218532",
+				306808
+			],
+			[
+				"Gary Oldman",
+				"Q83492",
+				306494
+			],
+			[
+				"Donald Sutherland",
+				"Q103784",
+				305902
+			],
+			[
+				"Elle Fanning",
+				"Q228943",
+				304840
+			],
+			[
+				"Helen Mirren",
+				"Q349391",
+				303912
+			],
+			[
+				"Nicole Kidman",
+				"Q37459",
+				302200
+			],
+			[
+				"Liam Hemsworth",
+				"Q32045",
+				301922
+			],
+			[
+				"Ranbir Kapoor",
+				"Q1063412",
+				301333
+			],
+			[
+				"Judi Dench",
+				"Q28054",
+				297524
+			],
+			[
+				"Jack Nicholson",
+				"Q39792",
+				294487
+			],
+			[
+				"Olivia Colman",
+				"Q7088045",
+				293879
+			],
+			[
+				"Lily Collins",
+				"Q229184",
+				292644
+			],
+			[
+				"Paul Bettany",
+				"Q242707",
+				292588
+			],
+			[
+				"Heath Ledger",
+				"Q40572",
+				291611
+			],
+			[
+				"Téa Leoni",
+				"Q202475",
+				289754
+			],
+			[
+				"Jamie Campbell Bower",
+				"Q313283",
+				288737
+			],
+			[
+				"Michael Douglas",
+				"Q119798",
+				288306
+			],
+			[
+				"Tupac Shakur",
+				"Q6107",
+				287704
+			],
+			[
+				"Matt Damon",
+				"Q175535",
+				286843
+			],
+			[
+				"Christopher Nolan",
+				"Q25191",
+				286534
+			],
+			[
+				"Malin Akerman",
+				"Q229669",
+				286516
+			],
+			[
+				"Andie MacDowell",
+				"Q208558",
+				284304
+			],
+			[
+				"Natalie Portman",
+				"Q37876",
+				283809
+			],
+			[
+				"Ben Affleck",
+				"Q483118",
+				283001
+			],
+			[
+				"Sarah Paulson",
+				"Q257442",
+				281450
+			],
+			[
+				"Daniel Radcliffe",
+				"Q38119",
+				280027
+			],
+			[
+				"Zoë Kravitz",
+				"Q227129",
+				279449
+			],
+			[
+				"Liam Neeson",
+				"Q58444",
+				278984
+			],
+			[
+				"Kim Kardashian",
+				"Q186304",
+				278659
+			],
+			[
+				"Robert Downey Jr.",
+				"Q165219",
+				277831
+			],
+			[
+				"Eric Dane",
+				"Q299421",
+				277779
+			],
+			[
+				"Quentin Tarantino",
+				"Q3772",
+				274413
+			],
+			[
+				"Angelina Jolie",
+				"Q13909",
+				274072
+			],
+			[
+				"Nicolas Cage",
+				"Q42869",
+				272501
+			],
+			[
+				"Awkwafina",
+				"Q15306031",
+				271956
+			],
+			[
+				"Mila Kunis",
+				"Q37628",
+				271935
+			],
+			[
+				"Emma Watson",
+				"Q39476",
+				271915
+			],
+			[
+				"Ben Stiller",
+				"Q47100",
+				271913
+			],
+			[
+				"John Travolta",
+				"Q80938",
+				271483
+			],
+			[
+				"Jodie Foster",
+				"Q41351",
+				268917
+			],
+			[
+				"Harry Styles",
+				"Q3626966",
+				267111
+			],
+			[
+				"Anya Taylor-Joy",
+				"Q20882479",
+				266999
+			],
+			[
+				"Al Pacino",
+				"Q41163",
+				266580
+			],
+			[
+				"Saoirse Ronan",
+				"Q228603",
+				266012
+			],
+			[
+				"Rowan Atkinson",
+				"Q23760",
+				265090
+			],
+			[
+				"Jamie Lee Curtis",
+				"Q106997",
+				264682
+			],
+			[
+				"Kathryn Hahn",
+				"Q271986",
+				263104
+			],
+			[
+				"Sacha Baron Cohen",
+				"Q29055",
+				261881
+			],
+			[
+				"Roger Moore",
+				"Q134333",
+				261812
+			],
+			[
+				"Mel Gibson",
+				"Q42229",
+				260699
+			],
+			[
+				"Rachel Weisz",
+				"Q134077",
+				260303
+			],
+			[
+				"Jennifer Aniston",
+				"Q32522",
+				259916
+			],
+			[
+				"Aaron Taylor-Johnson",
+				"Q45923",
+				258187
+			],
+			[
+				"Rajinikanth",
+				"Q60068",
+				256628
+			],
+			[
+				"Giancarlo Esposito",
+				"Q726142",
+				256311
+			],
+			[
+				"Léa Seydoux",
+				"Q231096",
+				256187
+			],
+			[
+				"Jason Statham",
+				"Q169963",
+				255944
+			],
+			[
+				"Timothy Dalton",
+				"Q41233",
+				254361
+			],
+			[
+				"Michelle Yeoh",
+				"Q214289",
+				254273
+			],
+			[
+				"Orlando Bloom",
+				"Q44467",
+				252792
+			],
+			[
+				"Uma Thurman",
+				"Q125017",
+				252428
+			],
+			[
+				"Julia Roberts",
+				"Q40523",
+				251957
+			],
+			[
+				"Christian Bale",
+				"Q45772",
+				251455
+			],
+			[
+				"Catherine Zeta-Jones",
+				"Q47664",
+				250781
+			],
+			[
+				"Ryan Reynolds",
+				"Q192682",
+				250213
+			],
+			[
+				"Chris Hemsworth",
+				"Q54314",
+				249750
+			],
+			[
+				"Channing Tatum",
+				"Q212064",
+				248724
+			],
+			[
+				"Danny DeVito",
+				"Q26806",
+				247887
+			],
+			[
+				"Demi Moore",
+				"Q43044",
+				247848
+			],
+			[
+				"David Attenborough",
+				"Q183337",
+				247421
+			],
+			[
+				"Meryl Streep",
+				"Q873",
+				245260
+			],
+			[
+				"Norm Macdonald",
+				"Q1371229",
+				244280
+			],
+			[
+				"Jim Caviezel",
+				"Q200841",
+				244128
+			],
+			[
+				"Alexandra Daddario",
+				"Q231556",
+				244108
+			],
+			[
+				"Elizabeth Olsen",
+				"Q234644",
+				243888
+			],
+			[
+				"Ethan Hawke",
+				"Q484615",
+				242014
+			],
+			[
+				"Michael J. Fox",
+				"Q395274",
+				240289
+			],
+			[
+				"Caitlyn Jenner",
+				"Q365144",
+				238613
+			],
+			[
+				"Jake Gyllenhaal",
+				"Q133313",
+				237827
+			]
+		],
+		"basketball-players": [
+			[
+				"LeBron James",
+				"Q36159",
+				401151
+			],
+			[
+				"Yaxel Lendeborg",
+				"Q131991030",
+				343537
+			],
+			[
+				"Michael Jordan",
+				"Q41421",
+				288482
+			],
+			[
+				"Stephen Curry",
+				"Q352159",
+				265757
+			],
+			[
+				"Victor Wembanyama",
+				"Q72941595",
+				251094
+			],
+			[
+				"Luka Dončić",
+				"Q19844712",
+				230121
+			],
+			[
+				"Shaquille O'Neal",
+				"Q169452",
+				227573
+			],
+			[
+				"Kobe Bryant",
+				"Q25369",
+				212054
+			],
+			[
+				"Kevin Durant",
+				"Q29545",
+				135683
+			],
+			[
+				"Giannis Antetokounmpo",
+				"Q8991894",
+				134075
+			],
+			[
+				"Magic Johnson",
+				"Q134183",
+				133190
+			],
+			[
+				"LaMelo Ball",
+				"Q28741203",
+				122460
+			],
+			[
+				"Lamar Odom",
+				"Q296403",
+				114752
+			],
+			[
+				"Cooper Flagg",
+				"Q115492038",
+				114048
+			],
+			[
+				"Wilt Chamberlain",
+				"Q182455",
+				111558
+			],
+			[
+				"Deni Avdija",
+				"Q42302125",
+				110102
+			],
+			[
+				"Dennis Rodman",
+				"Q201608",
+				107148
+			],
+			[
+				"Kareem Abdul-Jabbar",
+				"Q179051",
+				107072
+			],
+			[
+				"Larry Bird",
+				"Q190152",
+				101760
+			],
+			[
+				"Klay Thompson",
+				"Q29342",
+				96011
+			],
+			[
+				"Bronny James",
+				"Q22302425",
+				95847
+			],
+			[
+				"Peja Stojaković",
+				"Q277780",
+				94699
+			],
+			[
+				"Nikola Jokić",
+				"Q17281073",
+				94471
+			],
+			[
+				"Jaylen Brown",
+				"Q19664817",
+				94220
+			],
+			[
+				"Kristaps Porziņģis",
+				"Q14834367",
+				93994
+			],
+			[
+				"Jason Williams",
+				"Q372341",
+				93954
+			],
+			[
+				"Paul George",
+				"Q973121",
+				92030
+			],
+			[
+				"James Harden",
+				"Q136678",
+				90850
+			],
+			[
+				"Damian Lillard",
+				"Q622308",
+				87599
+			],
+			[
+				"Blake Griffin",
+				"Q309783",
+				85027
+			],
+			[
+				"Gilbert Arenas",
+				"Q310108",
+				84013
+			],
+			[
+				"Carmelo Anthony",
+				"Q129041",
+				83662
+			],
+			[
+				"Russell Westbrook",
+				"Q196185",
+				83622
+			],
+			[
+				"Kyrie Irving",
+				"Q348618",
+				83526
+			],
+			[
+				"Lonzo Ball",
+				"Q23542695",
+				81775
+			],
+			[
+				"Charles Barkley",
+				"Q192707",
+				80971
+			],
+			[
+				"Jalen Brunson",
+				"Q17305725",
+				77947
+			],
+			[
+				"Muggsy Bogues",
+				"Q150502",
+				77825
+			],
+			[
+				"Jayson Tatum",
+				"Q21623063",
+				76913
+			],
+			[
+				"Shai Gilgeous-Alexander",
+				"Q32860369",
+				76173
+			],
+			[
+				"Tyrese Maxey",
+				"Q62860683",
+				73189
+			],
+			[
+				"Chris Paul",
+				"Q46040",
+				72988
+			],
+			[
+				"Iman Shumpert",
+				"Q716081",
+				72575
+			],
+			[
+				"Kevin Love",
+				"Q297221",
+				68336
+			],
+			[
+				"Allen Iverson",
+				"Q190094",
+				67162
+			],
+			[
+				"AJ Dybantsa",
+				"Q120562122",
+				65533
+			],
+			[
+				"Ja Morant",
+				"Q59656031",
+				63949
+			],
+			[
+				"Anthony Davis",
+				"Q317008",
+				62053
+			],
+			[
+				"Dwyane Wade",
+				"Q31683",
+				61759
+			],
+			[
+				"Walker Kessler",
+				"Q106486426",
+				61378
+			],
+			[
+				"Nick Young",
+				"Q703908",
+				60802
+			],
+			[
+				"Draymond Green",
+				"Q2614593",
+				60495
+			],
+			[
+				"Cade Cunningham",
+				"Q65030944",
+				59632
+			],
+			[
+				"Joel Embiid",
+				"Q15920046",
+				59267
+			],
+			[
+				"Ben Simmons",
+				"Q18638003",
+				59147
+			],
+			[
+				"Zion Williamson",
+				"Q29165842",
+				58545
+			],
+			[
+				"Yao Ming",
+				"Q58590",
+				57998
+			],
+			[
+				"Karl Malone",
+				"Q199896",
+				57646
+			],
+			[
+				"Hakeem Olajuwon",
+				"Q273256",
+				57392
+			],
+			[
+				"Kawhi Leonard",
+				"Q926248",
+				57087
+			],
+			[
+				"Scottie Pippen",
+				"Q193637",
+				57067
+			],
+			[
+				"Steve Nash",
+				"Q192955",
+				56853
+			],
+			[
+				"OG Anunoby",
+				"Q28054144",
+				56628
+			],
+			[
+				"Karl-Anthony Towns",
+				"Q6372315",
+				56411
+			],
+			[
+				"Tim Duncan",
+				"Q193020",
+				55918
+			],
+			[
+				"Devin Booker",
+				"Q20031362",
+				53951
+			],
+			[
+				"Jeremy Lin",
+				"Q309590",
+				53787
+			],
+			[
+				"Steve Kerr",
+				"Q523630",
+				53569
+			],
+			[
+				"Jason Kidd",
+				"Q221341",
+				53000
+			],
+			[
+				"Georges Niang",
+				"Q17466552",
+				52640
+			],
+			[
+				"Austin Reaves",
+				"Q100909225",
+				52569
+			],
+			[
+				"Jimmy Butler",
+				"Q498348",
+				52041
+			],
+			[
+				"Bam Adebayo",
+				"Q21620668",
+				50543
+			],
+			[
+				"Anthony Edwards",
+				"Q60951627",
+				50251
+			],
+			[
+				"Trae Young",
+				"Q29045112",
+				50223
+			],
+			[
+				"Chuck Connors",
+				"Q705738",
+				49242
+			],
+			[
+				"Dwight Howard",
+				"Q25278",
+				49209
+			],
+			[
+				"Kevin Garnett",
+				"Q189240",
+				48930
+			],
+			[
+				"Bill Russell",
+				"Q242185",
+				48735
+			],
+			[
+				"Tristan Thompson",
+				"Q973212",
+				47694
+			],
+			[
+				"Tony Parker",
+				"Q193108",
+				47420
+			],
+			[
+				"Matt Barnes",
+				"Q555396",
+				46389
+			],
+			[
+				"Rudy Gobert",
+				"Q3446792",
+				46090
+			],
+			[
+				"Jrue Holiday",
+				"Q622213",
+				45572
+			],
+			[
+				"Dirk Nowitzki",
+				"Q44068",
+				45524
+			],
+			[
+				"Donovan Mitchell",
+				"Q30122104",
+				44492
+			],
+			[
+				"DeMar DeRozan",
+				"Q456374",
+				44167
+			],
+			[
+				"Matisse Thybulle",
+				"Q50938690",
+				44028
+			],
+			[
+				"Seth Curry",
+				"Q7456454",
+				43707
+			],
+			[
+				"Rick Fox",
+				"Q380802",
+				43164
+			],
+			[
+				"Pete Maravich",
+				"Q316183",
+				42464
+			],
+			[
+				"Doc Rivers",
+				"Q352093",
+				41949
+			],
+			[
+				"Derrick Rose",
+				"Q205326",
+				41813
+			],
+			[
+				"Zaccharie Risacher",
+				"Q109669843",
+				40630
+			],
+			[
+				"Domantas Sabonis",
+				"Q5289916",
+				40557
+			],
+			[
+				"Aday Mara",
+				"Q109314187",
+				40157
+			],
+			[
+				"Kris Humphries",
+				"Q363421",
+				39300
+			],
+			[
+				"JJ Redick",
+				"Q369109",
+				39121
+			],
+			[
+				"Phil Jackson",
+				"Q316246",
+				39113
+			],
+			[
+				"Mo Bamba",
+				"Q29318958",
+				39059
+			]
+		],
+		"footballers": [
+			[
+				"Jude Bellingham",
+				"Q66241169",
+				419750
+			],
+			[
+				"Harry Kane",
+				"Q969725",
+				357856
+			],
+			[
+				"Wayne Rooney",
+				"Q266613",
+				309944
+			],
+			[
+				"Ronaldinho",
+				"Q39444",
+				276918
+			],
+			[
+				"Michael Carrick",
+				"Q29566",
+				275785
+			],
+			[
+				"Jason Statham",
+				"Q169963",
+				255944
+			],
+			[
+				"Lamine Yamal",
+				"Q113704154",
+				252618
+			],
+			[
+				"Kylian Mbappé",
+				"Q21621995",
+				229512
+			],
+			[
+				"Erling Haaland",
+				"Q28967995",
+				223580
+			],
+			[
+				"Scott Parker",
+				"Q213989",
+				192088
+			],
+			[
+				"Jamal Musiala",
+				"Q96072055",
+				184324
+			],
+			[
+				"Raheem Sterling",
+				"Q312157",
+				173764
+			],
+			[
+				"Ronaldo",
+				"Q529207",
+				154317
+			],
+			[
+				"Pep Guardiola",
+				"Q164038",
+				148314
+			],
+			[
+				"David Beckham",
+				"Q10520",
+				145638
+			],
+			[
+				"Bruno Fernandes",
+				"Q4979316",
+				144744
+			],
+			[
+				"Yan Diomande",
+				"Q133698867",
+				135859
+			],
+			[
+				"Raphinha",
+				"Q28861547",
+				134016
+			],
+			[
+				"Cesc Fàbregas",
+				"Q17499",
+				128775
+			],
+			[
+				"Alexander Isak",
+				"Q23759917",
+				118300
+			],
+			[
+				"Vinnie Jones",
+				"Q296822",
+				116974
+			],
+			[
+				"Zion Suzuki",
+				"Q67498669",
+				115503
+			],
+			[
+				"Dele Alli",
+				"Q10553748",
+				113859
+			],
+			[
+				"Zinedine Zidane",
+				"Q1835",
+				113082
+			],
+			[
+				"Michael Olise",
+				"Q62050484",
+				112827
+			],
+			[
+				"Thierry Henry",
+				"Q45901",
+				110027
+			],
+			[
+				"Juan Mata",
+				"Q168740",
+				108394
+			],
+			[
+				"Zlatan Ibrahimović",
+				"Q46896",
+				107732
+			],
+			[
+				"Vinícius Júnior",
+				"Q28973866",
+				106397
+			],
+			[
+				"Andoni Iraola",
+				"Q317216",
+				104703
+			],
+			[
+				"Arda Güler",
+				"Q108159340",
+				103634
+			],
+			[
+				"Manuel Neuer",
+				"Q107365",
+				103067
+			],
+			[
+				"Diego Maradona",
+				"Q17515",
+				101078
+			],
+			[
+				"Mikel Arteta",
+				"Q185572",
+				100353
+			],
+			[
+				"Diogo Dalot",
+				"Q26255506",
+				98456
+			],
+			[
+				"Roy Keane",
+				"Q188632",
+				98189
+			],
+			[
+				"Declan Rice",
+				"Q30007142",
+				97655
+			],
+			[
+				"Anthony Gordon",
+				"Q45179405",
+				92839
+			],
+			[
+				"Dirk Kuyt",
+				"Q294214",
+				88708
+			],
+			[
+				"Virgil van Dijk",
+				"Q133903",
+				86991
+			],
+			[
+				"Frank Lampard",
+				"Q41533",
+				85743
+			],
+			[
+				"Ian Wright",
+				"Q312595",
+				84655
+			],
+			[
+				"Jadon Sancho",
+				"Q30148558",
+				84558
+			],
+			[
+				"Florian Wirtz",
+				"Q94699949",
+				83884
+			],
+			[
+				"Xabi Alonso",
+				"Q208104",
+				83620
+			],
+			[
+				"Kaká",
+				"Q531814",
+				82537
+			],
+			[
+				"Jürgen Klopp",
+				"Q83106",
+				81835
+			],
+			[
+				"Jack Grealish",
+				"Q16056053",
+				80154
+			],
+			[
+				"Cole Palmer",
+				"Q99760796",
+				78268
+			],
+			[
+				"Unai Emery",
+				"Q295610",
+				78088
+			],
+			[
+				"Ezri Konsa",
+				"Q27063854",
+				77338
+			],
+			[
+				"Alejandro Garnacho",
+				"Q111366053",
+				77219
+			],
+			[
+				"Enzo Maresca",
+				"Q317282",
+				76417
+			],
+			[
+				"Marcus Rashford",
+				"Q22951255",
+				74810
+			],
+			[
+				"Karim Benzema",
+				"Q1912",
+				74794
+			],
+			[
+				"Pierre-Emerick Aubameyang",
+				"Q44977",
+				73160
+			],
+			[
+				"Mario Balotelli",
+				"Q129700",
+				73091
+			],
+			[
+				"Bradley Barcola",
+				"Q99670930",
+				72444
+			],
+			[
+				"Noni Madueke",
+				"Q66801705",
+				71988
+			],
+			[
+				"Thibaut Courtois",
+				"Q73360",
+				71976
+			],
+			[
+				"Viktor Gyökeres",
+				"Q47075606",
+				71159
+			],
+			[
+				"Michael Owen",
+				"Q128829",
+				71009
+			],
+			[
+				"Paul Pogba",
+				"Q129027",
+				70696
+			],
+			[
+				"Leon Goretzka",
+				"Q520721",
+				70229
+			],
+			[
+				"Matthijs de Ligt",
+				"Q26259982",
+				69671
+			],
+			[
+				"Dominic Calvert-Lewin",
+				"Q19956709",
+				69175
+			],
+			[
+				"Ashley Young",
+				"Q10602",
+				68220
+			],
+			[
+				"George Best",
+				"Q164521",
+				68008
+			],
+			[
+				"Gareth Bale",
+				"Q184586",
+				67805
+			],
+			[
+				"Sergio Ramos",
+				"Q483309",
+				66768
+			],
+			[
+				"Robert Enke",
+				"Q107089",
+				66670
+			],
+			[
+				"Kepa Arrizabalaga",
+				"Q3195361",
+				65973
+			],
+			[
+				"Bukayo Saka",
+				"Q59306386",
+				64942
+			],
+			[
+				"Steven Gerrard",
+				"Q459830",
+				64658
+			],
+			[
+				"Carlos Tevez",
+				"Q50600",
+				64648
+			],
+			[
+				"David Raya",
+				"Q19665907",
+				64309
+			],
+			[
+				"Matheus Cunha",
+				"Q35831063",
+				64247
+			],
+			[
+				"Jarrod Bowen",
+				"Q26704890",
+				63540
+			],
+			[
+				"Alexis Mac Allister",
+				"Q33297140",
+				63443
+			],
+			[
+				"Kai Havertz",
+				"Q27310755",
+				63283
+			],
+			[
+				"Fermín López",
+				"Q117312887",
+				62903
+			],
+			[
+				"Nicolas Jackson",
+				"Q100144350",
+				62793
+			],
+			[
+				"Marc Cucurella",
+				"Q22082505",
+				62541
+			],
+			[
+				"Julio Iglesias",
+				"Q122003",
+				62527
+			],
+			[
+				"Ryan Giggs",
+				"Q10524",
+				62096
+			],
+			[
+				"Jordan Pickford",
+				"Q13014035",
+				61886
+			],
+			[
+				"Mason Mount",
+				"Q38000669",
+				61735
+			],
+			[
+				"Robin van Persie",
+				"Q2339",
+				61581
+			],
+			[
+				"Morgan Rogers",
+				"Q61598452",
+				61255
+			],
+			[
+				"Diego Simeone",
+				"Q258115",
+				61207
+			],
+			[
+				"Xavi",
+				"Q17500",
+				61165
+			],
+			[
+				"Elliot Anderson",
+				"Q104762954",
+				60974
+			],
+			[
+				"Harry Maguire",
+				"Q165772",
+				60405
+			],
+			[
+				"Kenny Dalglish",
+				"Q187198",
+				60267
+			],
+			[
+				"Martin Ødegaard",
+				"Q16902219",
+				60167
+			],
+			[
+				"Gerard Piqué",
+				"Q17507",
+				59527
+			],
+			[
+				"Gianluigi Donnarumma",
+				"Q20830808",
+				59347
+			],
+			[
+				"James Milner",
+				"Q191136",
+				59139
+			],
+			[
+				"João Félix",
+				"Q27049064",
+				58940
+			],
+			[
+				"Enzo Fernández",
+				"Q96105248",
+				58905
+			]
+		],
+		"nfl-players": [
+			[
+				"Kirk Cousins",
+				"Q431248",
+				815092
+			],
+			[
+				"John Madden",
+				"Q1345694",
+				788604
+			],
+			[
+				"Aaron Rodgers",
+				"Q302581",
+				737284
+			],
+			[
+				"Josh Hokit",
+				"Q108055029",
+				451973
+			],
+			[
+				"Fernando Mendoza",
+				"Q123411920",
+				391628
+			],
+			[
+				"Josh Allen",
+				"Q27966578",
+				363757
+			],
+			[
+				"Tom Brady",
+				"Q313381",
+				322019
+			],
+			[
+				"Al Davis",
+				"Q1389376",
+				302706
+			],
+			[
+				"Joe Burrow",
+				"Q56860229",
+				294367
+			],
+			[
+				"Amon-Ra St. Brown",
+				"Q56651156",
+				285528
+			],
+			[
+				"Brock Purdy",
+				"Q71605297",
+				273817
+			],
+			[
+				"Jacoby Brissett",
+				"Q18022139",
+				255563
+			],
+			[
+				"Carson Wentz",
+				"Q21067205",
+				251210
+			],
+			[
+				"Jeffery Simmons",
+				"Q45146310",
+				248317
+			],
+			[
+				"Caleb Williams",
+				"Q108878513",
+				227310
+			],
+			[
+				"Patrick Mahomes",
+				"Q19667998",
+				226995
+			],
+			[
+				"O. J. Simpson",
+				"Q44473",
+				215031
+			],
+			[
+				"Gardner Minshew",
+				"Q57339590",
+				210321
+			],
+			[
+				"Christian McCaffrey",
+				"Q21621996",
+				209666
+			],
+			[
+				"Aaron Hernandez",
+				"Q302091",
+				199027
+			],
+			[
+				"Travis Kelce",
+				"Q7836292",
+				186563
+			],
+			[
+				"Philip Rivers",
+				"Q684145",
+				179458
+			],
+			[
+				"Stefon Diggs",
+				"Q7606645",
+				179430
+			],
+			[
+				"Peyton Manning",
+				"Q7539",
+				175081
+			],
+			[
+				"Jayden Daniels",
+				"Q66825384",
+				175062
+			],
+			[
+				"Pat McAfee",
+				"Q7143713",
+				174034
+			],
+			[
+				"Rob Gronkowski",
+				"Q1334384",
+				171727
+			],
+			[
+				"Brandon Aiyuk",
+				"Q75837911",
+				171675
+			],
+			[
+				"Fred Warner",
+				"Q55474311",
+				165518
+			],
+			[
+				"Daniel Jones",
+				"Q39075157",
+				164936
+			],
+			[
+				"Jim Harbaugh",
+				"Q2631300",
+				162238
+			],
+			[
+				"Nnamdi Asomugha",
+				"Q1452192",
+				157412
+			],
+			[
+				"Keenan Allen",
+				"Q6382866",
+				150710
+			],
+			[
+				"Russell Wilson",
+				"Q1149781",
+				146057
+			],
+			[
+				"Trevor Lawrence",
+				"Q42225228",
+				140109
+			],
+			[
+				"Deion Sanders",
+				"Q954184",
+				139245
+			],
+			[
+				"Carl Weathers",
+				"Q320218",
+				138934
+			],
+			[
+				"Adrian Peterson",
+				"Q373983",
+				137945
+			],
+			[
+				"Deshaun Watson",
+				"Q18159104",
+				137315
+			],
+			[
+				"Kyler Murray",
+				"Q18648942",
+				134366
+			],
+			[
+				"Jason Witten",
+				"Q675716",
+				133007
+			],
+			[
+				"Roman Reigns",
+				"Q275971",
+				126683
+			],
+			[
+				"Bo Nix",
+				"Q64010450",
+				124836
+			],
+			[
+				"Joe Montana",
+				"Q348011",
+				118622
+			],
+			[
+				"Dan Campbell",
+				"Q5213225",
+				117885
+			],
+			[
+				"Jimmy Garoppolo",
+				"Q15631945",
+				117014
+			],
+			[
+				"Dak Prescott",
+				"Q16235747",
+				116562
+			],
+			[
+				"Odell Beckham Jr.",
+				"Q16212482",
+				114471
+			],
+			[
+				"Pat Summerall",
+				"Q3247792",
+				113967
+			],
+			[
+				"Derrick Henry",
+				"Q16729768",
+				113845
+			],
+			[
+				"Justin Jefferson",
+				"Q69807017",
+				111886
+			],
+			[
+				"DK Metcalf",
+				"Q53038696",
+				111875
+			],
+			[
+				"Justin Tucker",
+				"Q3791153",
+				108899
+			],
+			[
+				"Eli Manning",
+				"Q316187",
+				106093
+			],
+			[
+				"Equanimeous St. Brown",
+				"Q42308572",
+				105603
+			],
+			[
+				"Lamar Jackson",
+				"Q24809702",
+				104931
+			],
+			[
+				"Marlon Humphrey",
+				"Q14951938",
+				104835
+			],
+			[
+				"Matthew Stafford",
+				"Q889130",
+				104213
+			],
+			[
+				"Jalen Hurts",
+				"Q26923572",
+				104117
+			],
+			[
+				"Puka Nacua",
+				"Q115492436",
+				103968
+			],
+			[
+				"Troy Aikman",
+				"Q525002",
+				103413
+			],
+			[
+				"Jesse Palmer",
+				"Q10306813",
+				103091
+			],
+			[
+				"Terry Crews",
+				"Q271464",
+				101922
+			],
+			[
+				"Baker Mayfield",
+				"Q14950655",
+				100060
+			],
+			[
+				"Harrison Butker",
+				"Q29618209",
+				96918
+			],
+			[
+				"Jared Goff",
+				"Q14950697",
+				94200
+			],
+			[
+				"Terry Bradshaw",
+				"Q633263",
+				93226
+			],
+			[
+				"Pat Tillman",
+				"Q768879",
+				92752
+			],
+			[
+				"Suge Knight",
+				"Q455880",
+				91367
+			],
+			[
+				"Ed O'Neill",
+				"Q16758",
+				90502
+			],
+			[
+				"Bo Jackson",
+				"Q887401",
+				90451
+			],
+			[
+				"Joe Flacco",
+				"Q795406",
+				90001
+			],
+			[
+				"Sam Darnold",
+				"Q27049069",
+				89181
+			],
+			[
+				"Archie Manning",
+				"Q611891",
+				88518
+			],
+			[
+				"Tua Tagovailoa",
+				"Q47138769",
+				86673
+			],
+			[
+				"Aidan Hutchinson",
+				"Q99707767",
+				85878
+			],
+			[
+				"Drake Maye",
+				"Q113363657",
+				85581
+			],
+			[
+				"Damar Hamlin",
+				"Q106658419",
+				84695
+			],
+			[
+				"Jason Kelce",
+				"Q6162843",
+				83377
+			],
+			[
+				"Brett Favre",
+				"Q267088",
+				83163
+			],
+			[
+				"J. J. Watt",
+				"Q1097511",
+				82960
+			],
+			[
+				"Tim Tebow",
+				"Q517467",
+				82122
+			],
+			[
+				"Marshawn Lynch",
+				"Q1902825",
+				81082
+			],
+			[
+				"Terrell Owens",
+				"Q1395269",
+				79608
+			],
+			[
+				"Randy Moss",
+				"Q462925",
+				79317
+			],
+			[
+				"Michael Vick",
+				"Q505431",
+				79211
+			],
+			[
+				"Myles Garrett",
+				"Q18207047",
+				79030
+			],
+			[
+				"Brock Lesnar",
+				"Q220556",
+				78325
+			],
+			[
+				"Jim Thorpe",
+				"Q221482",
+				77895
+			],
+			[
+				"Kurt Warner",
+				"Q945750",
+				77387
+			],
+			[
+				"Deebo Samuel",
+				"Q48885295",
+				77230
+			],
+			[
+				"Jerry Rice",
+				"Q505423",
+				76487
+			],
+			[
+				"Cam Newton",
+				"Q591678",
+				76260
+			],
+			[
+				"Michael Strahan",
+				"Q573258",
+				74751
+			],
+			[
+				"Geno Smith",
+				"Q59497",
+				74656
+			],
+			[
+				"Colin Kaepernick",
+				"Q82496",
+				73714
+			],
+			[
+				"Ben Roethlisberger",
+				"Q537679",
+				71075
+			],
+			[
+				"Drew Brees",
+				"Q38952",
+				70793
+			],
+			[
+				"Luke Kuechly",
+				"Q3267090",
+				70673
+			],
+			[
+				"Nick Bosa",
+				"Q42165049",
+				70070
+			]
+		],
+		"countries": [
+			[
+				"United States",
+				"Q30",
+				914144
+			],
+			[
+				"United Kingdom",
+				"Q145",
+				441961
+			],
+			[
+				"India",
+				"Q668",
+				387212
+			],
+			[
+				"China",
+				"Q148",
+				358708
+			],
+			[
+				"Israel",
+				"Q801",
+				335297
+			],
+			[
+				"Aruba",
+				"Q21203",
+				316859
+			],
+			[
+				"Russia",
+				"Q159",
+				307012
+			],
+			[
+				"Singapore",
+				"Q334",
+				287799
+			],
+			[
+				"Japan",
+				"Q17",
+				286066
+			],
+			[
+				"Canada",
+				"Q16",
+				285392
+			],
+			[
+				"Australia",
+				"Q408",
+				283359
+			],
+			[
+				"Germany",
+				"Q183",
+				250458
+			],
+			[
+				"France",
+				"Q142",
+				235338
+			],
+			[
+				"Philippines",
+				"Q928",
+				235172
+			],
+			[
+				"Turkey",
+				"Q43",
+				234919
+			],
+			[
+				"New Zealand",
+				"Q664",
+				234054
+			],
+			[
+				"North Korea",
+				"Q423",
+				232507
+			],
+			[
+				"Indonesia",
+				"Q252",
+				227888
+			],
+			[
+				"Spain",
+				"Q29",
+				224570
+			],
+			[
+				"Iran",
+				"Q794",
+				219587
+			],
+			[
+				"Brazil",
+				"Q155",
+				209846
+			],
+			[
+				"Poland",
+				"Q36",
+				204464
+			],
+			[
+				"Mexico",
+				"Q96",
+				199484
+			],
+			[
+				"Bangladesh",
+				"Q902",
+				198869
+			],
+			[
+				"Pakistan",
+				"Q843",
+				194535
+			],
+			[
+				"Myanmar",
+				"Q836",
+				193747
+			],
+			[
+				"South Africa",
+				"Q258",
+				192088
+			],
+			[
+				"Vietnam",
+				"Q881",
+				187827
+			],
+			[
+				"Egypt",
+				"Q79",
+				184700
+			],
+			[
+				"Netherlands",
+				"Q55",
+				182103
+			],
+			[
+				"Afghanistan",
+				"Q889",
+				179323
+			],
+			[
+				"Italy",
+				"Q38",
+				178640
+			],
+			[
+				"Sri Lanka",
+				"Q854",
+				177415
+			],
+			[
+				"United Arab Emirates",
+				"Q878",
+				175659
+			],
+			[
+				"Mauritius",
+				"Q1027",
+				173876
+			],
+			[
+				"Malaysia",
+				"Q833",
+				172102
+			],
+			[
+				"Kazakhstan",
+				"Q232",
+				171241
+			],
+			[
+				"Georgia",
+				"Q230",
+				171240
+			],
+			[
+				"Czech Republic",
+				"Q213",
+				165814
+			],
+			[
+				"Ukraine",
+				"Q212",
+				164489
+			],
+			[
+				"Switzerland",
+				"Q39",
+				161056
+			],
+			[
+				"South Korea",
+				"Q884",
+				160214
+			],
+			[
+				"Argentina",
+				"Q414",
+				157134
+			],
+			[
+				"Thailand",
+				"Q869",
+				153217
+			],
+			[
+				"Albania",
+				"Q222",
+				152287
+			],
+			[
+				"Serbia",
+				"Q403",
+				151287
+			],
+			[
+				"Saudi Arabia",
+				"Q851",
+				149751
+			],
+			[
+				"El Salvador",
+				"Q792",
+				148296
+			],
+			[
+				"Armenia",
+				"Q399",
+				147308
+			],
+			[
+				"Monaco",
+				"Q235",
+				144677
+			],
+			[
+				"Haiti",
+				"Q790",
+				144571
+			],
+			[
+				"Cyprus",
+				"Q229",
+				144401
+			],
+			[
+				"Nigeria",
+				"Q1033",
+				143764
+			],
+			[
+				"Sweden",
+				"Q34",
+				141488
+			],
+			[
+				"Malta",
+				"Q233",
+				140859
+			],
+			[
+				"Azerbaijan",
+				"Q227",
+				140037
+			],
+			[
+				"Liechtenstein",
+				"Q347",
+				139986
+			],
+			[
+				"Palestine",
+				"Q219060",
+				139824
+			],
+			[
+				"Uzbekistan",
+				"Q265",
+				138188
+			],
+			[
+				"Portugal",
+				"Q45",
+				136358
+			],
+			[
+				"Finland",
+				"Q33",
+				135692
+			],
+			[
+				"Morocco",
+				"Q1028",
+				135328
+			],
+			[
+				"Guyana",
+				"Q734",
+				135286
+			],
+			[
+				"Paraguay",
+				"Q733",
+				133464
+			],
+			[
+				"Austria",
+				"Q40",
+				133024
+			],
+			[
+				"Norway",
+				"Q20",
+				132194
+			],
+			[
+				"Kosovo",
+				"Q1246",
+				130815
+			],
+			[
+				"Mongolia",
+				"Q711",
+				129498
+			],
+			[
+				"Ethiopia",
+				"Q115",
+				129272
+			],
+			[
+				"Romania",
+				"Q218",
+				128698
+			],
+			[
+				"Greece",
+				"Q41",
+				127249
+			],
+			[
+				"Belgium",
+				"Q31",
+				126843
+			],
+			[
+				"Denmark",
+				"Q35",
+				122915
+			],
+			[
+				"Kyrgyzstan",
+				"Q813",
+				122751
+			],
+			[
+				"Maldives",
+				"Q826",
+				121714
+			],
+			[
+				"Lithuania",
+				"Q37",
+				121393
+			],
+			[
+				"Belarus",
+				"Q184",
+				120757
+			],
+			[
+				"Montenegro",
+				"Q236",
+				119204
+			],
+			[
+				"Bulgaria",
+				"Q219",
+				118667
+			],
+			[
+				"Nepal",
+				"Q837",
+				117991
+			],
+			[
+				"Iceland",
+				"Q189",
+				116728
+			],
+			[
+				"Bosnia and Herzegovina",
+				"Q225",
+				116630
+			],
+			[
+				"Burkina Faso",
+				"Q965",
+				116162
+			],
+			[
+				"Lebanon",
+				"Q822",
+				115808
+			],
+			[
+				"Syria",
+				"Q858",
+				115787
+			],
+			[
+				"Dominican Republic",
+				"Q786",
+				115184
+			],
+			[
+				"Colombia",
+				"Q739",
+				114495
+			],
+			[
+				"Cambodia",
+				"Q424",
+				114056
+			],
+			[
+				"Luxembourg",
+				"Q32",
+				113844
+			],
+			[
+				"Algeria",
+				"Q262",
+				113531
+			],
+			[
+				"Cape Verde",
+				"Q1011",
+				113493
+			],
+			[
+				"Hungary",
+				"Q28",
+				112831
+			],
+			[
+				"Fiji",
+				"Q712",
+				112574
+			],
+			[
+				"Croatia",
+				"Q224",
+				112291
+			],
+			[
+				"Papua New Guinea",
+				"Q691",
+				112283
+			],
+			[
+				"Brunei",
+				"Q921",
+				111743
+			],
+			[
+				"Tanzania",
+				"Q924",
+				111722
+			],
+			[
+				"Cuba",
+				"Q241",
+				109720
+			],
+			[
+				"Turkmenistan",
+				"Q874",
+				109585
+			],
+			[
+				"Estonia",
+				"Q191",
+				109353
+			],
+			[
+				"North Macedonia",
+				"Q221",
+				108514
+			],
+			[
+				"Libya",
+				"Q1016",
+				107986
+			],
+			[
+				"Eswatini",
+				"Q1050",
+				106929
+			],
+			[
+				"Slovenia",
+				"Q215",
+				106384
+			],
+			[
+				"The Bahamas",
+				"Q778",
+				105827
+			],
+			[
+				"Bhutan",
+				"Q917",
+				104774
+			],
+			[
+				"Republic of Ireland",
+				"Q27",
+				104193
+			],
+			[
+				"Andorra",
+				"Q228",
+				102841
+			],
+			[
+				"Liberia",
+				"Q1014",
+				102537
+			],
+			[
+				"Ghana",
+				"Q117",
+				101787
+			],
+			[
+				"Suriname",
+				"Q730",
+				101778
+			],
+			[
+				"Chile",
+				"Q298",
+				101607
+			],
+			[
+				"Moldova",
+				"Q217",
+				101438
+			],
+			[
+				"Vatican City",
+				"Q237",
+				101057
+			],
+			[
+				"Madagascar",
+				"Q1019",
+				100397
+			],
+			[
+				"Somalia",
+				"Q1045",
+				100382
+			],
+			[
+				"Latvia",
+				"Q211",
+				99896
+			],
+			[
+				"Seychelles",
+				"Q1042",
+				99876
+			],
+			[
+				"Yemen",
+				"Q805",
+				99841
+			],
+			[
+				"Iraq",
+				"Q796",
+				99509
+			],
+			[
+				"San Marino",
+				"Q238",
+				99452
+			],
+			[
+				"Jordan",
+				"Q810",
+				99175
+			],
+			[
+				"Eritrea",
+				"Q986",
+				98861
+			],
+			[
+				"Rwanda",
+				"Q1037",
+				98307
+			],
+			[
+				"Oman",
+				"Q842",
+				98100
+			],
+			[
+				"Slovakia",
+				"Q214",
+				98078
+			],
+			[
+				"Bahrain",
+				"Q398",
+				97736
+			],
+			[
+				"Kiribati",
+				"Q710",
+				97723
+			],
+			[
+				"Timor-Leste",
+				"Q574",
+				97159
+			],
+			[
+				"Laos",
+				"Q819",
+				97029
+			],
+			[
+				"Peru",
+				"Q419",
+				96754
+			],
+			[
+				"Zimbabwe",
+				"Q954",
+				96596
+			],
+			[
+				"Venezuela",
+				"Q717",
+				96311
+			],
+			[
+				"Uruguay",
+				"Q77",
+				95852
+			],
+			[
+				"Mauritania",
+				"Q1025",
+				95217
+			],
+			[
+				"Qatar",
+				"Q846",
+				91650
+			],
+			[
+				"Jamaica",
+				"Q766",
+				91425
+			],
+			[
+				"Belize",
+				"Q242",
+				90200
+			],
+			[
+				"Kenya",
+				"Q114",
+				89632
+			],
+			[
+				"Namibia",
+				"Q1030",
+				88915
+			],
+			[
+				"Trinidad and Tobago",
+				"Q754",
+				88111
+			],
+			[
+				"Curaçao",
+				"Q25279",
+				86751
+			],
+			[
+				"Uganda",
+				"Q1036",
+				86336
+			],
+			[
+				"Nauru",
+				"Q697",
+				86028
+			],
+			[
+				"Sudan",
+				"Q1049",
+				85369
+			],
+			[
+				"Barbados",
+				"Q244",
+				82648
+			],
+			[
+				"Samoa",
+				"Q683",
+				82016
+			],
+			[
+				"Senegal",
+				"Q1041",
+				80218
+			],
+			[
+				"Tunisia",
+				"Q948",
+				79174
+			],
+			[
+				"Vanuatu",
+				"Q686",
+				78852
+			],
+			[
+				"Tajikistan",
+				"Q863",
+				78593
+			],
+			[
+				"Guatemala",
+				"Q774",
+				78318
+			],
+			[
+				"Costa Rica",
+				"Q800",
+				77058
+			],
+			[
+				"Angola",
+				"Q916",
+				76217
+			],
+			[
+				"Equatorial Guinea",
+				"Q983",
+				75221
+			],
+			[
+				"Tonga",
+				"Q678",
+				74282
+			],
+			[
+				"Bolivia",
+				"Q750",
+				74096
+			],
+			[
+				"The Gambia",
+				"Q1005",
+				73384
+			],
+			[
+				"Kuwait",
+				"Q817",
+				72359
+			],
+			[
+				"Ecuador",
+				"Q736",
+				71694
+			],
+			[
+				"South Sudan",
+				"Q958",
+				71457
+			],
+			[
+				"Cook Islands",
+				"Q26988",
+				70651
+			],
+			[
+				"Sierra Leone",
+				"Q1044",
+				69799
+			],
+			[
+				"Mozambique",
+				"Q1029",
+				68516
+			],
+			[
+				"Somaliland",
+				"Q34754",
+				67893
+			],
+			[
+				"Grenada",
+				"Q769",
+				67595
+			],
+			[
+				"Ivory Coast",
+				"Q1008",
+				67135
+			],
+			[
+				"Djibouti",
+				"Q977",
+				67113
+			],
+			[
+				"Nicaragua",
+				"Q811",
+				66137
+			],
+			[
+				"Palau",
+				"Q695",
+				64677
+			],
+			[
+				"Botswana",
+				"Q963",
+				64350
+			],
+			[
+				"Cameroon",
+				"Q1009",
+				62693
+			],
+			[
+				"Mali",
+				"Q912",
+				62349
+			],
+			[
+				"Benin",
+				"Q962",
+				62174
+			],
+			[
+				"Saint Lucia",
+				"Q760",
+				61923
+			],
+			[
+				"Tuvalu",
+				"Q672",
+				61896
+			],
+			[
+				"Marshall Islands",
+				"Q709",
+				60546
+			],
+			[
+				"Niger",
+				"Q1032",
+				60262
+			],
+			[
+				"Panama",
+				"Q804",
+				58864
+			],
+			[
+				"Lesotho",
+				"Q1013",
+				58766
+			],
+			[
+				"Honduras",
+				"Q783",
+				58658
+			],
+			[
+				"Central African Republic",
+				"Q929",
+				56854
+			],
+			[
+				"Burundi",
+				"Q967",
+				56316
+			],
+			[
+				"Zambia",
+				"Q953",
+				55950
+			],
+			[
+				"Chad",
+				"Q657",
+				55850
+			],
+			[
+				"Antigua and Barbuda",
+				"Q781",
+				55818
+			],
+			[
+				"Dominica",
+				"Q784",
+				55784
+			],
+			[
+				"Guinea",
+				"Q1006",
+				55283
+			],
+			[
+				"Saint Kitts and Nevis",
+				"Q763",
+				54816
+			],
+			[
+				"Solomon Islands",
+				"Q685",
+				54191
+			],
+			[
+				"Malawi",
+				"Q1020",
+				54170
+			],
+			[
+				"Comoros",
+				"Q970",
+				49967
+			],
+			[
+				"Gabon",
+				"Q1000",
+				48212
+			],
+			[
+				"Republic of the Congo",
+				"Q971",
+				46685
+			],
+			[
+				"Kingdom of the Netherlands",
+				"Q29999",
+				46671
+			],
+			[
+				"São Tomé and Príncipe",
+				"Q1039",
+				46082
+			],
+			[
+				"Togo",
+				"Q945",
+				42836
+			],
+			[
+				"Guinea-Bissau",
+				"Q1007",
+				40532
+			],
+			[
+				"Northern Cyprus",
+				"Q23681",
+				38955
+			],
+			[
+				"Sint Maarten",
+				"Q26273",
+				38751
+			]
+		],
+		"cities": [
+			[
+				"New York City",
+				"Q60",
+				327646
+			],
+			[
+				"Singapore",
+				"Q334",
+				287799
+			],
+			[
+				"Hong Kong",
+				"Q8646",
+				226812
+			],
+			[
+				"Washington, D.C.",
+				"Q61",
+				211444
+			],
+			[
+				"London",
+				"Q84",
+				188770
+			],
+			[
+				"Kraków",
+				"Q31487",
+				188575
+			],
+			[
+				"Chicago",
+				"Q1297",
+				146431
+			],
+			[
+				"Monaco",
+				"Q235",
+				144677
+			],
+			[
+				"Berlin",
+				"Q64",
+				137802
+			],
+			[
+				"Mexico City",
+				"Q1489",
+				130029
+			],
+			[
+				"Tokyo",
+				"Q1490",
+				129554
+			],
+			[
+				"Paris",
+				"Q90",
+				126929
+			],
+			[
+				"Shenzhen",
+				"Q15174",
+				118661
+			],
+			[
+				"Macau",
+				"Q14773",
+				108439
+			],
+			[
+				"San Francisco",
+				"Q62",
+				105749
+			],
+			[
+				"Vatican City",
+				"Q237",
+				101057
+			],
+			[
+				"Seattle",
+				"Q5083",
+				100913
+			],
+			[
+				"Toronto",
+				"Q172",
+				100118
+			],
+			[
+				"Boston",
+				"Q100",
+				99706
+			],
+			[
+				"Jerusalem",
+				"Q1218",
+				97408
+			],
+			[
+				"Atlanta",
+				"Q23556",
+				93316
+			],
+			[
+				"Dubai",
+				"Q612",
+				91831
+			],
+			[
+				"Rome",
+				"Q220",
+				91625
+			],
+			[
+				"Istanbul",
+				"Q406",
+				91372
+			],
+			[
+				"Shanghai",
+				"Q8686",
+				89638
+			],
+			[
+				"Prague",
+				"Q1085",
+				87854
+			],
+			[
+				"Detroit",
+				"Q12439",
+				87630
+			],
+			[
+				"New Orleans",
+				"Q34404",
+				85120
+			],
+			[
+				"Jakarta",
+				"Q3630",
+				84931
+			],
+			[
+				"Saint Petersburg",
+				"Q656",
+				82982
+			],
+			[
+				"Kaliningrad",
+				"Q1829",
+				82244
+			],
+			[
+				"Moscow",
+				"Q649",
+				80108
+			],
+			[
+				"Edinburgh",
+				"Q23436",
+				79806
+			],
+			[
+				"Las Vegas",
+				"Q23768",
+				79377
+			],
+			[
+				"Anchorage",
+				"Q39450",
+				79186
+			],
+			[
+				"Taipei",
+				"Q1867",
+				79180
+			],
+			[
+				"Beijing",
+				"Q956",
+				77718
+			],
+			[
+				"Austin",
+				"Q16559",
+				77099
+			],
+			[
+				"Vienna",
+				"Q1741",
+				77038
+			],
+			[
+				"Guangzhou",
+				"Q16572",
+				76097
+			],
+			[
+				"Vancouver",
+				"Q24639",
+				74588
+			],
+			[
+				"Sydney",
+				"Q3130",
+				74255
+			],
+			[
+				"Houston",
+				"Q16555",
+				73752
+			],
+			[
+				"Melbourne",
+				"Q3141",
+				73603
+			],
+			[
+				"Ho Chi Minh City",
+				"Q1854",
+				72680
+			],
+			[
+				"Venice",
+				"Q641",
+				72469
+			],
+			[
+				"Nashville",
+				"Q23197",
+				70778
+			],
+			[
+				"Seoul",
+				"Q8684",
+				69190
+			],
+			[
+				"Portland",
+				"Q6106",
+				68959
+			],
+			[
+				"Bangkok",
+				"Q1861",
+				68919
+			],
+			[
+				"Budapest",
+				"Q1781",
+				68746
+			],
+			[
+				"Madrid",
+				"Q2807",
+				67609
+			],
+			[
+				"Amsterdam",
+				"Q727",
+				67156
+			],
+			[
+				"St. Louis",
+				"Q38022",
+				64629
+			],
+			[
+				"Pittsburgh",
+				"Q1342",
+				64083
+			],
+			[
+				"Dallas",
+				"Q16557",
+				63838
+			],
+			[
+				"São Paulo",
+				"Q174",
+				62061
+			],
+			[
+				"Phoenix",
+				"Q16556",
+				61556
+			],
+			[
+				"Dublin",
+				"Q1761",
+				61291
+			],
+			[
+				"Milwaukee",
+				"Q37836",
+				60907
+			],
+			[
+				"Denver",
+				"Q16554",
+				60382
+			],
+			[
+				"Munich",
+				"Q1726",
+				60376
+			],
+			[
+				"Kansas City",
+				"Q41819",
+				59662
+			],
+			[
+				"Jacksonville",
+				"Q16568",
+				59593
+			],
+			[
+				"Warsaw",
+				"Q270",
+				59430
+			],
+			[
+				"Minneapolis",
+				"Q36091",
+				59089
+			],
+			[
+				"Lisbon",
+				"Q597",
+				59034
+			],
+			[
+				"Liverpool",
+				"Q24826",
+				58892
+			],
+			[
+				"Charlotte",
+				"Q16565",
+				58786
+			],
+			[
+				"Buenos Aires",
+				"Q1486",
+				58754
+			],
+			[
+				"Cincinnati",
+				"Q43196",
+				57840
+			],
+			[
+				"Athens",
+				"Q1524",
+				57626
+			],
+			[
+				"Abu Dhabi",
+				"Q1519",
+				56694
+			],
+			[
+				"Hanoi",
+				"Q1858",
+				56631
+			],
+			[
+				"Kuala Lumpur",
+				"Q1865",
+				56341
+			],
+			[
+				"Copenhagen",
+				"Q1748",
+				56324
+			],
+			[
+				"Kyoto",
+				"Q34600",
+				56135
+			],
+			[
+				"Buffalo",
+				"Q40435",
+				56068
+			],
+			[
+				"Stockholm",
+				"Q1754",
+				55830
+			],
+			[
+				"Tel Aviv",
+				"Q33935",
+				55780
+			],
+			[
+				"Cape Town",
+				"Q5465",
+				54936
+			],
+			[
+				"Canberra",
+				"Q3114",
+				54654
+			],
+			[
+				"Ottawa",
+				"Q1930",
+				54573
+			],
+			[
+				"Rio de Janeiro",
+				"Q8678",
+				54319
+			],
+			[
+				"San Diego",
+				"Q16552",
+				53668
+			],
+			[
+				"Jackson",
+				"Q28198",
+				53337
+			],
+			[
+				"Albuquerque",
+				"Q34804",
+				53177
+			],
+			[
+				"Alexandria",
+				"Q87",
+				52361
+			],
+			[
+				"Milan",
+				"Q490",
+				52321
+			],
+			[
+				"Hamburg",
+				"Q1055",
+				52202
+			],
+			[
+				"Glasgow",
+				"Q4093",
+				51784
+			],
+			[
+				"Columbus",
+				"Q16567",
+				51282
+			],
+			[
+				"Memphis",
+				"Q16563",
+				51137
+			],
+			[
+				"Cairo",
+				"Q85",
+				51094
+			],
+			[
+				"Karachi",
+				"Q8660",
+				50730
+			],
+			[
+				"New Delhi",
+				"Q987",
+				50316
+			],
+			[
+				"Dhaka",
+				"Q1354",
+				49629
+			],
+			[
+				"Cleveland",
+				"Q37320",
+				49581
+			],
+			[
+				"Manila",
+				"Q1461",
+				49520
+			],
+			[
+				"Lagos",
+				"Q8673",
+				49469
+			],
+			[
+				"Baku",
+				"Q9248",
+				48746
+			],
+			[
+				"Auckland",
+				"Q37100",
+				48578
+			],
+			[
+				"Belgrade",
+				"Q3711",
+				48490
+			],
+			[
+				"Tarawa",
+				"Q2486",
+				48478
+			],
+			[
+				"Honolulu",
+				"Q18094",
+				48298
+			],
+			[
+				"Perth",
+				"Q3183",
+				47996
+			],
+			[
+				"Indianapolis",
+				"Q6346",
+				47621
+			],
+			[
+				"Ulaanbaatar",
+				"Q23430",
+				47560
+			],
+			[
+				"Calgary",
+				"Q36312",
+				47456
+			],
+			[
+				"Johannesburg",
+				"Q34647",
+				46794
+			],
+			[
+				"Nuremberg",
+				"Q2090",
+				46720
+			],
+			[
+				"Cologne",
+				"Q365",
+				46020
+			],
+			[
+				"San Jose",
+				"Q16553",
+				45596
+			],
+			[
+				"Brisbane",
+				"Q34932",
+				44644
+			],
+			[
+				"Sacramento",
+				"Q18013",
+				44502
+			],
+			[
+				"Bratislava",
+				"Q1780",
+				44454
+			],
+			[
+				"San Antonio",
+				"Q975",
+				44254
+			],
+			[
+				"Edmonton",
+				"Q2096",
+				44227
+			],
+			[
+				"Bristol",
+				"Q23154",
+				44206
+			],
+			[
+				"Orlando",
+				"Q49233",
+				44168
+			],
+			[
+				"Newcastle upon Tyne",
+				"Q1425428",
+				44166
+			],
+			[
+				"Pyongyang",
+				"Q18808",
+				43754
+			],
+			[
+				"Reykjavík",
+				"Q1764",
+				43595
+			],
+			[
+				"Tallinn",
+				"Q1770",
+				43440
+			],
+			[
+				"Thessaloniki",
+				"Q17151",
+				42700
+			],
+			[
+				"Helsinki",
+				"Q1757",
+				42621
+			],
+			[
+				"Naples",
+				"Q2634",
+				42597
+			],
+			[
+				"Frankfurt",
+				"Q1794",
+				42432
+			],
+			[
+				"Florence",
+				"Q2044",
+				42429
+			],
+			[
+				"Gdańsk",
+				"Q1792",
+				42152
+			],
+			[
+				"Belfast",
+				"Q10686",
+				42121
+			],
+			[
+				"Louisville",
+				"Q43668",
+				42069
+			],
+			[
+				"Winnipeg",
+				"Q2135",
+				42031
+			],
+			[
+				"Tbilisi",
+				"Q994",
+				41973
+			],
+			[
+				"Omaha",
+				"Q43199",
+				41865
+			],
+			[
+				"Ljubljana",
+				"Q437",
+				41588
+			],
+			[
+				"Damascus",
+				"Q3766",
+				41490
+			],
+			[
+				"Addis Ababa",
+				"Q3624",
+				41387
+			],
+			[
+				"Strasbourg",
+				"Q6602",
+				41377
+			],
+			[
+				"Charleston",
+				"Q47716",
+				41360
+			],
+			[
+				"Wellington",
+				"Q23661",
+				41139
+			],
+			[
+				"Hiroshima",
+				"Q34664",
+				40959
+			],
+			[
+				"Kyiv",
+				"Q1899",
+				40440
+			],
+			[
+				"Sarajevo",
+				"Q11194",
+				40393
+			],
+			[
+				"Riyadh",
+				"Q3692",
+				40156
+			],
+			[
+				"Tulsa",
+				"Q44989",
+				39823
+			],
+			[
+				"Oslo",
+				"Q585",
+				39752
+			],
+			[
+				"Turin",
+				"Q495",
+				39417
+			],
+			[
+				"El Paso",
+				"Q16562",
+				39394
+			],
+			[
+				"Baghdad",
+				"Q1530",
+				39297
+			]
+		],
+		"landmarks": [
+			[
+				"Statue of Liberty",
+				"Q9202",
+				117273
+			],
+			[
+				"Sagrada Família",
+				"Q48435",
+				110164
+			],
+			[
+				"Taj Mahal",
+				"Q9141",
+				104956
+			],
+			[
+				"Vatican City",
+				"Q237",
+				101057
+			],
+			[
+				"Troy",
+				"Q22647",
+				98968
+			],
+			[
+				"Stonehenge",
+				"Q39671",
+				94300
+			],
+			[
+				"Lake Baikal",
+				"Q5513",
+				72633
+			],
+			[
+				"Petra",
+				"Q5788",
+				67989
+			],
+			[
+				"Göbekli Tepe",
+				"Q214944",
+				67802
+			],
+			[
+				"Christ the Redeemer",
+				"Q79961",
+				63839
+			],
+			[
+				"David",
+				"Q179900",
+				54249
+			],
+			[
+				"Neuschwanstein Castle",
+				"Q4152",
+				53333
+			],
+			[
+				"Galápagos Islands",
+				"Q38095",
+				47465
+			],
+			[
+				"Cologne Cathedral",
+				"Q4176",
+				46505
+			],
+			[
+				"Chichen Itza",
+				"Q5859",
+				46015
+			],
+			[
+				"The Crystal Palace",
+				"Q202902",
+				45227
+			],
+			[
+				"Forbidden City",
+				"Q80290",
+				44634
+			],
+			[
+				"Palace of Versailles",
+				"Q2946",
+				44432
+			],
+			[
+				"Tower of London",
+				"Q62378",
+				42393
+			],
+			[
+				"Hadrian's Wall",
+				"Q57357",
+				41440
+			],
+			[
+				"Yellowstone National Park",
+				"Q351",
+				41199
+			],
+			[
+				"Teotihuacan",
+				"Q172613",
+				40625
+			],
+			[
+				"Alhambra",
+				"Q47476",
+				40360
+			],
+			[
+				"Statue of Unity",
+				"Q7604504",
+				39911
+			],
+			[
+				"Windsor Castle",
+				"Q42646",
+				38087
+			],
+			[
+				"Bikini Atoll",
+				"Q152225",
+				37572
+			],
+			[
+				"Bath, Somerset",
+				"Q22889",
+				34548
+			],
+			[
+				"Blenheim Palace",
+				"Q208181",
+				33707
+			],
+			[
+				"Brasília",
+				"Q2844",
+				32970
+			],
+			[
+				"Timbuktu",
+				"Q9427",
+				32524
+			],
+			[
+				"Dome of the Rock",
+				"Q172077",
+				32064
+			],
+			[
+				"Great Barrier Reef",
+				"Q7343",
+				30597
+			],
+			[
+				"Cahokia",
+				"Q333661",
+				29946
+			],
+			[
+				"Acropolis of Athens",
+				"Q131013",
+				28453
+			],
+			[
+				"Sydney Opera House",
+				"Q45178",
+				26889
+			],
+			[
+				"Persepolis",
+				"Q129072",
+				26332
+			],
+			[
+				"Mount Olympus",
+				"Q80344",
+				25996
+			],
+			[
+				"Jaipur",
+				"Q66485",
+				25088
+			],
+			[
+				"Lake District",
+				"Q211778",
+				24707
+			],
+			[
+				"Venus de Milo",
+				"Q151952",
+				23465
+			],
+			[
+				"Giant's Causeway",
+				"Q106187",
+				23456
+			],
+			[
+				"Cusco",
+				"Q5582862",
+				23168
+			],
+			[
+				"Nazca lines",
+				"Q2620036",
+				23081
+			],
+			[
+				"Yosemite National Park",
+				"Q180402",
+				22131
+			],
+			[
+				"The Motherland Calls",
+				"Q1601986",
+				21926
+			],
+			[
+				"Winged Victory of Samothrace",
+				"Q216402",
+				21118
+			],
+			[
+				"Al-Aqsa Mosque",
+				"Q12192963",
+				20466
+			],
+			[
+				"Qutb Minar",
+				"Q187635",
+				20232
+			],
+			[
+				"Valletta",
+				"Q23800",
+				20139
+			],
+			[
+				"Palace of Whitehall",
+				"Q391620",
+				20128
+			],
+			[
+				"Victoria Falls",
+				"Q43278",
+				20124
+			],
+			[
+				"Mohenjo-daro",
+				"Q5725",
+				19985
+			],
+			[
+				"Plain of Jars",
+				"Q870258",
+				19781
+			],
+			[
+				"Hollywood Sign",
+				"Q180376",
+				19694
+			],
+			[
+				"Quito",
+				"Q2900",
+				19597
+			],
+			[
+				"Rabat",
+				"Q3551",
+				18944
+			],
+			[
+				"Himeji Castle",
+				"Q188754",
+				18801
+			],
+			[
+				"Brazen bull",
+				"Q874538",
+				18760
+			],
+			[
+				"Winter Palace",
+				"Q182147",
+				18748
+			],
+			[
+				"Acre, Israel",
+				"Q126084",
+				18619
+			],
+			[
+				"Ajanta Caves",
+				"Q184427",
+				18374
+			],
+			[
+				"Sigiriya",
+				"Q272153",
+				18070
+			],
+			[
+				"Red Fort",
+				"Q45957",
+				17667
+			],
+			[
+				"Stone Town",
+				"Q844417",
+				17645
+			],
+			[
+				"Mosque–Cathedral of Córdoba",
+				"Q33200",
+				17564
+			],
+			[
+				"Verona",
+				"Q2028",
+				17509
+			],
+			[
+				"Chauvet Cave",
+				"Q374096",
+				17473
+			],
+			[
+				"Khajuraho Group of Monuments",
+				"Q167298",
+				17449
+			],
+			[
+				"Masada",
+				"Q186312",
+				17271
+			],
+			[
+				"Kensington Palace",
+				"Q207385",
+				16900
+			],
+			[
+				"Topkapı Palace",
+				"Q170495",
+				16512
+			],
+			[
+				"London Eye",
+				"Q160659",
+				16329
+			],
+			[
+				"L'Anse aux Meadows",
+				"Q189113",
+				16069
+			],
+			[
+				"Hampton Court Palace",
+				"Q205666",
+				15634
+			],
+			[
+				"Konark Sun Temple",
+				"Q752091",
+				15416
+			],
+			[
+				"Amalfi Coast",
+				"Q212214",
+				15318
+			],
+			[
+				"Vredefort impact structure",
+				"Q330095",
+				15062
+			],
+			[
+				"Ellora Caves",
+				"Q189616",
+				14840
+			],
+			[
+				"Western Ghats",
+				"Q4527",
+				14377
+			],
+			[
+				"Apostolic Palace",
+				"Q145093",
+				14251
+			],
+			[
+				"Great Zimbabwe",
+				"Q209217",
+				14183
+			],
+			[
+				"Çatalhöyük",
+				"Q192522",
+				14149
+			],
+			[
+				"Mammoth Cave National Park",
+				"Q242681",
+				13932
+			],
+			[
+				"Marquesas Islands",
+				"Q172697",
+				13836
+			],
+			[
+				"Basilica Cistern",
+				"Q216511",
+				13762
+			],
+			[
+				"Salvador, Bahia",
+				"Q36947",
+				13597
+			],
+			[
+				"Macquarie Island",
+				"Q46650",
+				13592
+			],
+			[
+				"Potala Palace",
+				"Q71229",
+				13382
+			],
+			[
+				"St Kilda, Scotland",
+				"Q166479",
+				13305
+			],
+			[
+				"Nahanni National Park Reserve",
+				"Q391391",
+				13259
+			],
+			[
+				"Palace of the Parliament",
+				"Q164150",
+				13170
+			],
+			[
+				"Merv",
+				"Q193325",
+				12973
+			],
+			[
+				"Hiroshima Peace Memorial",
+				"Q231140",
+				12881
+			],
+			[
+				"Gyeongbokgung",
+				"Q482485",
+				12806
+			],
+			[
+				"Tuileries Palace",
+				"Q234364",
+				12717
+			],
+			[
+				"Chhatrapati Shivaji Terminus",
+				"Q235884",
+				12312
+			],
+			[
+				"Hofburg",
+				"Q46242",
+				12165
+			],
+			[
+				"Lumbini",
+				"Q9213",
+				12105
+			],
+			[
+				"Rani ki Vav",
+				"Q7293002",
+				12086
+			],
+			[
+				"Malbork Castle",
+				"Q71279",
+				11852
+			]
+		],
+		"dishes": [
+			[
+				"Hamburger",
+				"Q6663",
+				37445
+			],
+			[
+				"Baklava",
+				"Q187495",
+				35756
+			],
+			[
+				"Falafel",
+				"Q188788",
+				30727
+			],
+			[
+				"Chili con carne",
+				"Q863794",
+				25340
+			],
+			[
+				"Biryani",
+				"Q271555",
+				24422
+			],
+			[
+				"Goulash",
+				"Q205762",
+				23503
+			],
+			[
+				"Carbonara",
+				"Q876624",
+				23073
+			],
+			[
+				"Turkish delight",
+				"Q182339",
+				22344
+			],
+			[
+				"Tamale",
+				"Q1147853",
+				21730
+			],
+			[
+				"Muesli",
+				"Q52406",
+				20850
+			],
+			[
+				"Ossobuco",
+				"Q1057256",
+				20702
+			],
+			[
+				"Spätzle",
+				"Q20065",
+				18517
+			],
+			[
+				"Empanada",
+				"Q747457",
+				18498
+			],
+			[
+				"Jambalaya",
+				"Q1364509",
+				18079
+			],
+			[
+				"Tteokbokki",
+				"Q1190475",
+				17974
+			],
+			[
+				"Mille-feuille",
+				"Q12491",
+				17431
+			],
+			[
+				"Samosa",
+				"Q491517",
+				17278
+			],
+			[
+				"Lasagna",
+				"Q20034",
+				17087
+			],
+			[
+				"Pancake",
+				"Q44541",
+				16987
+			],
+			[
+				"Fufu",
+				"Q941004",
+				16936
+			],
+			[
+				"Hákarl",
+				"Q1703796",
+				16934
+			],
+			[
+				"Takoyaki",
+				"Q905527",
+				16902
+			],
+			[
+				"Risotto",
+				"Q208105",
+				16818
+			],
+			[
+				"Enchilada",
+				"Q876096",
+				16644
+			],
+			[
+				"Burrito",
+				"Q390823",
+				16614
+			],
+			[
+				"Pizza Margherita",
+				"Q500724",
+				16443
+			],
+			[
+				"Red velvet cake",
+				"Q1284887",
+				16369
+			],
+			[
+				"Cordon bleu",
+				"Q429518",
+				16069
+			],
+			[
+				"Pemmican",
+				"Q130097",
+				14876
+			],
+			[
+				"Peking duck",
+				"Q404973",
+				14411
+			],
+			[
+				"Olivier salad",
+				"Q281278",
+				14382
+			],
+			[
+				"Bibimbap",
+				"Q648352",
+				14026
+			],
+			[
+				"Hawaiian pizza",
+				"Q590076",
+				13310
+			],
+			[
+				"S'more",
+				"Q2339814",
+				12780
+			],
+			[
+				"Crêpe",
+				"Q12200",
+				12409
+			],
+			[
+				"Arepa",
+				"Q642702",
+				12239
+			],
+			[
+				"Waffle",
+				"Q375",
+				12097
+			],
+			[
+				"Koshary",
+				"Q1197104",
+				11479
+			],
+			[
+				"Bouillabaisse",
+				"Q828043",
+				11271
+			],
+			[
+				"Quesadilla",
+				"Q865325",
+				10738
+			],
+			[
+				"Corn dog",
+				"Q1133127",
+				10018
+			],
+			[
+				"Ayran",
+				"Q192892",
+				9759
+			],
+			[
+				"Tonkatsu",
+				"Q1142841",
+				9307
+			],
+			[
+				"Khichdi",
+				"Q2478703",
+				9293
+			],
+			[
+				"Gimbap",
+				"Q495360",
+				8902
+			],
+			[
+				"Tagine",
+				"Q865004",
+				8858
+			],
+			[
+				"Fried rice",
+				"Q1076874",
+				8590
+			],
+			[
+				"Lahmacun",
+				"Q1414887",
+				8563
+			],
+			[
+				"Laksa",
+				"Q934095",
+				8472
+			],
+			[
+				"Ugali",
+				"Q1435874",
+				8362
+			],
+			[
+				"Consommé",
+				"Q2082064",
+				7879
+			],
+			[
+				"Potato pancake",
+				"Q152981",
+				7858
+			],
+			[
+				"Flammekueche",
+				"Q316849",
+				7389
+			],
+			[
+				"Lángos",
+				"Q575790",
+				7130
+			],
+			[
+				"Manti",
+				"Q262796",
+				6478
+			],
+			[
+				"Lassi",
+				"Q827654",
+				6158
+			],
+			[
+				"Sujuk",
+				"Q1432724",
+				6141
+			],
+			[
+				"Grass jelly",
+				"Q713869",
+				6104
+			],
+			[
+				"Pea soup",
+				"Q367225",
+				5885
+			],
+			[
+				"Amatriciana",
+				"Q997633",
+				5809
+			],
+			[
+				"Salade niçoise",
+				"Q209486",
+				5721
+			],
+			[
+				"Bigos",
+				"Q598222",
+				5580
+			],
+			[
+				"Appam",
+				"Q2548021",
+				5434
+			],
+			[
+				"Syrniki",
+				"Q1726195",
+				5205
+			],
+			[
+				"Lentil soup",
+				"Q1827035",
+				5088
+			],
+			[
+				"Ful medames",
+				"Q1473422",
+				5027
+			],
+			[
+				"Rendang",
+				"Q1520293",
+				5026
+			]
+		],
+		"board-games": [
+			[
+				"Chess",
+				"Q718",
+				108275
+			],
+			[
+				"Mahjong",
+				"Q12263",
+				72595
+			],
+			[
+				"Monopoly",
+				"Q17243",
+				39710
+			],
+			[
+				"Backgammon",
+				"Q11411",
+				27359
+			],
+			[
+				"Rummikub",
+				"Q829265",
+				20917
+			],
+			[
+				"Checkers",
+				"Q1293",
+				17578
+			],
+			[
+				"Catan",
+				"Q17271",
+				17513
+			],
+			[
+				"Chaturanga",
+				"Q206230",
+				15996
+			],
+			[
+				"Ludo",
+				"Q1030283",
+				15732
+			],
+			[
+				"Cluedo",
+				"Q17245",
+				15265
+			],
+			[
+				"Xiangqi",
+				"Q191448",
+				15182
+			],
+			[
+				"Stratego",
+				"Q241538",
+				14505
+			],
+			[
+				"Snakes and ladders",
+				"Q697302",
+				11400
+			],
+			[
+				"Risk",
+				"Q12541",
+				11119
+			],
+			[
+				"Royal Game of Ur",
+				"Q937315",
+				9233
+			],
+			[
+				"Ticket to Ride",
+				"Q228308",
+				8902
+			],
+			[
+				"Battleship",
+				"Q953491",
+				8769
+			],
+			[
+				"Trivial Pursuit",
+				"Q17250",
+				8207
+			],
+			[
+				"Mastermind",
+				"Q17286",
+				8099
+			],
+			[
+				"Diplomacy",
+				"Q1871",
+				7850
+			],
+			[
+				"The Game of Life",
+				"Q1319521",
+				7439
+			],
+			[
+				"Parchís",
+				"Q945556",
+				7168
+			],
+			[
+				"Chinese checkers",
+				"Q1045090",
+				6957
+			],
+			[
+				"Connect Four",
+				"Q17254",
+				6955
+			],
+			[
+				"Nine men's morris",
+				"Q209669",
+				6462
+			],
+			[
+				"Tafl games",
+				"Q750693",
+				6398
+			],
+			[
+				"Codenames",
+				"Q25203543",
+				6235
+			],
+			[
+				"Senet",
+				"Q582169",
+				6214
+			],
+			[
+				"Crokinole",
+				"Q3890237",
+				5525
+			],
+			[
+				"Pachisi",
+				"Q796171",
+				5490
+			],
+			[
+				"Peg solitaire",
+				"Q1411087",
+				5107
+			],
+			[
+				"Wingspan",
+				"Q65784798",
+				4893
+			],
+			[
+				"Axis & Allies",
+				"Q792553",
+				4781
+			],
+			[
+				"Guess Who?",
+				"Q2610927",
+				4485
+			],
+			[
+				"HeroQuest",
+				"Q1464572",
+				4315
+			],
+			[
+				"International draughts",
+				"Q989473",
+				3911
+			],
+			[
+				"Mensch ärgere Dich nicht",
+				"Q545129",
+				3889
+			],
+			[
+				"Three-dimensional chess",
+				"Q229398",
+				3610
+			],
+			[
+				"Scythe",
+				"Q36719002",
+				3542
+			],
+			[
+				"Twister",
+				"Q611991",
+				3185
+			],
+			[
+				"Blood Bowl",
+				"Q1700560",
+				2929
+			],
+			[
+				"Subbuteo",
+				"Q1710069",
+				2867
+			],
+			[
+				"Gloomhaven",
+				"Q36816341",
+				2842
+			],
+			[
+				"Illuminati",
+				"Q1658898",
+				2766
+			],
+			[
+				"Splendor",
+				"Q20037103",
+				2738
+			],
+			[
+				"Pandemic",
+				"Q531592",
+				2729
+			],
+			[
+				"7 Wonders",
+				"Q17276",
+				2692
+			],
+			[
+				"Quoridor",
+				"Q959189",
+				2513
+			],
+			[
+				"Space Hulk",
+				"Q2004095",
+				2401
+			],
+			[
+				"Arkham Horror",
+				"Q597760",
+				2168
+			],
+			[
+				"Dobble",
+				"Q3033270",
+				2111
+			],
+			[
+				"Game of the Goose",
+				"Q1548611",
+				2072
+			],
+			[
+				"Twilight Struggle",
+				"Q2697993",
+				2032
+			],
+			[
+				"Hexagonal chess",
+				"Q643053",
+				2031
+			],
+			[
+				"Ludus latrunculorum",
+				"Q1700280",
+				2018
+			],
+			[
+				"Talisman",
+				"Q2140139",
+				2009
+			]
+		],
+		"books": [
+			[
+				"East of Eden",
+				"Q849701",
+				475289
+			],
+			[
+				"Odyssey",
+				"Q35160",
+				286305
+			],
+			[
+				"The Hunger Games",
+				"Q11678",
+				146171
+			],
+			[
+				"Dune",
+				"Q190192",
+				143873
+			],
+			[
+				"Nineteen Eighty-Four",
+				"Q208460",
+				118309
+			],
+			[
+				"Mockingjay",
+				"Q40354",
+				115570
+			],
+			[
+				"Finnegans Wake",
+				"Q6507",
+				112907
+			],
+			[
+				"Moby-Dick",
+				"Q174596",
+				109950
+			],
+			[
+				"Wuthering Heights",
+				"Q202975",
+				101992
+			],
+			[
+				"Sense and Sensibility",
+				"Q274744",
+				101938
+			],
+			[
+				"Pride and Prejudice",
+				"Q170583",
+				100277
+			],
+			[
+				"Dune Messiah",
+				"Q437383",
+				97783
+			],
+			[
+				"Carrie",
+				"Q623394",
+				94625
+			],
+			[
+				"The Three-Body Problem",
+				"Q607112",
+				92838
+			],
+			[
+				"Dracula",
+				"Q41542",
+				92605
+			],
+			[
+				"Frankenstein",
+				"Q150827",
+				92572
+			],
+			[
+				"Don Quixote",
+				"Q480",
+				85568
+			],
+			[
+				"Epic of Gilgamesh",
+				"Q8272",
+				85128
+			],
+			[
+				"Catching Fire",
+				"Q837140",
+				79087
+			],
+			[
+				"The Great Gatsby",
+				"Q214371",
+				76077
+			],
+			[
+				"The Three Musketeers",
+				"Q140527",
+				75014
+			],
+			[
+				"Crime and Punishment",
+				"Q165318",
+				74959
+			],
+			[
+				"Brave New World",
+				"Q191949",
+				74798
+			],
+			[
+				"To Kill a Mockingbird",
+				"Q212340",
+				74570
+			],
+			[
+				"Les Misérables",
+				"Q180736",
+				73687
+			],
+			[
+				"Lord of the Flies",
+				"Q271764",
+				73586
+			],
+			[
+				"Animal Farm",
+				"Q1396889",
+				69345
+			],
+			[
+				"Neuromancer",
+				"Q662029",
+				67143
+			],
+			[
+				"Ulysses",
+				"Q6511",
+				66095
+			],
+			[
+				"The Handmaid's Tale",
+				"Q1541914",
+				65743
+			],
+			[
+				"The Hobbit",
+				"Q74287",
+				65345
+			],
+			[
+				"Jane Eyre",
+				"Q182961",
+				63517
+			],
+			[
+				"Alice's Adventures in Wonderland",
+				"Q92640",
+				61597
+			],
+			[
+				"The Brothers Karamazov",
+				"Q183157",
+				61284
+			],
+			[
+				"The Grapes of Wrath",
+				"Q215983",
+				60008
+			],
+			[
+				"Anna Karenina",
+				"Q147787",
+				59574
+			],
+			[
+				"The Hunchback of Notre-Dame",
+				"Q191380",
+				58741
+			],
+			[
+				"War and Peace",
+				"Q161531",
+				53847
+			],
+			[
+				"Divine Comedy",
+				"Q40185",
+				53762
+			],
+			[
+				"Casino Royale",
+				"Q1047711",
+				53240
+			],
+			[
+				"Little Women",
+				"Q523076",
+				52196
+			],
+			[
+				"The Stranger",
+				"Q163297",
+				52047
+			],
+			[
+				"It",
+				"Q602288",
+				51526
+			],
+			[
+				"Treasure Island",
+				"Q185118",
+				50045
+			],
+			[
+				"The Alchemist",
+				"Q179021",
+				46273
+			],
+			[
+				"David Copperfield",
+				"Q189811",
+				45341
+			],
+			[
+				"Journey to the West",
+				"Q70784",
+				44234
+			],
+			[
+				"Never Let Me Go",
+				"Q951587",
+				44065
+			],
+			[
+				"Atlas Shrugged",
+				"Q374098",
+				43222
+			],
+			[
+				"The Bell Jar",
+				"Q1213085",
+				41619
+			],
+			[
+				"Great Expectations",
+				"Q219552",
+				41555
+			],
+			[
+				"The Magician's Nephew",
+				"Q477831",
+				40947
+			],
+			[
+				"Rebecca",
+				"Q1334940",
+				39775
+			],
+			[
+				"The Giver",
+				"Q258953",
+				39353
+			],
+			[
+				"Middlemarch",
+				"Q313129",
+				38987
+			],
+			[
+				"Slaughterhouse-Five",
+				"Q265954",
+				38934
+			],
+			[
+				"Catch-22",
+				"Q278208",
+				38307
+			],
+			[
+				"The Road",
+				"Q1140295",
+				37930
+			],
+			[
+				"Carmilla",
+				"Q1043792",
+				37234
+			],
+			[
+				"The Master and Margarita",
+				"Q188538",
+				36736
+			],
+			[
+				"Gulliver's Travels",
+				"Q181488",
+				36511
+			],
+			[
+				"The Stand",
+				"Q149552",
+				36229
+			],
+			[
+				"Oliver Twist",
+				"Q164974",
+				34121
+			],
+			[
+				"His Dark Materials",
+				"Q129240",
+				33689
+			],
+			[
+				"Things Fall Apart",
+				"Q622400",
+				32139
+			],
+			[
+				"Coraline",
+				"Q475125",
+				32106
+			],
+			[
+				"Watership Down",
+				"Q936801",
+				31573
+			],
+			[
+				"The Da Vinci Code",
+				"Q81689",
+				30660
+			],
+			[
+				"Robinson Crusoe",
+				"Q483034",
+				30152
+			],
+			[
+				"The Book Thief",
+				"Q819101",
+				29364
+			],
+			[
+				"The Kite Runner",
+				"Q637839",
+				29227
+			],
+			[
+				"Adventures of Huckleberry Finn",
+				"Q215410",
+				29218
+			],
+			[
+				"The Idiot",
+				"Q210784",
+				28959
+			],
+			[
+				"American Psycho",
+				"Q466504",
+				28939
+			],
+			[
+				"Pet Sematary",
+				"Q742226",
+				28659
+			],
+			[
+				"A Clockwork Orange",
+				"Q692557",
+				28570
+			],
+			[
+				"Uncle Tom's Cabin",
+				"Q2222",
+				28300
+			],
+			[
+				"The Shining",
+				"Q470937",
+				28039
+			],
+			[
+				"Thus Spoke Zarathustra",
+				"Q199774",
+				27812
+			],
+			[
+				"The Secret Garden",
+				"Q472194",
+				25971
+			],
+			[
+				"Emma",
+				"Q223880",
+				25895
+			],
+			[
+				"Ender's Game",
+				"Q816016",
+				25589
+			],
+			[
+				"Siddhartha",
+				"Q457289",
+				25343
+			],
+			[
+				"I Am Legend",
+				"Q734493",
+				25333
+			],
+			[
+				"The Scarlet Letter",
+				"Q907568",
+				25304
+			],
+			[
+				"Charlotte's Web",
+				"Q45735",
+				25065
+			],
+			[
+				"A Thousand Splendid Suns",
+				"Q860633",
+				24711
+			],
+			[
+				"The Sun Also Rises",
+				"Q501351",
+				24444
+			],
+			[
+				"In Cold Blood",
+				"Q1142887",
+				24269
+			],
+			[
+				"The Satanic Verses",
+				"Q191288",
+				24114
+			],
+			[
+				"Roadside Picnic",
+				"Q848517",
+				24110
+			],
+			[
+				"Cujo",
+				"Q835739",
+				23323
+			],
+			[
+				"Persuasion",
+				"Q333179",
+				23281
+			],
+			[
+				"Madame Bovary",
+				"Q193417",
+				23179
+			],
+			[
+				"'Salem's Lot",
+				"Q753290",
+				22989
+			],
+			[
+				"The Trial",
+				"Q36097",
+				22739
+			],
+			[
+				"Mansfield Park",
+				"Q469690",
+				22320
+			],
+			[
+				"A Game of Thrones",
+				"Q1751870",
+				22261
+			],
+			[
+				"The Fountainhead",
+				"Q612688",
+				22147
+			],
+			[
+				"On the Road",
+				"Q743180",
+				21557
+			],
+			[
+				"Starship Troopers",
+				"Q492207",
+				21516
+			],
+			[
+				"Rendezvous with Rama",
+				"Q741222",
+				21168
+			],
+			[
+				"Norwegian Wood",
+				"Q751348",
+				21129
+			],
+			[
+				"Mrs Dalloway",
+				"Q752584",
+				20737
+			],
+			[
+				"The Godfather",
+				"Q243556",
+				20570
+			],
+			[
+				"The Magic Mountain",
+				"Q212898",
+				20312
+			],
+			[
+				"Tess of the d'Urbervilles",
+				"Q649409",
+				20289
+			],
+			[
+				"Gone with the Wind",
+				"Q2870",
+				20104
+			],
+			[
+				"Through the Looking-Glass",
+				"Q220331",
+				19970
+			],
+			[
+				"The Dispossessed",
+				"Q467720",
+				19943
+			],
+			[
+				"Interview with the Vampire",
+				"Q176470",
+				19870
+			],
+			[
+				"Bleak House",
+				"Q883305",
+				19402
+			],
+			[
+				"Life of Pi",
+				"Q374204",
+				18956
+			],
+			[
+				"Jurassic Park",
+				"Q756866",
+				18819
+			],
+			[
+				"The Last Battle",
+				"Q289130",
+				18394
+			],
+			[
+				"Peter Pan",
+				"Q3435337",
+				18117
+			],
+			[
+				"Le Morte d'Arthur",
+				"Q1136104",
+				18049
+			],
+			[
+				"As I Lay Dying",
+				"Q1544119",
+				17956
+			],
+			[
+				"The Lightning Thief",
+				"Q501514",
+				17634
+			],
+			[
+				"A Wizard of Earthsea",
+				"Q1771810",
+				17598
+			]
+		],
+		"animals": [
+			[
+				"Cat",
+				"WordNet",
+				411180
+			],
+			[
+				"Turkey",
+				"WordNet",
+				234919
+			],
+			[
+				"Squirrel",
+				"WordNet",
+				96777
+			],
+			[
+				"Horse",
+				"WordNet",
+				89488
+			],
+			[
+				"Lion",
+				"WordNet",
+				89202
+			],
+			[
+				"Mammal",
+				"WordNet",
+				86787
+			],
+			[
+				"Bird",
+				"WordNet",
+				82946
+			],
+			[
+				"Wolf",
+				"WordNet",
+				78121
+			],
+			[
+				"Elephant",
+				"WordNet",
+				73869
+			],
+			[
+				"Cricket",
+				"WordNet",
+				72176
+			],
+			[
+				"Fox",
+				"WordNet",
+				62389
+			],
+			[
+				"Coyote",
+				"WordNet",
+				57869
+			],
+			[
+				"Cattle",
+				"WordNet",
+				57820
+			],
+			[
+				"Shark",
+				"WordNet",
+				55310
+			],
+			[
+				"Rabbit",
+				"WordNet",
+				55037
+			],
+			[
+				"Snake",
+				"WordNet",
+				54313
+			],
+			[
+				"Deer",
+				"WordNet",
+				53429
+			],
+			[
+				"Fish",
+				"WordNet",
+				53322
+			],
+			[
+				"Rat",
+				"WordNet",
+				48428
+			],
+			[
+				"Bear",
+				"WordNet",
+				46421
+			],
+			[
+				"Bat",
+				"WordNet",
+				45270
+			],
+			[
+				"Goat",
+				"WordNet",
+				44212
+			],
+			[
+				"Pig",
+				"WordNet",
+				43640
+			],
+			[
+				"Reptile",
+				"WordNet",
+				41067
+			],
+			[
+				"Owl",
+				"WordNet",
+				39835
+			],
+			[
+				"Monkey",
+				"WordNet",
+				39530
+			],
+			[
+				"Rhinoceros",
+				"WordNet",
+				38453
+			],
+			[
+				"Sheep",
+				"WordNet",
+				38434
+			],
+			[
+				"Spider",
+				"WordNet",
+				36082
+			],
+			[
+				"Insect",
+				"WordNet",
+				35171
+			],
+			[
+				"Duck",
+				"WordNet",
+				34872
+			],
+			[
+				"Armadillo",
+				"WordNet",
+				34756
+			],
+			[
+				"Walrus",
+				"WordNet",
+				34562
+			],
+			[
+				"Frog",
+				"WordNet",
+				33963
+			],
+			[
+				"Ocelot",
+				"WordNet",
+				31642
+			],
+			[
+				"Mule",
+				"WordNet",
+				30327
+			],
+			[
+				"Ape",
+				"WordNet",
+				30186
+			],
+			[
+				"Magpie",
+				"WordNet",
+				29745
+			],
+			[
+				"Ant",
+				"WordNet",
+				29723
+			],
+			[
+				"Porcupine",
+				"WordNet",
+				29586
+			],
+			[
+				"Crow",
+				"WordNet",
+				29026
+			],
+			[
+				"Cockroach",
+				"WordNet",
+				28902
+			],
+			[
+				"Salamander",
+				"WordNet",
+				27882
+			],
+			[
+				"Cicada",
+				"WordNet",
+				26448
+			],
+			[
+				"Mosquito",
+				"WordNet",
+				26183
+			],
+			[
+				"Seahorse",
+				"WordNet",
+				26053
+			],
+			[
+				"Salmon",
+				"WordNet",
+				25580
+			],
+			[
+				"Hare",
+				"WordNet",
+				25364
+			],
+			[
+				"Parrot",
+				"WordNet",
+				24907
+			],
+			[
+				"Bee",
+				"WordNet",
+				24774
+			],
+			[
+				"Beetle",
+				"WordNet",
+				24239
+			],
+			[
+				"Moth",
+				"WordNet",
+				23365
+			],
+			[
+				"Mouse",
+				"WordNet",
+				22814
+			],
+			[
+				"Eagle",
+				"WordNet",
+				22751
+			],
+			[
+				"Vulture",
+				"WordNet",
+				22066
+			],
+			[
+				"Swan",
+				"WordNet",
+				21943
+			],
+			[
+				"Falcon",
+				"WordNet",
+				21491
+			],
+			[
+				"Lizard",
+				"WordNet",
+				21229
+			],
+			[
+				"Antelope",
+				"WordNet",
+				21090
+			],
+			[
+				"Locust",
+				"WordNet",
+				20847
+			],
+			[
+				"Crab",
+				"WordNet",
+				20519
+			],
+			[
+				"Goose",
+				"WordNet",
+				20005
+			],
+			[
+				"Anaconda",
+				"WordNet",
+				19957
+			],
+			[
+				"Anteater",
+				"WordNet",
+				19946
+			],
+			[
+				"Ox",
+				"WordNet",
+				18668
+			],
+			[
+				"Grasshopper",
+				"WordNet",
+				18494
+			],
+			[
+				"Oyster",
+				"WordNet",
+				18421
+			],
+			[
+				"Bloodhound",
+				"WordNet",
+				18416
+			],
+			[
+				"Leech",
+				"WordNet",
+				18208
+			],
+			[
+				"Snail",
+				"WordNet",
+				18149
+			],
+			[
+				"Rattlesnake",
+				"WordNet",
+				18105
+			],
+			[
+				"Woodpecker",
+				"WordNet",
+				17802
+			],
+			[
+				"Kitten",
+				"WordNet",
+				17562
+			],
+			[
+				"Bumblebee",
+				"WordNet",
+				17502
+			],
+			[
+				"Cockatoo",
+				"WordNet",
+				15993
+			],
+			[
+				"Fly",
+				"WordNet",
+				15669
+			],
+			[
+				"Hawk",
+				"WordNet",
+				15197
+			],
+			[
+				"Pheasant",
+				"WordNet",
+				15184
+			],
+			[
+				"Beef",
+				"WordNet",
+				14625
+			],
+			[
+				"Bull",
+				"WordNet",
+				14528
+			],
+			[
+				"Puppy",
+				"WordNet",
+				14297
+			],
+			[
+				"Flea",
+				"WordNet",
+				13359
+			],
+			[
+				"Pony",
+				"WordNet",
+				12565
+			],
+			[
+				"Parakeet",
+				"WordNet",
+				12056
+			],
+			[
+				"Terrier",
+				"WordNet",
+				11514
+			],
+			[
+				"Clam",
+				"WordNet",
+				11089
+			],
+			[
+				"Mare",
+				"WordNet",
+				10963
+			],
+			[
+				"Hookworm",
+				"WordNet",
+				10627
+			],
+			[
+				"Gelding",
+				"WordNet",
+				10110
+			],
+			[
+				"Maggot",
+				"WordNet",
+				9760
+			],
+			[
+				"Poultry",
+				"WordNet",
+				9556
+			],
+			[
+				"Livestock",
+				"WordNet",
+				9504
+			],
+			[
+				"Jackdaw",
+				"WordNet",
+				9485
+			],
+			[
+				"Buffalo",
+				"WordNet",
+				8621
+			],
+			[
+				"Louse",
+				"WordNet",
+				8619
+			],
+			[
+				"Toad",
+				"WordNet",
+				8517
+			],
+			[
+				"Fowl",
+				"WordNet",
+				8088
+			],
+			[
+				"Hound",
+				"WordNet",
+				8045
+			],
+			[
+				"Spaniel",
+				"WordNet",
+				7934
+			],
+			[
+				"Carabao",
+				"WordNet",
+				7765
+			],
+			[
+				"Python",
+				"WordNet",
+				6626
+			],
+			[
+				"Rooster",
+				"WordNet",
+				6158
+			],
+			[
+				"Cow",
+				"WordNet",
+				5705
+			],
+			[
+				"Panther",
+				"WordNet",
+				5549
+			],
+			[
+				"Bluefish",
+				"WordNet",
+				5529
+			],
+			[
+				"Cur",
+				"WordNet",
+				5426
+			]
+		],
+		"food": [
+			[
+				"Apple",
+				"WordNet",
+				63092
+			],
+			[
+				"Coffee",
+				"WordNet",
+				56621
+			],
+			[
+				"Potato",
+				"WordNet",
+				53328
+			],
+			[
+				"Pizza",
+				"WordNet",
+				46452
+			],
+			[
+				"Tomato",
+				"WordNet",
+				43835
+			],
+			[
+				"Sushi",
+				"WordNet",
+				42507
+			],
+			[
+				"Avocado",
+				"WordNet",
+				41595
+			],
+			[
+				"Chocolate",
+				"WordNet",
+				39659
+			],
+			[
+				"Tea",
+				"WordNet",
+				38291
+			],
+			[
+				"Brandy",
+				"WordNet",
+				36827
+			],
+			[
+				"Bread",
+				"WordNet",
+				36249
+			],
+			[
+				"Rutabaga",
+				"WordNet",
+				29205
+			],
+			[
+				"Strawberry",
+				"WordNet",
+				28231
+			],
+			[
+				"Eggplant",
+				"WordNet",
+				27577
+			],
+			[
+				"Lentil",
+				"WordNet",
+				26952
+			],
+			[
+				"Lemon",
+				"WordNet",
+				25856
+			],
+			[
+				"Vermouth",
+				"WordNet",
+				25412
+			],
+			[
+				"Whisky",
+				"WordNet",
+				24969
+			],
+			[
+				"Milk",
+				"WordNet",
+				23973
+			],
+			[
+				"Sandwich",
+				"WordNet",
+				22799
+			],
+			[
+				"Beer",
+				"WordNet",
+				22384
+			],
+			[
+				"Wine",
+				"WordNet",
+				19660
+			],
+			[
+				"Citrus",
+				"WordNet",
+				19568
+			],
+			[
+				"Hardtack",
+				"WordNet",
+				18729
+			],
+			[
+				"Cookie",
+				"WordNet",
+				18224
+			],
+			[
+				"Rhubarb",
+				"WordNet",
+				17829
+			],
+			[
+				"Citron",
+				"WordNet",
+				17623
+			],
+			[
+				"Sherry",
+				"WordNet",
+				17416
+			],
+			[
+				"Pea",
+				"WordNet",
+				16099
+			],
+			[
+				"Pear",
+				"WordNet",
+				15985
+			],
+			[
+				"Bean",
+				"WordNet",
+				15973
+			],
+			[
+				"Champagne",
+				"WordNet",
+				15871
+			],
+			[
+				"Cabbage",
+				"WordNet",
+				15388
+			],
+			[
+				"Biscuit",
+				"WordNet",
+				15363
+			],
+			[
+				"Grape",
+				"WordNet",
+				15254
+			],
+			[
+				"Liquor",
+				"WordNet",
+				13467
+			],
+			[
+				"Soup",
+				"WordNet",
+				13213
+			],
+			[
+				"Radish",
+				"WordNet",
+				13202
+			],
+			[
+				"Pie",
+				"WordNet",
+				12597
+			],
+			[
+				"Blackberry",
+				"WordNet",
+				12502
+			],
+			[
+				"Waffle",
+				"WordNet",
+				12097
+			],
+			[
+				"Salad",
+				"WordNet",
+				12014
+			],
+			[
+				"Oatmeal",
+				"WordNet",
+				10702
+			],
+			[
+				"Berry",
+				"WordNet",
+				9388
+			],
+			[
+				"Bitters",
+				"WordNet",
+				9377
+			],
+			[
+				"Daiquiri",
+				"WordNet",
+				8757
+			],
+			[
+				"Melon",
+				"WordNet",
+				8053
+			],
+			[
+				"Lemonade",
+				"WordNet",
+				6991
+			],
+			[
+				"Orange",
+				"WordNet",
+				4859
+			],
+			[
+				"Lobscouse",
+				"WordNet",
+				4788
+			],
+			[
+				"Alcohol",
+				"WordNet",
+				3121
+			]
+		],
+		"jobs": [
+			[
+				"Cowboy",
+				"WordNet",
+				20926
+			],
+			[
+				"Sergeant",
+				"WordNet",
+				20751
+			],
+			[
+				"Colonel",
+				"WordNet",
+				19410
+			],
+			[
+				"Apothecary",
+				"WordNet",
+				18168
+			],
+			[
+				"Corporal",
+				"WordNet",
+				18063
+			],
+			[
+				"Psychiatrist",
+				"WordNet",
+				16973
+			],
+			[
+				"Deacon",
+				"WordNet",
+				15095
+			],
+			[
+				"Lieutenant",
+				"WordNet",
+				14583
+			],
+			[
+				"Diplomat",
+				"WordNet",
+				12857
+			],
+			[
+				"Dentist",
+				"WordNet",
+				12397
+			],
+			[
+				"Mechanic",
+				"WordNet",
+				11888
+			],
+			[
+				"Lawyer",
+				"WordNet",
+				11585
+			],
+			[
+				"Commando",
+				"WordNet",
+				10543
+			],
+			[
+				"Missionary",
+				"WordNet",
+				9587
+			],
+			[
+				"Blacksmith",
+				"WordNet",
+				9057
+			],
+			[
+				"Teacher",
+				"WordNet",
+				9027
+			],
+			[
+				"Veteran",
+				"WordNet",
+				8737
+			],
+			[
+				"Professor",
+				"WordNet",
+				8662
+			],
+			[
+				"Boatswain",
+				"WordNet",
+				8562
+			],
+			[
+				"Butler",
+				"WordNet",
+				8280
+			],
+			[
+				"Physician",
+				"WordNet",
+				8257
+			],
+			[
+				"Squire",
+				"WordNet",
+				8052
+			],
+			[
+				"Machinist",
+				"WordNet",
+				7886
+			],
+			[
+				"Magistrate",
+				"WordNet",
+				7649
+			],
+			[
+				"Commander",
+				"WordNet",
+				7415
+			],
+			[
+				"Vaquero",
+				"WordNet",
+				7147
+			],
+			[
+				"Soldier",
+				"WordNet",
+				7127
+			],
+			[
+				"Ambassador",
+				"WordNet",
+				7079
+			],
+			[
+				"Courtier",
+				"WordNet",
+				7027
+			],
+			[
+				"Captain",
+				"WordNet",
+				6950
+			],
+			[
+				"Valet",
+				"WordNet",
+				6913
+			],
+			[
+				"Judge",
+				"WordNet",
+				6899
+			],
+			[
+				"General",
+				"WordNet",
+				6605
+			],
+			[
+				"Brigadier",
+				"WordNet",
+				6505
+			],
+			[
+				"Prosecutor",
+				"WordNet",
+				6342
+			],
+			[
+				"Governess",
+				"WordNet",
+				6235
+			],
+			[
+				"Roofer",
+				"WordNet",
+				5055
+			],
+			[
+				"Maid",
+				"WordNet",
+				4950
+			],
+			[
+				"Teamster",
+				"WordNet",
+				4753
+			],
+			[
+				"Bellhop",
+				"WordNet",
+				4713
+			],
+			[
+				"Surgeon",
+				"WordNet",
+				4463
+			],
+			[
+				"Plumber",
+				"WordNet",
+				4245
+			],
+			[
+				"Sailor",
+				"WordNet",
+				4198
+			],
+			[
+				"Official",
+				"WordNet",
+				4127
+			],
+			[
+				"Pharmacist",
+				"WordNet",
+				4042
+			],
+			[
+				"Artisan",
+				"WordNet",
+				4025
+			],
+			[
+				"Longshoreman",
+				"WordNet",
+				3996
+			],
+			[
+				"Beadle",
+				"WordNet",
+				3926
+			],
+			[
+				"Technician",
+				"WordNet",
+				3542
+			],
+			[
+				"Bartender",
+				"WordNet",
+				3384
+			],
+			[
+				"Librarian",
+				"WordNet",
+				3018
+			],
+			[
+				"Busboy",
+				"WordNet",
+				3008
+			]
+		],
+		"home": [
+			[
+				"Refrigerator",
+				"WordNet",
+				14917
+			],
+			[
+				"Broiler",
+				"WordNet",
+				10558
+			],
+			[
+				"Chair",
+				"WordNet",
+				8514
+			],
+			[
+				"Fork",
+				"WordNet",
+				7182
+			],
+			[
+				"Spoon",
+				"WordNet",
+				5331
+			],
+			[
+				"Bed",
+				"WordNet",
+				5070
+			],
+			[
+				"Oven",
+				"WordNet",
+				4930
+			],
+			[
+				"Dishwasher",
+				"WordNet",
+				4916
+			],
+			[
+				"Wheelchair",
+				"WordNet",
+				4740
+			],
+			[
+				"Buffet",
+				"WordNet",
+				4277
+			],
+			[
+				"Quilt",
+				"WordNet",
+				4189
+			],
+			[
+				"Couch",
+				"WordNet",
+				3979
+			],
+			[
+				"Kettle",
+				"WordNet",
+				3925
+			],
+			[
+				"Stove",
+				"WordNet",
+				3401
+			],
+			[
+				"Cup",
+				"WordNet",
+				3323
+			],
+			[
+				"Blanket",
+				"WordNet",
+				3276
+			],
+			[
+				"Icebox",
+				"WordNet",
+				2917
+			],
+			[
+				"Throne",
+				"WordNet",
+				2802
+			],
+			[
+				"Wardrobe",
+				"WordNet",
+				2349
+			],
+			[
+				"Pew",
+				"WordNet",
+				2335
+			],
+			[
+				"Pan",
+				"WordNet",
+				2289
+			],
+			[
+				"Divan",
+				"WordNet",
+				2166
+			],
+			[
+				"Bassinet",
+				"WordNet",
+				2078
+			]
+		],
+		"clothing": [
+			[
+				"Fedora",
+				"WordNet",
+				11934
+			],
+			[
+				"Sari",
+				"WordNet",
+				11599
+			],
+			[
+				"Turban",
+				"WordNet",
+				10667
+			],
+			[
+				"Trousers",
+				"WordNet",
+				10484
+			],
+			[
+				"Necktie",
+				"WordNet",
+				9224
+			],
+			[
+				"Breeches",
+				"WordNet",
+				8667
+			],
+			[
+				"Poncho",
+				"WordNet",
+				7778
+			],
+			[
+				"Swimsuit",
+				"WordNet",
+				7625
+			],
+			[
+				"Suit",
+				"WordNet",
+				7496
+			],
+			[
+				"Stocking",
+				"WordNet",
+				7439
+			],
+			[
+				"Shirt",
+				"WordNet",
+				7283
+			],
+			[
+				"Hat",
+				"WordNet",
+				6837
+			],
+			[
+				"Wig",
+				"WordNet",
+				6809
+			],
+			[
+				"Dress",
+				"WordNet",
+				6395
+			],
+			[
+				"Sweater",
+				"WordNet",
+				6327
+			],
+			[
+				"Mask",
+				"WordNet",
+				5843
+			],
+			[
+				"Veil",
+				"WordNet",
+				5756
+			],
+			[
+				"Kerchief",
+				"WordNet",
+				5629
+			],
+			[
+				"Greatcoat",
+				"WordNet",
+				5279
+			],
+			[
+				"Sock",
+				"WordNet",
+				5109
+			],
+			[
+				"Bodice",
+				"WordNet",
+				5082
+			],
+			[
+				"Shawl",
+				"WordNet",
+				4974
+			],
+			[
+				"Jacket",
+				"WordNet",
+				4961
+			],
+			[
+				"Pinafore",
+				"WordNet",
+				4541
+			],
+			[
+				"Overcoat",
+				"WordNet",
+				4464
+			],
+			[
+				"Cap",
+				"WordNet",
+				3989
+			],
+			[
+				"Laundry",
+				"WordNet",
+				3161
+			],
+			[
+				"Scarf",
+				"WordNet",
+				3160
+			],
+			[
+				"Coat",
+				"WordNet",
+				3098
+			]
+		],
+		"vehicles": [
+			[
+				"Car",
+				"WordNet",
+				47111
+			],
+			[
+				"Airplane",
+				"WordNet",
+				32176
+			],
+			[
+				"Submarine",
+				"WordNet",
+				29790
+			],
+			[
+				"Destroyer",
+				"WordNet",
+				26313
+			],
+			[
+				"Jeep",
+				"WordNet",
+				25205
+			],
+			[
+				"Bicycle",
+				"WordNet",
+				18018
+			],
+			[
+				"Tank",
+				"WordNet",
+				17723
+			],
+			[
+				"Aircraft",
+				"WordNet",
+				13808
+			],
+			[
+				"Truck",
+				"WordNet",
+				11447
+			],
+			[
+				"Tractor",
+				"WordNet",
+				9680
+			],
+			[
+				"Ship",
+				"WordNet",
+				9249
+			],
+			[
+				"Yacht",
+				"WordNet",
+				8647
+			],
+			[
+				"Boat",
+				"WordNet",
+				8309
+			],
+			[
+				"Chariot",
+				"WordNet",
+				7882
+			],
+			[
+				"Automobile",
+				"WordNet",
+				7765
+			],
+			[
+				"Bomber",
+				"WordNet",
+				7593
+			],
+			[
+				"Steamboat",
+				"WordNet",
+				7496
+			],
+			[
+				"Barge",
+				"WordNet",
+				7093
+			],
+			[
+				"Sloop",
+				"WordNet",
+				7045
+			],
+			[
+				"Steamship",
+				"WordNet",
+				6939
+			],
+			[
+				"Brig",
+				"WordNet",
+				6931
+			],
+			[
+				"Balloon",
+				"WordNet",
+				6873
+			],
+			[
+				"Ambulance",
+				"WordNet",
+				6519
+			],
+			[
+				"Convertible",
+				"WordNet",
+				6112
+			],
+			[
+				"Taxi",
+				"WordNet",
+				5135
+			],
+			[
+				"Carriage",
+				"WordNet",
+				4470
+			],
+			[
+				"Pirogue",
+				"WordNet",
+				4464
+			],
+			[
+				"Skiff",
+				"WordNet",
+				4056
+			],
+			[
+				"Ketch",
+				"WordNet",
+				3746
+			],
+			[
+				"Wagon",
+				"WordNet",
+				3677
+			],
+			[
+				"Cart",
+				"WordNet",
+				3169
+			]
+		]
+	}
+}

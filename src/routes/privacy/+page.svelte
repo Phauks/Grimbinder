@@ -254,6 +254,12 @@
 				Storyteller sees. Turning online play off deletes all of it, and so does closing the room.
 			</li>
 			<li>
+				It also holds whom the Storyteller muted, whose camera they turned off and who they took out
+				of the call, and any camera reports: whose camera, and which members reported it, so each
+				counts once. The Storyteller sees only how many reported a camera, never who. Turning online
+				play off deletes these too.
+			</li>
+			<li>
 				Our server limits how fast one person can send chat messages; it keeps the recent times in
 				memory only.
 			</li>

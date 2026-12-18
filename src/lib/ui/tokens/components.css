@@ -119,6 +119,23 @@
 	--ghost-vote: rgb(244 236 218);
 	--ghost-vote-rim: rgb(232 222 200);
 	--ghost-vote-badge: rgb(16 12 20);
+	/* The Storyteller board's toolbar row (BoardToolbar): a fixed height, so the call's column
+	   beside the board starts under it and never covers a control (CallBeside). */
+	--board-toolbar-height: calc(var(--tap-target) + var(--space-2));
+	/* A name over a face in the call (online play): the theme's surface, seen through. */
+	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
+	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
+	   it", no glow): one bright green frame, the same on every theme. */
+	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
+	/* Chat in online play (features/voice/chat): others' lines in a faint wash of the text colour,
+	   yours in the accent, as messaging apps tell the two sides apart. */
+	--chat-bubble: color-mix(in srgb, var(--on-surface) 9%, transparent);
+	--chat-bubble-own: color-mix(in srgb, var(--accent) 38%, transparent);
+	/* The line a reply answers, inside its bubble; a mention of you; a reaction's outline and yours. */
+	--chat-quote: color-mix(in srgb, var(--surface) 60%, transparent);
+	--chat-mention-you: color-mix(in srgb, var(--accent) 30%, transparent);
+	--chat-reaction-edge: color-mix(in srgb, var(--on-surface) 25%, transparent);
+	--chat-reaction-mine: color-mix(in srgb, var(--accent) 20%, transparent);
 
 	/* Printed paper is light whatever the theme: dark text on white (ScriptPrintSheet). */
 	--print-paper: white;

@@ -30,6 +30,7 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/lib/features/reports/',
 	'src/routes/reports/',
 	'src/lib/features/room/',
+	'src/lib/features/voice/',
 	'src/routes/join/',
 	'src/routes/grimoire/[gameId]/players/',
 	'src/routes/grimoire/[gameId]/room/',

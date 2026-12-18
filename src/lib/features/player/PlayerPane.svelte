@@ -1,9 +1,10 @@
 <script lang="ts" module>
 	/**
 	 * The player's pane: Game holds the Script and the Night, Players the player's own Notes
-	 * (the one game screen's plan, Dec 17 2026: "Script, Night ... Notes, Guesses").
+	 * (the one game screen's plan, Dec 17 2026: "Script, Night ... Notes, Guesses") and, in
+	 * online play, the game's Chat after them, so Players still opens on the notes.
 	 */
-	export const PLAYER_PANE = { game: ['script', 'night'], players: ['notes'] } as const;
+	export const PLAYER_PANE = { game: ['script', 'night'], players: ['notes', 'chat'] } as const;
 	type Subject = keyof typeof PLAYER_PANE;
 	type View = (typeof PLAYER_PANE)[Subject][number];
 </script>
@@ -43,6 +44,9 @@
 		grim: Snippet;
 		/** The player's own notes. */
 		notes: Snippet;
+		/** The game's chat, in a room with one; `chatUnread` lines not yet read. */
+		chat?: Snippet;
+		chatUnread?: number;
 		/**
 		 * The screen's tab as the script page names them (`script`, `night`, `grim`, `notes`):
 		 * set from outside, it turns the pane to that view or back to the grim.
@@ -59,6 +63,8 @@
 		ruleCharacters,
 		grim,
 		notes,
+		chat,
+		chatUnread = 0,
 		tab = $bindable('script')
 	}: Props = $props();
 
@@ -92,7 +98,8 @@
 		const wanted = tab;
 		untrack(() => {
 			if (wanted === current()) return;
-			if (wanted === 'script' || wanted === 'night' || wanted === 'notes') choice.show(wanted);
+			if (wanted === 'script' || wanted === 'night' || wanted === 'notes' || wanted === 'chat')
+				choice.show(wanted);
 			else choice.hide();
 		});
 	});
@@ -101,21 +108,24 @@
 		tab = current();
 	}
 
-	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot }[]>([
+	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
-		{ value: 'players', label: t('room.players.title'), icon: 'players' }
+		{ value: 'players', label: t('room.players.title'), icon: 'players', count: chatUnread }
 	]);
-	const bar = $derived<{ value: Subject | 'board'; label: string; icon: IconSlot }[]>([
-		{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' },
-		...subjects
-	]);
+	const bar = $derived<
+		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
+	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
 	const labels: Record<View, string> = {
 		script: t('player.tab.script'),
 		night: t('player.tab.night'),
+		chat: t('voice.chat.title'),
 		notes: t('player.tab.notes')
 	};
+	// Chat only in a room with one.
 	const views = (subject: Subject) =>
-		PLAYER_PANE[subject].map((view) => ({ value: view, label: labels[view] }));
+		PLAYER_PANE[subject]
+			.filter((view) => view !== 'chat' || chat)
+			.map((view) => ({ value: view, label: labels[view] }));
 </script>
 
 <svelte:window bind:innerHeight={height} />
@@ -156,10 +166,12 @@
 		>
 			{#snippet panel(view)}
 				<!-- A crash in one view replaces only that view. -->
-				<div class="view" data-testid="player-pane-{view}">
+				<div class="view" class:fills={view === 'chat'} data-testid="player-pane-{view}">
 					<ErrorBoundary area="play">
 						{#if view === 'notes'}
 							{@render notes()}
+						{:else if view === 'chat'}
+							{@render chat?.()}
 						{:else}
 							<PlayerSheet
 								{view}
@@ -207,5 +219,12 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 		--sheet-bleed: var(--space-3);
+	}
+	/* The chat scrolls its own lines, with its box below them, as the Storyteller's does. */
+	.view.fills {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		padding-bottom: 0;
 	}
 </style>
