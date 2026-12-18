@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import SupportPage from '#lib/features/about/SupportPage.svelte';
 </script>
 
