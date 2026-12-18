@@ -14,6 +14,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { resolveIconSet } from '#lib/ui/preferences.ts';
 	import { shownReminderSize } from '#lib/ui/seating/last-board.svelte.ts';
+	import { gameTypeTone } from '#lib/features/reference/game-words.svelte.ts';
 	import { innerHeight, innerWidth } from 'svelte/reactivity/window';
 
 	/**
@@ -271,6 +272,7 @@
 	role={onTap ? undefined : 'img'}
 	class="reminder"
 	data-type={character?.type}
+	data-tone={character ? gameTypeTone(character.type) : undefined}
 	data-alignment={team}
 	data-testid="board-reminder"
 	data-fixed={fixed ? '' : undefined}
@@ -410,12 +412,10 @@
 	.reminder:not([data-type]) {
 		--rim: var(--token-face-shade, var(--border));
 	}
-	.reminder[data-type='townsfolk'],
-	.reminder[data-type='outsider'] {
+	.reminder[data-tone='good'] {
 		--rim: var(--good);
 	}
-	.reminder[data-type='minion'],
-	.reminder[data-type='demon'] {
+	.reminder[data-tone='evil'] {
 		--rim: var(--evil);
 	}
 	/* A Traveller's reminder: half good blue, half evil red, like its token (Trevor, 2026-10-18). */
