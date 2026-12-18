@@ -3,12 +3,7 @@
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import {
-		characterIcons,
-		ICONS_PATH,
-		type Character,
-		type Special
-	} from '#lib/core/data/index.ts';
+	import { characterIcon, ICONS_PATH, type Character, type Special } from '#lib/core/data/index.ts';
 	import { characterNames } from '#lib/core/rules/character-names.ts';
 	import type {
 		ReferenceEntry,
@@ -72,17 +67,8 @@
 		);
 	});
 	const variants = $derived.by(() => {
-		const set = characterIcons(character);
-		if (!set) return [];
-		return (
-			[
-				[t('reference.iconGood'), set.good],
-				[t('reference.iconEvil'), set.evil],
-				[t('reference.iconUnaligned'), set.unaligned]
-			] as const
-		)
-			.filter(([, file]) => file !== undefined)
-			.map(([label, file]) => ({ label, src: `${ICONS_PATH}/${file}` }));
+		const file = characterIcon(character);
+		return file ? [{ label: t('reference.icon'), src: `${ICONS_PATH}/${file}` }] : [];
 	});
 	/** "Setup", or "Setup: 1 of 2" when only some copies go down at setup. */
 	function setupLabel(token: ReferenceToken): string | undefined {

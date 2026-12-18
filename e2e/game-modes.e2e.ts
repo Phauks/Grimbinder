@@ -375,430 +375,462 @@ test('Sushi Buffet drafts seat by seat from the tile bag: offers of 3, 2 and 1, 
 	await noSidewaysScroll(page);
 });
 
-test('Sushi Buffet ends with the Storyteller picking which drafted Townsfolk is the Drunk', async ({
-	page
-}) => {
-	// Grimbits' draft hides the Drunk among drafted Townsfolk (https://grimbits.com/draft-buffet/).
-	await startIn(page, 'Sushi Buffet');
-	for (let seat = 1; seat <= 5; seat++) {
-		await drawTile(page);
-		await keepFirst(page);
+test(
+	'Sushi Buffet ends with the Storyteller picking which drafted Townsfolk is the Drunk',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Grimbits' draft hides the Drunk among drafted Townsfolk (https://grimbits.com/draft-buffet/).
+		await startIn(page, 'Sushi Buffet');
+		for (let seat = 1; seat <= 5; seat++) {
+			await drawTile(page);
+			await keepFirst(page);
+		}
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		const hidden = page.getByRole('dialog', { name: 'Hidden character' });
+		const seats = hidden.getByTestId('hidden-seats').getByRole('listitem');
+		// One row per seat that drafted a Townsfolk, then None.
+		await expect(seats.last()).toHaveText('None');
+		await seats.first().getByRole('button').first().tap();
+		await toBoardAfterDraft(page);
+		await expect(page.getByText('Is The Drunk').first()).toBeVisible();
 	}
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	const hidden = page.getByRole('dialog', { name: 'Hidden character' });
-	const seats = hidden.getByTestId('hidden-seats').getByRole('listitem');
-	// One row per seat that drafted a Townsfolk, then None.
-	await expect(seats.last()).toHaveText('None');
-	await seats.first().getByRole('button').first().tap();
-	await toBoardAfterDraft(page);
-	await expect(page.getByText('Is The Drunk').first()).toBeVisible();
-});
+);
 
 // Grimbits' draft (https://grimbits.com/draft-buffet/) lets a drafted Atheist really be the Drunk,
 // who thinks they are a Townsfolk (https://wiki.bloodontheclocktower.com/Drunk).
-test('Sushi Buffet asks whether a drafted Atheist is really the Drunk', async ({ page }) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	// The held tile's offer is the Atheist.
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const key = `grim-games:mode-deal:v1:${gameId}`;
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = ['atheist'];
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, key);
-	await page.reload();
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await rows(page).first().tap();
-	await page.getByRole('button', { name: 'Confirm' }).tap();
-	const choice = page.getByRole('dialog', { name: 'Setup change' });
-	await expect(choice.getByTestId('draft-hidden-choice')).toBeVisible();
-	await expect(choice.getByText('Drunk')).toBeVisible();
-	await choice.getByRole('button', { name: 'Really hidden' }).tap();
-	await expect(choice).toBeHidden();
-	const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	expect(state.hiddenSeats).toEqual({ 0: 'drunk' });
-	// No setup change: the game keeps its evil seats.
-	expect(state.slots.minion + state.slots.demon).toBeGreaterThan(0);
-	for (let seat = 2; seat <= 5; seat++) {
+test(
+	'Sushi Buffet asks whether a drafted Atheist is really the Drunk',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
 		await drawTile(page);
-		await keepFirst(page);
+		await page.keyboard.press('Escape');
+		// The held tile's offer is the Atheist.
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const key = `grim-games:mode-deal:v1:${gameId}`;
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = ['atheist'];
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, key);
+		await page.reload();
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
+		await rows(page).first().tap();
+		await page.getByRole('button', { name: 'Confirm' }).tap();
+		const choice = page.getByRole('dialog', { name: 'Setup change' });
+		await expect(choice.getByTestId('draft-hidden-choice')).toBeVisible();
+		await expect(choice.getByText('Drunk')).toBeVisible();
+		await choice.getByRole('button', { name: 'Really hidden' }).tap();
+		await expect(choice).toBeHidden();
+		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		expect(state.hiddenSeats).toEqual({ 0: 'drunk' });
+		// No setup change: the game keeps its evil seats.
+		expect(state.slots.minion + state.slots.demon).toBeGreaterThan(0);
+		for (let seat = 2; seat <= 5; seat++) {
+			await drawTile(page);
+			await keepFirst(page);
+		}
+		// The Drunk is placed already, so Finish asks no more.
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		await toBoardAfterDraft(page);
+		await expect(page.getByText('Is The Drunk').first()).toBeVisible();
 	}
-	// The Drunk is placed already, so Finish asks no more.
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	await toBoardAfterDraft(page);
-	await expect(page.getByText('Is The Drunk').first()).toBeVisible();
-});
+);
 
 // Grimbits' draft (https://grimbits.com/draft-buffet/) lets a drafted Alchemist take a Minion
 // ability that changes setup now (https://wiki.bloodontheclocktower.com/Alchemist): the Baron's
 // +2 Outsiders apply (https://wiki.bloodontheclocktower.com/Baron).
-test('Sushi Buffet asks which Minion ability a drafted Alchemist has, or later', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const key = `grim-games:mode-deal:v1:${gameId}`;
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = ['alchemist'];
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, key);
-	await page.reload();
-	const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await rows(page).first().tap();
-	await page.getByRole('button', { name: 'Confirm' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Setup change' });
-	const options = dialog.getByTestId('ability-options').getByRole('listitem');
-	await expect(options.last()).toHaveText('Later');
-	await options.filter({ hasText: 'Baron' }).getByRole('button', { name: 'Has this' }).tap();
-	await expect(dialog).toBeHidden();
-	const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	expect(state.abilities).toEqual({ 0: 'baron' });
-	expect(state.pool).not.toContain('baron');
-	expect(state.slots.outsider).toBe(before.slots.outsider + 2);
-});
+test(
+	'Sushi Buffet asks which Minion ability a drafted Alchemist has, or later',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
+		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const key = `grim-games:mode-deal:v1:${gameId}`;
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = ['alchemist'];
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, key);
+		await page.reload();
+		const before = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
+		await rows(page).first().tap();
+		await page.getByRole('button', { name: 'Confirm' }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Setup change' });
+		const options = dialog.getByTestId('ability-options').getByRole('listitem');
+		await expect(options.last()).toHaveText('Later');
+		await options.filter({ hasText: 'Baron' }).getByRole('button', { name: 'Has this' }).tap();
+		await expect(dialog).toBeHidden();
+		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		expect(state.abilities).toEqual({ 0: 'baron' });
+		expect(state.pool).not.toContain('baron');
+		expect(state.slots.outsider).toBe(before.slots.outsider + 2);
+	}
+);
 
 // Grimbits' draft (https://grimbits.com/draft-buffet/): the Marionette keeps a Minion seat out of
 // the draft; once the Demon is known, the Storyteller picks a good neighbour of the Demon to be
 // it (https://wiki.bloodontheclocktower.com/Marionette).
-test('Sushi Buffet with Marionette on: a good neighbour of the Demon is really the Marionette', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet', 'Marionette');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const state = await page.evaluate(
-		(key) => JSON.parse(localStorage.getItem(key)!).state,
-		`grim-games:mode-deal:v1:${gameId}`
-	);
-	// Five players: 3 Townsfolk, 1 Minion and the Demon; the Minion seat is the Marionette's.
-	expect(state.reserved).toBe(true);
-	expect(state.config.reserve).toEqual({
-		id: 'marionette',
-		type: 'minion',
-		nextTo: 'demon',
-		alsoAt: 3
-	});
-	expect(state.slots.minion).toBe(0);
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await keepFirst(page);
-	for (let seat = 2; seat <= 5; seat++) {
+test(
+	'Sushi Buffet with Marionette on: a good neighbour of the Demon is really the Marionette',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet', 'Marionette');
 		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const state = await page.evaluate(
+			(key) => JSON.parse(localStorage.getItem(key)!).state,
+			`grim-games:mode-deal:v1:${gameId}`
+		);
+		// Five players: 3 Townsfolk, 1 Minion and the Demon; the Minion seat is the Marionette's.
+		expect(state.reserved).toBe(true);
+		expect(state.config.reserve).toEqual({
+			id: 'marionette',
+			type: 'minion',
+			nextTo: 'demon',
+			alsoAt: 3
+		});
+		expect(state.slots.minion).toBe(0);
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
 		await keepFirst(page);
-	}
-	const drafted = await page.evaluate(
-		(key) => JSON.parse(localStorage.getItem(key)!).state,
-		`grim-games:mode-deal:v1:${gameId}`
-	);
-	// A drafted Legion, real Atheist or Summoner, by chance, leaves no Marionette seat.
-	const hasDemon = drafted.reserved === true;
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	const drunk = page.getByTestId('draft-hidden');
-	if (
-		await drunk.waitFor({ timeout: 2000 }).then(
-			() => true,
-			() => false
+		for (let seat = 2; seat <= 5; seat++) {
+			await drawTile(page);
+			await keepFirst(page);
+		}
+		const drafted = await page.evaluate(
+			(key) => JSON.parse(localStorage.getItem(key)!).state,
+			`grim-games:mode-deal:v1:${gameId}`
+		);
+		// A drafted Legion, real Atheist or Summoner, by chance, leaves no Marionette seat.
+		const hasDemon = drafted.reserved === true;
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		const drunk = page.getByTestId('draft-hidden');
+		if (
+			await drunk.waitFor({ timeout: 2000 }).then(
+				() => true,
+				() => false
+			)
 		)
-	)
-		await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-	if (!hasDemon) {
+			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
+		if (!hasDemon) {
+			await toBoardAfterDraft(page);
+			return;
+		}
+		const reserved = page.getByTestId('reserved-seats').getByRole('listitem');
+		// The Demon's two neighbours, and no None: its seat was kept, so one must be it (Trevor,
+		// 2026-11-16).
+		await expect(reserved).toHaveCount(2);
+		await expect(reserved.getByRole('button', { name: 'None', exact: true })).toHaveCount(0);
+		await reserved.first().getByRole('button').first().tap();
 		await toBoardAfterDraft(page);
-		return;
+		await expect(page.getByText('Is The Marionette').first()).toBeVisible();
 	}
-	const reserved = page.getByTestId('reserved-seats').getByRole('listitem');
-	// The Demon's two neighbours, and no None: its seat was kept, so one must be it (Trevor,
-	// 2026-11-16).
-	await expect(reserved).toHaveCount(2);
-	await expect(reserved.getByRole('button', { name: 'None', exact: true })).toHaveCount(0);
-	await reserved.first().getByRole('button').first().tap();
-	await toBoardAfterDraft(page);
-	await expect(page.getByText('Is The Marionette').first()).toBeVisible();
-});
+);
 
 // https://wiki.bloodontheclocktower.com/Marionette: with three Minions a second Minion seat is
 // kept, and a good player becomes that Minion on the first night.
-test('Sushi Buffet with Marionette on and three Minions: the Storyteller turns a good player into a Minion', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet', 'Marionette');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	// Every seat drafted, as a game with three Minions would have it.
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		const picks = ['imp', 'chef', 'empath', 'monk', 'soldier'];
-		Object.assign(deal.state, {
-			picks,
-			offer: [],
-			slots: { townsfolk: 0, outsider: 0, minion: 0, demon: 0 },
-			reserved: true,
-			reservedExtra: 1
-		});
-		for (const id of picks) deal.state.types[id] = id === 'imp' ? 'demon' : 'townsfolk';
-		deal.drawn = [1, 2, 3, 4, 5];
-		delete deal.held;
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, `grim-games:mode-deal:v1:${gameId}`);
-	await page.reload();
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	const drunk = page.getByTestId('draft-hidden');
-	const reserved = page.getByTestId('reserved-seats');
-	await expect(drunk.or(reserved)).toBeVisible();
-	if (await drunk.isVisible()) await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-	// Seat 1 is the Imp: Seat 2 is the Marionette.
-	await reserved.getByRole('button', { name: 'Seat 2', exact: true }).tap();
-	const convert = page.getByTestId('draft-convert');
-	await expect(convert).toContainText('Which player does this character make a Minion?');
-	// Not the Marionette's seat.
-	await expect(convert.getByRole('button', { name: 'Seat 2', exact: true })).toHaveCount(0);
-	await convert.getByRole('button', { name: 'Seat 4', exact: true }).tap();
-	const minion = page
-		.getByTestId('convert-character')
-		.locator('.list button[data-character-id]')
-		.first();
-	const name = (await minion.innerText()).split('\n')[0].trim();
-	await minion.tap();
-	await expect(page).toHaveURL(BOARD);
-	await expect(page.getByText('Is The Marionette').first()).toBeVisible();
-	await expect(page.getByRole('button', { name: new RegExp(`^Seat 4: .*${name}$`) })).toBeVisible();
-});
+test(
+	'Sushi Buffet with Marionette on and three Minions: the Storyteller turns a good player into a Minion',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet', 'Marionette');
+		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		// Every seat drafted, as a game with three Minions would have it.
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			const picks = ['imp', 'chef', 'empath', 'monk', 'soldier'];
+			Object.assign(deal.state, {
+				picks,
+				offer: [],
+				slots: { townsfolk: 0, outsider: 0, minion: 0, demon: 0 },
+				reserved: true,
+				reservedExtra: 1
+			});
+			for (const id of picks) deal.state.types[id] = id === 'imp' ? 'demon' : 'townsfolk';
+			deal.drawn = [1, 2, 3, 4, 5];
+			delete deal.held;
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, `grim-games:mode-deal:v1:${gameId}`);
+		await page.reload();
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		const drunk = page.getByTestId('draft-hidden');
+		const reserved = page.getByTestId('reserved-seats');
+		await expect(drunk.or(reserved)).toBeVisible();
+		if (await drunk.isVisible())
+			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
+		// Seat 1 is the Imp: Seat 2 is the Marionette.
+		await reserved.getByRole('button', { name: 'Seat 2', exact: true }).tap();
+		const convert = page.getByTestId('draft-convert');
+		await expect(convert).toContainText('Which player does this character make a Minion?');
+		// Not the Marionette's seat.
+		await expect(convert.getByRole('button', { name: 'Seat 2', exact: true })).toHaveCount(0);
+		await convert.getByRole('button', { name: 'Seat 4', exact: true }).tap();
+		const minion = page
+			.getByTestId('convert-character')
+			.locator('.list button[data-character-id]')
+			.first();
+		const name = (await minion.innerText()).split('\n')[0].trim();
+		await minion.tap();
+		await expect(page).toHaveURL(BOARD);
+		await expect(page.getByText('Is The Marionette').first()).toBeVisible();
+		await expect(
+			page.getByRole('button', { name: new RegExp(`^Seat 4: .*${name}$`) })
+		).toBeVisible();
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Legion: most players are Legion, the rest good.
-test('Sushi Buffet deals Legion to most players once one drafts it', async ({ page }) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const key = `grim-games:mode-deal:v1:${gameId}`;
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = ['legion'];
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, key);
-	await page.reload();
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await expect(rows(page).first()).toHaveAttribute('data-character-id', 'legion');
-	const first = rows(page).first();
-	await first.tap();
-	await page.getByRole('button', { name: 'Confirm' }).tap();
-	// Five players: 3 or 4 Legion, more than half and at least one good player.
-	const ask = page.getByRole('dialog', { name: 'Setup change' });
-	await expect(ask).toContainText('How many Demons in all?');
-	await expect(ask.getByRole('button', { name: /^\d$/ })).toHaveText(['3', '4']);
-	await ask.getByRole('button', { name: '3', exact: true }).tap();
-	await expect(ask).toContainText('How many Outsiders in all?');
-	await ask.getByRole('button', { name: /^\d$/ }).first().tap();
-	await expect(ask).toBeHidden();
-	let forced = 0;
-	for (let seat = 2; seat <= 5; seat++) {
+test(
+	'Sushi Buffet deals Legion to most players once one drafts it',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
 		await drawTile(page);
-		// A Legion seat is offered only Legion, told why, and can't refuse it.
-		const by = page.getByTestId('forced-by');
-		if ((await by.isVisible()) && (await by.innerText()).includes('Legion')) {
-			forced++;
-			await expect(rows(page)).toHaveCount(1);
-			await expect(page.getByRole('button', { name: 'Refuse offer' })).toBeDisabled();
-		} else await expect(page.locator('[data-character-id="legion"]')).toHaveCount(0);
-		await keepFirst(page);
-	}
-	expect(forced).toBe(2);
-	const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	expect(state.picks.filter((id: string) => id === 'legion')).toHaveLength(3);
-	expect(state.picks.filter((id: string) => state.types[id] === 'demon')).toHaveLength(3);
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	const drunk = page.getByTestId('draft-hidden');
-	if (
-		await drunk.waitFor({ timeout: 2000 }).then(
-			() => true,
-			() => false
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const key = `grim-games:mode-deal:v1:${gameId}`;
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = ['legion'];
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, key);
+		await page.reload();
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
+		await expect(rows(page).first()).toHaveAttribute('data-character-id', 'legion');
+		const first = rows(page).first();
+		await first.tap();
+		await page.getByRole('button', { name: 'Confirm' }).tap();
+		// Five players: 3 or 4 Legion, more than half and at least one good player.
+		const ask = page.getByRole('dialog', { name: 'Setup change' });
+		await expect(ask).toContainText('How many Demons in all?');
+		await expect(ask.getByRole('button', { name: /^\d$/ })).toHaveText(['3', '4']);
+		await ask.getByRole('button', { name: '3', exact: true }).tap();
+		await expect(ask).toContainText('How many Outsiders in all?');
+		await ask.getByRole('button', { name: /^\d$/ }).first().tap();
+		await expect(ask).toBeHidden();
+		let forced = 0;
+		for (let seat = 2; seat <= 5; seat++) {
+			await drawTile(page);
+			// A Legion seat is offered only Legion, told why, and can't refuse it.
+			const by = page.getByTestId('forced-by');
+			if ((await by.isVisible()) && (await by.innerText()).includes('Legion')) {
+				forced++;
+				await expect(rows(page)).toHaveCount(1);
+				await expect(page.getByRole('button', { name: 'Refuse offer' })).toBeDisabled();
+			} else await expect(page.locator('[data-character-id="legion"]')).toHaveCount(0);
+			await keepFirst(page);
+		}
+		expect(forced).toBe(2);
+		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		expect(state.picks.filter((id: string) => id === 'legion')).toHaveLength(3);
+		expect(state.picks.filter((id: string) => state.types[id] === 'demon')).toHaveLength(3);
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		const drunk = page.getByTestId('draft-hidden');
+		if (
+			await drunk.waitFor({ timeout: 2000 }).then(
+				() => true,
+				() => false
+			)
 		)
-	)
-		await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-	await toBoardAfterDraft(page);
-	await expect(page.getByRole('button', { name: /^Seat \d: .*Legion$/ })).toHaveCount(3);
-});
+			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
+		await toBoardAfterDraft(page);
+		await expect(page.getByRole('button', { name: /^Seat \d: .*Legion$/ })).toHaveCount(3);
+	}
+);
 
 // Grimbits' draft (https://grimbits.com/draft-buffet/): no Minions are drafted with a Kazali, and
 // once everyone has drafted it picks which players are which Minions
 // (https://wiki.bloodontheclocktower.com/Kazali).
-test('Sushi Buffet ends with a drafted Kazali choosing which players are which Minions', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const key = `grim-games:mode-deal:v1:${gameId}`;
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = ['kazali'];
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, key);
-	await page.reload();
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await keepFirst(page);
-	const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	expect(state.slots.minion).toBe(0);
-	for (let seat = 2; seat <= 5; seat++) {
+test(
+	'Sushi Buffet ends with a drafted Kazali choosing which players are which Minions',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
 		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const key = `grim-games:mode-deal:v1:${gameId}`;
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = ['kazali'];
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, key);
+		await page.reload();
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
 		await keepFirst(page);
+		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		expect(state.slots.minion).toBe(0);
+		for (let seat = 2; seat <= 5; seat++) {
+			await drawTile(page);
+			await keepFirst(page);
+		}
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		const drunk = page.getByTestId('draft-hidden');
+		const convert = page.getByTestId('draft-convert');
+		await expect(drunk.or(convert)).toBeVisible();
+		if (await drunk.isVisible())
+			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
+		// The seats that drafted a good character, then Done; then the Minion for the chosen seat.
+		const seats = page.getByTestId('convert-seats').getByRole('listitem');
+		await expect(seats.last()).toHaveText('Done');
+		await expect(seats).toHaveCount(5);
+		await seats.first().getByRole('button').first().tap();
+		const minion = page
+			.getByTestId('convert-character')
+			.locator('button[data-character-id]')
+			.first();
+		const name = (await minion.innerText()).split('\n')[0].trim();
+		await minion.tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#setup-reminders)?$/);
+		// The chosen seat is that Minion now.
+		await expect(
+			page.getByRole('button', { name: new RegExp(`^Seat \\d+: .*${name}$`) })
+		).toBeVisible();
 	}
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	const drunk = page.getByTestId('draft-hidden');
-	const convert = page.getByTestId('draft-convert');
-	await expect(drunk.or(convert)).toBeVisible();
-	if (await drunk.isVisible()) await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-	// The seats that drafted a good character, then Done; then the Minion for the chosen seat.
-	const seats = page.getByTestId('convert-seats').getByRole('listitem');
-	await expect(seats.last()).toHaveText('Done');
-	await expect(seats).toHaveCount(5);
-	await seats.first().getByRole('button').first().tap();
-	const minion = page.getByTestId('convert-character').locator('button[data-character-id]').first();
-	const name = (await minion.innerText()).split('\n')[0].trim();
-	await minion.tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#setup-reminders)?$/);
-	// The chosen seat is that Minion now.
-	await expect(
-		page.getByRole('button', { name: new RegExp(`^Seat \\d+: .*${name}$`) })
-	).toBeVisible();
-});
+);
 
 // Grimbits' draft (https://grimbits.com/draft-buffet/): the Lord of Typhon's neighbours become
 // Minions, so the evil players sit in a line with it in the middle
 // (https://wiki.bloodontheclocktower.com/Lord_of_Typhon).
-test('Sushi Buffet ends with a drafted Lord of Typhon’s two neighbours becoming Minions', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const key = `grim-games:mode-deal:v1:${gameId}`;
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = ['lordoftyphon'];
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, key);
-	await page.reload();
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await keepFirst(page);
-	// Its +1 Minion and both Minion seats are its neighbours', so no one drafts a Minion.
-	const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	expect(state.slots.minion).toBe(0);
-	for (let seat = 2; seat <= 5; seat++) {
+test(
+	'Sushi Buffet ends with a drafted Lord of Typhon’s two neighbours becoming Minions',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
 		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const key = `grim-games:mode-deal:v1:${gameId}`;
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = ['lordoftyphon'];
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, key);
+		await page.reload();
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
 		await keepFirst(page);
-	}
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	const drunk = page.getByTestId('draft-hidden');
-	const convert = page.getByTestId('draft-convert');
-	await expect(drunk.or(convert)).toBeVisible();
-	if (await drunk.isVisible()) await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-	// Seat 1 drafted it, so its neighbours are Seats 2 and 5; each picks a Minion from offers,
-	// as in the draft (Trevor, 2026-10-27), and may refuse one.
-	const pickFrom = page.getByTestId('convert-character');
-	const names: string[] = [];
-	for (const seat of ['Seat 2', 'Seat 5']) {
-		await expect(pickFrom.getByText(seat, { exact: true })).toBeVisible();
-		await expect(pickFrom.getByText(/Choose a Minion instead/)).toBeVisible();
-		// Not the Lord of Typhon's badge in the prompt.
-		const offered = pickFrom.locator('.list button[data-character-id]');
-		await expect(offered).toHaveCount(3);
-		if (seat === 'Seat 2') {
-			await pickFrom.getByRole('button', { name: 'Refuse offer' }).tap();
-			await expect(offered).not.toHaveCount(3);
+		// Its +1 Minion and both Minion seats are its neighbours', so no one drafts a Minion.
+		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		expect(state.slots.minion).toBe(0);
+		for (let seat = 2; seat <= 5; seat++) {
+			await drawTile(page);
+			await keepFirst(page);
 		}
-		names.push((await offered.first().innerText()).split('\n')[0].trim());
-		await offered.first().tap();
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		const drunk = page.getByTestId('draft-hidden');
+		const convert = page.getByTestId('draft-convert');
+		await expect(drunk.or(convert)).toBeVisible();
+		if (await drunk.isVisible())
+			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
+		// Seat 1 drafted it, so its neighbours are Seats 2 and 5; each picks a Minion from offers,
+		// as in the draft (Trevor, 2026-10-27), and may refuse one.
+		const pickFrom = page.getByTestId('convert-character');
+		const names: string[] = [];
+		for (const seat of ['Seat 2', 'Seat 5']) {
+			await expect(pickFrom.getByText(seat, { exact: true })).toBeVisible();
+			await expect(pickFrom.getByText(/Choose a Minion instead/)).toBeVisible();
+			// Not the Lord of Typhon's badge in the prompt.
+			const offered = pickFrom.locator('.list button[data-character-id]');
+			await expect(offered).toHaveCount(3);
+			if (seat === 'Seat 2') {
+				await pickFrom.getByRole('button', { name: 'Refuse offer' }).tap();
+				await expect(offered).not.toHaveCount(3);
+			}
+			names.push((await offered.first().innerText()).split('\n')[0].trim());
+			await offered.first().tap();
+		}
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#setup-reminders)?$/);
+		await expect(
+			page.getByRole('button', { name: new RegExp(`^Seat 2: .*${names[0]}$`) })
+		).toBeVisible();
+		await expect(
+			page.getByRole('button', { name: new RegExp(`^Seat 5: .*${names[1]}$`) })
+		).toBeVisible();
 	}
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#setup-reminders)?$/);
-	await expect(
-		page.getByRole('button', { name: new RegExp(`^Seat 2: .*${names[0]}$`) })
-	).toBeVisible();
-	await expect(
-		page.getByRole('button', { name: new RegExp(`^Seat 5: .*${names[1]}$`) })
-	).toBeVisible();
-});
+);
 
 // Grimbits' draft (https://grimbits.com/draft-buffet/): Lil' Monsta is never dealt, so its player
 // becomes a Minion and picks their Minion (https://wiki.bloodontheclocktower.com/Lil%27_Monsta).
-test('Sushi Buffet turns the player who drafts Lil’ Monsta into a Minion of their choice', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const key = `grim-games:mode-deal:v1:${gameId}`;
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = ['lilmonsta'];
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, key);
-	await page.reload();
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await rows(page).first().tap();
-	await page.getByRole('button', { name: 'Confirm' }).tap();
-	// The same player chooses again, told why, from Minions only.
-	await expect(page.getByTestId('turned-by')).toContainText("Lil' Monsta");
-	const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	expect(state.picks).toEqual([]);
-	expect(state.undealt).toEqual(['lilmonsta']);
-	expect(state.slots.demon).toBe(0);
-	for (const id of state.offer) expect(state.types[id]).toBe('minion');
-	await keepFirst(page);
-	const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-	expect(after.picks).toHaveLength(1);
-	expect(after.types[after.picks[0]]).toBe('minion');
-	for (let seat = 2; seat <= 5; seat++) {
+test(
+	'Sushi Buffet turns the player who drafts Lil’ Monsta into a Minion of their choice',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
 		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const key = `grim-games:mode-deal:v1:${gameId}`;
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = ['lilmonsta'];
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, key);
+		await page.reload();
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
+		await rows(page).first().tap();
+		await page.getByRole('button', { name: 'Confirm' }).tap();
+		// The same player chooses again, told why, from Minions only.
+		await expect(page.getByTestId('turned-by')).toContainText("Lil' Monsta");
+		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		expect(state.picks).toEqual([]);
+		expect(state.undealt).toEqual(['lilmonsta']);
+		expect(state.slots.demon).toBe(0);
+		for (const id of state.offer) expect(state.types[id]).toBe('minion');
 		await keepFirst(page);
+		const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
+		expect(after.picks).toHaveLength(1);
+		expect(after.types[after.picks[0]]).toBe('minion');
+		for (let seat = 2; seat <= 5; seat++) {
+			await drawTile(page);
+			await keepFirst(page);
+		}
+		await expect(page.getByRole('button', { name: 'Finish' })).toBeEnabled();
 	}
-	await expect(page.getByRole('button', { name: 'Finish' })).toBeEnabled();
-});
+);
 
 // Trevor (2026-10-26): "modifiers are made dynamically for outsider count", as Grimbits' draft
 // does (https://grimbits.com/draft-buffet/, https://wiki.bloodontheclocktower.com/Godfather).
-test('Sushi Buffet asks the Storyteller for a drafted Godfather’s Outsiders before the next tile', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	await expect(bagTiles(page)).toHaveCount(5);
-	// A tile drawn saves the draft on this device.
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	// The draft as it is just after a player keeps the Godfather: its −1 or +1 waits.
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = [];
-		deal.state.pending = [
-			{ characterId: 'godfather', op: { kind: 'delta', type: 'outsider', values: [-1, 1] } }
-		];
-		deal.state.ask = { characterId: 'godfather', type: 'outsider', options: [0, 1], current: 0 };
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, `grim-games:mode-deal:v1:${gameId}`);
-	await page.reload();
-	const ask = page.getByRole('dialog', { name: 'Setup change' });
-	await expect(ask).toContainText('How many Outsiders in all?');
-	await expect(ask.getByText('Godfather')).toBeVisible();
-	await ask.getByRole('button', { name: '1', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	// The held tile opens the next offer.
-	await bagTiles(page).first().tap();
-	await expect(rows(page)).toHaveCount(3);
-});
+test(
+	'Sushi Buffet asks the Storyteller for a drafted Godfather’s Outsiders before the next tile',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
+		await expect(bagTiles(page)).toHaveCount(5);
+		// A tile drawn saves the draft on this device.
+		await drawTile(page);
+		await page.keyboard.press('Escape');
+		// The draft as it is just after a player keeps the Godfather: its −1 or +1 waits.
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = [];
+			deal.state.pending = [
+				{ characterId: 'godfather', op: { kind: 'delta', type: 'outsider', values: [-1, 1] } }
+			];
+			deal.state.ask = { characterId: 'godfather', type: 'outsider', options: [0, 1], current: 0 };
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, `grim-games:mode-deal:v1:${gameId}`);
+		await page.reload();
+		const ask = page.getByRole('dialog', { name: 'Setup change' });
+		await expect(ask).toContainText('How many Outsiders in all?');
+		await expect(ask.getByText('Godfather')).toBeVisible();
+		await ask.getByRole('button', { name: '1', exact: true }).tap();
+		await expect(ask).toBeHidden();
+		// The held tile opens the next offer.
+		await bagTiles(page).first().tap();
+		await expect(rows(page)).toHaveCount(3);
+	}
+);
 
 // Jinxed characters can be drafted together unless the Storyteller says otherwise (Trevor,
 // 2026-10-26: "just because a character is jinxed doesn't mean that it cannot be on the script").
-test('Sushi Buffet allows jinxed pairs by default', async ({ page }) => {
+test('Sushi Buffet allows jinxed pairs by default', { tag: '@rule-check' }, async ({ page }) => {
 	await startIn(page, 'Sushi Buffet');
 	await drawTile(page);
 	await page.keyboard.press('Escape');
@@ -873,27 +905,29 @@ test('Sushi Buffet can answer a drafted character’s setup change with a redraf
 
 // Grimbits' draft deals the King once a Choirboy is drafted
 // (https://grimbits.com/draft-buffet/, https://wiki.bloodontheclocktower.com/Choirboy).
-test('Sushi Buffet offers only the King after a Choirboy, saying why, with no refusing', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = ['king'];
-		deal.state.offerIndex = 2;
-		deal.state.forcedBy = 'choirboy';
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, `grim-games:mode-deal:v1:${gameId}`);
-	await page.reload();
-	await bagTiles(page).first().tap();
-	await expect(page.getByTestId('forced-by')).toContainText('Choirboy');
-	await expect(rows(page)).toHaveCount(1);
-	await expect(rows(page).first()).toHaveAttribute('data-character-id', 'king');
-	await expect(page.getByRole('button', { name: 'Refuse offer' })).toBeDisabled();
-});
+test(
+	'Sushi Buffet offers only the King after a Choirboy, saying why, with no refusing',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
+		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = ['king'];
+			deal.state.offerIndex = 2;
+			deal.state.forcedBy = 'choirboy';
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, `grim-games:mode-deal:v1:${gameId}`);
+		await page.reload();
+		await bagTiles(page).first().tap();
+		await expect(page.getByTestId('forced-by')).toContainText('Choirboy');
+		await expect(rows(page)).toHaveCount(1);
+		await expect(rows(page).first()).toHaveAttribute('data-character-id', 'king');
+		await expect(page.getByRole('button', { name: 'Refuse offer' })).toBeDisabled();
+	}
+);
 
 test('Sushi Buffet with the slot machine on: reels spin in each offer, one more crossed out per refusal', async ({
 	page
@@ -1856,8 +1890,6 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 		'Crowd favourites',
 		'Teensy',
 		'Bloodbath',
-		'Werewolf',
-		'Mafia',
 		'Saved',
 		'Find more scripts'
 	]);

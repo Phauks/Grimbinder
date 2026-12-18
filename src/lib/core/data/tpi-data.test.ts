@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { defaultAlignment } from './character-type.ts';
 import { checkScriptSchema, loadGameData } from './game-data.ts';
-import { characterIcons } from './icons.ts';
+import { characterIcon } from './icons.ts';
 import { findJinx, jinxesFor } from './jinxes.ts';
 import { CHARACTER_TYPES, NIGHT_MARKERS, type CharacterType } from './types.ts';
 
@@ -89,13 +89,11 @@ describe('committed TPI data', () => {
 		expect(() => checkScriptSchema(readJson('script-schema.json'))).not.toThrow();
 	});
 
-	it('has the icons every character needs', () => {
+	it('has the icon every character needs', () => {
 		for (const character of data.characters) {
-			const icons = characterIcons(character);
-			expect(icons, character.id).toBeDefined();
-			for (const file of Object.values(icons!)) {
-				expect(existsSync(new URL(`icons/${file}`, dataDir)), file).toBe(true);
-			}
+			const icon = characterIcon(character);
+			expect(icon, character.id).toBeDefined();
+			expect(existsSync(new URL(`icons/${icon}`, dataDir)), icon).toBe(true);
 		}
 	});
 

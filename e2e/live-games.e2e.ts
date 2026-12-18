@@ -24,6 +24,9 @@ test('an admin lists the open rooms and watches one, unseen and read-only', asyn
 	page,
 	browser
 }, testInfo) => {
+	// A room, a player phone and the admin's watching board, with no single slow step: on CI's
+	// tablet project it takes 22-29 s of its 30 s, and timed out on beta's run 50129341733.
+	test.slow();
 	const shown = await openRoom(page);
 	const code = shown.replace(/\s/g, '');
 

@@ -181,6 +181,54 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
+ * A spike page's place in the menu. Its own path type, since `resolve` checks a path against at
+ * most 25 routes and NavItem's paths are at that limit.
+ */
+export interface SpikeItem extends Omit<NavItem, 'path'> {
+	path:
+		| '/spikes/badges'
+		| '/spikes/bluffs'
+		| '/spikes/character'
+		| '/spikes/day'
+		| '/spikes/icons'
+		| '/spikes/info-tokens'
+		| '/spikes/page'
+		| '/spikes/seat-sheet'
+		| '/spikes/voice';
+}
+
+/**
+ * The spike pages, tried before a feature is built, in their own "Spikes" group after Admin
+ * (Trevor, 2026-12-17: "add a spikes section to the admin sidebar"); admins only, like Admin.
+ */
+export const SPIKE_ITEMS: readonly SpikeItem[] = [
+	{ id: 'spike-badges', path: '/spikes/badges', label: 'shell.navSpikeBadges', icon: 'tag' },
+	{ id: 'spike-bluffs', path: '/spikes/bluffs', label: 'shell.navSpikeBluffs', icon: 'demon' },
+	{
+		id: 'spike-character',
+		path: '/spikes/character',
+		label: 'shell.navSpikeCharacter',
+		icon: 'yourCharacter'
+	},
+	{ id: 'spike-day', path: '/spikes/day', label: 'shell.navSpikeDay', icon: 'day' },
+	{ id: 'spike-icons', path: '/spikes/icons', label: 'shell.navSpikeIcons', icon: 'icons' },
+	{
+		id: 'spike-info-tokens',
+		path: '/spikes/info-tokens',
+		label: 'shell.navSpikeInfoTokens',
+		icon: 'info'
+	},
+	{ id: 'spike-page', path: '/spikes/page', label: 'shell.navSpikePage', icon: 'preview' },
+	{
+		id: 'spike-seat-sheet',
+		path: '/spikes/seat-sheet',
+		label: 'shell.navSpikeSeatSheet',
+		icon: 'grimoire'
+	},
+	{ id: 'spike-voice', path: '/spikes/voice', label: 'shell.navSpikeVoice', icon: 'sound' }
+];
+
+/**
  * The app's own pages, under "App" after You: what the footer held before it went (2026-10-23).
  * Submit feedback follows them as a button (NavList), and the build line under that.
  */
@@ -198,7 +246,7 @@ export const APP_ITEMS: readonly NavItem[] = [
 ];
 
 /** The item a page belongs to: its own path or anything under it. */
-export function isCurrent(item: NavItem, pathname: string): boolean {
+export function isCurrent(item: Pick<NavItem | SpikeItem, 'path'>, pathname: string): boolean {
 	if (item.path === '/') return pathname === '/';
 	return pathname === item.path || pathname.startsWith(`${item.path}/`);
 }

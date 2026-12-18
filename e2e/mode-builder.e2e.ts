@@ -158,3 +158,44 @@ test('Request feature opens the Report form with the mode being built', async ({
 	await expect(form.getByRole('textbox', { name: /^Title/ })).toHaveValue('Mode builder: ');
 	await expect(form.locator('pre.details')).toContainText('Moon Rules', { useInnerText: false });
 });
+
+// One builder makes whole games too (Trevor, 2026-12-17: games and modes "are the same"; he
+// picked one form with a Game drop-down). Choosing a game shows its parts as the game has them,
+// and switching one on changes it, which makes the file a game mode; choosing none makes the file
+// a game of its own, saved on this device.
+test('changes a part of a game, and makes a whole game of its own', async ({ page }) => {
+	await page.goto('/build-mode');
+	const builder = page.getByTestId('mode-builder');
+	await builder.getByRole('textbox', { name: /^Id/ }).fill('block-werewolf');
+	await builder.getByRole('textbox', { name: /^Name/ }).fill('Werewolf on the block');
+
+	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
+	await page.getByRole('option', { name: /^Werewolf/ }).tap();
+	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Werewolf’s parts');
+	const day = builder.locator('[data-part="day"]');
+	await expect(day).toHaveAttribute('data-off', '');
+	await expect(day.getByTestId('game-part-from')).toHaveText('From Werewolf');
+	await day.getByRole('checkbox', { includeHidden: true }).check({ force: true });
+	await expect(day.getByTestId('game-part-from')).toHaveText('Changed');
+	await day.getByRole('combobox', { name: /^Kind/ }).tap();
+	await page.getByRole('option', { name: /^Nominations and the block/ }).tap();
+
+	const output = page.getByRole('tab', { name: /^Output/ });
+	if (await output.isVisible()) await output.tap();
+	await expect(page.getByTestId('mode-builder-kind')).toHaveText(
+		'Game mode, because it sets Day vote'
+	);
+	await expect(page.getByTestId('mode-builder-json')).toContainText('"kind": "block"');
+
+	const settings = page.getByRole('tab', { name: 'Settings' });
+	if (await settings.isVisible()) await settings.tap();
+	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
+	await page.getByRole('option', { name: /^None, a new game/ }).tap();
+	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Game parts');
+	if (await output.isVisible()) await output.tap();
+	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Game, version 1');
+	// Every required part is missing until it is set.
+	const problems = page.getByTestId('mode-builder-problems');
+	await expect(problems).toContainText('game.terms missing');
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+});
