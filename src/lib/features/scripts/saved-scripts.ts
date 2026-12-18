@@ -19,6 +19,7 @@ import {
 import { scriptPageUrl } from './botcscripts-api.ts';
 import { CAROUSEL_COLLECTION, collectionDocUrl } from './collection-api.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
+import { workshopItemHref } from '#lib/core/workshop/workshop.ts';
 
 export const SAVED_SCRIPT_VERSION = 1;
 /** How many scripts the Recent list keeps. */
@@ -48,7 +49,9 @@ export type ScriptSource =
 	/** `code` is the share code it was opened with, so sharing it again reuses that code. */
 	| { kind: 'share'; code?: string }
 	/** One version of a campaign's script (Flesh and Bone): game `game` (from 1) of it. */
-	| { kind: 'campaign'; campaignId: string; game: number };
+	| { kind: 'campaign'; campaignId: string; game: number }
+	/** Downloaded from the Workshop: item `id`, as its version `workshopVersion` (src/lib/core/workshop/). */
+	| { kind: 'workshop'; id: string; workshopVersion: number };
 
 /**
  * The script a variation was made from, kept whole so what changed can still be shown after
@@ -138,6 +141,8 @@ export function describeSource(source: ScriptSource): string {
 			return t('scripts.from.share');
 		case 'campaign':
 			return t('scripts.from.campaign', { number: source.game });
+		case 'workshop':
+			return t('scripts.from.workshop', { version: source.workshopVersion });
 	}
 }
 
@@ -156,6 +161,8 @@ export function sourcePage(source: ScriptSource, edition?: string): string | und
 			return source.page ?? (isSpecificPage(source.url) ? source.url : undefined);
 		case 'botcscripts':
 			return scriptPageUrl(source.scriptId, source.version || undefined);
+		case 'workshop':
+			return workshopItemHref(source.id);
 		default:
 			return undefined;
 	}

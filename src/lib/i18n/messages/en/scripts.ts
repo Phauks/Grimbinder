@@ -26,6 +26,7 @@ export const scripts = {
 	'scripts.from.botcscripts': 'BotC Scripts {version}',
 	'scripts.from.share': 'Shared link',
 	'scripts.from.campaign': 'Campaign, game {number}',
+	'scripts.from.workshop': 'Workshop, version {version}',
 
 	// Picker
 	'scripts.picker.search': 'Search scripts',
@@ -40,6 +41,7 @@ export const scripts = {
 	'scripts.picker.source.collection': 'Carousel Script Collection',
 	'scripts.picker.source.homebrew': 'BOTC HomeBrew Wiki',
 	'scripts.picker.source.bloodstar': 'Bloodstar Clocktica',
+	'scripts.picker.source.workshop': 'Workshop',
 	'scripts.picker.source.recent': 'Saved',
 	'scripts.picker.source.profile': 'Profile',
 	'scripts.picker.source.botc': 'BotC Scripts',
@@ -61,6 +63,7 @@ export const scripts = {
 	'scripts.sourceLabel.collection': 'Collection',
 	'scripts.sourceLabel.homebrew': 'HomeBrew Wiki',
 	'scripts.sourceLabel.bloodstar': 'Bloodstar',
+	'scripts.sourceLabel.workshop': 'Workshop',
 	'scripts.sourceLabel.recent': 'Saved',
 	'scripts.sourceLabel.profile': 'Profile',
 	'scripts.sourceLabel.botc': 'BotC Scripts',

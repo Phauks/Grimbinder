@@ -79,6 +79,7 @@ import ph_cylinder_fill from '~icons/ph/cylinder-fill';
 import ph_database_fill from '~icons/ph/database-fill';
 import ph_desk_fill from '~icons/ph/desk-fill';
 import ph_device_mobile_fill from '~icons/ph/device-mobile-fill';
+import ph_device_tablet_fill from '~icons/ph/device-tablet-fill';
 import ph_diamond_fill from '~icons/ph/diamond-fill';
 import ph_dice_five_fill from '~icons/ph/dice-five-fill';
 import ph_door_fill from '~icons/ph/door-fill';
@@ -229,6 +230,7 @@ import ph_star_fill from '~icons/ph/star-fill';
 import ph_star_half_fill from '~icons/ph/star-half-fill';
 import ph_stop_fill from '~icons/ph/stop-fill';
 import ph_stop_circle_fill from '~icons/ph/stop-circle-fill';
+import ph_storefront_fill from '~icons/ph/storefront-fill';
 import ph_sun_fill from '~icons/ph/sun-fill';
 import ph_sun_horizon_fill from '~icons/ph/sun-horizon-fill';
 import ph_swap_fill from '~icons/ph/swap-fill';
@@ -345,6 +347,7 @@ const icons: IconMap = {
 	'ph:database-fill': ph_database_fill,
 	'ph:desk-fill': ph_desk_fill,
 	'ph:device-mobile-fill': ph_device_mobile_fill,
+	'ph:device-tablet-fill': ph_device_tablet_fill,
 	'ph:diamond-fill': ph_diamond_fill,
 	'ph:dice-five-fill': ph_dice_five_fill,
 	'ph:door-fill': ph_door_fill,
@@ -495,6 +498,7 @@ const icons: IconMap = {
 	'ph:star-half-fill': ph_star_half_fill,
 	'ph:stop-fill': ph_stop_fill,
 	'ph:stop-circle-fill': ph_stop_circle_fill,
+	'ph:storefront-fill': ph_storefront_fill,
 	'ph:sun-fill': ph_sun_fill,
 	'ph:sun-horizon-fill': ph_sun_horizon_fill,
 	'ph:swap-fill': ph_swap_fill,

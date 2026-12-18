@@ -477,6 +477,74 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "Cupid wakes on the first night only, before the Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: Cupid chooses the two Lovers on the first night.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "cupid", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "when one Lover dies, the board offers the other Lover's death",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: if one of the Lovers is eliminated, the other is eliminated too.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "cupid", "Lover"]
+				},
+				{
+					"reminder": [4, "cupid", "Lover"]
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [4], [], [], []]
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "a player without a Lover token takes nobody with them",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: only the Lovers are linked.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "cupid", "Lover"]
+				},
+				{
+					"reminder": [4, "cupid", "Lover"]
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
 		}
 	]
 }

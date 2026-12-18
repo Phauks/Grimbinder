@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -45,6 +46,8 @@
 		backgroundChoice?: boolean;
 		/** The script's name above the author, as /play's title shows it (New game's preview). */
 		title?: boolean;
+		/** Shown between the byline and the sheet (New game's How to win). */
+		lead?: Snippet;
 	}
 
 	let {
@@ -58,7 +61,8 @@
 		ruleCharacters: ruleIds = [],
 		showBreakdown = true,
 		backgroundChoice = true,
-		title = false
+		title = false,
+		lead
 	}: Props = $props();
 
 	$effect(() => {
@@ -108,6 +112,7 @@
 			{#if backgroundChoice}<span class="background-choice"><SheetBackgroundSelect compact /></span
 				>{/if}
 		</div>{/if}
+	{@render lead?.()}
 	{#if data}
 		<ScriptSheet
 			{characters}
