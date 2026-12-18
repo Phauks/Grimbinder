@@ -123,7 +123,7 @@ export class BoardSizing {
 			keepInside(seatPoints(game.seating, l, board, spacedFor), board, this.size / 2 + UNIT);
 		return clearOfCorner(
 			onBoard(layout),
-			game.seating.map((id) => onRing(layout, id)),
+			game.seating.map((id, i) => onRing(layout, id, i)),
 			onBoard(ringOnly(layout)),
 			board,
 			{ w: this.timerW + 12, h: this.timerH + 12 },
