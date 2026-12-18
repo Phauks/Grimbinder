@@ -379,3 +379,57 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 	const item = await get(page, `/api/workshop/items/${published.body.id}`);
 	expect(item.body.item.downloads).toBe(0);
 });
+
+// Art packs are a Workshop kind too (Trevor, 2026-12-17: art packs loaded "from the workshop").
+test('an art pack is published from the Library and downloaded into another Library', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'artist');
+	const name = `Inked ${Date.now().toString(36)}`;
+	const pack = {
+		kind: 'art-pack',
+		format: 1,
+		id: `inked-${Date.now().toString(36)}`,
+		name,
+		pictures: {
+			imp: { evil: 'https://art.test/imp.png' },
+			chef: { default: 'https://art.test/chef.png' }
+		}
+	};
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'inked.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(pack))
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await expect(opened).toBeVisible();
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const itemUrl = new URL(author.page.url()).pathname;
+
+	const { page } = await signedIn(browser, 'painter');
+	await page.goto('/scripts');
+	await page.getByRole('searchbox').fill(name);
+	await page.getByRole('combobox', { name: 'Kind' }).tap();
+	await page.getByRole('option', { name: 'Art packs', exact: true }).tap();
+	await expect(
+		page
+			.getByTestId('workshop-table')
+			.getByRole('link', { name: new RegExp(`^${name}.*2 characters`) })
+	).toBeVisible();
+
+	await page.goto(itemUrl);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.goto('/library');
+	const row = page
+		.getByTestId('library-table')
+		.getByRole('button', { name: new RegExp(`^${name}`) });
+	await expect(row).toHaveAttribute('data-kind', 'art');
+});

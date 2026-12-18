@@ -3,11 +3,23 @@ import {
 	allNeeds,
 	fitsKind,
 	itemFacets,
+	MAX_ART_FILE,
 	MAX_FILE,
 	MAX_NAME,
 	parseItemPath,
 	readPublish
 } from './workshop.ts';
+
+const art = {
+	kind: 'art-pack',
+	format: 1,
+	id: 'inked',
+	name: 'Inked',
+	pictures: {
+		imp: { evil: 'https://art.test/imp.png' },
+		chef: { default: 'https://art.test/c.png' }
+	}
+};
 
 const mode = {
 	kind: 'game-mode',
@@ -69,6 +81,17 @@ describe('readPublish', () => {
 		expect(readPublish({ ...mode, id: 'abcdefghij' })).toBeUndefined();
 	});
 
+	it('takes an art pack larger than other files, up to its own limit', () => {
+		const picture = `data:image/webp;base64,${'A'.repeat(MAX_FILE)}`;
+		const big = { ...art, pictures: { imp: { default: picture } } };
+		expect(readPublish({ ...mode, kind: 'art-pack', file: big })?.file).toEqual(big);
+		const huge = {
+			...art,
+			pictures: { imp: { default: `${picture}${'A'.repeat(MAX_ART_FILE)}` } }
+		};
+		expect(readPublish({ ...mode, kind: 'art-pack', file: huge })).toBeUndefined();
+	});
+
 	it('refuses a file of the wrong kind or too large', () => {
 		expect(readPublish({ ...mode, kind: 'script' })).toBeUndefined();
 		expect(
@@ -97,6 +120,12 @@ describe('fitsKind', () => {
 		expect(fitsKind('collection', { id: 'c', characters: [''] })).toBe(false);
 		expect(fitsKind('collection', { id: 'c' })).toBe(false);
 	});
+
+	it('takes an art pack only when the app can read it as one', () => {
+		expect(fitsKind('art-pack', art)).toBe(true);
+		expect(fitsKind('art-pack', { ...art, pictures: {} })).toBe(false);
+		expect(fitsKind('art-pack', { ...art, kind: 'collection' })).toBe(false);
+	});
 });
 
 describe('itemFacets', () => {
@@ -107,6 +136,7 @@ describe('itemFacets', () => {
 			count: 2
 		});
 		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
+		expect(itemFacets('art-pack', art)).toEqual({ count: 2 });
 	});
 });
 
