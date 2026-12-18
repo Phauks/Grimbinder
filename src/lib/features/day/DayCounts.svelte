@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alignmentWord } from '#lib/features/reference/game-words.svelte.ts';
 	import {
 		blockThreshold,
 		deadVote,
@@ -34,8 +35,12 @@
 	const teams = $derived(livingByTeam(g));
 	const ghostVotes = $derived(ghostVotesLeft(g, game.characters));
 	const aliveLabel = $derived(t('day.aliveLabel', { count: teams.alive, total: g.seating.length }));
-	const goodLabel = $derived(t('day.goodLabel', { count: teams.good }));
-	const evilLabel = $derived(t('day.evilLabel', { count: teams.evil }));
+	const goodLabel = $derived(
+		t('day.teamLabel', { count: teams.good, team: alignmentWord('good') })
+	);
+	const evilLabel = $derived(
+		t('day.teamLabel', { count: teams.evil, team: alignmentWord('evil') })
+	);
 	const ghostLabel = $derived(t('day.ghostVotesLabel', { count: ghostVotes }));
 	/** Players to exile a Traveller, while a living one is in play (Trevor, 2026-10-28). */
 	const exile = $derived(exileThreshold(g, game.characters));

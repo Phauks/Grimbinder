@@ -267,8 +267,8 @@ export class PhaseFlow {
 		const { game } = this.#context();
 		goto(
 			currentSetupStep(game) === 'draw'
-				? resolve('/grimoire/[gameId]/draw', { gameId: game.gameId })
-				: resolve('/grimoire/[gameId]/setup', { gameId: game.gameId })
+				? resolve('/game/[gameId]/draw', { gameId: game.gameId })
+				: resolve('/game/[gameId]/setup', { gameId: game.gameId })
 		);
 	}
 

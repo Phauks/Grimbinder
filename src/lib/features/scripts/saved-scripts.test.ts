@@ -73,6 +73,10 @@ describe('almanacPage', () => {
 		const own = 'https://example.com/my-script/almanac';
 		expect(almanacPage({ almanac: own }, { kind: 'paste' })).toBe(own);
 		expect(almanacPage({ almanac: 'not a link' }, { kind: 'paste' })).toBeUndefined();
+		// From the script's own file, so https only (Workshop security review W7).
+		expect(
+			almanacPage({ almanac: 'http://example.com/almanac' }, { kind: 'paste' })
+		).toBeUndefined();
 		const bloodstar = 'https://bloodstar.clocktica.com/p/someone/my-edition/almanac.html';
 		expect(
 			almanacPage(undefined, {

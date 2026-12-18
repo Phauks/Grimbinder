@@ -21,5 +21,5 @@ export function currentSetupStep(game: Game): SetupStep {
 
 /** The board with its setup reminders tray open: the last setup step. */
 export function remindersHref(gameId: string): ResolvedPathname {
-	return `${resolve('/grimoire/[gameId]', { gameId })}${REMINDERS_HASH}` as ResolvedPathname;
+	return `${resolve('/game/[gameId]', { gameId })}${REMINDERS_HASH}` as ResolvedPathname;
 }

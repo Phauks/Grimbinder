@@ -210,8 +210,7 @@ export const day = {
 	'day.timerSound.buzzer': 'Buzzer',
 	'day.aliveBadge': '{count}/{total}',
 	'day.aliveLabel': '{count} of {total} players alive',
-	'day.goodLabel': '{count} good alive',
-	'day.evilLabel': '{count} evil alive',
+	'day.teamLabel': '{count} {team} alive',
 	'day.exileLabel': {
 		one: '{count} player must support an exile ({total} players, alive or dead)',
 		other: '{count} players must support an exile ({total} players, alive or dead)'
@@ -269,6 +268,13 @@ export const day = {
 	'day.logExecutionFailed': '{name} was not executed: the execution failed ({character})',
 	// Trevor approved these three, 2026-11-02 (the Atheist).
 	'day.storyteller': '{Host}',
+	// The ability a character gives the Storyteller (the Plague Doctor), named by the game's host.
+	'day.hostAbility': "{Host}'s ability",
+	'day.hostAbilityOf': "{Host}'s ability: {character}",
+	'day.hostAbilityRemove': "Remove the {Host}'s ability",
+	'day.hostAbilityRemoveAsk': "Remove the {Host}'s ability?",
+	'day.showBoard': 'Show the {Board}',
+	'day.hostPretends': 'Fake: the {Host} pretends they are this character',
 	'day.logStorytellerNominated': '{nominator} nominated the {Host}',
 	'day.logStorytellerExecuted': 'The {Host} was executed',
 	'day.logExiled': '{name} exiled',
