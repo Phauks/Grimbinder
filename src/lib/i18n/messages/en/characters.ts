@@ -52,8 +52,11 @@ export const characters = {
 	'characters.nightBadges': 'Night order numbers',
 	'characters.nightBadgesHelp':
 		'A number on the left for a character who acts on the first night, on the right for other nights, giving the night order: on the grimoire, among the characters in this game; on Reference, among every character.',
-	'characters.nightBadgeSize': 'Night order badge size',
-	'characters.nightBadgeSizeHelp': 'The night order badges on tokens.',
+	'characters.reminderCount': 'Reminder count',
+	'characters.reminderCountHelp':
+		'A number at the top of a token: how many reminder tokens the character has.',
+	'characters.badgeSize': 'Number badge size',
+	'characters.badgeSizeHelp': 'The night order numbers and reminder count on tokens.',
 	'characters.reminderLabelWidth': 'Reminder words width',
 	'characters.reminderLabelWidthHelp':
 		'How wide the words on a reminder token may run, compared with the token.',
@@ -94,9 +97,6 @@ export const characters = {
 	'characters.colour.rimHelp': 'The line round character tokens.',
 	'characters.colour.reminderInk': 'Reminder text',
 	'characters.colour.reminderInkHelp': 'The words on reminder tokens.',
-	'characters.reminderLeaves': 'Reminder leaves',
-	'characters.reminderLeavesHelp':
-		'Leaves across the top of a token, one per reminder token the character has.',
 	'characters.reminderHighlight': 'Highlight reminders',
 	'characters.reminderHighlightHelp':
 		'Marks the reminders of a seat you hold, and of the night step you are on.',

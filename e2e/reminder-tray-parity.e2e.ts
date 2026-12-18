@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { openBin } from './reminder-bank.ts';
@@ -10,7 +11,7 @@ test("a player's tray makes its own ∞ tokens with + New token, as the bank doe
 	page
 }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const tray = page.getByRole('list', { name: 'Reminder bank' });
 	const make = tray.getByRole('button', { name: 'New token' });
 	await make.scrollIntoViewIfNeeded();
@@ -36,7 +37,7 @@ test("a player's tray makes its own ∞ tokens with + New token, as the bank doe
 
 	// Kept on the phone for the game.
 	await page.reload();
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await expect(tray.getByRole('button', { name: 'Generic reminder: Chose' })).toHaveCount(1);
 });
 
@@ -92,7 +93,7 @@ test("the tokens the Storyteller's bank search finds stay above the keyboard", a
 
 test("the tokens a player's tray search finds stay above the keyboard", async ({ page }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await searchOverKeyboard(page, await openBin(page));
 });
 
@@ -144,7 +145,7 @@ const onSeats = (page: Page, name: string) =>
 
 test("a player's token dragged back onto the tray comes off its seat", async ({ page }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const seat = page.getByTestId('grim-seat').nth(1);
 	await placeOwnToken(page, seat, 'Chose');
 	await expect(seat).toHaveAttribute('aria-label', /your reminders: Chose$/);
@@ -202,7 +203,7 @@ test("a player's tokens on the lowest seats stay clear of the tray and the scrip
 }) => {
 	// Trevor, 2026-12-03: "Tokens are beneath the token bank", and under the corner's name.
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');
 	const boxes = await Promise.all((await seats.all()).map((s) => s.boundingBox()));
 	// The seats at the foot of the ring, lowest first, the left one first of equals.

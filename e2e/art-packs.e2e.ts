@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
@@ -119,7 +120,7 @@ test("the Storyteller's art is offered to phones, which choose it", async ({
 
 	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 	await expect(impIcon(phone)).toHaveAttribute('src', /\/data\/icons\/.*imp/);
 	// Offered, not put on the phone: its own art stays until it chooses.
 	await openIcons(phone);
