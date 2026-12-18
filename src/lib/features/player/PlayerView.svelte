@@ -1,5 +1,6 @@
 <script lang="ts">
 	import GroupGames from '#lib/features/friends/GroupGames.svelte';
+	import JoinTabs from '#lib/features/room/JoinTabs.svelte';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -416,8 +417,16 @@
 		{#if error}
 			<p role="alert">{t('player.loadFailed', { error })}</p>
 		{:else}
-			{@render room()}
-			{#if join && !joining}<GroupGames onJoin={openRoom} />{/if}
+			<!-- Join game's code form is its Private tab, beside Public games (Trevor, 2026-12-18). -->
+			{#if join && !joining}
+				<JoinTabs>
+					{#snippet privateTab()}
+						{@render roomPart()}
+						<GroupGames onJoin={openRoom} />
+					{/snippet}
+				</JoinTabs>
+			{:else}{@render roomPart()}{/if}
+			{#if offline}<OfflineGame room={offlineScript.room} />{/if}
 		{/if}
 		{#if voting}
 			<!-- A room vote is open: its ballot, under the room row, is the screen (Trevor,
@@ -460,6 +469,12 @@
      room; on /play, the room it last joined while it is in it. In the game screen it is the
      toolbar's status. Kept in place as the script arrives, so the room stays open. -->
 {#snippet room()}
+	{@render roomPart()}
+	{#if offline}<OfflineGame room={offlineScript.room} />{/if}
+{/snippet}
+
+<!-- The room's row alone: Join game's code form, or the room this phone is in. -->
+{#snippet roomPart()}
 	{#key roomRow}
 		<PlayerRoom
 			initialCode={join ? (join.code ?? null) : undefined}
@@ -470,7 +485,6 @@
 			selectSeat={tab === 'grim' ? undefined : () => (tab = 'grim')}
 		/>
 	{/key}
-	{#if offline}<OfflineGame room={offlineScript.room} />{/if}
 {/snippet}
 
 <!-- The same screen the Storyteller's player view shows (PlayerScreen): the game screen in a

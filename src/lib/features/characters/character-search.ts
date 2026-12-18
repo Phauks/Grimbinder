@@ -51,7 +51,9 @@ export function searchGroups(
 	characters: readonly Character[],
 	query: string,
 	filter: (c: Character) => boolean = () => true,
-	types: readonly CharacterType[] = PICKER_TYPES
+	types: readonly CharacterType[] = PICKER_TYPES,
+	/** The group a type's characters show in (Ultimate Werewolf's Minion with the Werewolves). */
+	groupOf: (type: CharacterType) => CharacterType = (type) => type
 ): CharacterGroup[] {
 	const words = foldForSearch(query).split(/\s+/).filter(Boolean);
 	const byName = (c: Character) => {
@@ -65,6 +67,6 @@ export function searchGroups(
 		.sort((a, b) => a.rank - b.rank || a.i - b.i)
 		.map(({ c }) => c);
 	return types
-		.map((type) => ({ type, characters: matching.filter((c) => c.type === type) }))
+		.map((type) => ({ type, characters: matching.filter((c) => groupOf(c.type) === type) }))
 		.filter((g) => g.characters.length > 0);
 }

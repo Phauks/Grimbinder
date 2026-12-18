@@ -5,7 +5,7 @@
  * game open, Blood on the Clocktower's words.
  */
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import { shownTypeOf, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
@@ -49,6 +49,19 @@ export function typePlural(type: CharacterType): string {
 /** Whether the game has this character type at all (Werewolf has no Travellers or Fabled). */
 export function gameHasType(type: CharacterType): boolean {
 	return active.types.some((t) => t.id === type);
+}
+
+/**
+ * The type whose group lists this type's characters: Ultimate Werewolf shows its Minion and
+ * Sorceress with the Werewolves (Trevor, 2026-12-18), though the rules tell them apart.
+ */
+export function shownType<T extends CharacterType>(type: T): T {
+	return shownTypeOf(active, type);
+}
+
+/** Whether the game shows a group of this type: it has the type, not shown with another. */
+export function gameShowsType(type: CharacterType): boolean {
+	return gameHasType(type) && shownType(type) === type;
 }
 
 /** Night `number` (counted from 1) in the game's words: "Night 1", "Night 0" or "Prologue". */

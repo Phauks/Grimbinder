@@ -911,54 +911,55 @@ test('after a game the room vote runs over the board, without leaving the game s
 	await phoneContext.close();
 });
 
-test("a new game in the same room starts the phone's notes and guesses afresh", async ({
-	page,
-	browser
-}, testInfo) => {
-	// Trevor (2026-10-25): "I loaded into a new trouble brewing game, but I had the same
-	// scratch notes from a previous game". A phone keeps its notes, pads, guesses and seat
-	// notes per game in a room, not per script.
-	const board = await startGame(page);
-	await page.goto(`${board}/room`);
-	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
-	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	const phoneContext = await browser.newContext({ ...testInfo.project.use });
-	const phone = await phoneContext.newPage();
-	await phone.goto(`/join/${code}`);
-	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+test(
+	"a new game in the same room starts the phone's notes and guesses afresh",
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		// Trevor (2026-10-25): "I loaded into a new trouble brewing game, but I had the same
+		// scratch notes from a previous game". A phone keeps its notes, pads, guesses and seat
+		// notes per game in a room, not per script.
+		const board = await startGame(page);
+		await page.goto(`${board}/room`);
+		await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+		const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+		const phoneContext = await browser.newContext({ ...testInfo.project.use });
+		const phone = await phoneContext.newPage();
+		await phone.goto(`/join/${code}`);
+		await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
 
-	await openNotes(phone);
-	// The player's own notes, not a seat's (each seat has its own "+ New note" too).
-	const myNotes = phone
-		.locator('section.collapsible')
-		.filter({ has: phone.getByRole('heading', { name: 'My notes' }) });
-	await addNote(phone, myNotes, { title: 'Game one' });
-	await expectNotes(myNotes, ['Game one']);
-	await openTab(phone, 'Grim');
-	await phone.getByTestId('grim-seat').nth(1).tap();
-	await phone
-		.getByRole('dialog', { name: 'Seat 2 · Seat 2' })
-		.getByRole('button', { name: 'Empath', exact: true })
-		.tap();
-	await phone.keyboard.press('Escape');
-	await expect(phone.getByTestId('grim-seat').nth(1)).toHaveAttribute('data-guess', 'true');
+		await openNotes(phone);
+		// The player's own notes, not a seat's (each seat has its own "+ New note" too).
+		const myNotes = phone
+			.locator('section.collapsible')
+			.filter({ has: phone.getByRole('heading', { name: 'My notes' }) });
+		await addNote(phone, myNotes, { title: 'Game one' });
+		await expectNotes(myNotes, ['Game one']);
+		await openTab(phone, 'Grim');
+		await phone.getByTestId('grim-seat').nth(1).tap();
+		await phone
+			.getByRole('dialog', { name: 'Seat 2 · Seat 2' })
+			.getByRole('button', { name: 'Empath', exact: true })
+			.tap();
+		await phone.keyboard.press('Escape');
+		await expect(phone.getByTestId('grim-seat').nth(1)).toHaveAttribute('data-guess', 'true');
 
-	// The same script again, in the same room.
-	await page.goto(board);
-	await paneButton(page, 'Session', 'End game');
-	await page
-		.getByRole('alertdialog', { name: 'End game?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
-	const second = await startGame(page);
-	expect(second).not.toBe(board);
-	await expect(phone.getByTestId('grim-seat').nth(1)).not.toHaveAttribute('data-guess', 'true');
-	await openNotes(phone);
-	// The new game's notebook starts with no notes at all, not a blank one (Trevor, 2026-10-29).
-	await expect(myNotes.getByRole('button', { name: 'New note' })).toBeVisible();
-	await expect(phone.locator('[data-note]')).toHaveCount(0);
-	await phoneContext.close();
-});
+		// The same script again, in the same room.
+		await page.goto(board);
+		await paneButton(page, 'Session', 'End game');
+		await page
+			.getByRole('alertdialog', { name: 'End game?' })
+			.getByRole('button', { name: 'Confirm', exact: true })
+			.tap();
+		const second = await startGame(page);
+		expect(second).not.toBe(board);
+		await expect(phone.getByTestId('grim-seat').nth(1)).not.toHaveAttribute('data-guess', 'true');
+		await openNotes(phone);
+		// The new game's notebook starts with no notes at all, not a blank one (Trevor, 2026-10-29).
+		await expect(myNotes.getByRole('button', { name: 'New note' })).toBeVisible();
+		await expect(phone.locator('[data-note]')).toHaveCount(0);
+		await phoneContext.close();
+	}
+);
 
 test('New game opens a room for the vote before any game or script', async ({
 	page,
@@ -1197,63 +1198,65 @@ test('the Storyteller picks what goes in the middle of the QR code', async ({ pa
 	await expect(qr.getByTestId('qr-picture')).toHaveAttribute('data-corners', 'circle');
 });
 
-test('a phone that joins gets the game script before anyone has a seat', async ({
-	page,
-	browser
-}, testInfo) => {
-	// A game with no characters assigned yet: the room can open while the game is in setup.
-	const board = await startGame(page);
-	await page.goto(`${board}/room`);
-	// Read the code once the room is open: before that the share code isn't the room's yet.
-	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
-	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
-	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+test(
+	'a phone that joins gets the game script before anyone has a seat',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		// A game with no characters assigned yet: the room can open while the game is in setup.
+		const board = await startGame(page);
+		await page.goto(`${board}/room`);
+		// Read the code once the room is open: before that the share code isn't the room's yet.
+		await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+		await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+		const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 
-	const phoneContext = await browser.newContext({ ...testInfo.project.use });
-	const phone = await phoneContext.newPage();
-	await phone.goto(`/join/${code}`);
-	// The link opens the player view on its Room tab, and the room's script becomes its script
-	// (Trevor, 2026-10-19: no separate room page, then "Read the script").
-	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	// Every seat is open, so it lands on the Grim to pick one (Trevor, 2026-11-16).
-	await expectOnGrim(phone);
-	await expectInRoom(phone);
-	await openTab(phone, 'Script');
-	await expect(phone.getByRole('tabpanel', { name: 'Script' })).toBeVisible();
-	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
-	await phoneContext.close();
-});
+		const phoneContext = await browser.newContext({ ...testInfo.project.use });
+		const phone = await phoneContext.newPage();
+		await phone.goto(`/join/${code}`);
+		// The link opens the player view on its Room tab, and the room's script becomes its script
+		// (Trevor, 2026-10-19: no separate room page, then "Read the script").
+		await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+		// Every seat is open, so it lands on the Grim to pick one (Trevor, 2026-11-16).
+		await expectOnGrim(phone);
+		await expectInRoom(phone);
+		await openTab(phone, 'Script');
+		await expect(phone.getByRole('tabpanel', { name: 'Script' })).toBeVisible();
+		await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
+		await phoneContext.close();
+	}
+);
 
-test('a join screen shows nothing from the phone until the room sends its script', async ({
-	page,
-	browser
-}, testInfo) => {
-	// Plan J1 (Trevor, 2026-10-22): "when joining game, there should be no other information
-	// available". The phone last used Bad Moon Rising; the room plays Trouble Brewing.
-	const phoneContext = await browser.newContext({ ...testInfo.project.use });
-	const phone = await phoneContext.newPage();
-	await phone.goto('/play#e=bmr');
-	await expect(phone.getByRole('heading', { name: 'Bad Moon Rising', level: 1 })).toBeVisible();
-	// A code no room has: only the join form, none of the phone's own script.
-	await phone.goto('/join/000000');
-	await expect(phone.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
-	await expect(phone.getByRole('tab')).toHaveCount(0);
-	await expect(phone.getByText('Bad Moon Rising')).toHaveCount(0);
+test(
+	'a join screen shows nothing from the phone until the room sends its script',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		// Plan J1 (Trevor, 2026-10-22): "when joining game, there should be no other information
+		// available". The phone last used Bad Moon Rising; the room plays Trouble Brewing.
+		const phoneContext = await browser.newContext({ ...testInfo.project.use });
+		const phone = await phoneContext.newPage();
+		await phone.goto('/play#e=bmr');
+		await expect(phone.getByRole('heading', { name: 'Bad Moon Rising', level: 1 })).toBeVisible();
+		// A code no room has: only the join form, none of the phone's own script.
+		await phone.goto('/join/000000');
+		await expect(phone.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
+		await expect(phone.getByRole('tab')).toHaveCount(0);
+		await expect(phone.getByText('Bad Moon Rising')).toHaveCount(0);
 
-	const board = await startGame(page);
-	await page.goto(`${board}/room`);
-	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
-	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
-	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await phone.goto(`/join/${code}`);
-	// Once in the room, its script, and only that.
-	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	await openTab(phone, 'Script');
-	await expect(phone.getByRole('tabpanel', { name: 'Script' })).not.toContainText(
-		'Bad Moon Rising'
-	);
-	await phoneContext.close();
-});
+		const board = await startGame(page);
+		await page.goto(`${board}/room`);
+		await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+		await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+		const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+		await phone.goto(`/join/${code}`);
+		// Once in the room, its script, and only that.
+		await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+		await openTab(phone, 'Script');
+		await expect(phone.getByRole('tabpanel', { name: 'Script' })).not.toContainText(
+			'Bad Moon Rising'
+		);
+		await phoneContext.close();
+	}
+);
 
 test('Share and Copy link carry the room code as well as the link', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
