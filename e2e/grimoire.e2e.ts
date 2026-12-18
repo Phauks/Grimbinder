@@ -5817,7 +5817,10 @@ test("a game mode is named where the script's name is, apart from it", async ({ 
 	await page.reload();
 	// Trevor (2026-10-18): different text and styling for alternative game modes.
 	await expect(page.getByTestId('game-mode')).toHaveText('Sushi Buffet');
-	await expect(page.getByTestId('script-title')).toContainText(/Trouble Brewing\s*Sushi Buffet/);
+	// The game's name follows the script's, on a line of its own or starting the mode's.
+	await expect(page.getByTestId('script-title')).toContainText(
+		/Trouble Brewing\s*Blood on the Clocktower[\s·]*Sushi Buffet/
+	);
 });
 
 test('the script name in the corner keeps clear of every seat, and a town names its mode once', async ({

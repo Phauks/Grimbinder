@@ -20,6 +20,8 @@ export function cornerLines(options: {
 	endedAt?: number;
 	watchers: number;
 	watching: boolean;
+	/** The game being played, by name (rulesetOf). */
+	game?: string;
 	/** The script's version and the players line, as Game info gives them. */
 	version?: string;
 	players?: string;
@@ -28,6 +30,7 @@ export function cornerLines(options: {
 	const own = !options.watching;
 	const { mode, rules } = gameModeParts(options.gameId);
 	return {
+		...(lines.game && options.game ? { game: options.game } : {}),
 		modes: [...(mode && lines.mode ? [mode] : []), ...(lines.rules ? rules : [])],
 		...(lines.author ? {} : { author: false }),
 		...(lines.storyteller ? {} : { storyteller: false }),

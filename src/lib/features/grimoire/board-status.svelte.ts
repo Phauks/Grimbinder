@@ -3,6 +3,7 @@
  * when Start game was tapped, the night or day in play, and the corner's lines.
  */
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { gamePhase } from '#lib/core/rules/game-phase.ts';
 import { playersLine, standardPlayersLine } from '#lib/features/modes/players-line.ts';
 import { savedChoiceFor } from '#lib/features/modes/script-choices.svelte.ts';
@@ -94,6 +95,7 @@ export class BoardStatus {
 			endedAt: ended?.endedAt,
 			watchers,
 			watching,
+			game: rulesetOf(game.script).name,
 			version: scriptVersion(undefined, game.script.meta) ?? savedChoiceFor(game.script)?.version,
 			players: playersLine(game, characters)
 		});

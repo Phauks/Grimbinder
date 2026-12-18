@@ -29,7 +29,10 @@ export interface BuildCommit {
 /**
  * One line of the list for a commit on the branch's own history, or null for a commit that
  * says nothing new (Trevor, 2026-10-20: the list was full of merge lines). A PR lands as
- * "Merge pull request #N from …" with the PR's title as its body, so it shows as that title.
+ * "Merge pull request #N from …" with the PR's title as its body, so it shows as that title; a
+ * squash-merged PR lands as one commit whose subject is its title and number, "Title (#N)", so it
+ * shows as that title (since Nov 2026 most PRs land this way; read as plain commits, a day of them
+ * showed as one "commits made straight on the branch" line, Trevor 2026-12-17).
  * Merging the base branch into a working branch ("Merge remote-tracking branch …",
  * "Merge branch …") repeats changes listed elsewhere, so it is dropped.
  */
@@ -41,6 +44,8 @@ export function noteFor(sha: string, message: string): BuildCommit | null {
 		return { sha, subject: title ?? subject, pr: Number(pr[1]) };
 	}
 	if (/^Merge (remote-tracking )?branch /.test(subject)) return null;
+	const squashed = /^(.+) \(#(\d+)\)$/.exec(subject.trim());
+	if (squashed) return { sha, subject: squashed[1], pr: Number(squashed[2]) };
 	return { sha, subject };
 }
 
