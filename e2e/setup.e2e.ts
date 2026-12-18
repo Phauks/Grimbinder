@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { chooseRulesOnSetup, pickScript, toBoard, chooseScript } from './new-game.ts';
+import {
+	chooseCollection,
+	chooseGame,
+	chooseRulesOnSetup,
+	pickScript,
+	toBoard,
+	chooseScript
+} from './new-game.ts';
 import { menuButton } from './shell.ts';
 import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
@@ -2169,4 +2176,53 @@ test('past 15 players the Travellers open, and a script without any still offers
 	await expect(
 		page.locator('[data-testid="setup-counts"] [data-type="traveller"]')
 	).toHaveAttribute('data-ok', '');
+});
+
+// Trevor (2026-12-17): "we need to better delineate when multiples can be in play, and how to
+// remove them, we have a plus, but no minus". He picked − and + on the band.
+test('a character that may repeat shows its count between − and +, and a tap takes every copy out', async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	await chooseCollection(page, 'Werewolf');
+	await chooseScript(page, 'Classic Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	const add = page.getByRole('button', { name: 'Add another Villager', exact: true });
+	const remove = page.getByRole('button', { name: 'Remove one Villager', exact: true });
+	const villager = page.locator('.ring-row').filter({ has: add });
+	const card = villager.locator('button.ring-main');
+	const count = villager.getByTestId('copies');
+	// Before it is chosen the count shows, so which characters may repeat is plain.
+	await expect(count).toHaveText('0');
+	await expect(remove).toBeDisabled();
+	// The Seer may not repeat: no count, no − or +.
+	const seer = page.locator('.ring-row').filter({
+		has: page.getByRole('button', { name: 'Seer', exact: true })
+	});
+	await expect(seer.getByTestId('copies')).toHaveCount(0);
+	await expect(seer.getByTestId('add-copy')).toHaveCount(0);
+
+	// + chooses it, then adds copies; − takes one away.
+	await add.tap();
+	await expect(card).toHaveAttribute('aria-pressed', 'true');
+	await add.tap();
+	await add.tap();
+	await expect(count).toHaveText('3');
+	await expect(card).toHaveAccessibleName('Villager, 3 copies');
+	await remove.tap();
+	await expect(count).toHaveText('2');
+	await expect(card).toHaveAttribute('aria-pressed', 'true');
+
+	// A tap on the card takes it out, every copy with it; another chooses one.
+	await card.tap();
+	await expect(count).toHaveText('0');
+	await expect(card).toHaveAttribute('aria-pressed', 'false');
+	await expect(remove).toBeDisabled();
+	await card.tap();
+	await expect(count).toHaveText('1');
+	await remove.tap();
+	await expect(count).toHaveText('0');
+	await expect(card).toHaveAttribute('aria-pressed', 'false');
 });

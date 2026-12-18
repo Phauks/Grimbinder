@@ -43,6 +43,7 @@
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
@@ -155,6 +156,8 @@
 		}
 	});
 	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
+	/** New game's Public games section (not over a game's board, whose room is already open). */
+	let publicSection = $state<NewGamePublic>();
 
 	/**
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
@@ -305,6 +308,7 @@
 			bind:modeId
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
+			beforeStart={(count) => publicSection?.start(count) ?? true}
 		>
 			{#snippet top()}
 				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
@@ -338,6 +342,7 @@
 						onChange={(on) => (keepSeats = on)}
 					/>
 				</PageSection>
+				{#if !compact}<NewGamePublic bind:this={publicSection} disabled={host === 'local'} />{/if}
 			{/snippet}
 			{#snippet standard(rules, begin)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
