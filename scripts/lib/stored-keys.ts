@@ -77,10 +77,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
-	'grim-games:backgrounds:library:v1': {
-		home: 'device',
-		why: 'backgrounds added from the Workshop, on this device until Workshop items sync'
-	},
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:character-art:v1': {
@@ -105,6 +101,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:spyfall-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:undercover-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:*-played-on:v1': {
+		home: 'device',
+		why: 'how each game was last played on this device'
+	},
 	'grim-games:undercover-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:werewords-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:werewords-setup:v1': { home: 'device', why: 'last options on this device' },
@@ -166,7 +166,7 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games:ended-games:v1': 'history',
 	'grim-games:game-results:v1': 'history',
 	'grim-games:player-names:v1': 'history',
-	'grim-games:room-map:v1': 'history',
+	'grim-games:room-map:v2': 'history',
 	'grim-games:recap-shares:v1': 'history',
 	'grim-games:player-settings:v1': 'profile',
 	'grim-games:storyteller-sounds:v1': 'profile',
@@ -180,6 +180,7 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games-player': 'notes',
 	'grim-games-art': 'images',
 	'grim-games-backgrounds': 'images',
+	'grim-games:backgrounds:library:v1': 'images',
 	'grim-games:player-picture:v1': 'images',
 	'grim-games:player-picture-crop:v1': 'images',
 	'grim-games:player-picture-original:v1': 'images',
