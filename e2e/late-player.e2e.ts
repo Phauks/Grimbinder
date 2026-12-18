@@ -1,6 +1,7 @@
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pickScript } from './new-game.ts';
+import { pageAction } from './page-actions.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { pickNumber } from './number-select.ts';
 import { clippedBands } from './type-bands.ts';
@@ -45,9 +46,9 @@ test('Add late player seats late players where tapped and makes room in the bag'
 		.tap();
 	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(5);
 
-	// The button opens the modal; Choose seat goes to the grimoire to tap the spot, and the
+	// The draw's ⋯ opens the modal; Choose seat goes to the grimoire to tap the spot, and the
 	// modal comes back with everything kept (Trevor, 2026-10-30).
-	await page.getByRole('button', { name: 'Add late player' }).tap();
+	await (await pageAction(page, 'Add late player')).tap();
 	const sheet = page.getByRole('dialog', { name: 'Add late player' });
 	await expect(sheet.getByTestId('late-player-row')).toHaveCount(1);
 	await expect(sheet.getByTestId('late-player-row')).toContainText('Seat not chosen yet');
@@ -172,7 +173,7 @@ test('Add late player can seat a phone in the room, as the bag draw does', async
 	await phone.keyboard.press('Escape');
 
 	// The late player's name is picked from the room's phones, the reveal's own field.
-	await page.getByRole('button', { name: 'Add late player' }).tap();
+	await (await pageAction(page, 'Add late player')).tap();
 	const sheet = page.getByRole('dialog', { name: 'Add late player' });
 	await sheet.getByRole('combobox', { name: 'Name' }).tap();
 	await page.getByRole('option', { name: 'Zed', exact: true }).tap();
