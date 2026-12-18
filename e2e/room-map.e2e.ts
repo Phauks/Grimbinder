@@ -106,3 +106,30 @@ test('a couch on the room map seats players, moves them with it and stays for th
 	await startGame(page);
 	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(0);
 });
+
+test('New game starts in the last room, or with none when Room map is off', async ({ page }) => {
+	// Trevor, 2026-12-18: "keep seats can interact with setting up a room". With no room
+	// arranged yet, Room map is off and can't be turned on.
+	await page.goto('/new');
+	const roomMap = page.getByRole('checkbox', { name: 'Room map' });
+	await expect(roomMap).toBeDisabled();
+	await expect(roomMap).not.toBeChecked();
+
+	await startGame(page);
+	await enterSeating(page);
+	const tools = await roomMapTools(page);
+	await tools.getByRole('button', { name: 'Add couch' }).tap();
+	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
+	await leaveSeating(page);
+
+	// The room is offered, on; turned off, the next game starts with no furniture.
+	await page.goto('/new');
+	await expect(roomMap).toBeEnabled();
+	await expect(roomMap).toBeChecked();
+	await page.getByText('Room map', { exact: true }).tap();
+	await expect(roomMap).not.toBeChecked();
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(0);
+});

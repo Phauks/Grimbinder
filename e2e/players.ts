@@ -7,14 +7,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * (Trevor, 2026-12-17, "B Bottom tabs").
  */
 export function storytellerPane(page: Page): Locator {
-	const name = 'Game';
-	return (
-		page
-			.getByRole('complementary', { name, exact: true })
-			.or(page.getByRole('region', { name, exact: true }))
-			// Not New game's own Game card, in its dialog over the board.
-			.and(page.locator(':not([role="dialog"] *)'))
-	);
+	// Over the board, by its part name: a card titled "Game" (New game's) is a region too.
+	return page
+		.getByRole('complementary', { name: 'Game', exact: true })
+		.or(page.getByTestId('pane-over'));
 }
 
 /** A phone's bar along the bottom: Grim, then the pane's subjects. */

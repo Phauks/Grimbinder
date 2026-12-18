@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
 import { aimCamera, qrSrc } from './camera.ts';
@@ -246,7 +247,7 @@ test('a player in a live game is added from their profile', async ({ browser }) 
 	await expect(add).toBeDisabled();
 
 	// Bob's own seat says it is him, and the request waits on his Friends page.
-	await bob.page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(bob.page, 'Grim');
 	await bob.page.getByTestId('grim-seat').nth(2).tap();
 	await bob.page.getByRole('dialog', { name: 'Seat 3 · Bob' }).getByTestId('sheet-avatar').tap();
 	const own = bob.page.getByRole('dialog', { name: 'Bob', exact: true }).getByTestId('seat-friend');
@@ -274,7 +275,7 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	await setPlayerName(bob.page, 'Bob');
 	await bob.page.keyboard.press('Escape');
 
-	await bob.page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(bob.page, 'Grim');
 	// From the grim's top right: a phone's corner often has no room for the script's name.
 	await bob.page.getByTestId('grim-game-info').tap();
 	const info = bob.page.getByRole('dialog', { name: 'Game info', exact: true });

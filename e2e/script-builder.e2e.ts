@@ -612,12 +612,44 @@ test("a character's token opens its page, and the row still chooses it", async (
 	await page.goto('/build-script');
 	await page.getByRole('button', { name: 'About the Chef' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Chef' });
-	await expect(dialog.getByRole('link', { name: 'Open wiki' })).toHaveAttribute(
-		'href',
-		/wiki\.bloodontheclocktower\.com\/Chef/
-	);
+	await expect(dialog.getByTestId('own-summary')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
 	await character(page, 'Chef').tap();
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
+});
+
+// Trevor, 2026-12-18: the Script builder "choose[s] the game it is built for" (he picked a
+// Game drop-down first in the details, as in the Mode builder).
+test("builds a script for another game, from that game's own characters", async ({ page }) => {
+	await page.goto('/build-script');
+	await character(page, 'Chef').tap();
+	await page.getByTestId('builder-game').tap();
+	await page.getByRole('option', { name: 'Werewolf', exact: true }).tap();
+	// Characters already on the script are another game's: changing it asks first.
+	const confirm = page.getByRole('alertdialog', { name: 'Build a Werewolf script?' });
+	await confirm.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByTestId('builder-game')).toHaveText('Werewolf');
+
+	// Werewolf's types, in its own words, and no Blood on the Clocktower parts.
+	const counts = page.getByTestId('builder-counts');
+	await expect(counts.locator('[data-type]')).toHaveText(['Villagers 0', 'Werewolves 0']);
+	await expect(
+		page.getByRole('checkbox', { name: 'Teensyville', includeHidden: true })
+	).toBeDisabled();
+	await expect(page.getByTestId('builder-expected')).toBeDisabled();
+	await page.getByRole('combobox', { name: 'Characters from' }).tap();
+	await expect(page.getByRole('option')).toHaveText(['Official', 'My characters']);
+	await page.keyboard.press('Escape');
+
+	for (const name of ['Villager', 'Seer', 'Werewolf']) await character(page, name).tap();
+	await expect(page.getByTestId('count-townsfolk')).toHaveText('2');
+	await expect(page.getByTestId('count-demon')).toHaveText('1');
+	await expect(character(page, 'Chef')).toHaveCount(0);
+
+	// The script names its game, so it plays Werewolf.
+	await page.getByRole('button', { name: 'Download script JSON' }).tap();
+	await expect(page.getByRole('dialog').getByTestId('builder-json')).toContainText(
+		'"ruleset": "werewolf"'
+	);
 });

@@ -5,6 +5,7 @@
  */
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
+import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 
@@ -21,6 +22,9 @@ export type WordGame = (typeof WORD_GAMES)[number];
 export const isWordGame = (game: string): game is WordGame =>
 	(WORD_GAMES as readonly string[]).includes(game);
 
+/** The election games (Secret Hitler), each played on its own screen with no script. */
+export const isElectionGame = (game: string): boolean => ELECTION_GAMES.some((g) => g.id === game);
+
 /**
  * Games played in the live room on everyone's own phone, the hidden cards on the room server
  * (core/party). New game only picks one (Trevor, 2026-12-18); its own screen sets it up.
@@ -30,12 +34,20 @@ export type PartyGame = (typeof PARTY_GAMES)[number];
 export const isPartyGame = (game: string): game is PartyGame =>
 	(PARTY_GAMES as readonly string[]).includes(game);
 
+/** A game with no script, game mode or special rules: a word, election or party game. */
+export const isScriptless = (game: string): boolean =>
+	isWordGame(game) || isElectionGame(game) || isPartyGame(game);
+
 export function gameOptions(): { value: string; label: string }[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
 		...WORD_GAMES.map((game) => ({
 			value: game,
 			label: t('modes.beta', { name: t(`word-games.${game}`) })
+		})),
+		...ELECTION_GAMES.map((game) => ({
+			value: game.id,
+			label: t('modes.beta', { name: game.name })
 		})),
 		...PARTY_GAMES.map((game) => ({
 			value: game,

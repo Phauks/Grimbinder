@@ -17,15 +17,13 @@ const cast = ['chef', 'empath', 'monk', 'poisoner', 'imp'];
 describe('optional rules', () => {
 	it('lists the characters in play with one, off until the game turns it on', () => {
 		const off = castGame(cast, hindu);
-		expect(optionalRuleChoices(off.game, characters)).toContainEqual({
-			characterId: 'hindu',
-			on: false
-		});
+		expect(optionalRuleChoices(off.game, characters)).toContainEqual(
+			expect.objectContaining({ characterId: 'hindu', on: false })
+		);
 		const chosen = castGame(cast, hindu, on);
-		expect(optionalRuleChoices(chosen.game, characters)).toContainEqual({
-			characterId: 'hindu',
-			on: true
-		});
+		expect(optionalRuleChoices(chosen.game, characters)).toContainEqual(
+			expect.objectContaining({ characterId: 'hindu', on: true })
+		);
 	});
 
 	// https://wiki.bloodontheclocktower.com/Pit-Hag: our own short wording shows beside the switch

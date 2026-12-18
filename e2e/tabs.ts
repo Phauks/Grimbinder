@@ -1,9 +1,32 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** Opens a tab, from the ⋯ menu when it is not on the row (a phone has no room for all). */
-export async function openTab(page: Page, name: string) {
+/**
+ * Where a player's tab went in the game screen (PlayerPane): Script and Night are views of the
+ * pane's Game, Notes of its Players, and the Grim is the board, with a tab of its own only in a
+ * phone's bar.
+ */
+const PANE_SUBJECT: Record<string, string> = { Script: 'Game', Night: 'Game', Notes: 'Players' };
+
+/** The player's game screen, the grim with the pane, rather than the script's page of tabs. */
+export function playerFrame(scope: Page | Locator): Locator {
+	return scope.locator('[data-testid="player-pane"], [data-testid="player-screen-bar"]');
+}
+
+/**
+ * Opens a tab, from the ⋯ menu when it is not on the row (a phone has no room for all). In the
+ * player's game screen, the pane's view of that name, its subject chosen first, or the grim.
+ */
+export async function openTab(page: Page | Locator, name: string) {
 	const tab = page.getByRole('tab', { name, exact: true });
 	await expect(page.getByRole('tab').first()).toBeVisible();
+	if (!(await tab.count()) && (await playerFrame(page).count())) {
+		// Beside the pane the grim is always shown.
+		if (name === 'Grim') return;
+		const subject = PANE_SUBJECT[name];
+		if (subject) await page.getByRole('tab', { name: subject, exact: true }).first().tap();
+		await tab.tap();
+		return;
+	}
 	if (!(await tab.count())) {
 		await page.getByRole('button', { name: 'More tabs' }).tap();
 		await page.getByRole('dialog', { name: 'More tabs' }).getByRole('button', { name }).tap();
@@ -12,12 +35,16 @@ export async function openTab(page: Page, name: string) {
 }
 
 /**
- * Opens the player's Notes and returns where they show: their own tab on a phone, or beside
- * the chosen tab where the screen has room (plan E3), turned on from the Notes button at the
- * end of the tabs' bar.
+ * Opens the player's Notes and returns where they show: in the game screen, the pane's Players;
+ * on the script's page, their own tab on a phone, or beside the chosen tab where the screen has
+ * room (plan E3), turned on from the Notes button at the end of the tabs' bar.
  */
 export async function openNotes(scope: Page | Locator): Promise<Locator> {
 	await expect(scope.getByRole('tab').first()).toBeVisible();
+	if (await playerFrame(scope).count()) {
+		await scope.getByRole('tab', { name: 'Players', exact: true }).first().tap();
+		return scope.getByTestId('player-pane-notes');
+	}
 	const tab = scope.getByRole('tab', { name: 'Notes', exact: true });
 	if (await tab.count()) {
 		await tab.tap();
@@ -36,4 +63,30 @@ export const notesToggle = (scope: Page | Locator) =>
 export async function tabNames(scope: Page | Locator): Promise<string[]> {
 	const names = (await scope.getByRole('tab').allTextContents()).map((name) => name.trim());
 	return (await notesToggle(scope).count()) ? [...names, 'Notes'] : names;
+}
+
+/**
+ * The player's grim is showing: its tab chosen, on the script's page or a phone's bar, or
+ * always, beside the game screen's pane where the screen has room.
+ */
+export async function expectOnGrim(scope: Page | Locator) {
+	const tab = scope.getByRole('tab', { name: 'Grim', exact: true });
+	await expect(async () => {
+		if (!(await tab.count()) && (await scope.getByTestId('player-pane').count())) return;
+		await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 500 });
+	}).toPass();
+}
+
+/**
+ * The player's game screen's own tabs, the same wherever it shows: the Grim, then the pane's
+ * subjects (a phone's bar, or the rail over the pane beside the grim).
+ */
+export async function frameNames(scope: Page | Locator): Promise<string[]> {
+	const bar = scope.getByTestId('player-screen-bar');
+	const names = async (tabs: Locator) =>
+		(await tabs.getByRole('tab').allTextContents()).map((name) => name.trim());
+	if (await bar.count()) return names(bar);
+	const pane = scope.getByTestId('player-pane');
+	if (!(await pane.count())) return [];
+	return ['Grim', ...(await names(pane.getByRole('tablist').first()))];
 }
