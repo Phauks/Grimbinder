@@ -112,6 +112,8 @@
 	import type { BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import LeaveGuard from './LeaveGuard.svelte';
 	import BoardToolbar from './BoardToolbar.svelte';
+	import TownPreview from './TownPreview.svelte';
+	import TownPreviewButton from './TownPreviewButton.svelte';
 	import DayPane from './hosting/DayPane.svelte';
 	import NightOrderPane from './hosting/NightOrderPane.svelte';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
@@ -490,8 +492,7 @@
 				!game.seating.some((id) => game.seats[id].characterId !== undefined))
 	);
 	let bluffsOpen = $state(false);
-	// End game asked for from the day (the Fiddle contest) opens over the board: a phone's pane
-	// steps aside.
+	// End game asked for from the day (the Fiddle contest) opens over the board, pane aside.
 	$effect.pre(() => void (endGameRequest.pending && sidePane.hide()));
 	/** The Savant sheet and the question offering it before Dawn. */
 	let savant = $state<SavantAsk>();
@@ -685,8 +686,7 @@
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	followGame(nw, () => phaseNow.kind === 'night');
-	// Starting the day timer while it is still night asks to start the day (Trevor, 2026-11-16:
-	// Storytellers often skip End night when little changed).
+	// Starting the day timer at night asks to start the day (Trevor, 2026-11-16).
 	let startDayOpen = $state(false);
 	let startTimer: (() => void) | undefined;
 	const askStartDay = $derived(
@@ -712,8 +712,7 @@
 		pictureRoom: watching ? grimoire.room : undefined,
 		watched: watching ? (grimoire.watched ?? {}) : undefined
 	});
-	// Always shown, unless the script itself asks not to (Trevor, 2026-10-23: "always show
-	// script name and author on board, remove as an option").
+	// Always shown, unless the script itself asks not to (Trevor, 2026-10-23).
 	const showTitle = $derived(!game.script.meta?.hideTitle);
 	/** What the grim cover shows: nothing from the grimoire (Trevor, 2026-10-26). */
 	const coverDetails = $derived<CoverDetails>({
@@ -812,8 +811,10 @@
 						backdrop={coverBackdrop}
 						outlined
 					/>
+					{#if !watching}<TownPreviewButton />{/if}
 				{/snippet}
 			</BoardToolbar>{/if}
+		{#if !watching}<TownPreview source={playerView} />{/if}
 
 		<div
 			class="board"

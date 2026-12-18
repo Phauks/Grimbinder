@@ -34,7 +34,8 @@ const ANY_ID: Record<string, string> = {
 	'/towns/[groupId]': '/towns/none',
 	'/towns/[groupId]/draw': '/towns/none/draw',
 	'/towns/[groupId]/review': '/towns/none/review',
-	'/u/[username]': '/u/nobody'
+	'/u/[username]': '/u/nobody',
+	'/workshop/[id]': '/workshop/aaaaaaaaaa'
 };
 
 /** A game's screens, opened on a real game (the start flow's own Back needs one). */

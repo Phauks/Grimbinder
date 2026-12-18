@@ -8,7 +8,6 @@
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import { finalGrimoireOf, type PlayerGrimTown } from './player-grim-town.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
-	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { gameKey, lastRoom } from '#lib/features/room/player.svelte.ts';
@@ -64,8 +63,7 @@
 		type Guesses,
 		type SeatGuess
 	} from './grim-guesses.ts';
-	import GenericGuessToken from './GenericGuessToken.svelte';
-	import SplitGuessFace from './SplitGuessFace.svelte';
+	import PlayerSeatFace from './PlayerSeatFace.svelte';
 	import SeatGuessChips from './SeatGuessChips.svelte';
 	import SeatNotesDialog from '#lib/ui/notes/SeatNotesDialog.svelte';
 	import { deleteSeatNote, saveSeatNote, seatNotes } from './seat-notes.svelte.ts';
@@ -527,18 +525,7 @@
 						<SeatNoteMark />
 					{/snippet}
 					{#snippet face()}
-						{#if !known && all.length > 1}<SplitGuessFace
-								entries={all}
-								{size}
-							/>{:else if shown && 'key' in shown}<GenericGuessToken
-								guess={shown}
-								label={genericLabel(shown)}
-								{size}
-							/>{:else if shown}<CharacterToken
-								character={shown}
-								alignment={shown === known ? team : undefined}
-								{size}
-							/>{/if}
+						<PlayerSeatFace {known} {all} {team} {size} label={genericLabel} />
 					{/snippet}
 				</svelte:element>
 			{/each}
