@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { menuButton, theMenu } from './shell.ts';
 

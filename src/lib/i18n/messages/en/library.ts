@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Library page (src/lib/features/library): the user's own scripts, folders and tags. */
 export const library = {

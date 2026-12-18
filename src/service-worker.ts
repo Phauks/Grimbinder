@@ -11,6 +11,7 @@
 // only when the new build reads the same saved-game format: there are no migrations, so a
 // format change loses a game the app was killed in (platform-gaps.md).
 import { version } from '$app/env';
+import { BRAND } from '#lib/core/brand.ts';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';
 import {
@@ -452,7 +453,7 @@ sw.addEventListener('push', (event) => {
 				body,
 				// One per sender and script: an invite sent again replaces the first.
 				tag: `friend-invite:${message.from ?? ''}:${message.title}`,
-				icon: '/icons/icon-192.png',
+				icon: BRAND.icons.small,
 				data: { open: INVITE_PUSH_PATH }
 			})
 		);
@@ -462,7 +463,7 @@ sw.addEventListener('push', (event) => {
 		tag: 'call-town',
 		// A second call rings again rather than only replacing the first.
 		renotify: true,
-		icon: '/icons/icon-192.png',
+		icon: BRAND.icons.small,
 		data: { code: message?.code }
 	};
 	event.waitUntil(sw.registration.showNotification(room['room.callTownHeard'], options));

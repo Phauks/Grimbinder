@@ -1,7 +1,8 @@
 import type { BuildInfo } from '#lib/build-info.ts';
+import { BRAND } from '#lib/core/brand.ts';
 
 /** The beta branch's Worker Preview alias: previews are served as `<alias>.<production host>`. */
-const BETA_ALIAS = 'beta';
+const BETA_ALIAS = BRAND.betaAlias;
 
 export interface BuildSwitch {
 	/** Which build the link opens. */
