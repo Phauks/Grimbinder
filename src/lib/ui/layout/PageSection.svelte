@@ -17,6 +17,13 @@
 		count?: number;
 		/** A collapsible section that starts closed. */
 		defaultOpen?: boolean;
+		/**
+		 * A raised panel with its heading inside, ruled off from its content, so a group of
+		 * controls reads as one block (New game, Trevor 2026-12-17: option A, "Cards").
+		 */
+		card?: boolean;
+		/** A card no taller than its box, its content scrolling under the heading. */
+		scroll?: boolean;
 		/** Left out for a section that is only its header (a heading and its button). */
 		children?: Snippet;
 	}
@@ -30,6 +37,8 @@
 		aside,
 		count,
 		defaultOpen = true,
+		card = false,
+		scroll = false,
 		children
 	}: Props = $props();
 	const id = $props.id();
@@ -41,7 +50,7 @@
 		{#if children}<div class="body">{@render children()}</div>{/if}
 	</Collapsible>
 {:else}
-	<section class="page-section" aria-labelledby="{id}-title">
+	<section class="page-section" class:card class:scroll aria-labelledby="{id}-title">
 		<div class="head">
 			<svelte:element this={`h${level}`} id="{id}-title" class="title">{title}</svelte:element>
 			{#if aside}<div class="aside">{@render aside()}</div>{/if}
@@ -78,5 +87,29 @@
 	}
 	.body > :global(*) {
 		min-width: 0;
+	}
+	.card {
+		gap: 0;
+		background: var(--card-background);
+		border: var(--card-border);
+		border-radius: var(--card-radius);
+		box-shadow: var(--shadow);
+	}
+	.card .head {
+		min-height: calc(var(--tap-target) + var(--space-2));
+		padding: var(--space-1) var(--space-3);
+		border-bottom: var(--card-border);
+	}
+	.card .body {
+		padding: var(--space-3);
+	}
+	.scroll {
+		min-height: 0;
+		max-height: 100%;
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.scroll .body {
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 </style>

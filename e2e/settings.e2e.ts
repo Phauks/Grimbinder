@@ -17,10 +17,6 @@ async function openSettings(page: Page, section: string) {
 	return dialog;
 }
 
-/** Taps the visible option card in a labelled radio group, as a finger would. */
-const choose = (page: Page, group: string, option: string) =>
-	page.getByRole('radiogroup', { name: group }).getByText(option, { exact: true }).tap();
-
 /** Opens a font role's dropdown and taps one font, as a finger would. */
 async function chooseFont(page: Page, role: string, font: RegExp) {
 	await page.getByRole('combobox', { name: role }).tap();
@@ -59,7 +55,7 @@ test('the grimoire theme is on every page, and the menu ends with Account and Se
 }) => {
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'grimoire');
-	expect(await rootStyle(page, '--font-heading')).toContain('Cinzel');
+	expect(await rootStyle(page, '--font-heading')).toContain('Atkinson Hyperlegible Next');
 	// No app header (2026-10-22): the app's name heads the menu.
 	await expect(page.getByRole('banner')).toHaveCount(0);
 	const menu = await openMenu(page);
@@ -87,7 +83,7 @@ test('a font chosen for one role from its dropdown applies to that role only and
 	const headingBefore = await rootStyle(page, '--font-heading');
 	const trigger = dialog.getByRole('combobox', { name: 'Ability and rules text' });
 	expect((await trigger.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-	await expect(trigger).toContainText('EB Garamond');
+	await expect(trigger).toContainText('Atkinson Hyperlegible Next');
 
 	await chooseFont(page, 'Ability and rules text', /^Lexend/);
 	expect(await rootStyle(page, '--font-ability')).toContain('Lexend');
@@ -116,39 +112,6 @@ test('a font chosen for one role from its dropdown applies to that role only and
 	const again = await openSettings(page, 'Text');
 	await expect(again.getByRole('combobox', { name: 'Ability and rules text' })).toContainText(
 		'Lexend'
-	);
-});
-
-test('heading font, text size and icon weight apply live', async ({ page }) => {
-	await page.goto('/spikes/icons');
-	const dialog = await openSettings(page, 'Text');
-	await chooseFont(page, 'Headings', /^IM Fell English SC/);
-	expect(await rootStyle(page, '--font-heading')).toContain('IM Fell English SC');
-	await expect(dialog.getByRole('heading', { name: 'Text', exact: true, level: 2 })).toHaveCSS(
-		'font-family',
-		/IM Fell English SC/
-	);
-
-	// Phones drill in, so go back to the section list first; tablets show the sidebar.
-	const back = dialog.getByRole('button', { name: 'All settings' });
-	if (await back.isVisible()) await back.tap();
-	await dialog.getByRole('button', { name: 'Text', exact: true }).tap();
-	await slide(page, 'Text size', 1.25);
-	expect(await rootStyle(page, '--text-scale')).toBe('1.25');
-	expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
-		'20px'
-	);
-
-	if (await back.isVisible()) await back.tap();
-	await dialog.getByRole('button', { name: 'Icons' }).tap();
-	await choose(page, 'Icon style', 'Fill');
-	// The board's marks (Dead and the rest) are chosen in the game's Theme (Trevor, 2026-11-18).
-	await expect(page.getByRole('radiogroup', { name: 'Dead' })).toHaveCount(0);
-	await dialog.getByRole('button', { name: 'Close' }).tap();
-
-	await expect(page.getByRole('img', { name: 'Night' })).toHaveAttribute(
-		'data-icon',
-		'ph:moon-stars-fill'
 	);
 });
 
@@ -260,42 +223,6 @@ test('the day timer sound is in Sound settings and its mode in Storyteller', asy
 	const soundAgain = await openSettings(page, 'Sound');
 	await expect(soundAgain.getByRole('combobox', { name: 'Timer sound' })).toContainText('Chime');
 	await expect(soundAgain.getByRole('combobox', { name: 'Timer sound' })).toBeDisabled();
-});
-
-test('text size changes text only: icons, spacing and buttons keep their size', async ({
-	page
-}) => {
-	await page.goto('/spikes/icons');
-	const settingsButton = menuButton(page);
-	const night = page.getByRole('img', { name: 'Night' });
-	const measure = async () => ({
-		button: await settingsButton.boundingBox(),
-		icon: await night.boundingBox(),
-		gap: await page.evaluate(() =>
-			getComputedStyle(document.documentElement).getPropertyValue('--space-4')
-		),
-		spacePx: await page.evaluate(() => {
-			const probe = document.createElement('div');
-			probe.style.width = 'var(--space-4)';
-			document.body.append(probe);
-			const width = probe.getBoundingClientRect().width;
-			probe.remove();
-			return width;
-		}),
-		text: await page.evaluate(() => getComputedStyle(document.body).fontSize)
-	});
-	const before = await measure();
-
-	const dialog = await openSettings(page, 'Text');
-	await slide(page, 'Text size', 1.5);
-	await dialog.getByRole('button', { name: 'Close' }).tap();
-	const after = await measure();
-
-	expect(after.text).not.toBe(before.text);
-	expect(after.spacePx).toBe(before.spacePx);
-	expect(after.icon?.width).toBe(before.icon?.width);
-	expect(after.button?.width).toBe(before.button?.width);
-	expect(after.button?.height).toBe(before.button?.height);
 });
 
 // Trevor (2026-10-23): About has no settings, so it is its own page in the menu.

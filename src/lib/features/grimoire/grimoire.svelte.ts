@@ -39,9 +39,11 @@ import {
 	nightViews,
 	reminderCopyIds,
 	reminderSpots,
+	roomMaps,
 	seatLayouts,
 	type NightView
 } from '#lib/features/board/device-notes.ts';
+import { isSideGame } from '#lib/features/game/side-games.ts';
 
 /**
  * The grimoire board's controller: runs commands on the open game and shows warnings and
@@ -318,6 +320,9 @@ export class Grimoire {
 
 	/** Changes where seats are drawn on this device; the seating order is untouched. */
 	setLayout(layout: SeatLayout): void {
+		// The room map outlasts the game: only a board that has one, or just lost it, keeps it.
+		const mapped = layout.map.pieces.length > 0 || layout.map !== this.layout.map;
+		if (mapped && !isSideGame(this.game.gameId)) roomMaps.remember(layout, this.game.seating);
 		this.layout = layout;
 		seatLayouts.write(this.game.gameId, layout);
 	}

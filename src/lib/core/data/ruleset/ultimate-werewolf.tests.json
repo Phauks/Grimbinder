@@ -126,8 +126,14 @@
 			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
 			"steps": [
 				{
-					"probe": "day.voteWorth",
-					"is": [1, 1, 1, 1, 1, 1, 2]
+					"probe": "voteWorth",
+					"seat": "uwmayor",
+					"is": 2
+				},
+				{
+					"probe": "voteWorth",
+					"seat": 0,
+					"is": 1
 				}
 			]
 		},

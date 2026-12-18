@@ -93,6 +93,7 @@ export function leaveSeating(seatArr: SeatArranging, grimoire: Grimoire): void {
 	if (host.countOff) finishCountOff(grimoire.open, (command) => grimoire.run(command));
 	if (host.seatingOpen) host.send({ type: 'seating', open: false });
 	seatArr.arranging = false;
+	seatArr.pieces.reset();
 	const back = backTo;
 	backTo = undefined;
 	if (back?.gameId !== grimoire.game.gameId) return;
