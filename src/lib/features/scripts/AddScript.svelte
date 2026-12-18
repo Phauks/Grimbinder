@@ -64,9 +64,21 @@
 		 * no button and no drop target, since adding scripts belongs to the Library.
 		 */
 		button?: boolean;
+		/**
+		 * How the button is drawn: words, an icon on a page's title row (the Library), or not
+		 * at all where a page's ⋯ menu calls `open` (Script builder). Drops still add either way.
+		 */
+		face?: 'words' | 'icon' | 'none';
 	}
 
-	let { onsaved, onadded, onloaded, busy = $bindable(false), button = true }: Props = $props();
+	let {
+		onsaved,
+		onadded,
+		onloaded,
+		busy = $bindable(false),
+		button = true,
+		face = 'words'
+	}: Props = $props();
 
 	let addOpen = $state(false);
 	let checkOpen = $state(false);
@@ -278,7 +290,7 @@
 		addOpen = true;
 	}
 
-	/** Opens Add script from a button the caller draws (the script sheet's +). */
+	/** Opens Add script from a button or menu item the caller draws (the script sheet's +). */
 	export function open(): void {
 		openAdd();
 	}
@@ -351,10 +363,18 @@
 	ondrop={onDrop}
 />
 
-{#if button}
+{#if button && face === 'words'}
 	<Button icon="add" aria-haspopup="dialog" disabled={busy} onclick={openAdd}
 		>{t('scripts.picker.add')}</Button
 	>
+{:else if button && face === 'icon'}
+	<IconButton
+		icon="add"
+		label={t('scripts.picker.add')}
+		aria-haspopup="dialog"
+		disabled={busy}
+		onclick={openAdd}
+	/>
 {/if}
 
 <!-- Not limited to application/json: some iPad and Android file providers don't label

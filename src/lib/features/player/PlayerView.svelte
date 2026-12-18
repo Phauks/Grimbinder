@@ -408,7 +408,6 @@
 	<!-- Print and Share stay on the title's line at every width (Trevor, 2026-10-19). -->
 	<Page
 		title={script?.name ?? (join ? t('room.joinTitle') : t('player.title'))}
-		iconActions
 		titleBelow
 		actionSlots={5}
 		wide

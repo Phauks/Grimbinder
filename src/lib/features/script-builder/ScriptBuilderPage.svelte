@@ -182,6 +182,7 @@
 	});
 
 	const d = $derived(draft.current);
+	let adder = $state<AddScript>();
 	/**
 	 * The game the script is built for (Trevor, 2026-12-18: "choose the game it is built for"):
 	 * its characters, types and words are the builder's. Only Blood on the Clocktower has
@@ -433,13 +434,8 @@
 
 <Page title={t('script-builder.heading')}>
 	{#snippet actions()}
-		<AddScript onloaded={useAsBase} />
-		<!-- In the header, with the other controls (Trevor, 2026-10-18). -->
-		<IconButton
-			icon="buildCharacter"
-			label={t('character-builder.newCharacter')}
-			onclick={() => buildCharacter()}
-		/>
+		<!-- Drawn by ⋯; drops still add a script anywhere on the page. -->
+		<AddScript bind:this={adder} face="none" onloaded={useAsBase} />
 		<BuilderTools
 			save={{
 				ready: !!built,
@@ -460,6 +456,20 @@
 			clearLabel={t('script-builder.clear')}
 			clearDisabled={isEmptyDraft(d)}
 			onClear={() => (clearOpen = true)}
+			more={[
+				{
+					value: 'add-script',
+					label: t('scripts.picker.add'),
+					icon: 'add',
+					onSelect: () => adder?.open()
+				},
+				{
+					value: 'new-character',
+					label: t('character-builder.newCharacter'),
+					icon: 'buildCharacter',
+					onSelect: () => buildCharacter()
+				}
+			]}
 		>
 			<ShareControl
 				what="script"

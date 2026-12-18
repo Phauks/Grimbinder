@@ -1,14 +1,17 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import JsonDialog from './JsonDialog.svelte';
 
+	type MenuItems = ComponentProps<typeof Menu>['items'];
+
 	/**
-	 * The title row's tools on a builder page (Script builder, Character builder): save, open
-	 * a saved one, download it, anything extra (Share), and clear, in that order. One row for
-	 * every builder, so they look and behave the same (component review, 2026-10-17).
+	 * The title row's tools on a builder page (Script, Character and Mode builder), one look
+	 * for every builder (component review, 2026-10-17): Save, anything extra (Share), then ⋯
+	 * with the page's own items, Save as new, Open, Download and Clear (Trevor, 2026-12-18:
+	 * three icons at most on a title row, the rest in ⋯).
 	 */
 	interface Props {
 		/**
@@ -45,8 +48,10 @@
 		clearLabel: string;
 		clearDisabled?: boolean;
 		onClear: () => void;
-		/** Between download and clear, e.g. Share. */
+		/** Icon buttons after Save, e.g. Share. */
 		children?: Snippet;
+		/** The page's own items, first in ⋯ (Script builder's Add script and New character). */
+		more?: MenuItems;
 	}
 
 	let {
@@ -63,9 +68,40 @@
 		clearLabel,
 		clearDisabled = false,
 		onClear,
-		children
+		children,
+		more = []
 	}: Props = $props();
 	let jsonOpen = $state(false);
+
+	const items = $derived<MenuItems>([
+		...more,
+		...(save
+			? [
+					{
+						value: 'save-new',
+						label: t('common.saveNew'),
+						icon: 'copy' as const,
+						disabled: !save.ready || !save.editing || save.saved || save.busy,
+						onSelect: save.onSaveNew
+					}
+				]
+			: []),
+		{ value: 'open', label: openLabel, icon: 'open', disabled: openDisabled, onSelect: onOpen },
+		{
+			value: 'download',
+			label: downloadLabel,
+			icon: 'download',
+			disabled: downloadDisabled,
+			onSelect: () => (onDownload ? onDownload() : (jsonOpen = true))
+		},
+		{
+			value: 'clear',
+			label: clearLabel,
+			icon: 'remove',
+			disabled: clearDisabled,
+			onSelect: onClear
+		}
+	]);
 </script>
 
 <div class="tools">
@@ -77,23 +113,13 @@
 			onclick={save.onSave}
 			data-testid="builder-save"
 		/>
-		<IconButton
-			icon="copy"
-			label={t('common.saveNew')}
-			disabled={!save.ready || !save.editing || save.saved || save.busy}
-			onclick={save.onSaveNew}
-			data-testid="builder-save-new"
-		/>
 	{/if}
-	<IconButton icon="open" label={openLabel} disabled={openDisabled} onclick={onOpen} />
-	<IconButton
-		icon="download"
-		label={downloadLabel}
-		disabled={downloadDisabled}
-		onclick={() => (onDownload ? onDownload() : (jsonOpen = true))}
-	/>
 	{@render children?.()}
-	<DeleteButton class="icon-button" label={clearLabel} disabled={clearDisabled} onclick={onClear} />
+	<Menu
+		label={t('common.morePageActions')}
+		{items}
+		triggerAttrs={{ 'data-testid': 'builder-more' }}
+	/>
 </div>
 
 {#if !onDownload && json !== undefined}
@@ -103,17 +129,6 @@
 <style>
 	.tools {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-1);
-	}
-	.tools :global(.icon-button) {
-		background: var(--surface-raised);
-		box-shadow: var(--button-ring);
-	}
-	@media (hover: hover) {
-		.tools :global(.icon-button:hover:not(:disabled)) {
-			background: var(--surface-selected);
-		}
 	}
 </style>
