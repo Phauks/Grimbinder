@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** Character selection, the bag draw and the setup steps (features/setup, /setup, /draw). */
 export const setup = {
@@ -53,6 +53,8 @@ export const setup = {
 	'setup.jinxedWith': 'Jinxed with {names}',
 	'setup.addAnother': 'Add another',
 	'setup.addAnotherOf': 'Add another {name}',
+	'setup.removeOne': 'Remove one',
+	'setup.removeOneOf': 'Remove one {name}',
 
 	'setup.clear.title': 'Clear the selection?',
 	'setup.clear.body': {

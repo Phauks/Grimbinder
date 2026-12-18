@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 	// Draft for Trevor's review (2026-10-15). Describes only what the app does today; update it
 	// whenever a feature sends or stores something new (live rooms).
 	import { resolve } from '$app/paths';
@@ -43,6 +43,10 @@
 			<li>
 				Your own picture for your seat, if you choose one, and the whole picture it was cut from so
 				you can move it later (browser storage). A copy goes to each live room you join, below.
+			</li>
+			<li>
+				Character art packs you add, with their pictures (IndexedDB). The one you show also goes to
+				a live room you share, below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
@@ -163,6 +167,11 @@
 			one. When that background is a picture the Storyteller added, their device uploads a copy of
 			it to the room. The room keeps at most eight pictures, which anyone with the room code and the
 			picture's long name can load, and deletes them with the room.
+		</p>
+		<p>
+			When the Storyteller shows a character art pack, their device uploads a copy of it to the
+			room, so each phone there can choose to show it. The room keeps one pack, which anyone with
+			the room code and the pack's long name can load, and deletes it with the room.
 		</p>
 		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to
@@ -329,7 +338,7 @@
 		</p>
 		<p>
 			When you sign in, we email a one-time sign-in code and link to the address you entered, sent
-			from sign-in@grimbinder.com through Cloudflare Email Service. Nothing else is emailed.
+			from {BRAND.signInEmail} through Cloudflare Email Service. Nothing else is emailed.
 		</p>
 		<p>
 			On the Preview (test) version no email is sent: the sign-in code is shown on screen, and the

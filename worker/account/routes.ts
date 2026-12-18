@@ -36,6 +36,7 @@ import {
 	USERNAME_MAX,
 	USERNAME_MIN
 } from '../../src/lib/features/account/account-protocol.ts';
+import { BRAND } from '../../src/lib/core/brand.ts';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import {
 	changeEmailCode,
@@ -509,7 +510,7 @@ export async function handleAccount(
 			...((await user.exportAll()) as object)
 		};
 		return json(data, 200, {
-			'Content-Disposition': 'attachment; filename="grim-games-account.json"'
+			'Content-Disposition': `attachment; filename="${BRAND.fileSlug}-account.json"`
 		});
 	}
 	if (path === '/api/account' && method === 'DELETE') {

@@ -1,0 +1,446 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Minion executed: everyone drunk next day",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#Examples",
+			"quote": "During the first day, the Pacifist dies. That night, players act as normal, because the Pacifist is not a Minion. During the second day, the Judge executes the Godfather. That night, everyone is drunk, including the Demon, so nobody dies. During the third day, a Minion who is protected by the Devil's Advocate is executed and dies, because the Devil's Advocate is drunk. Again, since a Minion died during the day, the Minstrel makes everyone drunk.",
+			"cast": ["minstrel", "pacifist", "judge", "godfather", "devilsadvocate", "chef", "imp"],
+			"steps": [
+				{
+					"becomes": ["judge", "judge", "good"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "pacifist"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"not": true,
+					"includes": {
+						"label": "Everyone Is Drunk"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "works",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "godfather"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"matches": [
+						{
+							"label": "Everyone Is Drunk"
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "judge",
+					"at": "works",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["devilsadvocate", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"execute": "devilsadvocate"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@devilsadvocate.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"matches": [
+						{
+							"label": "Everyone Is Drunk"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Traveller exile doesn't trigger; everyone sobers",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#Examples",
+			"quote": "The Assassin is executed, so the Minstrel makes everyone drunk. The next day, the Godfather is executed, so the Minstrel makes everyone drunk again. The Demon could not kill on either night. The next day, the evil Apprentice Mastermind is exiled, so that night everyone becomes sober again, because the Minstrel ability doesn't trigger from a Traveller being exiled.",
+			"cast": ["minstrel", "assassin", "godfather", "apprentice", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"becomes": ["apprentice", "mastermind", "evil"]
+				},
+				{
+					"reminder": ["apprentice", "apprentice", "Is The Apprentice"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "assassin"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders.0",
+					"matches": {
+						"reminderId": "id-11",
+						"label": "Everyone Is Drunk"
+					}
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-11"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "godfather"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders.0",
+					"matches": {
+						"reminderId": "id-13",
+						"label": "Everyone Is Drunk"
+					}
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-13"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@apprentice"
+					}
+				},
+				{
+					"probe": "isTraveller",
+					"seat": "apprentice",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@apprentice.deathCause",
+					"is": "exile"
+				},
+				{
+					"probe": "isExecution",
+					"cause": "exile",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"not": true,
+					"includes": {
+						"label": "Everyone Is Drunk"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Good wins when drunk Zombuul dies",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#Examples",
+			"quote": "During the day, the Assassin dies, so the Minstrel makes everyone drunk. The following day, the Zombuul is executed and dies for the first time. Good wins, because the Zombuul is drunk and so has no ability.",
+			"cast": ["minstrel", "assassin", "chef", "empath", "zombuul"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "assassin"
+				},
+				{
+					"reminder": ["minstrel", "minstrel", "Everyone Is Drunk"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"holds": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "makes everyone but the Minstrel and Travellers drunk once a Minion dies by execution",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#How_to_Run",
+			"quote": "During the day, if a Minion dies by execution, all other players except Travellers become drunk—put the Minstrel’s EVERYONE IS DRUNK reminder in the center of the left side of the Grimoire.",
+			"cast": ["minstrel", "chef", "gunslinger", "godfather", "devilsadvocate", "imp"],
+			"steps": [
+				{
+					"becomes": ["gunslinger", "gunslinger", "good"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "godfather"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"matches": [
+						{
+							"label": "Everyone Is Drunk"
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "chef",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "minstrel",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "gunslinger",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "does nothing when an executed Minion survives",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#How_to_Run",
+			"quote": "During the day, if a Minion dies by execution",
+			"cast": ["minstrel", "chef", "gunslinger", "godfather", "devilsadvocate", "imp"],
+			"steps": [
+				{
+					"reminder": ["godfather", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "godfather"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@godfather.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"not": true,
+					"includes": {
+						"label": "Everyone Is Drunk"
+					}
+				}
+			]
+		},
+		{
+			"name": "takes Everyone Is Drunk off at dusk the next day",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#How_to_Run",
+			"quote": "At dusk tomorrow, all players made drunk by the Minstrel become sober—remove the EVERYONE IS DRUNK reminder.",
+			"cast": ["minstrel", "chef", "gunslinger", "godfather", "devilsadvocate", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "godfather"
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"matches": [
+						{
+							"label": "Everyone Is Drunk"
+						}
+					]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@minstrel.reminders",
+					"not": true,
+					"includes": {
+						"label": "Everyone Is Drunk"
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is data in the Minstrel's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#Related_Jinxes",
+			"quote": "If Legion died by execution today, Legion keeps their ability, but the Minstrel might learn they are Legion.",
+			"script": ["minstrel", "legion", "chef", "empath", "monk", "soldier"],
+			"cast": ["legion", "legion", "legion", "minstrel", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "minstrel",
+					"partner": "legion",
+					"is": {
+						"partnerKeepsAbility": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: keeps Legion's ability with the token in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#Related_Jinxes",
+			"quote": "Legion keeps their ability",
+			"script": ["minstrel", "legion", "chef", "empath", "monk", "soldier"],
+			"cast": ["legion", "legion", "legion", "minstrel", "chef", "empath"],
+			"steps": [
+				{
+					"dies": [0, "execution"]
+				},
+				{
+					"reminder": ["minstrel", "minstrel", "Everyone Is Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 1,
+					"at": "impairments",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": 2,
+					"at": "impairments",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: says the partner might learn they are Legion, only once the token is in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Minstrel#Related_Jinxes",
+			"quote": "might learn they are Legion.",
+			"script": ["minstrel", "legion", "chef", "empath", "monk", "soldier"],
+			"cast": ["legion", "legion", "legion", "minstrel", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "legion",
+					"not": true,
+					"includes": {
+						"kind": "might-learn"
+					}
+				},
+				{
+					"dies": [0, "execution"]
+				},
+				{
+					"reminder": ["minstrel", "minstrel", "Everyone Is Drunk"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "legion",
+					"includes": {
+						"kind": "might-learn",
+						"seatId": "@minstrel",
+						"source": {
+							"characterId": "minstrel",
+							"seatId": "@minstrel"
+						},
+						"partner": "legion"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "minstrel",
+					"includes": {
+						"kind": "might-learn",
+						"seatId": "@minstrel",
+						"source": {
+							"characterId": "minstrel",
+							"seatId": "@minstrel"
+						},
+						"partner": "legion"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "chef",
+					"not": true,
+					"includes": {
+						"kind": "might-learn"
+					}
+				}
+			]
+		}
+	]
+}

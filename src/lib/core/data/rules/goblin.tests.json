@@ -1,0 +1,152 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Goblin's public claim leads to evil victory",
+			"source": "https://wiki.bloodontheclocktower.com/Goblin#Examples",
+			"quote": "Abdallah is the Goblin. Alex nominates Abdallah, and Abdallah claims to be the Goblin. Votes are counted, and Abdallah is about to die. Other nominations occur later today, but Abdallah has the most votes and is executed. Evil wins.",
+			"cast": ["goblin", "artist", "imp", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "goblin"]
+				},
+				{
+					"reminder": ["goblin", "goblin", "Claimed"]
+				},
+				{
+					"nominate": ["monk", "empath"]
+				},
+				{
+					"execute": "goblin"
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "goblin"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Artist's false Goblin claim changes nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Goblin#Examples",
+			"quote": "Lewis is the Artist, and claims to be the Goblin when nominated. He is executed, and the game continues.",
+			"cast": ["goblin", "artist", "imp", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "artist"]
+				},
+				{
+					"reminder": ["artist", "goblin", "Claimed"]
+				},
+				{
+					"execute": "artist"
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: Yesterday's Goblin claim doesn't count today",
+			"source": "https://wiki.bloodontheclocktower.com/Goblin#Examples",
+			"quote": "Doug is the Goblin. He claimed to be the Goblin yesterday and the day before, but not today. He is executed. The game continues.",
+			"cast": ["goblin", "artist", "imp", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "goblin"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["monk", "goblin"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["empath", "goblin"]
+				},
+				{
+					"execute": "goblin"
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "puts Claimed only on the Goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Goblin#How_to_Run",
+			"quote": "If the Goblin claims to be the Goblin when nominated (and before voting begins), declare that this player has claimed to be the Goblin, so that all the group hears. Put the CLAIMED reminder by the Goblin token.",
+			"cast": ["goblin", "artist", "imp", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "goblin",
+						"label": "Claimed"
+					},
+					"seat": "goblin",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "goblin",
+						"label": "Claimed"
+					},
+					"seat": "artist",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "ends the game for evil when the Goblin marked Claimed is executed",
+			"source": "https://wiki.bloodontheclocktower.com/Goblin#How_to_Run",
+			"quote": "If the Goblin is executed, and they are marked CLAIMED, then declare that evil wins.",
+			"cast": ["goblin", "artist", "imp", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["goblin", "goblin", "Claimed"]
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"execute": "goblin"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"characterId": "goblin",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		}
+	]
+}

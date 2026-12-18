@@ -1,0 +1,171 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Golem's nominee dies; Golem can't nominate again",
+			"source": "https://wiki.bloodontheclocktower.com/Golem#Examples",
+			"quote": "The Golem nominates the Poppy Grower. The Poppy Grower dies. The Golem may not nominate again this game.",
+			"cast": ["golem", "poppygrower", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["golem", "poppygrower"]
+				},
+				{
+					"probe": "dayUseSuggestion",
+					"seat": "golem",
+					"who": "nominated",
+					"is": "@poppygrower"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "golem",
+					"target": "poppygrower",
+					"is": "dies"
+				},
+				{
+					"dies": ["poppygrower", "golem"]
+				},
+				{
+					"reminder": ["golem", "golem", "May Not Nominate"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nominationsLeftThisGame",
+					"seat": "golem",
+					"at": "left",
+					"is": 0
+				}
+			]
+		},
+		{
+			"name": "Example 2: Recluse seems Demon; voting still happens",
+			"source": "https://wiki.bloodontheclocktower.com/Golem#Examples",
+			"quote": "The Golem nominates the Recluse. The Recluse registers as the Demon. Nothing happens, and the Storyteller begins counting votes for the Recluse to be executed. The Golem may not nominate again this game.",
+			"cast": ["golem", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["golem", "recluse"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "golem",
+					"target": "recluse",
+					"is": "maybe"
+				},
+				{
+					"reminder": ["golem", "golem", "May Not Nominate"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@recluse.dead",
+					"is": false
+				},
+				{
+					"probe": "nominationsLeftThisGame",
+					"seat": "golem",
+					"at": "left",
+					"is": 0
+				}
+			]
+		},
+		{
+			"name": "lets the Golem kill the non-Demon player they nominate",
+			"source": "https://wiki.bloodontheclocktower.com/Golem#How_to_Run",
+			"quote": "If the Golem nominates a non-Demon, that player dies, then the vote continues as normal.",
+			"cast": ["golem", "chef", "imp", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["golem", "chef"]
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "chef",
+					"day": true,
+					"contains": "golem"
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "golem",
+					"target": "chef",
+					"is": "dies"
+				}
+			]
+		},
+		{
+			"name": "does not kill the Demon the Golem nominates",
+			"source": "https://wiki.bloodontheclocktower.com/Golem#How_to_Run",
+			"quote": "If the Golem nominates the Demon, the vote continues as normal. (Do not say why.)",
+			"cast": ["golem", "chef", "imp", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["golem", "imp"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "golem",
+					"target": "imp",
+					"is": "no"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "marks the Golem May Not Nominate once they have nominated, either way",
+			"source": "https://wiki.bloodontheclocktower.com/Golem#How_to_Run",
+			"quote": "Mark the Golem with the MAY NOT NOMINATE reminder.",
+			"cast": ["golem", "chef", "imp", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["golem", "imp"]
+				},
+				{
+					"probe": "dayUseOf",
+					"character": "golem",
+					"at": "spentToken",
+					"is": "May Not Nominate"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "golem",
+						"label": "May Not Nominate"
+					},
+					"seat": "golem",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "golem",
+						"label": "May Not Nominate"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		}
+	]
+}
