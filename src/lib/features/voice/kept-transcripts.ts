@@ -4,6 +4,7 @@
  * Until transcription moves into the game screens, the room's code stands for the game.
  */
 import {
+	KEPT_LINES,
 	forgetGame,
 	keepLines,
 	parseKeptTranscripts,
@@ -36,4 +37,26 @@ export function forgetTranscript(game: string): void {
 	const kept = read();
 	const next = forgetGame(kept, game);
 	if (next !== kept) writeStored(KEY, next);
+}
+
+/**
+ * The Storyteller turned keeping on or off for `game`. Turned on, the lines heard so far are
+ * kept too, and lines kept before (a reload) come back; turned off, this device forgets them.
+ * Returns the lines to show.
+ */
+export function keepingTranscript(
+	game: string,
+	kept: boolean,
+	shown: readonly TranscriptLine[],
+	names: Readonly<Record<string, string>>
+): TranscriptLine[] {
+	if (!kept) {
+		forgetTranscript(game);
+		return [...shown];
+	}
+	const here = shown.map((line) => line.id);
+	const before = (keptGame(game)?.lines ?? []).filter((line) => !here.includes(line.id));
+	const lines = [...before, ...shown].sort((a, b) => a.startedAt - b.startedAt).slice(-KEPT_LINES);
+	keepTranscript(game, lines, names);
+	return lines;
 }
