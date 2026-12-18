@@ -128,7 +128,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	const listed = async (category: string) => {
 		await chooseGameCategory(page, category);
 		await page.getByTestId('new-game-game').tap();
-		const options = await page.getByRole('option').allTextContents();
+		const options = (await page.getByRole('option').allTextContents()).map((o) => o.trim());
 		await page.keyboard.press('Escape');
 		return options;
 	};
