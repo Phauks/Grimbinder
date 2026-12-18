@@ -332,14 +332,15 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 export type TranscriptAsk = { speaker: string } | { line: TranscriptLine; atStart: string[] };
 
 /**
- * Answers the Transcriber (the Room's `transcript`): who reads what a speaker says now, or
- * sends a finished line to those who heard it from start to end.
+ * Answers the room's Transcriber (through the Room's `transcript`): who reads what a speaker
+ * says now, or sends a finished line to those who heard it from start to end.
  */
 export async function transcriptCall(
 	ctx: DurableObjectState,
-	room: RoomState,
+	room: RoomState | undefined,
 	ask: TranscriptAsk
 ): Promise<string[]> {
+	if (!room) return [];
 	const speaker = 'line' in ask ? ask.line.speaker : ask.speaker;
 	const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 	const inCall = Object.keys((await loadSfu(ctx)).pubs);

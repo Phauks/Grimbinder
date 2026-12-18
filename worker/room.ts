@@ -267,8 +267,7 @@ export class Room extends DurableObject<RoomEnv> {
 		// Only the admins' route (worker/live-games.ts) reaches a room on this path, after
 		// checking the account. An admin's watching doesn't keep the room alive.
 		const admin = new URL(request.url).pathname.startsWith('/api/admin/');
-		if (room && !admin) await this.touch();
-		if (!admin) await noteOrigin(this.ctx, new URL(request.url).origin);
+		if (!admin) await Promise.all([room && this.touch(), noteOrigin(this.ctx, request.url)]);
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair);
 		this.ctx.acceptWebSocket(server, admin ? [] : accountTags(requestAccount(request)));
@@ -276,10 +275,8 @@ export class Room extends DurableObject<RoomEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	/** For the room's Transcriber (room-voice.ts `transcriptCall`). */
 	async transcript(ask: TranscriptAsk): Promise<string[]> {
-		const room = await this.load();
-		return room ? transcriptCall(this.ctx, room, ask) : [];
+		return transcriptCall(this.ctx, await this.load(), ask);
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {

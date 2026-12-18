@@ -34,7 +34,8 @@ const STREAMS_KEY = 'voice-transcribe-streams';
 /** The room's public address, saved when a device connects: where the SFU streams to. */
 const ORIGIN_KEY = 'origin';
 
-export async function noteOrigin(ctx: DurableObjectState, origin: string): Promise<void> {
+export async function noteOrigin(ctx: DurableObjectState, url: string): Promise<void> {
+	const origin = new URL(url).origin;
 	if ((await ctx.storage.get<string>(ORIGIN_KEY)) !== origin)
 		await ctx.storage.put(ORIGIN_KEY, origin);
 }
