@@ -5,6 +5,7 @@
 		withMention,
 		type Mentionable
 	} from '#lib/core/sync/chat-mentions.ts';
+	import { tick } from 'svelte';
 	import { MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -49,13 +50,13 @@
 
 	let say = $state<HTMLElement>();
 	/** Puts `name` in for the @ being typed, and the caret after it to type on. */
-	function mention(name: string): void {
+	async function mention(name: string): Promise<void> {
 		value = withMention(value, name);
-		requestAnimationFrame(() => {
-			const input = say?.querySelector('input');
-			input?.focus();
-			input?.setSelectionRange(value.length, value.length);
-		});
+		// Once the field shows it, not a frame later: what is typed next goes after the name.
+		await tick();
+		const input = say?.querySelector('input');
+		input?.focus();
+		input?.setSelectionRange(value.length, value.length);
 	}
 
 	function send(): boolean {
