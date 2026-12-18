@@ -213,7 +213,8 @@ export interface PublicGameState {
 	storyteller?: PublicStoryteller;
 	/** In clockwise seating order. */
 	seats: PublicSeat[];
-	today: PublicDay;
+	/** None while the Storyteller keeps the day off players' phones (Game settings). */
+	today?: PublicDay;
 	/** Left out while the board draws its seats on the plain ring. */
 	layout?: PublicSeatLayout;
 	/** Left out until the Storyteller's board is open. */

@@ -99,6 +99,11 @@ export interface GameMode {
 	/** Modes and rules this one can't sensibly be played with; choosing both warns. */
 	conflictsWith?: { modes?: string[]; rules?: string[] };
 	setup: ModeSetup;
+	/**
+	 * The parts of its game the mode changes, each whole (Trevor, 2026-12-17: games and modes
+	 * "are the same"). A game started in the mode plays them over the game's own (`modeScript`).
+	 */
+	game?: Partial<GameParts>;
 	/** What the mode does in play, as a rules block (`FileRules`). */
 	rules?: FileRules;
 }

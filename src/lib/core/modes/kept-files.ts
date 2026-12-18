@@ -51,16 +51,18 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 		fileKind(file) === 'game' && isObject(file.game) && Array.isArray(file.game.types)
 			? { ...file, game: { ...file.game, types: file.game.types.map(roleBefore26) } }
 			: file,
-	// 27 made `rounds` a list of named phases (Trevor, 2026-12-18): a file's nights and days
+	// 27 let a mode change parts of its game (`game` in a mode file): older files read unchanged.
+	26: (file) => file,
+	// 28 made `rounds` a list of named phases (Trevor, 2026-12-18): a file's nights and days
 	// become its night phase then its day phase, with the same names.
-	26: (file) =>
+	27: (file) =>
 		isObject(file.game) && isObject(file.game.rounds) && file.game.rounds.kind === 'night-day'
-			? { ...file, game: { ...file.game, rounds: phasesBefore27(file.game.rounds) } }
+			? { ...file, game: { ...file.game, rounds: phasesBefore28(file.game.rounds) } }
 			: file
 };
 
-/** Revision 26's nights and days (`kind: 'night-day'`) as revision 27's list of phases. */
-function phasesBefore27(rounds: Record<string, unknown>): Record<string, unknown> {
+/** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */
+function phasesBefore28(rounds: Record<string, unknown>): Record<string, unknown> {
 	const { night, day, firstNightNumber, firstNight, nightOrder } = rounds;
 	return {
 		phases: [

@@ -39,6 +39,12 @@
 					checked={values.trackNominations}
 					onChange={(trackNominations) => gameSettings.set(gameId, { trackNominations })}
 				/>
+				<SettingToggle
+					label={t('day.dayForPlayers')}
+					description={t('day.dayForPlayersHelp')}
+					checked={values.dayForPlayers}
+					onChange={(dayForPlayers) => gameSettings.set(gameId, { dayForPlayers })}
+				/>
 				<TimerPerPlayerRow game />
 				<SettingSelect
 					label={t('day.setupForPlayers')}

@@ -45,6 +45,9 @@ export function tableState(
 		// Played by the Public Town and phones, never by the board (Trevor, 2026-10-30).
 		gameSound(now)
 	);
+	// The day's nominations and executions only while the Storyteller shows them (Trevor,
+	// 2026-12-18: "some storytellers don't want this shown").
+	if (!gameSettings.of(game.gameId).dayForPlayers) delete state.today;
 	// The Storyteller's own avatar and laurel, as each phone shares its own (Trevor, 2026-10-30).
 	const storyteller = storytellerLook(host.code);
 	return storyteller ? { ...state, storyteller } : state;
