@@ -173,6 +173,8 @@ export interface WorkshopPage {
 	favourite: boolean;
 	/** The signed-in account published it. */
 	mine: boolean;
+	/** An admin hid it after a report: only its author and admins see its page, and nobody can download it. */
+	hidden: boolean;
 }
 
 /** `GET /api/workshop/items`: every listed item, most downloaded first. */
@@ -212,22 +214,22 @@ export function workshopItemHref(id: string): string {
 	return `/workshop/${id}`;
 }
 
+/** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
+export type WorkshopAction = 'download' | 'file' | 'favourite' | 'remove' | 'hide';
+
 /** The path of one item, or of one of its actions. */
-export function itemPath(
-	id: string,
-	action?: 'download' | 'file' | 'favourite' | 'remove'
-): string {
+export function itemPath(id: string, action?: WorkshopAction): string {
 	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
 }
 
 /** The item id and action a path names, for the Worker; undefined for any other path. */
-export function parseItemPath(
-	path: string
-): { id: string; action?: 'download' | 'file' | 'favourite' | 'remove' } | undefined {
+export function parseItemPath(path: string): { id: string; action?: WorkshopAction } | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove))?$/.exec(path);
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove|hide))?$/.exec(
+			path
+		);
 	if (!match) return undefined;
-	const action = match[2] as 'download' | 'file' | 'favourite' | 'remove' | undefined;
+	const action = match[2] as WorkshopAction | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 

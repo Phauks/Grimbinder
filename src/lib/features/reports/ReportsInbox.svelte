@@ -28,6 +28,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { isSharedGrimoire } from '#lib/core/sync/room.ts';
+	import { isItemId } from '#lib/core/workshop/workshop.ts';
 	import { keepGrimoire } from '#lib/features/room/board-notes.ts';
 	import {
 		deleteReport,
@@ -265,6 +266,12 @@
 			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
 		}
 	}
+
+	/** The Workshop item a report was sent from, when its page was one. */
+	function reportedItem(page: string | undefined): string | undefined {
+		const id = /^\/workshop\/([a-z0-9]+)$/.exec(page ?? '')?.[1];
+		return isItemId(id) ? id : undefined;
+	}
 </script>
 
 <!-- Refresh is always there, disabled until it applies, so nothing moves when the list appears.
@@ -373,7 +380,20 @@
 				<dt>{t('reports.contact')}</dt>
 				<dd>{hidden ? t('reports.hidden') : (current.contact ?? t('common.none'))}</dd>
 				<dt>{t('reports.page')}</dt>
-				<dd>{hidden ? t('reports.hidden') : (current.page ?? t('common.none'))}</dd>
+				<dd>
+					{#if hidden}
+						{t('reports.hidden')}
+					{:else if reportedItem(current.page)}
+						<!-- A reported Workshop item opens its page, where admins hide or take it down. -->
+						<a
+							class="link"
+							href={resolve('/workshop/[id]', { id: reportedItem(current.page) ?? '' })}
+							>{current.page}</a
+						>
+					{:else}
+						{current.page ?? t('common.none')}
+					{/if}
+				</dd>
 				<dt>{t('reports.build')}</dt>
 				<dd>{hidden ? t('reports.hidden') : (current.build ?? t('common.none'))}</dd>
 				<dt>{t('reports.device')}</dt>

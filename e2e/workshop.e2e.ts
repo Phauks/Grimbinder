@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { openTheme } from './theme.ts';
 
@@ -573,4 +574,68 @@ test('a background is tried on its page, then used on the board from the Library
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await expect(page.getByTestId('background-preview')).toBeVisible();
+});
+
+// Reports and takedowns (Trevor, 2026-12-18: "allow reporting on each workshop item"; "To delete
+// a workshop item, have people type out the name of the item").
+test('anyone reports an item, an admin hides it, its author takes it down by typing its name', async ({
+	browser
+}, testInfo) => {
+	const author = await signedIn(browser, 'reported');
+	const name = `Loud Wolves ${Date.now() % 100000}`;
+	const published = await post(author.page, '/api/workshop/publish', { ...game, name });
+	expect(published.body.ok).toBe(true);
+	const id: string = published.body.id;
+	const itemPage = `/workshop/${id}`;
+
+	// A player reports it from its page: the form opens as a Workshop item report, named for it.
+	const { page } = await signedIn(browser, 'reporter');
+	await page.goto(itemPage);
+	await page.getByRole('button', { name: 'Report this item' }).tap();
+	const form = page.getByRole('dialog', { name: 'Report' });
+	await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveText(/Workshop item/);
+	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue(`${name}: `);
+	await form.getByRole('textbox', { name: 'Title' }).fill(`${name}: rude about text`);
+	await form.getByRole('textbox', { name: 'Description' }).fill('The About is rude.');
+	await form.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(form.getByTestId('report-sent')).toBeVisible();
+
+	// Nobody but an admin may hide it.
+	expect((await post(page, `/api/workshop/items/${id}/hide`, { hidden: true })).status).toBe(404);
+
+	// An admin hides it from its page.
+	const adminContext = await browser.newContext(testInfo.project.use);
+	const admin = await adminContext.newPage();
+	await signIn(admin, listedAdmin(testInfo, 6));
+	await admin.goto(itemPage);
+	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Hide' }).tap();
+	await expect(admin.getByTestId('workshop-hidden')).toBeVisible();
+
+	// Hidden: gone from Search and from everyone but its author and the admins.
+	const listed = await get(page, '/api/workshop/items');
+	expect(listed.body.items.map((i: { id: string }) => i.id)).not.toContain(id);
+	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(404);
+	expect((await post(page, `/api/workshop/items/${id}/download`)).status).toBe(404);
+	await author.page.goto(itemPage);
+	await expect(author.page.getByTestId('workshop-hidden')).toBeVisible();
+	await expect(author.page.getByRole('button', { name: 'Download' })).toBeDisabled();
+
+	// Shown again, then its author takes it down: Confirm waits for its name.
+	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Show again' }).tap();
+	await expect(admin.getByTestId('workshop-hidden')).toHaveCount(0);
+	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(200);
+
+	await author.page.reload();
+	await author.page.getByRole('button', { name: `Take down ${name}` }).tap();
+	const confirm = author.page.getByRole('alertdialog', { name: `Take down ${name}?` });
+	await expect(confirm.getByTestId('confirm-phrase')).toHaveText(name);
+	const take = confirm.getByRole('button', { name: 'Confirm' });
+	await expect(take).toBeDisabled();
+	await confirm.getByRole('textbox').fill('Loud');
+	await expect(take).toBeDisabled();
+	await confirm.getByRole('textbox').fill(name.toLowerCase());
+	await take.tap();
+	await expect(author.page).toHaveURL(/\/scripts$/);
+	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(404);
+	await adminContext.close();
 });
