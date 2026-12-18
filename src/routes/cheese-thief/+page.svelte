@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
-	import CheesePlay from '#lib/features/one-night/CheesePlay.svelte';
+	import CheesePage from '#lib/features/one-night/CheesePage.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 </script>
@@ -12,6 +12,6 @@
 
 <Page title={t('one-night.cheeseThief')}>
 	<ErrorBoundary area="grimoire">
-		<CheesePlay />
+		<CheesePage />
 	</ErrorBoundary>
 </Page>

@@ -183,7 +183,7 @@
 			mapOpen = false;
 		}}>Distribute</Button
 	>
-	<RoomMapTools pieces={seatArr.pieces} onAdded={() => (mapOpen = false)} />
+	<RoomMapTools room={seatArr.room} onAdded={() => (mapOpen = false)} />
 </BottomSheet>
 
 <style>

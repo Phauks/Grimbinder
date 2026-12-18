@@ -77,7 +77,7 @@
 				onclick={() => seatArr.spread()}>Distribute</Button
 			>
 			<h3 class="heading">{t('room.map.title')}</h3>
-			<RoomMapTools pieces={seatArr.pieces} />
+			<RoomMapTools room={seatArr.room} />
 		{:else}
 			<Button
 				variant="quiet"
