@@ -126,7 +126,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	await chooseGame(page, 'No Minions (Custom)');
 	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody [data-current]')).toHaveText(['4', '0', '0', '1']);
