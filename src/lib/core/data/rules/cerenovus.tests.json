@@ -1,0 +1,411 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Barber mad as Savant and survives",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#Examples",
+			"quote": "The Cerenovus makes the Barber mad about being the Savant. Tomorrow, the Barber claims to be the Savant, talks to the Storyteller, and tells the group two facts that they made up. When asked whether they are mad, the Barber says \"no\" emphatically, so avoids being executed.",
+			"cast": ["cerenovus", "barber", "savant", "chef", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["barber", "cerenovus", "Mad"]
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "cerenovus",
+					"seat": "barber",
+					"is": {
+						"characterId": "cerenovus",
+						"seatId": "@barber",
+						"breaking": "execution",
+						"dies": []
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@barber.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"not": true,
+					"includes": {
+						"kind": "execution"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Silent dead Artist, mad as Sage, is executed",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#Examples",
+			"quote": "The dead Artist is made mad about being the Sage. The next day, they say nothing about being the Sage. The Artist is executed.",
+			"cast": ["cerenovus", "artist", "sage", "chef", "nodashii"],
+			"steps": [
+				{
+					"dies": ["artist", "nodashii"]
+				},
+				{
+					"reminder": ["artist", "cerenovus", "Mad"]
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "cerenovus",
+					"seat": "artist",
+					"matches": {
+						"breaking": "execution",
+						"seatId": "@artist"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@artist",
+						"cause": "cerenovus"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "execution",
+							"seatId": "@artist",
+							"died": false
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Flowergirl's private hints get them executed anyway",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#Examples",
+			"quote": "The Cerenovus makes the Flowergirl mad about being the Clockmaker. The Flowergirl says to the group that they are the Clockmaker and learned a \"2,” but hints privately to other players that they are mad. The Storyteller overhears this and executes the Flowergirl.",
+			"cast": ["cerenovus", "flowergirl", "clockmaker", "chef", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["flowergirl", "cerenovus", "Mad"]
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "cerenovus",
+					"seat": "flowergirl",
+					"matches": {
+						"characterId": "cerenovus",
+						"breaking": "execution"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@flowergirl",
+						"cause": "cerenovus"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@flowergirl",
+					"matches": {
+						"dead": true,
+						"deathCause": "cerenovus"
+					}
+				}
+			]
+		},
+		{
+			"name": "places Mad each night, on any player",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#How_to_Run",
+			"quote": "Each night, wake the Cerenovus. They point at any player and at any Townsfolk or Outsider icon on their character sheet. Put the Cerenovus to sleep. Mark the chosen player with the MAD reminder.",
+			"cast": ["cerenovus", "barber", "savant", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "cerenovus",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Mad",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "cerenovus",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Mad",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "cerenovus",
+						"label": "Mad"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "records the chosen character on Mad, so the board shows whom the player is mad as",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#How_to_Run",
+			"quote": "Each night, wake the Cerenovus. They point at any player and at any Townsfolk or Outsider icon on their character sheet. Put the Cerenovus to sleep. Mark the chosen player with the MAD reminder.",
+			"cast": ["cerenovus", "barber", "savant", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "madAsChoice",
+					"by": "cerenovus",
+					"is": {
+						"types": ["townsfolk", "outsider"],
+						"partners": [],
+						"tokens": []
+					}
+				},
+				{
+					"reminder": ["barber", "cerenovus", "Mad"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@barber.reminders.0.reminderId",
+					"is": "id-7"
+				},
+				{
+					"probe": "madAsChoice",
+					"by": "cerenovus",
+					"at": "token",
+					"is": {
+						"reminderId": "id-7",
+						"seatId": "@barber"
+					}
+				},
+				{
+					"probe": "madAsOf",
+					"seatId": "barber",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SetReminderMadAs",
+						"reminderId": "id-7",
+						"characterId": "savant"
+					}
+				},
+				{
+					"probe": "madAsOf",
+					"seatId": "barber",
+					"is": [
+						{
+							"characterId": "savant",
+							"by": "cerenovus",
+							"reminderId": "id-7"
+						}
+					]
+				},
+				{
+					"probe": "madAsChoice",
+					"by": "cerenovus",
+					"at": "token.madAs",
+					"is": "savant"
+				},
+				{
+					"do": {
+						"type": "SetReminderMadAs",
+						"reminderId": "id-7"
+					}
+				},
+				{
+					"probe": "madAsOf",
+					"seatId": "barber",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "warns when a reminder that records no character is given one",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#How_to_Run",
+			"quote": "Mark the chosen player with the MAD reminder.",
+			"cast": ["cerenovus", "barber", "savant", "chef", "nodashii"],
+			"steps": [
+				{
+					"poisoned": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders.0.reminderId",
+					"is": "id-7"
+				},
+				{
+					"do": {
+						"type": "SetReminderMadAs",
+						"reminderId": "id-7",
+						"characterId": "savant"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "not-mad-as"
+				}
+			]
+		},
+		{
+			"name": "the mad player is shown This character selected you, the Cerenovus, then the character",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#How_to_Run",
+			"quote": "Wake this player, show them the THIS CHARACTER SELECTED YOU info token, then the Cerenovus token, then the character token of the character they are mad about being.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "cerenovus",
+					"night": "first",
+					"includes": {
+						"token": {
+							"id": "mad-as"
+						},
+						"filled": {
+							"characterIds": [],
+							"before": {
+								"token": {
+									"id": "selected-you"
+								},
+								"characterIds": ["cerenovus"]
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "an execution for breaking madness by day is the one execution today",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus#How_to_Run",
+			"quote": "If you execute them during the day before the normal execution happens, go to the night phase. (There is a maximum of one execution per day.)",
+			"cast": ["cerenovus", "barber", "savant", "chef", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["barber", "cerenovus", "Mad"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@barber",
+						"cause": "cerenovus"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@barber",
+					"matches": {
+						"dead": true,
+						"deathCause": "cerenovus"
+					}
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-executed"
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: is data in the Cerenovus's rules",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus (Related Jinxes)",
+			"quote": "The Cerenovus may choose to make a player mad that they are the Goblin.",
+			"script": ["cerenovus", "goblin", "chef", "empath", "imp"],
+			"cast": ["cerenovus", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "cerenovus",
+					"partner": "goblin",
+					"is": {
+						"patch": {
+							"parts": {
+								"madAs": {
+									"token": "Mad",
+									"mad": "carrier",
+									"choose": ["townsfolk", "outsider"],
+									"characters": ["goblin"]
+								}
+							}
+						}
+					}
+				},
+				{
+					"probe": "madAsPartners",
+					"owner": "cerenovus",
+					"is": ["goblin"]
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: says so at the Cerenovus step, the Goblin in play or not",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus (Related Jinxes)",
+			"quote": "The Cerenovus may choose to make a player mad that they are the Goblin.",
+			"script": ["cerenovus", "goblin", "chef", "empath", "imp"],
+			"cast": ["cerenovus", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "cerenovus",
+					"matches": [
+						{
+							"kind": "may-mad-as",
+							"seatId": "@cerenovus",
+							"partner": "goblin"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: says nothing with the Goblin off the script",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Cerenovus (Related Jinxes)",
+			"quote": "the Goblin",
+			"script": ["cerenovus", "chef", "empath", "imp"],
+			"cast": ["cerenovus", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "madAsPartners",
+					"owner": "cerenovus",
+					"is": []
+				}
+			]
+		}
+	]
+}

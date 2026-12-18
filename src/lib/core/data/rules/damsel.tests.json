@@ -1,0 +1,222 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Witch names bluffing Damsel; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel#Examples",
+			"quote": "Marianna is the Damsel. She is bluffing as the Lycanthrope. The Witch guesses that Marianna is the Damsel. Evil wins.",
+			"cast": ["damsel", "witch", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "correctGuesses",
+					"guesses": [
+						{
+							"seatId": "@damsel",
+							"characterId": "damsel"
+						}
+					],
+					"is": [
+						{
+							"seatId": "@damsel",
+							"characterId": "damsel"
+						}
+					]
+				},
+				{
+					"probe": "dayUseOf",
+					"characterId": "damsel",
+					"matches": {
+						"who": "guesser"
+					}
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "damsel"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@damsel",
+						"characterId": "damsel",
+						"on": "@witch"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "used-on-loses",
+							"winner": "evil",
+							"characterId": "damsel"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: After a wrong guess, a Minion's right guess changes nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel#Examples",
+			"quote": "Doug is the Damsel. The Boomdandy guesses that Julian is the Damsel. Nothing happens, and the game continues. The Goblin guesses that Doug is the Damsel. Nothing happens, and the game continues.",
+			"cast": ["damsel", "boomdandy", "goblin", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "correctGuesses",
+					"guesses": [
+						{
+							"seatId": "@chef",
+							"characterId": "damsel"
+						}
+					],
+					"is": []
+				},
+				{
+					"probe": "dayUseOf",
+					"characterId": "damsel",
+					"at": "spentToken",
+					"is": "Guess Used"
+				},
+				{
+					"reminder": ["damsel", "damsel", "Guess Used"]
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@damsel",
+						"characterId": "damsel",
+						"on": "@goblin"
+					}
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Guess Used reminder goes on the Damsel only",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel#How_to_Run",
+			"quote": "At any time during the game, if a Minion publicly guesses which player is the Damsel and is incorrect, mark the Damsel with the GUESS USED reminder. Future guesses by Minion players have no effect.",
+			"cast": ["damsel", "witch", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "damsel",
+						"label": "Guess Used"
+					},
+					"seat": "damsel",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "damsel",
+						"label": "Guess Used"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "Minions learn at Minion info, so the Damsel step wakes only for a Damsel made since the day",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel#How_to_Run",
+			"quote": "During the first night, wake each Minion. Show the Damsel token. Put each Minion to sleep.",
+			"cast": ["damsel", "witch", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "shownAtMinionInfo",
+					"is": ["damsel"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "damsel",
+					"holder": "damsel",
+					"is": false
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "damsel",
+					"holder": "damsel",
+					"became": ["damsel"],
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "only a Minion's correct guess ends the game (the Demon's guess)",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel#How_to_Run",
+			"quote": "At any time during the game, if a Minion publicly guesses which player is the Damsel and is correct, the game ends. Declare that the evil team wins.",
+			"cast": ["damsel", "witch", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@damsel",
+						"characterId": "damsel",
+						"on": "@imp"
+					}
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "only a Minion's correct guess ends the game (a Minion's guess)",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel#How_to_Run",
+			"quote": "At any time during the game, if a Minion publicly guesses which player is the Damsel and is correct, the game ends. Declare that the evil team wins.",
+			"cast": ["damsel", "witch", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@damsel",
+						"characterId": "damsel",
+						"on": "@witch"
+					}
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"rule": "used-on-loses",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Minions are shown the Damsel token: wakes every Minion, and is one of the cards at Minion info",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel",
+			"cast": ["damsel", "poisoner", "spy", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "shownToSeats",
+					"character": "damsel",
+					"is": ["@poisoner", "@spy"]
+				},
+				{
+					"probe": "shownAtMinionInfo",
+					"is": ["damsel"]
+				}
+			]
+		},
+		{
+			"name": "Minions are shown the Damsel token: is not a card at Minion info without a Damsel in play",
+			"source": "https://wiki.bloodontheclocktower.com/Damsel",
+			"cast": ["poisoner", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "shownAtMinionInfo",
+					"is": []
+				}
+			]
+		}
+	]
+}

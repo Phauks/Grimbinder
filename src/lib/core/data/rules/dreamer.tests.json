@@ -1,0 +1,442 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Dreamer checks Mutant, sees Mutant or Cerenovus",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer#Examples",
+			"quote": "The Dreamer chooses a player who is the Mutant. The Dreamer learns that this player is either the Mutant or the Cerenovus.",
+			"cast": ["dreamer", "mutant", "cerenovus", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "dreamer",
+					"tokenId": "this-player-is",
+					"count": 2,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "mutant",
+					"is": "mutant"
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "mutant",
+					"mustBeFalse": false,
+					"matches": {
+						"characterIds": ["mutant"],
+						"othersAlignment": "evil"
+					}
+				},
+				{
+					"probe": "typeOf",
+					"seat": "cerenovus",
+					"is": "minion"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Checked ex-Philosopher gets Philosopher or Vigormortis",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer#Examples",
+			"quote": "The Dreamer chooses a player who was the Philosopher but gained the Flowergirl ability earlier that night. The Dreamer learns that this player is either the Philosopher or the Vigormortis.",
+			"cast": ["dreamer", "philosopher", "chef", "witch", "vigormortis"],
+			"steps": [
+				{
+					"becomes": ["philosopher", "flowergirl"]
+				},
+				{
+					"reminder": ["philosopher", "philosopher", "Is The Philosopher"]
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "dreamer",
+					"tokenId": "this-player-is",
+					"count": 2,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "philosopher",
+					"is": "philosopher"
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "philosopher",
+					"mustBeFalse": false,
+					"matches": {
+						"characterIds": ["philosopher"],
+						"othersAlignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Storyteller shows Evil Twin paired with Artist",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer#Examples",
+			"quote": "Today, both the Evil Twin and the Artist claimed to be the Artist. That night, the Dreamer chooses the player who is the Evil Twin. If the Storyteller wanted to help the good team, they could show the Evil Twin and the Sweetheart. But the Storyteller decides to help evil, so they show the Evil Twin and the Artist to the Dreamer.",
+			"cast": ["dreamer", "artist", "eviltwin", "sweetheart", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["artist", "eviltwin", "Twin"]
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "dreamer",
+					"tokenId": "this-player-is",
+					"count": 2,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "eviltwin",
+					"is": "eviltwin"
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "eviltwin",
+					"mustBeFalse": false,
+					"matches": {
+						"characterIds": ["eviltwin"],
+						"othersAlignment": "good"
+					}
+				},
+				{
+					"probe": "shownOrder",
+					"filled": {
+						"characterIds": ["eviltwin"],
+						"upTo": 2,
+						"goodFirst": true,
+						"othersAlignment": "good"
+					},
+					"ids": ["eviltwin", "artist"],
+					"is": ["artist", "eviltwin"]
+				}
+			]
+		},
+		{
+			"name": "Example 4: Vortox target misreads as Oracle or No Dashii",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer#Examples",
+			"quote": "The Dreamer chooses a player who is the Vortox. The Dreamer's information must be false because the Vortox is in play, so the Dreamer learns that this player is either the Oracle or the No Dashii.",
+			"cast": ["dreamer", "oracle", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"probe": "reliability",
+					"seatId": "dreamer",
+					"characterId": "dreamer",
+					"matches": {
+						"mustBeFalse": true,
+						"falseBy": "vortox"
+					}
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "dreamer",
+					"tokenId": "this-player-is",
+					"count": 2,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "vortox",
+					"is": "vortox"
+				},
+				{
+					"probe": "reliability",
+					"seatId": "dreamer",
+					"characterId": "dreamer",
+					"at": "mustBeFalse",
+					"is": true
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "vortox",
+					"mustBeFalse": true,
+					"at": "characterIds",
+					"not": true,
+					"contains": "vortox"
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"choice": {
+						"seats": ["@vortox"],
+						"characterId": "vortox"
+					},
+					"is": false
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"choice": {
+						"seats": ["@vortox"],
+						"characterId": "oracle"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"choice": {
+						"seats": ["@vortox"],
+						"characterId": "nodashii"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "the chosen player's character: offers every other player but Travellers, each with their true character",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer",
+			"cast": ["dreamer", "mutant", "cerenovus", "chef", "nodashii", "gunslinger"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"at": "options",
+					"matches": [
+						{
+							"seats": ["@mutant"],
+							"characterId": "mutant"
+						},
+						{
+							"seats": ["@cerenovus"],
+							"characterId": "cerenovus"
+						},
+						{
+							"seats": ["@chef"],
+							"characterId": "chef"
+						},
+						{
+							"seats": ["@nodashii"],
+							"characterId": "nodashii"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the chosen player's character: fills in the true character on the card when no Vortox is in play",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer",
+			"cast": ["dreamer", "mutant", "cerenovus", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "dreamer",
+					"tokenId": "this-player-is",
+					"count": 2,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					}
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "mutant",
+					"mustBeFalse": false,
+					"at": "characterIds",
+					"is": ["mutant"]
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "mutant",
+					"mustBeFalse": true,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"goodFirst": true
+					}
+				}
+			]
+		},
+		{
+			"name": "chooses a player on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer#How_to_Run",
+			"quote": "Each night, wake the Dreamer. They point at any player.",
+			"cast": ["dreamer", "mutant", "cerenovus", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"night": "first",
+					"at": "seatCount",
+					"is": 1
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"night": "other",
+					"at": "seatCount",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "for a Townsfolk, shows their character and an evil one",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer#How_to_Run",
+			"quote": "If the chosen player’s character is a Townsfolk or Outsider, show their character token and any Minion or Demon token to the Dreamer.",
+			"cast": ["dreamer", "mutant", "cerenovus", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "dreamer",
+					"tokenId": "this-player-is",
+					"count": 2,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "chef",
+					"is": "chef"
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "chef",
+					"mustBeFalse": false,
+					"matches": {
+						"characterIds": ["chef"],
+						"othersAlignment": "evil"
+					}
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"choice": {
+						"seats": ["@chef"],
+						"characterId": "chef"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "for the Demon, shows their character and a good one",
+			"source": "https://wiki.bloodontheclocktower.com/Dreamer#How_to_Run",
+			"quote": "If the chosen player’s character is a Minion or Demon, show their character token and any Townsfolk or Outsider token to the Dreamer.",
+			"cast": ["dreamer", "mutant", "cerenovus", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "dreamer",
+					"tokenId": "this-player-is",
+					"count": 2,
+					"is": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "nodashii",
+					"is": "nodashii"
+				},
+				{
+					"probe": "withChosen",
+					"filled": {
+						"characterIds": [],
+						"upTo": 2,
+						"chosenAt": 0,
+						"othersOpposite": true,
+						"goodFirst": true
+					},
+					"chosen": "nodashii",
+					"mustBeFalse": false,
+					"matches": {
+						"characterIds": ["nodashii"],
+						"othersAlignment": "good"
+					}
+				}
+			]
+		}
+	]
+}
