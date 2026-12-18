@@ -102,7 +102,7 @@ export class VoiceCall implements KeptCall {
 	voiceOn = $state(true);
 	videoOn = $state(true);
 	/** What the Storyteller's switch turned off here, to turn on again when it is back on. */
-	#offByRoom = new Set<MediaKind>();
+	#offByRoom: MediaKind[] = [];
 	names = $state<Record<string, string>>({});
 	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
 	pictures = $state<Record<string, string>>({});
@@ -298,8 +298,8 @@ export class VoiceCall implements KeptCall {
 		this.status = 'joining';
 		this.problem = undefined;
 		// What the call doesn't carry starts off, and comes on with it.
-		if (mic && !this.voiceOn) this.#offByRoom.add('audio');
-		if (camera && !this.videoOn) this.#offByRoom.add('video');
+		if (mic && !this.voiceOn) this.#offByRoom.push('audio');
+		if (camera && !this.videoOn) this.#offByRoom.push('video');
 		mic &&= this.voiceOn;
 		camera &&= this.videoOn;
 		this.muted = { audio: !mic, video: !camera };
@@ -463,9 +463,10 @@ export class VoiceCall implements KeptCall {
 		else this.videoOn = on;
 		if (was === on || !this.local) return;
 		if (!on && !this.muted[kind]) {
-			this.#offByRoom.add(kind);
+			this.#offByRoom.push(kind);
 			this.mute(kind, true);
-		} else if (on && this.#offByRoom.delete(kind)) {
+		} else if (on && this.#offByRoom.includes(kind)) {
+			this.#offByRoom = this.#offByRoom.filter((off) => off !== kind);
 			this.mute(kind, false);
 		}
 	}
@@ -628,7 +629,7 @@ export class VoiceCall implements KeptCall {
 				// The Storyteller ended the call: out of it, ready to be in it again when it restarts.
 				if (!message.on && this.on && (this.#pc || this.local)) {
 					this.#want = undefined;
-					this.#offByRoom.clear();
+					this.#offByRoom = [];
 					this.keeper.left();
 					this.#closeConnection();
 					this.status = 'ready';
