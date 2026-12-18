@@ -74,6 +74,8 @@
 	 * name, each run by the app as a character's would be.
 	 */
 	const ruleParts = $derived(Object.entries(mode.rules ?? {}));
+	/** The parts of its game a mode changes, each played whole over the game's own. */
+	const gameParts = $derived(Object.entries(('game' in mode && mode.game) || {}));
 </script>
 
 <Dialog bind:open title={mode.name} size="full">
@@ -119,7 +121,16 @@
 						<div class="value"><ModeValue field={key} {value} /></div>
 					</li>
 				{/each}
-				{#if shown.length === 0 && ruleParts.length === 0}
+				{#each gameParts as [key, value] (key)}
+					<li data-part="game.{key}" data-status="runs">
+						<div class="head">
+							<span class="name">{modeLabel('part', key)}</span>
+							<span class="status">{t(STATUS_LABEL.runs)}</span>
+						</div>
+						<div class="value"><ModeValue field={key} {value} /></div>
+					</li>
+				{/each}
+				{#if shown.length === 0 && ruleParts.length === 0 && gameParts.length === 0}
 					<NoneState as="li" />
 				{/if}
 			</ul>

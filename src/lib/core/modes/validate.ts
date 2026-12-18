@@ -10,7 +10,8 @@ import { fileKind } from './file-kind.ts';
 import { checkGames } from './games.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
-import { readGameParts } from '#lib/core/data/ruleset/read.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { partsOfGame, readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import {
 	FILE_SECTIONS,
@@ -88,8 +89,21 @@ function checkGameParts(
 ) {
 	if (value.game === undefined) return;
 	const read = new Issues();
-	readGameParts(value.game, 'game', read, false);
+	const parts = readGameParts(value.game, 'game', read, false);
 	addAll(read, add);
+	if (!parts || !Array.isArray(value.games)) return;
+	// Each game it names, with its changes laid over, must still hold together: a mode that
+	// changes the types must deal them too.
+	for (const named of value.games) {
+		const game = isObject(named) && typeof named.id === 'string' && rulesetById(named.id);
+		if (!game) continue;
+		const whole = new Issues();
+		readGameParts({ ...partsOfGame(game), ...parts }, 'game', whole, true);
+		for (const issue of whole.list) {
+			const at = issue.indexOf(': ');
+			add(issue.slice(0, at), `${issue.slice(at + 2)}, with ${game.name}`);
+		}
+	}
 }
 
 /** Why a file that sets this part is a game mode, not a special rule (`fileKind`). */

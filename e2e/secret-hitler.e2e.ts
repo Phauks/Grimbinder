@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
@@ -41,6 +41,8 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
 	await page.getByTestId('election-create').tap();
 	await expect(page).toHaveURL(/\/secret-hitler$/);
+	// Each player's own device is the first choice; this table passes one round.
+	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
 
 	const create = page.getByRole('button', { name: 'Create game' });
 	await expect(create).toBeDisabled();
@@ -101,4 +103,77 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	await page.getByRole('tab', { name: 'History' }).tap();
 	await expect(page.getByTestId('election-history').locator('li')).toHaveCount(2);
 	await expect(page.getByTestId('election-history')).toContainText('Ja!');
+});
+
+/** A phone joins the room from Join game and names itself. */
+async function phoneJoins(browser: Browser, testInfo: TestInfo, code: string, name: string) {
+	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+	await phone.goto(`/join/${code}`);
+	await expect(phone).toHaveURL(new RegExp(`/secret-hitler#${code}$`));
+	await joinAs(phone, name);
+	return phone;
+}
+
+async function joinAs(phone: Page, name: string): Promise<void> {
+	await phone.getByRole('textbox', { name: 'Your name' }).fill(name);
+	await phone.getByTestId('election-join').tap();
+	await expect(phone.getByTestId('election-lobby')).toContainText(name);
+}
+
+test('each player plays on their own phone: the room deals and runs a government', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	await page.goto('/secret-hitler');
+	await page.getByTestId('election-play-on').getByText("Each player's own device").tap();
+	await expect(page.getByTestId('election-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('election-code').textContent())!.replace(/\s/g, '');
+	await joinAs(page, 'Ana');
+	const phones = [page];
+	for (const name of PLAYERS.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
+	for (const name of PLAYERS) await expect(page.getByTestId('election-lobby')).toContainText(name);
+	await page.getByRole('button', { name: 'Create game' }).tap();
+
+	// Every phone shows the board, and only its own role.
+	for (const phone of phones) {
+		await expect(phone.getByTestId('election-board')).toBeVisible();
+		await openGame(phone);
+	}
+	const president = await Promise.all(
+		phones.map((p) => p.getByTestId('election-nominate').isVisible())
+	).then((shown) => shown.indexOf(true));
+	expect(president).toBeGreaterThanOrEqual(0);
+	const leader = phones[president]!;
+	const roles = await Promise.all(
+		phones.map(async (phone) => {
+			const hold = phone.getByTestId('election-role');
+			await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
+			const text = await phone.getByTestId('election-role-card').textContent();
+			await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
+			return text ?? '';
+		})
+	);
+	expect(roles.filter((r) => /You are\s*Hitler/.test(r))).toHaveLength(1);
+
+	// The President nominates; everyone votes on their own phone; the vote shows when all are in.
+	const nominee = (president + 1) % 5;
+	await leader.getByTestId(`election-nominee-${nominee}`).tap();
+	await leader.getByTestId('election-nominate').tap();
+	for (const phone of phones) await phone.getByTestId('election-yes').tap();
+
+	// Only the President holds three cards, then only the Chancellor two.
+	await expect(leader.getByTestId('election-hand').getByRole('button')).toHaveCount(3);
+	for (const [i, phone] of phones.entries())
+		if (i !== president) await expect(phone.getByTestId('election-hand')).toHaveCount(0);
+	await leader.getByTestId('election-card-0').tap();
+	await leader.getByTestId('election-discard').tap();
+	const chancellor = phones[nominee]!;
+	await expect(chancellor.getByTestId('election-hand').getByRole('button')).toHaveCount(2);
+	await chancellor.getByTestId('election-card-0').tap();
+	await chancellor.getByTestId('election-enact').tap();
+
+	// Every phone's counts show the card enacted.
+	for (const phone of phones)
+		await expect(phone.getByTestId('election-counts')).toContainText(/(Liberal|Fascist) 1\//);
 });

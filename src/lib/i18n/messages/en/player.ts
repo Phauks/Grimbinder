@@ -21,6 +21,10 @@ export const player = {
 	'player.toolbar': 'Your grim',
 	'player.leaveGame': 'Leave game',
 	'player.tab.notes': 'Notes',
+	'player.tab.day': 'Day',
+	'player.day.nominations': 'Nominations',
+	'player.day.nominated': 'nominated',
+	'player.day.gone': 'A seat no longer at the table',
 	'player.leaveTitle': 'Leave the script?',
 	'player.leaveBody': 'Your notes, scratch pads and guesses stay on this device.',
 	'player.grim.you': 'you',
@@ -62,10 +66,10 @@ export const player = {
 	'player.local.noneDead': 'None dead',
 	'player.local.host': 'Host',
 	'player.local.storyteller': '{Host}',
-	'player.local.localGrim': 'Local Grim',
+	'player.local.local': 'Local',
 	'player.local.storytellerHint':
 		'You run the game on this device. Players can join on their phones.',
-	'player.local.localGrimHint':
+	'player.local.localHint':
 		'The {Host} runs the game outside the app. Keep your own town on this phone.',
 	'player.local.newGame': 'New game',
 	'player.local.newGameTitle': 'Start a new game?',

@@ -26,7 +26,10 @@
 		<span class="kind">{t('elections.youAre')}</span>
 		<strong>{roleName(rules, mine.role)}</strong>
 		{#each mine.knows as known (known.seat)}
-			<span><PlayerBadge name={names[known.seat] ?? ''} /> {roleName(rules, known.role)}</span>
+			<span
+				><PlayerBadge name={names[known.seat] ?? ''} />
+				{'role' in known ? roleName(rules, known.role) : teamName(rules, known.team)}</span
+			>
 		{:else}
 			<span class="kind">{t('elections.knowsNone')}</span>
 		{/each}

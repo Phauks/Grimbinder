@@ -66,6 +66,9 @@ export const workshop = {
 	'workshop.latest': 'Latest',
 	'workshop.downloaded': 'Added to your Library',
 	'workshop.downloadFailed': 'Could not download',
+	'workshop.checksum': 'SHA-256',
+	'workshop.checksumFailed':
+		'The download did not match its checksum, so nothing was added. Try again.',
 	'workshop.notAScript': 'This is not a script the app can read.',
 	'workshop.gamesLater': 'Games can be downloaded once custom games can be played.',
 	'workshop.publish.button': 'Publish to the Workshop',

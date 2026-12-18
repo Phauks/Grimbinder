@@ -22,6 +22,8 @@ export interface GameSettings {
 	trackNominations: boolean;
 	/** What players' phones show beside Setup, before the first night. */
 	setupForPlayers: SetupLook;
+	/** Players' Day shows today's nominations and executions; off, phones are sent neither. */
+	dayForPlayers: boolean;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
 	/** The bag draw's choices. */
@@ -46,6 +48,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 	return {
 		trackNominations: prefs.assistance.trackNominations,
 		setupForPlayers: prefs.setupForPlayers,
+		dayForPlayers: prefs.dayForPlayers,
 		timerPerPlayer: prefs.timerPerPlayer,
 		requireName: prefs.requireName,
 		holdToReveal: prefs.holdToReveal,
@@ -81,6 +84,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		setupForPlayers: (SETUP_LOOKS as readonly unknown[]).includes(r.setupForPlayers)
 			? (r.setupForPlayers as SetupLook)
 			: fallback.setupForPlayers,
+		dayForPlayers: bool(r.dayForPlayers, fallback.dayForPlayers),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&
