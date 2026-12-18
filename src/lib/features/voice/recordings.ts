@@ -8,7 +8,7 @@ import { LISTEN_KEY_HEADER, type RecordingListing } from '#lib/core/record/recor
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
-const STORE_KEY = 'recordings';
+const STORE_KEY = 'grim-games:recordings:v1';
 
 export function keptRecordings(): KeptRecording[] {
 	return readParsed(STORE_KEY, (raw) => parseKept(raw, Date.now()));
