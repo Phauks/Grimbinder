@@ -4,18 +4,39 @@
  * 2026-12-18: "Design for multiple options"). Nobody reads the state itself: each seat sees
  * `seatView`, and everyone sees `tableView`.
  *
- * A round (from https://secrethitler.io/rules, paraphrased): the leader nominates a partner,
- * everyone living votes at once, and more than half yes elects them. A failed vote moves the
- * fail track on, and at its limit the top card is enacted with no power. An elected leader
- * draws cards, discards one and passes the rest; the partner enacts one (or, once unlocked,
- * asks to veto). A filled track space may give the leader a power. The lead passes clockwise.
+ * A round (from each game's `source`, paraphrased): the leader nominates, everyone living votes
+ * at once, and more than half yes elects the nominees (a tie fails). A failed vote moves the
+ * fail track on; at its limit the top card is enacted with no power, or a team wins. Then:
+ * - Policies (https://secrethitler.io/rules): the leader draws cards, discards one and passes
+ *   the rest; the partner enacts one (or, once unlocked, asks to veto). A filled track space
+ *   may give the leader a power.
+ * - Quests (https://rulespal.com/resistance-avalon/rulebook): each seat on the team plays one
+ *   card face down; enough fail cards sink the quest. When one team has won its quests, the
+ *   other may have a last chance to name a role.
+ * The lead passes clockwise after every round.
  */
-import { electionRules, powerAt, roleOf, type ElectionRules, type Power } from './rules.ts';
+import {
+	cardsOf,
+	electionRules,
+	powerAt,
+	questsAt,
+	roleOf,
+	type ElectionRules,
+	type Power
+} from './rules.ts';
 
 export type Random = () => number;
 
 export type Phase =
-	'nominate' | 'vote' | 'leader-cards' | 'partner-cards' | 'veto' | 'power' | 'over';
+	| 'nominate'
+	| 'vote'
+	| 'leader-cards'
+	| 'partner-cards'
+	| 'veto'
+	| 'power'
+	| 'quest'
+	| 'last-chance'
+	| 'over';
 
 /** What a seat learned on its own: a seat's team, or the top cards. */
 export type Learned =
@@ -26,14 +47,28 @@ export type LogEntry =
 			kind: 'election';
 			round: number;
 			leader: number;
-			partner: number;
+			/** The nominees: the partner, or the team. */
+			team: number[];
 			/** Each seat's vote; none for the dead. */
 			votes: (boolean | null)[];
 			elected: boolean;
 	  }
 	| { kind: 'enacted'; round: number; card: string; forced: boolean }
 	| { kind: 'veto'; round: number }
-	| { kind: 'power'; round: number; power: Power; leader: number; target?: number };
+	| { kind: 'power'; round: number; power: Power; leader: number; target?: number }
+	| {
+			kind: 'quest';
+			round: number;
+			/** The quest's number, from 1. */
+			quest: number;
+			team: number[];
+			/** How many of each card were played; never who played which. */
+			cards: Record<string, number>;
+			result: string;
+	  }
+	| { kind: 'named'; round: number; by: number; target: number; right: boolean };
+
+export type WinReason = 'track' | 'elected' | 'killed' | 'rejected' | 'named' | 'missed';
 
 export interface ElectionGame {
 	game: string;
@@ -46,9 +81,13 @@ export interface ElectionGame {
 	leader: number;
 	/** The seat the lead returns to after a special election. */
 	resumeAfter?: number;
-	/** The nominee, then the elected partner. */
-	partner?: number;
+	/** The nominees, then the elected partner or team. */
+	nominated: number[];
 	votes: (boolean | null)[];
+	/** Each seat's quest card while a quest is played; none for the seats off it. */
+	played: (string | null)[];
+	/** Each quest's result card, in order. */
+	results: string[];
 	failed: number;
 	lastLeader?: number;
 	lastPartner?: number;
@@ -64,17 +103,19 @@ export interface ElectionGame {
 	/** What each seat learned on its own, by seat. */
 	learned: Learned[][];
 	log: LogEntry[];
-	winner?: { team: string; reason: 'track' | 'elected' | 'killed' };
+	winner?: { team: string; reason: WinReason };
 }
 
 export type Action =
-	| { kind: 'nominate'; seat: number }
+	| { kind: 'nominate'; seats: number[] }
 	| { kind: 'vote'; yes: boolean }
 	| { kind: 'discard'; index: number }
 	| { kind: 'enact'; index: number }
 	| { kind: 'veto' }
 	| { kind: 'veto-answer'; agree: boolean }
-	| { kind: 'power'; seat?: number };
+	| { kind: 'power'; seat?: number }
+	| { kind: 'play'; card: string }
+	| { kind: 'name'; seat: number };
 
 /** Why an action was refused. */
 export type Refusal = 'not-your-turn' | 'not-now' | 'not-eligible' | 'no-such-card' | 'veto-locked';
@@ -122,7 +163,7 @@ export function startGame(
 		random
 	);
 	const deck = shuffled(
-		Object.entries(rules.policies.deck).flatMap(([card, n]) => Array<string>(n).fill(card)),
+		Object.entries(rules.policies?.deck ?? {}).flatMap(([card, n]) => Array<string>(n).fill(card)),
 		random
 	);
 	return {
@@ -134,12 +175,15 @@ export function startGame(
 		round: 1,
 		phase: 'nominate',
 		leader: Math.floor(random() * names.length),
+		nominated: [],
 		votes: names.map(() => null),
+		played: names.map(() => null),
+		results: [],
 		failed: 0,
 		deck,
 		discard: [],
 		hand: [],
-		enacted: Object.fromEntries(rules.policies.tracks.map((t) => [t.card, 0])),
+		enacted: Object.fromEntries(cardsOf(rules).map((c) => [c.id, 0])),
 		investigated: [],
 		learned: names.map(() => []),
 		log: []
@@ -157,20 +201,52 @@ function nextAlive(game: ElectionGame, from: number): number {
 	return from;
 }
 
-/** Seats the leader may nominate: alive, not the leader, and not term-limited. */
+/** The quest being played or next, from 0; none in a game of policies. */
+export function questIndex(game: ElectionGame): number | undefined {
+	return rulesOf(game).quests ? Math.min(game.results.length, 4) : undefined;
+}
+
+/** How many seats the leader nominates: the quest's team, or one partner. */
+export function teamSize(game: ElectionGame): number {
+	const index = questIndex(game);
+	if (index === undefined) return 1;
+	return questsAt(rulesOf(game), game.names.length)[index]?.size ?? 1;
+}
+
+/**
+ * Seats the leader may nominate: alive and not term-limited. A partner is someone else; a
+ * quest's team may hold the leader.
+ */
 export function nominees(game: ElectionGame): number[] {
 	const rules = rulesOf(game);
-	const limitLeader = living(game).length > rules.election.leaderLimitAbove;
+	if (rules.quests) return living(game);
+	const limit = rules.election.leaderLimitAbove;
+	const limitLeader = limit !== undefined && living(game).length > limit;
 	return living(game).filter(
 		(seat) =>
 			seat !== game.leader &&
-			seat !== game.lastPartner &&
+			!(limit !== undefined && seat === game.lastPartner) &&
 			!(limitLeader && seat === game.lastLeader)
 	);
 }
 
-/** Seats the leader may use the power on now. */
+/** The seat that has the last chance, while it is theirs. */
+function lastChanceSeat(game: ElectionGame): number | undefined {
+	const role = rulesOf(game).quests?.lastChance?.role;
+	const seat = game.roles.indexOf(role ?? '');
+	return seat < 0 ? undefined : seat;
+}
+
+/** Seats the leader may use the power on now, or the last chance may name. */
 export function powerTargets(game: ElectionGame): number[] {
+	if (game.phase === 'last-chance') {
+		const rules = rulesOf(game);
+		const by = lastChanceSeat(game);
+		const team = roleOf(rules, game.roles[by ?? -1] ?? '')?.team;
+		return game.names
+			.map((_, i) => i)
+			.filter((seat) => roleOf(rules, game.roles[seat] ?? '')?.team !== team);
+	}
 	if (game.phase !== 'power' || game.power === 'peek') return [];
 	return living(game).filter(
 		(seat) =>
@@ -179,7 +255,7 @@ export function powerTargets(game: ElectionGame): number[] {
 }
 
 export function vetoOpen(game: ElectionGame): boolean {
-	const veto = rulesOf(game).policies.veto;
+	const veto = rulesOf(game).policies?.veto;
 	return !!veto && (game.enacted[veto.card] ?? 0) >= veto.from;
 }
 
@@ -194,7 +270,13 @@ export function waitingOn(game: ElectionGame): number[] {
 		case 'vote':
 			return living(game).filter((seat) => game.votes[seat] === null);
 		case 'partner-cards':
-			return game.partner === undefined ? [] : [game.partner];
+			return game.nominated.slice(0, 1);
+		case 'quest':
+			return game.nominated.filter((seat) => game.played[seat] === null);
+		case 'last-chance': {
+			const seat = lastChanceSeat(game);
+			return seat === undefined ? [] : [seat];
+		}
 		case 'over':
 			return [];
 	}
@@ -202,26 +284,23 @@ export function waitingOn(game: ElectionGame): number[] {
 
 /** Refills the deck from the discards when fewer cards are left than a government draws. */
 function refill(game: ElectionGame, random: Random): ElectionGame {
-	if (game.deck.length >= rulesOf(game).policies.draw) return game;
+	const draw = rulesOf(game).policies?.draw ?? 0;
+	if (!draw || game.deck.length >= draw) return game;
 	return { ...game, deck: [...game.deck, ...shuffled(game.discard, random)], discard: [] };
 }
 
 /** A track filled to its length wins for the card's team. */
 function trackWinner(game: ElectionGame): ElectionGame {
 	const rules = rulesOf(game);
-	for (const track of rules.policies.tracks) {
+	for (const track of rules.policies?.tracks ?? []) {
 		if ((game.enacted[track.card] ?? 0) < track.length) continue;
-		const team = rules.policies.cards.find((c) => c.id === track.card)?.team;
+		const team = cardsOf(rules).find((c) => c.id === track.card)?.team;
 		if (team) return over(game, team, 'track');
 	}
 	return game;
 }
 
-function over(
-	game: ElectionGame,
-	team: string,
-	reason: 'track' | 'elected' | 'killed'
-): ElectionGame {
+function over(game: ElectionGame, team: string, reason: WinReason): ElectionGame {
 	return { ...game, phase: 'over', winner: { team, reason }, hand: [], power: undefined };
 }
 
@@ -234,7 +313,8 @@ function nextRound(game: ElectionGame): ElectionGame {
 		phase: 'nominate',
 		leader: nextAlive(game, from),
 		resumeAfter: undefined,
-		partner: undefined,
+		nominated: [],
+		played: game.names.map(() => null),
 		hand: [],
 		vetoRefused: undefined,
 		power: undefined,
@@ -243,11 +323,15 @@ function nextRound(game: ElectionGame): ElectionGame {
 	};
 }
 
-/** Another failed election; at the limit the top card is enacted, with no power. */
+/**
+ * Another failed election. At the limit a team wins, or the top card is enacted with no power.
+ */
 function failOne(game: ElectionGame, random: Random): ElectionGame {
 	const rules = rulesOf(game);
 	const failed = game.failed + 1;
 	if (failed < rules.election.failLimit) return { ...game, failed };
+	const wins = rules.election.failLimitWins;
+	if (wins) return over({ ...game, failed }, wins, 'rejected');
 	const [top, ...deck] = game.deck;
 	if (!top) return { ...game, failed: 0 };
 	let next: ElectionGame = {
@@ -278,8 +362,15 @@ export function act(
 	switch (action.kind) {
 		case 'nominate': {
 			if (game.phase !== 'nominate') return 'not-now';
-			if (!nominees(game).includes(action.seat)) return 'not-eligible';
-			return { ...game, phase: 'vote', partner: action.seat, votes: game.names.map(() => null) };
+			const seats = action.seats;
+			const allowed = nominees(game);
+			if (
+				seats.length !== teamSize(game) ||
+				new Set(seats).size !== seats.length ||
+				seats.some((seat) => !allowed.includes(seat))
+			)
+				return 'not-eligible';
+			return { ...game, phase: 'vote', nominated: seats, votes: game.names.map(() => null) };
 		}
 		case 'vote': {
 			if (game.phase !== 'vote') return 'not-now';
@@ -339,7 +430,77 @@ export function act(
 		}
 		case 'power':
 			return usePower(game, action.seat);
+		case 'play':
+			return play(game, by, action.card);
+		case 'name':
+			return name(game, by, action.seat);
 	}
+}
+
+/** A seat on the quest plays its card; the last card in settles the quest. */
+function play(game: ElectionGame, by: number, card: string): ElectionGame | Refusal {
+	if (game.phase !== 'quest') return 'not-now';
+	const rules = rulesOf(game);
+	const rule = cardsOf(rules).find((c) => c.id === card);
+	const team = roleOf(rules, game.roles[by] ?? '')?.team ?? '';
+	if (!rule || (rule.playedBy && !rule.playedBy.includes(team))) return 'no-such-card';
+	const played = game.played.map((c, seat) => (seat === by ? card : c));
+	const cast = { ...game, played };
+	if (waitingOn(cast).length) return cast;
+	return settleQuest(cast);
+}
+
+function settleQuest(game: ElectionGame): ElectionGame {
+	const rules = rulesOf(game);
+	const quests = rules.quests!;
+	const index = game.results.length;
+	const needed = questsAt(rules, game.names.length)[index]?.fails ?? 1;
+	const cards: Record<string, number> = Object.fromEntries(quests.cards.map((c) => [c.id, 0]));
+	for (const card of game.played) if (card) cards[card] = (cards[card] ?? 0) + 1;
+	const failCards = quests.cards.filter((c) => c.fails).reduce((n, c) => n + (cards[c.id] ?? 0), 0);
+	const sunk = failCards >= needed;
+	const result = quests.cards.find((c) => !!c.fails === sunk)?.id ?? '';
+	const won = (game.enacted[result] ?? 0) + 1;
+	const next: ElectionGame = {
+		...game,
+		played: game.names.map(() => null),
+		results: [...game.results, result],
+		failed: 0,
+		enacted: { ...game.enacted, [result]: won },
+		log: [
+			...game.log,
+			{
+				kind: 'quest',
+				round: game.round,
+				quest: index + 1,
+				team: game.nominated,
+				cards,
+				result
+			}
+		]
+	};
+	if (won < quests.wins) return nextRound(next);
+	const team = quests.cards.find((c) => c.id === result)?.team ?? '';
+	const chance = quests.lastChance;
+	if (chance && roleOf(rules, chance.role)?.team !== team && game.roles.includes(chance.role))
+		return { ...next, phase: 'last-chance', nominated: [] };
+	return over(next, team, 'track');
+}
+
+/** The last chance names a seat: naming its target wins for its team, else the other wins. */
+function name(game: ElectionGame, by: number, target: number): ElectionGame | Refusal {
+	if (game.phase !== 'last-chance') return 'not-now';
+	if (!powerTargets(game).includes(target)) return 'not-eligible';
+	const rules = rulesOf(game);
+	const chance = rules.quests!.lastChance!;
+	const right = game.roles[target] === chance.target;
+	const logged: ElectionGame = {
+		...game,
+		log: [...game.log, { kind: 'named', round: game.round, by, target, right }]
+	};
+	const team = roleOf(rules, chance.role)?.team ?? '';
+	const other = rules.teams.find((t) => t.id !== team)?.id ?? '';
+	return right ? over(logged, team, 'named') : over(logged, other, 'missed');
 }
 
 function tally(game: ElectionGame, random: Random): ElectionGame {
@@ -347,7 +508,7 @@ function tally(game: ElectionGame, random: Random): ElectionGame {
 	const voters = living(game);
 	const yes = voters.filter((seat) => game.votes[seat] === true).length;
 	const elected = yes * 2 > voters.length;
-	const partner = game.partner as number;
+	const partner = game.nominated[0] as number;
 	const logged: ElectionGame = {
 		...game,
 		log: [
@@ -356,19 +517,21 @@ function tally(game: ElectionGame, random: Random): ElectionGame {
 				kind: 'election',
 				round: game.round,
 				leader: game.leader,
-				partner,
+				team: game.nominated,
 				votes: game.votes.map((v, i) => (game.dead[i] ? null : v)),
 				elected
 			}
 		]
 	};
 	if (!elected) return nextRound(failOne(logged, random));
-	const win = rules.policies.electedWin;
+	if (rules.quests) return { ...logged, phase: 'quest', played: game.names.map(() => null) };
+	const policies = rules.policies!;
+	const win = policies.electedWin;
 	if (win && game.roles[partner] === win.role && (game.enacted[win.card] ?? 0) >= win.from) {
 		const team = roleOf(rules, win.role)?.team;
 		if (team) return over(logged, team, 'elected');
 	}
-	const drawn = logged.deck.slice(0, rules.policies.draw);
+	const drawn = logged.deck.slice(0, policies.draw);
 	return {
 		...logged,
 		phase: 'leader-cards',
@@ -393,7 +556,7 @@ function usePower(game: ElectionGame, target: number | undefined): ElectionGame 
 	const learn = (fact: Learned): Learned[][] =>
 		game.learned.map((own, seat) => (seat === game.leader ? [...own, fact] : own));
 	if (power === 'peek') {
-		const top = game.deck.slice(0, rules.policies.draw);
+		const top = game.deck.slice(0, rules.policies?.draw ?? 0);
 		return nextRound({
 			...game,
 			learned: learn({ kind: 'top', cards: top }),
@@ -417,7 +580,7 @@ function usePower(game: ElectionGame, target: number | undefined): ElectionGame 
 				phase: 'nominate',
 				resumeAfter: game.resumeAfter ?? game.leader,
 				leader: target,
-				partner: undefined,
+				nominated: [],
 				power: undefined,
 				hand: [],
 				vetoRefused: undefined,
@@ -426,7 +589,7 @@ function usePower(game: ElectionGame, target: number | undefined): ElectionGame 
 			};
 		case 'execute': {
 			const killed = { ...logged, dead: game.dead.map((d, i) => d || i === target) };
-			const win = rules.policies.killedWin;
+			const win = rules.policies?.killedWin;
 			if (win && game.roles[target] === win.role) return over(killed, win.team, 'killed');
 			return nextRound(killed);
 		}
@@ -440,10 +603,12 @@ export interface SeatView {
 	seat: number;
 	role: string;
 	team: string;
-	/** Seats this role learned at the start, with their roles. */
-	knows: { seat: number; role: string }[];
-	/** The cards in this seat's hands now, as leader or partner. */
+	/** Seats this role learned at the start: each one's role, or only its team. */
+	knows: Known[];
+	/** The cards in this seat's hands now, as leader, partner or on a quest. */
 	hand: string[];
+	/** Cards in its hand this seat may not play (a good seat's Fail). */
+	unplayable: string[];
 	learned: Learned[];
 	/** The top cards, while this seat's peek power shows them. */
 	peek: string[];
@@ -452,6 +617,8 @@ export interface SeatView {
 	/** This seat must act now. */
 	acting: boolean;
 }
+
+export type Known = { seat: number; role: string } | { seat: number; team: string };
 
 export function seatView(game: ElectionGame, seat: number): SeatView {
 	const rules = rulesOf(game);
@@ -462,19 +629,28 @@ export function seatView(game: ElectionGame, seat: number): SeatView {
 			: [];
 	const holding =
 		(game.phase === 'leader-cards' && seat === game.leader) ||
-		((game.phase === 'partner-cards' || game.phase === 'veto') && seat === game.partner);
+		((game.phase === 'partner-cards' || game.phase === 'veto') && seat === game.nominated[0]);
+	const questing = game.phase === 'quest' && waitingOn(game).includes(seat);
+	const cards = rules.quests?.cards ?? [];
 	return {
 		seat,
 		role: role?.id ?? '',
 		team: role?.team ?? '',
 		knows: game.roles
-			.map((r, i) => ({ seat: i, role: r }))
-			.filter((k) => k.seat !== seat && sees.includes(k.role)),
-		hand: holding ? game.hand : [],
+			.map((r, i): Known =>
+				role?.seesAs === 'team'
+					? { seat: i, team: roleOf(rules, r)?.team ?? '' }
+					: { seat: i, role: r }
+			)
+			.filter((k) => k.seat !== seat && sees.includes(game.roles[k.seat] ?? '')),
+		hand: holding ? game.hand : questing ? cards.map((c) => c.id) : [],
+		unplayable: questing
+			? cards.filter((c) => c.playedBy && !c.playedBy.includes(role?.team ?? '')).map((c) => c.id)
+			: [],
 		learned: game.learned[seat] ?? [],
 		peek:
 			game.phase === 'power' && game.power === 'peek' && seat === game.leader
-				? game.deck.slice(0, rules.policies.draw)
+				? game.deck.slice(0, rules.policies?.draw ?? 0)
 				: [],
 		vote: game.phase === 'vote' ? (game.votes[seat] ?? null) : null,
 		acting: waitingOn(game).includes(seat)
@@ -489,15 +665,22 @@ export interface TableView {
 	round: number;
 	phase: Phase;
 	leader: number;
-	partner?: number;
+	/** The nominees, then the elected partner or team. */
+	nominated: number[];
+	/** How many seats the leader nominates now. */
+	teamSize: number;
 	/** Who has voted this election (not how); the votes show in the log once all are in. */
 	voted: boolean[];
+	/** Who on the quest has played (not what). */
+	played: boolean[];
+	/** Each quest's team and the fail cards that sink it, and the result once played. */
+	quests: { size: number; fails: number; result?: string }[];
 	failed: number;
 	/** Seats the leader can't nominate now. */
 	termLimited: number[];
 	/** Seats the leader may nominate now. */
 	nominees: number[];
-	/** Seats the leader may use the power on now (who was investigated is public). */
+	/** Seats the leader may use the power on now (who was investigated is public), or the last chance may name. */
 	targets: number[];
 	enacted: Record<string, number>;
 	deck: number;
@@ -524,8 +707,14 @@ export function tableView(game: ElectionGame): TableView {
 		round: game.round,
 		phase: game.phase,
 		leader: game.leader,
-		...(game.partner === undefined ? {} : { partner: game.partner }),
+		nominated: game.nominated,
+		teamSize: teamSize(game),
 		voted: game.votes.map((v) => v !== null),
+		played: game.played.map((c) => c !== null),
+		quests: questsAt(rulesOf(game), game.names.length).map((q, i) => ({
+			...q,
+			...(game.results[i] === undefined ? {} : { result: game.results[i] })
+		})),
 		failed: game.failed,
 		termLimited: game.phase === 'nominate' ? limited : [],
 		nominees: game.phase === 'nominate' ? nominees(game) : [],
@@ -553,12 +742,12 @@ export function readElectionGame(raw: unknown): ElectionGame | undefined {
 	const rules = typeof game.game === 'string' ? electionRules(game.game) : undefined;
 	if (!rules || game.version !== rules.version) return undefined;
 	const seats = game.names?.length ?? 0;
-	const arrays = [game.roles, game.dead, game.votes, game.learned];
+	const arrays = [game.roles, game.dead, game.votes, game.played, game.learned];
 	if (!Array.isArray(game.names) || seats < rules.players.min || seats > rules.players.max)
 		return undefined;
 	if (arrays.some((a) => !Array.isArray(a) || a.length !== seats)) return undefined;
-	if (!Array.isArray(game.deck) || !Array.isArray(game.discard) || !Array.isArray(game.hand))
-		return undefined;
+	const lists = [game.deck, game.discard, game.hand, game.nominated, game.results];
+	if (lists.some((list) => !Array.isArray(list))) return undefined;
 	if (!Array.isArray(game.log) || typeof game.enacted !== 'object' || game.enacted === null)
 		return undefined;
 	if (typeof game.leader !== 'number' || typeof game.round !== 'number') return undefined;
