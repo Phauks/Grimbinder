@@ -444,8 +444,7 @@
 						"winner": "good"
 					}
 				}
-			],
-			"waits": "Open alignments: a third team wins only when every listed team is dead (game-end eliminatedWins, engine thread)"
+			]
 		},
 		{
 			"name": "the Vampires win once the Villagers and the Werewolves are all dead",
@@ -477,8 +476,7 @@
 						"winner": "vampires"
 					}
 				}
-			],
-			"waits": "Open alignments: a third team wins only when every listed team is dead (game-end eliminatedWins, engine thread)"
+			]
 		}
 	]
 }
