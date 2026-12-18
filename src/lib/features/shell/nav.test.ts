@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	ACCOUNT_ITEM,
+	PROFILE_ITEM,
 	APP_ITEMS,
 	FRIENDS_ITEM,
 	HISTORY_ITEM,
@@ -29,7 +29,7 @@ describe('navigation', () => {
 	it('gives every destination its own icon (Trevor, 2026-10-16)', () => {
 		const icons = [
 			...NAV_ITEMS,
-			ACCOUNT_ITEM,
+			PROFILE_ITEM,
 			FRIENDS_ITEM,
 			HISTORY_ITEM,
 			REPORTS_ITEM,

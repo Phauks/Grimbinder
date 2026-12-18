@@ -101,7 +101,9 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
-	'showcase.friendsLine': 'Friends to play with again.',
+	'showcase.friendsLine': 'Friends and groups to play with again.',
+	'showcase.profile': 'Profile',
+	'showcase.profileLine': 'Your laurel, picture and words at every table, with your account.',
 	'showcase.account': 'Account',
 	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
 } as const;
