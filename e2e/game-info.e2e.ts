@@ -1,6 +1,13 @@
 import { walkThrough } from './night-step.ts';
 import { expect, test } from '@playwright/test';
-import { openGameInfo, pickScript, toBoard } from './new-game.ts';
+import {
+	chooseCollection,
+	chooseGame,
+	chooseScript,
+	openGameInfo,
+	pickScript,
+	toBoard
+} from './new-game.ts';
 import { openBoardTheme } from './theme.ts';
 import { closePane } from './players.ts';
 
@@ -117,4 +124,32 @@ test('an eye on each Game info line chooses what the board corner shows, as Sett
 		'aria-pressed',
 		'true'
 	);
+});
+
+test('the board corner and Game info name the game being played, with an eye', async ({ page }) => {
+	// Trevor, 2026-12-17: "we need to include the game name, Werewolf, Mafia".
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	await chooseCollection(page, 'Werewolf');
+	await chooseScript(page, 'Classic Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(page.getByTestId('board-game')).toHaveText('Werewolf');
+
+	const info = await openGameInfo(page);
+	await expect(info.locator('tr[data-field="game"] td:last-child')).toHaveText('Werewolf');
+	const eye = info.getByRole('button', { name: 'Game on the board' });
+	await expect(eye).toHaveAttribute('aria-pressed', 'true');
+	await eye.tap();
+	await expect(eye).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByTestId('board-game')).toHaveCount(0);
+	await eye.tap();
+
+	// Blood on the Clocktower is named the same way.
+	await page.keyboard.press('Escape');
+	await page.goto('/new');
+	await pickScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(page.getByTestId('board-game')).toHaveText('Blood on the Clocktower');
 });

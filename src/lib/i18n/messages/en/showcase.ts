@@ -40,6 +40,8 @@ export const showcase = {
 		'A secret word game on one phone passed round the table: everyone but the Imposter sees the word.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
+	'showcase.publicGames': 'Public games',
+	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find official and community scripts.',
 	'showcase.library': 'Library',

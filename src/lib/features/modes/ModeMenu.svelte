@@ -10,6 +10,7 @@
 		type GameMode,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import * as gameClock from '#lib/core/rules/game-clock.ts';
 	import { optionalRuleChoices } from '#lib/core/rules/optional-rules.ts';
@@ -136,6 +137,8 @@
 		};
 	});
 	const info = $derived<GameInfoRow[]>([
+		// The game being played, now that there is more than one (Trevor, 2026-12-17).
+		{ key: 'game', label: t('modes.info.game'), value: rulesetOf(game.script).name },
 		{
 			key: 'script',
 			label: t('modes.info.script'),
