@@ -80,5 +80,5 @@ async function restore(page: Page, { gameId, record, storage }: Snapshot) {
 			}),
 		{ record: swap(record), storage: storage.map(([name, value]) => [swap(name), swap(value)]) }
 	);
-	await page.goto(`/grimoire/${id}`);
+	await page.goto(`/game/${id}`);
 }

@@ -20,7 +20,8 @@
 		proposeLateSeat,
 		type LateSeatProposal
 	} from '#lib/core/rules/setup/late-seat-proposal.ts';
-	import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -105,6 +106,10 @@
 	}
 
 	const drawn = $derived(drawState(game, lookup));
+	/** The game's types in its order; a late player takes no type that joins beyond the table. */
+	const listTypes = $derived(
+		typeOrder(rulesetOf(game.script)).filter((type) => type !== 'traveller')
+	);
 	const dealt = $derived(drawn.seen.length + drawn.bag.length);
 	const ruleCharacters = $derived([
 		...game.ruleCharacters.filter((id) => !rulesOff.includes(id)),
@@ -167,9 +172,7 @@
 	);
 
 	const taken = $derived(new Set([...seatedAfter, ...bag, ...drawn.unseated]));
-	const dealable = $derived(
-		scriptCharacters.filter((c) => SEATED_TYPES.includes(c.type as SeatedType))
-	);
+	const dealable = $derived(scriptCharacters.filter((c) => drawn.types.includes(c.type)));
 	/** Characters a player can become: their own, or one on the script not in play. */
 	const optionsFor = (seatId: SeatId) =>
 		dealable.filter((c) => c.id === fromOf(seatId) || c.id === choice[seatId] || !taken.has(c.id));
@@ -371,7 +374,7 @@
 			bind:query
 			collapsibleKey="late-player"
 			surface="sheet"
-			types={['townsfolk', 'outsider', 'minion', 'demon', 'fabled', 'loric']}
+			types={listTypes}
 			closedTypes={['loric']}
 			onSelect={(id) => {
 				const character = lookup(id);
@@ -517,7 +520,7 @@
 				characters={optionsFor(seatId)}
 				selected={[choice[seatId] ?? fromOf(seatId) ?? '']}
 				collapsibleKey="late-change"
-				types={['townsfolk', 'outsider', 'minion', 'demon']}
+				types={drawn.types}
 				onSelect={(id) => {
 					choice = { ...choice, [seatId]: id };
 					changing = undefined;

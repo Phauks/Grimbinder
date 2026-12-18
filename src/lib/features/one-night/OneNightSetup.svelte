@@ -10,8 +10,9 @@
 		type OneNightRole,
 		type OneNightSetup
 	} from '#lib/core/one-night/one-night.ts';
+	import type { Snippet } from 'svelte';
+	import type { OneNightTableSetup } from '#lib/core/one-night/one-night-party.ts';
 	import CharacterChoice from '#lib/features/setup/CharacterChoice.svelte';
-	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -22,16 +23,25 @@
 
 	/**
 	 * One Night's own first screen, after New game picked the game (Trevor, 2026-12-18: New game
-	 * only chooses the game): the players, how the table plays, the cards (one per player and
-	 * three for the centre) and the day clock, then the deal.
+	 * only chooses the game): how the table plays, the players (`seats`: names typed on one
+	 * phone, or who joined the room), the cards (one per player and three for the centre) and
+	 * the day clock, then the deal.
 	 */
+	interface Props {
+		players: readonly string[];
+		seats: Snippet;
+		/** Why the game can't start beyond its setup, such as a room that didn't open. */
+		problem?: string;
+		onstart: (setup: OneNightTableSetup) => void;
+	}
+
+	let { players, seats, problem: roomProblem, onstart }: Props = $props();
 	const last = oneNight.lastSetup();
-	let players = $state<string[]>([...last.players]);
 	let cards = $state<Partial<Record<OneNightRole, number>>>({ ...last.cards });
 	let clockSeconds = $state(last.clockSeconds ?? 0);
 
 	const setup = $derived<OneNightSetup>({ players, cards, clockSeconds });
-	const problem = $derived(setupProblem(setup));
+	const problem = $derived(roomProblem ? undefined : setupProblem(setup));
 	const need = $derived(players.length + CENTRE_CARDS);
 	const count = $derived(cardCount(cards));
 	const characters = $derived(ONE_NIGHT_ROLES.map((role) => roleCharacter('one-night', role)));
@@ -41,22 +51,23 @@
 		(cards = { ...cards, [role]: Math.max(0, Math.min(mostOf(role), n)) });
 
 	const problemText = $derived(
-		problem === 'players'
-			? t('one-night.problem.players', {
-					game: t('one-night.oneNight'),
-					least: ONE_NIGHT_MIN_PLAYERS,
-					most: ONE_NIGHT_MAX_PLAYERS
-				})
-			: problem === 'cards'
-				? t('one-night.problem.cards', { need })
-				: problem
-					? t(`word-games.problem.${problem}`)
-					: undefined
+		roomProblem ??
+			(problem === 'players'
+				? t('one-night.problem.players', {
+						game: t('one-night.oneNight'),
+						least: ONE_NIGHT_MIN_PLAYERS,
+						most: ONE_NIGHT_MAX_PLAYERS
+					})
+				: problem === 'cards'
+					? t('one-night.problem.cards', { need })
+					: problem
+						? t(`word-games.problem.${problem}`)
+						: undefined)
 	);
 </script>
 
-<PlayersSection bind:players />
-<PlayedOn />
+<PlayedOn game="one-night" />
+{@render seats()}
 <PageSection title={t('one-night.cards')}>
 	{#snippet aside()}<span class="count" data-testid="card-count"
 			>{t('one-night.cardCount', { count, need })}</span
@@ -82,7 +93,7 @@
 <SetupProblem
 	problem={problemText}
 	label={t('one-night.deal')}
-	onstart={() => oneNight.start(setup)}
+	onstart={() => onstart({ cards, clockSeconds })}
 />
 
 <style>

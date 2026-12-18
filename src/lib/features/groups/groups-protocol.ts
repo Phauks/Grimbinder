@@ -4,12 +4,20 @@
  * that, instead of having to find the associated code", and "not everyone will go every
  * time, so we can't be too spammy". So a group is a name and a join code; a Storyteller
  * chooses, per room, to show their live game in a group, and members see it when they look.
- * Nothing is sent to members. Codes travel in request bodies and the URL hash, never a query.
+ *
+ * Groups apart from friends (plan M119; Trevor, 2026-12-18: "these groups can get approval
+ * from individuals who create the group ... people can get notifications about games being
+ * hosted, and get access to those games without needing special permissions. different from
+ * the friend system"): a code asks to join and the group's owner approves; each member may
+ * turn on notifications for a group, off until they do. Codes travel in request bodies, the
+ * URL hash and a group page's path, never a query.
  */
-import type { FriendAccount } from './friends-protocol.ts';
+import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
 
-/** Groups one account can be in, its own included. */
+/** Groups one account can be in, its own and those it asked to join included. */
 export const MAX_GROUPS = 20;
+/** Requests to join one group waiting for its owner. */
+export const MAX_GROUP_REQUESTS = 100;
 /** Members in one group: a cafe's regulars. */
 export const MAX_GROUP_MEMBERS = 500;
 /** Groups one account can start in a day. */
@@ -43,9 +51,12 @@ export function normaliseGroupName(value: unknown): string | undefined {
 	return name || undefined;
 }
 
-/** A link that opens Join group with the code filled in, for a group's QR code. */
+/** Groups, in the menu under Play (plan M119). */
+export const GROUPS_PATH = '/groups';
+
+/** A link that opens Join a group with the code filled in, for a group's QR code. */
 export function groupLink(origin: string, code: string): string {
-	return `${origin}/friends#group=${code}`;
+	return `${origin}${GROUPS_PATH}#group=${code}`;
 }
 
 /** The code in a group link or its hash (`#group=…`); undefined for anything else. */
@@ -53,7 +64,7 @@ export function readGroupLink(text: string): string | undefined {
 	let hash: string;
 	try {
 		const url = new URL(text.trim());
-		if (url.pathname !== '/friends') return undefined;
+		if (url.pathname !== GROUPS_PATH) return undefined;
 		hash = url.hash;
 	} catch {
 		hash = text.trim();
@@ -71,14 +82,20 @@ export interface GroupGame {
 	at: number;
 }
 
-/** One group on the Friends page. */
+/** One group on the Groups page. */
 export interface GroupSummary {
 	code: string;
 	name: string;
-	/** Whether this account started it, and so may remove members or delete it. */
+	/** Whether this account started it, and so may approve, remove members or delete it. */
 	owner: boolean;
 	members: number;
 	games: GroupGame[];
+	/** Asked to join, and its owner hasn't answered: no games, members or code shown yet. */
+	pending?: true;
+	/** Requests to join waiting, for its owner. */
+	requests?: number;
+	/** Whether this account is notified when a game starts in it (off until turned on). */
+	notify?: true;
 }
 
 /** `GET /api/friends/groups`. */
@@ -86,16 +103,20 @@ export interface GroupsResponse {
 	groups: GroupSummary[];
 }
 
-/** Why joining or starting a group didn't happen. */
+/** Why asking to join or starting a group didn't happen. */
 export type GroupRefusal = 'not-found' | 'full' | 'limit' | 'unavailable';
 
 /** `POST /api/friends/groups/join` and `/create`: the account's groups after the change. */
 export type GroupChangeResponse =
 	({ ok: true; code: string } & GroupsResponse) | { ok: false; reason: GroupRefusal };
 
-/** `POST /api/friends/groups/members`: the group's members, for its owner. */
+/**
+ * `POST /api/friends/groups/members`, `/remove`, `/approve` and `/decline`: the group's
+ * members and the requests to join it, oldest first, for its owner.
+ */
 export interface GroupMembersResponse {
 	members: FriendAccount[];
+	requests: FriendAccount[];
 }
 
 /** `POST /api/friends/groups/room`: which of the Storyteller's groups show this room. */
@@ -118,3 +139,7 @@ export const GROUP_LEAVE_API = `${GROUPS_API}/leave`;
 export const GROUP_MEMBERS_API = `${GROUPS_API}/members`;
 export const GROUP_REMOVE_API = `${GROUPS_API}/remove`;
 export const GROUP_ROOM_API = `${GROUPS_API}/room`;
+export const GROUP_APPROVE_API = `${GROUPS_API}/approve`;
+export const GROUP_DECLINE_API = `${GROUPS_API}/decline`;
+/** `{ code, notify }`: this account's notifications for one group, answered with its groups. */
+export const GROUP_NOTIFY_API = `${GROUPS_API}/notify`;

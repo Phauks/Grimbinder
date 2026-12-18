@@ -84,8 +84,8 @@
 	function openHref(open: OpenGame) {
 		const gameId = open.game.gameId;
 		return setupComplete(open.game)
-			? resolve('/grimoire/[gameId]', { gameId })
-			: resolve('/grimoire/[gameId]/setup', { gameId });
+			? resolve('/game/[gameId]', { gameId })
+			: resolve('/game/[gameId]/setup', { gameId });
 	}
 
 	/** "Seat 3 · Ana", for the move's accessible name; on screen the player is their badge. */

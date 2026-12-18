@@ -11,6 +11,7 @@ import {
 	type OneNightRole,
 	type OneNightSetup
 } from '#lib/core/one-night/one-night.ts';
+import type { OneNightTableSetup } from '#lib/core/one-night/one-night-party.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const GAME_KEY = 'grim-games:one-night-game:v1';
@@ -18,7 +19,7 @@ const SETUP_KEY = 'grim-games:one-night-setup:v1';
 
 /** The rulebook's first game for 3 players, and five minutes of talk (our default). */
 const DEFAULT_SETUP: OneNightSetup = {
-	players: ['', '', ''],
+	players: [],
 	cards: { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 },
 	clockSeconds: 300
 };
@@ -62,6 +63,11 @@ class OneNightStore {
 	/** The same players and cards, dealt again. */
 	again(): void {
 		this.start(this.lastSetup());
+	}
+
+	/** A game started in a room: its setup kept for next time, with the typed names as they were. */
+	remember(setup: OneNightTableSetup): void {
+		writeStored(SETUP_KEY, { ...this.lastSetup(), ...setup });
 	}
 
 	set(game: OneNightGame | undefined): void {

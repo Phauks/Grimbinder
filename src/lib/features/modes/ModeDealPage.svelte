@@ -122,8 +122,7 @@
 	$effect.pre(() => {
 		if (progress) return;
 		progress = readDeal(gameId) ?? fresh();
-		if (!progress)
-			void goto(resolve('/grimoire/[gameId]/setup', { gameId }), { replaceState: true });
+		if (!progress) void goto(resolve('/game/[gameId]/setup', { gameId }), { replaceState: true });
 	});
 
 	/** Saves a change to the picks, keeping the bag's tiles unless given. */
@@ -464,7 +463,7 @@
 	     is set up (Trevor, 2026-10-29), until a tile is drawn; Restart starts the deal over after
 	     that. -->
 	<SetupNav
-		backHref={resolve('/grimoire/[gameId]/setup', { gameId })}
+		backHref={resolve('/game/[gameId]/setup', { gameId })}
 		backDisabled={picks.length > 0 || held !== undefined}
 		backLabel={t('setup.characters')}
 	>

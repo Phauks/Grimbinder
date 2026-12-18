@@ -260,7 +260,7 @@ test('a game address opens with no stored app page and no network', async ({ pag
 		await caches.delete(name);
 	}, build!);
 	await context.setOffline(true);
-	await page.goto('/grimoire/no-such-game/setup');
+	await page.goto('/game/no-such-game/setup');
 	await expect(page.getByText('There is no saved game here on this device.')).toBeVisible();
 
 	// Nothing stored at all: a page that says so, with Try again once back online.
@@ -269,7 +269,7 @@ test('a game address opens with no stored app page and no network', async ({ pag
 		for (const name of await caches.keys()) await caches.delete(name);
 	});
 	await context.setOffline(true);
-	await page.goto('/grimoire/no-such-game/setup');
+	await page.goto('/game/no-such-game/setup');
 	await expect(page.getByText('This page could not open.')).toBeVisible();
 	const retry = page.getByRole('button', { name: 'Try again' });
 	await retry.tap();

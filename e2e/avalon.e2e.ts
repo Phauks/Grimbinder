@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame } from './new-game.ts';
+import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
  * Avalon on one device passed round, on the election game's screen (Secret Hitler's rounds,
@@ -35,11 +35,7 @@ test('Avalon: a team is approved and plays its quest cards, a good seat only Suc
 	await page.getByTestId('election-create').tap();
 	await expect(page).toHaveURL(/\/avalon$/);
 	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of PLAYERS.entries()) {
-		if ((await names.count()) <= i) await page.getByRole('button', { name: 'Add player' }).tap();
-		await names.nth(i).fill(name);
-	}
+	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 
 	// The quest track: five quests sized for five players.

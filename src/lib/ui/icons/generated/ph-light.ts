@@ -41,6 +41,7 @@ import ph_bug_light from '~icons/ph/bug-light';
 import ph_calculator_light from '~icons/ph/calculator-light';
 import ph_camera_light from '~icons/ph/camera-light';
 import ph_camera_plus_light from '~icons/ph/camera-plus-light';
+import ph_campfire_light from '~icons/ph/campfire-light';
 import ph_cards_light from '~icons/ph/cards-light';
 import ph_caret_circle_down_light from '~icons/ph/caret-circle-down-light';
 import ph_caret_down_light from '~icons/ph/caret-down-light';
@@ -49,13 +50,11 @@ import ph_caret_right_light from '~icons/ph/caret-right-light';
 import ph_caret_up_light from '~icons/ph/caret-up-light';
 import ph_cat_light from '~icons/ph/cat-light';
 import ph_certificate_light from '~icons/ph/certificate-light';
-import ph_chair_light from '~icons/ph/chair-light';
 import ph_chat_centered_text_light from '~icons/ph/chat-centered-text-light';
 import ph_chat_text_light from '~icons/ph/chat-text-light';
 import ph_check_light from '~icons/ph/check-light';
 import ph_check_circle_light from '~icons/ph/check-circle-light';
 import ph_check_square_light from '~icons/ph/check-square-light';
-import ph_circle_light from '~icons/ph/circle-light';
 import ph_circle_dashed_light from '~icons/ph/circle-dashed-light';
 import ph_circle_notch_light from '~icons/ph/circle-notch-light';
 import ph_circles_three_light from '~icons/ph/circles-three-light';
@@ -72,13 +71,10 @@ import ph_copy_light from '~icons/ph/copy-light';
 import ph_copy_simple_light from '~icons/ph/copy-simple-light';
 import ph_corners_in_light from '~icons/ph/corners-in-light';
 import ph_corners_out_light from '~icons/ph/corners-out-light';
-import ph_couch_light from '~icons/ph/couch-light';
 import ph_crop_light from '~icons/ph/crop-light';
 import ph_cross_light from '~icons/ph/cross-light';
 import ph_crown_light from '~icons/ph/crown-light';
-import ph_cylinder_light from '~icons/ph/cylinder-light';
 import ph_database_light from '~icons/ph/database-light';
-import ph_desk_light from '~icons/ph/desk-light';
 import ph_device_mobile_light from '~icons/ph/device-mobile-light';
 import ph_device_tablet_light from '~icons/ph/device-tablet-light';
 import ph_diamond_light from '~icons/ph/diamond-light';
@@ -159,6 +155,7 @@ import ph_lock_open_light from '~icons/ph/lock-open-light';
 import ph_lock_simple_light from '~icons/ph/lock-simple-light';
 import ph_lock_simple_open_light from '~icons/ph/lock-simple-open-light';
 import ph_magnifying_glass_light from '~icons/ph/magnifying-glass-light';
+import ph_map_pin_light from '~icons/ph/map-pin-light';
 import ph_map_trifold_light from '~icons/ph/map-trifold-light';
 import ph_mask_happy_light from '~icons/ph/mask-happy-light';
 import ph_mask_sad_light from '~icons/ph/mask-sad-light';
@@ -174,7 +171,6 @@ import ph_moon_stars_light from '~icons/ph/moon-stars-light';
 import ph_note_pencil_light from '~icons/ph/note-pencil-light';
 import ph_notebook_light from '~icons/ph/notebook-light';
 import ph_notepad_light from '~icons/ph/notepad-light';
-import ph_office_chair_light from '~icons/ph/office-chair-light';
 import ph_paint_brush_light from '~icons/ph/paint-brush-light';
 import ph_paint_bucket_light from '~icons/ph/paint-bucket-light';
 import ph_palette_light from '~icons/ph/palette-light';
@@ -186,13 +182,13 @@ import ph_pencil_simple_light from '~icons/ph/pencil-simple-light';
 import ph_pencil_simple_line_light from '~icons/ph/pencil-simple-line-light';
 import ph_person_simple_walk_light from '~icons/ph/person-simple-walk-light';
 import ph_phone_x_light from '~icons/ph/phone-x-light';
-import ph_picnic_table_light from '~icons/ph/picnic-table-light';
 import ph_play_light from '~icons/ph/play-light';
 import ph_play_circle_light from '~icons/ph/play-circle-light';
 import ph_plus_light from '~icons/ph/plus-light';
 import ph_plus_circle_light from '~icons/ph/plus-circle-light';
 import ph_plus_square_light from '~icons/ph/plus-square-light';
 import ph_poker_chip_light from '~icons/ph/poker-chip-light';
+import ph_polygon_light from '~icons/ph/polygon-light';
 import ph_printer_light from '~icons/ph/printer-light';
 import ph_prohibit_light from '~icons/ph/prohibit-light';
 import ph_prohibit_inset_light from '~icons/ph/prohibit-inset-light';
@@ -202,6 +198,7 @@ import ph_push_pin_slash_light from '~icons/ph/push-pin-slash-light';
 import ph_puzzle_piece_light from '~icons/ph/puzzle-piece-light';
 import ph_qr_code_light from '~icons/ph/qr-code-light';
 import ph_question_light from '~icons/ph/question-light';
+import ph_rectangle_light from '~icons/ph/rectangle-light';
 import ph_scales_light from '~icons/ph/scales-light';
 import ph_scan_light from '~icons/ph/scan-light';
 import ph_scroll_light from '~icons/ph/scroll-light';
@@ -257,6 +254,7 @@ import ph_umbrella_light from '~icons/ph/umbrella-light';
 import ph_upload_simple_light from '~icons/ph/upload-simple-light';
 import ph_user_light from '~icons/ph/user-light';
 import ph_user_circle_light from '~icons/ph/user-circle-light';
+import ph_user_circle_plus_light from '~icons/ph/user-circle-plus-light';
 import ph_user_focus_light from '~icons/ph/user-focus-light';
 import ph_user_gear_light from '~icons/ph/user-gear-light';
 import ph_user_list_light from '~icons/ph/user-list-light';
@@ -318,6 +316,7 @@ const icons: IconMap = {
 	'ph:calculator-light': ph_calculator_light,
 	'ph:camera-light': ph_camera_light,
 	'ph:camera-plus-light': ph_camera_plus_light,
+	'ph:campfire-light': ph_campfire_light,
 	'ph:cards-light': ph_cards_light,
 	'ph:caret-circle-down-light': ph_caret_circle_down_light,
 	'ph:caret-down-light': ph_caret_down_light,
@@ -326,13 +325,11 @@ const icons: IconMap = {
 	'ph:caret-up-light': ph_caret_up_light,
 	'ph:cat-light': ph_cat_light,
 	'ph:certificate-light': ph_certificate_light,
-	'ph:chair-light': ph_chair_light,
 	'ph:chat-centered-text-light': ph_chat_centered_text_light,
 	'ph:chat-text-light': ph_chat_text_light,
 	'ph:check-light': ph_check_light,
 	'ph:check-circle-light': ph_check_circle_light,
 	'ph:check-square-light': ph_check_square_light,
-	'ph:circle-light': ph_circle_light,
 	'ph:circle-dashed-light': ph_circle_dashed_light,
 	'ph:circle-notch-light': ph_circle_notch_light,
 	'ph:circles-three-light': ph_circles_three_light,
@@ -349,13 +346,10 @@ const icons: IconMap = {
 	'ph:copy-simple-light': ph_copy_simple_light,
 	'ph:corners-in-light': ph_corners_in_light,
 	'ph:corners-out-light': ph_corners_out_light,
-	'ph:couch-light': ph_couch_light,
 	'ph:crop-light': ph_crop_light,
 	'ph:cross-light': ph_cross_light,
 	'ph:crown-light': ph_crown_light,
-	'ph:cylinder-light': ph_cylinder_light,
 	'ph:database-light': ph_database_light,
-	'ph:desk-light': ph_desk_light,
 	'ph:device-mobile-light': ph_device_mobile_light,
 	'ph:device-tablet-light': ph_device_tablet_light,
 	'ph:diamond-light': ph_diamond_light,
@@ -436,6 +430,7 @@ const icons: IconMap = {
 	'ph:lock-simple-light': ph_lock_simple_light,
 	'ph:lock-simple-open-light': ph_lock_simple_open_light,
 	'ph:magnifying-glass-light': ph_magnifying_glass_light,
+	'ph:map-pin-light': ph_map_pin_light,
 	'ph:map-trifold-light': ph_map_trifold_light,
 	'ph:mask-happy-light': ph_mask_happy_light,
 	'ph:mask-sad-light': ph_mask_sad_light,
@@ -451,7 +446,6 @@ const icons: IconMap = {
 	'ph:note-pencil-light': ph_note_pencil_light,
 	'ph:notebook-light': ph_notebook_light,
 	'ph:notepad-light': ph_notepad_light,
-	'ph:office-chair-light': ph_office_chair_light,
 	'ph:paint-brush-light': ph_paint_brush_light,
 	'ph:paint-bucket-light': ph_paint_bucket_light,
 	'ph:palette-light': ph_palette_light,
@@ -463,13 +457,13 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-light': ph_pencil_simple_line_light,
 	'ph:person-simple-walk-light': ph_person_simple_walk_light,
 	'ph:phone-x-light': ph_phone_x_light,
-	'ph:picnic-table-light': ph_picnic_table_light,
 	'ph:play-light': ph_play_light,
 	'ph:play-circle-light': ph_play_circle_light,
 	'ph:plus-light': ph_plus_light,
 	'ph:plus-circle-light': ph_plus_circle_light,
 	'ph:plus-square-light': ph_plus_square_light,
 	'ph:poker-chip-light': ph_poker_chip_light,
+	'ph:polygon-light': ph_polygon_light,
 	'ph:printer-light': ph_printer_light,
 	'ph:prohibit-light': ph_prohibit_light,
 	'ph:prohibit-inset-light': ph_prohibit_inset_light,
@@ -479,6 +473,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece-light': ph_puzzle_piece_light,
 	'ph:qr-code-light': ph_qr_code_light,
 	'ph:question-light': ph_question_light,
+	'ph:rectangle-light': ph_rectangle_light,
 	'ph:scales-light': ph_scales_light,
 	'ph:scan-light': ph_scan_light,
 	'ph:scroll-light': ph_scroll_light,
@@ -534,6 +529,7 @@ const icons: IconMap = {
 	'ph:upload-simple-light': ph_upload_simple_light,
 	'ph:user-light': ph_user_light,
 	'ph:user-circle-light': ph_user_circle_light,
+	'ph:user-circle-plus-light': ph_user_circle_plus_light,
 	'ph:user-focus-light': ph_user_focus_light,
 	'ph:user-gear-light': ph_user_gear_light,
 	'ph:user-list-light': ph_user_list_light,

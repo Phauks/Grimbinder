@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import ScanFieldDialog from './ScanFieldDialog.svelte';
+	import ScanFieldDialog from '#lib/features/friends/ScanFieldDialog.svelte';
 	import {
 		GROUP_CODE_LENGTH,
 		MAX_GROUP_NAME,
@@ -11,9 +11,9 @@
 	import { groups } from './groups.svelte.ts';
 
 	/**
-	 * Starts a group by name, or joins one by its code (plan F6), as Add friend asks by
-	 * username: Enter commits, a refusal stays in the dialog, and the camera reads a group's
-	 * QR code into the field. `ondone` gets the group's code.
+	 * Starts a group by name, or asks to join one by its code (plans F6, M119), as Add friend
+	 * asks by username: Enter commits, a refusal stays in the dialog, and the camera reads a
+	 * group's QR code into the field. `ondone` gets the group's code once it is started.
 	 */
 	interface Props {
 		open?: boolean;
@@ -44,8 +44,9 @@
 			const answer = mode === 'new' ? await groups.create(valid) : await groups.join(valid);
 			if (answer.ok) {
 				open = false;
-				ondone?.(answer.code);
-			} else error = t(`friends.groups.refused.${answer.reason}`);
+				// A request waits in the list for its owner; a new group opens.
+				if (mode === 'new') ondone?.(answer.code);
+			} else error = t(`groups.refused.${answer.reason}`);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -57,14 +58,14 @@
 <ScanFieldDialog
 	bind:open
 	bind:value
-	title={t(mode === 'new' ? 'friends.groups.new' : 'friends.groups.join')}
-	label={t(mode === 'new' ? 'friends.groups.name' : 'friends.groups.code')}
+	title={t(mode === 'new' ? 'groups.new' : 'groups.join')}
+	label={t(mode === 'new' ? 'groups.name' : 'groups.code')}
 	maxlength={mode === 'new' ? MAX_GROUP_NAME : GROUP_CODE_LENGTH + 2}
 	valid={!!valid}
 	{busy}
 	{error}
-	confirmLabel={t(mode === 'new' ? 'friends.groups.create' : 'friends.groups.joinOne')}
+	confirmLabel={t(mode === 'new' ? 'groups.create' : 'groups.askToJoin')}
 	onConfirm={() => void commit()}
 	read={mode === 'join' ? (text) => readGroupLink(text) ?? normaliseGroupCode(text) : undefined}
-	notCode={t('friends.groups.notGroupCode')}
+	notCode={t('groups.notGroupCode')}
 />

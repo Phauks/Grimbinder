@@ -35,7 +35,7 @@ const sequence = (...values: number[]) => {
 
 /** The first place, Cal (seat 2) the Spy, Alex (seat 0) asking first; 8 minutes. */
 function game(): SpyfallGame {
-	let g = startSpyfall({ players: PLAYERS, minutes: 8 }, sequence(0, 0.5, 0, 0, 0, 0));
+	let g = startSpyfall({ players: PLAYERS, seconds: 480 }, sequence(0, 0.5, 0, 0, 0, 0));
 	while (g.round.phase === 'deal') g = seen(g);
 	return g;
 }
@@ -110,10 +110,13 @@ describe('Spyfall', () => {
 	});
 
 	it('takes 3 to 12 players, each with their own name', () => {
-		expect(setupProblem({ players: ['A', 'B'], minutes: 8 })).toBe('players');
+		expect(setupProblem({ players: ['A', 'B'], seconds: 480 })).toBe('players');
 		const many = Array.from({ length: 13 }, (_, i) => `P${i}`);
-		expect(setupProblem({ players: many, minutes: 8 })).toBe('players');
-		expect(setupProblem({ players: PLAYERS, minutes: 8 })).toBeUndefined();
+		expect(setupProblem({ players: many, seconds: 480 })).toBe('players');
+		expect(setupProblem({ players: PLAYERS, seconds: 480 })).toBeUndefined();
+		// The clock is any length the host likes, but some length (Trevor, 2026-12-18).
+		expect(setupProblem({ players: PLAYERS, seconds: 0 })).toBe('clock');
+		expect(setupProblem({ players: PLAYERS, seconds: 45 })).toBeUndefined();
 	});
 
 	it('starts a new round at a new place, the points kept', () => {
@@ -126,7 +129,7 @@ describe('Spyfall', () => {
 	it('reads back a saved game, and no game from another format', () => {
 		const g = game();
 		expect(readSpyfall(JSON.parse(JSON.stringify(g)))).toEqual(g);
-		expect(readSpyfall({ ...g, format: 2 })).toBeUndefined();
+		expect(readSpyfall({ ...g, format: 1 })).toBeUndefined();
 	});
 });
 

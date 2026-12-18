@@ -12,7 +12,7 @@ async function startToGameSettings(page: Page) {
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await page.getByTestId('game-options').getByRole('button', { name: 'Game settings' }).tap();
 	return page.getByRole('dialog', { name: 'Game settings' }).getByTestId('game-settings');
 }
@@ -23,7 +23,7 @@ async function onToBoard(page: Page) {
 		.getByRole('button', { name: 'Close' })
 		.tap();
 	await page.getByTestId('setup-to-board').tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 }
 
 test('Game settings opens on Character selection, and a choice there is kept for that game only', async ({

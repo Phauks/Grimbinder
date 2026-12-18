@@ -46,6 +46,17 @@ export interface ScriptStats {
 	gameIds: GameId[];
 }
 
+/** One game's games (Blood on the Clocktower, Werewolf), for History's By game table. */
+export interface GameStats {
+	/** The game's ruleset id (`GameRecord.game`). */
+	game: string;
+	games: number;
+	wins: TeamCounts;
+	/** Games with a recorded winner. */
+	decided: number;
+	lastPlayed: number;
+}
+
 export interface CharacterStats {
 	characterId: CharacterId;
 	name: CharacterName;
@@ -64,6 +75,8 @@ export interface PlayerStats {
 	decided: number;
 	wins: number;
 	deaths: number;
+	/** The game they played most (`GameRecord.game`); the most recent of those tied. */
+	mostPlayed: string;
 }
 
 /** Games by who ran them; games with no Storyteller named share one row with no name. */
@@ -77,6 +90,8 @@ export interface StorytellerStats {
 
 export interface HistoryStats {
 	summary: Summary;
+	/** Each game played, most recently played first. */
+	games: GameStats[];
 	scripts: ScriptStats[];
 	storytellers: StorytellerStats[];
 	characters: CharacterStats[];
@@ -114,6 +129,9 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 	const characters = new Map<CharacterId, CharacterStats>();
 	const players = new Map<string, PlayerStats>();
 	const storytellers = new Map<string, StorytellerStats>();
+	const games = new Map<string, GameStats>();
+	/** Each player's games per game, to find the one they played most. */
+	const playedBy = new Map<string, Map<string, number>>();
 
 	for (const record of sorted) {
 		if (record.winner) wins[record.winner] = (wins[record.winner] ?? 0) + 1;
@@ -121,6 +139,23 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 		if (record.finalThree) {
 			finalThree.games++;
 			if (record.winner) finalThree.wins[record.winner] = (finalThree.wins[record.winner] ?? 0) + 1;
+		}
+
+		let played = games.get(record.game);
+		if (!played) {
+			played = {
+				game: record.game,
+				games: 0,
+				wins: { good: 0, evil: 0 },
+				decided: 0,
+				lastPlayed: record.endedAt
+			};
+			games.set(record.game, played);
+		}
+		played.games++;
+		if (record.winner) {
+			played.decided++;
+			played.wins[record.winner] = (played.wins[record.winner] ?? 0) + 1;
 		}
 
 		const key = scriptKey(record.script);
@@ -178,8 +213,23 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 			if (!name) continue;
 			let player = players.get(playerKey(name));
 			if (!player) {
-				player = { name, games: 0, teams: { good: 0, evil: 0 }, decided: 0, wins: 0, deaths: 0 };
+				player = {
+					name,
+					games: 0,
+					teams: { good: 0, evil: 0 },
+					decided: 0,
+					wins: 0,
+					deaths: 0,
+					mostPlayed: record.game
+				};
 				players.set(playerKey(name), player);
+			}
+			const counts = playedBy.get(playerKey(name)) ?? new Map<string, number>();
+			counts.set(record.game, (counts.get(record.game) ?? 0) + 1);
+			playedBy.set(playerKey(name), counts);
+			// Most recent first, so a game only takes over with strictly more games.
+			if ((counts.get(record.game) ?? 0) > (counts.get(player.mostPlayed) ?? 0)) {
+				player.mostPlayed = record.game;
 			}
 			player.games++;
 			if (team) player.teams[team] = (player.teams[team] ?? 0) + 1;
@@ -198,6 +248,7 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 			averageDays: average(sorted.map((r) => r.days)),
 			averagePlayers: average(sorted.map(playerCount))
 		},
+		games: [...games.values()],
 		scripts: [...scripts.values()],
 		storytellers: [...storytellers.values()],
 		characters: [...characters.values()],

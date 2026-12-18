@@ -86,7 +86,7 @@
 						<Button
 							icon="edit"
 							onclick={() =>
-								void goto(resolve('/grimoire/[gameId]/setup', { gameId: open.game.gameId }))}
+								void goto(resolve('/game/[gameId]/setup', { gameId: open.game.gameId }))}
 						>
 							{t('modes.towns.edit', { number: i + 1 })}
 						</Button>

@@ -17,6 +17,8 @@ export interface RoomPreview {
 		logo?: string;
 		/** No characters of its own, so an edition's name means that edition (and its logo). */
 		official: boolean;
+		/** The game it plays (`_meta.ruleset`), when not Blood on the Clocktower: its team names. */
+		ruleset?: string;
 	};
 	/** The Storyteller's name, once published, when the game has one. */
 	storyteller?: string;
@@ -37,12 +39,13 @@ export function roomPreview(
 	const preview: RoomPreview = { open: true };
 	if (removed) preview.removed = true;
 	if (script) {
-		const { name = '', author, logo } = script.meta ?? {};
+		const { name = '', author, logo, ruleset } = script.meta ?? {};
 		preview.script = {
 			name,
 			...(author ? { author } : {}),
 			...(typeof logo === 'string' && logo ? { logo } : {}),
-			official: script.entries.every((e) => e.kind === 'official')
+			official: script.entries.every((e) => e.kind === 'official'),
+			...(typeof ruleset === 'string' && ruleset ? { ruleset } : {})
 		};
 	}
 	if (room.public) {

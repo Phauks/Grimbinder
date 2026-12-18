@@ -25,6 +25,10 @@
 	import GrimViewSwitch from './GrimViewSwitch.svelte';
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
 	import ShowRolesButton from './ShowRolesButton.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import CallModerationMenu from '#lib/features/voice/moderation/CallModerationMenu.svelte';
+	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
+	import CameraReports from '#lib/features/voice/moderation/CameraReports.svelte';
 
 	/**
 	 * Players (Trevor, 2026-10-29: "player management shouldn't be under share"): every seat,
@@ -73,8 +77,23 @@
 		return t('room.players.where', { seat, state: t(PHONE_TEXT[phoneOf(entry)]) });
 	}
 
-	/** What waits from this player (the seat's mark on the board shows the same). */
-	const waiting = (memberId: string) => host.inbox.waitingFrom(memberId);
+	// ── The game's call: the Storyteller's moderation of it (Trevor, 2026-12-17: mockups OK'd;
+	// 2026-12-18: "if not, continue"). Camera reports reach the Storyteller only, here. ──
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+	const cameraReported = (memberId: string) =>
+		call?.moderation.reports?.some((r) => r.memberId === memberId) ?? false;
+	const callOut = $derived(call?.moderation.all?.removed ?? []);
+	const callName = (memberId: string) => call?.names[memberId] ?? t('room.scriptVote.unnamed');
+
+	/**
+	 * What waits from this player (the seat's mark on the board shows the same), with a reported
+	 * camera, which waits for the Storyteller's verdict as a reported picture does.
+	 */
+	function waiting(memberId: string): { count: number; urgent: boolean } {
+		const inbox = host.inbox.waitingFrom(memberId);
+		return cameraReported(memberId) ? { count: inbox.count + 1, urgent: true } : inbox;
+	}
 
 	const pictureOf = (m: RoomMember) => host.memberPicture(m);
 
@@ -208,6 +227,19 @@
 	<!-- Public Town displays (Trevor, 2026-12-18), while the room is open. -->
 	{#if host.code}<TownsSection />{/if}
 	{#if host.code}<RemovedPlayers />{/if}
+	<!-- Out of the call (Trevor, 2026-12-17, mockups OK'd): last, and only while someone is, so
+	     it shifts nothing above. They stay in the game; Let back in returns them to the call. -->
+	{#if call && callOut.length > 0}
+		<Collapsible
+			title={t('voice.moderation.out')}
+			storageKey="players-call-out"
+			band="fill"
+			pinned={false}
+			count={callOut.length}
+		>
+			<CallOutList {call} nameOf={callName} />
+		</Collapsible>
+	{/if}
 </div>
 
 <!-- Inside a player's row: where they are, their controls, then their messages. -->
@@ -223,6 +255,12 @@
 					friend={host.code && entry.seatId ? { code: host.code, seatId: entry.seatId } : undefined}
 				/>{/if}
 			<span class="muted where" data-testid="room-player-where">{where(entry)}</span>
+			<!-- Their place in the call: mute, camera off, out of the call (the ⋯ of the mockups). -->
+			{#if call?.on && entry.member && !viewOnly}<CallModerationMenu
+					{call}
+					member={entry.member.memberId}
+					name={titleOf(entry)}
+				/>{/if}
 			<!-- A red trash, asking first (Trevor's UI rules). -->
 			{#if entry.member && host.code && !viewOnly}
 				{@const memberId = entry.member.memberId}
@@ -261,6 +299,12 @@
 				onclick={() => playersDialog.showChat(memberId)}>{t('voice.chat.title')}</Button
 			>
 		{/if}
+		<!-- A camera other players reported, judged here with it live (Let it stand or Turn off). -->
+		{#if call && entry.member && cameraReported(entry.member.memberId)}<CameraReports
+				{call}
+				nameOf={callName}
+				member={entry.member.memberId}
+			/>{/if}
 	</div>
 {/snippet}
 

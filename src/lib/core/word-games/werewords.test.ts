@@ -29,7 +29,12 @@ const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 
 /** Word Pancake, Alex (seat 0) the Mayor, Cal (seat 2) the Seer, Dee (seat 3) the werewolf. */
 function game(): WerewordsGame {
-	let g = startWerewords({ players: PLAYERS, list: OWN_WORDS, ownWords: ['Pancake'], minutes: 4 });
+	let g = startWerewords({
+		players: PLAYERS,
+		list: OWN_WORDS,
+		ownWords: ['Pancake'],
+		seconds: 240
+	});
 	g = { ...g, round: { ...g.round, mayor: 0, seer: 2, werewolves: [3] } };
 	while (g.round.phase === 'deal') g = seen(g);
 	return g;
@@ -42,7 +47,7 @@ describe('Werewords', () => {
 		expect(werewolfCount(7)).toBe(2);
 		for (let i = 0; i < 50; i++) {
 			const players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-			const { round } = startWerewords({ players, list: 'food', minutes: 4 });
+			const { round } = startWerewords({ players, list: 'food', seconds: 240 });
 			expect(round.seer).not.toBe(round.mayor);
 			expect(round.werewolves).toHaveLength(2);
 			expect(new Set(round.werewolves).size).toBe(2);
@@ -101,7 +106,7 @@ describe('Werewords', () => {
 	});
 
 	it('needs 4 to 10 players', () => {
-		const setup = { list: 'food', minutes: 4 };
+		const setup = { list: 'food', seconds: 240 };
 		expect(setupProblem({ ...setup, players: ['A', 'B', 'C'] })).toBe('players');
 		expect(setupProblem({ ...setup, players: [...'ABCDEFGHIJK'] })).toBe('players');
 		expect(setupProblem({ ...setup, players: PLAYERS })).toBeUndefined();
@@ -116,6 +121,6 @@ describe('Werewords', () => {
 	it('reads back a saved game, and no game from another format', () => {
 		const g = game();
 		expect(readWerewords(JSON.parse(JSON.stringify(g)))).toEqual(g);
-		expect(readWerewords({ ...g, format: 2 })).toBeUndefined();
+		expect(readWerewords({ ...g, format: 1 })).toBeUndefined();
 	});
 });

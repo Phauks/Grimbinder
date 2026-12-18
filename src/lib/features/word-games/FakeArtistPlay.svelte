@@ -17,7 +17,6 @@
 	} from '#lib/core/word-games/fake-artist.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import DrawingPad from './DrawingPad.svelte';
@@ -25,6 +24,7 @@
 	import PassThePhone from './PassThePhone.svelte';
 	import PointsTable from './PointsTable.svelte';
 	import TableVote from './TableVote.svelte';
+	import FakeArtistSetup from './FakeArtistSetup.svelte';
 	import WordGameScreen from './WordGameScreen.svelte';
 
 	/**
@@ -81,10 +81,7 @@
 {/snippet}
 
 {#if !game || !round}
-	<NoneState text={t('word-games.noGame', { game: t('word-games.fake-artist') })} />
-	<div class="actions">
-		<Button variant="accent" icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
-	</div>
+	<FakeArtistSetup />
 {:else}
 	<WordGameScreen
 		testid="fake-artist"

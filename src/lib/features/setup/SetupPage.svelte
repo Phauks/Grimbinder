@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -227,15 +228,8 @@
 	const listedIds = $derived(
 		new Set([...scriptOrder, ...[...editionTravellers, ...scriptRules].map((c) => c.id)])
 	);
-	const TYPES: CharacterType[] = [
-		'townsfolk',
-		'outsider',
-		'minion',
-		'demon',
-		'traveller',
-		'fabled',
-		'loric'
-	];
+	/** The game's character types first, in its order (the script sheet's). */
+	const TYPES = $derived(typeOrder(rulesetOf(game?.script)));
 
 	const ready = $derived(script !== undefined && game !== undefined && s.gameId === game.gameId);
 	let extrasIncomplete = $state(false);
@@ -468,15 +462,15 @@
 		await port.flush();
 		await goto(
 			to === 'deal'
-				? resolve('/grimoire/[gameId]/deal', { gameId })
-				: resolve('/grimoire/[gameId]', { gameId })
+				? resolve('/game/[gameId]/deal', { gameId })
+				: resolve('/game/[gameId]', { gameId })
 		);
 	}
 
 	/** The draw, or for a town of a mode game the next town's setup (Alternative game modes). */
 	async function openDraw(gameId: string) {
 		const town = await afterTownBag(gameId, await loadOfficialData());
-		await goto(town?.href ?? resolve('/grimoire/[gameId]/draw', { gameId }));
+		await goto(town?.href ?? resolve('/game/[gameId]/draw', { gameId }));
 		town?.seed?.();
 	}
 

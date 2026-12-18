@@ -37,9 +37,11 @@ export function startText(startsAt: number | undefined, now: number): string {
 		return t('public-games.inHours', { count: minutes / 60 });
 	const at = new Date(startsAt!);
 	const today = new Date(now).toDateString() === at.toDateString();
+	// Not timeStyle: Intl throws when it meets weekday.
 	return new Intl.DateTimeFormat(locale.current, {
 		...(today ? {} : { weekday: 'short' }),
-		timeStyle: 'short'
+		hour: 'numeric',
+		minute: '2-digit'
 	}).format(at);
 }
 
