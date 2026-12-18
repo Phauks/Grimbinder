@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { withMotion } from './motion.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import {
 	chooseCollection,
@@ -629,8 +630,10 @@ test('with Require a name, the token stays hidden until a name is given', async 
 	await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Bag draw' }).tap();
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
-	await page.getByRole('button', { name: 'Storyteller', exact: true }).tap();
-	await page.getByText('Require a name before drawing', { exact: true }).tap();
+	// Bag draw's own copy of the switch is still on the page while that dialog closes.
+	const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+	await settings.getByRole('button', { name: 'Storyteller', exact: true }).tap();
+	await settings.getByText('Require a name before drawing', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
@@ -1996,6 +1999,8 @@ test('Hold to see character, a Bag draw setting, shows the token only while held
 test("Slot machine reveal, a Bag draw setting, spins the token before it stops on the player's", async ({
 	page
 }) => {
+	// The spin is an animation.
+	await withMotion(page);
 	// Trevor (2026-10-22): a Bag draw setting, off by default.
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');

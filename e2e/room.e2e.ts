@@ -22,6 +22,7 @@ import {
 import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
+import { withMotion } from './motion.ts';
 
 // Share's Players tab in a live room (07-accounts-and-multi-device.md §4.2): a phone gives its
 // name, the Storyteller picks its seat, and the seat is named in the grimoire. There is no
@@ -2629,6 +2630,8 @@ test("a player's initials and frame go on their seat, until a guess covers their
 }, testInfo) => {
 	// Plan R6 (Trevor, 2026-10-22: "avatar is default"; 2026-10-23: "Initials for now") and L4
 	// (players pick their frame with their avatar).
+	// The frame grows in on the seat, which takes motion on.
+	await withMotion(page);
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
