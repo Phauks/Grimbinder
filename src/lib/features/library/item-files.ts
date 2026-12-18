@@ -13,6 +13,10 @@ import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
 export { achievementsAt, artAt, modeAt };
 
+/** Whether `key` names a mode, rule, art pack or achievements set still on this device. */
+export const storeItemAt = (key: string | undefined): boolean =>
+	!!(modeAt(key) || artAt(key) || achievementsAt(key));
+
 /**
  * The game modes, special rules, art packs and achievements sets added on this device, as
  * Library items.
