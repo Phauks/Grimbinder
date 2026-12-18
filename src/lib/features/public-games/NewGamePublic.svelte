@@ -1,0 +1,87 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { draftListing, readListingDraft } from './listing-draft.ts';
+	import ListingDialog from './ListingDialog.svelte';
+	import SignInDialog from './SignInDialog.svelte';
+
+	/**
+	 * New game's Visibility card (Trevor, 2026-12-18: "public or private toggle"): Public lists the
+	 * game about to start in Public games, Private doesn't; and its listing. Off, and
+	 * kept in place, for Local Grim, which has no room. `/new#public` (Public games' Host a
+	 * public game) starts with it on.
+	 */
+	let { disabled = false }: { disabled?: boolean } = $props();
+
+	let on = $state(false);
+	let editing = $state(false);
+	let signIn = $state(false);
+	/** Turned on with no name yet: on once the listing is saved. */
+	let turningOn = false;
+	$effect(() => {
+		if (!editing) turningOn = false;
+	});
+
+	onMount(() => {
+		if (location.hash === '#public') {
+			on = true;
+			history.replaceState(history.state, '', location.pathname + location.search);
+		}
+	});
+
+	function turn(value: boolean) {
+		if (!value) {
+			on = false;
+		} else if (account.status !== 'signed-in') {
+			signIn = true;
+		} else if (!readListingDraft().listing.name) {
+			turningOn = true;
+			editing = true;
+		} else {
+			on = true;
+		}
+	}
+
+	/**
+	 * Called as the game starts: lists the room with the planned seats, which the board's own
+	 * replace once it has them. False, with the reason shown, when it can't start yet.
+	 */
+	export function start(seats: number): boolean {
+		if (!on || disabled) return true;
+		if (account.status !== 'signed-in') {
+			signIn = true;
+			return false;
+		}
+		const draft = readListingDraft();
+		if (!draft.listing.name) {
+			editing = true;
+			return false;
+		}
+		const host = roomHost();
+		host.listing.set(draftListing(draft, Date.now(), seats));
+		host.prepare();
+		return true;
+	}
+</script>
+
+<PageSection title={t('public-games.visibility')} card>
+	{#snippet aside()}
+		<Button variant="quiet" icon="edit" {disabled} onclick={() => (editing = true)}
+			>{t('public-games.listing')}</Button
+		>
+	{/snippet}
+	<Toggle label={t('public-games.public')} checked={on && !disabled} {disabled} onChange={turn} />
+</PageSection>
+<ListingDialog
+	bind:open={editing}
+	onSave={() => {
+		if (turningOn) on = true;
+		turningOn = false;
+	}}
+/>
+<SignInDialog bind:open={signIn} />

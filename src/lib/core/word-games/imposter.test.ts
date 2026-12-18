@@ -6,14 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import {
 	cardOf,
-	cleanWords,
 	GRID_SIZE,
 	clueGiven,
 	clueTurn,
 	lastGuess,
 	nextRound,
 	nextToSee,
-	OWN_WORDS,
 	readImposter,
 	roundPoints,
 	seen,
@@ -22,6 +20,7 @@ import {
 	voted,
 	type ImposterGame
 } from './imposter.ts';
+import { OWN_WORDS } from './table.ts';
 import { WORD_LISTS } from './word-lists.ts';
 
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
@@ -172,10 +171,6 @@ describe('Imposter', () => {
 		expect(setupProblem({ ...setup, ownWords: own })).toBe('grid');
 		expect(setupProblem({ ...setup, ownWords: [...own, 'One more'] })).toBeUndefined();
 		expect(setupProblem({ ...setup, grid: false, ownWords: own })).toBeUndefined();
-	});
-
-	it('trims the host’s words and drops blanks and repeats', () => {
-		expect(cleanWords([' Moon', 'MOON', '', 'Sun '])).toEqual(['Moon', 'Sun']);
 	});
 });
 

@@ -66,7 +66,25 @@ jobs:
           git fetch --depth=1 origin "$BASE"
           node scripts/check-versions.ts --run FETCH_HEAD
       - run: npm run check
+      # Lint keeps ESLint's and Prettier's results per file (by content) in node_modules/.cache/lint.
+      # Type-aware ESLint was most of lint's 8 minutes on 2026-12-18, when verify hit its 15 minute
+      # limit; with the cache a PR lints only the files it changed, from beta's newest results.
+      # beta and main lint everything from cold, since a cached file is not linted again when a
+      # type it uses changes in another file, and beta saves its results for the PRs.
+      - name: Restore lint cache
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v5
+        with:
+          path: node_modules/.cache/lint
+          key: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-${{ github.sha }}
+          restore-keys: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-
       - run: npm run lint
+      - name: Save lint cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
+        uses: actions/cache/save@v5
+        with:
+          path: node_modules/.cache/lint
+          key: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-${{ github.sha }}
       - run: npm run test:unit -- --run
       - run: npm run check:parity
       - run: npm run build
@@ -150,7 +168,7 @@ jobs:
         if: always()
         run: node scripts/flaky-summary.ts --run
       # A flaky test passes on its retry, so the job is green; the report still holds the failed
-      # attempt's trace, which is the only way to see why it flaked.
+      # attempt's screenshot and error context, and the retry's trace (playwright.config.ts).
       - if: failure() || fromJSON(steps.flaky.outputs.flaky || '0') > 0
         uses: actions/upload-artifact@v6
         with:

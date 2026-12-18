@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import ProfilePage from '#lib/features/friends/ProfilePage.svelte';
 	import type { PageProps } from './$types';
 

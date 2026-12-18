@@ -7,13 +7,19 @@ import { describe, expect, it } from 'vitest';
 import { BOTC } from './botc.ts';
 import {
 	dealtRange,
+	playerRange,
 	setupCounts,
 	startingAlignment,
 	typeWord,
 	votesToBlock,
-	winsAtAlive,
-	winsMatchingOthers
+	alignmentWins,
+	freeSetup,
+	teamLearnsItself
 } from './ports.ts';
+import { bundledGame } from './read.ts';
+import werewolf from './werewolf.json' with { type: 'json' };
+import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
+import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { rulesetOf } from './index.ts';
 import { WEREWOLF } from './werewolf.ts';
 
@@ -22,6 +28,14 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(dealtRange(BOTC)).toEqual({ min: 5, max: 15 });
 		expect(setupCounts(BOTC, 7)).toEqual({ townsfolk: 5, outsider: 0, minion: 1, demon: 1 });
 		expect(setupCounts(BOTC, 16)).toBeUndefined();
+	});
+
+	it('starts with 5 players, and more than 15 when the rest join as Travellers', () => {
+		// Players past the setup sheet's 15 join as Travellers
+		// (https://wiki.bloodontheclocktower.com/Travellers); New game goes up to 20.
+		expect(playerRange(BOTC, 20)).toEqual({ min: 5, max: 20 });
+		// Werewolf has no Travellers, so it starts within its own table.
+		expect(playerRange(WEREWOLF, 20)).toEqual({ min: 6, max: 15 });
 	});
 
 	it('every table size deals one Demon and as many characters as players', () => {
@@ -37,9 +51,12 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(votesToBlock(BOTC, 7)).toBe(4);
 	});
 
-	it('evil wins with two players alive; good wins another way', () => {
-		expect(winsAtAlive(BOTC, 'evil')).toBe(2);
-		expect(winsAtAlive(BOTC, 'good')).toBeUndefined();
+	it('good wins when the Demons are dead, evil with two alive, and evil learns itself', () => {
+		expect(alignmentWins(BOTC)).toEqual([
+			{ alignment: 'good', eliminated: 'demon' },
+			{ alignment: 'evil', aliveAtMost: 2 }
+		]);
+		expect(teamLearnsItself(BOTC)).toBe(true);
 	});
 
 	// https://wiki.bloodontheclocktower.com/Character_Types: Townsfolk and Outsiders start good,
@@ -56,10 +73,6 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(typeWord(BOTC, 'outsider')).toEqual({ one: 'Outsider', many: 'Outsiders' });
 		expect(typeWord(BOTC, 'unknown')).toEqual({ one: 'unknown', many: 'unknown' });
 	});
-
-	it('evil does not win by matching good in numbers', () => {
-		expect(winsMatchingOthers(BOTC, 'evil')).toBe(false);
-	});
 });
 
 describe('Werewolf ruleset', () => {
@@ -71,8 +84,10 @@ describe('Werewolf ruleset', () => {
 	});
 
 	it('the Werewolves win by matching the Villagers, not at two alive', () => {
-		expect(winsMatchingOthers(WEREWOLF, 'evil')).toBe(true);
-		expect(winsAtAlive(WEREWOLF, 'evil')).toBeUndefined();
+		expect(alignmentWins(WEREWOLF)).toEqual([
+			{ alignment: 'good', eliminated: 'demon' },
+			{ alignment: 'evil', matchesOthers: true }
+		]);
 	});
 
 	it('names its own types', () => {
@@ -87,5 +102,39 @@ describe('rulesetOf', () => {
 		expect(rulesetOf({ meta: {} }).id).toBe('botc');
 		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
 		expect(rulesetOf(undefined).id).toBe('botc');
+	});
+});
+
+/**
+ * A game that sets only what it must (its words, types and teams) plays the parts it leaves out
+ * as nothing, not as Blood on the Clocktower (Trevor, 2026-12-18).
+ */
+describe('a game with every optional part left out', () => {
+	const bare = bundledGame({
+		id: 'bare',
+		name: 'Bare',
+		version: 1,
+		source: 'test',
+		terms: werewolf.terms,
+		types: werewolf.types,
+		alignments: werewolf.alignments
+	});
+
+	it('has no setup sheet: the host picks every count, for 3 to 20 players', () => {
+		expect(freeSetup(bare)).toBe(true);
+		expect(dealtRange(bare)).toEqual({ min: 3, max: 20 });
+		expect(setupCounts(bare, 8)).toBeUndefined();
+		expect(dealtTypes(bare)).toEqual(['townsfolk', 'demon']);
+		const analysis = analyseSetup({ players: 8, inPlay: [], ruleset: bare });
+		expect(analysis.expected.demon).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+	});
+
+	it('counts no day vote, and the dead do not vote', () => {
+		expect(votesToBlock(bare, 8)).toBeUndefined();
+		expect(bare.death.vote).toBe('none');
+	});
+
+	it('keeps a host-run night', () => {
+		expect(bare.night).toEqual({ kind: 'host' });
 	});
 });

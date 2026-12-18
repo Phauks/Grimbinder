@@ -60,8 +60,9 @@ import {
 import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
-import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
-import { dropAvatarPicture, roomImage } from './room-image-store.ts';
+import { dropAvatarPicture } from './room-image-store.ts';
+import { roomFile } from './room-files.ts';
+import { setRoomArt } from '../src/lib/core/sync/room-art.ts';
 import { previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import {
@@ -76,6 +77,7 @@ import {
 } from './room-ledger.ts';
 import { setRoomPushAddress, type PushEnv } from './push.ts';
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
+import { hostTownMessage, tellTowns, townMessage, welcomeTown } from './room-towns.ts';
 import {
 	roomFriends,
 	roomFriendsView,
@@ -114,10 +116,11 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
-import { voiceMessage, voiceSocketGone } from './room-voice.ts';
-import type { RealtimeEnv } from './realtime-sfu.ts';
+import { transcriptCall, voiceMessage, voiceSocketGone, type TranscriptAsk } from './room-voice.ts';
+import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
+import * as listing from './room-listing.ts';
 
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv {
+export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -134,15 +137,10 @@ export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv
  * nothing then (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
  */
 const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
-/**
- * Public state is small (names and flags for at most a few dozen seats). Only the
- * Storyteller's device may send more, for a script with its own characters or the whole
- * grimoire for the view-only link.
- */
+/** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
 const MAX_MESSAGE_BYTES = 64 * 1024;
 const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 
-/** A room's picture as stored: its bytes and type (core/sync/room-images.ts). */
 /**
  * One live room (07-accounts-and-multi-device.md §4.2). The rules live in
  * `core/sync/room.ts`; this object stores the state, checks who is talking, and sends
@@ -192,9 +190,10 @@ export class Room extends DurableObject<RoomEnv> {
 	 * Claims a fresh room for a Storyteller; false if the code is already in use. The room keeps
 	 * its own code for the admins' list (rooms opened before it was kept are not listed).
 	 */
-	async open(hostKeyHash: string, code?: string): Promise<boolean> {
+	async open(hostKeyHash: string, code?: string, country?: string): Promise<boolean> {
 		if (await this.load()) return false;
 		await this.ctx.storage.put('room', newStoredRoom(hostKeyHash));
+		if (country) await this.ctx.storage.put(listing.COUNTRY_KEY, country);
 		if (code) {
 			await this.ctx.storage.put('code', code);
 			await liveGameIndex(this.env).add(code);
@@ -202,6 +201,12 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		await this.touch();
 		return true;
+	}
+
+	/** What Public games shows of this room (also its ping); undefined unless listed. */
+	async publicGame(code: string) {
+		const room = await this.load();
+		return room && listing.roomPublicGame(this.ctx.storage, code, room);
 	}
 
 	/**
@@ -256,19 +261,23 @@ export class Room extends DurableObject<RoomEnv> {
 
 	async fetch(request: Request): Promise<Response> {
 		const room = await this.load();
-		const image = parseRoomImagePath(new URL(request.url).pathname);
-		if (image) return roomImage(this.ctx.storage, request, room, image.hash, () => this.touch());
+		const file = roomFile(this.ctx.storage, request, room, () => this.touch());
+		if (file) return file;
 		if (request.headers.get('Upgrade') !== 'websocket')
 			return previewResponse(this.ctx.storage, request, room);
 		// Only the admins' route (worker/live-games.ts) reaches a room on this path, after
 		// checking the account. An admin's watching doesn't keep the room alive.
 		const admin = new URL(request.url).pathname.startsWith('/api/admin/');
-		if (room && !admin) await this.touch();
+		if (!admin) await Promise.all([room && this.touch(), noteOrigin(this.ctx, request.url)]);
 		const pair = new WebSocketPair();
 		const [client, server] = Object.values(pair);
 		this.ctx.acceptWebSocket(server, admin ? [] : accountTags(requestAccount(request)));
 		if (admin) server.serializeAttachment({ role: 'admin' } satisfies Attachment);
 		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	async transcript(ask: TranscriptAsk): Promise<string[]> {
+		return transcriptCall(this.ctx, await this.load(), ask);
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -329,7 +338,9 @@ export class Room extends DurableObject<RoomEnv> {
 				if (built !== room) await this.save((room = built));
 				send(ws, hostView(room, this.present()));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
+				await tellTowns(this.ctx, { to: ws });
 				if (openAdmins(this.ctx) > 0) send(ws, { type: 'grimoire-wanted', on: true });
+				await listing.sendListing(this.ctx.storage, ws);
 				return;
 			}
 			if (message.role === 'claim') {
@@ -337,21 +348,11 @@ export class Room extends DurableObject<RoomEnv> {
 				ws.serializeAttachment({ role: 'claim', keyHash: hash } satisfies Attachment);
 				return;
 			}
-			if (message.role === 'town') {
-				// A Public Town display: the public table and the script, as every phone has
-				// them, and no member, so it is in no list or count.
-				ws.serializeAttachment({ role: 'town' } satisfies Attachment);
-				const script = await this.ctx.storage.get<ScriptView>('script');
-				if (script) send(ws, script);
-				send(ws, townView(room));
-				// The finished grimoire, as phones get it: the town is the players' grim.
-				const reveal = await this.ctx.storage.get<RevealView>('reveal');
-				if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
-				return;
-			}
+			if (message.role === 'town') return welcomeTown(this.ctx, ws, room, hash, message.shape);
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
+			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId)) return;
 			const joined = join(room, memberId, this.present());
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });
@@ -381,11 +382,14 @@ export class Room extends DurableObject<RoomEnv> {
 			await claimMessage(this.transferRoom(), ws, who.keyHash, message, room);
 			return;
 		}
-		if (!who || who.role === 'town') return;
+		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
+		if (!who) return;
 		// Online play's voice and video (spike): its own messages, in room-voice.ts.
 		if (message.type.startsWith('voice-')) {
 			return voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
 		}
+		if (message.type === 'listing' && who.role === 'host')
+			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
 
 		if (who.role === 'player') {
 			const id = who.memberId;
@@ -459,6 +463,7 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 
+		if (await hostTownMessage(this.ctx, message)) return;
 		switch (message.type) {
 			case 'publish':
 				if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
@@ -569,6 +574,9 @@ export class Room extends DurableObject<RoomEnv> {
 				break;
 			case 'spectator-messages':
 				room = setSpectatorMessages(room, message.allow);
+				break;
+			case 'art':
+				room = setRoomArt(room, message.art);
 				break;
 			case 'count-off':
 			case 'end-count-off':
@@ -686,6 +694,7 @@ export class Room extends DurableObject<RoomEnv> {
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
 		}
 		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
+		if (who?.role === 'town') this.ctx.waitUntil(tellTowns(this.ctx, { going: ws }));
 		const env = { ctx: this.ctx, env: this.env };
 		this.ctx.waitUntil(this.load().then((room) => voiceSocketGone(env, ws, room)));
 		if (who?.role === 'player' || who?.role === 'claim') {

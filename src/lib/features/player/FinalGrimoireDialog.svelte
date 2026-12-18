@@ -27,6 +27,8 @@
 
 	let { open = $bindable(), grimoire, live = false, over, room }: Props = $props();
 	let pledged = $state(false);
+	/** The dialog's room for the board, under its title. */
+	let height = $state(0);
 </script>
 
 {#if live && !pledged}<ConfirmDialog
@@ -45,8 +47,19 @@
 		scroll={false}
 		bind:open
 	>
-		<div class="final" data-testid={live ? 'grim-view-board' : 'final-grimoire'}>
-			<SharedBoard shared={grimoire} {over} {room} toolbar={live} history={live} />
+		<div
+			class="final"
+			data-testid={live ? 'grim-view-board' : 'final-grimoire'}
+			bind:clientHeight={height}
+		>
+			<SharedBoard
+				shared={grimoire}
+				{over}
+				{room}
+				toolbar={live}
+				history={live}
+				boxHeight={height || undefined}
+			/>
 		</div>
 	</Dialog>{/if}
 

@@ -7,6 +7,8 @@
  */
 import {
 	allToTown,
+	communicationOf,
+	hasCall,
 	setMovementLocked,
 	STORYTELLER,
 	newVoiceState,
@@ -38,12 +40,21 @@ import {
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { canChat, canSpectatorChat } from '../src/lib/core/sync/room-chat.ts';
+import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
+import {
+	deliverLine,
+	reconcileStreams,
+	tellTranscribing,
+	transcribeMessage,
+	transcriptReaders,
+	type TranscribeRoomEnv
+} from './room-transcribe.ts';
+import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
 interface SfuState {
@@ -67,7 +78,7 @@ const MOVES_KEY = 'voice-moves';
 
 export interface VoiceHost {
 	ctx: DurableObjectState;
-	env: RealtimeEnv;
+	env: RealtimeEnv & TranscribeRoomEnv;
 }
 
 type Speaking = Extract<Attachment, { role: 'host' } | { role: 'player' }>;
@@ -76,10 +87,19 @@ const speakerOf = (who: Speaking) => (who.role === 'host' ? STORYTELLER : who.me
 
 /** One voice step at a time per room. */
 const queues = new WeakMap<DurableObjectState, Promise<void>>();
+/**
+ * Transcription streams get a queue of their own: a track request to the SFU can take seconds
+ * while phones connect, and switching transcription on shouldn't wait behind it.
+ */
+const streamQueues = new WeakMap<DurableObjectState, Promise<void>>();
 
-function serial(ctx: DurableObjectState, step: () => Promise<void>): Promise<void> {
-	const next = (queues.get(ctx) ?? Promise.resolve()).then(step, step);
-	queues.set(
+function serial(
+	ctx: DurableObjectState,
+	step: () => Promise<void>,
+	on: WeakMap<DurableObjectState, Promise<void>> = queues
+): Promise<void> {
+	const next = (on.get(ctx) ?? Promise.resolve()).then(step, step);
+	on.set(
 		ctx,
 		next.catch(() => {})
 	);
@@ -87,7 +107,15 @@ function serial(ctx: DurableObjectState, step: () => Promise<void>): Promise<voi
 }
 
 function rosterOf(room: RoomState): VoiceMember[] {
-	return room.members.map((m) => ({ memberId: m.memberId, seated: m.seatId !== undefined }));
+	const order = new Map(room.public?.seats.map((seat, i) => [seat.seatId, i]) ?? []);
+	return room.members.map((m) => {
+		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
+		return {
+			memberId: m.memberId,
+			seated: m.seatId !== undefined,
+			...(seat !== undefined && { seat })
+		};
+	});
 }
 
 function namesOf(room: RoomState): Record<string, string> {
@@ -138,17 +166,21 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 	const names = namesOf(room);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
 		if (!voice) {
-			send(ws, { type: 'voice-view', on: false, names });
+			send(ws, { type: 'voice-view', on: false, names, me: speaker });
 			continue;
 		}
 		const view = voiceView(voice, roster, speaker);
+		const everyone = [...new Set(voiceSockets(ctx).map((s) => s.speaker))];
+		const privateTo = messageable(voice, roster, speaker, everyone);
 		send(ws, {
 			type: 'voice-view',
 			on: true,
 			view,
 			names,
+			me: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
-			...(canSpectatorChat(roster, speaker) && { spectatorChat: true as const })
+			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
+			...(privateTo.length > 0 && { privateTo })
 		});
 	}
 }
@@ -272,6 +304,49 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		}
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
+	host.ctx.waitUntil(streamsFor(host, sfu, room));
+}
+
+/**
+ * Starts and stops transcription streams to match the call as it is when the step runs
+ * (room-transcribe.ts), on the streams' own queue. `off`: the call is ending, stop them all.
+ */
+function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Promise<void> {
+	return serial(
+		host.ctx,
+		async () => {
+			try {
+				const voice = off ? undefined : await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+				const { pubs } = await loadSfu(host.ctx);
+				if (await reconcileStreams(host.ctx, host.env, sfu, voice, rosterOf(room), pubs))
+					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx));
+			} catch (error) {
+				console.error('transcribe sync', String(error));
+			}
+		},
+		streamQueues
+	);
+}
+
+/** What the room's Transcriber asks the Room: who hears a speaker now, or a finished line. */
+export type TranscriptAsk = { speaker: string } | { line: TranscriptLine; atStart: string[] };
+
+/**
+ * Answers the room's Transcriber (through the Room's `transcript`): who reads what a speaker
+ * says now, or sends a finished line to those who heard it from start to end.
+ */
+export async function transcriptCall(
+	ctx: DurableObjectState,
+	room: RoomState | undefined,
+	ask: TranscriptAsk
+): Promise<string[]> {
+	if (!room) return [];
+	const speaker = 'line' in ask ? ask.line.speaker : ask.speaker;
+	const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
+	const inCall = Object.keys((await loadSfu(ctx)).pubs);
+	const readers = await transcriptReaders(ctx, voice, rosterOf(room), inCall, speaker);
+	if ('line' in ask) await deliverLine(voiceSockets(ctx), ask.line, ask.atStart, readers);
+	return readers;
 }
 
 /** Forgets a speaker's session: everyone stops receiving its tracks. */
@@ -335,8 +410,8 @@ function changed(
 			return { ...voice, storytellerListens: message.on ? true : undefined };
 		case 'voice-spectators':
 			return { ...voice, spectatorsSpeak: message.on ? true : undefined };
-		case 'voice-chat-kept':
-			return { ...voice, chatKept: message.on ? true : undefined };
+		case 'voice-communication':
+			return { ...voice, communication: message.rules };
 		default:
 			return undefined;
 	}
@@ -354,23 +429,46 @@ export function voiceMessage(
 	const speaker = speakerOf(who);
 	if (!message || (storytellerOnly(message) && speaker !== STORYTELLER)) return Promise.resolve();
 	// Room chat needs no SFU and doesn't wait behind its calls.
-	if (message.type === 'voice-chat') {
+	if (
+		message.type === 'voice-chat' ||
+		message.type === 'voice-chat-edit' ||
+		message.type === 'voice-chat-react'
+	) {
 		return host.ctx.storage
 			.get<VoiceState>(VOICE_KEY)
 			.then((voice) =>
-				relayChat(
-					host.ctx,
-					voice,
-					rosterOf(room),
-					voiceSockets(host.ctx),
-					ws,
-					speaker,
-					message.text,
-					message.channel
-				)
+				relayChat(host.ctx, voice, rosterOf(room), voiceSockets(host.ctx), ws, speaker, message)
 			);
 	}
-	return serial(host.ctx, async () => {
+	if (message.type === 'voice-transcribe' || message.type === 'voice-transcribe-me') {
+		return transcribeStep(host, speaker, message, room);
+	}
+	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
+}
+
+/** Transcription's switches: saved at once, streams changed on their own queue. */
+async function transcribeStep(
+	host: VoiceHost,
+	speaker: string,
+	message: Extract<VoiceClientMessage, { type: 'voice-transcribe' | 'voice-transcribe-me' }>,
+	room: RoomState
+): Promise<void> {
+	const sfu = sfuOf(host.env);
+	if (!sfu || !(await host.ctx.storage.get<VoiceState>(VOICE_KEY))) return;
+	if (!(await transcribeMessage(host.ctx, host.env, speaker, message))) return;
+	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx));
+	await streamsFor(host, sfu, room);
+}
+
+async function voiceStep(
+	host: VoiceHost,
+	ws: WebSocket,
+	who: Speaking,
+	message: VoiceClientMessage,
+	speaker: string,
+	room: RoomState
+): Promise<void> {
+	{
 		const sfu = sfuOf(host.env);
 		const { ctx } = host;
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
@@ -384,12 +482,14 @@ export function voiceMessage(
 				}
 				send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				tellViews(ctx, voice, room);
+				await tellTranscribing(ctx, host.env, [{ ws, speaker }]);
 				tellMirrors(ctx, await loadSfu(ctx), ws);
 				return;
 			}
 			if (message.type === 'voice-on') {
 				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceState());
 				if (!message.on && voice) {
+					if (sfu) await streamsFor(host, sfu, room, true);
 					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
 				}
 				tellViews(ctx, await ctx.storage.get<VoiceState>(VOICE_KEY), room);
@@ -398,6 +498,9 @@ export function voiceMessage(
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!voice) return send(ws, { type: 'voice-unavailable', reason: 'off' });
 			if (message.type === 'voice-join') {
+				// A game with no voice or cameras at any time has no call (its chat still works).
+				if (!hasCall(communicationOf(voice)))
+					return send(ws, { type: 'voice-unavailable', reason: 'off' });
 				const budget = await voiceBudget(host.env);
 				if (budget.level === 'stop')
 					return send(ws, { type: 'voice-unavailable', reason: 'budget' });
@@ -509,7 +612,7 @@ export function voiceMessage(
 			console.error('voice', message.type, String(error));
 			send(ws, { type: 'voice-error', reason: message.type });
 		}
-	});
+	}
 }
 
 /** A socket closed: when it was a speaker's last voice socket, everyone stops receiving it. */

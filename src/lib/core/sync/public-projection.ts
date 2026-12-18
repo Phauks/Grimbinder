@@ -14,7 +14,7 @@ import {
 } from '#lib/core/model/index.ts';
 import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
+import { deadVote, publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
 import {
 	parsePlayersPhase,
 	parseSetupLook,
@@ -106,6 +106,8 @@ export type PublicPhase = GamePhase;
  * them off the Storyteller's board anyway.
  */
 export interface PublicCorner {
+	/** The game being played, by name (Werewolf, Mafia), when its line is shown. */
+	game?: string;
 	/** The game's mode, if it isn't Standard, then each special rule, by name. */
 	modes: string[];
 	/** The join code's line: each phone shows the code it joined with. */
@@ -238,9 +240,20 @@ export interface PublicGameState {
 
 /** The corner's lines only, field by field, like everything else here. */
 function boardCorner(corner: PublicCorner): PublicCorner {
-	const { modes, joinCode, phase, gameTime, watchers, author, storyteller, version, players } =
-		corner;
+	const {
+		game,
+		modes,
+		joinCode,
+		phase,
+		gameTime,
+		watchers,
+		author,
+		storyteller,
+		version,
+		players
+	} = corner;
 	const view: PublicCorner = { modes: modes.map(String) };
+	if (game) view.game = String(game);
 	if (joinCode) view.joinCode = true;
 	if (phase)
 		view.phase =
@@ -342,8 +355,11 @@ export function publicProjection(
 				view.dead && characters
 					? publicVotesWithoutToken(game, seat.seatId, characters)
 					: undefined;
-			if (votes !== undefined) view.votes = votes;
-			else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
+			// A game whose dead don't vote (Werewolf) shows neither.
+			if (deadVote(game)) {
+				if (votes !== undefined) view.votes = votes;
+				else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
+			}
 			if (seat.characterId && publicTraveller?.(seat.characterId))
 				view.traveller = seat.characterId;
 			return view;

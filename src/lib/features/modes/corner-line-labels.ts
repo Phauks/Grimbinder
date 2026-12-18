@@ -4,6 +4,8 @@ import type { CornerLine } from '#lib/ui/corner-lines.ts';
 /** Each corner line by its Game info row's name, for its eye there and in Theme > Board. */
 export function cornerLineLabel(line: CornerLine): string {
 	switch (line) {
+		case 'game':
+			return t('modes.info.game');
 		case 'author':
 			return t('modes.info.author');
 		case 'version':

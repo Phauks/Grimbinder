@@ -11,7 +11,7 @@ export const characters = {
 	'characters.reminderPlaced': 'already placed',
 	/** What a reminder whose effect the Storyteller picks does (`pickedEffect`: the Angel's Something Bad, M17f). */
 	'characters.effectLabel': 'What happens',
-	'characters.effectNone': 'Storyteller’s choice',
+	'characters.effectNone': '{Host}’s choice',
 	'characters.effect.no-kill': 'Kills no one next night',
 	'characters.effect.poisoned': 'Poisoned',
 	'characters.effect.mad': 'Mad',
@@ -61,15 +61,9 @@ export const characters = {
 	'characters.tokenIconSizeHelp': "The character's picture inside character tokens.",
 	'characters.reminderIconSize': 'Character icon size',
 	'characters.reminderIconSizeHelp': "The character's picture inside reminder tokens.",
-	'characters.boardNames': 'Show character names on tokens',
-	'characters.boardNamesHelp':
-		'Writes each character’s name on its token: on the grimoire board, the player Grim tab, in Show to player and in the seat sheet. Small icons in lists stay plain.',
-	'characters.nightLeaves': 'Night leaves',
-	'characters.nightLeavesHelp':
-		'A leaf on the left for a character who acts on the first night, on the right for other nights. With numbers, a badge on each gives the night order: on the grimoire, among the characters in this game; on Reference, among every character.',
-	'characters.nightLeaves.off': 'Off',
-	'characters.nightLeaves.leaves': 'Leaves',
-	'characters.nightLeaves.numbers': 'Leaves and numbers',
+	'characters.nightBadges': 'Night order numbers',
+	'characters.nightBadgesHelp':
+		'A number on the left for a character who acts on the first night, on the right for other nights, giving the night order: on the grimoire, among the characters in this game; on Reference, among every character.',
 	'characters.nightBadgeSize': 'Night order badge size',
 	'characters.nightBadgeSizeHelp': 'The night order badges on tokens.',
 	'characters.reminderLabelWidth': 'Reminder words width',
@@ -115,8 +109,6 @@ export const characters = {
 	'characters.reminderLeaves': 'Reminder leaves',
 	'characters.reminderLeavesHelp':
 		'Leaves across the top of a token, one per reminder token the character has.',
-	'characters.setupFlower': 'Setup notation',
-	'characters.setupFlowerHelp': 'A flower at the bottom right of characters that change setup.',
 	'characters.reminderHighlight': 'Highlight reminders',
 	'characters.reminderHighlightHelp':
 		'Marks the reminders of a seat you hold, and of the night step you are on.',
@@ -124,9 +116,6 @@ export const characters = {
 	'characters.highlightLook.ring': 'Ring',
 	'characters.highlightLook.glow': 'Glow',
 	'characters.highlightLook.both': 'Ring and glow',
-	'characters.setupMovesName': 'Setup notation moves name',
-	'characters.setupMovesNameHelp':
-		'Shortens the name on the token so it stays clear of the flower.',
 	'characters.contrast.face': 'Text on tokens',
 	'characters.contrast.reminder': 'Text on reminders',
 	'characters.contrast.good': '{ratio}:1, easy to read',

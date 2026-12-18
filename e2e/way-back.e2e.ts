@@ -28,12 +28,14 @@ const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',
 	'/join/[code]': '/join/000000',
 	'/live-games/[code]': '/live-games/000000',
+	'/public-games/[code]': '/public-games/000000',
 	'/recap/[id]': '/recap/none',
 	'/town/[code]': '/town/000000',
 	'/towns/[groupId]': '/towns/none',
 	'/towns/[groupId]/draw': '/towns/none/draw',
 	'/towns/[groupId]/review': '/towns/none/review',
-	'/u/[username]': '/u/nobody'
+	'/u/[username]': '/u/nobody',
+	'/workshop/[id]': '/workshop/aaaaaaaaaa'
 };
 
 /** A game's screens, opened on a real game (the start flow's own Back needs one). */

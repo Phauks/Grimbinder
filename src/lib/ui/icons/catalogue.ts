@@ -150,6 +150,8 @@ export const ICON_SLOTS = {
 	assistance: { label: 'Storyteller', choices: ['ph:lifebuoy', 'ph:hand-heart'] },
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
+	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
+	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },
 	/**
@@ -207,6 +209,8 @@ export const ICON_SLOTS = {
 	 * pulled down over the board (Trevor, 2026-10-27: "I do like projector screen. Feels like a
 	 * cover"). */
 	cover: { label: 'Cover the screen', choices: ['ph:projector-screen', 'ph:monitor'] },
+	/** A Public Town display, the screen in the middle of the table (Trevor, 2026-12-18). */
+	publicTown: { label: 'Public Town', choices: ['ph:device-tablet', 'ph:monitor'] },
 	/** A shared grim drawn in the Storyteller's board's shape (Trevor, 2026-10-27). */
 	boardShape: { label: "Storyteller's board shape", choices: ['ph:crop', 'ph:selection'] },
 	/** Someone is watching the view-only grimoire (Trevor, 2026-10-20). */
@@ -232,6 +236,13 @@ export const ICON_SLOTS = {
 	rotateAnticlockwise: { label: 'Rotate anticlockwise', choices: ['ph:arrow-arc-left'] },
 	rotateClockwise: { label: 'Rotate clockwise', choices: ['ph:arrow-arc-right'] },
 	spread: { label: 'Distribute', choices: ['ph:circle-dashed', 'ph:dots-three-circle'] },
+	/** The room map (plan M105) and the furniture it can hold. */
+	roomMap: { label: 'Room map', choices: ['ph:map-trifold', 'ph:armchair'] },
+	couch: { label: 'Couch', choices: ['ph:couch'] },
+	armchair: { label: 'Armchair', choices: ['ph:armchair'] },
+	chair: { label: 'Chair', choices: ['ph:chair', 'ph:office-chair'] },
+	cushion: { label: 'Floor cushion', choices: ['ph:cylinder', 'ph:circle'] },
+	furnitureTable: { label: 'Table', choices: ['ph:desk', 'ph:picnic-table'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

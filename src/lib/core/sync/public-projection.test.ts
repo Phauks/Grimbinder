@@ -111,6 +111,7 @@ describe('publicProjection', () => {
 		const { game } = busyGame();
 		expect(publicProjection(game)).not.toHaveProperty('corner');
 		const corner = {
+			game: 'Werewolf',
 			modes: ['World Cup', 'Djinn limit'],
 			joinCode: true,
 			phase: { kind: 'night', number: 2, secret: 'x' } as { kind: 'night'; number: number },
@@ -123,6 +124,7 @@ describe('publicProjection', () => {
 			grimoire: 'secret'
 		};
 		expect(publicProjection(game, undefined, undefined, corner).corner).toEqual({
+			game: 'Werewolf',
 			modes: ['World Cup', 'Djinn limit'],
 			joinCode: true,
 			phase: { kind: 'night', number: 2 },
@@ -351,6 +353,15 @@ describe('publicProjection', () => {
 			false
 		);
 		expect(publicProjection(s.game).seats.some((seat) => 'traveller' in seat)).toBe(false);
+	});
+
+	// Trevor, 2026-12-17: ghost votes are specific to Clocktower; Werewolf's dead don't vote.
+	it('shows no ghost vote, nor votes, when the game says the dead do not vote', () => {
+		const s = busyGame();
+		const meta = { ...s.game.script.meta, name: 'Classic Werewolf', ruleset: 'werewolf' };
+		const shown = publicProjection({ ...s.game, script: { ...s.game.script, meta } });
+		expect(shown.seats.some((seat) => seat.dead)).toBe(true);
+		expect(shown.seats.some((seat) => 'ghostVote' in seat || 'votes' in seat)).toBe(false);
 	});
 });
 

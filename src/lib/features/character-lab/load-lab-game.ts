@@ -45,7 +45,17 @@ export async function loadLabGame(
 		}),
 		...(jinxes.length ? { jinxes } : {})
 	};
-	const open = await OpenGame.create(data, script, built.seats.length);
+	const open = await OpenGame.create(
+		data,
+		script,
+		built.seats.length,
+		undefined,
+		undefined,
+		undefined,
+		{
+			map: false
+		}
+	);
 	open.game.seating.forEach((seatId, i) => {
 		const characterId = built.seats[i];
 		const character = data.byId.get(characterId);

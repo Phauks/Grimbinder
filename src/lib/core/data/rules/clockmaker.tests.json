@@ -1,0 +1,139 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Fang Gu seated beside Pit-Hag: result one",
+			"source": "https://wiki.bloodontheclocktower.com/Clockmaker#Examples",
+			"quote": "The Fang Gu is sitting next to the Pit-Hag. During the first night, the Clockmaker learns a \"1\".",
+			"cast": ["clockmaker", "fanggu", "pithag", "chef", "empath", "sweetheart"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"at": "range.truth",
+					"is": 1
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Closest Minion sits three seats away",
+			"source": "https://wiki.bloodontheclocktower.com/Clockmaker#Examples",
+			"quote": "Clockwise from the No Dashii sits the Dreamer, the Snake Charmer, then the Evil Twin. Counterclockwise from the No Dashii sits the Mutant, the Sweetheart, the Philosopher, the Sage, then the Witch. Because the Witch is five steps away from the Demon, and the Evil Twin is three steps away from the Demon, the Clockmaker learns a \"3\" during the first night.",
+			"cast": [
+				"nodashii",
+				"dreamer",
+				"snakecharmer",
+				"eviltwin",
+				"clockmaker",
+				"witch",
+				"sage",
+				"philosopher",
+				"sweetheart",
+				"mutant"
+			],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"at": "range.truth",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "Example 3: Evil Travellers excluded; Minion is two away",
+			"source": "https://wiki.bloodontheclocktower.com/Clockmaker#Examples",
+			"quote": "The Fang Gu neighbours two Travellers, one good and one evil. Neighboring one of these Travellers is a Cerenovus. During the first night, the Clockmaker learns a \"2\", because evil Travellers are not Minions.",
+			"cast": [
+				"clockmaker",
+				"chef",
+				"cerenovus",
+				"scapegoat",
+				"fanggu",
+				"gunslinger",
+				"empath",
+				"sweetheart"
+			],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@scapegoat",
+						"alignment": "evil"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"at": "range.truth",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "is shown a number, and no players, on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Clockmaker#How_to_Run",
+			"quote": "During the first night, wake the Clockmaker. Show fingers (1, 2, etc.) equaling the distance in players from the Demon to the nearest Minion, starting with the player neighboring the Demon closer to that Minion.",
+			"cast": ["clockmaker", "fanggu", "chef", "pithag", "empath", "sweetheart"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"night": "first",
+					"matches": {
+						"kind": "number",
+						"seatCount": 0,
+						"range": {
+							"truth": 2
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "counts from the Demon the shorter way round, anticlockwise too",
+			"source": "https://wiki.bloodontheclocktower.com/Clockmaker#How_to_Run",
+			"quote": "Show fingers (1, 2, etc.) equaling the distance in players from the Demon to the nearest Minion, starting with the player neighboring the Demon closer to that Minion.",
+			"cast": ["nodashii", "clockmaker", "chef", "empath", "witch", "sage"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"at": "range.truth",
+					"is": 2
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"choice": {
+						"seats": [],
+						"number": 4
+					},
+					"is": false
+				}
+			]
+		}
+	]
+}

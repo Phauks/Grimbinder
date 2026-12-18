@@ -55,8 +55,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'note-lists.e2e.ts',
 			'number-token.e2e.ts',
 			'reminder-tray-parity.e2e.ts',
+			'room-map.e2e.ts',
 			'scratch-pad.e2e.ts',
-			'seat-sheet.e2e.ts',
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
 			'step-seat-badge.e2e.ts',
@@ -79,7 +79,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'bounty-hunter-setup.e2e.ts',
 			'character-changes.e2e.ts',
 			'character-picker.e2e.ts',
-			'character-piece.e2e.ts',
 			'fabled-abilities.e2e.ts',
 			'fake-team.e2e.ts',
 			'fang-gu-jump.e2e.ts',
@@ -87,6 +86,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'homebrew-icon-fallback.e2e.ts',
 			'if-chosen.e2e.ts',
 			'imposter.e2e.ts',
+			'undercover.e2e.ts',
+			'spyfall.e2e.ts',
+			'insider.e2e.ts',
+			'werewords.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',
@@ -133,9 +136,11 @@ export const E2E_AREAS: E2eArea[] = [
 			'player-status.e2e.ts',
 			'player-view-parity.e2e.ts',
 			'players-feedback.e2e.ts',
+			'public-games.e2e.ts',
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
@@ -158,7 +163,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'show',
 			'sound',
 			'test-room',
-			'voice'
+			'voice',
+			'public-games'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.
@@ -170,7 +176,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'back-to-town.e2e.ts',
 			'back-to-town-push.e2e.ts',
 			'claims.e2e.ts',
-			'day.e2e.ts',
 			'deal.e2e.ts',
 			'end-screens.e2e.ts',
 			'execution-pick.e2e.ts',
@@ -222,7 +227,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'none-state.e2e.ts',
 			'nothing-covered.e2e.ts',
 			'offline.e2e.ts',
-			'overlay-stack.e2e.ts',
 			'page-layout.e2e.ts',
 			'pull-to-refresh.e2e.ts',
 			'report-offline.e2e.ts',
@@ -259,6 +263,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 1,
 		files: [
+			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
 			'character-lab.e2e.ts',
 			'glossary.e2e.ts',
@@ -274,17 +279,20 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-rating.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',
-			'scripts.e2e.ts'
+			'scripts.e2e.ts',
+			'workshop.e2e.ts'
 		],
 		features: [
 			'scripts',
 			'library',
+			'art',
 			'script-builder',
 			'character-builder',
 			'character-lab',
 			'mode-builder',
 			'reference',
-			'glossary'
+			'glossary',
+			'workshop'
 		]
 	}
 ];

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { menuButton, theMenu } from './shell.ts';
 
@@ -113,9 +113,9 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 	// The spike pages have their own Spikes section after Admin (Trevor, 2026-12-17).
 	await menuButton(page).tap();
 	const spikes = page.getByRole('dialog', { name: APP_NAME }).getByRole('list', { name: 'Spikes' });
-	await expect(spikes.getByRole('link')).toHaveCount(9);
-	await spikes.getByRole('link', { name: 'Icons' }).tap();
-	await expect(page).toHaveURL(/\/spikes\/icons$/);
+	await expect(spikes.getByRole('link')).toHaveCount(1);
+	await spikes.getByRole('link', { name: 'Voice' }).tap();
+	await expect(page).toHaveURL(/\/spikes\/voice$/);
 });
 
 test('a signed-in account that is not an admin reads reports but cannot triage them', async ({

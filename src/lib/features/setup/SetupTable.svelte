@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { dealtTypes, distribution, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-	import { dealtRange } from '#lib/core/data/ruleset/ports.ts';
+	import { dealtRange, freeSetup } from '#lib/core/data/ruleset/ports.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 	interface Props {
@@ -34,7 +34,8 @@
 	const rows = $derived(distribution(ruleset));
 	const columns = $derived(Object.keys(rows).map(Number));
 	const top = $derived(dealtRange(ruleset).max);
-	const types = $derived(dealtTypes(ruleset));
+	/** A game with no setup sheet has no counts to show, only the player counts to pick. */
+	const types = $derived(freeSetup(ruleset) ? [] : dealtTypes(ruleset));
 	// Beyond the table the extra players are Travellers, so its last column still applies.
 	const current = $derived(
 		players === undefined
@@ -77,7 +78,7 @@
 	<tbody>
 		{#each types as type (type)}
 			<tr data-type={type}>
-				<th scope="row">{TYPE_PLURALS[type]}</th>
+				<th scope="row">{typePlural(type)}</th>
 				{#each columns as n (n)}
 					<!-- The whole column is the tap target; the header's button serves the keyboard. -->
 					<td

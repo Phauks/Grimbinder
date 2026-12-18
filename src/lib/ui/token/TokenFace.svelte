@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { FLOWER_ANGLE, leafLayout, type LeafMarks } from './leaves.ts';
+	import { leafLayout, type LeafMarks } from './leaves.ts';
 	import { iconFallback } from './icon-fallback.ts';
 
 	interface Props {
@@ -13,25 +13,25 @@
 		leaves: LeafMarks;
 		/** Fixed size in px, so the token never changes size when data or icons arrive. */
 		size?: number;
-		/** The character's name, written on the token (grimoire tokens, when the setting is on). */
+		/** The character's name, written along the bottom of the token (grimoire tokens). */
 		name?: string;
 		/**
-		 * Night order numbers in a badge on the side leaves (Settings, Trevor 2026-10-17): the
-		 * first night on the left leaf, other nights on the right. Shown only with the leaf.
+		 * Night order numbers in badges on the sides (Trevor 2026-10-17; 2026-12-17 they replace
+		 * the night leaves): the first night on the left, other nights on the right. Shown only
+		 * for a night the character acts on.
 		 */
 		nightNumbers?: { first?: number; other?: number };
 	}
 
 	let { src, fallback, label, leaves, size = 56, name, nightNumbers }: Props = $props();
-	// Theme > Character tokens: the reminder leaves (on), the night leaves (on) and the setup flower
-	// (off) can be switched.
+	// Theme > Character tokens: the reminder leaves and the night order numbers can be switched.
 	const appearance = $derived(preferences.current.tokenAppearance);
 	const shown = $derived({
 		...leaves,
 		...(appearance.reminderLeaves ? {} : { reminders: 0 }),
-		...(appearance.nightLeaves === 'off' ? { firstNight: false, otherNight: false } : {})
+		...(appearance.nightBadges ? {} : { firstNight: false, otherNight: false })
 	});
-	// Each badge sits on the middle of its leaf (the leaf runs from the rim inwards). The
+	// Each badge sits inside the rim at the side, where the night leaves used to be. The
 	// user's Night order badge size (--night-badge-scale) scales it about that point.
 	const badges = $derived(
 		[
@@ -44,15 +44,9 @@
 		)
 	);
 	const layout = $derived(leafLayout(shown));
-	const flower = $derived(appearance.setupFlower && !!leaves.setup);
 	// A leaf pointing up from (0,0) to (0,-19), with a midrib. Leaves hang from the rim of the
 	// face towards the middle, always inside the token (Trevor, 2026-10-15).
 	const LEAF = 'M0 0 C7 -5 7 -13 0 -19 C-7 -13 -7 -5 0 0 Z';
-	// The setup flower: five petals round a centre, inside the face at the bottom right.
-	const FLOWER_R = 36;
-	const flowerX = 50 + FLOWER_R * Math.cos((FLOWER_ANGLE * Math.PI) / 180);
-	const flowerY = 50 + FLOWER_R * Math.sin((FLOWER_ANGLE * Math.PI) / 180);
-	const PETALS = [0, 72, 144, 216, 288];
 
 	const NAME_SIZE = 13;
 	/**
@@ -83,31 +77,37 @@
 		};
 	}
 
-	// Edge: along the bottom inside the rim, clear of the side leaves (at 180° and 0°). With
-	// the setup flower (at 45°) it stops short of the flower only when Theme > Character tokens says so
-	// (off by default, Trevor 2026-10-19). The top of the rim belongs to the reminder leaves.
+	// Edge: along the bottom inside the rim, clear of the night order badges (at 180° and 0°).
+	// The top of the rim belongs to the reminder leaves.
 	const EDGE_R = 37;
 	const EDGE_FROM = 150;
-	const edgeTo = $derived(flower && appearance.setupMovesName ? 68 : 30);
+	const EDGE_TO = 30;
 	const edgePath = $derived.by(() => {
 		const point = (degrees: number) => {
 			const a = (degrees * Math.PI) / 180;
 			return `${(50 + EDGE_R * Math.cos(a)).toFixed(2)} ${(50 + EDGE_R * Math.sin(a)).toFixed(2)}`;
 		};
-		return `M ${point(EDGE_FROM)} A ${EDGE_R} ${EDGE_R} 0 0 0 ${point(edgeTo)}`;
+		return `M ${point(EDGE_FROM)} A ${EDGE_R} ${EDGE_R} 0 0 0 ${point(EDGE_TO)}`;
 	});
-	const edgeLength = $derived(fit((EDGE_R * (EDGE_FROM - edgeTo) * Math.PI) / 180));
+	const edgeLength = $derived(fit((EDGE_R * (EDGE_FROM - EDGE_TO) * Math.PI) / 180));
 
 	const pathId = $props.id();
 </script>
 
 <!-- Drawn at the size given: the Character token size setting only sizes the board's seats
      (Trevor, 2026-10-19), which pass it in. -->
-<span class="token" data-token-face role="img" aria-label={label} style:--token-size="{size}px">
+<span
+	class="token"
+	data-token-face
+	data-named={name ? '' : undefined}
+	role="img"
+	aria-label={label}
+	style:--token-size="{size}px"
+>
 	<svg viewBox="0 0 100 100" aria-hidden="true">
 		<circle class="face" cx="50" cy="50" r="48" />
 	</svg>
-	<!-- The icon fills most of the face, as on a real token (Trevor, 2026-10-16). -->
+	<!-- The icon fills most of the face, as on a real token (Trevor, 2026-10-16), less the name's band. -->
 	{#if src}<img
 			{src}
 			alt=""
@@ -117,31 +117,18 @@
 			referrerpolicy="no-referrer"
 			{@attach iconFallback(fallback)}
 		/>{/if}
-	<!-- Leaves are drawn over the icon, so they always show. -->
+	<!-- Reminder leaves are drawn over the icon, so they always show. -->
 	<svg class="marks" viewBox="0 0 100 100" aria-hidden="true">
 		{#each layout as leaf, i (i)}
 			<g
 				class="leaf"
-				data-kind={leaf.kind}
+				data-kind="reminder"
 				transform="rotate({leaf.angle + 90} 50 50) translate(50 5) rotate(180) scale(0.8)"
 			>
 				<path d={LEAF} />
 				<path class="rib" d="M0 -2 L0 -16" />
 			</g>
 		{/each}
-		{#if flower}
-			<g
-				class="flower"
-				data-kind="setup"
-				data-testid="setup-flower"
-				transform="translate({flowerX} {flowerY})"
-			>
-				{#each PETALS as angle (angle)}
-					<ellipse cx="0" cy="-4.2" rx="2.8" ry="4.2" transform="rotate({angle})" />
-				{/each}
-				<circle class="centre" r="2.4" />
-			</g>
-		{/if}
 		{#if name}
 			<!-- Never seen: only measures the name's width in the token's font. -->
 			<text class="name measure" font-size={NAME_SIZE} {@attach measureName}>{name}</text>
@@ -209,12 +196,6 @@
 		stroke: var(--token-face-shade, var(--border));
 		stroke-width: 2;
 	}
-	.flower ellipse {
-		fill: var(--token-flower);
-	}
-	.flower .centre {
-		fill: var(--token-flower-centre);
-	}
 	.leaf path {
 		fill: var(--leaf);
 	}
@@ -233,6 +214,16 @@
 		height: calc(74% * var(--token-icon, 1));
 		translate: -50% -50%;
 		object-fit: contain;
+	}
+	/* With the name along the bottom, the icon is smaller and higher, so the name has its own
+	   band and never runs over the picture (Trevor, 2026-12-17: "better fit emojis with
+	   character names so they do not overlap"). Its bottom stays above the ends of the name's
+	   arc, which rise towards the side leaves, so wide emoji (lips, a magnifying glass) clear
+	   the first and last letters too. */
+	[data-named] img {
+		top: 35%;
+		width: calc(48% * var(--token-icon, 1));
+		height: calc(48% * var(--token-icon, 1));
 	}
 	.name {
 		fill: var(--on-token);

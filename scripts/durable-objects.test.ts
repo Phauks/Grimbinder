@@ -23,9 +23,10 @@ const KEPT = {
 		LIVE_GAMES: 'LiveGameIndex',
 		PUSH_KEYS: 'PushKeyStore',
 		FRIEND_BOOKS: 'FriendBook',
-		FRIEND_GROUPS: 'FriendGroup'
+		FRIEND_GROUPS: 'FriendGroup',
+		ROOM_TRANSCRIBERS: 'RoomTranscriber'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11']
+	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12']
 };
 
 type Binding = { name: string; class_name: string };
@@ -85,7 +86,7 @@ describe('wrangler.jsonc keeps every Durable Object and its data', () => {
 
 // The shared data Worker holds accounts, share codes and reports (wrangler.data.jsonc, Trevor 2026-10-19),
 // each account's friends (plan F1, 2026-10-29) and groups (plan F6, 2026-10-31), and the admins'
-// game history (Trevor, 2026-11-12).
+// game history (Trevor, 2026-11-12) and the Workshop (Trevor, 2026-12-17).
 const DATA_KEPT = {
 	bindings: {
 		ACCOUNT_USERS: 'AccountUser',
@@ -96,9 +97,10 @@ const DATA_KEPT = {
 		FRIEND_BOOKS: 'FriendBook',
 		ACCOUNT_DIRECTORY: 'AccountDirectory',
 		FRIEND_GROUPS: 'FriendGroup',
-		GAME_LEDGER: 'GameLedger'
+		GAME_LEDGER: 'GameLedger',
+		WORKSHOPS: 'Workshop'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5']
+	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6']
 };
 
 const dataText = readFileSync(new URL('../wrangler.data.jsonc', import.meta.url), 'utf8');

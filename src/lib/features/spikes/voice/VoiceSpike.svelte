@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { CALL, MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
+	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import { MAX_ROOMS, STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { STORAGE_KEY, type StoredRoom } from '#lib/features/room/host-storage.ts';
@@ -23,6 +24,16 @@
 	let roomName = $state('');
 	let chatText = $state('');
 	let spectatorText = $state('');
+	/** Names the models should spell right, comma separated (transcription spike). */
+	let words = $state('');
+	const wordList = () =>
+		words
+			.split(',')
+			.map((word) => word.trim())
+			.filter(Boolean);
+	/** Seconds from the end of speech to the text arriving. */
+	const delayOf = (line: { endedAt: number; heardAt: number }) =>
+		((line.heardAt - line.endedAt) / 1000).toFixed(1);
 	const isStoryteller = $derived(call !== undefined && hosted?.code === normaliseRoomCode(code));
 	const people = $derived(Object.keys(call?.names ?? {}).filter((id) => id !== STORYTELLER));
 	const nameOf = (id: string) => call?.names[id] ?? id.slice(0, 6);
@@ -32,7 +43,35 @@
 	]);
 	const gameChoices = ALL_RULESETS.map((game) => ({ value: game.id, label: game.name }));
 	let gameId = $state(ALL_RULESETS[0].id);
-	const chatKept = (id: string) => rulesetById(id)?.chat.onMove === 'keep';
+	/** How the chosen game lets people talk: the game decides, not the Storyteller. */
+	const rulesOf = (id: string) => rulesetById(id)?.communication;
+	let privateTo = $state('');
+	let privateText = $state('');
+	/** Every private line, oldest first, for the bench's one list. */
+	const privateLines = $derived(
+		Object.values(call?.privateChats ?? {})
+			.flat()
+			.sort((a, b) => a.at - b.at)
+	);
+	const thumbsUp = (line: ChatLine) => (line.reactions?.['👍'] ?? []).includes(call?.me ?? '');
+
+	function sendPrivate(): boolean {
+		const text = privateText.trim();
+		const to = call?.privateTo.includes(privateTo) ? privateTo : call?.privateTo[0];
+		if (!text || !to) return false;
+		call?.message(to, text);
+		privateText = '';
+		return false;
+	}
+
+	/** Changes one of this device's lines to what is typed in room chat's box. */
+	function editLine(line: ChatLine): void {
+		const text = chatText.trim() || privateText.trim();
+		if (!text) return;
+		call?.edit(line.id, text);
+		chatText = '';
+		privateText = '';
+	}
 	const countChoices = Array.from({ length: MAX_ROOMS + 1 }, (_, n) => ({
 		value: String(n),
 		label: n ? String(n) : 'None'
@@ -132,14 +171,15 @@
 						checked={false}
 						onChange={(on) => call?.control({ type: 'voice-listen', on })}
 					/>
-					<!-- The game's rules decide whether chat is kept on moving, not the Storyteller. -->
+					<!-- The game's rules decide how people talk, not the Storyteller. -->
 					<Select
 						label="Game"
 						value={gameId}
 						options={gameChoices}
 						onChange={(id) => {
 							gameId = id;
-							call?.control({ type: 'voice-chat-kept', on: chatKept(id) });
+							const rules = rulesOf(id);
+							if (rules) call?.control({ type: 'voice-communication', rules });
 						}}
 					/>
 					<div class="row">
@@ -325,10 +365,8 @@
 			<h2>Room chat</h2>
 			<ol class="chat" data-testid="voice-chat">
 				{#each call.chat as message (message.id)}
-					<li data-from={message.from} data-scope={message.scope}>
-						<strong>{nameOf(message.from)}</strong>
-						<span class="hint">{scopeName(message.scope)}, {timeOf(message.at)}</span>
-						<p>{message.text}</p>
+					<li data-from={message.from} data-scope={message.scope} data-id={message.id}>
+						{@render lineOf(message, scopeName(message.scope))}
 					</li>
 				{:else}
 					<li class="hint">None</li>
@@ -347,6 +385,95 @@
 			</div>
 			<p class="hint" aria-live="polite" data-testid="voice-chat-refused">
 				{call.chatRefused ? 'Your last message was not sent.' : ''}
+			</p>
+		</section>
+
+		<section>
+			<h2>Transcription</h2>
+			{#if isStoryteller}
+				<TextField
+					label="Names to spell right"
+					bind:value={words}
+					disabled={!call.transcription.available}
+				/>
+				<Toggle
+					label="Transcription on"
+					checked={call.transcription.on}
+					disabled={!call.transcription.available}
+					onChange={(on) => call?.transcribe(on, wordList())}
+				/>
+			{/if}
+			<Toggle
+				label="Transcribe my voice"
+				checked={call.transcription.me}
+				disabled={!call.transcription.on}
+				onChange={(on) => call?.transcribeMe(on)}
+			/>
+			<p class="hint" data-testid="voice-transcribing">
+				{call.transcription.speakers.length
+					? `Transcribing ${call.transcription.speakers.map(nameOf).join(', ')}`
+					: 'Transcribing None'}
+			</p>
+			<ol class="chat" data-testid="voice-transcript">
+				{#each call.transcript as line (line.id)}
+					<li
+						data-speaker={line.speaker}
+						data-model={line.model}
+						data-started={line.startedAt}
+						data-ended={line.endedAt}
+						data-heard={line.heardAt}
+					>
+						<strong>{nameOf(line.speaker)}</strong>
+						<span class="hint">{line.model}, {timeOf(line.startedAt)}, {delayOf(line)} s</span>
+						<p>{line.text}</p>
+					</li>
+				{:else}
+					<li class="hint">None</li>
+				{/each}
+			</ol>
+		</section>
+
+		<section>
+			<h2>Private</h2>
+			<ol
+				class="chat"
+				data-testid="voice-private-chat"
+				data-private-to={call.privateTo.map(nameOf).sort().join(',')}
+			>
+				{#each privateLines as line (line.id)}
+					<li data-from={line.from} data-to={line.to} data-id={line.id}>
+						{@render lineOf(line, `to ${nameOf(line.to ?? '')}`)}
+					</li>
+				{:else}
+					<li class="hint">None</li>
+				{/each}
+			</ol>
+			<div class="row">
+				{#each call.privateTo as id (id)}
+					<Button
+						variant="quiet"
+						aria-pressed={(call.privateTo.includes(privateTo) ? privateTo : call.privateTo[0]) ===
+							id}
+						onclick={() => (privateTo = id)}
+					>
+						To {nameOf(id)}
+					</Button>
+				{/each}
+				<TextField
+					label="Private message"
+					bind:value={privateText}
+					maxlength={MAX_CHAT_TEXT}
+					disabled={!call.privateTo.length}
+					enterkeyhint="send"
+					oncommit={sendPrivate}
+				/>
+				<Button onclick={sendPrivate} disabled={!call.privateTo.length || !privateText.trim()}>
+					Send
+				</Button>
+			</div>
+			<p class="hint" aria-live="polite" data-testid="voice-private-refused">
+				{call.privateRefused ? 'Your last message was not sent.' : ''}
+				{call.changeRefused ? 'Your last change was not made.' : ''}
 			</p>
 		</section>
 
@@ -381,6 +508,27 @@
 		{/if}
 	{/if}
 </main>
+
+{#snippet lineOf(line: ChatLine, where: string)}
+	<strong>{nameOf(line.from)}</strong>
+	<span class="hint">{where}, {timeOf(line.at)}</span>
+	<p data-testid="voice-line-text">{line.text}</p>
+	<div class="row">
+		{#if line.history?.length}
+			<span class="hint" data-testid="voice-line-edited">Edited {line.history.length}</span>
+		{/if}
+		<Button
+			variant="quiet"
+			aria-pressed={thumbsUp(line)}
+			onclick={() => call?.react(line.id, '👍', !thumbsUp(line))}
+		>
+			👍 {line.reactions?.['👍']?.length ?? 0}
+		</Button>
+		{#if line.from === call?.me}
+			<Button variant="quiet" onclick={() => editLine(line)}>Edit</Button>
+		{/if}
+	</div>
+{/snippet}
 
 <style>
 	main {

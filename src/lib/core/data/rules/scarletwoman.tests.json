@@ -1,0 +1,674 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Executing Imp with Travellers present ends game",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#Examples",
+			"quote": "There are seven players alive: the Imp, the Scarlet Woman, two Townsfolk, and three Travellers. The Imp is executed, so the game ends and good wins because Travellers do not add to the player count for the Scarlet Woman's ability.",
+			"cast": ["imp", "scarletwoman", "chef", "monk", "beggar", "gunslinger", "thief"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@beggar",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@thief",
+						"alignment": "good"
+					}
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"holds": []
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Five players alive: Scarlet Woman becomes Imp",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#Examples",
+			"quote": "There are five players alive: the Imp, the Scarlet Woman, the Baron, and two Townsfolk. The Imp is executed. The Scarlet Woman becomes the Imp, and the game continues.",
+			"cast": ["imp", "scarletwoman", "baron", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": [
+								{
+									"rule": "becomes-demon",
+									"characterId": "scarletwoman",
+									"seats": ["@scarletwoman"]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Fortune Teller's answer flips after Imp dies",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#Examples",
+			"quote": "Brianna is the Scarlet Woman. The Fortune Teller chooses Brianna and Alex, and learns a \"no.” Later, the Imp dies, so Brianna becomes the Imp. The Fortune Teller chooses Brianna and Alex again, and learns a \"yes.\"",
+			"cast": ["fortuneteller", "scarletwoman", "chef", "imp", "monk", "empath"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@scarletwoman", "@chef"],
+						"yes": false
+					},
+					"is": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"becomes": ["scarletwoman", "imp"]
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@scarletwoman", "@chef"],
+						"yes": true
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "offers to turn the Scarlet Woman into the dead Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "If the Demon dies and there were five or more alive players immediately before the Demon died, replace the Scarlet Woman token with a spare Imp token, changing that player's character from the Scarlet Woman into the Imp.",
+			"cast": ["imp", "scarletwoman", "baron", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "scarletwoman",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"is": {
+						"into": "demon",
+						"seatId": "@scarletwoman",
+						"characterId": "imp"
+					}
+				}
+			]
+		},
+		{
+			"name": "leaves the Scarlet Woman as she is when only four were alive",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "If the Demon dies and there were five or more alive players immediately before the Demon died, replace the Scarlet Woman token with a spare Imp token, changing that player's character from the Scarlet Woman into the Imp.",
+			"cast": ["imp", "scarletwoman", "baron", "chef", "monk"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": []
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "wakes the new Imp that night to show You Are and the Imp token",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "That night, wake the new Imp, show them the YOU ARE info token, then show them the Imp token.",
+			"cast": ["imp", "scarletwoman", "baron", "chef", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"becomes": ["scarletwoman", "imp"]
+				},
+				{
+					"probe": "changedCharacters",
+					"is": [
+						{
+							"seatId": "@scarletwoman",
+							"from": "scarletwoman",
+							"characterId": "imp"
+						}
+					]
+				},
+				{
+					"probe": "characterChangeSteps",
+					"matches": [
+						{
+							"changed": {
+								"seatId": "@scarletwoman",
+								"characterId": "imp"
+							}
+						}
+					]
+				},
+				{
+					"probe": "characterChangeSteps",
+					"at": "0.reminder",
+					"contains": "*YOU ARE*"
+				}
+			]
+		},
+		{
+			"name": "keeps the Is The Demon reminder on the Scarlet Woman only",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "When this happens, mark the Scarlet Woman with the IS THE DEMON reminder and refer to that Demon's \"How to Run\" instructions.",
+			"cast": ["imp", "scarletwoman", "baron", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"seat": "scarletwoman",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"seat": "baron",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "day reminder: shows how many players are alive",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman",
+			"quote": "There are five players alive: the Imp, the Scarlet Woman, the Baron, and two Townsfolk. The Imp is executed. The Scarlet Woman becomes the Imp, and the game continues.",
+			"cast": ["imp", "scarletwoman", "baron", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "scarletwoman",
+					"at": "0.text",
+					"contains": "is alive, 5 players alive"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "scarletwoman",
+					"at": "1",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "day reminder: leaves Travellers out of the count (seven with three Travellers)",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman",
+			"quote": "There are seven players alive: the Imp, the Scarlet Woman, two Townsfolk, and three Travellers. The Imp is executed, so the game ends and good wins because Travellers do not add to the player count for the Scarlet Woman's ability.",
+			"cast": ["imp", "scarletwoman", "chef", "monk", "beggar", "gunslinger", "thief"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "scarletwoman",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "day reminder: leaves Travellers out of the count (eight with three Travellers)",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman",
+			"quote": "There are seven players alive: the Imp, the Scarlet Woman, two Townsfolk, and three Travellers. The Imp is executed, so the game ends and good wins because Travellers do not add to the player count for the Scarlet Woman's ability.",
+			"cast": ["imp", "scarletwoman", "chef", "monk", "empath", "beggar", "gunslinger", "thief"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "scarletwoman",
+					"at": "0.text",
+					"contains": "is alive, 5 players alive"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "scarletwoman",
+					"at": "1",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "star pass: with several living Minions, the Scarlet Woman is the one who becomes the Imp",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "If the Demon dies and there were five or more alive players immediately before the Demon died, replace the Scarlet Woman token with a spare Imp token, changing that player's character from the Scarlet Woman into the Imp.",
+			"cast": ["imp", "poisoner", "baron", "scarletwoman", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["imp", "imp"]
+				},
+				{
+					"probe": "starPass",
+					"is": {
+						"characterId": "imp",
+						"heirs": ["@scarletwoman", "@poisoner", "@baron"],
+						"preferred": "@scarletwoman",
+						"preferredBy": "scarletwoman"
+					}
+				}
+			]
+		},
+		{
+			"name": "star pass: five alive just before the Imp died is enough",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "If the Demon dies and there were five or more alive players immediately before the Demon died, replace the Scarlet Woman token with a spare Imp token, changing that player's character from the Scarlet Woman into the Imp.",
+			"cast": ["imp", "scarletwoman", "baron", "chef", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["imp", "imp"]
+				},
+				{
+					"probe": "starPass",
+					"matches": {
+						"preferred": "@scarletwoman",
+						"preferredBy": "scarletwoman"
+					}
+				}
+			]
+		},
+		{
+			"name": "star pass: four alive just before, any alive Minion, nobody preferred",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "If the Demon dies and there were five or more alive players immediately before the Demon died, replace the Scarlet Woman token with a spare Imp token, changing that player's character from the Scarlet Woman into the Imp.",
+			"cast": ["imp", "scarletwoman", "baron", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["imp", "imp"]
+				},
+				{
+					"probe": "starPass",
+					"is": {
+						"characterId": "imp",
+						"heirs": ["@scarletwoman", "@baron"]
+					}
+				}
+			]
+		},
+		{
+			"name": "star pass: a poisoned Scarlet Woman has no ability, so nobody is preferred",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman#How_to_Run",
+			"quote": "If the Demon dies and there were five or more alive players immediately before the Demon died, replace the Scarlet Woman token with a spare Imp token, changing that player's character from the Scarlet Woman into the Imp.",
+			"cast": ["imp", "poisoner", "scarletwoman", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"poisoned": "scarletwoman"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["imp", "imp"]
+				},
+				{
+					"probe": "starPass",
+					"at": "preferred",
+					"is": null
+				},
+				{
+					"probe": "starPass",
+					"at": "heirs",
+					"is": ["@poisoner", "@scarletwoman"]
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: is data in the Scarlet Woman's rules",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "If there would be two Demons, one of which was the Scarlet Woman, the Scarlet Woman becomes the Scarlet Woman again.",
+			"script": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "scarletwoman",
+					"partner": "alhadikhia",
+					"is": {
+						"notSecondDemon": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: keeps her the Demon while the Al-Hadikhia stays dead",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "If there would be two Demons",
+			"script": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"probe": "secondDemonReverts",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: makes her the Scarlet Woman again once the Al-Hadikhia lives",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "the Scarlet Woman becomes the Scarlet Woman again.",
+			"script": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@alhadikhia",
+						"dead": false
+					}
+				},
+				{
+					"probe": "secondDemonReverts",
+					"is": [
+						{
+							"seatId": "@scarletwoman",
+							"owner": "scarletwoman",
+							"partner": "alhadikhia"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "alhadikhia",
+					"includes": {
+						"kind": "reverts",
+						"seatId": "@scarletwoman",
+						"partner": "alhadikhia"
+					}
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: no longer fits her Is The Demon while the Al-Hadikhia lives (dead)",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "the Scarlet Woman becomes the Scarlet Woman again.",
+			"script": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"seat": "scarletwoman",
+					"not": true,
+					"contains": "jinx"
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: no longer fits her Is The Demon while the Al-Hadikhia lives (alive)",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "the Scarlet Woman becomes the Scarlet Woman again.",
+			"script": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "scarletwoman", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@alhadikhia",
+						"dead": false
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"seat": "scarletwoman",
+					"contains": "jinx"
+				}
+			]
+		},
+		{
+			"name": "Fang Gu jinx: is data in the Scarlet Woman's rules",
+			"jinx": "fanggu",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "If there would be two Demons, one of which was the Scarlet Woman, the Scarlet Woman remains the Scarlet Woman.",
+			"script": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"cast": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "scarletwoman",
+					"partner": "fanggu",
+					"is": {
+						"notSecondDemon": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Fang Gu jinx: lets the Fang Gu jump to an Outsider without the Scarlet Woman becoming the Demon",
+			"jinx": "fanggu",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "If there would be two Demons, one of which was the Scarlet Woman, the Scarlet Woman remains the Scarlet Woman.",
+			"script": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"cast": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"dies": ["fanggu", "fanggu"]
+				},
+				{
+					"probe": "gameEnds",
+					"includes": {
+						"rule": "demon-dead",
+						"holds": [
+							{
+								"rule": "death-passes"
+							}
+						]
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"not": true,
+					"includes": {
+						"rule": "demon-dead",
+						"holds": [
+							{
+								"rule": "becomes-demon"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Fang Gu jinx: still makes her the Demon when the Fang Gu dies some other way",
+			"jinx": "fanggu",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "If there would be two Demons",
+			"script": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"cast": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "fanggu"
+				},
+				{
+					"probe": "gameEnds",
+					"includes": {
+						"rule": "demon-dead",
+						"holds": [
+							{
+								"rule": "becomes-demon"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Fang Gu jinx: doesn't fit her Is The Demon while a living player is the Fang Gu (alive)",
+			"jinx": "fanggu",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "the Scarlet Woman remains the Scarlet Woman.",
+			"script": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"cast": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"seat": "scarletwoman",
+					"contains": "jinx"
+				}
+			]
+		},
+		{
+			"name": "Fang Gu jinx: doesn't fit her Is The Demon while a living player is the Fang Gu (executed)",
+			"jinx": "fanggu",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "the Scarlet Woman remains the Scarlet Woman.",
+			"script": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"cast": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "fanggu"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"seat": "scarletwoman",
+					"not": true,
+					"contains": "jinx"
+				}
+			]
+		},
+		{
+			"name": "Fang Gu jinx: says at the Fang Gu step that a Scarlet Woman marked the Demon is the Scarlet Woman",
+			"jinx": "fanggu",
+			"source": "https://wiki.bloodontheclocktower.com/Scarlet_Woman (Related Jinxes)",
+			"quote": "the Scarlet Woman remains the Scarlet Woman.",
+			"script": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"cast": ["fanggu", "scarletwoman", "butler", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"becomes": ["butler", "fanggu", "evil"]
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"probe": "secondDemonReverts",
+					"is": [
+						{
+							"seatId": "@scarletwoman",
+							"owner": "scarletwoman",
+							"partner": "fanggu"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "fanggu",
+					"includes": {
+						"kind": "reverts",
+						"seatId": "@scarletwoman",
+						"partner": "fanggu"
+					}
+				}
+			]
+		}
+	]
+}

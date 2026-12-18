@@ -102,7 +102,7 @@ export const friends = {
 	'friends.groups.membersTitle': 'Members',
 	'friends.groups.share': 'Join my group',
 	'friends.groups.qr': 'Group join code',
-	'friends.groups.storyteller': 'Storyteller: {name}',
+	'friends.groups.storyteller': '{Host}: {name}',
 	'friends.groups.leave': 'Leave group',
 	'friends.groups.delete': 'Delete group',
 	'friends.groups.remove': 'Remove {name} from the group',

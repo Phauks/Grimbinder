@@ -1,0 +1,89 @@
+/**
+ * Public games (online play, lobbies step 1; src/lib/features/public-games): listed online
+ * games anyone can browse, each with its own page, and the Storyteller's listing.
+ */
+export const publicGames = {
+	'public-games.title': 'Public games',
+	'public-games.host': 'Host a public game',
+	'public-games.search': 'Search games',
+	'public-games.searchHint': 'Name, code, script or host',
+	'public-games.filters': 'Filters',
+	'public-games.game': 'Game',
+	'public-games.allGames': 'All games',
+	'public-games.language': 'Language',
+	'public-games.anyLanguage': 'Any language',
+	'public-games.freeSeat': 'Has a free seat',
+	'public-games.tags': 'Tags',
+	'public-games.show': {
+		one: 'Show {count}',
+		other: 'Show {count}'
+	},
+	'public-games.loadFailed': 'Could not load Public games. Check the connection and try again.',
+	// The list's columns.
+	'public-games.colHost': 'Host',
+	'public-games.colCode': 'Code',
+	'public-games.colSeats': 'Seats',
+	'public-games.colStarts': 'Starts',
+	'public-games.colPing': 'Ping',
+	'public-games.seatsOf': '{seated} of {seats}',
+	'public-games.seatedOf': '{seated} of {seats} seated',
+	'public-games.now': 'Now',
+	'public-games.playing': 'Playing',
+	'public-games.playingPhase': 'Playing, {phase}',
+	'public-games.inMinutes': {
+		one: 'In {count} min',
+		other: 'In {count} min'
+	},
+	'public-games.inHours': {
+		one: 'In {count} hour',
+		other: 'In {count} hours'
+	},
+	'public-games.ms': '{ms} ms',
+	'public-games.pingUnknown': 'Not measured',
+	// The host's chosen tags, the same words on every listing.
+	'public-games.tag.beginners': 'Beginners welcome',
+	'public-games.tag.experienced': 'Experienced only',
+	'public-games.tag.teaching': 'Teaching game',
+	'public-games.tag.casual': 'Casual',
+	'public-games.tag.homebrew': 'Homebrew characters',
+	'public-games.talk': 'Talk',
+	'public-games.talkVoice': 'Voice',
+	'public-games.talkVideo': 'Voice and video',
+	'public-games.video': 'Video',
+	// About 250 kbit/s a camera and 64 kbit/s a voice, for a full table (online play write-up).
+	'public-games.data': 'Data',
+	'public-games.dataVoice': 'About 0.5 Mbps',
+	'public-games.dataVideo': 'About 3 Mbps',
+	// A game's own page.
+	'public-games.starts': 'Starts',
+	'public-games.seats': 'Seats',
+	'public-games.joinCode': 'Join code',
+	'public-games.copyCode': 'Copy join code',
+	'public-games.codeCopied': 'Join code copied',
+	'public-games.connection': 'Connection',
+	'public-games.about': 'About',
+	'public-games.open': 'Open',
+	'public-games.join': 'Join',
+	'public-games.share': 'Share',
+	'public-games.linkCopied': 'Link copied',
+	'public-games.gone': 'This game is no longer listed.',
+	'public-games.backToList': 'Public games',
+	// Public games need an account, so players can report and block each other.
+	'public-games.signInTitle': 'Sign in to play',
+	'public-games.signInBody':
+		'Public games need an account, so players can report and block each other. Games you join with a code from a friend don’t.',
+	'public-games.signIn': 'Sign in',
+	// The Storyteller's listing, from New game and the game's Session.
+	'public-games.listing': 'Public listing',
+	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.
+	'public-games.visibility': 'Visibility',
+	'public-games.public': 'Public',
+	'public-games.listed': 'Listed in Public games',
+	'public-games.aboutGame': 'About the game',
+	'public-games.name': 'Name',
+	'public-games.description': 'Description',
+	'public-games.table': 'Table',
+	'public-games.listRefusedSignIn': 'Sign in to list this game in Public games.',
+	'public-games.listRefusedInvalid': 'Give the game a name, then try again.',
+	'public-games.listOffline': 'Not connected. The listing is sent when the room is back.'
+} as const;

@@ -13,8 +13,11 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 
-/** Imposter, the secret word game, played on its own screen with no script. */
-export const IMPOSTER_GAME = 'imposter';
+/** The secret word games, each played on its own screen with no script. */
+export const WORD_GAMES = ['imposter', 'undercover', 'spyfall', 'insider', 'werewords'] as const;
+export type WordGame = (typeof WORD_GAMES)[number];
+export const isWordGame = (game: string): game is WordGame =>
+	(WORD_GAMES as readonly string[]).includes(game);
 
 /** A game of one's own is chosen as `own:<id>`, so its id never meets a bundled one's. */
 const OWN = 'own:';
@@ -22,7 +25,10 @@ const OWN = 'own:';
 export function gameOptions(): { value: string; label: string }[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
-		{ value: IMPOSTER_GAME, label: t('modes.beta', { name: t('word-games.imposter') }) },
+		...WORD_GAMES.map((game) => ({
+			value: game,
+			label: t('modes.beta', { name: t(`word-games.${game}`) })
+		})),
 		...customGames.list.map((g) => ({
 			value: `${OWN}${g.id}`,
 			label: t('modes.game.own', { name: g.name })

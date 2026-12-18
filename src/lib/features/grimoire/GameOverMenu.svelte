@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Alignment } from '#lib/core/data/types.ts';
 	import { DEFAULT_SHARE_CHOICES, type ShareChoices } from '#lib/core/engine/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -18,7 +19,7 @@
 	 * stop sharing (Trevor, 2026-11-16, option B: "allow for letting more or less").
 	 */
 	interface Props {
-		winner?: 'good' | 'evil';
+		winner?: Alignment;
 		/** "Good won", "Evil won" or "Winner not recorded". */
 		text: string;
 		/** A spectator's board or the final grimoire on a phone: the pill is only a label. */

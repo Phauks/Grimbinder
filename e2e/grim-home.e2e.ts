@@ -3,7 +3,7 @@ import { toBoard, chooseScript } from './new-game.ts';
 import { walkName, walkNext, walkThrough } from './night-step.ts';
 import { pickNumber } from './number-select.ts';
 import { tapStartGame } from './start-game.ts';
-import { openPane, paneIsSheet, storytellerPane } from './players.ts';
+import { openPane, paneBar, paneIsSheet, storytellerPane } from './players.ts';
 import { openBoardTheme } from './theme.ts';
 
 // The grim as the home screen (Trevor, 2026-11-16: "make the grim the home screen"): the Day
@@ -47,76 +47,68 @@ const endNight = (page: Page) =>
 		.locator('..')
 		.getByRole('button', { name: 'End night', exact: true });
 
-test('the Day, the Night, Notes and Players are one pane: beside the board, or Game on a phone', async ({
+test('the Day, the Night, Notes and Players are one pane: beside the board, or over it from the bar on a phone', async ({
 	page
 }) => {
 	await newGame(page);
 	const sheet = await paneIsSheet(page);
 	// No Day button: the Day is the pane's.
 	await expect(page.getByRole('button', { name: 'Day', exact: true })).toHaveCount(0);
+	const bar = paneBar(page);
 	if (sheet) {
+		// A phone opens on the board, Grim chosen in the bar along the bottom (Trevor,
+		// 2026-12-17, "B Bottom tabs").
 		await expect(storytellerPane(page)).toBeHidden();
-		await expect(page.getByTestId('game-pane-button')).toBeVisible();
+		await expect(bar.getByRole('tab', { name: 'Grim', exact: true })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 	} else {
-		// Always shown, so there is no button to open it.
+		// Always shown, so there is no bar to open it.
 		await expect(storytellerPane(page)).toBeVisible();
-		await expect(page.getByTestId('game-pane-button')).toHaveCount(0);
+		await expect(bar).toHaveCount(0);
 	}
-	// Game holds the Day and Night, Players the players and the notes (Trevor, 2026-11-18).
+	// Game holds the Day and Night, Players the players and the notes (Trevor, 2026-11-18). On a
+	// phone the bar names them, after Grim.
 	const pane = await openPane(page);
-	for (const tab of ['Game', 'Players', 'More'])
-		await expect(
-			pane
-				.getByRole('tablist', { name: 'Game', exact: true })
-				.getByRole('tab', { name: new RegExp(`^${tab}`) })
-		).toBeVisible();
+	const subjects = (sheet ? bar : pane).getByRole('tablist', { name: 'Game', exact: true });
+	const names = ['Game', 'Players', 'More'];
+	for (const tab of sheet ? ['Grim', ...names] : names)
+		await expect(subjects.getByRole('tab', { name: new RegExp(`^${tab}`) })).toBeVisible();
+	await expect(pane.getByRole('tablist', { name: 'Game', exact: true })).toHaveCount(sheet ? 0 : 1);
 	for (const tab of ['Day', 'Night'])
 		await expect(pane.getByRole('tab', { name: tab, exact: true })).toBeVisible();
 	// Before the first night, the Day tab is open, with no second timer (the board's is the one).
 	await expect(pane.getByTestId('pane-day')).toBeVisible();
 	await expect(pane.getByTestId('day-timer')).toHaveCount(0);
 	// The day's counts head the pane on every view (Trevor, 2026-11-20: "they should be on every
-	// screen on the top"): above the tabs beside the board; on a phone small in the sheet's
-	// header (Trevor, 2026-11-19, "B Header, compact").
-	const counts = page.getByTestId('day-counts');
-	const subjects = pane.getByRole('tablist', { name: 'Game', exact: true });
+	// screen on the top"), above its tabs; small on a phone (Trevor, 2026-11-19, "B Header,
+	// compact").
+	const counts = pane.getByTestId('day-counts');
+	const views = pane.getByRole('tablist', { name: 'Game views', exact: true });
 	await expect(counts).toBeVisible();
-	if (sheet) {
-		await expect(pane.getByTestId('pane-day').getByTestId('day-counts')).toHaveCount(0);
-		await expect(page.getByTestId('dialog-head-actions').getByTestId('day-counts')).toBeVisible();
-		// In the title's place, from the left (Trevor, 2026-11-19: "You can remove "game" in
-		// header and only have the pills, left aligned"; 2026-11-20: "Remove "Game" From
-		// header"); the sheet is still named Game.
-		const dialog = page.getByRole('dialog', { name: 'Game', exact: true });
-		const heading = (await dialog.getByRole('heading', { name: 'Game' }).boundingBox())!;
-		expect(heading.width).toBeLessThan(2);
-		const box = (await counts.boundingBox())!;
-		const tabs = (await subjects.boundingBox())!;
-		expect(Math.abs(box.x - tabs.x)).toBeLessThan(24);
-	} else {
-		await expect(pane.getByTestId('pane-day').getByTestId('day-counts')).toHaveCount(0);
-		// Above the tabs.
-		expect((await counts.boundingBox())!.y).toBeLessThan((await subjects.boundingBox())!.y);
-	}
+	await expect(pane.getByTestId('pane-day').getByTestId('day-counts')).toHaveCount(0);
+	expect((await counts.boundingBox())!.y).toBeLessThan((await views.boundingBox())!.y);
 
 	// The Night tab lists the nights' steps, each night closing from its header. The counts and
 	// the tabs stay put.
-	const tabsAt = (await subjects.boundingBox())!.y;
+	const tabsAt = (await views.boundingBox())!.y;
 	await pane.getByRole('tab', { name: /^Night/ }).tap();
-	expect((await subjects.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
+	expect((await views.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
 	const night = pane.getByTestId('pane-night');
 	await expect(night.getByRole('button', { name: /^First night/ })).toBeVisible();
 	await expect(night.getByRole('button', { name: /^Other nights/ })).toBeVisible();
 	await expect(counts).toBeVisible();
-	if (sheet) {
-		const dialog = page.getByRole('dialog', { name: 'Game', exact: true });
-		const heading = (await dialog.getByRole('heading', { name: 'Game' }).boundingBox())!;
-		expect(heading.width).toBeLessThan(2);
-	}
 	// And on another subject's view.
-	await pane.getByRole('tab', { name: /^More/ }).tap();
+	await subjects.getByRole('tab', { name: /^More/ }).tap();
 	await expect(counts).toBeVisible();
-	expect((await subjects.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
+	const moreViews = pane.getByRole('tablist', { name: 'More views', exact: true });
+	expect((await moreViews.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
+	if (sheet) {
+		// Grim goes back to the board, which kept its place under the pane.
+		await bar.getByRole('tab', { name: 'Grim', exact: true }).tap();
+		await expect(storytellerPane(page)).toBeHidden();
+	}
 });
 
 test("tonight's step is the pane's Night tab, with the strip's Next", async ({ page }) => {

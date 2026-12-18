@@ -1,0 +1,145 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Minions nominated, so the Town Crier hears yes",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#Examples",
+			"quote": "Today, four players nominated. Two of them were Minions. Many players voted, but there was no execution. That night, the Town Crier learns a “yes.”",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "nominate": ["witch", "chef"] },
+				{ "nominate": ["chef", "witch"] },
+				{ "nominate": ["cerenovus", "empath"] },
+				{ "nominate": ["empath", "vortox"] },
+				{
+					"probe": "nightAnswer",
+					"seat": "towncrier",
+					"character": "towncrier",
+					"matches": { "kind": "yes-no", "value": true, "because": ["@witch", "@cerenovus"] }
+				}
+			]
+		},
+		{
+			"name": "Example 2: Exiled Traveller means the Town Crier hears no",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#Examples",
+			"quote": "A Minion called for the exile of a Traveller, who was exiled. That night, the Town Crier learns a “no.” (Exiles are never affected by character abilities.)",
+			"cast": ["towncrier", "witch", "chef", "empath", "vortox", "thief"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@thief", "alignment": "good" } },
+				{ "do": { "type": "Exile", "seatId": "@thief" } },
+				{ "probe": "todaysNominations", "is": [] },
+				{
+					"probe": "nightAnswer",
+					"seat": "towncrier",
+					"character": "towncrier",
+					"not": true,
+					"matches": { "value": true }
+				},
+				{ "do": { "type": "SetDayMark", "mark": "minion-nominated", "value": false } },
+				{
+					"probe": "nightAnswer",
+					"seat": "towncrier",
+					"character": "towncrier",
+					"matches": { "kind": "yes-no", "value": false }
+				}
+			]
+		},
+		{
+			"name": "each dawn the Town Crier is marked Minions Not Nominated, and Minion Nominated comes off",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#How_to_Run",
+			"quote": "Each dawn, mark the Town Crier with the MINIONS NOT NOMINATED reminder, and remove the MINION NOMINATED reminder, if any.",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "do": { "type": "SetDayMark", "mark": "minion-nominated", "value": true } },
+				{ "newDay": true },
+				{
+					"probe": "game.at",
+					"path": "seats.@towncrier.reminders",
+					"matches": [{ "characterId": "towncrier", "label": "Minions Not Nominated" }]
+				}
+			]
+		},
+		{
+			"name": "a Minion nominating swaps in Minion Nominated (a good player nominates)",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#How_to_Run",
+			"quote": "Each day, if any Minion makes a nomination, replace the MINIONS NOT NOMINATED reminder with the MINION NOMINATED reminder.",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "newDay": true },
+				{ "nominate": ["chef", "witch"] },
+				{
+					"probe": "game.at",
+					"path": "seats.@towncrier.reminders",
+					"matches": [{ "characterId": "towncrier", "label": "Minions Not Nominated" }]
+				}
+			]
+		},
+		{
+			"name": "a Minion nominating swaps in Minion Nominated (a Minion nominates)",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#How_to_Run",
+			"quote": "Each day, if any Minion makes a nomination, replace the MINIONS NOT NOMINATED reminder with the MINION NOMINATED reminder.",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "newDay": true },
+				{ "nominate": ["cerenovus", "chef"] },
+				{
+					"probe": "game.at",
+					"path": "seats.@towncrier.reminders",
+					"matches": [{ "characterId": "towncrier", "label": "Minion Nominated" }]
+				}
+			]
+		},
+		{
+			"name": "the token on the Town Crier gives the answer at night (no)",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#How_to_Run",
+			"quote": "Each night except the first, wake the Town Crier. If the Town Crier is marked MINIONS NOT NOMINATED, shake your head no. If the Town Crier is marked MINION NOMINATED, nod your head yes.",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "newDay": true },
+				{ "do": { "type": "SetDayMark", "mark": "minion-nominated", "value": false } },
+				{
+					"probe": "nightAnswer",
+					"seat": "towncrier",
+					"character": "towncrier",
+					"matches": { "kind": "yes-no", "value": false }
+				}
+			]
+		},
+		{
+			"name": "the token on the Town Crier gives the answer at night (yes)",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#How_to_Run",
+			"quote": "Each night except the first, wake the Town Crier. If the Town Crier is marked MINIONS NOT NOMINATED, shake your head no. If the Town Crier is marked MINION NOMINATED, nod your head yes.",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "newDay": true },
+				{ "do": { "type": "SetDayMark", "mark": "minion-nominated", "value": true } },
+				{
+					"probe": "nightAnswer",
+					"seat": "towncrier",
+					"character": "towncrier",
+					"matches": { "kind": "yes-no", "value": true }
+				}
+			]
+		},
+		{
+			"name": "asks the Storyteller whether a Minion nominated when nothing was recorded",
+			"source": "https://wiki.bloodontheclocktower.com/Town_Crier#How_to_Run",
+			"quote": "If you forget whether a Minion made a nomination or not, wake each Minion at night and ask by showing them the DID YOU NOMINATE TODAY? info token.",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "newDay": true },
+				{ "probe": "game.at", "path": "today.marks.minion-nominated", "is": null }
+			]
+		},
+		{
+			"name": "stops asking once the Town Crier is dead",
+			"source": "https://wiki.bloodontheclocktower.com/Glossary",
+			"quote": "When a player dies, their life token flips over, they gain a shroud in the Grimoire, they immediately lose their ability, and any persistent effects of their ability immediately end.",
+			"cast": ["towncrier", "witch", "cerenovus", "chef", "empath", "vortox"],
+			"steps": [
+				{ "probe": "marksInPlay", "is": ["minion-nominated"] },
+				{ "dies": "towncrier" },
+				{ "probe": "marksInPlay", "is": [] }
+			]
+		}
+	]
+}

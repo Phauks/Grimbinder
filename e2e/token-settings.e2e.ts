@@ -149,54 +149,27 @@ test('border, reminder text and reminder text band are colours of their own', as
 	expect(await rootStyle(page, '--reminder-face')).not.toBe('#336622');
 });
 
-test('reminder leaves and setup notation can be shown or hidden', async ({ page }) => {
-	// Trevor (2026-10-18): "add option to show or hide Reminder Leaves and Setup Notation".
+test('reminder leaves can be shown or hidden, and there are no night leaves or setup flower', async ({
+	page
+}) => {
+	// Trevor (2026-10-18): "add option to show or hide Reminder Leaves". Trevor (2026-12-17):
+	// "remove leaves, just turn to numbers. remove setup flower".
 	await boardWith(page, ['Poisoner', 'Baron']);
 	const theme = await openBoardTheme(page, 'Character tokens');
 	const leaves = seat(page, 1).locator('.leaf[data-kind="reminder"]');
 	await expect.poll(() => leaves.count()).toBeGreaterThan(0);
-	// Both nights' leaves too: the Poisoner wakes on both kinds of night.
-	await expect(seat(page, 1).locator('.leaf[data-kind="night"]')).toHaveCount(2);
+	// The Poisoner wakes on both kinds of night: numbers, not leaves.
+	await expect(seat(page, 1).locator('.leaf[data-kind="night"]')).toHaveCount(0);
+	await expect(seat(page, 1).getByTestId('night-badge')).toHaveCount(2);
 	await theme.getByText('Reminder leaves', { exact: true }).tap();
 	await expect(leaves).toHaveCount(0);
-	// The Baron changes setup, so its flower follows the switch.
-	const flower = theme.getByRole('checkbox', {
-		name: 'Setup notation',
-		exact: true,
-		includeHidden: true
-	});
-	const setupMark = seat(page, 2).locator('[data-kind="setup"]');
-	await expect(flower).not.toBeChecked();
-	await expect(setupMark).toHaveCount(0);
-	await theme.getByText('Setup notation', { exact: true }).tap();
-	await expect(flower).toBeChecked();
-	await expect(setupMark).toHaveCount(1);
+	// The Baron changes setup, and nothing on its token says so for now.
+	await expect(seat(page, 2).locator('[data-kind="setup"]')).toHaveCount(0);
+	await expect(theme.getByText('Setup notation', { exact: false })).toHaveCount(0);
 	const saved = await page.evaluate(
 		() => JSON.parse(localStorage.getItem('grim-games:preferences:v1') ?? '{}').tokenAppearance
 	);
-	expect(saved).toMatchObject({ reminderLeaves: false, setupFlower: true });
-});
-
-test('the setup flower moves the name on the token only when asked', async ({ page }) => {
-	// Trevor (2026-10-19): the setup badge should not offset the name, unless a setting says so.
-	await boardWith(page, ['Baron']);
-	const theme = await openBoardTheme(page, 'Character tokens');
-	const moves = theme.getByRole('checkbox', {
-		name: 'Setup notation moves name',
-		includeHidden: true
-	});
-	await expect(moves).toBeDisabled();
-	await theme.getByText('Show character names on tokens', { exact: true }).tap();
-	// The name runs along this arc; with the flower in the way it ends sooner.
-	const arc = seat(page, 1).locator('svg.marks path[id^="name-"]');
-	const end = () => arc.getAttribute('d');
-	const full = await end();
-	await theme.getByText('Setup notation', { exact: true }).tap();
-	await expect(seat(page, 1).locator('[data-kind="setup"]')).toHaveCount(1);
-	expect(await end()).toBe(full);
-	await expect(moves).toBeEnabled();
-	await theme.getByText('Setup notation moves name', { exact: true }).tap();
-	await expect.poll(end).not.toBe(full);
+	expect(saved).toMatchObject({ reminderLeaves: false });
 });
 
 test('names and reminders in text each have their own text, icon and badge sizes', async ({
@@ -227,51 +200,31 @@ test('names and reminders in text each have their own text, icon and badge sizes
 	});
 });
 
-test('character names on grimoire tokens are off by default and shown when switched on', async ({
-	page
-}) => {
+test('character names are always on grimoire tokens', async ({ page }) => {
+	// Trevor (2026-12-17): "characters on the grim need to have the name of the character on
+	// the token, not just the icon". No setting turns them off.
 	await boardWith(page, ['Fortune Teller']);
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	const token = seat(page, 1).locator('.token');
 	await expect(token).toBeVisible();
-	await expect(seat(page, 1).getByTestId('token-name')).toHaveCount(0);
-	const size = (await token.boundingBox())!;
-	/** Where the leaves and the icon are: no name setting may move or resize them. */
-	const marks = () =>
-		token.evaluate((el) => {
-			const t = el.getBoundingClientRect();
-			return [...el.querySelectorAll('.leaf, img')].map((m) => {
-				const r = m.getBoundingClientRect();
-				return [r.x - t.x, r.y - t.y, r.width, r.height].map(Math.round).join(',');
-			});
-		});
-	const before = await marks();
 
 	await inTheme(page, 'Character tokens', async (theme) => {
-		const label = 'Show character names on tokens';
-		const toggle = theme.getByRole('checkbox', { name: label, includeHidden: true });
-		await expect(toggle).not.toBeChecked();
-		await theme.getByText(label, { exact: true }).tap();
-		await expect(toggle).toBeChecked();
+		await expect(theme.getByText('Show character names on tokens')).toHaveCount(0);
 		// The player name is always a badge on the token (Trevor, 2026-10-17); no setting.
 		await expect(theme.getByText('Player name placement', { exact: false })).toHaveCount(0);
 	});
 
-	// Curved along the edge, inside the token, which keeps its size; leaves and icon stay put.
+	// Curved along the edge, inside the token.
 	const name = seat(page, 1).getByTestId('token-name');
 	await expect(name).toHaveText('Fortune Teller');
 	const box = (await token.boundingBox())!;
-	expect(box.width).toBeCloseTo(size.width, 0);
 	const text = (await name.boundingBox())!;
 	expect(text.x).toBeGreaterThanOrEqual(box.x);
 	expect(text.x + text.width).toBeLessThanOrEqual(box.x + box.width + 1);
 	expect(text.y + text.height).toBeLessThanOrEqual(box.y + box.height + 1);
-	expect(await marks()).toEqual(before);
-	await page.reload();
-	await expect(name).toHaveText('Fortune Teller');
 
-	// Every token follows the setting (Trevor, 2026-10-18): Show to player's too. The seat
-	// sheet draws no token now, only the standard character row (Trevor, 2026-10-31).
+	// Show to player's token too. The seat sheet draws no token, only the standard character
+	// row (Trevor, 2026-10-31).
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	await expect(sheet.getByTestId('token-name')).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Show to player' }).tap();
@@ -308,18 +261,12 @@ test("reminders in text have their own size and always show the owner's icon", a
 	expect((await chip.boundingBox())!.height).toBeLessThan(before * 1.7);
 });
 
-test('night order badges sit on the side leaves, counting this game’s characters', async ({
-	page
-}) => {
-	// Trevor (2026-10-17): night order on the leaves, characters only (no Dusk, Dawn or info).
+test('night order badges sit on the sides, counting this game’s characters', async ({ page }) => {
+	// Trevor (2026-10-17): night order numbers, characters only (no Dusk, Dawn or info).
+	// Trevor (2026-12-17): they replace the night leaves, so they show by default.
 	await boardWith(page, ['Empath', 'Washerwoman', 'Poisoner']);
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
-	await expect(seat(page, 1).getByTestId('night-badge')).toHaveCount(0);
-
-	// Night leaves, with their night order numbers (Trevor, 2026-10-22: one setting).
-	const theme = await openBoardTheme(page, 'Character tokens');
-	await theme.getByRole('combobox', { name: 'Night leaves', exact: true }).tap();
-	await page.getByRole('option', { name: 'Leaves and numbers', exact: true }).tap();
+	await openBoardTheme(page, 'Character tokens');
 
 	// First night: Poisoner, Washerwoman, then Empath; other nights: Poisoner, then Empath.
 	const badge = (n: number, night: string) =>
@@ -473,29 +420,21 @@ test('character icon size is set for character tokens and reminder tokens apart'
 	expect(saved).toMatchObject({ tokenIconScale: 0.5, reminderIconScale: 1.25 });
 });
 
-test('night leaves can be switched off, or carry night order numbers', async ({ page }) => {
-	// Trevor (2026-10-22): "add setting for night leaves. should be combined with the night
-	// order number section".
+test('night order numbers replace the night leaves and can be switched off', async ({ page }) => {
+	// Trevor (2026-12-17): "night leaves, remove leaves, just turn to numbers".
 	await boardWith(page, ['Poisoner']);
-	const leaves = seat(page, 1).locator('.leaf[data-kind="night"]');
 	const badges = seat(page, 1).getByTestId('night-badge');
 	const theme = await openBoardTheme(page, 'Character tokens');
 	const badgeSize = theme.getByRole('slider', { name: 'Night order badge size' });
-	const nightLeaves = theme.getByRole('combobox', { name: 'Night leaves', exact: true });
-	const choose = async (option: string) => {
-		await nightLeaves.tap();
-		await page.getByRole('option', { name: option, exact: true }).tap();
-	};
-	// Leaves by default, with no numbers.
-	await expect(nightLeaves).toContainText('Leaves');
-	await expect(leaves).toHaveCount(2);
-	await expect(badges).toHaveCount(0);
-	await expect(badgeSize).toBeDisabled();
-	await choose('Leaves and numbers');
+	const label = 'Night order numbers';
+	const toggle = theme.getByRole('checkbox', { name: label, includeHidden: true });
+	// Numbers by default, and never a night leaf.
+	await expect(toggle).toBeChecked();
 	await expect(badges).toHaveText(['1', '1']);
+	await expect(seat(page, 1).locator('.leaf[data-kind="night"]')).toHaveCount(0);
 	await expect(badgeSize).toBeEnabled();
-	await choose('Off');
-	await expect(leaves).toHaveCount(0);
+	await theme.getByText(label, { exact: true }).tap();
+	await expect(toggle).not.toBeChecked();
 	await expect(badges).toHaveCount(0);
 	await expect(badgeSize).toBeDisabled();
 });

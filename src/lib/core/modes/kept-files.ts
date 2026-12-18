@@ -1,0 +1,118 @@
+/**
+ * Shared files keep reading (Trevor, 2026-12-17, from Tabletop Simulator's 2.0 update, which
+ * broke the Workshop mods people had published): a game, game mode or special rule written for
+ * any revision from `KEPT_FROM_REVISION` on still opens in every later build. Saved games and
+ * device records are still never migrated; a file someone else published can't be re-saved by
+ * the person who downloads it, so it is upgraded as it is read instead.
+ *
+ * Every change to the format raises `GAME_MODE_REVISION` (format-guide.test.ts) and adds the
+ * step from the old revision here, even when the step changes nothing; `kept-files.test.ts`
+ * fails otherwise, and reads every file in `kept-files/` through the steps.
+ */
+import type { CharacterId } from '#lib/core/data/index.ts';
+import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
+import { isObject } from '#lib/core/data/validate.ts';
+import { fileKind } from './file-kind.ts';
+import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
+import {
+	parseGame,
+	parseGameMode,
+	parseSpecialRule,
+	type ParsedGame,
+	type ParsedMode,
+	type ParsedRule
+} from './validate.ts';
+
+export { KEPT_FROM_REVISION };
+
+/** Turns a file written for one revision into the same file for the next. */
+export type UpgradeStep = (file: Record<string, unknown>) => Record<string, unknown>;
+
+/** `UPGRADES[r]` takes a file from revision `r` to `r + 1`. */
+export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
+	// 23 added the optional `version` and `game` fields: older files read unchanged.
+	22: (file) => file,
+	// 24: a whole game that leaves out setup, day or death no longer plays them as Blood on the
+	// Clocktower (Trevor, 2026-12-18: a part left out does nothing), so a game written before
+	// keeps the parts it played with.
+	23: (file) =>
+		fileKind(file) === 'game' && isObject(file.game)
+			? { ...file, game: { ...CLOCKTOWER_PARTS_BEFORE_24, ...file.game } }
+			: file,
+	// 25 let a mode change parts of its game (`game` in a mode file): older files read unchanged.
+	24: (file) => file
+};
+
+/** What a whole game that left these parts out played with until revision 24. */
+const CLOCKTOWER_PARTS_BEFORE_24 = {
+	setup: botc.setup,
+	day: { kind: 'block', votes: 'sequence' },
+	death: { reveal: 'none', speak: true, vote: 'once' }
+};
+
+export type Upgraded = { ok: true; file: unknown } | { ok: false; issues: string[] };
+
+/**
+ * `file` as the current revision reads it. A file that names no revision is taken as written
+ * for this one; a file older than `KEPT_FROM_REVISION` is read as it is, as before. A file
+ * from a newer build can't be read until this app is refreshed.
+ */
+export function upgradeFile(
+	file: unknown,
+	upgrades: Readonly<Record<number, UpgradeStep>> = UPGRADES,
+	to: number = GAME_MODE_REVISION
+): Upgraded {
+	if (!isObject(file)) return { ok: true, file };
+	const from = file.revision;
+	// No revision, or one the parser will report as not a whole number.
+	if (typeof from !== 'number' || !Number.isInteger(from)) return { ok: true, file };
+	if (from > to)
+		return {
+			ok: false,
+			issues: [
+				`revision: written for revision ${from}, newer than this app's ${to}; Refresh the app`
+			]
+		};
+	if (from < KEPT_FROM_REVISION || from === to) return { ok: true, file };
+	let next: Record<string, unknown> = file;
+	for (let r = from; r < to; r++) {
+		const step = upgrades[r];
+		if (!step) return { ok: false, issues: [`revision: no upgrade from revision ${r}`] };
+		next = step(next);
+	}
+	return { ok: true, file: { ...next, revision: to } };
+}
+
+/** The file with the current revision written in, for saving or sharing. */
+export function stampRevision<T extends object>(file: T): T & { revision: number } {
+	return { ...file, revision: GAME_MODE_REVISION };
+}
+
+/**
+ * The upgraded file without its `revision`: a stamp on the file as saved or shared, not part of
+ * the mode or rule, so a game's kept rules compare equal to the same rules chosen again.
+ */
+function unstamped(file: unknown): unknown {
+	if (!isObject(file) || file.revision === undefined) return file;
+	const rest: Record<string, unknown> = { ...file };
+	delete rest.revision;
+	return rest;
+}
+
+/** `parseGameMode` of the file upgraded to the current revision. */
+export function readGameModeFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedMode {
+	const up = upgradeFile(value);
+	return up.ok ? parseGameMode(unstamped(up.file), known) : up;
+}
+
+/** `parseSpecialRule` of the file upgraded to the current revision. */
+export function readSpecialRuleFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedRule {
+	const up = upgradeFile(value);
+	return up.ok ? parseSpecialRule(unstamped(up.file), known) : up;
+}
+
+/** `parseGame` of the file upgraded to the current revision. */
+export function readGameFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedGame {
+	const up = upgradeFile(value);
+	return up.ok ? parseGame(unstamped(up.file), known) : up;
+}

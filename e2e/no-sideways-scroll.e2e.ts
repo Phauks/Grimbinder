@@ -26,13 +26,7 @@ const STATIC_ROUTES = [
 	'/build-script',
 	'/build-character',
 	'/join',
-	'/join/000001',
-	'/spikes/badges',
-	'/spikes/bluffs',
-	'/spikes/day',
-	'/spikes/icons',
-	'/spikes/page',
-	'/spikes/seat-sheet'
+	'/join/000001'
 ];
 
 /**
@@ -97,8 +91,7 @@ test.describe('no sideways scrolling on phones', () => {
 							iconScale: size.iconScale,
 							tokenAppearance: {
 								tokenScale: size.tokenScale,
-								reminderScale: size.tokenScale,
-								boardNames: true
+								reminderScale: size.tokenScale
 							}
 						})
 					]

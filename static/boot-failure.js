@@ -3,6 +3,9 @@
 // page (there is no inspector on a phone). It holds the error text, build and device only, never
 // game state. A file, not inline, so the Content Security Policy needs no hash for it.
 (function () {
+	// Copied from src/lib/core/brand.ts by `npm run brand:sync`, since this file can't import it.
+	var APP_NAME = 'Grimbinder'; // brand: name
+	var REPOSITORY_URL = 'https://github.com/Phauks/Grimbinder'; // brand: repository
 	var errors = [];
 	var BUILD = (document.currentScript && document.currentScript.dataset.build) || '';
 	// Games and settings live on the device, so the app can't run where the browser
@@ -81,6 +84,19 @@
 		} catch {
 			// Reloading anyway is the best left to try.
 		}
+		// The browser keeps build files for a year (static/_headers), and one asked for while a
+		// deploy was still arriving may be the app's page instead (2026-12-17: "Grimbinder
+		// couldn't start", a script served as text/html). Asking again past its cache replaces
+		// every build file this page loaded.
+		try {
+			var files = performance
+				.getEntriesByType('resource')
+				.map((entry) => entry.name)
+				.filter((name) => new URL(name).pathname.startsWith('/_app/immutable/'));
+			await Promise.all(files.map((file) => fetch(file, { cache: 'reload' }).catch(() => {})));
+		} catch {
+			// As above.
+		}
 		location.reload();
 	}
 	function show() {
@@ -100,7 +116,7 @@
 		box.id = 'boot-failure';
 		box.setAttribute('role', 'alert');
 		box.appendChild(
-			el('h1', "Grimbinder couldn't start", 'margin:0 0 8px;font-size:1.4rem;color:#e0b95b;')
+			el('h1', APP_NAME + " couldn't start", 'margin:0 0 8px;font-size:1.4rem;color:#e0b95b;')
 		);
 		box.appendChild(
 			storageBlocked
@@ -123,7 +139,7 @@
 		var report = el('a', 'Copy and report on GitHub', BUTTON);
 		// GitHub's issue chooser: the app, and so its Report form, didn't start. It can't be prefilled,
 		// so the details go on the clipboard to paste into the form.
-		report.href = 'https://github.com/Phauks/Grim-Games/issues/new/choose';
+		report.href = REPOSITORY_URL + '/issues/new/choose';
 		report.onclick = function () {
 			try {
 				navigator.clipboard.writeText(

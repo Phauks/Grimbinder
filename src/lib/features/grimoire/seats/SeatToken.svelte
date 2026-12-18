@@ -9,7 +9,6 @@
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import HeldAbilityPill from '#lib/features/grimoire/HeldAbilityPill.svelte';
-	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import { swallowNextClick } from '#lib/ui/tap.ts';
@@ -178,7 +177,7 @@
 	);
 
 	// Taps come from Pointer Events, not `click`: browsers drop the click of a tap that lands
-	// just after a swipe (the seat-sheet spike). `click` with detail 0 still covers keyboards.
+	// just after a swipe, such as one closing a sheet. `click` with detail 0 still covers keyboards.
 	let down: { x: number; y: number } | null = null;
 	const TAP_SLOP = 10;
 
@@ -251,13 +250,7 @@
 
 {#snippet face()}
 	{#if character}
-		<CharacterToken
-			{character}
-			alignment={seat.alignment}
-			{size}
-			showName={preferences.current.tokenAppearance.boardNames}
-			{nightNumbers}
-		/>
+		<CharacterToken {character} alignment={seat.alignment} {size} showName {nightNumbers} />
 	{/if}
 {/snippet}
 

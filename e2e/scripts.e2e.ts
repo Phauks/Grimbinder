@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { toBoard, openCustomSheet } from './new-game.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { WORLD_CUPS } from '../src/lib/features/scripts/world-cup.ts';
 
@@ -29,6 +29,7 @@ const sourcePicker = (page: Page) => page.getByRole('button', { name: /^Sources:
 const sourceMenu = (page: Page) => page.getByTestId('search-sources');
 const SOURCE_NAMES = [
 	'BotC Scripts',
+	'Workshop',
 	'BOTC HomeBrew Wiki',
 	'Bloodstar Clocktica',
 	'Carousel Script Collection',
@@ -58,6 +59,10 @@ async function chooseSource(page: Page, label: string) {
 test.beforeEach(async ({ page }) => {
 	// Most tests search BotC Scripts alone; `e2e:app-sources` keeps the app's own default.
 	await page.addInitScript(() => {
+		// Search lists the scripts, not the Workshop, unless a test chooses otherwise.
+		if (!localStorage.getItem('grim-games:search:kind:v1')) {
+			localStorage.setItem('grim-games:search:kind:v1', 'script');
+		}
 		if (localStorage.getItem('e2e:app-sources')) return;
 		if (!localStorage.getItem('grim-games:scripts:sources')) {
 			localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']));
@@ -69,6 +74,7 @@ test.beforeEach(async ({ page }) => {
 	await page.route('**/api/collections/*', (route) => route.fulfill({ json: { scripts: [] } }));
 	await page.route('**/api/homebrew-scripts', (route) => route.fulfill({ json: { scripts: [] } }));
 	await page.route('**/api/bloodstar', (route) => route.fulfill({ json: { scripts: [] } }));
+	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: [] } }));
 	await page.route('**/api/world-cups/*', (route) => route.fulfill({ json: { scripts: [] } }));
 });
 
@@ -161,8 +167,10 @@ test('Save is one toggle: un-saving asks first, and the script stays shown', asy
 	// Saved again from the same details.
 	await saveToggle(page).tap();
 	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'true');
-	await backToList(page);
-	await expect(details(page)).toBeVisible({ visible: test.info().project.name !== 'phone' });
+	// Where the details slide over the list (under 56rem wide, phone and tablet portrait), Back
+	// hides them; beside the list there is no Back and they stay.
+	const covered = await backToList(page);
+	await expect(details(page)).toBeVisible({ visible: !covered });
 });
 
 /** A just-added script's dialog in the Library. */
@@ -172,9 +180,12 @@ const added = (page: Page, name: string) => page.getByRole('dialog', { name });
 const saveToggle = (page: Page) => details(page).getByRole('button', { name: 'Save', exact: true });
 
 /** Phones: the details cover the list until Back. */
-async function backToList(page: Page) {
+/** Taps the details' Back when it shows (the details cover the list); true when it did. */
+async function backToList(page: Page): Promise<boolean> {
 	const back = details(page).getByRole('button', { name: 'Back', exact: true });
-	if (await back.isVisible()) await back.tap();
+	if (!(await back.isVisible())) return false;
+	await back.tap();
+	return true;
 }
 
 test('a pasted script with a typo is checked, then saved anyway', async ({ page }) => {
@@ -1548,7 +1559,7 @@ test('Sources: All Sources by default, each group behind its caret, every source
 	// Each group's sources stay hidden until its caret opens them.
 	await expect(menu.getByText('BotC Scripts', { exact: true })).toBeHidden();
 	await menu.getByRole('button', { name: 'Search engines', exact: true }).tap();
-	for (const name of ['BotC Scripts', 'BOTC HomeBrew Wiki', 'Bloodstar Clocktica']) {
+	for (const name of ['BotC Scripts', 'Workshop', 'BOTC HomeBrew Wiki', 'Bloodstar Clocktica']) {
 		await expect(menu.getByRole('checkbox', { name, exact: true })).toBeChecked();
 	}
 	await expect(menu.getByText('Carousel Script Collection', { exact: true })).toBeHidden();

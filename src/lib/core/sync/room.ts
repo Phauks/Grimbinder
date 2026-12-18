@@ -7,7 +7,7 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
-import type { Alignment, Script } from '#lib/core/data/index.ts';
+import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { ProfileDetail } from '#lib/core/profile/index.ts';
@@ -33,6 +33,7 @@ import { grimViewersOf } from './shared-grimoire.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
+import type { RoomArt } from './room-art.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
 import {
 	closeTravellerPick,
@@ -126,6 +127,8 @@ export interface RoomState {
 	countOff?: CountOff;
 	/** Travellers choosing on their phones (room-traveller-pick.ts); a new game closes it. */
 	travellerPick?: TravellerPick;
+	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
+	art?: RoomArt;
 }
 
 /**
@@ -194,6 +197,7 @@ export {
 export type * from './room-protocol.ts';
 export * from './room-transfer.ts';
 export * from './room-removed.ts';
+export * from './room-towns.ts';
 export * from './room-seating-open.ts';
 export * from './room-count-off.ts';
 export * from './room-traveller-pick.ts';
@@ -336,6 +340,7 @@ export function playerView(
 	}
 	if (room.choosing) view.choosing = true;
 	if (room.seatingOpen) view.seatingOpen = true;
+	if (room.art) view.art = room.art;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const travellers = travellerPickPlayerView(room, memberId, present);
@@ -548,7 +553,7 @@ export function castVote(
 
 /**
  * The current game is over. A game-over for another game (one the room has moved on from)
- * is ignored, and so are a winner other than good or evil, a reason too long to be one and a
+ * is ignored, and so are a winner that can't be an alignment, a reason too long to be one and a
  * result that isn't a recap id. The Storyteller's device sends it again once the result is
  * shared, and again after a reconnect.
  */
@@ -561,7 +566,7 @@ export function gameOver(
 ): RoomState {
 	if (typeof gameId !== 'string' || gameId !== room.gameId) return room;
 	const ended: GameOver = { gameId };
-	if (winner === 'good' || winner === 'evil') {
+	if (isAlignmentId(winner)) {
 		ended.winner = winner;
 		if (typeof reason === 'string' && reason && reason.length <= MAX_END_REASON) {
 			ended.reason = reason;

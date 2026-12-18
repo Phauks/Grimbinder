@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
+	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -69,6 +70,8 @@
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import { openedByBack, readDraft, saveDraft } from './new-game-draft.ts';
 	import { sheetRules } from './sheet-rules.ts';
+	import HowToWin from './HowToWin.svelte';
+	import { modeWins } from './how-to-win.ts';
 
 	/**
 	 * New game's Game modes area (Trevor, 2026-10-17: modes are their own area because they
@@ -102,6 +105,11 @@
 		local?: (script: ScriptChoice) => void;
 		/** A game made in the Mode builder, picked in New game's Game drop-down: what is played. */
 		ownGame?: Ruleset;
+		/**
+		 * Just before any game starts, given its player count: false holds the start (New game's
+		 * Public games listing, until the Storyteller signs in or names it).
+		 */
+		beforeStart?: (players: number) => boolean;
 	}
 
 	let {
@@ -112,13 +120,16 @@
 		ruleIds = $bindable([]),
 		top,
 		local,
-		ownGame
+		ownGame,
+		beforeStart
 	}: Props = $props();
 	/**
 	 * Starts the game. The special rules are chosen on Character selection since 2026-10-29
 	 * (Trevor), where they are restated; a room vote's rules still come with the game.
 	 */
 	function startKeepingDraft(go: () => void) {
+		const count = modeId === STANDARD.id ? standardPlayers : players;
+		if (beforeStart && !beforeStart(count)) return;
 		// Kept so Back from the next step brings New game back as it is now (Trevor, 2026-10-23).
 		saveDraft(
 			{
@@ -253,9 +264,11 @@
 	// Separate towns each need a full game's players (5 to 15). One game goes up to 20, and
 	// towns sharing their players up to the game's seat limit (Trevor, 2026-10-26).
 	const split = $derived(towns && !towns.samePlayers ? towns.count : 1);
-	const minPlayers = $derived(MIN_PLAYERS * split);
+	// A game with no Travellers (Werewolf) starts within its own table (`ruleset` is below).
+	const range = $derived.by(() => playerRange(ruleset, NEW_GAME_MAX_PLAYERS));
+	const minPlayers = $derived(range.min * split);
 	const maxPlayers = $derived(
-		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : NEW_GAME_MAX_PLAYERS
+		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : range.max
 	);
 	const total = $derived(Math.min(maxPlayers, Math.max(minPlayers, players)));
 	/**
@@ -325,6 +338,7 @@
 				);
 		return scripts.map((s) => fromScript(s, data).script);
 	});
+	const wins = $derived(modeWins(mode, rules));
 	const previewPlayers = $derived(isStandard ? standardPlayers : (sizes?.[0] ?? total));
 
 	async function loadScripts(data: GameData): Promise<LoadedScript[]> {
@@ -432,7 +446,8 @@
 	header (Trevor, 2026-10-19: "should all share the common header"). -->
 	<div class="modes">
 		{@render top?.()}
-		<PageSection title={t('modes.label')}>
+		<!-- The mode and its About in one card (Trevor, 2026-12-17: option A, "Cards"). -->
+		<PageSection title={t('modes.label')} card>
 			<div class="pick">
 				<!-- One drop-down for the mode (Trevor, 2026-10-18: "a dropdown, not buttons"). -->
 				<Select
@@ -473,9 +488,7 @@
 					onclick={() => (deleting = true)}
 				/>
 			</div>
-		</PageSection>
-		<!-- Every mode's About, Standard's too (Trevor, 2026-10-18). -->
-		<PageSection title={t('modes.about')}>
+			<!-- Every mode's About, Standard's too (Trevor, 2026-10-18). -->
 			<ModeAbout mode={isStandard ? standardFor(ruleset) : mode} compact />
 		</PageSection>
 
@@ -483,7 +496,7 @@
 			{@render standard(rules, startKeepingDraft)}
 		{:else}
 			<div class="settings" data-testid="mode-settings">
-				<PageSection title={t('modes.settings')}>
+				<PageSection title={t('modes.settings')} card>
 					{#if ongoing.length > 0}
 						<SettingSelect
 							label={t('modes.campaign.choose')}
@@ -566,9 +579,14 @@
 			{#if continuing}
 				<!-- The campaign's saved version is its script. -->
 			{:else}
-				<PageSection title={t('modes.script')}>
+				<PageSection title={t('modes.script')} card>
 					{#if scriptKind === 'one'}
-						<ScriptPicker label={t('modes.script')} value={script} onChange={(v) => (script = v)} />
+						<ScriptPicker
+							label={t('modes.script')}
+							value={script}
+							onChange={(v) => (script = v)}
+							list
+						/>
 					{:else if scriptKind === 'per-town'}
 						{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
 							<Select
@@ -640,7 +658,7 @@
 
 	<!-- Always open, never collapsed; it scrolls on its own beside the settings. -->
 	<aside class="preview" aria-label={t('modes.preview')} data-testid="script-preview">
-		<PageSection title={t('modes.preview')}>
+		<PageSection title={t('modes.preview')} card scroll>
 			{#each previews as loaded, i (i)}
 				{#if previews.length > 1}<h3 class="town">
 						{t('modes.townScript', { number: i + 1 })}
@@ -653,7 +671,9 @@
 					showBreakdown={false}
 					title
 					rules={sheetRules(mode, rules)}
-				/>
+				>
+					{#snippet lead()}<HowToWin script={loaded} {ruleset} modeWins={wins} />{/snippet}
+				</ScriptCopy>
 			{:else}
 				<p class="muted" aria-busy="true">{t('scripts.details.loading')}</p>
 			{/each}
@@ -727,10 +747,10 @@
 		padding-top: var(--space-2);
 		border-top: 1px solid var(--border);
 	}
-	/* A computer window: the preview sits to the right and scrolls on its own, held at the
-	   top of the screen as Page's side column is. Its own length never sets the row's height
-	   (size containment), so the page scrolls only when the settings beside it need to and
-	   the preview's scrollbar is the only one (Trevor, 2026-12-16). */
+	/* A computer window: the preview sits to the right, held at the top of the screen as
+	   Page's side column is, its card's content scrolling on its own under the card's heading.
+	   Its own length never sets the row's height (size containment), so the page scrolls only
+	   when the settings beside it need to (Trevor, 2026-12-16). */
 	@media (min-width: 75rem) {
 		.new-game {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -742,7 +762,9 @@
 			position: sticky;
 			top: calc(var(--app-top) + var(--space-2));
 			max-height: calc(100dvh - var(--app-top) - var(--space-4));
-			overflow-y: auto;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
 			padding-bottom: var(--space-4);
 		}
 	}

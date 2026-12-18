@@ -46,7 +46,7 @@ Every key a character's rules block may have, 101 in all. Each is one file in
 **Becomes.** Its token says a player changed character or alignment.
 
 - Part: `src/lib/core/data/parts/becomes.ts`
-- Read by: `core/rules/abilities/becomes.ts`, `core/rules/abilities/death-causes.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/reminders/reminder-targets.ts`, `core/rules-tests/jinxes/legion.test-support.ts`, `features/grimoire/night/ChangeCharacterStep.svelte`
+- Read by: `core/rules/abilities/becomes.ts`, `core/rules/abilities/death-causes.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/reminders/reminder-targets.ts`, `features/grimoire/night/ChangeCharacterStep.svelte`
 
 ### believesOtherCharacter
 
@@ -207,7 +207,7 @@ Every key a character's rules block may have, 101 in all. Each is one file in
 **Evil info steps.** How it changes the Minion and Demon info steps.
 
 - Part: `src/lib/core/data/parts/evil-info.ts`
-- Read by: `core/rules/night/character-changes.ts`, `core/rules/night/evil-info.ts`, `core/rules/night/late-evil-info.ts`, `core/rules/night/night-order.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/setup/teensyville.ts`
+- Read by: `core/rules/night/character-changes.ts`, `core/rules/night/evil-info.ts`, `core/rules/night/late-evil-info.ts`, `core/rules/night/night-order.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/setup/teensyville.ts`, `features/bluffs/bluffs.ts`
 
 ### evilLearns
 
@@ -256,7 +256,7 @@ Every key a character's rules block may have, 101 in all. Each is one file in
 **Game end.** How the ability ends the game, keeps it going, or changes who wins.
 
 - Part: `src/lib/core/data/parts/game-end.ts`
-- Read by: `core/model/selectors.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/dead-without-demon.ts`, `core/rules/game-end/end-reason.ts`, `core/rules/game-end/game-end-helpers.ts`, `core/rules/game-end/game-end.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/savant/savant-facts.ts`
+- Read by: `core/model/selectors.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/dead-without-demon.ts`, `core/rules/game-end/end-reason.ts`, `core/rules/game-end/game-end-helpers.ts`, `core/rules/game-end/game-end.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/savant/savant-facts.ts`, `features/modes/HowToWin.svelte`
 
 ### givesAbility
 

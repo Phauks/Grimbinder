@@ -3,7 +3,7 @@
 	import type { AnswerValue } from '#lib/core/rules/night/info/reliability.ts';
 	import type { CharacterLookup } from '#lib/core/model/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 
 	/**
@@ -27,4 +27,4 @@
 	/>{/each}{#if value.more}{value.value.length > 0 ? ', ' : ''}+<CountBadge
 		count={value.more.count}
 	/>
-	{TYPE_LABELS[value.more.type]}{:else if value.value.length === 0}<NoneState inline />{/if}
+	{typeLabel(value.more.type)}{:else if value.value.length === 0}<NoneState inline />{/if}

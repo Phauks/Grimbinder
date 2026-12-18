@@ -32,7 +32,10 @@ import {
 	replacementReminder,
 	type AnyDuplicates
 } from './bag-characters.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { dealtRange, joinsBeyondTable } from '#lib/core/data/ruleset/ports.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 /** Copies of each selected character (a missing id or 0 is not selected). */
 export type BagSelection = Readonly<Record<CharacterId, number>>;
@@ -263,11 +266,11 @@ export function analyseSelection(input: SelectionAnalysisInput): SetupAnalysis {
 	]
 		.map((id) => input.lookup(id))
 		.filter((c): c is Character => c !== undefined);
+	const ruleset = rulesetOf(input.script);
 	const selected = characters.filter((c) => c.type === 'traveller').length;
-	const travellers = Math.max(selected, input.players - 15);
-	const players = input.travellersInBag
-		? input.players
-		: input.players + travellers - Math.max(0, input.players - 15);
+	const beyond = travellerRange(input.players, 0, ruleset).min;
+	const travellers = Math.max(selected, beyond);
+	const players = input.travellersInBag ? input.players : input.players + travellers - beyond;
 	// A jinx may change setup through a chosen character's gained ability (the
 	// Alchemist-Summoner's [No Demon]), which is only chosen after the draw.
 	const jinxed = abilityJinxSetup(
@@ -277,7 +280,7 @@ export function analyseSelection(input: SelectionAnalysisInput): SetupAnalysis {
 		input.homebrewJinxes
 	);
 	const analysis = analyseSetup({
-		ruleset: rulesetOf(input.script),
+		ruleset,
 		players,
 		travellers,
 		inPlay: characters,
@@ -292,12 +295,17 @@ export function analyseSelection(input: SelectionAnalysisInput): SetupAnalysis {
 }
 
 /**
- * How many Travellers a game may have: everyone beyond 15 joins as one
- * (https://wiki.bloodontheclocktower.com/Setup), and a rule may let up to `inBag` more into
- * the bag (Stowed Away), counted among the players.
+ * How many Travellers a game may have: everyone beyond the game's table (15 in Blood on the
+ * Clocktower) joins as one (https://wiki.bloodontheclocktower.com/Setup), and a rule may let up
+ * to `inBag` more into the bag (Stowed Away), counted among the players. A game with no
+ * Travellers (Werewolf) has none.
  */
-export function travellerRange(players: number, inBag = 0): { min: number; max: number } {
-	const min = Math.max(0, players - 15);
+export function travellerRange(
+	players: number,
+	inBag = 0,
+	ruleset: Ruleset = BOTC
+): { min: number; max: number } {
+	const min = joinsBeyondTable(ruleset) ? Math.max(0, players - dealtRange(ruleset).max) : 0;
 	return { min, max: Math.max(min, inBag) };
 }
 

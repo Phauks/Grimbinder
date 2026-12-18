@@ -4,65 +4,29 @@ import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
 import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
+import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
 	closePane,
 	closeTimerSheet,
 	openPlayerSheet,
 	paneButton,
+	paneIsSheet,
 	openPane,
 	timerControls
 } from './players.ts';
 import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
+import { withMotion } from './motion.ts';
 
 // Share's Players tab in a live room (07-accounts-and-multi-device.md §4.2): a phone gives its
 // name, the Storyteller picks its seat, and the seat is named in the grimoire. There is no
 // approval step (Trevor, 2026-10-26: "we don't approve anymore").
-
-/**
- * Adds a choice to the room vote (plan M33): "+ New choice", its parts, then Confirm. With no
- * parts it is Trouble Brewing alone; `script: null` switches the script off.
- */
-async function addChoice(
-	page: Page,
-	parts: { script?: string | null; mode?: string; rules?: string[] } = {}
-) {
-	await page.getByTestId('vote-new-choice').tap();
-	const dialog = page.getByRole('dialog', { name: /^Choice \d+$/ });
-	await setChoice(page, dialog, parts);
-	await dialog.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(dialog).toHaveCount(0);
-}
-
-/** Changes the parts in an open choice dialog. */
-async function setChoice(
-	page: Page,
-	dialog: ReturnType<Page['getByRole']>,
-	parts: { script?: string | null; mode?: string; rules?: string[] }
-) {
-	const flip = (name: string) =>
-		dialog
-			.locator('[data-scope="switch"][data-part="root"]')
-			.filter({ has: page.getByText(name, { exact: true }) })
-			.locator('[data-part="control"]')
-			.tap();
-	if (parts.script === null) await flip('Script');
-	else if (parts.script) {
-		await chooseScript(page, parts.script, dialog);
-	}
-	if (parts.mode) {
-		await dialog.getByRole('combobox', { name: 'Game mode' }).tap();
-		// Every mode but Standard is marked Beta (Trevor, 2026-12-16).
-		await page.getByRole('option', { name: `${parts.mode} (Beta)`, exact: true }).tap();
-	}
-	for (const rule of parts.rules ?? []) await flip(rule);
-}
 
 /**
  * Gives a spectator's phone Grim view from Players (Trevor, 2026-11-16: a switch per person,
@@ -1611,9 +1575,10 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// The pane reads the Demon's bluffs (Trevor, 2026-11-15: "see lunatic bluffs"), with nothing
 	// to change, and leaves out the Storyteller's own parts: no Players, Night, Seats or Sounds.
 	const pane = await openPane(viewer, 'Bluffs');
+	// On a phone the subjects are the bar's, after Grim.
 	await expect(
-		pane.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
-	).toHaveText(['Game', 'More']);
+		viewer.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
+	).toHaveText((await paneIsSheet(viewer)) ? ['Grim', 'Game', 'More'] : ['Game', 'More']);
 	await expect(
 		pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
 	).toHaveText(['Day', 'Bluffs', 'History']);
@@ -2666,6 +2631,8 @@ test("a player's initials and frame go on their seat, until a guess covers their
 }, testInfo) => {
 	// Plan R6 (Trevor, 2026-10-22: "avatar is default"; 2026-10-23: "Initials for now") and L4
 	// (players pick their frame with their avatar).
+	// The frame grows in on the seat, which takes motion on.
+	await withMotion(page);
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();

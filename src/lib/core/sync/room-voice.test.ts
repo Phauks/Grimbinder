@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	allToTown,
+	DEFAULT_COMMUNICATION,
+	hasCall,
 	closeRoom,
 	lockRoom,
 	moveTo,
@@ -16,6 +18,7 @@ import {
 	STORYTELLER,
 	TOWN,
 	voiceView,
+	type Communication,
 	type VoiceMember,
 	type VoiceState
 } from './room-voice.ts';
@@ -123,11 +126,14 @@ describe('moving between rooms', () => {
 		expect(roomOf(moveTo(free, members, 'ann', 'lib'), 'ann')).toBe('lib');
 	});
 
-	it('tells every phone when the game keeps room chat on moving', () => {
-		expect(voiceView(withLibrary(), members, 'ann').chatKept).toBeUndefined();
-		const kept = { ...withLibrary(), chatKept: true as const };
-		expect(voiceView(kept, members, 'ann').chatKept).toBe(true);
-		expect(voiceView(kept, members, 'storyteller').chatKept).toBe(true);
+	it('tells every phone how the game lets people talk', () => {
+		expect(voiceView(withLibrary(), members, 'ann').communication).toEqual(DEFAULT_COMMUNICATION);
+		const kept = {
+			...withLibrary(),
+			communication: { ...DEFAULT_COMMUNICATION, chatOnMove: 'keep' as const }
+		};
+		expect(voiceView(kept, members, 'ann').communication.chatOnMove).toBe('keep');
+		expect(voiceView(kept, members, STORYTELLER).communication.chatOnMove).toBe('keep');
 	});
 
 	it('nobody moves themselves at night, and a closed room sends its people back', () => {
@@ -280,5 +286,57 @@ describe('tracks each phone receives', () => {
 		const want = wantedTracks(newVoiceState(), members, publications, 'bob');
 		const have = want.map((t, i) => ({ speaker: t.speaker, track: t.track, mid: String(i) }));
 		expect(noChanges(pullChanges(have, want))).toBe(true);
+	});
+});
+
+describe('the game decides how people talk (Trevor, 2026-12-17: "available methods of communication are decided by the game file")', () => {
+	const rules = (
+		day: Partial<Communication['day']>,
+		night: Partial<Communication['night']> = {}
+	) => ({
+		...DEFAULT_COMMUNICATION,
+		day: { ...DEFAULT_COMMUNICATION.day, ...day },
+		night: { ...DEFAULT_COMMUNICATION.night, ...night }
+	});
+
+	it('a game with cameras off sends no video, by day or to the Storyteller at night', () => {
+		const voice = { ...newVoiceState(), communication: rules({ video: 'off' }, { video: 'off' }) };
+		expect(receives(voice, members, 'ann', 'bob', 'video')).toBe(false);
+		expect(receives(voice, members, 'ann', 'bob', 'audio')).toBe(true);
+		const night = setPhase(voice, 'night');
+		expect(receives(night, members, STORYTELLER, 'bob', 'video')).toBe(false);
+	});
+
+	it('a game open at night lets the table talk at night', () => {
+		const voice = setPhase(
+			{ ...newVoiceState(), communication: rules({}, { voice: 'open' }) },
+			'night'
+		);
+		expect(receives(voice, members, 'ann', 'bob', 'audio')).toBe(true);
+		expect(receives(voice, members, 'ann', 'bob', 'video')).toBe(false);
+	});
+
+	it("a day limited to the call is heard only in the Storyteller's call", () => {
+		const voice = { ...newVoiceState(), communication: rules({ voice: 'call' }) };
+		expect(receives(voice, members, 'ann', 'bob', 'audio')).toBe(false);
+		const called = setCall(voice, members, ['ann']);
+		expect(receives(called, members, 'ann', STORYTELLER, 'audio')).toBe(true);
+		expect(receives(called, members, 'bob', STORYTELLER, 'audio')).toBe(false);
+	});
+
+	it("voice turned off reaches nobody, the Storyteller's call included", () => {
+		const voice = setCall({ ...newVoiceState(), communication: rules({ voice: 'off' }) }, members, [
+			'ann'
+		]);
+		expect(receives(voice, members, 'ann', STORYTELLER, 'audio')).toBe(false);
+	});
+});
+
+describe('a game with no call', () => {
+	it('has a call while voice or cameras are open at some time', () => {
+		expect(hasCall(DEFAULT_COMMUNICATION)).toBe(true);
+		const off = { voice: 'off', video: 'off', chat: 'open', private: 'anyone' } as const;
+		expect(hasCall({ ...DEFAULT_COMMUNICATION, day: off, night: off })).toBe(false);
+		expect(hasCall({ ...DEFAULT_COMMUNICATION, day: off })).toBe(true);
 	});
 });

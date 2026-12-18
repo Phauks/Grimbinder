@@ -9,7 +9,9 @@
 		restoreScripts
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import AboutRows from '#lib/features/modes/AboutRows.svelte';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
 	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -43,15 +45,20 @@
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
-		IMPOSTER_GAME,
+		isWordGame,
 		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
+	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
+	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
+	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
+	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
 
 	interface Props {
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
@@ -65,12 +72,17 @@
 	}
 	let { compact = false, onRoomVote }: Props = $props();
 
-	/** What the Storyteller played from the room vote, over what New game showed. */
 	/** Whether the vote played a script, which New game keeps over its draft. */
 	function votedScript(voted: VotePick | undefined): boolean {
 		return voted?.subject === 'script' || (voted?.subject === 'choice' && !!voted.script);
 	}
 
+	/** The game the vote named (Trevor, 2026-12-17: the room votes on the game too). */
+	function votedGame(voted: VotePick | undefined): string | undefined {
+		return voted?.subject === 'choice' || voted?.subject === 'rules' ? voted.game : undefined;
+	}
+
+	/** What the Storyteller played from the room vote, over what New game showed. */
 	export function applyVote(voted: VotePick | undefined): void {
 		if (voted?.subject === 'mode') modeId = voted.id;
 		if (voted?.subject === 'rules') ruleIds = voted.ids;
@@ -80,7 +92,10 @@
 			if (voted.mode) modeId = voted.mode;
 			if (voted.rules.length) ruleIds = voted.rules;
 		}
-		if (votedScript(voted)) game = gameOfChoice(edition);
+		const named = votedGame(voted);
+		// A game with no script named starts on its first script, as picking it on New game does.
+		if (named) chooseGame(named);
+		else if (votedScript(voted)) game = gameOfChoice(edition);
 	}
 
 	/**
@@ -99,8 +114,8 @@
 		const voted = takeVotePick();
 		applyVote(voted);
 		if (carried) players = carried;
-		// A script the vote played, even over a carried game (seat count only), is kept.
-		else if (!votedScript(voted)) {
+		// A script or game the vote played, even over a carried game (seat count only), is kept.
+		else if (!votedScript(voted) && !votedGame(voted)) {
 			if (quickPlayScript.takeRequest()) edition = `recent:${QUICK_PLAY_ID}`;
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (openedByBack()) {
@@ -109,7 +124,7 @@
 				if (draft.players) players = draft.players;
 			}
 		}
-		game = gameOfChoice(edition);
+		game = votedGame(voted) ?? gameOfChoice(edition);
 		// The room's phones see the Storyteller choosing the next script (plan R1).
 		return holdChoosing();
 	});
@@ -122,7 +137,7 @@
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
 	 * the first row): one of the bundled games, whose collections the script picker then lists,
-	 * or Imposter, which has its own setup in place of the script and game mode.
+	 * or a secret word game, which has its own setup in place of the script and game mode.
 	 */
 	let game = $state('botc');
 	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
@@ -134,7 +149,7 @@
 	}
 	function chooseGame(next: string) {
 		game = next;
-		if (next === IMPOSTER_GAME || gameOfChoice(edition) === next) return;
+		if (isWordGame(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 	}
@@ -163,6 +178,14 @@
 		}
 	});
 	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
+	/** The game the Game drop-down names, for its About rows (Imposter has none). */
+	const chosenRuleset = $derived(rulesetById(game));
+	/** A source link's words: the site it is on. */
+	const sourceTitle = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
+	// The script preview says the chosen game's own words (Villagers, not Townsfolk).
+	useGameWords(() => chosenGame);
+	/** New game's Public games section (not over a game's board, whose room is already open). */
+	let publicSection = $state<NewGamePublic>();
 
 	/**
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
@@ -286,24 +309,34 @@
 	}
 </script>
 
-{#snippet gameRow()}
-	<PageSection title={t('modes.game')}>
-		<Select
-			label={t('modes.game')}
-			hideLabel
-			value={game}
-			options={gameOptions()}
-			onChange={chooseGame}
-			testid="new-game-game"
-		/>
-	</PageSection>
+{#snippet gameSelect()}
+	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. -->
+	<Select
+		label={t('modes.game')}
+		hideLabel
+		value={game}
+		options={gameOptions()}
+		onChange={chooseGame}
+		testid="new-game-game"
+	/>
 {/snippet}
 
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
-	{#if game === IMPOSTER_GAME && !compact}
-		{@render gameRow()}
-		<ImposterSetup />
+	<!-- Over a game's board too, so a game the room voted for can start from there. -->
+	{#if isWordGame(game)}
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		{#if game === 'undercover'}
+			<UndercoverSetup />
+		{:else if game === 'spyfall'}
+			<SpyfallSetup />
+		{:else if game === 'insider'}
+			<InsiderSetup />
+		{:else if game === 'werewords'}
+			<WerewordsSetup />
+		{:else}
+			<ImposterSetup />
+		{/if}
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
@@ -315,28 +348,47 @@
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
 			{ownGame}
+			beforeStart={(count) => publicSection?.start(count) ?? true}
 		>
 			{#snippet top()}
-				<!-- Not over a game's board: that sheet starts the Storyteller's next game. A
-			     drop-down, as Game mode under it (Trevor, 2026-10-18: "a dropdown, not buttons"),
-			     in the settings' column (Trevor, 2026-11-06). -->
-				{#if !compact}{@render gameRow()}<PageSection title={t('player.local.host')}>
-						<Select
-							label={t('player.local.host')}
-							hideLabel
-							value={host}
-							options={hostOptions}
-							onChange={(v) => (host = v)}
-						/>
-						<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
-					     lines are kept, so nothing below moves when the choice changes. -->
-						<p class="host-hint" data-testid="host-hint">
-							{appCannotRun && chosenGame
-								? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
-								: hostOptions.find((o) => o.value === host)?.description}
-						</p>
-					</PageSection>{/if}
-				<PageSection title={t('modes.players')}>
+				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
+				     option A, "Cards"; 2026-12-18: Host its own card). Host isn't over a game's
+				     board: that sheet starts the Storyteller's next game. The game is there too, so a
+				     game the room voted for can start from over the board. -->
+				<PageSection title={t('modes.game')} card>
+					{@render gameSelect()}
+					<!-- What the game is, as the Game mode card says what the mode is (Trevor,
+					     2026-12-18, option A). -->
+					{#if chosenRuleset}<AboutRows
+							description={chosenRuleset.about}
+							sources={[{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]}
+							compact
+							testid="game-about"
+						/>{/if}
+				</PageSection>
+				{#if !compact}
+					<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a dropdown,
+					     not buttons"), in the settings' column (Trevor, 2026-11-06). -->
+					<PageSection title={t('player.local.host')} card>
+						<div class="host">
+							<Select
+								label={t('player.local.host')}
+								hideLabel
+								value={host}
+								options={hostOptions}
+								onChange={(v) => (host = v)}
+							/>
+							<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
+							     lines are kept, so nothing below moves when the choice changes. -->
+							<p class="host-hint" data-testid="host-hint">
+								{appCannotRun && chosenGame
+									? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
+									: hostOptions.find((o) => o.value === host)?.description}
+							</p>
+						</div>
+					</PageSection>
+				{/if}
+				<PageSection title={t('modes.players')} card>
 					<Toggle
 						label={t('modes.newGame.keepSeats')}
 						checked={seatsKept}
@@ -344,10 +396,11 @@
 						onChange={(on) => (keepSeats = on)}
 					/>
 				</PageSection>
+				{#if !compact}<NewGamePublic bind:this={publicSection} disabled={host === 'local'} />{/if}
 			{/snippet}
 			{#snippet standard(rules, begin)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
-				<PageSection title="Script">
+				<PageSection title="Script" card>
 					{#snippet aside()}
 						<!-- Opens this device's room if it has none, so the table can gather and vote
 					     before any script is chosen (Trevor, 2026-10-23). -->
@@ -363,7 +416,8 @@
 						label="Script"
 						value={edition}
 						onChange={(v) => (edition = v)}
-						game={compact ? undefined : game}
+						{game}
+						list
 					/>
 				</PageSection>
 				<Button
@@ -379,8 +433,12 @@
 </section>
 
 <style>
+	.host {
+		display: grid;
+		gap: var(--space-1);
+	}
 	.host-hint {
-		margin: var(--space-1) 0 0;
+		margin: 0;
 		min-height: 2lh;
 		color: var(--on-surface-muted);
 		font-size: 0.9em;

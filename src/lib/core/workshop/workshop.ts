@@ -1,0 +1,332 @@
+/**
+ * The Workshop (Trevor, 2026-12-17: "a 'game store' ... like steam workshop"): games, game
+ * modes, special rules, scripts and characters that people publish for anyone to find in Search
+ * and download into their Library. Each item has its own page, a version number apart from its
+ * last update, a count of downloads and favourites, and the other items it needs, which download
+ * with it.
+ *
+ * What the app sends and gets back, and the checks both sides share. The items themselves live
+ * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
+ */
+import { isObject } from '#lib/core/data/validate.ts';
+
+/** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
+export const WORKSHOP_API = '/api/workshop';
+export const WORKSHOP_LIST_API = `${WORKSHOP_API}/items`;
+export const WORKSHOP_PUBLISH_API = `${WORKSHOP_API}/publish`;
+export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
+
+/** What an item is: the same kinds the Library holds (a collection is a set of characters). */
+export const WORKSHOP_KINDS = [
+	'game',
+	'game-mode',
+	'special-rule',
+	'script',
+	'character',
+	'collection'
+] as const;
+export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
+
+/** The fixed tags an author may pick, as in the public games lobby. */
+export const WORKSHOP_TAGS = [
+	'Beginners welcome',
+	'Experienced only',
+	'Teensy',
+	'Large groups',
+	'Chaotic',
+	'Information heavy',
+	'Homebrew characters',
+	'No night deaths'
+] as const;
+export type WorkshopTag = (typeof WORKSHOP_TAGS)[number];
+
+export const MAX_NAME = 60;
+export const MAX_ABOUT = 2000;
+export const MAX_NOTES = 500;
+export const MAX_TAGS = 4;
+export const MAX_NEEDS = 20;
+/** The largest file one version may hold, in characters of JSON. */
+export const MAX_FILE = 512_000;
+/** The largest tests file one version may hold, in characters of JSON. */
+export const MAX_TESTS = 256_000;
+/** The most items one account may have published. */
+export const MAX_ITEMS_PER_AUTHOR = 100;
+/** Versions whose files are kept; older ones keep their notes only. */
+export const KEPT_FILES = 10;
+
+/** An item id: lower-case letters and digits, made by the Workshop. */
+const ITEM_ID = /^[a-z0-9]{10}$/;
+/** A game's id, as rulesets and game files write it, or a Workshop game's item id. */
+const GAME_ID = /^[a-z0-9-]{1,60}$/;
+
+export function isItemId(value: unknown): value is string {
+	return typeof value === 'string' && ITEM_ID.test(value);
+}
+
+/** Players an item suits, when it says. */
+export interface WorkshopPlayers {
+	min: number;
+	max: number;
+}
+
+/** What an author sends to publish a new item, or a new version of one of theirs. */
+export interface WorkshopPublish {
+	/** The item this is a new version of; left out for a new item. */
+	id?: string;
+	kind: WorkshopKind;
+	name: string;
+	about: string;
+	/** The game it is for: a ruleset id or a Workshop game's item id. Left out for a game. */
+	game?: string;
+	players?: WorkshopPlayers;
+	tags: WorkshopTag[];
+	/** What's new in this version. */
+	notes: string;
+	/** Shown in Search. Off keeps it reachable only by its link. */
+	listed: boolean;
+	/** Item ids it needs, which download with it. */
+	needs: string[];
+	/** The item itself, as the Library would save it to a file. */
+	file: unknown;
+	/**
+	 * Its own tests, a tests file (M100, src/lib/core/testing/item-tests/format.ts), kept beside
+	 * the file and never part of it. Left out when the author has none.
+	 */
+	tests?: unknown;
+}
+
+/** One item, as Search lists it. */
+export interface WorkshopItem {
+	id: string;
+	kind: WorkshopKind;
+	name: string;
+	about: string;
+	game?: string;
+	players?: WorkshopPlayers;
+	tags: WorkshopTag[];
+	/** The author's username when they last published. */
+	author: string;
+	/** Whole number, one more for each version published. */
+	version: number;
+	/** Milliseconds since the epoch. */
+	published: number;
+	updated: number;
+	downloads: number;
+	favourites: number;
+	listed: boolean;
+	needs: string[];
+	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
+	type?: string;
+	/** How many characters a collection holds. */
+	count?: number;
+}
+
+/** What Search filters a kind by beyond its game and tags, read from the newest file. */
+export type WorkshopFacets = Pick<WorkshopItem, 'type' | 'count'>;
+
+/** One version's number, date and notes. */
+export interface WorkshopVersion {
+	version: number;
+	at: number;
+	notes: string;
+	/** Its file is still kept, so it can be downloaded. */
+	kept: boolean;
+}
+
+/** `GET /api/workshop/items/<id>`: an item's page. */
+export interface WorkshopPage {
+	item: WorkshopItem;
+	/** Newest first. */
+	versions: WorkshopVersion[];
+	/** What it needs, as far as each is still published. */
+	needs: WorkshopItem[];
+	/** The signed-in account has it among their favourites. */
+	favourite: boolean;
+	/** The signed-in account published it. */
+	mine: boolean;
+}
+
+/** `GET /api/workshop/items`: every listed item, most downloaded first. */
+export interface WorkshopList {
+	items: WorkshopItem[];
+}
+
+/**
+ * `POST /api/workshop/items/<id>/download`: the newest version's file, counted as a download;
+ * `GET /api/workshop/items/<id>/file`: the same, uncounted, for a script's details in Search.
+ */
+export interface WorkshopDownload {
+	id: string;
+	version: number;
+	file: unknown;
+	/** The version's tests file, when its author published one. */
+	tests?: unknown;
+}
+
+/** `GET /api/workshop/mine`: what the signed-in account published and favourited. */
+export interface WorkshopMine {
+	published: WorkshopItem[];
+	favourites: string[];
+}
+
+export type WorkshopPublishResult =
+	| { ok: true; id: string; version: number }
+	| { ok: false; reason: 'not-found' | 'not-yours' | 'kind-changed' | 'full' | 'needs-missing' };
+
+/** An item's own page in the app. */
+export function workshopItemHref(id: string): string {
+	return `/workshop/${id}`;
+}
+
+/** The path of one item, or of one of its actions. */
+export function itemPath(
+	id: string,
+	action?: 'download' | 'file' | 'favourite' | 'remove'
+): string {
+	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
+}
+
+/** The item id and action a path names, for the Worker; undefined for any other path. */
+export function parseItemPath(
+	path: string
+): { id: string; action?: 'download' | 'file' | 'favourite' | 'remove' } | undefined {
+	const match =
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove))?$/.exec(path);
+	if (!match) return undefined;
+	const action = match[2] as 'download' | 'file' | 'favourite' | 'remove' | undefined;
+	return action ? { id: match[1], action } : { id: match[1] };
+}
+
+/** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
+function text(value: unknown, max: number): string | undefined {
+	if (typeof value !== 'string') return undefined;
+	const trimmed = value.trim();
+	return trimmed.length <= max ? trimmed : undefined;
+}
+
+function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
+	if (value === undefined) return undefined;
+	if (!isObject(value)) return false;
+	const { min, max } = value;
+	const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1;
+	if (!whole(min) || !whole(max) || min > max || max > 99) return false;
+	return { min, max };
+}
+
+/** Whether `file` has the shape of a `kind` file: a script is a list, the rest are objects. */
+export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
+	if (kind === 'script') return Array.isArray(file) && file.length > 0;
+	if (!isObject(file) || typeof file.id !== 'string') return false;
+	// A game file sets the game's parts; a game mode or special rule names the games it fits.
+	if (kind === 'game') return isObject(file.game);
+	if (kind === 'game-mode' || kind === 'special-rule') return file.game === undefined;
+	// A collection lists official characters by id and its own characters whole.
+	if (kind === 'collection') {
+		return (
+			Array.isArray(file.characters) &&
+			file.characters.every(
+				(c) => (typeof c === 'string' && c !== '') || (isObject(c) && typeof c.id === 'string')
+			)
+		);
+	}
+	return true;
+}
+
+/** A character type id as files write it. */
+const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
+
+/** What Search filters `file` by: a character's type, a collection's size. */
+export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
+	if (!isObject(file)) return {};
+	if (kind === 'character' && typeof file.team === 'string' && TYPE_ID.test(file.team)) {
+		return { type: file.team };
+	}
+	if (kind === 'collection' && Array.isArray(file.characters)) {
+		return { count: file.characters.length };
+	}
+	return {};
+}
+
+/**
+ * The publish request in `body`, checked; undefined when any part is missing or wrong. The
+ * file's own contents are the app's to check when it opens: here only its shape and size.
+ */
+export function readPublish(body: unknown): WorkshopPublish | undefined {
+	if (!isObject(body)) return undefined;
+	const kind = WORKSHOP_KINDS.find((k) => k === body.kind);
+	const name = text(body.name, MAX_NAME);
+	const about = text(body.about, MAX_ABOUT);
+	const notes = text(body.notes, MAX_NOTES);
+	if (!kind || !name || about === undefined || notes === undefined) return undefined;
+	if (body.id !== undefined && !isItemId(body.id)) return undefined;
+	if (typeof body.listed !== 'boolean') return undefined;
+
+	const game = body.game;
+	if (kind === 'game' ? game !== undefined : typeof game !== 'string' || !GAME_ID.test(game)) {
+		return undefined;
+	}
+	const players = readPlayers(body.players);
+	if (players === false) return undefined;
+
+	const tags = body.tags;
+	if (!Array.isArray(tags) || tags.length > MAX_TAGS || new Set(tags).size !== tags.length) {
+		return undefined;
+	}
+	if (!tags.every((tag) => (WORKSHOP_TAGS as readonly unknown[]).includes(tag))) return undefined;
+
+	const needs = body.needs;
+	if (!Array.isArray(needs) || needs.length > MAX_NEEDS || !needs.every(isItemId)) {
+		return undefined;
+	}
+	if (new Set(needs).size !== needs.length || (body.id !== undefined && needs.includes(body.id))) {
+		return undefined;
+	}
+
+	if (!fitsKind(kind, body.file) || JSON.stringify(body.file).length > MAX_FILE) return undefined;
+	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
+
+	return {
+		...(body.id === undefined ? {} : { id: body.id as string }),
+		kind,
+		name,
+		about,
+		...(typeof game === 'string' ? { game } : {}),
+		...(players ? { players } : {}),
+		tags: tags as WorkshopTag[],
+		notes,
+		listed: body.listed,
+		needs: needs as string[],
+		file: body.file,
+		...(body.tests === undefined ? {} : { tests: body.tests })
+	};
+}
+
+/**
+ * Whether `tests` is shaped like a tests file and small enough to keep: an object whose `tests`
+ * is a list of objects. What each test says is the app's to check when it runs them.
+ */
+function fitsTests(tests: unknown): boolean {
+	if (!isObject(tests) || !Array.isArray(tests.tests) || !tests.tests.every(isObject)) return false;
+	return JSON.stringify(tests).length <= MAX_TESTS;
+}
+
+/**
+ * Every item `id` needs, and everything those need, once each and never `id` itself, in the
+ * order they should download (what is needed comes before what needs it). `needsOf` gives an
+ * item's own needs, or undefined when it is no longer published; those are left out.
+ */
+export function allNeeds(id: string, needsOf: (id: string) => string[] | undefined): string[] {
+	const order: string[] = [];
+	const seen = new Set<string>([id]);
+	const visit = (from: string) => {
+		for (const need of needsOf(from) ?? []) {
+			if (seen.has(need)) continue;
+			seen.add(need);
+			if (needsOf(need) === undefined) continue;
+			visit(need);
+			order.push(need);
+		}
+	};
+	visit(id);
+	return order;
+}

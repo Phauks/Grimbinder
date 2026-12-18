@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { tick } from 'svelte';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
-import { APP_ITEMS, NAV_SECTIONS, type NavItem } from '#lib/features/shell/nav.ts';
+import { APP_ITEMS, NAV_SECTIONS, navHref, type NavItem } from '#lib/features/shell/nav.ts';
 import { PANE_VIEWS, sidePane, type PaneView } from '#lib/features/room/side-pane.svelte.ts';
 
 /**
@@ -24,12 +24,33 @@ const READY = 'grimbinder:lab-ready';
 export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
-/** A game's own screen that is not in the menu: Imposter's, which New game opens. */
-export type GamePage = '/imposter';
+/** A game's own screen that is not in the menu: a secret word game's, which New game opens. */
+export type GamePage = '/imposter' | '/undercover' | '/spyfall' | '/insider' | '/werewords';
+const GAME_PAGES: readonly GamePage[] = [
+	'/imposter',
+	'/undercover',
+	'/spyfall',
+	'/insider',
+	'/werewords'
+];
 
 /** A frame page's address. */
-export const pagePath = (to: NavItem['path'] | GamePage): string =>
-	to === '/imposter' ? resolve('/imposter') : resolve(to);
+export function pagePath(to: NavItem['path'] | GamePage): string {
+	switch (to) {
+		case '/imposter':
+			return resolve('/imposter');
+		case '/undercover':
+			return resolve('/undercover');
+		case '/spyfall':
+			return resolve('/spyfall');
+		case '/insider':
+			return resolve('/insider');
+		case '/werewords':
+			return resolve('/werewords');
+		default:
+			return navHref(to);
+	}
+}
 
 /** A game id as the app makes them: letters, digits and hyphens only. */
 const GAME_ID = /^[\w-]+$/;
@@ -39,7 +60,7 @@ const VIEWS: readonly string[] = Object.values(PANE_VIEWS).flat();
 /** The pages a frame may be sent to: the menu's own, never any other address. */
 const PAGES: ReadonlySet<string> = new Set(
 	[...NAV_SECTIONS.flatMap((s) => s.items), ...APP_ITEMS].map((item) => item.path as string)
-).union(new Set(['/imposter']));
+).union(new Set(GAME_PAGES));
 
 const fromThisApp = (event: MessageEvent, from: Window | null | undefined) =>
 	event.origin === location.origin && !!from && event.source === from;

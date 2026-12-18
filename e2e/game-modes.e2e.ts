@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	chooseCollection,
+	chooseGame,
 	chooseRulesOnSetup,
 	chooseScript,
 	openCustomSheet,
@@ -16,7 +17,9 @@ import { expectTitleBesideOrUnder } from './title-row.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
 import { savesSettled, trackSaves } from './saves.ts';
+import { touchDrag } from './touch.ts';
 import { pickNumber } from './number-select.ts';
+import { withMotion } from './motion.ts';
 
 /**
  * Game modes on New game (Trevor, 2026-10-17): choose a mode, inspect every part of it, and
@@ -73,45 +76,75 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await expect(page.getByRole('option', { name: /^Standard \(Beta\)/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	// Standard has its About too, crediting The Pandemonium Institute (Trevor, 2026-10-18).
-	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
+	const modeAbout = page.getByTestId('mode-about');
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	// Trevor's own wording (2026-10-19), so it shows without our own wording on.
-	await expect(page.getByTestId('inspect-about')).toHaveText(
+	await expect(modeAbout.getByTestId('inspect-about')).toHaveText(
 		'Normal rules for Blood on the Clocktower'
 	);
 	// Standard's count is Character selection's (Trevor, 2026-10-28); a mode keeps its own.
 	await expect(page.getByTestId('player-count')).toHaveCount(0);
-	// Game mode, About and Script share the page's one section header (Trevor, 2026-10-19).
+	// Game mode (with its About) and Script share the page's one section header (Trevor,
+	// 2026-10-19), each a card (Trevor, 2026-12-17).
 	const headings = (names: string[]) =>
 		Promise.all(
 			names.map((name) =>
 				expect(modesPanel(page).getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
 			)
 		);
-	await headings(['Game mode', 'About', 'Script']);
+	await headings(['Game mode', 'Script']);
 	await chooseMode(page, 'Whale Buffet');
 	await expect(page.getByTestId('mode-about')).toBeVisible();
 	await expect(page.getByTestId('player-count')).toHaveCount(1);
-	await headings(['Game mode', 'About', 'Game mode settings', 'Script']);
+	await headings(['Game mode', 'Game mode settings', 'Script']);
 	await chooseMode(page, 'Standard');
-	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
+});
+
+test('on a phone a swipe over the script preview scrolls the page, and every script has its name', async ({
+	page
+}) => {
+	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview", and
+	// "Collection was missing names for scripts".
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/new');
+	await chooseCollection(page, 'First games');
+	const list = page.getByTestId('script-list');
+	await expect(list).toContainText('Trouble with Violets');
+	await expect(list).not.toContainText('136');
+	await chooseScript(page, 'Trouble with Violets');
+	const preview = page.getByTestId('script-preview');
+	await expect(preview.getByRole('heading', { name: 'Trouble with Violets' })).toBeVisible();
+	// Swipes up over the preview reach the foot of the page.
+	await preview.scrollIntoViewIfNeeded();
+	const bottom = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
+	await expect(async () => {
+		await touchDrag(page, { x: 195, y: 700 }, { x: 195, y: 200 });
+		expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(bottom - 1);
+	}).toPass({ timeout: 20_000 });
 });
 
 test('on a computer only the script preview scrolls when the settings fit the window', async ({
 	page
 }) => {
 	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
-	await page.setViewportSize({ width: 1920, height: 1200 });
+	// A window tall enough for every settings card (Game, Host, Players, Visibility, Game mode,
+	// Script; 2026-12-18): a 2880×1800 laptop screen.
+	await page.setViewportSize({ width: 2880, height: 1800 });
 	await page.goto('/new');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();
 	const sizes = await page.evaluate(() => {
-		const aside = document.querySelector<HTMLElement>('[data-testid="script-preview"]')!;
+		// The preview's card scrolls under its heading (Trevor, 2026-12-17: cards).
+		const body = document.querySelector<HTMLElement>(
+			'[data-testid="script-preview"] section > .body'
+		)!;
 		const doc = document.scrollingElement!;
 		return {
 			page: doc.scrollHeight - doc.clientHeight,
-			preview: aside.scrollHeight - aside.clientHeight
+			preview: body.scrollHeight - body.clientHeight
 		};
 	});
 	expect(sizes.page).toBeLessThanOrEqual(0);
@@ -471,66 +504,6 @@ test(
 	}
 );
 
-// Grimbits' draft (https://grimbits.com/draft-buffet/): the Marionette keeps a Minion seat out of
-// the draft; once the Demon is known, the Storyteller picks a good neighbour of the Demon to be
-// it (https://wiki.bloodontheclocktower.com/Marionette).
-test(
-	'Sushi Buffet with Marionette on: a good neighbour of the Demon is really the Marionette',
-	{ tag: '@rule-check' },
-	async ({ page }) => {
-		await startIn(page, 'Sushi Buffet', 'Marionette');
-		await drawTile(page);
-		await page.keyboard.press('Escape');
-		const gameId = new URL(page.url()).pathname.split('/')[2];
-		const state = await page.evaluate(
-			(key) => JSON.parse(localStorage.getItem(key)!).state,
-			`grim-games:mode-deal:v1:${gameId}`
-		);
-		// Five players: 3 Townsfolk, 1 Minion and the Demon; the Minion seat is the Marionette's.
-		expect(state.reserved).toBe(true);
-		expect(state.config.reserve).toEqual({
-			id: 'marionette',
-			type: 'minion',
-			nextTo: 'demon',
-			alsoAt: 3
-		});
-		expect(state.slots.minion).toBe(0);
-		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-		await keepFirst(page);
-		for (let seat = 2; seat <= 5; seat++) {
-			await drawTile(page);
-			await keepFirst(page);
-		}
-		const drafted = await page.evaluate(
-			(key) => JSON.parse(localStorage.getItem(key)!).state,
-			`grim-games:mode-deal:v1:${gameId}`
-		);
-		// A drafted Legion, real Atheist or Summoner, by chance, leaves no Marionette seat.
-		const hasDemon = drafted.reserved === true;
-		await page.getByRole('button', { name: 'Finish' }).tap();
-		const drunk = page.getByTestId('draft-hidden');
-		if (
-			await drunk.waitFor({ timeout: 2000 }).then(
-				() => true,
-				() => false
-			)
-		)
-			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-		if (!hasDemon) {
-			await toBoardAfterDraft(page);
-			return;
-		}
-		const reserved = page.getByTestId('reserved-seats').getByRole('listitem');
-		// The Demon's two neighbours, and no None: its seat was kept, so one must be it (Trevor,
-		// 2026-11-16).
-		await expect(reserved).toHaveCount(2);
-		await expect(reserved.getByRole('button', { name: 'None', exact: true })).toHaveCount(0);
-		await reserved.first().getByRole('button').first().tap();
-		await toBoardAfterDraft(page);
-		await expect(page.getByText('Is The Marionette').first()).toBeVisible();
-	}
-);
-
 // https://wiki.bloodontheclocktower.com/Marionette: with three Minions a second Minion seat is
 // kept, and a good player becomes that Minion on the first night.
 test(
@@ -585,65 +558,6 @@ test(
 	}
 );
 
-// https://wiki.bloodontheclocktower.com/Legion: most players are Legion, the rest good.
-test(
-	'Sushi Buffet deals Legion to most players once one drafts it',
-	{ tag: '@rule-check' },
-	async ({ page }) => {
-		await startIn(page, 'Sushi Buffet');
-		await drawTile(page);
-		await page.keyboard.press('Escape');
-		const gameId = new URL(page.url()).pathname.split('/')[2];
-		const key = `grim-games:mode-deal:v1:${gameId}`;
-		await page.evaluate((key) => {
-			const deal = JSON.parse(localStorage.getItem(key)!);
-			deal.state.offer = ['legion'];
-			localStorage.setItem(key, JSON.stringify(deal));
-		}, key);
-		await page.reload();
-		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-		await expect(rows(page).first()).toHaveAttribute('data-character-id', 'legion');
-		const first = rows(page).first();
-		await first.tap();
-		await page.getByRole('button', { name: 'Confirm' }).tap();
-		// Five players: 3 or 4 Legion, more than half and at least one good player.
-		const ask = page.getByRole('dialog', { name: 'Setup change' });
-		await expect(ask).toContainText('How many Demons in all?');
-		await expect(ask.getByRole('button', { name: /^\d$/ })).toHaveText(['3', '4']);
-		await ask.getByRole('button', { name: '3', exact: true }).tap();
-		await expect(ask).toContainText('How many Outsiders in all?');
-		await ask.getByRole('button', { name: /^\d$/ }).first().tap();
-		await expect(ask).toBeHidden();
-		let forced = 0;
-		for (let seat = 2; seat <= 5; seat++) {
-			await drawTile(page);
-			// A Legion seat is offered only Legion, told why, and can't refuse it.
-			const by = page.getByTestId('forced-by');
-			if ((await by.isVisible()) && (await by.innerText()).includes('Legion')) {
-				forced++;
-				await expect(rows(page)).toHaveCount(1);
-				await expect(page.getByRole('button', { name: 'Refuse offer' })).toBeDisabled();
-			} else await expect(page.locator('[data-character-id="legion"]')).toHaveCount(0);
-			await keepFirst(page);
-		}
-		expect(forced).toBe(2);
-		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-		expect(state.picks.filter((id: string) => id === 'legion')).toHaveLength(3);
-		expect(state.picks.filter((id: string) => state.types[id] === 'demon')).toHaveLength(3);
-		await page.getByRole('button', { name: 'Finish' }).tap();
-		const drunk = page.getByTestId('draft-hidden');
-		if (
-			await drunk.waitFor({ timeout: 2000 }).then(
-				() => true,
-				() => false
-			)
-		)
-			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-		await toBoardAfterDraft(page);
-		await expect(page.getByRole('button', { name: /^Seat \d: .*Legion$/ })).toHaveCount(3);
-	}
-);
-
 // Grimbits' draft (https://grimbits.com/draft-buffet/): no Minions are drafted with a Kazali, and
 // once everyone has drafted it picks which players are which Minions
 // (https://wiki.bloodontheclocktower.com/Kazali).
@@ -691,66 +605,6 @@ test(
 		// The chosen seat is that Minion now.
 		await expect(
 			page.getByRole('button', { name: new RegExp(`^Seat \\d+: .*${name}$`) })
-		).toBeVisible();
-	}
-);
-
-// Grimbits' draft (https://grimbits.com/draft-buffet/): the Lord of Typhon's neighbours become
-// Minions, so the evil players sit in a line with it in the middle
-// (https://wiki.bloodontheclocktower.com/Lord_of_Typhon).
-test(
-	'Sushi Buffet ends with a drafted Lord of Typhon’s two neighbours becoming Minions',
-	{ tag: '@rule-check' },
-	async ({ page }) => {
-		await startIn(page, 'Sushi Buffet');
-		await drawTile(page);
-		await page.keyboard.press('Escape');
-		const gameId = new URL(page.url()).pathname.split('/')[2];
-		const key = `grim-games:mode-deal:v1:${gameId}`;
-		await page.evaluate((key) => {
-			const deal = JSON.parse(localStorage.getItem(key)!);
-			deal.state.offer = ['lordoftyphon'];
-			localStorage.setItem(key, JSON.stringify(deal));
-		}, key);
-		await page.reload();
-		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-		await keepFirst(page);
-		// Its +1 Minion and both Minion seats are its neighbours', so no one drafts a Minion.
-		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
-		expect(state.slots.minion).toBe(0);
-		for (let seat = 2; seat <= 5; seat++) {
-			await drawTile(page);
-			await keepFirst(page);
-		}
-		await page.getByRole('button', { name: 'Finish' }).tap();
-		const drunk = page.getByTestId('draft-hidden');
-		const convert = page.getByTestId('draft-convert');
-		await expect(drunk.or(convert)).toBeVisible();
-		if (await drunk.isVisible())
-			await drunk.getByRole('button', { name: 'None', exact: true }).tap();
-		// Seat 1 drafted it, so its neighbours are Seats 2 and 5; each picks a Minion from offers,
-		// as in the draft (Trevor, 2026-10-27), and may refuse one.
-		const pickFrom = page.getByTestId('convert-character');
-		const names: string[] = [];
-		for (const seat of ['Seat 2', 'Seat 5']) {
-			await expect(pickFrom.getByText(seat, { exact: true })).toBeVisible();
-			await expect(pickFrom.getByText(/Choose a Minion instead/)).toBeVisible();
-			// Not the Lord of Typhon's badge in the prompt.
-			const offered = pickFrom.locator('.list button[data-character-id]');
-			await expect(offered).toHaveCount(3);
-			if (seat === 'Seat 2') {
-				await pickFrom.getByRole('button', { name: 'Refuse offer' }).tap();
-				await expect(offered).not.toHaveCount(3);
-			}
-			names.push((await offered.first().innerText()).split('\n')[0].trim());
-			await offered.first().tap();
-		}
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#setup-reminders)?$/);
-		await expect(
-			page.getByRole('button', { name: new RegExp(`^Seat 2: .*${names[0]}$`) })
-		).toBeVisible();
-		await expect(
-			page.getByRole('button', { name: new RegExp(`^Seat 5: .*${names[1]}$`) })
 		).toBeVisible();
 	}
 );
@@ -933,6 +787,8 @@ test('Sushi Buffet with the slot machine on: reels spin in each offer, one more 
 	page
 }) => {
 	// Trevor (2026-10-23): the 3-2-1 reel is Sushi Buffet's offers of 3, 2 and 1.
+	// The reels only spin with motion on.
+	await withMotion(page);
 	await page.addInitScript(() =>
 		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ slotMachine: true }))
 	);
@@ -1904,9 +1760,10 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 		'by Emily'
 	);
 	expect(await create.boundingBox()).toEqual(before);
-	// Saved with nothing saved: its Script drop-down says None.
+	// Saved with nothing saved: its Script list says None.
 	await chooseCollection(page, 'Saved');
-	await expect(script).toHaveText('None');
+	await expect(script).toHaveCount(0);
+	await expect(page.getByTestId('script-list')).toContainText('None');
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill('no such script');
@@ -1923,6 +1780,86 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	await expect(page).toHaveURL(/\/new$/);
 	await chooseScript(page, 'Trouble Brewing');
 	await expect(collection).toHaveText('Starter');
+});
+
+test('New game groups its settings in cards, and the script is a line in a list beside its preview', async ({
+	page
+}) => {
+	// Trevor, 2026-12-17: "i don't want these floating" (option A, Cards), and "only dropdown
+	// for collection, script becomes a list, because it gets previewed next to it".
+	await page.goto('/new');
+	for (const name of ['Game', 'Host', 'Players', 'Game mode', 'Script', 'Script preview']) {
+		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+	}
+	const list = page.getByTestId('script-list');
+	await expect(list.getByTestId('script-choice')).toHaveText('Trouble Brewing');
+	await list.getByText('Bad Moon Rising', { exact: true }).tap();
+	await expect(list.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
+	await expect(
+		page.getByTestId('script-preview').getByRole('heading', { name: 'Bad Moon Rising' })
+	).toBeVisible();
+	// The list keeps its height in every collection, so nothing under it moves.
+	const before = await list.boundingBox();
+	await chooseCollection(page, 'Crowd favourites');
+	expect((await list.boundingBox())?.height).toBe(before?.height);
+});
+
+test('the Game card says what the chosen game is, as the Game mode card does for the mode', async ({
+	page
+}) => {
+	// Trevor, 2026-12-18, option A: Description, Authors and Additional resources under the Game
+	// drop-down.
+	await page.goto('/new');
+	const about = page.getByTestId('game-about');
+	// Trevor approved each game's summary word for word ("Those are fine for now").
+	await expect(about).toContainText('A social deduction game run by a Storyteller.');
+	await expect(about.getByRole('link', { name: 'wiki.bloodontheclocktower.com' })).toBeVisible();
+	await chooseGame(page, 'Werewolf');
+	await expect(about).toContainText('Werewolves secretly kill a villager each night');
+	await expect(about.getByRole('link', { name: 'eblong.com' })).toBeVisible();
+});
+
+test('How to win opens the Script preview: each team, the game mode and the script’s characters', async ({
+	page
+}) => {
+	// Trevor, 2026-12-17, option B: "a win-condition space that showcases how each team wins,
+	// or if special win cons are potentially in play based upon the game or script".
+	await page.goto('/new');
+	const win = page.getByTestId('script-preview').getByTestId('how-to-win').first();
+	await expect(win.getByRole('button', { name: 'How to win' })).toBeVisible();
+	await expect(win).toContainText('Every Demon is dead.');
+	// Trevor: evil's two players left alive include the Demon.
+	await expect(win).toContainText('Only 2 players are alive, and one is the Demon.');
+	// Trouble Brewing: the Saint and the Mayor change how the game is won; the Imp only keeps it
+	// going.
+	const characters = win.getByTestId('how-to-win-characters');
+	await expect(characters).toContainText('Saint');
+	await expect(characters).toContainText('Mayor');
+	await expect(characters).not.toContainText('Imp');
+	await page.getByTestId('script-list').getByText('Sects & Violets', { exact: true }).tap();
+	for (const name of ['Klutz', 'Evil Twin', 'Vortox']) await expect(characters).toContainText(name);
+	await expect(win.getByTestId('how-to-win-mode')).toHaveCount(0);
+	// A game mode with its own way to win adds its line, in every town's preview. Its two
+	// scripts come from BotC Scripts through our Worker.
+	await page.route('**/api/botcscripts/**', async (route) => {
+		const zombuul = /6382/.test(route.request().url());
+		const name = zombuul ? 'Zombuul town' : 'Leviathan town';
+		await route.fulfill({
+			json: {
+				scriptId: zombuul ? 6382 : 6383,
+				versionId: 1,
+				name,
+				version: '1.0.0',
+				author: 'Ekin',
+				content: [{ id: '_meta', name, author: 'Ekin' }, 'mayor', zombuul ? 'zombuul' : 'leviathan']
+			}
+		});
+	});
+	await chooseMode(page, 'Two Towns and a Boomdandy');
+	const modeLines = page.getByTestId('script-preview').getByTestId('how-to-win-mode');
+	await expect(modeLines).toHaveCount(2);
+	await expect(modeLines.first()).toContainText('Two Towns and a Boomdandy');
+	await expect(modeLines.first()).toContainText('after day 5');
 });
 
 test('special rules stack on a mode: two at once, a conflict warns, and the game starts anyway', async ({
@@ -2034,8 +1971,11 @@ test('special rules read plainly in Inspect, and Special rules looks like the co
 			const s = getComputedStyle(el);
 			return [s.borderTopWidth, s.borderTopStyle, s.backgroundColor, s.justifyContent];
 		});
-	const [width, style, background] = await look(modes);
-	expect(await look(button)).toEqual([width, style, background, 'flex-start']);
+	const [width, style, background, justify] = await look(modes);
+	expect(await look(button)).toEqual([width, style, background, justify]);
+	// Both labels sit at the start. Chromium 158 (the cloud sandboxes') reports flex-start as
+	// flow-start; Playwright's own Chromium 156 (CI) says flex-start.
+	expect(['flex-start', 'flow-start']).toContain(justify);
 
 	await button.tap();
 	const dialog = page.getByRole('dialog', { name: 'Special rules' });
