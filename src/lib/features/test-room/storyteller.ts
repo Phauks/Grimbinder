@@ -6,7 +6,7 @@
  * engine and the night order are the real app's, so this tests the room, not the rules.
  */
 import { sha256Hex } from '#lib/core/codes/hash.ts';
-import type { PublicGameState, PublicSeat } from '#lib/core/sync/public-projection.ts';
+import type { PublicDay, PublicGameState, PublicSeat } from '#lib/core/sync/public-projection.ts';
 import type { ClientMessage, HostView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { SitWish } from '#lib/core/sync/room-seating-open.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
@@ -30,7 +30,7 @@ export class FakeStoryteller {
 	#seats: PublicSeat[] = [];
 	#gameId = `bots-${Date.now().toString(36)}`;
 	#now: PublicGameState['now'] = { kind: 'setup' };
-	#today: PublicGameState['today'] = { nominations: [], executions: [] };
+	#today: PublicDay = { nominations: [], executions: [] };
 	#waiters = new Set<() => void>();
 
 	private readonly site: string;
