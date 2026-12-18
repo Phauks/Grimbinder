@@ -50,6 +50,7 @@ import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
 import { workshop } from '../workshop.ts';
+import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import {
 	hashPassword,
 	emailStub,
@@ -178,8 +179,9 @@ export async function readBody(
 	request: Request,
 	maxLength = 1_100_000
 ): Promise<Record<string, unknown> | undefined> {
-	const text = await request.text();
-	if (text.length > maxLength) return undefined;
+	// A character is at most 3 bytes of UTF-8, so a body over that is refused unread (W9).
+	const text = await readCappedText(request, maxLength * 3);
+	if (text === undefined || text.length > maxLength) return undefined;
 	try {
 		const body: unknown = JSON.parse(text || '{}');
 		return typeof body === 'object' && body !== null && !Array.isArray(body)

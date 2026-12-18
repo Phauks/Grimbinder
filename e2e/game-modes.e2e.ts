@@ -76,7 +76,9 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await page.keyboard.press('Escape');
 	// Standard has its About too, crediting The Pandemonium Institute (Trevor, 2026-10-18).
 	const modeAbout = page.getByTestId('mode-about');
-	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText(
+		'The Pandemonium Institute · bloodontheclocktower.com'
+	);
 	// Trevor's own wording (2026-10-19), so it shows without our own wording on.
 	await expect(modeAbout.getByTestId('inspect-about')).toHaveText(
 		'Normal rules for Blood on the Clocktower'
@@ -97,7 +99,9 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await expect(page.getByTestId('player-count')).toHaveCount(1);
 	await headings(['Game mode', 'Game mode settings', 'Script']);
 	await chooseMode(page, 'Standard');
-	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText(
+		'The Pandemonium Institute · bloodontheclocktower.com'
+	);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 });
