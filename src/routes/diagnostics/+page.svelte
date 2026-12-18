@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';

@@ -9,8 +9,7 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import ModeFormatGuide from './ModeFormatGuide.svelte';
-	import { customModes } from './custom-modes.svelte.ts';
-	import { customRules } from './custom-rules.svelte.ts';
+	import { addSharedModeFile } from './add-shared.ts';
 
 	/**
 	 * Adds a mode file someone wrote, pasted or uploaded. Every problem is listed with its
@@ -41,31 +40,26 @@
 
 	async function save() {
 		const data = await loadOfficialData();
-		const known = new Set(data.characters.map((c) => c.id));
 		let value: unknown;
 		try {
 			value = JSON.parse(text);
-		} catch {
-			value = undefined;
-		}
-		// The file's parts say what it is (Trevor, 2026-11-01: one format, auto-labelled).
-		if (typeof value === 'object' && value !== null && fileKind(value) === 'special-rule') {
-			const result = customRules.add(value, known);
-			if (!result.ok) {
-				issues = result.issues;
-				return;
-			}
-			open = false;
-			onaddedrule?.(result.rule);
+		} catch (e) {
+			issues = [`(file): ${e instanceof Error ? e.message : 'not JSON'}`];
 			return;
 		}
-		const result = customModes.add(text, known);
+		// The file's parts say what it is (Trevor, 2026-11-01: one format, auto-labelled).
+		const kind =
+			typeof value === 'object' && value !== null && fileKind(value) === 'special-rule'
+				? 'special-rule'
+				: 'game-mode';
+		const result = addSharedModeFile(value, kind, data);
 		if (!result.ok) {
 			issues = result.issues;
 			return;
 		}
 		open = false;
-		onadded(result.mode);
+		if ('rule' in result) onaddedrule?.(result.rule);
+		else onadded(result.mode);
 	}
 
 	async function onFile(event: Event) {
