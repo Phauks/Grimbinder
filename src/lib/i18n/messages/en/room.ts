@@ -114,6 +114,10 @@ export const room = {
 	'room.countOff.name': 'Player for {number}',
 	'room.countOff.done': 'Done',
 	'room.removedYou': 'The {Host} removed you from this game.',
+	'room.removedYou': 'The Storyteller removed you from this game.',
+	// A game listed in Public games takes newcomers who are signed in.
+	'room.signInPublic':
+		'This game is in Public games, so joining it needs an account. Sign in, then join again.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',
 	'room.closeRoom': 'Close room',

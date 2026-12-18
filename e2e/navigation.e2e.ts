@@ -21,6 +21,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Home',
 		'New game',
 		'Join game',
+		'Public games',
 		'History',
 		'Search',
 		'Library',
@@ -50,7 +51,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	await expect(drawer.getByRole('link').first()).toHaveText('Home');
 	await expect(
 		drawer.getByRole('list', { name: 'Play', exact: true }).getByRole('link')
-	).toHaveText(['New game', 'Join game']);
+	).toHaveText(['New game', 'Join game', 'Public games']);
 	// History sits under You with Account and Friends (Trevor, 2026-10-29).
 	await expect(drawer.getByRole('list', { name: 'You', exact: true }).getByRole('link')).toHaveText(
 		['Account', 'Friends', 'History']
@@ -196,7 +197,15 @@ test.describe('on a short phone', () => {
 		const drawer = page.getByRole('dialog', { name: APP_NAME });
 		await expect(drawer.getByRole('button', { name: 'Prepare', exact: true })).toBeVisible();
 		const body = drawer.locator('.body[data-scroll]').first();
-		await body.evaluate((box) => (box.scrollTop = 400));
+		// Part-way into Create's rows, so its heading is the one pinned (a fixed scroll can land
+		// between two sections, where neither heading is pinned).
+		await body.evaluate((box) => {
+			const head = [...box.querySelectorAll('.collapsible[data-pinned] > .head')].find((h) =>
+				h.textContent?.includes('Create')
+			)!;
+			const top = head.getBoundingClientRect().top - box.getBoundingClientRect().top;
+			box.scrollTop += top + head.getBoundingClientRect().height * 2;
+		});
 		// The highest heading still in view sits on the body's top edge.
 		await expect
 			.poll(() =>

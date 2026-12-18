@@ -19,6 +19,7 @@ export const setup = {
 	'setup.couldNot': "Couldn't do that",
 
 	'setup.characters': 'Characters',
+	'setup.game': 'Game',
 	'setup.script': 'Script',
 	'setup.scriptCharacters': 'Script characters in the bag',
 	'setup.bagRole.dealt': 'Dealt as itself',

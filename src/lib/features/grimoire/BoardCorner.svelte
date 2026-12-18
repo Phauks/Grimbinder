@@ -15,7 +15,7 @@
 
 	/**
 	 * The board's lower left corner (Trevor, 2026-10-17): the script's name, small and clear of
-	 * the seats, with the game's mode and rules, the author, the Storyteller, the join code and
+	 * the seats, the game being played (Trevor, 2026-12-17), with the game's mode and rules, the author, the Storyteller, the join code and
 	 * Game time under it, and who watches above it. A player's grim shows the same corner
 	 * (plan J13), from its script and the lines the Storyteller's board sends (corner-lines.ts);
 	 * its name opens a read-only Game info (TownGameInfo) and nothing is shared.
@@ -100,6 +100,13 @@
 	);
 	/** The mode, then each special rule, a line each under the name (Trevor, 2026-10-19). */
 	const modeLines = $derived(modeInName ? modeNames.slice(1) : modeNames);
+	/**
+	 * The game being played, under the script's name (Trevor, 2026-12-17: "we need to include
+	 * the game name, Werewolf, Mafia"); where the corner has no room for its line, it starts the
+	 * line under it, the mode's or the author's.
+	 */
+	const gameName = $derived(corner?.game);
+	const gameCanShare = $derived(modeLines.length > 0 || !!author);
 	/** The join code under the script's name (a Board setting, on by default). */
 	const showRoomCode = $derived(!!corner?.joinCode);
 	const roomCode = $derived(givenCode ?? roomHost().code);
@@ -153,19 +160,31 @@
 		// A line per special rule (Trevor, 2026-10-19) when they all fit; otherwise one line,
 		// as before. Both heights come from what is shown now, so the choice never flip-flops.
 		const extra = Math.max(0, modeLines.length - 1) * (lineHs[0] ?? 0);
-		// Game time takes a line of its own where the corner has room for it; otherwise it
-		// shares the join code's line, so the name and rules keep their room.
+		// The game's name and Game time each take a line of their own where the corner has room
+		// for it; otherwise the game's name shares the line under the script's name and Game
+		// time the join code's, so the name and rules keep their room.
 		const clockShown = showClockLine && clockFits ? clockH : 0;
-		const baseH = titleH - clockShown;
+		const gameShown = gameName && gameFits ? gameH : 0;
+		const baseH = titleH - clockShown - gameShown;
 		const stackedH = stackRules ? baseH : baseH + extra;
 		const stacked = fitRoom(stackedH);
 		const stack = extra > 0 && stacked >= 2 * rootFont;
 		const h = stack ? stackedH : stackRules ? baseH - extra : baseH;
-		const withClock = fitRoom(h + clockH);
+		const game = !!gameName && (!gameCanShare || fitRoom(h + gameH) >= 2 * rootFont);
+		const gh = game ? gameH : 0;
+		const withClock = fitRoom(h + gh + clockH);
 		if (showClockLine && (withClock >= 2 * rootFont || !showRoomCode))
-			return { room: withClock, stack, clock: true };
-		return { room: stack ? stacked : fitRoom(h), stack, clock: false };
+			return { room: withClock, stack, clock: true, game };
+		return { room: fitRoom(h + gh), stack, clock: false, game };
 	});
+	/** Whether the game's name has a line of its own now; follows cornerFit, as clockFits does. */
+	// eslint-disable-next-line svelte/prefer-writable-derived -- cornerFit reads it back, so a derived would be circular
+	let gameFits = $state(true);
+	$effect(() => {
+		gameFits = cornerFit.game;
+	});
+	/** The game's line height, kept while it shares a line so its fit can be judged again. */
+	let gameH = $state(0);
 	/** Whether Game time has a line of its own now; follows cornerFit, as stackRules does. */
 	// eslint-disable-next-line svelte/prefer-writable-derived -- cornerFit reads it back, so a derived would be circular
 	let clockFits = $state(true);
@@ -206,6 +225,13 @@
 			data-testid={modeInName ? 'game-mode' : undefined}>{meta?.name}</span
 		></span
 	>{/snippet}
+
+<!-- The game's name at the start of the line under the script's name, where it has no line of
+     its own. -->
+{#snippet sharedGame()}
+	{#if gameName && !gameFits}<span class="shared-game" data-testid="board-game">{gameName}</span
+		>{SEPARATOR}{/if}
+{/snippet}
 
 {#snippet codeLine()}
 	<span class="room-code-line"
@@ -261,13 +287,21 @@
 				roomCode={townInfo.roomCode}
 				storyteller={townInfo.storyteller}>{@render nameLine()}</TownGameInfo
 			>{:else}{@render nameLine()}{/if}
+		<!-- The game being played, a line of its own where the corner has room for it. -->
+		{#if gameName && gameFits}<span
+				class="author"
+				data-testid="board-game"
+				bind:clientHeight={() => gameH, (h) => (h > 0 ? (gameH = h) : undefined)}>{gameName}</span
+			>{/if}
 		<!-- The mode and rules take the author's line: a line each where the corner has room
 		     for them all (corner-room.ts), else one line joined with " + ". -->
-		{#each stackRules ? modeLines : modeLines.length ? [modeLines.join(' + ')] : [] as line, i (i)}<span
-				class="mode"
-				data-testid="game-mode"
-				bind:clientHeight={lineHs[i]}>{line}</span
-			>{:else}{#if author}<span class="author">by {author}</span>{/if}{/each}
+		{#each stackRules ? modeLines : modeLines.length ? [modeLines.join(' + ')] : [] as line, i (i)}{#if i === 0 && gameName && !gameFits}<span
+					bind:clientHeight={lineHs[i]}
+					>{@render sharedGame()}<span class="mode" data-testid="game-mode">{line}</span></span
+				>{:else}<span class="mode" data-testid="game-mode" bind:clientHeight={lineHs[i]}
+					>{line}</span
+				>{/if}{:else}{#if author}<span class="author">{@render sharedGame()}by {author}</span
+				>{/if}{/each}
 		{#if version}<span class="author" data-testid="board-version"
 				>{t('modes.info.version')}: {version}</span
 			>{/if}
@@ -379,6 +413,11 @@
 	}
 	/* The small lines under the name: 0.75rem, 12px at the default text size, the least that
 	   stays readable on a phone (Impeccable scan of beta, 2026-11-05: 11.2px flagged). */
+	.corner-title .shared-game {
+		font-family: var(--font-heading);
+		font-size: 0.75rem;
+		color: var(--on-surface-muted);
+	}
 	.corner-title .author {
 		font-size: 0.75rem;
 		color: var(--on-surface-muted);
