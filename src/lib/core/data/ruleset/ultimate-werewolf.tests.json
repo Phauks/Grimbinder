@@ -606,19 +606,10 @@
 					"players": 13,
 					"selection": {},
 					"random": 0,
-					"is": {
+					"matches": {
 						"werewolf": 2,
 						"wolfcub": 1,
-						"villager": 1,
-						"seer": 1,
-						"apprenticeseer": 1,
-						"priest": 1,
-						"bodyguard": 1,
-						"uwwitch": 1,
-						"hunter": 1,
-						"uwmayor": 1,
-						"prince": 1,
-						"lycan": 1
+						"villager": 1
 					}
 				}
 			]
