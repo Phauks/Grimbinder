@@ -8,6 +8,7 @@
 		type LocalTown
 	} from '#lib/core/town/local-town.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { localTown, saveLocalTown } from './local-town.svelte.ts';
@@ -43,13 +44,16 @@
 		checked={seat.dead}
 		onChange={(dead) => edit((town) => setDead(town, seat.seatId, dead))}
 	/>
-	<!-- Only the dead have a ghost vote: in place but off while alive, so nothing moves. -->
-	<Toggle
-		label={t('player.grim.ghostVoteUsed')}
-		checked={seat.ghostVote === 'used'}
-		disabled={!seat.dead}
-		onChange={(used) => edit((town) => setVoteUsed(town, seat.seatId, used))}
-	/>
+	<!-- Only the dead have a ghost vote: in place but off while alive, so nothing moves. None in
+	     a game whose dead don't vote (Werewolf). -->
+	{#if gameRuleset().death.vote !== 'none'}
+		<Toggle
+			label={t('player.grim.ghostVoteUsed')}
+			checked={seat.ghostVote === 'used'}
+			disabled={!seat.dead}
+			onChange={(used) => edit((town) => setVoteUsed(town, seat.seatId, used))}
+		/>
+	{/if}
 </div>
 
 <style>

@@ -3,6 +3,7 @@ import type { IconMap } from '../types.ts';
 import ph_address_book from '~icons/ph/address-book';
 import ph_anchor from '~icons/ph/anchor';
 import ph_archive from '~icons/ph/archive';
+import ph_armchair from '~icons/ph/armchair';
 import ph_arrow_left from '~icons/ph/arrow-left';
 import ph_arrow_right from '~icons/ph/arrow-right';
 import ph_arrow_u_up_left from '~icons/ph/arrow-u-up-left';
@@ -22,7 +23,6 @@ import ph_cat from '~icons/ph/cat';
 import ph_certificate from '~icons/ph/certificate';
 import ph_chat_centered_text from '~icons/ph/chat-centered-text';
 import ph_check_square from '~icons/ph/check-square';
-import ph_circle from '~icons/ph/circle';
 import ph_circles_three from '~icons/ph/circles-three';
 import ph_clipboard from '~icons/ph/clipboard';
 import ph_clock from '~icons/ph/clock';
@@ -73,15 +73,14 @@ import ph_megaphone_simple from '~icons/ph/megaphone-simple';
 import ph_monitor from '~icons/ph/monitor';
 import ph_notebook from '~icons/ph/notebook';
 import ph_notepad from '~icons/ph/notepad';
-import ph_office_chair from '~icons/ph/office-chair';
 import ph_paint_brush from '~icons/ph/paint-brush';
 import ph_pause_circle from '~icons/ph/pause-circle';
 import ph_pencil_simple_line from '~icons/ph/pencil-simple-line';
-import ph_picnic_table from '~icons/ph/picnic-table';
 import ph_plus_circle from '~icons/ph/plus-circle';
 import ph_prohibit_inset from '~icons/ph/prohibit-inset';
 import ph_qr_code from '~icons/ph/qr-code';
 import ph_question from '~icons/ph/question';
+import ph_rectangle from '~icons/ph/rectangle';
 import ph_scales from '~icons/ph/scales';
 import ph_scan from '~icons/ph/scan';
 import ph_seal_check from '~icons/ph/seal-check';
@@ -96,7 +95,6 @@ import ph_sort_ascending from '~icons/ph/sort-ascending';
 import ph_sort_descending from '~icons/ph/sort-descending';
 import ph_spade from '~icons/ph/spade';
 import ph_spinner from '~icons/ph/spinner';
-import ph_square from '~icons/ph/square';
 import ph_square_split_horizontal from '~icons/ph/square-split-horizontal';
 import ph_stop from '~icons/ph/stop';
 import ph_sun_horizon from '~icons/ph/sun-horizon';
@@ -110,6 +108,7 @@ import ph_triangle from '~icons/ph/triangle';
 import ph_trophy from '~icons/ph/trophy';
 import ph_umbrella from '~icons/ph/umbrella';
 import ph_user from '~icons/ph/user';
+import ph_user_circle_plus from '~icons/ph/user-circle-plus';
 import ph_user_focus from '~icons/ph/user-focus';
 import ph_user_minus from '~icons/ph/user-minus';
 import ph_user_switch from '~icons/ph/user-switch';
@@ -123,6 +122,7 @@ const icons: IconMap = {
 	'ph:address-book': ph_address_book,
 	'ph:anchor': ph_anchor,
 	'ph:archive': ph_archive,
+	'ph:armchair': ph_armchair,
 	'ph:arrow-left': ph_arrow_left,
 	'ph:arrow-right': ph_arrow_right,
 	'ph:arrow-u-up-left': ph_arrow_u_up_left,
@@ -142,7 +142,6 @@ const icons: IconMap = {
 	'ph:certificate': ph_certificate,
 	'ph:chat-centered-text': ph_chat_centered_text,
 	'ph:check-square': ph_check_square,
-	'ph:circle': ph_circle,
 	'ph:circles-three': ph_circles_three,
 	'ph:clipboard': ph_clipboard,
 	'ph:clock': ph_clock,
@@ -193,15 +192,14 @@ const icons: IconMap = {
 	'ph:monitor': ph_monitor,
 	'ph:notebook': ph_notebook,
 	'ph:notepad': ph_notepad,
-	'ph:office-chair': ph_office_chair,
 	'ph:paint-brush': ph_paint_brush,
 	'ph:pause-circle': ph_pause_circle,
 	'ph:pencil-simple-line': ph_pencil_simple_line,
-	'ph:picnic-table': ph_picnic_table,
 	'ph:plus-circle': ph_plus_circle,
 	'ph:prohibit-inset': ph_prohibit_inset,
 	'ph:qr-code': ph_qr_code,
 	'ph:question': ph_question,
+	'ph:rectangle': ph_rectangle,
 	'ph:scales': ph_scales,
 	'ph:scan': ph_scan,
 	'ph:seal-check': ph_seal_check,
@@ -216,7 +214,6 @@ const icons: IconMap = {
 	'ph:sort-descending': ph_sort_descending,
 	'ph:spade': ph_spade,
 	'ph:spinner': ph_spinner,
-	'ph:square': ph_square,
 	'ph:square-split-horizontal': ph_square_split_horizontal,
 	'ph:stop': ph_stop,
 	'ph:sun-horizon': ph_sun_horizon,
@@ -230,6 +227,7 @@ const icons: IconMap = {
 	'ph:trophy': ph_trophy,
 	'ph:umbrella': ph_umbrella,
 	'ph:user': ph_user,
+	'ph:user-circle-plus': ph_user_circle_plus,
 	'ph:user-focus': ph_user_focus,
 	'ph:user-minus': ph_user_minus,
 	'ph:user-switch': ph_user_switch,

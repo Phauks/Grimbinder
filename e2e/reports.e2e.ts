@@ -258,7 +258,7 @@ test('a report sent mid-game can carry the game, which opens as a copy to step t
 	const actions = report.getByTestId('report-game-actions');
 	await expect(actions.getByRole('button', { name: 'Download game' })).toBeVisible();
 	await actions.getByRole('button', { name: 'Open game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[^/#]+$/);
+	await expect(page).toHaveURL(/\/game\/[^/#]+$/);
 	expect(page.url()).not.toBe(sentFrom);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 });

@@ -514,6 +514,14 @@ describe('what a phone sees before it joins', () => {
 		});
 	});
 
+	it('names the game the script plays, so its teams can be named', () => {
+		const preview = roomPreview(newRoom('hash'), {
+			meta: { name: 'Village', ruleset: 'werewolf' },
+			entries: [{ kind: 'official', id: 'washerwoman' }]
+		});
+		expect(preview.script?.ruleset).toBe('werewolf');
+	});
+
 	it("shows the Storyteller's name once the game has one", () => {
 		const room = publish(roomWith('m1'), 'g1', { ...table('a'), storytellerName: 'Sam' });
 		expect(roomPreview(room).storyteller).toBe('Sam');

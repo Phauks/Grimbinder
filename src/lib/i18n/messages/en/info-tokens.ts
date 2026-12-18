@@ -1,6 +1,7 @@
 /** Info tokens: the cards shown to players, on /info-tokens and the grimoire's sheet. */
 export const infoTokens = {
 	'info-tokens.title': 'Info tokens',
+	'info-tokens.game': 'Game',
 	'info-tokens.group.questions': 'Questions',
 	'info-tokens.group.actions': 'Actions',
 	'info-tokens.group.info': 'Info',

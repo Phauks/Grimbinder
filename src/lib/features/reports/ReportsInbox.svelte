@@ -253,7 +253,7 @@
 			return;
 		}
 		dialogOpen = false;
-		await goto(resolve('/grimoire/[gameId]', { gameId }));
+		await goto(resolve('/game/[gameId]', { gameId }));
 	}
 
 	async function remove(report: Report) {

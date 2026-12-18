@@ -61,15 +61,15 @@ describe('the night', () => {
 		expect(canPeek(game, 2)).toBe(false);
 		game = peekAt(game, 1, 4);
 		expect(learnedBy(game, 1)).toEqual([
-			{ kind: 'awake', hour: 3, with: [], thief: false },
+			{ kind: 'awake', hour: 3, with: [] },
 			{ kind: 'peeked', seat: 4, dice: [6] }
 		]);
-		expect(learnedBy(game, 2)).toEqual([{ kind: 'awake', hour: 1, with: [3], thief: false }]);
+		expect(learnedBy(game, 2)).toEqual([{ kind: 'awake', hour: 1, with: [3] }]);
 	});
 
 	it('the Thief takes the cheese whoever is awake, and they see it', () => {
 		const game = table(['thief', ...sleepy(5)], [2, 2, 4, 5, 6, 1]);
-		expect(learnedBy(game, 1)).toEqual([{ kind: 'awake', hour: 2, with: [0], thief: true }]);
+		expect(learnedBy(game, 1)).toEqual([{ kind: 'awake', hour: 2, with: [0], thief: 0 }]);
 	});
 
 	it('at 5 players the one Sleepyhead who watched becomes the Follower', () => {
@@ -114,8 +114,8 @@ describe('the night', () => {
 		expect(awakeAt(game, 5)).toEqual([0, 1]);
 		expect(canPeek(game, 2)).toBe(false);
 		expect(learnedBy(game, 0)).toEqual([
-			{ kind: 'awake', hour: 2, with: [], thief: false },
-			{ kind: 'awake', hour: 5, with: [1], thief: false }
+			{ kind: 'awake', hour: 2, with: [] },
+			{ kind: 'awake', hour: 5, with: [1] }
 		]);
 	});
 
