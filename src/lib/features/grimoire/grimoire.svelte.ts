@@ -30,6 +30,7 @@ import {
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
+import { isEmptyMap } from '#lib/ui/seating/room-map.ts';
 import type { Game, Reminder, ReminderId } from '#lib/core/model/index.ts';
 import {
 	bankCopies,
@@ -321,8 +322,8 @@ export class Grimoire {
 	/** Changes where seats are drawn on this device; the seating order is untouched. */
 	setLayout(layout: SeatLayout): void {
 		// The room map outlasts the game: only a board that has one, or just lost it, keeps it.
-		const mapped = layout.map.pieces.length > 0 || layout.map !== this.layout.map;
-		if (mapped && !isSideGame(this.game.gameId)) roomMaps.remember(layout, this.game.seating);
+		const mapped = !isEmptyMap(layout.map) || layout.map !== this.layout.map;
+		if (mapped && !isSideGame(this.game.gameId)) roomMaps.remember(layout.map);
 		this.layout = layout;
 		seatLayouts.write(this.game.gameId, layout);
 	}

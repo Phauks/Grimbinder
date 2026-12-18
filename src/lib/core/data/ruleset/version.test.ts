@@ -20,7 +20,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		2: '72742e0845dce08c',
 		3: 'b412e96bde4e8213',
 		4: '10ab7333ff234e51',
-		5: 'a82087eadc256401'
+		5: 'a82087eadc256401',
+		6: 'd19ba2c4714f98ea'
 	},
 	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64' },
 	werewolf: { 1: '0321d63db9492992', 2: '33d35395a5b6cd04', 3: '886d3ad2f7b66076' },

@@ -258,7 +258,7 @@ test(
 		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 		// Whale Buffet opens on Character selection, greyed out with the reason, then goes on to
 		// choosing (Trevor, 2026-10-29); the list shows the game's characters all the same.
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await expect(page.getByTestId('setup-dealt')).toHaveText(
 			"Whale Buffet: each player chooses their own character, so there's no bag to build here."
 		);
@@ -287,10 +287,10 @@ async function startIn(page: Page, mode: string, setting?: string) {
 	await pickNumber(panel, 'Players', 5);
 	if (setting) await panel.locator('[data-setting]').getByText(setting, { exact: true }).tap();
 	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await expect(page.getByTestId('setup-dealt')).toBeVisible();
 	await page.getByTestId('setup-next').tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/deal$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/deal$/);
 }
 
 const rows = (page: Page) =>
@@ -348,7 +348,7 @@ async function keepFirst(page: Page): Promise<string> {
 	return id;
 }
 
-const BOARD = /\/grimoire\/[\w-]+(#setup-reminders)?$/;
+const BOARD = /\/game\/[\w-]+(#setup-reminders)?$/;
 
 /**
  * Ends a random draft on the board. A drafted character that turns other players (such as
@@ -608,7 +608,7 @@ test(
 			.first();
 		const name = (await minion.innerText()).split('\n')[0].trim();
 		await minion.tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#setup-reminders)?$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+(#setup-reminders)?$/);
 		// The chosen seat is that Minion now.
 		await expect(
 			page.getByRole('button', { name: new RegExp(`^Seat \\d+: .*${name}$`) })
@@ -872,7 +872,7 @@ test(
 		await modesPanel(page).getByText('Deal needed characters', { exact: true }).tap();
 		await expect(needed).not.toBeChecked();
 		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const gameId = new URL(page.url()).pathname.split('/')[2];
 		const record = await page.evaluate(
 			(id) => JSON.parse(localStorage.getItem(`grim-games:game-mode:v2:${id}`) ?? '{}'),
@@ -885,7 +885,7 @@ test(
 		expect(record.dealsRequired).toBe(false);
 		await expect(page.getByTestId('setup-next')).toHaveText('Draft');
 		await page.getByTestId('setup-next').tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/deal$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/deal$/);
 		// The draft knows each character's jinxed partners
 		// (https://wiki.bloodontheclocktower.com/Heretic#Related_Jinxes).
 		await drawTile(page);
@@ -985,13 +985,13 @@ test(
 		await panel.getByRole('button', { name: 'Create game' }).tap();
 
 		// Town 1's setup opens straight away; its bag opens town 2's setup.
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
 		const first = page.url();
 		await pick(page, ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp']);
 		await page.getByRole('button', { name: 'Build bag' }).tap();
 		await expect(page).not.toHaveURL(first);
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await expect(page.getByRole('button', { name: 'Grandmother', exact: true })).toBeVisible();
 		await pick(page, ['Grandmother', 'Sailor', 'Chambermaid', 'Godfather', 'Zombuul']);
 		await page.getByRole('button', { name: 'Build bag' }).tap();
@@ -1053,7 +1053,7 @@ test(
 
 		// The name typed at the draw is on both boards. The corner name switches towns.
 		await page.getByRole('button', { name: 'Open town 1' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 		await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
 		const board = page.url();
 		await page.getByTestId('mode-menu').tap();
@@ -1067,7 +1067,7 @@ test(
 		// 2026-10-19); leaving for anywhere else still does (grimoire.e2e.ts).
 		await expect(page).not.toHaveURL(board);
 		await expect(page.getByRole('alertdialog', { name: 'Leave the game?' })).toHaveCount(0);
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 		await expect(page.getByTestId('script-title')).toContainText('Bad Moon Rising');
 		await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
 		await page.getByTestId('mode-menu').tap();
@@ -1224,7 +1224,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		revision: 8,
 		id: 'tiny-buffet',
 		name: 'Tiny Buffet',
-		games: [{ id: 'botc', version: 5 }],
+		games: [{ id: 'botc', version: 6 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -1287,7 +1287,7 @@ test(
 		await panel.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'A Script of Infinite Possibilities');
 		// Picked on Character selection, no step of their own (Trevor, 2026-10-29).
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await expect(page.getByTestId('setup-off-script')).toContainText('Off the script');
 		const extras = page.getByTestId('extras').locator('li');
 		// Up to four, one of each type (Trevor, 2026-10-19).
@@ -1410,7 +1410,7 @@ test(
 		await expect(panel.getByRole('combobox', { name: 'Campaign' })).toHaveCount(0);
 		await chooseScript(page, 'Trouble Brewing', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+/);
 		const { campaignId, gameId } = await page.evaluate(() => {
 			const [c] = JSON.parse(localStorage.getItem('grim-games:campaigns:v1') ?? '[]');
 			return { campaignId: c.campaignId as string, gameId: c.games[0].gameId as string };
@@ -1445,7 +1445,7 @@ test(
 		await expect(changes).toHaveCount(1);
 		await expect(changes.first()).toContainText('Added');
 		await plan.getByRole('button', { name: 'Confirm', exact: true }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 
 		await page.goto(`/campaigns/${campaignId}`);
 		await expect(games).toHaveCount(2);
@@ -1479,7 +1479,7 @@ test(
 		await version.tap();
 		await page.getByRole('option', { name: /^Game 1/ }).tap();
 		await panel.getByRole('button', { name: 'Create game' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+/);
 		await page.goto(`/campaigns/${campaignId}`);
 		await expect(games).toHaveCount(3);
 	}
@@ -1495,10 +1495,10 @@ test(
 		await chooseScript(page, 'Trouble Brewing', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Specters');
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+/);
 		const gameId = new URL(page.url()).pathname.split('/')[2];
 
-		await page.goto(`/grimoire/${gameId}/room`);
+		await page.goto(`/game/${gameId}/room`);
 		// Read the code once the room is open: before that the share code isn't the room's yet.
 		await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 		const shareCode = page.getByTestId('share-code');
@@ -1507,7 +1507,7 @@ test(
 
 		// Specters opens over the board from Game info (Trevor, 2026-10-18: the grimoire stays in
 		// reach). Where the corner has no room for the name before setup, the pane's Session has it.
-		await page.goto(`/grimoire/${gameId}`);
+		await page.goto(`/game/${gameId}`);
 		await openGameInfo(page);
 		await page
 			.getByRole('dialog', { name: 'Game info', exact: true })
@@ -1518,7 +1518,7 @@ test(
 		await expect(sheet.getByTestId('rule-header')).toContainText('Specters');
 		await expect(sheet.getByRole('button', { name: 'Inspect Specters' })).toBeVisible();
 		await expect(sheet).toBeVisible();
-		await expect(page).toHaveURL(new RegExp(`/grimoire/${gameId}$`));
+		await expect(page).toHaveURL(new RegExp(`/game/${gameId}$`));
 		// The Storyteller sets the ability: the Wizard's by default, or their own words.
 		await expect(sheet.getByRole('button', { name: 'Wizard' })).toBeVisible();
 		await sheet.getByRole('combobox', { name: 'Kind of ability' }).tap();
@@ -1942,7 +1942,7 @@ test(
 		await noSidewaysScroll(page);
 
 		await page.getByTestId('setup-next').tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/deal$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/deal$/);
 		// The game is named for its mode and rules wherever it is listed.
 		await page.goto('/join');
 		await expect(page.getByTestId('game-mode').first()).toContainText(
@@ -2141,7 +2141,7 @@ test(
 		await chooseScript(page, 'Trouble Brewing', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, '+1');
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const extras = page.getByTestId('extras').locator('li');
 		await expect(extras).toHaveCount(4);
 		// The roll fills one row; the table is told there is one, so no range is offered.
@@ -2191,7 +2191,7 @@ test('Game info’s Special rules opens the screen once the game is set up', asy
 	await chooseScript(page, 'Trouble Brewing', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, '+1');
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	const extras = page.getByTestId('extras').locator('li');
 	for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
@@ -2253,7 +2253,7 @@ test(
 		await chooseScript(page, 'Trouble Brewing', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Duplicate Characters');
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const chef = page
 			.getByRole('button', { name: 'Chef', exact: true })
 			.and(page.locator('[aria-pressed]'));
@@ -2372,7 +2372,7 @@ test(
 		await chooseRulesOnSetup(page, 'Binary Supernovae');
 		await toBoard(page);
 		const gameId = new URL(page.url()).pathname.split('/')[2];
-		await page.goto(`/grimoire/${gameId}/setup`);
+		await page.goto(`/game/${gameId}/setup`);
 		await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
 		await expect(page.locator('[data-testid="setup-counts"] [data-type="demon"]')).toContainText(
 			'/ 2'
@@ -2380,7 +2380,7 @@ test(
 		await noSidewaysScroll(page);
 
 		// On the board, a Demon executed ends it under the rule, even with another Demon alive.
-		await page.goto(`/grimoire/${gameId}`);
+		await page.goto(`/game/${gameId}`);
 		const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 		await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
@@ -2561,7 +2561,7 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 		format: 2,
 		id: 'house-rule',
 		name: 'Our House Rule',
-		games: [{ id: 'botc', version: 5 }],
+		games: [{ id: 'botc', version: 6 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/house' }],
 		setup: { text: ['Our house rule.'] }
 	};
@@ -2604,7 +2604,7 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 			format: 2,
 			id: 'tiny-mode',
 			name: 'Tiny Mode',
-			games: [{ id: 'botc', version: 5 }],
+			games: [{ id: 'botc', version: 6 }],
 			sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 			// Dealt from the bag: a whole-game part, so the file is a game mode (2026-11-01).
 			setup: { assignment: { kind: 'bag' }, restricted: { banned: ['pithag'] } }

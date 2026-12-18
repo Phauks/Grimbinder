@@ -22,7 +22,7 @@ export function showsAppShell(data: Record<string, unknown> | null | undefined):
  */
 export function lockedDrawHidesShell(pathname: string, lockedGame: string | undefined): boolean {
 	if (!lockedGame) return false;
-	const game = `/grimoire/${lockedGame}`;
+	const game = `/game/${lockedGame}`;
 	return pathname === game || pathname.startsWith(`${game}/`);
 }
 

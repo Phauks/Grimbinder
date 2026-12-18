@@ -28,7 +28,7 @@
 	<RuleHeader rules={spawning} />
 	<OffScriptExtras {port} />
 	{#if started}
-		<SetupNav backHref={resolve('/grimoire/[gameId]', { gameId })} backLabel={t('setup.grimoire')}>
+		<SetupNav backHref={resolve('/game/[gameId]', { gameId })} backLabel={t('setup.grimoire')}>
 			{#snippet next()}{/snippet}
 		</SetupNav>
 	{:else}
