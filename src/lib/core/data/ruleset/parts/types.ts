@@ -12,6 +12,9 @@ export type TypeRole = (typeof TYPE_ROLES)[number];
  * No alignment: the host chooses one (a type that joins), or it is no player's character (a
  * rule type). `role` says how the type comes into the game; left out, it is dealt. Listed in
  * the order the app shows them. Required.
+ * `shownWith`: another type whose group lists its characters too, in lists, pickers and counts,
+ * while the rules still tell them apart (Ultimate Werewolf's Minion and Sorceress are on the
+ * Werewolf team but are no Werewolves; Trevor, 2026-12-18: one group).
  */
 export const TYPES = gamePart(
 	about(
@@ -26,6 +29,12 @@ export const TYPES = gamePart(
 					about(
 						'How its characters come in: dealt from the bag, joins beyond the table (the host picks its alignment, and it is exiled rather than executed), or a rule beside the game that no player has.',
 						oneOf(TYPE_ROLES)
+					)
+				),
+				shownWith: opt(
+					about(
+						'Another type whose group lists its characters too; the rules still tell them apart.',
+						oneOf(CHARACTER_TYPES)
 					)
 				)
 			})

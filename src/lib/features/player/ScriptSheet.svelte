@@ -11,7 +11,7 @@
 	import JinxMark from '#lib/features/characters/JinxMark.svelte';
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
-	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import { shownType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { Snippet } from 'svelte';
@@ -89,7 +89,7 @@
 			.map((p) => p.playerName ?? t('common.seat', { number: p.seatNumber }));
 	const density = $derived(fixed ?? 'normal');
 	// In a game the Travellers section stays, with None, until one comes into play.
-	const groups = $derived(groupByType(characters, playing ? 'traveller' : undefined));
+	const groups = $derived(groupByType(characters, playing ? 'traveller' : undefined, shownType));
 	const travellerNote = (c: Character) =>
 		c.type === 'traveller' && recommended
 			? t(recommended.has(c.id) ? 'player.recommended' : 'player.notRecommended')
