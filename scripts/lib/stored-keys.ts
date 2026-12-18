@@ -176,6 +176,7 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games-player': 'notes',
 	'grim-games-art': 'images',
 	'grim-games-backgrounds': 'images',
+	'grim-games:backgrounds:library:v1': 'images',
 	'grim-games:player-picture:v1': 'images',
 	'grim-games:player-picture-crop:v1': 'images',
 	'grim-games:player-picture-original:v1': 'images',
