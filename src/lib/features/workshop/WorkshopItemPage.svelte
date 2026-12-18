@@ -2,6 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import {
+		readBackgroundFile,
+		type BackgroundScene
+	} from '#lib/core/backgrounds/background-file.ts';
+	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
+	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 	import { loadScript } from '#lib/core/data/script.ts';
 	import {
 		workshopItemHref,
@@ -10,6 +16,10 @@
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
+	import { saveBackground } from '#lib/features/board/backgrounds.ts';
+	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
+	import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
@@ -48,17 +58,45 @@
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
+	/**
+	 * A background's scene as this page shows it: its author's settings, then any changed here
+	 * (Trevor, 2026-12-18: "if a background is customizable, then we should profer those
+	 * controls in the store as well"), which Download and Use on the board keep.
+	 */
+	let scene = $state.raw<BackgroundScene | undefined>();
+
 	onMount(() => {
 		void (async () => {
 			try {
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
 				else if (page.item.kind === 'info-tokens') void loadCards();
+				else if (page.item.kind === 'background') {
+					const read = readBackgroundFile((await fetchItemFile(id)).file);
+					if (read.ok) scene = read.file.scene;
+				}
 			} catch (e) {
 				problem = errorMessage(e);
 			}
 		})();
 	});
+
+	const sceneSet = $derived(
+		scene && (scene.kind === 'moving' ? MOVING_BACKGROUNDS[scene.id] : STILL_BACKGROUNDS[scene.id])
+	);
+
+	/** Puts the background on every game's board without its own, with the settings shown. */
+	async function useOnBoard() {
+		if (!scene || !(current || (await download()))) return;
+		try {
+			await saveBackground('default', scene);
+			// Read by synced settings, so the account keeps it too.
+			defaultBackground.set(scene);
+			toast(t('workshop.usedOnBoard'));
+		} catch (e) {
+			toast(t('workshop.downloadFailed'), errorMessage(e));
+		}
+	}
 
 	const item = $derived(page?.item);
 
@@ -99,7 +137,11 @@
 			for (const need of withNeeds ? missing : []) {
 				await addDownload(need.kind, await downloadItem(need.id));
 			}
-			await addDownload(item.kind, await downloadItem(item.id));
+			const got = await downloadItem(item.id);
+			// A background keeps the settings changed on this page.
+			const file =
+				item.kind === 'background' && scene ? { ...(got.file as object), scene } : got.file;
+			await addDownload(item.kind, { ...got, file });
 			page = page && { ...page, item: { ...item, downloads: item.downloads + 1 } };
 			toast(t('workshop.downloaded'));
 			return true;
@@ -241,12 +283,21 @@
 							: t('workshop.update', { version: item.version })}
 					</Button>
 				{/if}
-				<Button
-					variant="accent"
-					icon="quickPlay"
-					disabled={!item || busy || !playable}
-					onclick={() => void play()}>{t('workshop.play')}</Button
-				>
+				{#if item?.kind === 'background'}
+					<Button
+						variant="accent"
+						icon="boardSettings"
+						disabled={busy || !scene}
+						onclick={() => void useOnBoard()}>{t('workshop.useOnBoard')}</Button
+					>
+				{:else}
+					<Button
+						variant="accent"
+						icon="quickPlay"
+						disabled={!item || busy || !playable}
+						onclick={() => void play()}>{t('workshop.play')}</Button
+					>
+				{/if}
 			</div>
 			{#if item}{@render facts(item)}{/if}
 		</div>
@@ -255,6 +306,27 @@
 	{#if problem}
 		<NoneState>{problem}</NoneState>
 	{:else if page}
+		{#if page.item.kind === 'background'}
+			<PageSection title={t('workshop.preview')}>
+				<div class="backdrop" data-testid="background-preview">
+					{#if scene}
+						<BoardBackdrop
+							contained
+							preset={scene.kind === 'preset' ? scene : undefined}
+							moving={scene.kind === 'moving' ? scene : undefined}
+						/>
+					{/if}
+				</div>
+				{#if scene && sceneSet}
+					{@const shown = scene}
+					<BackgroundParams
+						background={sceneSet}
+						params={shown.params}
+						onChange={(params) => (scene = { ...shown, params } as BackgroundScene)}
+					/>
+				{/if}
+			</PageSection>
+		{/if}
 		<PageSection title={t('workshop.about')}>
 			{#if page.item.about}
 				<p class="about">{page.item.about}</p>
@@ -482,6 +554,15 @@
 		color: var(--on-surface);
 		font-size: 0.8em;
 		letter-spacing: 0;
+	}
+	.backdrop {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 3 / 2;
+		overflow: hidden;
+		border-radius: var(--radius-md);
+		isolation: isolate;
+		background: var(--surface-sunken, var(--surface));
 	}
 	.notes,
 	.checksum {

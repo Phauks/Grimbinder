@@ -5,6 +5,7 @@
  * "In your Library".
  */
 import { readArtPack } from '#lib/core/art/art-pack.ts';
+import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
@@ -13,6 +14,7 @@ import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop
 import type { InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
+import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
@@ -34,7 +36,7 @@ interface Downloaded {
 	version: number;
 	/**
 	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's or the info token set's id.
+	 * art pack's, the background's or the info token set's id.
 	 */
 	ref: string;
 }
@@ -67,6 +69,8 @@ function present(entry: Downloaded): boolean {
 			return characterArt.pack(entry.ref) !== undefined;
 		case 'info-tokens':
 			return infoTokenSets.get(entry.ref) !== undefined;
+		case 'background':
+			return libraryBackgrounds.get(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -184,6 +188,12 @@ async function save(
 			return saveArt(file);
 		case 'info-tokens':
 			return saveCards(file as InfoTokenSet, download.id, previous);
+		case 'background':
+			// An update keeps the place of the one it replaces.
+			return libraryBackgrounds.save({
+				...(file as BackgroundFile),
+				id: previous ?? `workshop-${download.id}`
+			});
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}

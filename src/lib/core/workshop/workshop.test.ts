@@ -236,3 +236,28 @@ describe('checksums', () => {
 		);
 	});
 });
+
+describe('backgrounds', () => {
+	const background = {
+		...mode,
+		kind: 'background',
+		game: undefined,
+		tags: ['Moving'],
+		needs: [],
+		file: { id: 'ember', name: 'Ember', scene: { kind: 'moving', id: 'fire', params: {} } }
+	};
+
+	it('takes a background for any game, or one game', () => {
+		expect(readPublish(background)?.kind).toBe('background');
+		expect(readPublish({ ...background, game: 'botc' })?.game).toBe('botc');
+	});
+
+	it('refuses a background whose scene the app does not draw', () => {
+		expect(
+			readPublish({
+				...background,
+				file: { id: 'x', name: 'X', scene: { kind: 'moving', id: 'shader' } }
+			})
+		).toBeUndefined();
+	});
+});

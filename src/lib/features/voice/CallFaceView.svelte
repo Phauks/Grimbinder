@@ -21,8 +21,20 @@
 		cameraOff?: boolean;
 		/** Your own face's name opens where it is changed (Trevor, 2026-12-17: "add a pencil"). */
 		onRename?: () => void;
+		/**
+		 * What the face is waiting on, said on it while it waits (Trevor, 2026-12-18: "proper
+		 * loading information"): joining the call, or joining again after it dropped.
+		 */
+		waiting?: string;
 	}
-	let { face, speaking = false, muted = false, cameraOff = false, onRename }: Props = $props();
+	let {
+		face,
+		speaking = false,
+		muted = false,
+		cameraOff = false,
+		onRename,
+		waiting
+	}: Props = $props();
 
 	// Their name in the room, yours too as the others see it (Trevor, 2026-12-17: "Instead of
 	// You, show the profile name"); You only before the room has said it.
@@ -57,6 +69,7 @@
 	style:aspect-ratio={shape === 'video' ? ratio : 1}
 	data-storyteller={face.id === STORYTELLER || undefined}
 	data-speaking={speaking || undefined}
+	data-waiting={waiting ? true : undefined}
 	data-testid="call-face"
 >
 	{#if face.video}
@@ -85,6 +98,7 @@
 		>
 	{:else}<span class="name">{name}</span>{/if}
 	{#if muted || cameraOff}<span class="marks"><CallMarks {muted} {cameraOff} /></span>{/if}
+	<span class="waiting" role="status" data-testid="call-waiting">{waiting ?? ''}</span>
 </span>
 
 <style>
@@ -106,6 +120,20 @@
 		box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 		scale: 1.05;
 		z-index: var(--z-above);
+	}
+	/* Waiting to join: the face dims under what it waits on, in its middle. */
+	.face[data-waiting] > :is(video, img, .initial) {
+		opacity: 0.4;
+	}
+	.waiting {
+		position: absolute;
+		max-inline-size: 90%;
+		text-align: center;
+		color: var(--on-surface);
+		font-size: 0.75rem;
+	}
+	.waiting:empty {
+		display: none;
 	}
 	.face[data-shape='circle'] {
 		border-radius: 50%;
