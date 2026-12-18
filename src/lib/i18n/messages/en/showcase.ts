@@ -58,6 +58,12 @@ export const showcase = {
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
+	'showcase.oneNight': 'One Night',
+	'showcase.oneNightLine':
+		'One night, one vote: cards swap in the dark, then the table has to find a Werewolf.',
+	'showcase.cheeseThief': 'Cheese Thief',
+	'showcase.cheeseThiefLine':
+		'Each player’s die says when they wake. Someone took the cheese, and the table has one vote to find them.',
 	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
 	'showcase.fakeArtistLine':
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
