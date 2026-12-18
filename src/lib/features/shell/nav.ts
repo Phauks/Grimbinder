@@ -198,16 +198,7 @@ export const ACCOUNTS_ITEM: NavItem = {
  * most 25 routes and NavItem's paths are at that limit.
  */
 export interface SpikeItem extends Omit<NavItem, 'path'> {
-	path:
-		| '/spikes/badges'
-		| '/spikes/bluffs'
-		| '/spikes/character'
-		| '/spikes/day'
-		| '/spikes/icons'
-		| '/spikes/info-tokens'
-		| '/spikes/page'
-		| '/spikes/seat-sheet'
-		| '/spikes/voice';
+	path: '/spikes/voice';
 }
 
 /**
@@ -215,29 +206,6 @@ export interface SpikeItem extends Omit<NavItem, 'path'> {
  * (Trevor, 2026-12-17: "add a spikes section to the admin sidebar"); admins only, like Admin.
  */
 export const SPIKE_ITEMS: readonly SpikeItem[] = [
-	{ id: 'spike-badges', path: '/spikes/badges', label: 'shell.navSpikeBadges', icon: 'tag' },
-	{ id: 'spike-bluffs', path: '/spikes/bluffs', label: 'shell.navSpikeBluffs', icon: 'demon' },
-	{
-		id: 'spike-character',
-		path: '/spikes/character',
-		label: 'shell.navSpikeCharacter',
-		icon: 'yourCharacter'
-	},
-	{ id: 'spike-day', path: '/spikes/day', label: 'shell.navSpikeDay', icon: 'day' },
-	{ id: 'spike-icons', path: '/spikes/icons', label: 'shell.navSpikeIcons', icon: 'icons' },
-	{
-		id: 'spike-info-tokens',
-		path: '/spikes/info-tokens',
-		label: 'shell.navSpikeInfoTokens',
-		icon: 'info'
-	},
-	{ id: 'spike-page', path: '/spikes/page', label: 'shell.navSpikePage', icon: 'preview' },
-	{
-		id: 'spike-seat-sheet',
-		path: '/spikes/seat-sheet',
-		label: 'shell.navSpikeSeatSheet',
-		icon: 'grimoire'
-	},
 	{ id: 'spike-voice', path: '/spikes/voice', label: 'shell.navSpikeVoice', icon: 'sound' }
 ];
 

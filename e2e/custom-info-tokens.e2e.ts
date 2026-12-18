@@ -128,28 +128,6 @@ test('"You are mad as" sits under Character-Specific with the Cerenovus', async 
 	await expect(section('Info').getByRole('button', { name: /^You are mad as/ })).toHaveCount(0);
 });
 
-test('in a game, a character card is offered only while its character is in play', async ({
-	page
-}) => {
-	await page.goto('/info-tokens');
-	await page.evaluate(() =>
-		localStorage.setItem(
-			'grim-games:info-tokens',
-			JSON.stringify({
-				version: 3,
-				custom: [
-					{ id: 'a', text: 'Empath card', characterIds: ['empath'] },
-					{ id: 'b', text: 'Chef card', characterIds: ['chef'] }
-				]
-			})
-		)
-	);
-	await page.goto('/spikes/info-tokens');
-	await page.getByRole('button', { name: 'Info tokens (Empath in play)' }).tap();
-	await expect(page.getByRole('button', { name: /^Empath card/ })).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Chef card/ })).toHaveCount(0);
-});
-
 /** Picks what a new card asks to fill in. */
 async function fillIn(page: Page, kind: string) {
 	await page.getByRole('combobox', { name: 'Fill in' }).tap();
