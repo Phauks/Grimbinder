@@ -91,6 +91,12 @@
 
 <SettingHeading title={t('settings.groupDay')} />
 {#each STORYTELLER_GROUPS.day as key (key)}{@render toggle(key)}{/each}
+<SettingToggle
+	label={t('day.dayForPlayers')}
+	description={t('day.dayForPlayersHelp')}
+	checked={gameSettings.current.dayForPlayers}
+	onChange={(dayForPlayers) => gameSettings.setDefault({ dayForPlayers })}
+/>
 
 <!-- Reminders going on and coming off the board, at any time of day (Trevor, 2026-11-06). -->
 <SettingHeading title={t('settings.groupReminders')} />

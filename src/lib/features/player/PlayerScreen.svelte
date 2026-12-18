@@ -3,13 +3,14 @@
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
-	import type { PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
+	import type { PublicDay, PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import PlayerDay from './PlayerDay.svelte';
 	import PlayerNotes from './PlayerNotes.svelte';
 	import PlayerPane from './PlayerPane.svelte';
 	import PlayerScriptTabs from './PlayerScriptTabs.svelte';
@@ -36,7 +37,7 @@
 		town?: PlayerGrimTown & { guessKey: string };
 		/** Where the notes are kept (`scriptKey`, `saved:<id>`, `game:<key>` or the cover's). */
 		notesKey: string | undefined;
-		/** In a game (a room, or a Local Grim game): the game screen. With a town, always. */
+		/** In a game (a room, or a Local game): the game screen. With a town, always. */
 		game?: boolean;
 		tab?: string;
 		/** The game screen's toolbar: where the game is up to, then its buttons (PlayerPane). */
@@ -44,6 +45,8 @@
 		actions?: Snippet;
 		/** More's Session in the game screen (PlayerPane). */
 		session?: Snippet;
+		/** The day as the town saw it, from a phone's room; the Storyteller's comes with `town`. */
+		day?: { seats: readonly PublicSeat[]; today: PublicDay };
 	}
 
 	let {
@@ -59,7 +62,8 @@
 		tab = $bindable('script'),
 		status,
 		actions,
-		session
+		session,
+		day
 	}: Props = $props();
 
 	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
@@ -71,6 +75,7 @@
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
 		town && { seats: town.seats, guessKey: town.guessKey }
 	);
+	const townDay = $derived(town?.today ? { seats: town.seats, today: town.today } : day);
 	// Players' phones say the game's own words too.
 	useGameWords(() => rulesetOf(script));
 </script>
@@ -85,6 +90,7 @@
 		{ruleCharacters}
 		{grim}
 		{notes}
+		day={townDay ? dayView : undefined}
 		chat={call ? chatView : undefined}
 		{chatUnread}
 		{status}
@@ -108,7 +114,11 @@
 
 {#snippet grim()}
 	<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
-	<CallBeside><PlayerGrim {script} {town} localKey={notesKey} fullScreen /></CallBeside>
+	<CallBeside><PlayerGrim {script} {town} localKey={notesKey} eye={!game} fullScreen /></CallBeside>
 {/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
 {#snippet chatView()}<ChatHere />{/snippet}
+{#snippet dayView()}{#if townDay}<PlayerDay
+			seats={townDay.seats}
+			today={townDay.today}
+		/>{/if}{/snippet}

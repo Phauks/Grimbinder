@@ -187,6 +187,9 @@ export const day = {
 	'day.quiet.veterans': 'Veterans quiet {clock}',
 	'day.quietLabel.veterans': 'Veterans may not talk for {clock} more',
 	'day.setupForPlayers': 'Setup on players’ phones',
+	'day.dayForPlayers': 'Day on players’ phones',
+	'day.dayForPlayersHelp':
+		'Today’s nominations and executions in players’ Day. Off, phones are sent neither.',
 	'day.setupForPlayers.candles': 'Candles for the seats',
 	'day.setupForPlayers.town': 'Town at dusk',
 	'day.setupForPlayers.dusk': 'Dusk',

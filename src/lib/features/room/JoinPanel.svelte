@@ -21,6 +21,7 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { releaseRoom, useRoom } from './room-connection.ts';
+	import { partyHref } from './party-route.ts';
 	import { followRoomScript, roomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import { rememberRoom } from './recent-rooms.ts';
@@ -139,6 +140,13 @@
 	});
 
 	const view = $derived(player?.view);
+	// A party game's lobby or table (core/party) plays on its own screen.
+	$effect(() => {
+		const kind = view?.party?.kind;
+		const href = kind && valid ? partyHref(kind, valid) : undefined;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- partyHref resolves it
+		if (href) void goto(href);
+	});
 	let yourCharacter = $state<ReturnType<typeof YourCharacter>>();
 	const status = $derived(player?.status);
 	/** In a room (not the code form): the script, your seat and the table show. */

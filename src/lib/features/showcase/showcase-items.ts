@@ -185,6 +185,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/secret-hitler' }
 			},
 			{
+				id: 'avalon',
+				icon: 'players',
+				title: 'showcase.avalon',
+				line: 'showcase.avalonLine',
+				target: { page: '/avalon' }
+			},
+			{
 				id: 'fake-artist',
 				icon: 'players',
 				title: 'showcase.fakeArtist',
@@ -204,6 +211,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.cheeseThief',
 				line: 'showcase.cheeseThiefLine',
 				target: { page: '/cheese-thief' }
+			},
+			{
+				id: 'two-rooms',
+				icon: 'players',
+				title: 'showcase.twoRooms',
+				line: 'showcase.twoRoomsLine',
+				target: { page: '/two-rooms' }
 			},
 			{
 				id: 'join',

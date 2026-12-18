@@ -146,6 +146,11 @@ export interface Preferences {
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
+	 * Players' Day shows today's nominations and executions (Trevor, 2026-12-18: "some
+	 * storytellers don't want this shown"); off, phones are sent neither.
+	 */
+	dayForPlayers: boolean;
+	/**
 	 * Taking the grim cover off asks for the game's Storyteller PIN (Trevor, 2026-10-26),
 	 * the same PIN as the locked draw's.
 	 */
@@ -277,6 +282,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	timerKeepAwake: true,
 	timerPerPlayer: DAY_SECONDS_PER_ALIVE,
 	setupForPlayers: 'candles',
+	dayForPlayers: true,
 	coverPin: false,
 	qrCentre: 'script',
 	qrPictureWhole: false,
@@ -384,6 +390,7 @@ export function parsePreferences(raw: unknown): Preferences {
 				? input.timerKeepAwake
 				: DEFAULT_PREFERENCES.timerKeepAwake,
 		setupForPlayers: oneOf(SETUP_LOOKS, input.setupForPlayers, 'candles'),
+		dayForPlayers: input.dayForPlayers !== false,
 		coverPin: input.coverPin === true,
 		timerPerPlayer:
 			Number.isInteger(input.timerPerPlayer) &&
