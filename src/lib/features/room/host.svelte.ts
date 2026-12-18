@@ -54,7 +54,7 @@ import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
-import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';
+import { parseSeatLayout, sitsPlaced } from '#lib/ui/seating/seat-layout.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
@@ -62,6 +62,7 @@ import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { BoardLook } from './board-look.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
+import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
 import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
@@ -110,6 +111,8 @@ export class RoomHost {
 	onMessage: ((message: ServerMessage) => void) | undefined; // Hears the room first (transfer).
 	/** Players' messages and reported pictures, for the Storyteller's Messages. */
 	readonly inbox = new RoomInbox((m) => this.#socket?.send(m) ?? false);
+	/** The room's place in Public games. */
+	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
 	#roles:
 		| {
 				gameId: string;
@@ -253,11 +256,13 @@ export class RoomHost {
 				// Where the board draws the seats, so phones draw the town the same way (plan J13).
 				const layout = notes ? parseSeatLayout(notes().layout) : seatLayouts.read(game.game.gameId);
 				const corner = this.#corner?.gameId === game.game.gameId ? this.#corner.corner : undefined;
+				// Phones draw no furniture yet: a seat on the room map goes where its place is.
+				const { aspect } = this.#board.aspectOf(game.game.gameId);
 				const state = tableState(
 					this,
 					game.game,
 					game.characters,
-					{ ...layout, ...this.#board.aspectOf(game.game.gameId) },
+					{ ...sitsPlaced(layout, aspect), ...(aspect !== undefined ? { aspect } : {}) },
 					corner
 				);
 				this.#publish({ gameId: game.game.gameId, state });
@@ -640,6 +645,8 @@ export class RoomHost {
 			this.#grimoireWanted = message.on;
 			// After a reconnect it may already be on, with the grimoire made: send it again.
 			if (message.on) this.#sendGrimoire();
+		} else if (message.type === 'listing') {
+			this.listing.receive(message);
 		} else if (message.type === 'refused' && message.reason === 'too-old') {
 			// The room is still this device's: keep it for after the update.
 		} else if (['refused', 'closed', 'handed-over'].includes(message.type)) {
@@ -682,6 +689,7 @@ export class RoomHost {
 		this.#sendEnded();
 		if (this.#choosing) this.#socket?.send({ type: 'choosing', on: true });
 		if (this.#script) this.#socket?.send({ type: 'script', script: this.#script });
+		this.listing.resend();
 		this.#sendGrimoire();
 	}
 
@@ -707,6 +715,7 @@ export class RoomHost {
 		this.transfer = undefined;
 		this.sendingGame = false;
 		this.inbox.clear();
+		this.listing.clear();
 		this.#roles = undefined;
 		this.seatLooks.clear();
 		this.#grimoire = undefined;
