@@ -22,6 +22,12 @@
 		),
 		var(--page-background);
 
+	/*
+	 * A raised panel that holds one group of controls (PageSection `card`, New game, Trevor
+	 * 2026-12-17): the raised surface with a little of the page showing through.
+	 */
+	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */
@@ -88,6 +94,12 @@
 
 	/* The board's bars over the background (reminder bank, history strip, toolbar). */
 	--board-bar-background: color-mix(in srgb, var(--surface) 85%, transparent);
+	/* The room map's furniture under the seats (RoomMapLayer): faint, so seats stay in front. */
+	--furniture-fill: color-mix(in srgb, var(--on-surface) 7%, transparent);
+	--furniture-edge: color-mix(in srgb, var(--on-surface) 24%, transparent);
+	--furniture-seam: color-mix(in srgb, var(--on-surface) 18%, transparent);
+	--furniture-table-fill: color-mix(in srgb, var(--on-surface) 5%, transparent);
+	--furniture-table-edge: color-mix(in srgb, var(--on-surface) 12%, transparent);
 	/* A bordered block over the page background (the Mode builder's tables and output). */
 	--panel-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The glow round a seat token being picked or dragged. */

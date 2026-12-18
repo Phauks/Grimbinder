@@ -140,7 +140,7 @@ describe('saving', () => {
 		expect(parseSeatLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
 		expect(
 			parseSeatLayout({ shape: 'hexagon', gaps: { a: 'x', b: 9 }, placed: { c: { x: 1 } } })
-		).toEqual({ shape: 'oval', gaps: { b: 3 }, placed: {} });
+		).toEqual({ ...DEFAULT_SEAT_LAYOUT, gaps: { b: 3 } });
 		expect(parseSeatLayout(null)).toEqual(DEFAULT_SEAT_LAYOUT);
 	});
 });
@@ -234,7 +234,7 @@ describe('rotating with a custom layout', () => {
 			...withPlaced(withGap(DEFAULT_SEAT_LAYOUT, 'a', 1), 'b', { x: 10, y: 10 }),
 			shape: 'circle' as const
 		};
-		expect(spreadEvenly(layout)).toEqual({ shape: 'circle', gaps: {}, placed: {} });
+		expect(spreadEvenly(layout)).toEqual({ ...DEFAULT_SEAT_LAYOUT, shape: 'circle' });
 	});
 });
 
@@ -366,9 +366,9 @@ describe('the Storyteller board shape (Trevor, 2026-10-27)', () => {
 
 describe('swapPlaces', () => {
 	it('gives each of two swapped players the other one’s spot and gap', () => {
-		const layout = { shape: 'oval' as const, gaps: { a: 2 }, placed: { b: { x: 10, y: 20 } } };
+		const layout = { ...DEFAULT_SEAT_LAYOUT, gaps: { a: 2 }, placed: { b: { x: 10, y: 20 } } };
 		expect(swapPlaces(layout, 'a', 'b')).toEqual({
-			shape: 'oval',
+			...DEFAULT_SEAT_LAYOUT,
 			gaps: { b: 2 },
 			placed: { a: { x: 10, y: 20 } }
 		});

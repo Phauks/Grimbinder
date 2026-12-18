@@ -25,7 +25,7 @@
 		 * settings preview passes its unsaved value.
 		 */
 		showName?: boolean;
-		/** Night order numbers for the side leaves' badges (Theme > Board and Character tokens). */
+		/** Night order numbers for the side badges (Theme > Character tokens). */
 		nightNumbers?: { first?: number; other?: number };
 	}
 
@@ -40,8 +40,7 @@
 	const leaves = $derived<LeafMarks>({
 		firstNight: character.firstNightReminder !== undefined || character.firstNight !== undefined,
 		otherNight: character.otherNightReminder !== undefined || character.otherNight !== undefined,
-		reminders: own.reminders.length + own.remindersGlobal.length,
-		setup: character.setup
+		reminders: own.reminders.length + own.remindersGlobal.length
 	});
 	const src = $derived(iconUrl(character, alignment));
 	const fallback = FALLBACK_ICON_URL;
@@ -67,7 +66,7 @@
 	/* eslint-enable grim/names-as-badges */
 </script>
 
-<!-- The character token with its leaves (first night, other nights, reminders, setup). -->
+<!-- The character token with its reminder leaves and night order numbers. -->
 <!-- eslint-disable grim/names-as-badges -- the name printed on its own token (Theme > Character tokens) -->
 <TokenFace
 	{src}

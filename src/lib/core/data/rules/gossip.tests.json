@@ -1,0 +1,267 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Gossip's false statement about the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Gossip#Examples",
+			"quote": "During the day, the Gossip says, \"I am the Gossip. My public statement is: The Demon is wearing a hat.\" The Demon is not wearing a hat. That night, nobody dies due to the Gossip’s ability.",
+			"cast": ["gossip", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "gossip",
+						"seatId": "@gossip",
+						"text": "The Demon is wearing a hat.",
+						"holds": false
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "gossip",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "yes-no",
+						"value": false
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Sober Gossip's true statement kills Chambermaid",
+			"source": "https://wiki.bloodontheclocktower.com/Gossip#Examples",
+			"quote": "The Gossip neighbours a good Traveller and the Pacifist. During the day, the drunk Gossip says, \"Both my neighbours are good.\" At dusk, the drunk Gossip becomes sober. That night, the Chambermaid dies.",
+			"cast": ["gunslinger", "gossip", "pacifist", "chambermaid", "goon", "imp"],
+			"steps": [
+				{
+					"becomes": ["gunslinger", "gunslinger", "good"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["gossip", "goon", "Drunk"]
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "gossip",
+						"seatId": "@gossip",
+						"text": "Both my neighbours are good.",
+						"holds": true
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "gossip",
+					"at": "works",
+					"is": false
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@gossip.reminders",
+					"is": []
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "gossip",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "yes-no",
+						"value": true
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "gossip",
+					"night": "other",
+					"at": "answers.0.unreliable",
+					"is": null
+				},
+				{
+					"dies": ["chambermaid", "gossip"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chambermaid",
+					"matches": {
+						"dead": true,
+						"deathCause": "gossip"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Killed Gossip's true statement causes no death",
+			"source": "https://wiki.bloodontheclocktower.com/Gossip#Examples",
+			"quote": "During the day, the Gossip makes a true statement. That night, the Gossip is killed by the Demon. They lose their ability, so their statement does not kill anyone tonight.",
+			"cast": ["gossip", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "gossip",
+						"seatId": "@gossip",
+						"text": "The Chef is good.",
+						"holds": true
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "gossip",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "yes-no",
+						"value": true
+					}
+				},
+				{
+					"dies": ["gossip", "imp"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "gossip",
+					"matches": {
+						"works": false,
+						"dead": true
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps the Gossip's statement in the day log, marked true or false",
+			"source": "https://wiki.bloodontheclocktower.com/Gossip#How_to_Run",
+			"quote": "Each day, if the Gossip makes a definite, true public statement, put the Gossip’s DEAD reminder in the center of the left side of the Grimoire as a reminder to yourself to place it tonight.",
+			"cast": ["gossip", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "dayClaim",
+					"character": "gossip",
+					"is": "statement"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "gossip",
+						"seatId": "@gossip",
+						"text": "The Chef is good.",
+						"holds": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"includes": {
+						"characterId": "gossip",
+						"seatId": "@gossip",
+						"holds": true
+					}
+				}
+			]
+		},
+		{
+			"name": "kills only after a true statement made today, and the Storyteller picks who, any player",
+			"source": "https://wiki.bloodontheclocktower.com/Gossip#How_to_Run",
+			"quote": "Each night except the first, if the Gossip made a definite, true public statement today, you choose any player. The chosen player dies—mark them with the DEAD reminder.",
+			"cast": ["gossip", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "gossip",
+						"seatId": "@gossip",
+						"text": "The Chef is good.",
+						"holds": true
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "gossip",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "yes-no",
+						"value": true
+					}
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "gossip",
+					"night": "other",
+					"is": false
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gossip",
+						"label": "Dead"
+					},
+					"seat": "gossip",
+					"is": []
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "gossip",
+					"contains": "gossip"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gossip",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "chef",
+					"contains": "gossip"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gossip",
+						"label": "Dead"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "imp",
+					"contains": "gossip"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "gossip",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "none"
+					}
+				}
+			]
+		}
+	]
+}
