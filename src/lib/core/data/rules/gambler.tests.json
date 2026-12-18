@@ -1,0 +1,145 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Right Minstrel guess, but Demon kills them",
+			"source": "https://wiki.bloodontheclocktower.com/Gambler#Examples",
+			"quote": "The Gambler points to the Minstrel player, then to the Minstrel icon. This guess is correct, so the Gambler remains alive, but is killed by the Demon tonight anyway.",
+			"cast": ["gambler", "minstrel", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "deathVerdict",
+					"seatId": "gambler",
+					"characterId": "gambler",
+					"choice": {
+						"seatId": "@minstrel",
+						"characterId": "minstrel"
+					},
+					"matches": {
+						"kind": "no-death",
+						"because": "right-guess"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"seatId": "@gambler",
+						"kind": "protected"
+					}
+				},
+				{
+					"dies": ["gambler", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@gambler",
+					"matches": {
+						"dead": true,
+						"deathCause": "imp"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Wrong Pacifist guess on Devil's Advocate; Gambler dies",
+			"source": "https://wiki.bloodontheclocktower.com/Gambler#Examples",
+			"quote": "The Devil's Advocate is bluffing as the Pacifist. That night, the Gambler points to the Devil's Advocate player, then to the Pacifist icon. This guess is wrong, so the Gambler dies.",
+			"cast": ["gambler", "devilsadvocate", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "deathVerdict",
+					"seatId": "gambler",
+					"characterId": "gambler",
+					"choice": {
+						"seatId": "@devilsadvocate",
+						"characterId": "pacifist"
+					},
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@gambler"],
+						"because": "wrong-guess"
+					}
+				}
+			]
+		},
+		{
+			"name": "asks for a player and a character each night but the first",
+			"source": "https://wiki.bloodontheclocktower.com/Gambler#How_to_Run",
+			"quote": "Each night except the first, wake the Gambler. They point at any player, then point at any character icon on their character sheet. Put the Gambler to sleep.",
+			"cast": ["gambler", "minstrel", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "deathCheck",
+					"seat": "gambler",
+					"character": "gambler",
+					"matches": {
+						"needs": "player-character"
+					}
+				},
+				{
+					"probe": "deathVerdict",
+					"seatId": "gambler",
+					"characterId": "gambler",
+					"choice": {
+						"seatId": "@chef"
+					},
+					"is": {
+						"kind": "choose",
+						"missing": "character"
+					}
+				}
+			]
+		},
+		{
+			"name": "marks only the Gambler Dead, and offers the Gambler as a cause only for themself",
+			"source": "https://wiki.bloodontheclocktower.com/Gambler#How_to_Run",
+			"quote": "If the chosen player is a different character from the chosen character icon, the Gambler dies—mark them with the DEAD reminder.",
+			"cast": ["gambler", "minstrel", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gambler",
+						"label": "Dead"
+					},
+					"seat": "gambler",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gambler",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "gambler",
+					"contains": "gambler"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "chef",
+					"not": true,
+					"contains": "gambler"
+				}
+			]
+		}
+	]
+}

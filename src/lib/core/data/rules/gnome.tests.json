@@ -1,0 +1,260 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Gnome stays quiet when amigo is nominated",
+			"source": "https://wiki.bloodontheclocktower.com/Gnome#Examples",
+			"quote": "The Gnome starts the game at the same time as the rest of the players, and is good. Amy is the Alsaahir. Before the first night, the Storyteller announces that the Gnome is the same alignment as Amy. The Engineer nominates Amy on day 3. The Gnome does not use their ability.",
+			"cast": ["gnome", "alsaahir", "engineer", "imp", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gnome",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": ["alsaahir", "gnome", "Amigo"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["engineer", "alsaahir"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "gnome",
+					"matches": [
+						{
+							"text": "[gnome · Ana] protects [alsaahir · Ben]"
+						}
+					]
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "gnome",
+					"target": "engineer",
+					"is": "dies"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@engineer.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Evil Gnome protects Demon, killing two nominators",
+			"source": "https://wiki.bloodontheclocktower.com/Gnome#Examples",
+			"quote": "The Gnome enters the game on the 2nd day, and is evil. Lewis is the Demon. At this time, the Storyteller announces that the Gnome is the same alignment as Lewis. On the 2nd day, the Boffin nominates Lewis, and is killed by the Gnome. On the 3rd day, the Zealot nominates Lewis, and is killed by the Gnome. On the 4th day, the Village Idiot nominates Lewis, and the Gnome does not use their ability.",
+			"cast": ["gnome", "imp", "boffin", "zealot", "villageidiot", "poisoner", "chef"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gnome",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": ["imp", "gnome", "Amigo"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["boffin", "imp"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "gnome",
+					"target": "boffin",
+					"is": "dies"
+				},
+				{
+					"dies": ["boffin", "gnome"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["zealot", "imp"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "gnome",
+					"target": "zealot",
+					"is": "dies"
+				},
+				{
+					"dies": ["zealot", "gnome"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["villageidiot", "imp"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "gnome",
+					"target": "villageidiot",
+					"is": "dies"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "gnome",
+					"matches": [
+						{
+							"text": "[gnome · Ana] protects [imp · Ben]"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@gnome.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@boffin.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@zealot.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@villageidiot.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "lists the Amigo reminder to place once the Gnome is in play",
+			"source": "https://wiki.bloodontheclocktower.com/Gnome#How_to_Run",
+			"quote": "During the day, as soon as the Gnome has entered play, mark a player of the same alignment with the AMIGO reminder.",
+			"cast": ["gnome", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "gnome",
+					"matches": [
+						{
+							"tokens": ["Amigo"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts Amigo only on another player of the Gnome alignment",
+			"source": "https://wiki.bloodontheclocktower.com/Gnome#How_to_Run",
+			"quote": "During the day, as soon as the Gnome has entered play, mark a player of the same alignment with the AMIGO reminder. Declare that this player is the same alignment as the Gnome.",
+			"cast": ["gnome", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gnome",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gnome",
+						"label": "Amigo"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gnome",
+						"label": "Amigo"
+					},
+					"seat": "imp",
+					"is": ["alignment"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "gnome",
+						"label": "Amigo"
+					},
+					"seat": "gnome",
+					"is": ["self"]
+				}
+			]
+		},
+		{
+			"name": "asks whether the Gnome kills the nominator when the amigo is nominated",
+			"source": "https://wiki.bloodontheclocktower.com/Gnome#How_to_Run",
+			"quote": "If this player is nominated, but before you have started the voting process, if the Gnome player declares that they wish to use their ability, the nominator dies.",
+			"cast": ["gnome", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gnome",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": ["chef", "gnome", "Amigo"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "empath",
+					"nominee": "chef",
+					"is": [
+						{
+							"kind": "may-kill-nominator",
+							"characterId": "gnome",
+							"nominator": "@empath",
+							"nominee": "@chef"
+						}
+					]
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "empath",
+					"nominee": "imp",
+					"is": []
+				}
+			]
+		}
+	]
+}

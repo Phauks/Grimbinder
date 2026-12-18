@@ -1,0 +1,246 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Exorcist blocks Shabaloth, so nobody dies",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#Examples",
+			"quote": "The Exorcist chooses the Shabaloth. The Shabaloth does not kill tonight. At dawn, the Storyteller declares that nobody died that night.",
+			"cast": ["exorcist", "chef", "empath", "monk", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["shabaloth", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"includes": {
+						"kind": "blocked",
+						"seatId": "@shabaloth",
+						"source": {
+							"characterId": "exorcist",
+							"seatId": "@exorcist"
+						},
+						"works": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Blocked Pukka's delayed death still happens",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#Examples",
+			"quote": "The Exorcist chooses the Pukka. The Pukka does not wake to attack tonight, but a player still dies because of the Pukka’s attack during the previous night.",
+			"cast": ["exorcist", "chef", "empath", "monk", "pukka"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "pukka", "Poisoned"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["pukka", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "blocked"
+					}
+				},
+				{
+					"probe": "nightKill",
+					"seat": "pukka",
+					"character": "pukka",
+					"is": {
+						"max": 0,
+						"delayed": ["@chef"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Po idles, then later strikes three",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#Examples",
+			"quote": "The Po chooses to attack no one. The next night, the Exorcist chooses the Po. The Po does not wake to act tonight. The next night, the Exorcist chooses the Assassin. The Assassin can still attack tonight, and the Po chooses three players to attack, because the Po's last choice was no one.",
+			"cast": ["exorcist", "chef", "empath", "monk", "assassin", "po"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["po", "po", "3 Attacks"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["po", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "po",
+					"includes": {
+						"kind": "blocked"
+					}
+				},
+				{
+					"probe": "nightKill",
+					"seat": "po",
+					"character": "po",
+					"at": "max",
+					"is": 0
+				},
+				{
+					"newDay": true
+				},
+				{
+					"moves": ["exorcist", "Chosen", "assassin"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"not": true,
+					"includes": {
+						"kind": "blocked"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "po",
+					"not": true,
+					"includes": {
+						"kind": "blocked"
+					}
+				},
+				{
+					"probe": "nightKill",
+					"seat": "po",
+					"character": "po",
+					"at": "max",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "marks the chosen player Chosen, any player",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#How_to_Run",
+			"quote": "Each night except the first, wake the Exorcist. They point at any player. Mark the chosen player’s character token with the CHOSEN reminder. Put the Exorcist to sleep.",
+			"cast": ["exorcist", "chef", "empath", "assassin", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "exorcist",
+						"label": "Chosen"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "exorcist",
+						"label": "Chosen"
+					},
+					"seat": "assassin",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "exorcist",
+						"label": "Chosen"
+					},
+					"seat": "shabaloth",
+					"is": []
+				},
+				{
+					"probe": "nightTextSegments",
+					"character": "exorcist",
+					"night": "other",
+					"contains": "The Exorcist chooses a player. [+Chosen]"
+				}
+			]
+		},
+		{
+			"name": "shows the Demon the This Character Selected You info token",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#How_to_Run",
+			"quote": "If the Exorcist chose the Demon, wake the Demon. Show them the THIS CHARACTER SELECTED YOU info token and the Exorcist token, then point at the Exorcist player.",
+			"steps": [
+				{
+					"probe": "stepInfoTokens",
+					"character": "exorcist",
+					"night": "other",
+					"includes": {
+						"id": "selected-you"
+					}
+				}
+			]
+		},
+		{
+			"name": "does not wake a chosen Demon for their own ability, but does wake another chosen player (no one chosen)",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#How_to_Run",
+			"quote": "Put the Demon to sleep. Later tonight, do not wake the Demon.",
+			"cast": ["exorcist", "chef", "empath", "assassin", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "shabaloth",
+					"night": "other",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "does not wake a chosen Demon for their own ability, but does wake another chosen player (the Demon chosen)",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#How_to_Run",
+			"quote": "Put the Demon to sleep. Later tonight, do not wake the Demon.",
+			"cast": ["exorcist", "chef", "empath", "assassin", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["shabaloth", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "shabaloth",
+					"night": "other",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "does not wake a chosen Demon for their own ability, but does wake another chosen player (a Minion chosen)",
+			"source": "https://wiki.bloodontheclocktower.com/Exorcist#How_to_Run",
+			"quote": "Put the Demon to sleep. Later tonight, do not wake the Demon.",
+			"cast": ["exorcist", "chef", "empath", "assassin", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["assassin", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "assassin",
+					"night": "other",
+					"is": true
+				}
+			]
+		}
+	]
+}
