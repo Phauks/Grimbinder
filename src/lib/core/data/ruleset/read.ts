@@ -122,7 +122,8 @@ export function readGame(raw: unknown): GameRead {
 	const { id, name, version, source, about, ...rest } = raw;
 	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
 	for (const [key, value] of Object.entries({ id, name, source })) {
-		if (typeof value !== 'string' || !value) {
+		// A game of one's own may have no page for its rules: its source is empty.
+		if (typeof value !== 'string' || (!value && key !== 'source')) {
 			issues.add(key, value === undefined ? 'missing' : 'expected text');
 		}
 	}
