@@ -16,6 +16,8 @@ describe('watchedTable', () => {
 	it('leaves out a missing or malformed part', () => {
 		expect(watchedTable(shared({}))).toEqual({});
 		expect(watchedTable(shared({ table: { seats: 'no' }, ended: 'over' }))).toEqual({});
-		expect(watchedTable(shared({ ended: { winner: 'nobody', reason: 3 } }))).toEqual({ ended: {} });
+		expect(watchedTable(shared({ ended: { winner: 'no one!', reason: 3 } }))).toEqual({
+			ended: {}
+		});
 	});
 });

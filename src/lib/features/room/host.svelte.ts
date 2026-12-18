@@ -8,6 +8,7 @@
  * with the phone's name (an ordinary command, in History). After that, a seated player's name,
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
+import type { Alignment } from '#lib/core/data/types.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import {
@@ -138,8 +139,7 @@ export class RoomHost {
 	#corner = $state<{ gameId: string; corner: PublicCorner }>(); // For phones' corners (showCorner).
 	#board = new BoardLook(); // The open board's look and shape, for every shared grim.
 	#ended:
-		| { gameId: GameId; ended: { winner?: 'good' | 'evil'; reason?: string } | undefined }
-		| undefined;
+		{ gameId: GameId; ended: { winner?: Alignment; reason?: string } | undefined } | undefined;
 	#result: { gameId: GameId; result: string } | undefined;
 	#socket = $state.raw<RoomSocket>();
 	#game: OpenGame | undefined;
@@ -419,7 +419,7 @@ export class RoomHost {
 	}
 
 	/** The game that is over (End game), with how, as phones are told (Share grim, R5). */
-	ended = $state.raw<{ gameId: GameId; winner?: 'good' | 'evil'; reason?: string }>();
+	ended = $state.raw<{ gameId: GameId; winner?: Alignment; reason?: string }>();
 	/**
 	 * The final grimoire the room's phones were sent (Share grim, R5), for the player view too,
 	 * and what went with it, for changing that live (Trevor, 2026-11-16, option B).
@@ -516,7 +516,7 @@ export class RoomHost {
 	 * Tells the room the game is over (End game), or running again (`undefined`, Reopen). The
 	 * room stays open, so its phones see the end; kept and sent again after a reconnect.
 	 */
-	setEnded(gameId: GameId, ended: { winner?: 'good' | 'evil'; reason?: string } | undefined): void {
+	setEnded(gameId: GameId, ended: { winner?: Alignment; reason?: string } | undefined): void {
 		this.#ended = { gameId, ended };
 		this.ended = ended ? { gameId, ...ended } : undefined;
 		// Reopen takes the shared grimoire back (the room drops it too).

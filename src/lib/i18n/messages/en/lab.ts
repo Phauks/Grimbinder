@@ -23,6 +23,6 @@ export const lab = {
 	'lab.startOn.day': 'Day {day}',
 	'lab.load': 'Load game',
 	'lab.loading': 'Loading',
-	'lab.screen': 'Storyteller screen',
-	'lab.storyteller': 'Storyteller'
+	'lab.screen': '{Host} screen',
+	'lab.storyteller': '{Host}'
 } as const;
