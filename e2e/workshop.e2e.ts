@@ -32,7 +32,7 @@ const game = {
 	kind: 'game',
 	name: 'Hidden Wolves',
 	about: 'Werewolf where the wolves never learn each other.',
-	tags: ['Beginners welcome'],
+	tags: ['Hidden roles'],
 	notes: 'First version.',
 	listed: true,
 	needs: [],
@@ -150,7 +150,7 @@ const quietRule = (id: string, name: string, needs: string[]) => ({
 	name,
 	about: 'No talking at night.',
 	game: 'botc',
-	tags: ['Beginners welcome'],
+	tags: ['Beginner friendly'],
 	notes: 'First version.',
 	listed: true,
 	needs,
@@ -250,7 +250,7 @@ test('publishing from the Library, then a new version of the same item', async (
 
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	let publish = page.getByRole('dialog', { name: 'Publish Quiet Night' });
-	await publish.getByRole('button', { name: 'Beginners welcome' }).tap();
+	await publish.getByRole('button', { name: 'Beginner friendly' }).tap();
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
@@ -292,6 +292,11 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 		tags: ['Chaotic']
 	});
 	expect(rule.body.ok).toBe(true);
+	const calm = await post(author.page, '/api/workshop/publish', {
+		...quietRule('lister-calm', `${mark} Calm`, []),
+		game: wolves.body.id
+	});
+	expect(calm.body.ok).toBe(true);
 
 	const { page } = await signedIn(browser, 'browser');
 	await page.goto('/scripts');
@@ -312,10 +317,15 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await page.getByRole('option', { name: `${mark} Wolves`, exact: true }).tap();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
 
+	// Tags offers only the special rules' own tags that items carry: never a game's or a script's.
 	await page.getByRole('combobox', { name: 'Tags' }).tap();
-	await page.getByRole('option', { name: 'Teensy', exact: true }).tap();
+	await expect(page.getByRole('option', { name: 'Chaotic', exact: true })).toBeVisible();
+	await expect(page.getByRole('option', { name: 'Hidden roles', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('option', { name: 'Teensy', exact: true })).toHaveCount(0);
+	await page.getByRole('option', { name: 'Beginner friendly', exact: true }).tap();
 	await page.keyboard.press('Escape');
-	await expect(table).toContainText('None');
+	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Calm`) })).toBeVisible();
+	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toHaveCount(0);
 
 	// The Kind is remembered, and Scripts brings back the script search with its sources.
 	await page.reload();

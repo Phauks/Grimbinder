@@ -3,7 +3,13 @@
  * words and the Kind, Game and Tags drop-downs, then sorted by a column.
  */
 import { foldForSearch } from '#lib/core/text/fold.ts';
-import type { WorkshopItem, WorkshopKind, WorkshopTag } from './workshop.ts';
+import {
+	WORKSHOP_KINDS,
+	tagsOf,
+	type WorkshopItem,
+	type WorkshopKind,
+	type WorkshopTag
+} from './workshop.ts';
 
 /** What the drop-downs and search box ask for. `game` is a game id, or undefined for any. */
 export interface WorkshopFilter {
@@ -14,6 +20,19 @@ export interface WorkshopFilter {
 	tags: readonly WorkshopTag[];
 	/** A character type, as the engine names it, in one game: Characters' Type drop-down. */
 	type?: { game: string; type: string };
+}
+
+/**
+ * The tags Search's Tags drop-down offers: those the listed items of the chosen kind (or any
+ * kind) carry, in the kinds' own order, so it never offers a tag that finds nothing.
+ */
+export function usedTags(items: readonly WorkshopItem[], kind?: WorkshopKind): WorkshopTag[] {
+	const kinds = kind ? [kind] : WORKSHOP_KINDS;
+	const used = new Set(
+		items.filter((item) => !kind || item.kind === kind).flatMap((item) => item.tags)
+	);
+	const tags = kinds.flatMap((k) => tagsOf(k)).filter((tag) => used.has(tag));
+	return [...new Set(tags)];
 }
 
 /** The game an item is for: its own id when it is a game, so a game is found under itself. */

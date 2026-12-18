@@ -7,7 +7,7 @@
 		MAX_NAME,
 		MAX_NOTES,
 		MAX_TAGS,
-		WORKSHOP_TAGS,
+		tagsOf,
 		type WorkshopKind,
 		type WorkshopTag
 	} from '#lib/core/workshop/workshop.ts';
@@ -17,6 +17,7 @@
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -63,7 +64,7 @@
 			if (last) {
 				title = last.name;
 				description = last.about;
-				tags = [...last.tags];
+				tags = last.tags.filter((tag) => tagsOf(kind).includes(tag));
 				listed = last.listed;
 			}
 			ready = true;
@@ -135,8 +136,10 @@
 		<fieldset class="tags">
 			<legend>{t('workshop.fact.tags')}</legend>
 			<div class="chips">
-				{#each WORKSHOP_TAGS as tag (tag)}
+				{#each tagsOf(kind) as tag (tag)}
 					<Chip pressed={tags.includes(tag)} onclick={() => toggle(tag)}>{tag}</Chip>
+				{:else}
+					<NoneState />
 				{/each}
 			</div>
 		</fieldset>
