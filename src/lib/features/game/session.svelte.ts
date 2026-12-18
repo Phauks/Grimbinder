@@ -76,8 +76,8 @@ export class OpenGame {
 
 	/**
 	 * Starts and saves a new game with `playerCount` empty seats, run by `storytellerName`
-	 * when given, in this device's remembered room map (`room.map`, on by default) with each
-	 * seat back in its place (`room.seated`, by default only when players are kept).
+	 * when given, in this device's remembered room map (`room.map`, on by default): each seat
+	 * with a spot there sits on it.
 	 */
 	static async create(
 		data: Pick<GameData, 'characters'>,
@@ -86,7 +86,7 @@ export class OpenGame {
 		store: GameStore = gameStore(),
 		ctx?: EngineContext,
 		storytellerName?: string,
-		room: { map?: boolean; seated?: boolean } = {}
+		room: { map?: boolean } = {}
 	): Promise<OpenGame> {
 		const characters = characterLookup(data, script);
 		const context = ctx ?? systemContext(characters);
@@ -97,9 +97,8 @@ export class OpenGame {
 		if (!created.ok) throw new Error(created.error.message);
 		const game = new OpenGame(created.session, characters, store, context);
 		await game.save();
-		const kept = await game.#takePlayers(store);
-		const { map = true, seated = kept } = room;
-		if (map) roomMaps.startIn(game.game.gameId, game.game.seating, { seated });
+		await game.#takePlayers(store);
+		if (room.map ?? true) roomMaps.startIn(game.game.gameId);
 		return game;
 	}
 
