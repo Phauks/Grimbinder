@@ -2640,6 +2640,63 @@ test("on a laptop the player's screen shows the script's logo, and the guess she
 	await laptop.close();
 });
 
+test("a player's pane beside the grim fills the screen with Full width, and Escape puts it back", async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor (2026-12-18): "yes" to a full-width Script during a game on a laptop.
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	await phone.goto(`/join/${code}`);
+	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	const toolbar = phone.getByRole('toolbar', { name: 'Your grim' });
+	await expect(toolbar).toBeVisible();
+	const full = toolbar.getByRole('button', { name: 'Full width', exact: true });
+	if (testInfo.project.name === 'phone') {
+		// A phone's pane already fills the screen over the grim, from the bar along the bottom.
+		await expect(full).toHaveCount(0);
+		await context.close();
+		return;
+	}
+
+	const over = phone.getByTestId('player-screen-over');
+	const script = phone.getByTestId('player-pane-script');
+	await expect(script).toBeVisible();
+	await expect(over).toHaveCount(0);
+	const beside = (await script.boundingBox())!;
+	await full.tap();
+	await expect(full).toHaveAttribute('aria-pressed', 'true');
+	await expect(over).toBeVisible();
+	await expect(script).toBeVisible();
+	// The whole width, under the toolbar, which stays in use; the grim under it is out of reach.
+	const wide = (await script.boundingBox())!;
+	expect(wide.width).toBeGreaterThan(phone.viewportSize()!.width * 0.9);
+	expect(wide.width * wide.height).toBeGreaterThan(beside.width * beside.height * 1.3);
+	const bar = (await toolbar.boundingBox())!;
+	expect(wide.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+	await expect(phone.locator('[inert] [data-testid="player-grim"]')).toHaveCount(1);
+	// Its views still change, and Escape puts the pane back beside the grim.
+	await openTab(phone, 'Night');
+	await expect(phone.getByTestId('player-pane-night')).toBeVisible();
+	await expect(over).toBeVisible();
+	await phone.keyboard.press('Escape');
+	await expect(over).toHaveCount(0);
+	await expect(full).toHaveAttribute('aria-pressed', 'false');
+	await expect(phone.getByTestId('player-pane-night')).toBeVisible();
+	await expect(phone.locator('[inert] [data-testid="player-grim"]')).toHaveCount(0);
+	// The button puts it back too.
+	await full.tap();
+	await expect(over).toBeVisible();
+	await full.tap();
+	await expect(over).toHaveCount(0);
+	await context.close();
+});
+
 test("a player's initials and frame go on their seat, until a guess covers their avatar", async ({
 	page,
 	browser

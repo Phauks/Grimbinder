@@ -12,6 +12,8 @@ import ph_arrow_clockwise_light from '~icons/ph/arrow-clockwise-light';
 import ph_arrow_counter_clockwise_light from '~icons/ph/arrow-counter-clockwise-light';
 import ph_arrow_down_light from '~icons/ph/arrow-down-light';
 import ph_arrow_left_light from '~icons/ph/arrow-left-light';
+import ph_arrow_line_left_light from '~icons/ph/arrow-line-left-light';
+import ph_arrow_line_right_light from '~icons/ph/arrow-line-right-light';
 import ph_arrow_right_light from '~icons/ph/arrow-right-light';
 import ph_arrow_square_out_light from '~icons/ph/arrow-square-out-light';
 import ph_arrow_u_down_left_light from '~icons/ph/arrow-u-down-left-light';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_light from '~icons/ph/arrow-u-up-right-light';
 import ph_arrow_up_light from '~icons/ph/arrow-up-light';
 import ph_arrows_down_up_light from '~icons/ph/arrows-down-up-light';
 import ph_arrows_in_light from '~icons/ph/arrows-in-light';
+import ph_arrows_in_line_horizontal_light from '~icons/ph/arrows-in-line-horizontal-light';
 import ph_arrows_left_right_light from '~icons/ph/arrows-left-right-light';
 import ph_arrows_out_light from '~icons/ph/arrows-out-light';
 import ph_arrows_out_cardinal_light from '~icons/ph/arrows-out-cardinal-light';
+import ph_arrows_out_line_horizontal_light from '~icons/ph/arrows-out-line-horizontal-light';
 import ph_arrows_split_light from '~icons/ph/arrows-split-light';
 import ph_bag_simple_light from '~icons/ph/bag-simple-light';
 import ph_beer_bottle_light from '~icons/ph/beer-bottle-light';
@@ -289,6 +293,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-light': ph_arrow_counter_clockwise_light,
 	'ph:arrow-down-light': ph_arrow_down_light,
 	'ph:arrow-left-light': ph_arrow_left_light,
+	'ph:arrow-line-left-light': ph_arrow_line_left_light,
+	'ph:arrow-line-right-light': ph_arrow_line_right_light,
 	'ph:arrow-right-light': ph_arrow_right_light,
 	'ph:arrow-square-out-light': ph_arrow_square_out_light,
 	'ph:arrow-u-down-left-light': ph_arrow_u_down_left_light,
@@ -297,9 +303,11 @@ const icons: IconMap = {
 	'ph:arrow-up-light': ph_arrow_up_light,
 	'ph:arrows-down-up-light': ph_arrows_down_up_light,
 	'ph:arrows-in-light': ph_arrows_in_light,
+	'ph:arrows-in-line-horizontal-light': ph_arrows_in_line_horizontal_light,
 	'ph:arrows-left-right-light': ph_arrows_left_right_light,
 	'ph:arrows-out-light': ph_arrows_out_light,
 	'ph:arrows-out-cardinal-light': ph_arrows_out_cardinal_light,
+	'ph:arrows-out-line-horizontal-light': ph_arrows_out_line_horizontal_light,
 	'ph:arrows-split-light': ph_arrows_split_light,
 	'ph:bag-simple-light': ph_bag_simple_light,
 	'ph:beer-bottle-light': ph_beer_bottle_light,

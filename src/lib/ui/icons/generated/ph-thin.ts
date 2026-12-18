@@ -12,6 +12,8 @@ import ph_arrow_clockwise_thin from '~icons/ph/arrow-clockwise-thin';
 import ph_arrow_counter_clockwise_thin from '~icons/ph/arrow-counter-clockwise-thin';
 import ph_arrow_down_thin from '~icons/ph/arrow-down-thin';
 import ph_arrow_left_thin from '~icons/ph/arrow-left-thin';
+import ph_arrow_line_left_thin from '~icons/ph/arrow-line-left-thin';
+import ph_arrow_line_right_thin from '~icons/ph/arrow-line-right-thin';
 import ph_arrow_right_thin from '~icons/ph/arrow-right-thin';
 import ph_arrow_square_out_thin from '~icons/ph/arrow-square-out-thin';
 import ph_arrow_u_down_left_thin from '~icons/ph/arrow-u-down-left-thin';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_thin from '~icons/ph/arrow-u-up-right-thin';
 import ph_arrow_up_thin from '~icons/ph/arrow-up-thin';
 import ph_arrows_down_up_thin from '~icons/ph/arrows-down-up-thin';
 import ph_arrows_in_thin from '~icons/ph/arrows-in-thin';
+import ph_arrows_in_line_horizontal_thin from '~icons/ph/arrows-in-line-horizontal-thin';
 import ph_arrows_left_right_thin from '~icons/ph/arrows-left-right-thin';
 import ph_arrows_out_thin from '~icons/ph/arrows-out-thin';
 import ph_arrows_out_cardinal_thin from '~icons/ph/arrows-out-cardinal-thin';
+import ph_arrows_out_line_horizontal_thin from '~icons/ph/arrows-out-line-horizontal-thin';
 import ph_arrows_split_thin from '~icons/ph/arrows-split-thin';
 import ph_bag_simple_thin from '~icons/ph/bag-simple-thin';
 import ph_beer_bottle_thin from '~icons/ph/beer-bottle-thin';
@@ -289,6 +293,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-thin': ph_arrow_counter_clockwise_thin,
 	'ph:arrow-down-thin': ph_arrow_down_thin,
 	'ph:arrow-left-thin': ph_arrow_left_thin,
+	'ph:arrow-line-left-thin': ph_arrow_line_left_thin,
+	'ph:arrow-line-right-thin': ph_arrow_line_right_thin,
 	'ph:arrow-right-thin': ph_arrow_right_thin,
 	'ph:arrow-square-out-thin': ph_arrow_square_out_thin,
 	'ph:arrow-u-down-left-thin': ph_arrow_u_down_left_thin,
@@ -297,9 +303,11 @@ const icons: IconMap = {
 	'ph:arrow-up-thin': ph_arrow_up_thin,
 	'ph:arrows-down-up-thin': ph_arrows_down_up_thin,
 	'ph:arrows-in-thin': ph_arrows_in_thin,
+	'ph:arrows-in-line-horizontal-thin': ph_arrows_in_line_horizontal_thin,
 	'ph:arrows-left-right-thin': ph_arrows_left_right_thin,
 	'ph:arrows-out-thin': ph_arrows_out_thin,
 	'ph:arrows-out-cardinal-thin': ph_arrows_out_cardinal_thin,
+	'ph:arrows-out-line-horizontal-thin': ph_arrows_out_line_horizontal_thin,
 	'ph:arrows-split-thin': ph_arrows_split_thin,
 	'ph:bag-simple-thin': ph_bag_simple_thin,
 	'ph:beer-bottle-thin': ph_beer_bottle_thin,
