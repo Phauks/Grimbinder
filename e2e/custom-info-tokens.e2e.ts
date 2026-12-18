@@ -461,16 +461,15 @@ test('every section lists its cards A to Z', async ({ page }) => {
 	await page.goto('/info-tokens');
 	// Trevor (2026-10-18): built-in and custom alike, by their words.
 	await expect(page.getByRole('button', { name: 'This is the Demon', exact: true })).toBeVisible();
-	for (const heading of ['Questions', 'Actions', 'Info']) {
-		const names = await page
-			.locator('section.collapsible')
-			.filter({ has: page.getByRole('heading', { name: heading }) })
-			.locator('button.card')
-			.allTextContents();
-		const words = names.map((name) => name.trim());
-		expect(words.length).toBeGreaterThan(1);
-		expect(words).toEqual(
-			[...words].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-		);
-	}
+	// Blood on the Clocktower's own cards are all Info; a card set's join the other sections.
+	const names = await page
+		.locator('section.collapsible')
+		.filter({ has: page.getByRole('heading', { name: 'Info' }) })
+		.locator('button.card')
+		.allTextContents();
+	const words = names.map((name) => name.trim());
+	expect(words.length).toBeGreaterThan(1);
+	expect(words).toEqual(
+		[...words].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+	);
 });

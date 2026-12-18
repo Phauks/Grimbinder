@@ -38,7 +38,8 @@ test('an added card set is kept in the Library and its cards join the game’s o
 	await expect(
 		pane.getByRole('button', { name: 'Did you vote today?', exact: true })
 	).toBeVisible();
-	await expect(pane.getByRole('switch', { name: 'Use in games' })).toBeChecked();
+	await expect(pane.getByRole('checkbox', { name: 'Use in games' })).toBeChecked();
+	await page.goto('/library');
 	const row = page.getByTestId('library-table').getByRole('button', { name: /^Table cards/ });
 	await expect(row).toHaveAttribute('data-kind', 'info-tokens');
 	await expect(row).toContainText('Blood on the Clocktower · 2 cards');
