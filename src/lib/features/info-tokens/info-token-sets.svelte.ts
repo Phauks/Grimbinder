@@ -24,10 +24,10 @@ export function parseStoredSets(raw: unknown): Stored {
 		const checked = readInfoTokenSet(item);
 		if (checked.ok && !read.some((s) => s.id === checked.set.id)) read.push(checked.set);
 	}
-	const ids = new Set(read.map((s) => s.id));
+	const has = (id: unknown): id is string => read.some((s) => s.id === id);
 	return {
 		sets: read,
-		on: Array.isArray(on) ? on.filter((id): id is string => typeof id === 'string' && ids.has(id)) : []
+		on: Array.isArray(on) ? on.filter(has) : []
 	};
 }
 

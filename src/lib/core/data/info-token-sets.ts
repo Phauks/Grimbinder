@@ -66,8 +66,7 @@ export type InfoTokenSetProblem =
 	| 'bad-card';
 
 export type InfoTokenSetRead =
-	| { ok: true; set: InfoTokenSet }
-	| { ok: false; problem: InfoTokenSetProblem; where?: string };
+	{ ok: true; set: InfoTokenSet } | { ok: false; problem: InfoTokenSetProblem; where?: string };
 
 /** Whether parsed JSON says it is an info token set (of any format), so Add can route it here. */
 export function isInfoTokenSetFile(json: unknown): boolean {

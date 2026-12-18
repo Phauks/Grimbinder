@@ -26,11 +26,7 @@
 		type CharacterCount,
 		type EditorFields
 	} from './custom-token-editor.ts';
-	import {
-		MAX_CARD_TEXT,
-		MAX_CHOICE_TEXT,
-		MAX_CHOICES
-	} from '#lib/core/data/info-token-cards.ts';
+	import { MAX_CARD_TEXT, MAX_CHOICE_TEXT, MAX_CHOICES } from '#lib/core/data/info-token-cards.ts';
 	import type { CustomInfoToken } from './custom-tokens.ts';
 	import { customInfoTokens } from './custom-tokens.svelte.ts';
 	import CardEditorLayout from './CardEditorLayout.svelte';

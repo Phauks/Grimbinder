@@ -13,6 +13,21 @@ import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
 export { artAt, cardSetAt, modeAt };
 
+/** The item at `key` kept in its own store, by its kind, while it is on this device. */
+export type StoredItem =
+	| { kind: 'mode'; mode: NonNullable<ReturnType<typeof modeAt>> }
+	| { kind: 'art'; pack: NonNullable<ReturnType<typeof artAt>> }
+	| { kind: 'cards'; item: NonNullable<ReturnType<typeof cardSetAt>> };
+
+export function storedAt(key: string | undefined): StoredItem | undefined {
+	const mode = modeAt(key);
+	if (mode) return { kind: 'mode', mode };
+	const pack = artAt(key);
+	if (pack) return { kind: 'art', pack };
+	const item = cardSetAt(key);
+	return item && { kind: 'cards', item };
+}
+
 /** The game modes, special rules, art packs and info token sets on this device, as Library items. */
 export const storeItems = () => [...modeItems(), ...artItems(), ...cardSetItems()];
 

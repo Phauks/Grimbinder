@@ -34,7 +34,12 @@ function item(set: InfoTokenSet, own: boolean): CardSetItem {
 		kind: 'info-tokens',
 		name: set.name,
 		haystack: foldForSearch(
-			[set.name, set.author ?? '', gameName(set.game), ...set.cards.map((c) => plainText(c.text))].join(' ')
+			[
+				set.name,
+				set.author ?? '',
+				gameName(set.game),
+				...set.cards.map((c) => plainText(c.text))
+			].join(' ')
 		),
 		sub: [gameName(set.game), t('info-tokens.setCards', { count: set.cards.length })].join(' · '),
 		set,

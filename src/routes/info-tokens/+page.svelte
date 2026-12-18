@@ -41,10 +41,7 @@
 		infoTokenSets.forGame(game).map((set) => ({
 			value: set.id,
 			label: set.name,
-			description: [
-				set.author,
-				t('info-tokens.setCards', { count: set.cards.length })
-			]
+			description: [set.author, t('info-tokens.setCards', { count: set.cards.length })]
 				.filter(Boolean)
 				.join(' · ')
 		}))

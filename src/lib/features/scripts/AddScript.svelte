@@ -11,12 +11,7 @@
 		type ScriptLoadResult
 	} from '#lib/core/data/index.ts';
 	import { addAsCharacters, addAsCollection } from '#lib/features/library/add-as-kind.ts';
-	import {
-		artKey,
-		cardSetKey,
-		modeKey,
-		ruleKey
-	} from '#lib/features/library/library-items.ts';
+	import { artKey, cardSetKey, modeKey, ruleKey } from '#lib/features/library/library-items.ts';
 	import { isInfoTokenSetFile, readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 	import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
