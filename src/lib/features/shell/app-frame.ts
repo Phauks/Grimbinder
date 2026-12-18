@@ -25,13 +25,22 @@ export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
 /** A game's own screen that is not in the menu: a secret word game's, which New game opens. */
-export type GamePage = '/imposter' | '/undercover' | '/spyfall' | '/insider' | '/werewords';
+export type GamePage =
+	| '/imposter'
+	| '/undercover'
+	| '/spyfall'
+	| '/insider'
+	| '/werewords'
+	| '/one-night'
+	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
 	'/imposter',
 	'/undercover',
 	'/spyfall',
 	'/insider',
-	'/werewords'
+	'/werewords',
+	'/one-night',
+	'/cheese-thief'
 ];
 
 /** A frame page's address. */
@@ -47,6 +56,10 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/insider');
 		case '/werewords':
 			return resolve('/werewords');
+		case '/one-night':
+			return resolve('/one-night');
+		case '/cheese-thief':
+			return resolve('/cheese-thief');
 		default:
 			return navHref(to);
 	}

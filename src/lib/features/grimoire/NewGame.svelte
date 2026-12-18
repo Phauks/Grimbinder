@@ -50,8 +50,10 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
+		isTableGame,
 		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
+	import CreateTableGame from '#lib/features/one-night/CreateTableGame.svelte';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
 	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
 	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
@@ -140,7 +142,7 @@
 	let game = $state('botc');
 	function chooseGame(next: string) {
 		game = next;
-		if (isWordGame(next) || gameOfChoice(edition) === next) return;
+		if (isWordGame(next) || isTableGame(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 	}
@@ -311,7 +313,10 @@
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
-	{#if isWordGame(game)}
+	{#if isTableGame(game)}
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<CreateTableGame {game} />
+	{:else if isWordGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		{#if game === 'undercover'}
 			<UndercoverSetup />

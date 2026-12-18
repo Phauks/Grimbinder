@@ -164,6 +164,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/werewords' }
 			},
 			{
+				id: 'one-night',
+				icon: 'players',
+				title: 'showcase.oneNight',
+				line: 'showcase.oneNightLine',
+				target: { page: '/one-night' }
+			},
+			{
+				id: 'cheese-thief',
+				icon: 'players',
+				title: 'showcase.cheeseThief',
+				line: 'showcase.cheeseThiefLine',
+				target: { page: '/cheese-thief' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',

@@ -14,12 +14,30 @@ export type WordGame = (typeof WORD_GAMES)[number];
 export const isWordGame = (game: string): game is WordGame =>
 	(WORD_GAMES as readonly string[]).includes(game);
 
+/**
+ * One Night and Cheese Thief: hidden-card games of one night and one vote (Trevor, 2026-12-18).
+ * New game only picks one; its own screen sets it up (Trevor: "The point on the new game screen
+ * is to select what game to play, not the details yet").
+ */
+export const TABLE_GAMES = ['one-night', 'cheese-thief'] as const;
+export type TableGame = (typeof TABLE_GAMES)[number];
+export const isTableGame = (game: string): game is TableGame =>
+	(TABLE_GAMES as readonly string[]).includes(game);
+const TABLE_GAME_NAMES = {
+	'one-night': 'one-night.oneNight',
+	'cheese-thief': 'one-night.cheeseThief'
+} as const satisfies Record<TableGame, string>;
+
 export function gameOptions(): { value: string; label: string }[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
 		...WORD_GAMES.map((game) => ({
 			value: game,
 			label: t('modes.beta', { name: t(`word-games.${game}`) })
+		})),
+		...TABLE_GAMES.map((game) => ({
+			value: game,
+			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) })
 		}))
 	];
 }

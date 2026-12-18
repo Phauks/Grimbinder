@@ -22,6 +22,7 @@ import {
 	SCRIPT_COLLECTIONS,
 	type Character
 } from '../src/lib/core/data/index.ts';
+import { TABLE_GAME_ROLES } from '../src/lib/core/one-night/role-icons.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'static', 'data');
@@ -79,6 +80,12 @@ export function generatedIcons(): Map<string, string> {
 		const file = characterIcon(character);
 		if (!name) throw new Error(`No emoji for ${key(character)} in character-emoji.json`);
 		if (file) files.set(file, emojiSvg(set, name));
+	}
+	// Roles of games played without a script (One Night, Cheese Thief), keyed `game/role` too.
+	for (const role of TABLE_GAME_ROLES) {
+		const name = emoji[role];
+		if (!name) throw new Error(`No emoji for ${role} in character-emoji.json`);
+		files.set(`${role}.svg`, emojiSvg(set, name));
 	}
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
 	const hash = createHash('sha256');
