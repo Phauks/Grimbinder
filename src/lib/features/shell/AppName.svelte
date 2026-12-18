@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 
 	// trim: fit the line box to the capitals, so the name centres on an icon beside it by eye.
 	let { trim = false }: { trim?: boolean } = $props();

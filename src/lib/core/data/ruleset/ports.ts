@@ -30,18 +30,37 @@ export function votesToBlock(ruleset: Ruleset, alive: number): number {
 	}
 }
 
-/** The most players alive at which `alignment` wins (`aliveAtMost`), if it wins that way. */
-export function winsAtAlive(ruleset: Ruleset, alignment: AlignmentId): number | undefined {
-	for (const condition of ruleset.alignments.find((a) => a.id === alignment)?.win ?? []) {
-		if ('aliveAtMost' in condition) return condition.aliveAtMost;
-	}
-	return undefined;
+/** One alignment's win, as the game file gives it, for the alignment's id. */
+export interface AlignmentWin {
+	alignment: AlignmentId;
+	/** Every player whose character has this type is dead (`eliminatedTag`). */
+	eliminated?: string;
+	/** No more than this many players live (`aliveAtMost`). */
+	aliveAtMost?: number;
+	/** Its living players are at least as many as everyone else alive (`matchesOthers`). */
+	matchesOthers?: true;
 }
 
-/** Whether `alignment` wins once its living players are as many as everyone else alive. */
-export function winsMatchingOthers(ruleset: Ruleset, alignment: AlignmentId): boolean {
-	const rule = ruleset.alignments.find((a) => a.id === alignment);
-	return rule?.win.some((condition) => 'matchesOthers' in condition) ?? false;
+/**
+ * Each alignment's win conditions, read from the game file, so the rules never assume which
+ * side wins how: in Blood on the Clocktower good wins when the Demon type is gone and evil at
+ * two alive; in Werewolf the wolves win once they match the villagers.
+ */
+export function alignmentWins(ruleset: Ruleset): AlignmentWin[] {
+	return ruleset.alignments.flatMap((a) =>
+		a.win.map((condition): AlignmentWin => {
+			if ('eliminatedTag' in condition)
+				return { alignment: a.id, eliminated: condition.eliminatedTag };
+			if ('aliveAtMost' in condition)
+				return { alignment: a.id, aliveAtMost: condition.aliveAtMost };
+			return { alignment: a.id, matchesOthers: true };
+		})
+	);
+}
+
+/** Whether some alignment learns its own players at the start (`informed`). */
+export function teamLearnsItself(ruleset: Ruleset): boolean {
+	return ruleset.alignments.some((a) => a.informed);
 }
 
 /** A character type's name in the ruleset's words; an unknown type reads as its id. */
