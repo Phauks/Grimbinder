@@ -4,6 +4,7 @@
  */
 import type { AlignmentId, Ruleset, Word } from './types.ts';
 import type { TypeRole } from './parts/types.ts';
+import { CHARACTER_TYPES, type CharacterType } from '#lib/core/data/types.ts';
 
 /** The players a ruleset's setup deals characters to: its smallest and largest table. */
 export function dealtRange(ruleset: Ruleset): { min: number; max: number } {
@@ -132,6 +133,15 @@ export function typeWord(ruleset: Ruleset, type: string): Word {
 /** The alignment a type's characters start with, if the ruleset gives it one. */
 export function startingAlignment(ruleset: Ruleset, type: string): AlignmentId | undefined {
 	return ruleset.types.find((t) => t.id === type)?.alignment;
+}
+
+/**
+ * Every character type in the order the app lists them: the game's own, in its file's order,
+ * then Clocktower's others, which official characters may still bring (a Fabled in Werewolf).
+ */
+export function typeOrder(ruleset: Ruleset): CharacterType[] {
+	const own = ruleset.types.map((t) => t.id);
+	return [...own, ...CHARACTER_TYPES.filter((type) => !own.includes(type))];
 }
 
 /** The type whose group shows a type's characters: its own, or the one it is `shownWith`. */
