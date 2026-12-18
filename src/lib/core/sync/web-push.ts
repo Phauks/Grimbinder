@@ -5,6 +5,8 @@
  * service only sees that something was sent, never what.
  */
 
+import { SITE_URL } from '#lib/core/brand.ts';
+
 /** A phone's push address as `PushSubscription.toJSON()` gives it. */
 export interface PushAddress {
 	endpoint: string;
@@ -167,7 +169,7 @@ export async function publicPushKey(keys: PushKeys): Promise<string> {
 }
 
 /** Push services ask for a contact; Apple refuses a push without one (RFC 8292 §2.1). */
-export const PUSH_CONTACT = 'https://grimbinder.com';
+export const PUSH_CONTACT = SITE_URL;
 
 /** The `Authorization` header for a push to `endpoint`: a signed token, good for 12 hours. */
 export async function vapidAuthorization(
