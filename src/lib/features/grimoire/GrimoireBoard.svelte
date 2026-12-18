@@ -67,7 +67,7 @@
 		isDefaultLayout,
 		isRotation,
 		boardAspect,
-		sitsPlaced
+		spotsPlaced
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { rememberBoard } from '#lib/ui/seating/last-board.svelte.ts';
 	import { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
@@ -247,7 +247,7 @@
 			observer.disconnect();
 		};
 	});
-	const layout = $derived(seatArr.pieces.shown(grimoire.layout));
+	const layout = $derived(seatArr.room.shown(grimoire.layout));
 	// Today's nomination marks on the seats, while Track nominations is on.
 	const seatNominationMarks = $derived(
 		gameSettings.of(game.gameId).trackNominations
@@ -711,7 +711,7 @@
 		logo: boardLogo,
 		room: watching ? undefined : roomHost().code,
 		characters,
-		layout: { ...sitsPlaced(layout, aspect), aspect },
+		layout: { ...spotsPlaced(layout, game.seating), aspect },
 		corner: cornerInfo,
 		...lookNow.shown,
 		pictureRoom: watching ? grimoire.room : undefined,
