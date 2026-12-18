@@ -40,6 +40,18 @@ export const showcase = {
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
 		'A secret word game on one phone passed round the table: everyone but the Imposter sees the word.',
+	'showcase.undercover': 'Undercover',
+	'showcase.undercoverLine':
+		'A secret word game of near words: one player holds a different word, and nobody knows who.',
+	'showcase.spyfall': 'Spyfall',
+	'showcase.spyfallLine':
+		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
+	'showcase.insider': 'Insider',
+	'showcase.insiderLine':
+		'Twenty questions against the clock, with one player secretly knowing the word all along.',
+	'showcase.werewords': 'Werewords',
+	'showcase.werewordsLine':
+		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.publicGames': 'Public games',

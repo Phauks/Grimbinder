@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 	// Draft for Trevor's review (2026-10-15). Describes only what the app does today; update it
 	// whenever a feature sends or stores something new (live rooms).
 	import { resolve } from '$app/paths';
@@ -338,7 +338,7 @@
 		</p>
 		<p>
 			When you sign in, we email a one-time sign-in code and link to the address you entered, sent
-			from sign-in@grimbinder.com through Cloudflare Email Service. Nothing else is emailed.
+			from {BRAND.signInEmail} through Cloudflare Email Service. Nothing else is emailed.
 		</p>
 		<p>
 			On the Preview (test) version no email is sent: the sign-in code is shown on screen, and the

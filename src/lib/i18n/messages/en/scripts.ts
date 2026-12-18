@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** Scripts: the /scripts page, the script picker, BotC Scripts search, share codes and the share screen. */
 export const scripts = {
