@@ -1,4 +1,4 @@
-import { tabNames } from './tabs.ts';
+import { frameNames, openTab } from './tabs.ts';
 import { chooseExecution } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
@@ -3835,17 +3835,18 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	await expect(sheet.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
 	await travellers.tap();
 	await expect(sheet.getByTestId('no-travellers')).toHaveText('None');
-	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled).
-	const scroller = sheet.getByTestId('script-scroll');
+	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled), in the pane's own
+	// Script view.
+	const scroller = sheet.getByTestId('player-pane-script');
 	const box = (await scroller.boundingBox())!;
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	const last = sheet.locator('[data-character]').last();
 	for (let i = 0; i < 30 && !(await last.evaluate(inView)); i++) await page.mouse.wheel(0, 600);
 	await expect(last).toBeInViewport();
 	expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-	// Every tab players' /play has, Grim and Notes too (Trevor, 2026-10-23: "feature parity").
-	await expect.poll(() => tabNames(sheet)).toEqual(['Script', 'Night', 'Grim', 'Notes']);
-	await sheet.getByRole('tab', { name: 'Night' }).tap();
+	// The players' game screen, Grim and Notes too (Trevor, 2026-10-23: "feature parity").
+	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players']);
+	await openTab(sheet, 'Night');
 	await expect(sheet.locator('section[data-night="first"] li[data-step="empath"]')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();

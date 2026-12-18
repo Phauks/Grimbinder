@@ -1,4 +1,4 @@
-import { openNotes, tabNames } from './tabs.ts';
+import { openNotes, openTab, frameNames } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addNote, leaveNote, newNoteRow, noteSummaries, noteTitle } from './notes.ts';
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
@@ -49,7 +49,7 @@ test('a player hides their guesses and notes on the Grim tab, and has no cover',
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const seats = phone.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(8);
 
@@ -77,7 +77,7 @@ test('a player hides their guesses and notes on the Grim tab, and has no cover',
 	await expect(sheet).toHaveCount(0);
 	// Kept after a reload, and nothing moved.
 	await phone.reload();
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await expect(eye).toHaveAttribute('aria-pressed', 'true');
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', 'Seat 2: Seat 2');
 	expect(await eye.boundingBox()).toEqual(tools);
@@ -122,8 +122,8 @@ test('the Storyteller covers the screen from the board, beside ☰', async ({ pa
 	const view = page.getByTestId('cover-player-view');
 	const viewDialog = page.getByRole('dialog', { name: 'Trouble Brewing' });
 	await expect(viewDialog.getByRole('button', { name: 'Share script' })).toBeVisible();
-	await expect.poll(() => tabNames(view)).toEqual(['Script', 'Night', 'Grim', 'Notes']);
-	await view.getByRole('tab', { name: 'Grim' }).tap();
+	await expect.poll(() => frameNames(view)).toEqual(['Grim', 'Game', 'Players']);
+	await openTab(view, 'Grim');
 	await expect(view.getByTestId('grim-seat')).toHaveCount(8);
 	// A player's note, kept apart from the Storyteller's and gone when the view closes.
 	await openNotes(view);

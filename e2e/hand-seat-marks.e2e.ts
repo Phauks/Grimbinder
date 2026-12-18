@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { inHand, openBin } from './reminder-bank.ts';
@@ -30,7 +31,7 @@ test('Local Grim marks the seats for a token in hand, by the characters they sho
 	page
 }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await guess(page, 2, 'Monk');
 	await guess(page, 3, 'Fortune Teller');
 	await guess(page, 4, 'Poisoner');

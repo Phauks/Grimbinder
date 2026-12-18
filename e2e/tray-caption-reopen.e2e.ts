@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { closeBin, openBin } from './reminder-bank.ts';
@@ -36,7 +37,7 @@ test("a player's ∞ caption stays over its tokens after the tray is pulled up a
 	page
 }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await scrollOpenClose(page);
 });
 

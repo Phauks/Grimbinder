@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard, chooseScript } from './new-game.ts';
 import { openBoardTheme } from './theme.ts';
@@ -174,7 +175,7 @@ test("without a logo, the board shows the script's name in its place", async ({ 
 	await page.screenshot({ path: test.info().outputPath('cover-name.png') });
 	await cover.getByRole('button', { name: 'Player view' }).tap();
 	const view = page.getByTestId('cover-player-view');
-	await view.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(view, 'Grim');
 	await expect(view.getByTestId('board-name')).toHaveText(name);
 });
 

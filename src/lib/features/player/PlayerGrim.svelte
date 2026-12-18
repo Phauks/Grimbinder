@@ -735,14 +735,16 @@
 		width: 100%;
 		/* No taller than the room above the tab bar, so ring and tray (--foot-room) show
 		   unscrolled (fitAboveBar, Trevor 2026-11-16: B), or with Notes beside, the room above
-		   them (--panel-room). An upright screen keeps 60dvh of ring: a short phone scrolls. */
+		   them (--panel-room). An upright screen keeps 60dvh of ring: a short phone scrolls. Beside
+		   the game screen's pane (PlayerPane) it keeps to its room, as the Storyteller's board
+		   does, with no floor (--board-floor). */
 		height: max(var(--floor), min(var(--tall), var(--fit-height, var(--tall))));
 		--tall: var(--panel-room, calc(75dvh + var(--foot-room, 0rem)));
-		--floor: 40dvh;
+		--floor: var(--board-floor, 40dvh);
 	}
 	@media (orientation: portrait) {
 		.town {
-			--floor: calc(60dvh + var(--foot-room, 0rem));
+			--floor: var(--board-floor, calc(60dvh + var(--foot-room, 0rem)));
 		}
 	}
 	/* On a themed screen the town keeps the board's own surface, as on the Storyteller's. */
