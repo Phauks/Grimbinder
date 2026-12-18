@@ -56,4 +56,9 @@ export type Ruleset = {
 	version: number;
 	/** Where the rules come from. */
 	source: string;
+	/**
+	 * What the game is, in a line or two: New game shows it under the Game drop-down (Trevor,
+	 * 2026-12-18), and a game published to the Workshop starts its description from it.
+	 */
+	about?: string;
 } & GameParts;

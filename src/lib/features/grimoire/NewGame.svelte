@@ -9,7 +9,8 @@
 		restoreScripts
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import AboutRows from '#lib/features/modes/AboutRows.svelte';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
 	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -155,6 +156,10 @@
 		}
 	});
 	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
+	/** The game the Game drop-down names, for its About rows (Imposter has none). */
+	const chosenRuleset = $derived(rulesetById(game));
+	/** A source link's words: the site it is on. */
+	const sourceTitle = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
 
 	/**
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
@@ -308,16 +313,28 @@
 		>
 			{#snippet top()}
 				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
-				     option A, "Cards"). Game and Host aren't over a game's board: that sheet starts
-				     the Storyteller's next game, so its card is the players' alone. -->
-				<PageSection title={compact ? t('modes.players') : t('modes.game')} card>
-					{#if !compact}
+				     option A, "Cards"; 2026-12-18: Host its own card). Game and Host aren't over a
+				     game's board: that sheet starts the Storyteller's next game, so its one card is
+				     the players'. -->
+				{#if !compact}
+					<PageSection title={t('modes.game')} card>
 						{@render gameSelect()}
-						<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a
-						     dropdown, not buttons"), in the settings' column (Trevor, 2026-11-06). -->
+						<!-- What the game is, as the Game mode card says what the mode is (Trevor,
+						     2026-12-18, option A). -->
+						{#if chosenRuleset}<AboutRows
+								description={chosenRuleset.about}
+								sources={[{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]}
+								compact
+								testid="game-about"
+							/>{/if}
+					</PageSection>
+					<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a dropdown,
+					     not buttons"), in the settings' column (Trevor, 2026-11-06). -->
+					<PageSection title={t('player.local.host')} card>
 						<div class="host">
 							<Select
 								label={t('player.local.host')}
+								hideLabel
 								value={host}
 								options={hostOptions}
 								onChange={(v) => (host = v)}
@@ -330,7 +347,9 @@
 									: hostOptions.find((o) => o.value === host)?.description}
 							</p>
 						</div>
-					{/if}
+					</PageSection>
+				{/if}
+				<PageSection title={t('modes.players')} card>
 					<Toggle
 						label={t('modes.newGame.keepSeats')}
 						checked={seatsKept}

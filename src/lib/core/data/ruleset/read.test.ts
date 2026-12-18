@@ -45,6 +45,17 @@ describe('reading a game file', () => {
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
 	});
 
+	it("reads a game's summary when it has one, and only as text", () => {
+		// Trevor, 2026-12-18: New game shows the chosen game's description, "summary of game".
+		const read = readGame({ ...werewolf, about: 'A village and its wolves.' });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.ruleset.about).toBe('A village and its wolves.');
+		const none = readGame(werewolf);
+		if (!none.ok) throw new Error(none.issues.join('\n'));
+		expect('about' in none.ruleset).toBe(false);
+		expect(problems({ ...werewolf, about: 3 })).toEqual(['about: expected text']);
+	});
+
 	it('reads whether room chat is kept on moving from the game, forgetting when it says nothing', () => {
 		// Trevor, 2026-12-17: keeping room chat on moving "is something designed into the game".
 		const forgets = readGame(werewolf);

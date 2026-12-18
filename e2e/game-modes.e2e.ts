@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	chooseCollection,
+	chooseGame,
 	chooseRulesOnSetup,
 	chooseScript,
 	openCustomSheet,
@@ -73,9 +74,10 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await expect(page.getByRole('option', { name: /^Standard \(Beta\)/ })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	// Standard has its About too, crediting The Pandemonium Institute (Trevor, 2026-10-18).
-	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
+	const modeAbout = page.getByTestId('mode-about');
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	// Trevor's own wording (2026-10-19), so it shows without our own wording on.
-	await expect(page.getByTestId('inspect-about')).toHaveText(
+	await expect(modeAbout.getByTestId('inspect-about')).toHaveText(
 		'Normal rules for Blood on the Clocktower'
 	);
 	// Standard's count is Character selection's (Trevor, 2026-10-28); a mode keeps its own.
@@ -94,7 +96,7 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await expect(page.getByTestId('player-count')).toHaveCount(1);
 	await headings(['Game mode', 'Game mode settings', 'Script']);
 	await chooseMode(page, 'Standard');
-	await expect(page.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('The Pandemonium Institute');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 });
@@ -103,7 +105,8 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 	page
 }) => {
 	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
-	await page.setViewportSize({ width: 1920, height: 1200 });
+	// A 1440p screen holds the Game, Host and Players cards and the rest (2026-12-18).
+	await page.setViewportSize({ width: 2560, height: 1440 });
 	await page.goto('/new');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();
@@ -1936,7 +1939,7 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	// Trevor, 2026-12-17: "i don't want these floating" (option A, Cards), and "only dropdown
 	// for collection, script becomes a list, because it gets previewed next to it".
 	await page.goto('/new');
-	for (const name of ['Game', 'Game mode', 'Script', 'Script preview']) {
+	for (const name of ['Game', 'Host', 'Players', 'Game mode', 'Script', 'Script preview']) {
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 	}
 	const list = page.getByTestId('script-list');
@@ -1950,6 +1953,18 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	const before = await list.boundingBox();
 	await chooseCollection(page, 'Crowd favourites');
 	expect((await list.boundingBox())?.height).toBe(before?.height);
+});
+
+test('the Game card says what the chosen game is, as the Game mode card does for the mode', async ({
+	page
+}) => {
+	// Trevor, 2026-12-18, option A: Description, Authors and Sources under the Game drop-down.
+	await page.goto('/new');
+	const about = page.getByTestId('game-about');
+	await expect(about).toContainText('Description');
+	await expect(about.getByRole('link', { name: 'wiki.bloodontheclocktower.com' })).toBeVisible();
+	await chooseGame(page, 'Werewolf');
+	await expect(about.getByRole('link', { name: 'eblong.com' })).toBeVisible();
 });
 
 test('How to win opens the Script preview: each team, the game mode and the script’s characters', async ({
