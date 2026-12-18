@@ -1,5 +1,6 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 
 /**
  * The Storyteller's pane beside the board (plan M86; the grim as the home screen, Trevor
@@ -21,13 +22,6 @@ export const PANE_VIEWS = {
 
 export type PaneSubject = keyof typeof PANE_VIEWS;
 export type PaneView = (typeof PANE_VIEWS)[PaneSubject][number];
-
-/** The subject a view belongs to. */
-export function subjectOf(view: PaneView): PaneSubject {
-	for (const subject of Object.keys(PANE_VIEWS) as PaneSubject[])
-		if ((PANE_VIEWS[subject] as readonly PaneView[]).includes(view)) return subject;
-	return 'game';
-}
 
 /**
  * The pane's subjects, as its rail beside the board and its bar on a phone (PaneScreen) name
@@ -57,58 +51,4 @@ export function paneSubjects(
 /** The phone's bar: the board first, then the subjects (PaneScreen). */
 export type PaneTab = PaneSubject | 'board';
 
-class SidePane {
-	/** On a phone the pane is over the board; beside the board it is always shown. */
-	open = $state(false);
-	subject = $state<PaneSubject>('game');
-	/** Each subject keeps the view last chosen in it. */
-	views = $state<{ [S in PaneSubject]: PaneView }>({
-		game: 'day',
-		players: 'players',
-		more: 'seats'
-	});
-	/** The pane is beside the board, so always shown (BoardPane sets it). */
-	beside = $state(false);
-
-	/** The view now chosen, in the chosen subject. */
-	get view(): PaneView {
-		return this.views[this.subject];
-	}
-
-	/** Turns to a view without opening the pane on a phone. */
-	turnTo(view: PaneView): void {
-		const subject = subjectOf(view);
-		this.views[subject] = view;
-		this.subject = subject;
-	}
-
-	/** Whether the view shows now: beside the board, or open over the board on a phone. */
-	shows(view: PaneView): boolean {
-		return this.view === view && (this.beside || this.open);
-	}
-
-	show(view: PaneView): void {
-		this.turnTo(view);
-		this.open = true;
-	}
-
-	/** Back to the board: the phone's pane over the board closes; beside the board nothing changes. */
-	hide(): void {
-		this.open = false;
-	}
-
-	/** The phone bar's chosen tab: the board, or the subject shown over it. */
-	get tab(): PaneTab {
-		return this.open ? this.subject : 'board';
-	}
-
-	choose(tab: PaneTab): void {
-		if (tab === 'board') this.hide();
-		else {
-			this.subject = tab;
-			this.open = true;
-		}
-	}
-}
-
-export const sidePane = new SidePane();
+export const sidePane = new PaneChoice<PaneSubject, PaneView>(PANE_VIEWS);

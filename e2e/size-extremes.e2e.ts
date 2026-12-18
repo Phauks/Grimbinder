@@ -20,21 +20,6 @@ async function setSizes(page: Page, size: (typeof SIZES)[number]) {
 			})
 		);
 	}, size);
-	// Made-up pages in the wiki's shapes; no wiki text is in the repo.
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) => {
-		const page = new URL(route.request().url()).searchParams.get('page');
-		route.fulfill({
-			json: {
-				parse: {
-					text:
-						page === 'Glossary'
-							? '<p><b>Poisoned:</b> Sample wording for poisoned.</p><p><b>Alive:</b> Sample.</p>'
-							: '<div class="mw-parser-output"><h2>Summary</h2><p>Sample summary.</p>' +
-								'<h2>How to Run</h2><p>Sample.</p></div>'
-				}
-			}
-		});
-	});
 }
 
 /** Nothing in the dialog pokes out of it sideways, and its header is on screen. */
@@ -74,6 +59,19 @@ async function expectFits(dialog: Locator) {
 }
 
 for (const size of SIZES) {
+	test(`character details fit at the ${size.name} sizes`, async ({ page }) => {
+		await setSizes(page, size);
+		await page.goto('/character-analyzer#witch');
+		await page.getByRole('button', { name: 'About the Witch' }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Witch' });
+		await expect(dialog.getByTestId('own-summary')).toBeVisible();
+		await expect(dialog.locator('.character .ring img')).toBeInViewport();
+		await expectFits(dialog);
+		await dialog.getByRole('button', { name: 'Jinxes' }).tap();
+		await expect(dialog.getByTestId('jinx-section')).toBeVisible();
+		await expectFits(dialog);
+	});
+
 	test(`the Glossary fits at the ${size.name} sizes`, async ({ page }) => {
 		await setSizes(page, size);
 		await page.goto('/character-analyzer#poisoner');
@@ -87,7 +85,7 @@ for (const size of SIZES) {
 			.getByRole('button', { name: 'Open Glossary' })
 			.tap();
 		const dialog = page.getByRole('dialog', { name: 'Glossary' });
-		await expect(dialog.getByTestId('wiki-definition')).toHaveText('Sample wording for poisoned.');
+		await expect(dialog.getByTestId('rulebook-definition')).toContainText('stops working');
 		await expectFits(dialog);
 	});
 }

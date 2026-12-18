@@ -15,7 +15,7 @@ import { ALL_RULESETS } from './index.ts';
  * game for people choosing it, and a mode written for the game is unaffected when it changes.
  */
 const FILE_HASH: Record<string, Record<number, string>> = {
-	botc: { 1: 'dbda35b875df445f' },
+	botc: { 1: 'dbda35b875df445f', 2: '72742e0845dce08c' },
 	mafia: { 1: 'c8b8eeca4d667638' },
 	werewolf: { 1: '0321d63db9492992', 2: '33d35395a5b6cd04' },
 	'ultimate-werewolf': {

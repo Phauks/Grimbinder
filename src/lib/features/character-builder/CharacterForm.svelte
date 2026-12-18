@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { CHARACTER_TYPES, type CharacterType, type GameData } from '#lib/core/data/index.ts';
+	import type { CharacterType, GameData } from '#lib/core/data/index.ts';
 	import type { NightPlace } from '#lib/core/data/parts/night-order.ts';
 	import {
 		changesSetup,
@@ -13,7 +13,9 @@
 		withSetupSwitch
 	} from '#lib/core/rules/character-builder.ts';
 	import { SEATED_TYPES } from '#lib/core/data/types.ts';
-	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { builderRuleset, DEFAULT_GAME, gameCharacters } from '#lib/core/data/game-characters.ts';
+	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { typeWord } from '#lib/core/data/ruleset/ports.ts';
 	import { ruleRows } from '#lib/core/rules/character-builder-rules.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
@@ -26,7 +28,7 @@
 	import RulesField from './RulesField.svelte';
 	import type { SavedCharacter } from './saved-characters.ts';
 	import { savedCharacters, type CharacterBuilderDraft } from './stores.svelte.ts';
-	import type { CharacterFormTab } from './draft.ts';
+	import { gameTypes, type CharacterFormTab } from './draft.ts';
 
 	/**
 	 * The Character builder's fields, the same on its page and in the builder opened over
@@ -40,11 +42,27 @@
 		data: GameData | undefined;
 		/** The tab on show; Character first. */
 		tab?: CharacterFormTab;
+		/** The character goes on a script of its game, so the game can't change here. */
+		gameFixed?: boolean;
 	}
 
-	let { draft, data, tab = $bindable('character') }: Props = $props();
+	let { draft, data, tab = $bindable('character'), gameFixed = false }: Props = $props();
+
+	const savedPreview = (saved: SavedCharacter) => previewCharacter(fieldsFromEntry(saved.entry));
 
 	const f = $derived(draft.current.fields);
+	/**
+	 * The game the character is built for (Trevor picked a Game drop-down first in the form,
+	 * 2026-12-18): its types, in its own words, and its characters to name.
+	 */
+	const game = $derived(draft.current.game ?? DEFAULT_GAME);
+	const ruleset = $derived(builderRuleset(game));
+	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
+	/** The game's characters and this device's saved ones for it. */
+	const gameOwn = $derived([
+		...(data ? gameCharacters(game, data) : []),
+		...savedCharacters.list.filter((c) => (c.game ?? DEFAULT_GAME) === game).map(savedPreview)
+	]);
 	const id = $derived(fieldsId(f));
 
 	const preview = $derived(previewCharacter(f));
@@ -56,21 +74,13 @@
 		else draft.unset('rules');
 	}
 
-	const savedPreview = (saved: SavedCharacter) => previewCharacter(fieldsFromEntry(saved.entry));
-
 	/** Characters a setup change can name ("+the King"): official and saved, seated types. */
 	const linkable = $derived(
-		[...(data?.characters ?? []), ...savedCharacters.list.map(savedPreview)].filter(
-			(c) => (SEATED_TYPES as readonly string[]).includes(c.type) && c.id !== id
-		)
+		gameOwn.filter((c) => (SEATED_TYPES as readonly string[]).includes(c.type) && c.id !== id)
 	);
 
 	/** Characters a rule can name, such as a jinx's partner: official and saved, every type. */
-	const namable = $derived(
-		[...(data?.characters ?? []), ...savedCharacters.list.map(savedPreview)].filter(
-			(c) => c.id !== id
-		)
-	);
+	const namable = $derived(gameOwn.filter((c) => c.id !== id));
 
 	const tabs = $derived<{ value: CharacterFormTab; label: string }[]>([
 		{ value: 'character', label: t('character-builder.character') },
@@ -81,7 +91,9 @@
 		}
 	]);
 
-	const typeOptions = CHARACTER_TYPES.map((value) => ({ value, label: typeLabel(value) }));
+	const typeOptions = $derived(
+		gameTypes(game).map((value) => ({ value, label: typeWord(ruleset, value).one }))
+	);
 </script>
 
 <Tabs bind:value={tab} {tabs} label={t('character-builder.formTabs')}>
@@ -90,6 +102,14 @@
 			{#if part === 'character'}
 				<PageSection title={t('character-builder.character')}>
 					<div class="fields">
+						<Select
+							label={t('character-builder.game')}
+							value={game}
+							options={gameOptions}
+							testid="character-game"
+							disabled={gameFixed}
+							onChange={(next: string) => draft.setGame(next)}
+						/>
 						<TextField
 							label={t('character-builder.name')}
 							value={f.name}
