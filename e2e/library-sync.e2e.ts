@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectPageAction, pageAction } from './page-actions.ts';
+import { pageAction } from './page-actions.ts';
 
 // The Library's folders, tags, names and character collections follow a signed-in account
 // (account sync, Library and Accounts threads, 2026-10-18). Local runs use the preview email

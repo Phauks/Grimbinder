@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectPageAction, pageAction } from './page-actions.ts';
+import { pageAction } from './page-actions.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
