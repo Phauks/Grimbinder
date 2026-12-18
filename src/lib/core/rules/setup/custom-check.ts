@@ -13,6 +13,7 @@ import type {
 	Script
 } from '#lib/core/data/types.ts';
 import { homebrewJson } from '#lib/core/data/script.ts';
+import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import { DAY_GROUP_TITLES } from '#lib/core/data/parts/day-reminders.ts';
 import type { Night } from '#lib/core/model/overrides.ts';
 import {
@@ -75,7 +76,7 @@ export interface CustomCheckInput {
 export function ownCharacters(inPlay: readonly Character[]): Character[] {
 	const seen = new Set<CharacterId>();
 	return inPlay.filter((c) => {
-		if (c.edition !== undefined || seen.has(c.id)) return false;
+		if (!isCustomCharacter(c) || seen.has(c.id)) return false;
 		seen.add(c.id);
 		return true;
 	});

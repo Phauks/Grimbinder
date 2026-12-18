@@ -11,7 +11,7 @@ export const characters = {
 	'characters.reminderPlaced': 'already placed',
 	/** What a reminder whose effect the Storyteller picks does (`pickedEffect`: the Angel's Something Bad, M17f). */
 	'characters.effectLabel': 'What happens',
-	'characters.effectNone': 'Storyteller’s choice',
+	'characters.effectNone': '{Host}’s choice',
 	'characters.effect.no-kill': 'Kills no one next night',
 	'characters.effect.poisoned': 'Poisoned',
 	'characters.effect.mad': 'Mad',

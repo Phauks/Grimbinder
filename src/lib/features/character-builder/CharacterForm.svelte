@@ -13,7 +13,7 @@
 		withSetupSwitch
 	} from '#lib/core/rules/character-builder.ts';
 	import { SEATED_TYPES } from '#lib/core/data/types.ts';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { ruleRows } from '#lib/core/rules/character-builder-rules.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
@@ -81,7 +81,7 @@
 		}
 	]);
 
-	const typeOptions = CHARACTER_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }));
+	const typeOptions = CHARACTER_TYPES.map((value) => ({ value, label: typeLabel(value) }));
 </script>
 
 <Tabs bind:value={tab} {tabs} label={t('character-builder.formTabs')}>

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { MARKER_TEXT } from '#lib/core/rules/night/night-order.ts';
 	import NightText from '#lib/features/reference/NightText.svelte';
 	import StepPiece from '#lib/features/grimoire/night/StepPiece.svelte';
@@ -23,7 +23,7 @@
      as the Script tab's sections do, one line between them (Trevor, 2026-10-27). -->
 {#snippet nightList()}
 	{#each nights as n (n.night)}
-		{@const title = n.night === 'first' ? t('player.firstNight') : t('player.otherNights')}
+		{@const title = nightOrderLabel(n.night)}
 		{#snippet list()}
 			<ol>
 				{#each n.entries as entry, i (i)}

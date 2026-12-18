@@ -8,6 +8,7 @@ import { COMMUNICATION } from './communication.ts';
 import { DAY } from './day.ts';
 import { DEATH } from './death.ts';
 import { NIGHT } from './night.ts';
+import { ROUNDS } from './rounds.ts';
 import { RULEBOOK } from './rulebook.ts';
 import { SETUP } from './setup.ts';
 import { TERMS } from './terms.ts';
@@ -21,6 +22,7 @@ export const GAME_PARTS = {
 	day: DAY,
 	death: DEATH,
 	night: NIGHT,
+	rounds: ROUNDS,
 	rulebook: RULEBOOK,
 	communication: COMMUNICATION
 } as const;

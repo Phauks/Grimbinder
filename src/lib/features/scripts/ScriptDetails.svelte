@@ -13,7 +13,7 @@
 	import type { Snippet } from 'svelte';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { BotcScriptsEntry } from './botcscripts-api.ts';
 	import { botcCard } from './botcscripts-cards.ts';
@@ -118,7 +118,7 @@
 			{#each card?.groups ?? [] as group (group.type ?? 'unknown')}
 				<section>
 					<h3>
-						{group.type ? TYPE_PLURALS[group.type] : t('scripts.botc.unknownType')}
+						{group.type ? typePlural(group.type) : t('scripts.botc.unknownType')}
 						<span class="count"><CountBadge count={group.characters.length} /></span>
 					</h3>
 					<p class="badges">

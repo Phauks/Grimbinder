@@ -8,7 +8,7 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -96,7 +96,7 @@
 					{/if}
 					{#each groups as g (g.type)}
 						<div class="type">
-							<span class="muted">{TYPE_LABELS[g.type]}</span>
+							<span class="muted">{typeLabel(g.type)}</span>
 							<ul class="characters">
 								{#each g.characters as c, j (c.id + j)}
 									<li><CharacterPiece template="badge" characterId={c.id} character={c} /></li>
