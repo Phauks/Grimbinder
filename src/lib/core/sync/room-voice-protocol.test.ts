@@ -38,6 +38,13 @@ describe('voice protocol: transcription', () => {
 		expect(storytellerOnly(me!)).toBe(false);
 		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
 	});
+
+	it('lets only the Storyteller choose whether transcripts are kept after the game', () => {
+		const keep = parseVoiceMessage({ type: 'voice-transcribe-keep', on: true });
+		expect(keep).toEqual({ type: 'voice-transcribe-keep', on: true });
+		expect(storytellerOnly(keep!)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-transcribe-keep' })).toBeNull();
+	});
 });
 
 describe('voice protocol: private messages, replies, edits and reactions', () => {

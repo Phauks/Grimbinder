@@ -14,10 +14,16 @@ export interface TranscribeState {
 	optedIn: string[];
 	/** Names a model should spell right, from the Storyteller (transcriber.ts `Hints`). */
 	vocabulary: string[];
+	/**
+	 * Each device keeps the lines it heard with the game after it ends; otherwise it forgets them
+	 * (Trevor, 2026-12-18: "allow as a setting since I cannot decide"). The Storyteller's choice
+	 * for the table, shown to everyone before they opt in. Off unless turned on.
+	 */
+	kept: boolean;
 }
 
 export function newTranscribeState(): TranscribeState {
-	return { on: false, optedIn: [], vocabulary: [] };
+	return { on: false, optedIn: [], vocabulary: [], kept: false };
 }
 
 /** `who` opts in or out for their own voice; unchanged when already so. */

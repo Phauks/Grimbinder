@@ -275,8 +275,11 @@
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a
 			>). Each line of text goes only to you and the people who heard you say it, and only if they
-			heard all of it. Our server keeps no audio and no text, and your device keeps the lines only
-			until you close the app.
+			heard all of it. Our server keeps no audio and no text. Your device keeps the lines until you
+			close the app, unless the Storyteller turns on Keep transcripts after the game: then each
+			device keeps the lines it heard, in that browser only, for its 20 most recent games, until the
+			Storyteller turns it off again or you clear the site's data. Everyone sees which it is before
+			turning on Transcribe my voice.
 		</p>
 	</PageSection>
 	<PageSection title="Accounts (optional)">

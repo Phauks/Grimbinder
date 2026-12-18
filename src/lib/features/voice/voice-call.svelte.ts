@@ -30,6 +30,7 @@ import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
+import { forgetTranscript, keepTranscript, keptGame } from './kept-transcripts.ts';
 
 /** The most transcript lines a device keeps while open (spike). */
 const TRANSCRIPT_KEPT = 500;
@@ -173,8 +174,17 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * Transcription (spike): whether this server can, whether the Storyteller turned it on,
 	 * whether this device's own voice is transcribed, and whose voices are now.
 	 */
-	transcription = $state({ available: false, on: false, me: false, speakers: [] as string[] });
-	/** The lines this device heard live, oldest first; kept only on this device while it's open. */
+	transcription = $state({
+		available: false,
+		on: false,
+		kept: false,
+		me: false,
+		speakers: [] as string[]
+	});
+	/**
+	 * The lines this device heard live, oldest first; on this device only, while it's open, and
+	 * after the game when the Storyteller keeps transcripts (kept-transcripts.ts).
+	 */
 	transcript = $state<TranscriptLine[]>([]);
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
@@ -314,6 +324,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** The Storyteller's switch for the game, with names the models should spell right. */
 	transcribe(on: boolean, words?: string[]): void {
 		this.#send(words ? { type: 'voice-transcribe', on, words } : { type: 'voice-transcribe', on });
+	}
+
+	/** The Storyteller's choice: each device keeps the lines it heard after the game, or not. */
+	keepTranscripts(on: boolean): void {
+		this.#send({ type: 'voice-transcribe-keep', on });
 	}
 
 	/** Opts this device's own voice in or out. */
@@ -559,6 +574,23 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send({ type: 'voice-camera', on: !off });
 	}
 
+	/**
+	 * Keeps this game's lines on this device, or forgets them, as the Storyteller chose. Turned
+	 * on, the lines heard so far are kept too, and lines kept before (a reload) come back.
+	 */
+	#keeping(kept: boolean): void {
+		const game = this.#code;
+		if (!game) return;
+		if (!kept) return forgetTranscript(game);
+		if (this.transcription.kept) return;
+		const before = keptGame(game)?.lines ?? [];
+		const here = this.transcript.map((line) => line.id);
+		this.transcript = [...before.filter((line) => !here.includes(line.id)), ...this.transcript]
+			.sort((a, b) => a.startedAt - b.startedAt)
+			.slice(-TRANSCRIPT_KEPT);
+		keepTranscript(game, this.transcript, this.names);
+	}
+
 	/** Follows what the Storyteller did to this device. */
 	#moderated(view: ModerationView): void {
 		const before = this.moderation;
@@ -736,15 +768,19 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.moves = message.moves;
 				return;
 			case 'voice-transcribing':
+				this.#keeping(message.kept);
 				this.transcription = {
 					available: message.available,
 					on: message.on,
+					kept: message.kept,
 					me: message.me,
 					speakers: message.speakers
 				};
 				return;
 			case 'voice-transcript':
 				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
+				if (this.transcription.kept && this.#code)
+					keepTranscript(this.#code, [message.line], this.names);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;
