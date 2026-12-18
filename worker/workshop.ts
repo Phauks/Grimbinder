@@ -35,8 +35,8 @@ export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
 	page(id: string, account?: string, admin?: boolean): Promise<WorkshopPage | undefined>;
-	download(id: string): Promise<WorkshopDownload | undefined>;
-	file(id: string): Promise<WorkshopDownload | undefined>;
+	download(id: string, version?: number): Promise<WorkshopDownload | undefined>;
+	file(id: string, version?: number): Promise<WorkshopDownload | undefined>;
 	publish(
 		author: string,
 		authorName: string,
@@ -232,20 +232,24 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return { item: toItem(row), versions, needs, favourite, mine, hidden: row.hidden === 1 };
 	}
 
-	/** The newest version's file, counted as a download. */
-	async download(id: string): Promise<WorkshopDownload | undefined> {
-		const found = await this.file(id);
+	/** The newest version's file, or a kept older one's, counted as a download. */
+	async download(id: string, version?: number): Promise<WorkshopDownload | undefined> {
+		const found = await this.file(id, version);
 		if (found) this.sql.exec('UPDATE item SET downloads = downloads + 1 WHERE id = ?', id);
 		return found;
 	}
 
-	/** The newest version's file, not counted: a look before downloading. None while it is hidden. */
-	async file(id: string): Promise<WorkshopDownload | undefined> {
+	/**
+	 * The newest version's file, or a kept older one's (version locking), not counted: a look
+	 * before downloading. None while it is hidden, or for a version whose file is no longer kept.
+	 */
+	async file(id: string, version?: number): Promise<WorkshopDownload | undefined> {
 		const found = this.sql
 			.exec<{ version: number; file: string; tests: string | null; checksum: string }>(
 				`SELECT version.version, version.file, version.tests, version.checksum FROM item JOIN version
-					ON version.item = item.id AND version.version = item.version
-					WHERE item.id = ? AND item.hidden = 0`,
+					ON version.item = item.id AND version.version = COALESCE(?, item.version)
+					WHERE item.id = ? AND item.hidden = 0 AND version.file IS NOT NULL`,
+				version ?? null,
 				id
 			)
 			.toArray()[0];

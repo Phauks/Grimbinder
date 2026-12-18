@@ -245,19 +245,31 @@ export function workshopItemHref(id: string): string {
 /** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
 export type WorkshopAction = 'download' | 'file' | 'favourite' | 'remove' | 'hide';
 
-/** The path of one item, or of one of its actions. */
-export function itemPath(id: string, action?: WorkshopAction): string {
-	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
+/** A path below an item: what it does and, for a download or a look, which version. */
+export interface ItemTarget {
+	id: string;
+	action?: WorkshopAction;
+	/** One kept version's file rather than the newest (version locking, Trevor 2026-12-18). */
+	version?: number;
 }
 
-/** The item id and action a path names, for the Worker; undefined for any other path. */
-export function parseItemPath(path: string): { id: string; action?: WorkshopAction } | undefined {
+/** The path of one item, or of one of its actions; a version only goes with a download or file. */
+export function itemPath(id: string, action?: WorkshopAction, version?: number): string {
+	const at = version !== undefined && (action === 'download' || action === 'file');
+	return `${WORKSHOP_LIST_API}/${id}${at ? `/versions/${version}` : ''}${action ? `/${action}` : ''}`;
+}
+
+/** The item id, action and version a path names, for the Worker; undefined for any other path. */
+export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove|hide))?$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file)|(?:\/(download|file|favourite|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
-	const action = match[2] as WorkshopAction | undefined;
+	if (match[2]) {
+		return { id: match[1], action: match[3] as WorkshopAction, version: Number(match[2]) };
+	}
+	const action = match[4] as WorkshopAction | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 

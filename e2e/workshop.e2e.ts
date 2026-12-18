@@ -791,3 +791,33 @@ test('an art pack must hold its pictures, and a script page names where its pict
 	await page.goto(`/workshop/${script.body.id}`);
 	await expect(page.getByTestId('workshop-picture-hosts')).toHaveText('logos.example.org');
 });
+
+// Version locking and a room's own version (Trevor, 2026-12-18): a kept older version downloads
+// by its number, with its own checksum; one whose file is no longer kept doesn't.
+test(
+	'a kept older version downloads by its number',
+	{ tag: '@data-check' },
+	async ({ browser }) => {
+		const author = await signedIn(browser, 'versioner');
+		const first = await post(author.page, '/api/workshop/publish', game);
+		const id: string = first.body.id;
+		const second = await post(author.page, '/api/workshop/publish', {
+			...game,
+			id,
+			notes: 'Second version.',
+			file: { ...game.file, name: 'Hidden Wolves 2' }
+		});
+		expect(second.body).toEqual({ ok: true, id, version: 2 });
+
+		const older = await post(author.page, `/api/workshop/items/${id}/versions/1/download`);
+		expect(older.body).toMatchObject({ id, version: 1, file: game.file });
+		expect(older.body.checksum).toBe(await workshopChecksum(game.file));
+		const look = await get(author.page, `/api/workshop/items/${id}/versions/2/file`);
+		expect(look.body).toMatchObject({ version: 2, file: { name: 'Hidden Wolves 2' } });
+		// Only the download counted.
+		expect((await get(author.page, `/api/workshop/items/${id}`)).body.item.downloads).toBe(1);
+		expect((await post(author.page, `/api/workshop/items/${id}/versions/3/download`)).status).toBe(
+			404
+		);
+	}
+);

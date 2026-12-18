@@ -67,7 +67,7 @@ export async function handleWorkshop(
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-		const file = await store.file(target.id);
+		const file = await store.file(target.id, target.version);
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
 	}
 
@@ -76,7 +76,7 @@ export async function handleWorkshop(
 		// Rate limits key on the caller's address; it is not stored or logged by us.
 		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-		const download = await store.download(target.id);
+		const download = await store.download(target.id, target.version);
 		return download ? json(download) : fail(404, 'This is no longer in the Workshop.');
 	}
 
