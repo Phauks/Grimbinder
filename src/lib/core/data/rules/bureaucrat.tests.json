@@ -1,0 +1,187 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Triple vote brings nominee to seven",
+			"source": "https://wiki.bloodontheclocktower.com/Bureaucrat#Examples",
+			"quote": "The Bureaucrat chooses Evin. The next day, when the first vote is being tallied, the Storyteller counts \"1... 2... 3... 4-5-6... 7.” The nominated player now has seven votes for their execution, and the nomination process continues.",
+			"cast": [
+				"thief",
+				"bureaucrat",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"slayer",
+				"imp",
+				"poisoner"
+			],
+			"steps": [
+				{ "reminder": ["monk", "bureaucrat", "3 Votes"] },
+				{ "nominate": ["chef", "imp"] },
+				{ "probe": "game.at", "path": "today.entries.0.entryId", "is": "id-13" },
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-13",
+						"voters": ["@chef", "@empath", "@thief", "@monk", "@soldier"]
+					}
+				},
+				{
+					"probe": "tallyOf",
+					"nomination": {
+						"votes": { "voters": ["@thief", "@chef", "@empath", "@monk", "@soldier"] }
+					},
+					"at": "total",
+					"is": 7
+				}
+			]
+		},
+		{
+			"name": "Example 2: Triple vote spent over four nominations",
+			"source": "https://wiki.bloodontheclocktower.com/Bureaucrat#Examples",
+			"quote": "The Bureaucrat chooses Filip. The next day, Filip has a triple vote, which he uses during four nominations.",
+			"cast": [
+				"thief",
+				"bureaucrat",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"slayer",
+				"imp",
+				"poisoner"
+			],
+			"steps": [
+				{ "reminder": ["mayor", "bureaucrat", "3 Votes"] },
+				{ "nominate": ["monk", "imp"] },
+				{ "probe": "game.at", "path": "today.entries.0.entryId", "is": "id-13" },
+				{ "do": { "type": "RecordVotes", "entryId": "id-13", "voters": ["@mayor"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@mayor"] } },
+					"at": "total",
+					"is": 3
+				},
+				{ "nominate": ["soldier", "poisoner"] },
+				{ "probe": "game.at", "path": "today.entries.1.entryId", "is": "id-14" },
+				{ "do": { "type": "RecordVotes", "entryId": "id-14", "voters": ["@mayor"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@mayor"] } },
+					"at": "total",
+					"is": 3
+				},
+				{ "nominate": ["slayer", "chef"] },
+				{ "probe": "game.at", "path": "today.entries.2.entryId", "is": "id-15" },
+				{ "do": { "type": "RecordVotes", "entryId": "id-15", "voters": ["@mayor"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@mayor"] } },
+					"at": "total",
+					"is": 3
+				},
+				{ "nominate": ["thief", "empath"] },
+				{ "probe": "game.at", "path": "today.entries.3.entryId", "is": "id-16" },
+				{ "do": { "type": "RecordVotes", "entryId": "id-16", "voters": ["@mayor"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@mayor"] } },
+					"at": "total",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "Example 3: Dead player's single vote still counts triple",
+			"source": "https://wiki.bloodontheclocktower.com/Bureaucrat#Examples",
+			"quote": "The Bureaucrat chooses Douglas, who is dead. The next day, Douglas uses his vote token to vote, and his vote counts as triple.",
+			"cast": [
+				"thief",
+				"bureaucrat",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"slayer",
+				"imp",
+				"poisoner"
+			],
+			"steps": [
+				{ "dies": ["soldier", "imp"] },
+				{ "reminder": ["soldier", "bureaucrat", "3 Votes"] },
+				{ "nominate": ["chef", "imp"] },
+				{ "probe": "game.at", "path": "today.entries.0.entryId", "is": "id-13" },
+				{ "do": { "type": "RecordVotes", "entryId": "id-13", "voters": ["@soldier"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@soldier"] } },
+					"at": "total",
+					"is": 3
+				},
+				{ "probe": "game.at", "path": "seats.@soldier.ghostVoteUsed", "is": true }
+			]
+		},
+		{
+			"name": "the Bureaucrat's step each night places 3 Votes on the chosen player",
+			"source": "https://wiki.bloodontheclocktower.com/Bureaucrat#How_to_Run",
+			"quote": "Each night, wake the Bureaucrat. They point at any player. Mark the chosen player with the Bureaucrat’s 3 VOTES reminder. Put the Bureaucrat to sleep.",
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "bureaucrat",
+					"night": "first",
+					"is": [{ "tokens": [{ "label": "3 Votes", "action": "place" }] }]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "bureaucrat",
+					"night": "other",
+					"is": [{ "tokens": [{ "label": "3 Votes", "action": "place" }] }]
+				}
+			]
+		},
+		{
+			"name": "allows 3 Votes on any other player, dead players included",
+			"source": "https://wiki.bloodontheclocktower.com/Bureaucrat#How_to_Run",
+			"quote": "They point at any player.",
+			"cast": ["bureaucrat", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{ "dies": ["monk", "imp"] },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "bureaucrat", "label": "3 Votes" },
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "bureaucrat", "label": "3 Votes" },
+					"seat": "monk",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "bureaucrat", "label": "3 Votes" },
+					"seat": "bureaucrat",
+					"is": ["self"]
+				}
+			]
+		},
+		{
+			"name": "shows the vote of the player marked 3 Votes as worth 3 when counting",
+			"source": "https://wiki.bloodontheclocktower.com/Bureaucrat#How_to_Run",
+			"quote": "Each time you tally the vote of a player marked 3 VOTES, count it as three votes instead of one. (Count this out loud, as normal.)",
+			"cast": ["bureaucrat", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{ "reminder": ["empath", "bureaucrat", "3 Votes"] },
+				{
+					"probe": "voteHints",
+					"includes": { "seatId": "@empath", "worth": 3, "worthFrom": ["bureaucrat"] }
+				}
+			]
+		}
+	]
+}

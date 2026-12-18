@@ -4,6 +4,8 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import RotateSeats from '#lib/features/grimoire/seats/RotateSeats.svelte';
 	import PaneFooter from '#lib/ui/layout/PaneFooter.svelte';
+	import RoomMapTools from '#lib/features/grimoire/seats/RoomMapTools.svelte';
+	import { canSpread } from '#lib/ui/seating/seat-layout.ts';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import type { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
@@ -71,10 +73,11 @@
 				variant="quiet"
 				icon="spread"
 				aria-label="Distribute"
-				disabled={Object.keys(grimoire.layout.placed).length === 0 &&
-					Object.keys(grimoire.layout.gaps).length === 0}
+				disabled={!canSpread(grimoire.layout)}
 				onclick={() => seatArr.spread()}>Distribute</Button
 			>
+			<h3 class="heading">{t('room.map.title')}</h3>
+			<RoomMapTools pieces={seatArr.pieces} />
 		{:else}
 			<Button
 				variant="quiet"

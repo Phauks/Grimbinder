@@ -20,6 +20,8 @@
 		item?: Snippet<[Option]>;
 		selected?: Snippet<[Option]>;
 		disabled?: boolean;
+		/** A last option that does something instead of being chosen (Select's `action`). */
+		action?: Option & { run: () => void };
 	}
 
 	let { label, description, defaultValue, ...select }: Props = $props();

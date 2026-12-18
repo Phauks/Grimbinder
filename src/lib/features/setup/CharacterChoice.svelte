@@ -10,8 +10,11 @@
 	interface Props {
 		character: Character;
 		copies: number;
-		/** Whether more than one copy may be added (Village Idiot, Legion, or the switch). */
-		duplicates: boolean;
+		/**
+		 * Whether more than one copy may be chosen (Village Idiot, Legion, the Pope, or a game
+		 * rule): the band then always shows its count between − and + (Trevor, 2026-12-17).
+		 */
+		duplicates?: boolean;
 		/** The other selected characters it is jinxed with, shown by their icons (Trevor, 2026-10-19). */
 		jinxedWith?: readonly Character[];
 		/** In play though not on the script: marked, still under its own type. */
@@ -31,14 +34,16 @@
 		bluffBlocked?: string;
 		/** A short note on the row, e.g. who has it (the late player screen). */
 		note?: string;
+		/** Chooses it, or takes it and every copy out. */
 		onToggle: () => void;
-		onAddCopy: () => void;
+		onAddCopy?: () => void;
+		onRemoveCopy?: () => void;
 	}
 
 	let {
 		character,
 		copies,
-		duplicates,
+		duplicates = false,
 		jinxedWith = [],
 		offScript = false,
 		bluff = false,
@@ -48,7 +53,8 @@
 		bluffBlocked,
 		note,
 		onToggle,
-		onAddCopy
+		onAddCopy,
+		onRemoveCopy
 	}: Props = $props();
 	const selected = $derived(copies > 0);
 	/** In play, but its own token stays out of the bag (Drunk, Marionette, Lil' Monsta). */
@@ -68,8 +74,10 @@
 <!--
 	One selectable character, drawn by the shared CharacterRow's ring look, as the script draws
 	it (Trevor, 2026-10-28). Tapping its icon opens its
-	character page; tapping the rest toggles it (or removes one copy when there are several);
-	the + button adds a copy. Every mark has a fixed slot, so selecting never moves anything.
+	character page; tapping the rest chooses it or takes it out, every copy with it. One that
+	may have copies shows its count on the band between − and + (Trevor, 2026-12-17: "we have a
+	plus, but no minus"), even before it is chosen, so which characters may repeat is plain.
+	Every mark has a fixed slot, so selecting never moves anything.
 -->
 <CharacterPiece
 	template="row"
@@ -92,7 +100,9 @@
 		{#if offScript}<span class="tag">{t('setup.offScript')}</span>{/if}
 	{/snippet}
 	<!-- Jinx partners and copies take room on the band only when there are any, so the name
-	     keeps what it can; they sit at the band's end, so the name never moves. -->
+	     keeps what it can; they sit at the band's end, so the name never moves. A count shows
+	     here only for copies no longer allowed (the Pope taken out); otherwise the − and +
+	     show it. -->
 	{#snippet marks()}
 		{#if jinxedWith.length}<span
 				class="jinx"
@@ -100,7 +110,7 @@
 				title={t('setup.jinxedWith', { names: jinxedWith.map((p) => p.name).join(', ') })}
 				><JinxPartners partners={jinxedWith} stacked /></span
 			>{/if}
-		{#if copies > 1}<span class="copies">×{copies}</span>{/if}
+		{#if !duplicates && copies > 1}<span class="copies">×{copies}</span>{/if}
 		<!--
 			A Demon bluff shows a red badge where the check goes (Trevor, 2026-10-18); one also
 			chosen for the bag adds a warning, not a lock. The name keeps its line and place:
@@ -112,6 +122,28 @@
 						data-testid="not-in-bag">{t('setup.notInBag')}</span
 					>{/if}<Icon name="check" />{/if}</span
 		>
+	{/snippet}
+	{#snippet bandControls()}
+		{#if duplicates}
+			<button
+				type="button"
+				class="step"
+				aria-label={t('setup.removeOneOf', { name: character.name })}
+				title={t('setup.removeOne')}
+				disabled={copies === 0}
+				data-testid="remove-copy"
+				onclick={onRemoveCopy}><Icon name="minus" /></button
+			>
+			<span class="count" data-testid="copies">{copies}</span>
+			<button
+				type="button"
+				class="step"
+				aria-label={t('setup.addAnotherOf', { name: character.name })}
+				title={t('setup.addAnother')}
+				data-testid="add-copy"
+				onclick={onAddCopy}><Icon name="add" /></button
+			>
+		{/if}
 	{/snippet}
 	{#snippet controls()}
 		<!-- A bluff may also be chosen for the bag: the tag warns, never locks. -->
@@ -139,15 +171,6 @@
 				title={t('setup.lockFor', { name: character.name })}
 				data-testid="lock-character"
 				onclick={lock}><Icon name="lock" /></button
-			>
-		{/if}
-		{#if duplicates}
-			<button
-				type="button"
-				class="add"
-				aria-label={t('setup.addAnotherOf', { name: character.name })}
-				title={t('setup.addAnother')}
-				onclick={onAddCopy}><Icon name="add" /></button
 			>
 		{/if}
 	{/snippet}
@@ -189,8 +212,7 @@
 	}
 	.lock,
 	.toggle,
-	.toggle-slot,
-	.add {
+	.toggle-slot {
 		display: grid;
 		padding: 0;
 		border: 0;
@@ -202,14 +224,43 @@
 		width: var(--tap-target);
 		cursor: pointer;
 	}
-	.add {
-		border-block-start: 1px solid var(--border);
-	}
 	/* Small, under the band that runs over them (Trevor, 2026-10-28). */
 	.lock,
-	.toggle,
-	.add {
+	.toggle {
 		--icon-size: 1em;
+	}
+	/*
+	 * Narrow on the band, so a long name keeps what it can; the hit area alone reaches a tap
+	 * target each way, so the − and + stay easy to hit on a phone.
+	 */
+	.step {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 1.75em;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		touch-action: manipulation;
+		cursor: pointer;
+		--icon-size: 1em;
+	}
+	.step::after {
+		content: '';
+		position: absolute;
+		inset: calc((100% - var(--tap-target)) / 2);
+	}
+	.step:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+	.count {
+		min-width: 1.5ch;
+		font-weight: 700;
+		text-align: center;
 	}
 	.lock,
 	.toggle {
