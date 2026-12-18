@@ -102,7 +102,7 @@
 
 <!-- Every button a phone in the room has in its toolbar, without acting as a player of it. -->
 {#snippet actions()}
-	<PlayerScriptActions {script} {version} {share} {room} {rules} storyteller game />
+	<PlayerScriptActions {script} {version} {share} {room} {rules} game />
 {/snippet}
 
 <style>

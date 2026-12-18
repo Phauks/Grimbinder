@@ -56,7 +56,8 @@ export function speakerName(source: Pick<ChatSource, 'names'>, id: string): stri
 }
 
 function unreadIn(lines: readonly ChatLine[], you: string | undefined, since = 0): number {
-	return lines.filter((line) => line.from !== you && line.at > since).length;
+	// A reported picture counts until it is judged, with the room's reports, not here.
+	return lines.filter((line) => line.from !== you && line.at > since && !line.report).length;
 }
 
 /** Whether this device's room chat is the Storyteller's call, not a place. */

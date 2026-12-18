@@ -396,7 +396,10 @@
 		const host = roomHost();
 		const member = host.code ? host.members.find((m) => m.seatId === seatId) : undefined;
 		const messages = fromMark && !!member && host.inbox.waitingFrom(member.memberId).count > 0;
-		setTimeout(() => playersDialog[messages ? 'showPlayer' : 'showSeat'](seatId));
+		// Waiting messages open that player's chat with the Storyteller; otherwise their notes.
+		setTimeout(() =>
+			member && messages ? playersDialog.showChat(member.memberId) : playersDialog.showSeat(seatId)
+		);
 	}
 	/** A tap on a seat: its avatar opens the profile, its note and gavel their own asks. */
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {

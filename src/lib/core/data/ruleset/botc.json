@@ -1,7 +1,7 @@
 {
 	"id": "botc",
 	"name": "Blood on the Clocktower",
-	"version": 3,
+	"version": 5,
 	"source": "https://wiki.bloodontheclocktower.com/Rules_Explanation",
 	"about": "A social deduction game run by a Storyteller. Each player has a character with its own ability: the good team hunts the Demon, while the evil team hides it and lies.",
 	"terms": {
@@ -15,9 +15,9 @@
 		{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
 		{ "id": "minion", "one": "Minion", "many": "Minions", "alignment": "evil" },
 		{ "id": "demon", "one": "Demon", "many": "Demons", "alignment": "evil" },
-		{ "id": "traveller", "one": "Traveller", "many": "Travellers" },
-		{ "id": "fabled", "one": "Fabled", "many": "Fabled" },
-		{ "id": "loric", "one": "Loric", "many": "Loric" }
+		{ "id": "traveller", "one": "Traveller", "many": "Travellers", "role": "joins" },
+		{ "id": "fabled", "one": "Fabled", "many": "Fabled", "role": "rule" },
+		{ "id": "loric", "one": "Loric", "many": "Loric", "role": "rule" }
 	],
 	"alignments": [
 		{ "id": "good", "name": "Good", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
@@ -50,7 +50,7 @@
 	"day": { "kind": "block", "votes": "sequence" },
 	"nominations": { "perDay": 1, "livingOnly": true, "nominatedOnce": true, "executionsPerDay": 1 },
 	"death": { "reveal": "none", "speak": true, "vote": "once" },
-	"night": { "kind": "host" },
+	"night": { "kind": "host", "bluffs": true },
 	"rulebook": [
 		{
 			"id": "poisoned",

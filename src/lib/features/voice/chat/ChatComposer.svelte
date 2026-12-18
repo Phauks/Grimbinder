@@ -13,6 +13,8 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
 
 	/**
 	 * Where a chat's message is typed: what it answers or that it changes an earlier one above
@@ -30,6 +32,10 @@
 		/** Why the last message or change didn't go; reserved so nothing moves. */
 		problem?: string;
 		editing: boolean;
+		/** Asks the Storyteller for a word in private; it can go with no words. */
+		consult?: boolean;
+		/** This chat offers `consult`: a player's Storyteller chat. */
+		consultable?: boolean;
 		onSend: () => void;
 		onCancel: () => void;
 	}
@@ -41,9 +47,12 @@
 		about,
 		problem,
 		editing,
+		consult = $bindable(false),
+		consultable = false,
 		onSend,
 		onCancel
 	}: Props = $props();
+	const asks = $derived(consultable && consult && !editing);
 
 	const query = $derived(canSend ? mentionQuery(value) : undefined);
 	const choices = $derived(query === undefined ? [] : mentionChoices(people, query));
@@ -60,7 +69,7 @@
 	}
 
 	function send(): boolean {
-		if (canSend && value.trim()) onSend();
+		if (canSend && (value.trim() || asks)) onSend();
 		return false;
 	}
 </script>
@@ -99,10 +108,22 @@
 			oncommit={send}
 			testid="chat-field"
 		/>
-		<Button variant="accent" disabled={!canSend || !value.trim()} onclick={send}>
+		<Button variant="accent" disabled={!canSend || (!value.trim() && !asks)} onclick={send}>
 			{editing ? t('voice.chat.save') : t('voice.chat.send')}
 		</Button>
 	</div>
+	{#if consultable}
+		<!-- Asked of every player who writes to the Storyteller (Trevor, 2026-10-27). -->
+		<div class="consult">
+			<Toggle
+				label={t('room.message.consult')}
+				checked={consult}
+				disabled={!canSend || editing}
+				onChange={(on) => (consult = on)}
+			/>
+			<FairPlayNotice kind="message" info />
+		</div>
+	{/if}
 	<p class="problem" aria-live="polite" data-testid="chat-problem">{problem ?? ''}</p>
 </div>
 
@@ -113,6 +134,12 @@
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-3) 0;
 		border-block-start: 1px solid var(--border);
+	}
+	.consult {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
 	}
 	.mentions {
 		position: absolute;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PlayerDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 	import GroupGames from '#lib/features/friends/GroupGames.svelte';
 	import JoinTabs from '#lib/features/room/JoinTabs.svelte';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
@@ -271,7 +272,13 @@
 		};
 	});
 	const gameCall = followGameCall(
-		() => callRoom && { socket: callRoom.voiceSocket, code: callRoom.code, player: callRoom },
+		() =>
+			callRoom && {
+				socket: callRoom.voiceSocket,
+				code: callRoom.code,
+				player: callRoom,
+				desk: new PlayerDesk(callRoom)
+			},
 		'player'
 	);
 	watchModeration(() => gameCall.call);

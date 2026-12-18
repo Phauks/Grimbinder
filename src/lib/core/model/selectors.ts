@@ -6,6 +6,8 @@
  */
 import type { Alignment, Character, CharacterId, CharacterType } from '#lib/core/data/index.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from './characters.ts';
 import type {
 	Game,
@@ -145,9 +147,20 @@ export function typeOf(
 	return id === undefined ? undefined : characters.get(id)?.type;
 }
 
-/** Travellers are known from their character type; there is no separate flag. */
+/**
+ * Whether characters of `type` join beyond the table in the game being played (Clocktower's
+ * Travellers), from its type's role (`joinsGame`).
+ */
+export function typeJoins(game: Pick<Game, 'script'>, type: string | undefined): boolean {
+	return joinsGame(rulesetOf(game.script), type);
+}
+
+/**
+ * Travellers are known from their character type, whose role in the game is to join beyond the
+ * table (`typeJoins`); there is no separate flag.
+ */
 export function isTraveller(game: Game, seatId: SeatId, characters: CharacterLookup): boolean {
-	return typeOf(game, seatId, characters) === 'traveller';
+	return typeJoins(game, typeOf(game, seatId, characters));
 }
 
 /** The alignment the rules use: the seat's alignment unless overridden. */

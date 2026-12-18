@@ -7,7 +7,6 @@
 	import SheetBackgroundSelect from './SheetBackgroundSelect.svelte';
 	import PrintScriptButton from './PrintScriptButton.svelte';
 	import YouButton from '#lib/features/room/YouButton.svelte';
-	import MessageButton from '#lib/features/room/MessageButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -28,11 +27,6 @@
 		room?: string;
 		/** The room this phone has joined, whose name the cog sets; none on the board. */
 		joined?: string;
-		/**
-		 * The Storyteller's copy of this line (the board's Script, the grim cover's Player view):
-		 * every button a phone in `room` has shows here too, without acting as a player of it.
-		 */
-		storyteller?: boolean;
 		/** The game mode and special rules the table plays by, for Print. */
 		rules?: readonly PublicRule[];
 		/**
@@ -58,7 +52,6 @@
 		share,
 		room,
 		joined,
-		storyteller = false,
 		rules,
 		cog = true,
 		newGame,
@@ -71,8 +64,6 @@
 	});
 </script>
 
-<!-- A message to the Storyteller, first, while this phone is in a room (Trevor, 2026-10-27). -->
-<MessageButton room={storyteller ? room : joined} preview={storyteller} />
 {#if newGame && !game}<IconButton
 		icon="reset"
 		label={t('player.local.newGame')}

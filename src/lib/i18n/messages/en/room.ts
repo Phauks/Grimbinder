@@ -490,11 +490,7 @@ export const room = {
 	'room.pictureReport.allow': 'Let it stand',
 	'room.pictureReport.removeNamed': "Remove {name}'s picture for this game",
 	'room.pictureReport.picture': "{name}'s picture",
-	'room.pictureReport.someone': 'A player',
 	// Players' messages to the Storyteller (Trevor, 2026-10-27), and the Storyteller's inbox.
-	'room.inbox.title': 'Messages',
-	'room.inbox.none': 'None',
-	'room.inbox.new': 'New',
 	'room.inbox.unread': {
 		one: '{count} new message',
 		other: '{count} new messages'
@@ -503,24 +499,9 @@ export const room = {
 		one: 'Picture reported by {count} player',
 		other: 'Picture reported by {count} players'
 	},
-	'room.inbox.when': '{seat} · {phase}',
-	'room.message.title': 'Message the {Host}',
-	'room.message.field': 'Message',
-	'room.message.send': 'Send',
 	'room.message.consult': 'Request a {Host} consult',
 	'room.inbox.consult': 'Consult requested',
-	'room.inbox.noConsult': 'No consult',
-	'room.inbox.noWords': 'No words, only the consult',
-	'room.inbox.message': 'Message',
 	'room.inbox.picture': 'Reported picture',
-	'room.inbox.markUnread': 'Mark as unread',
-	'room.inbox.player': 'Player',
-	'room.inbox.allPlayers': 'All players',
-	'room.inbox.show': 'Show',
-	'room.inbox.readUnread': 'Unread',
-	'room.inbox.readRead': 'Read',
-	'room.inbox.consultOnly': 'Consult requested',
-	'room.message.failed': 'Couldn’t send. Check the connection and try again.',
 	'room.message.delivered': 'Message delivered to the {Host}',
 	'room.message.notDelivered': 'Message not delivered. Wait a moment and try again.'
 } as const;

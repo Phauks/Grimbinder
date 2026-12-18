@@ -16,6 +16,8 @@ import {
 	freeSetup,
 	teamInfoFrom,
 	teamLearnsItself,
+	joinsBeyondTable,
+	typeRole,
 	shownGroups,
 	shownTypeOf
 } from './ports.ts';
@@ -173,5 +175,25 @@ describe('when a team learns its own players', () => {
 
 	it('is at any number in a game whose file sets no threshold', () => {
 		expect(teamInfoFrom(WEREWOLF)).toBe(0);
+	});
+});
+
+describe('how each type comes into the game', () => {
+	it('is the role its game file gives it, dealt when it gives none', () => {
+		// https://wiki.bloodontheclocktower.com/Travellers: Travellers join beyond the table.
+		expect(typeRole(BOTC, 'townsfolk')).toBe('dealt');
+		expect(typeRole(BOTC, 'traveller')).toBe('joins');
+		expect(typeRole(BOTC, 'fabled')).toBe('rule');
+		expect(typeRole(WEREWOLF, 'traveller')).toBeUndefined();
+	});
+
+	it('lets players join beyond the table only in a game with a type that joins', () => {
+		const dealtTravellers = {
+			...BOTC,
+			types: BOTC.types.map((t) => (t.id === 'traveller' ? { ...t, role: undefined } : t))
+		};
+		expect(joinsBeyondTable(BOTC)).toBe(true);
+		expect(joinsBeyondTable(dealtTravellers)).toBe(false);
+		expect(playerRange(dealtTravellers, 20).max).toBe(15);
 	});
 });

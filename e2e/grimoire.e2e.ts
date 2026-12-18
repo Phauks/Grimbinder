@@ -4561,6 +4561,11 @@ test('Back closes an open sheet first, then asks before leaving the game', async
 	await expect(page.locator('[data-scope="drawer"][data-part="content"]')).toBeHidden();
 	await expect(leave).toBeHidden();
 	expect(page.url()).toBe(board);
+	// The board puts its own history entry back a few frames after the sheet has gone
+	// (LeaveGuard), about 35 ms; a Back sooner than a person could press it lands before that.
+	await expect
+		.poll(() => page.evaluate(() => JSON.stringify(history.state ?? null).includes('inGame')))
+		.toBe(true);
 
 	await page.goBack();
 	await expect(leave).toBeVisible();
@@ -5995,7 +6000,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 3 }],
+		games: [{ id: 'botc', version: 5 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -8139,7 +8144,7 @@ test(
 			format: 2,
 			id: 'dead-wake',
 			name: 'Dead Wake',
-			games: [{ id: 'botc', version: 3 }],
+			games: [{ id: 'botc', version: 5 }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } },
 			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }

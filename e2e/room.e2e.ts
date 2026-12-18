@@ -17,7 +17,8 @@ import {
 	paneButton,
 	paneIsSheet,
 	openPane,
-	timerControls
+	timerControls,
+	storytellerPane
 } from './players.ts';
 import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
@@ -2929,16 +2930,14 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	await expect(sam.getByRole('menuitem', { name: 'Picture reported' })).toBeDisabled();
 	await sam.keyboard.press('Escape');
 
-	// The report waits on Alex's sheet in the Storyteller's Players (Trevor, 2026-10-27:
-	// "Combine into a communication menu"; 2026-10-29: into Players), where the picture is
-	// removed for this game.
-	const report = (await openPlayerSheet(page, 'Alex Kim')).getByTestId('inbox-item');
+	// The report waits in Alex's chat with the Storyteller (Trevor, 2026-10-27: "Combine into a
+	// communication menu"; 2026-12-17: chat takes over messaging), where the picture is removed
+	// for this game.
+	await (await openPlayerSheet(page, 'Alex Kim')).getByTestId('player-chat').tap();
+	const report = storytellerPane(page).getByTestId('chat-report');
 	await expect(report).toContainText('Picture reported by 1 player');
-	await report.tap();
-	const opened = page.getByRole('dialog', { name: 'Reported picture' });
-	await expect(opened.getByRole('img', { name: "Alex Kim's picture" })).toBeVisible();
-	await opened.getByRole('button', { name: "Remove Alex Kim's picture for this game" }).tap();
-	await expect(opened).toBeHidden();
+	await expect(report.getByRole('img', { name: "Alex Kim's picture" })).toBeVisible();
+	await report.getByRole('button', { name: "Remove Alex Kim's picture for this game" }).tap();
 	await expect(report).toHaveCount(0);
 	await closePane(page);
 	await expect(seat.getByTestId('avatar-face')).toHaveText('AK');
