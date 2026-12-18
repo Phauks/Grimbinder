@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { tapStartGame } from './start-game.ts';
+import { closePane } from './players.ts';
 
 /**
  * Answers the day's Execution, already asked: on the board's bar (Trevor, 2026-11-06: the
@@ -52,13 +53,8 @@ export const bankExecution = (page: Page) =>
  * (Trevor, 2026-11-16); a phone's pane closes first, as it covers the bank.
  */
 export async function startExecution(page: Page): Promise<void> {
-	const sheet = page.getByRole('dialog', { name: 'Game', exact: true });
-	const closeSheet = async () => {
-		if (!(await sheet.isVisible())) return;
-		await page.keyboard.press('Escape');
-		await expect(sheet).toBeHidden();
-	};
-	await closeSheet();
+	const sheet = page.getByRole('region', { name: 'Game', exact: true });
+	await closePane(page);
 	// Before Day 1 the bank ends the first night instead: ended here, as the Day's Execution
 	// used to skip it. Dawn opens the Day, over the board on a phone.
 	const endNight = page
@@ -97,7 +93,7 @@ export async function startExecution(page: Page): Promise<void> {
 		await expect(ask.or(bankExecution(page)).or(sheet).first()).toBeVisible();
 		if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(bankExecution(page).or(sheet).first()).toBeVisible();
-		await closeSheet();
+		await closePane(page);
 	}
 	await bankExecution(page).tap();
 }

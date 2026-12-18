@@ -15,6 +15,7 @@ import {
 	closeTimerSheet,
 	openPlayerSheet,
 	paneButton,
+	paneIsSheet,
 	openPane,
 	timerControls
 } from './players.ts';
@@ -1577,9 +1578,10 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// The pane reads the Demon's bluffs (Trevor, 2026-11-15: "see lunatic bluffs"), with nothing
 	// to change, and leaves out the Storyteller's own parts: no Players, Night, Seats or Sounds.
 	const pane = await openPane(viewer, 'Bluffs');
+	// On a phone the subjects are the bar's, after Grim.
 	await expect(
-		pane.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
-	).toHaveText(['Game', 'More']);
+		viewer.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
+	).toHaveText((await paneIsSheet(viewer)) ? ['Grim', 'Game', 'More'] : ['Game', 'More']);
 	await expect(
 		pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
 	).toHaveText(['Day', 'Bluffs', 'History']);

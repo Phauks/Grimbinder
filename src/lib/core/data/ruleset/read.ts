@@ -73,8 +73,11 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 	game.alignments.forEach((alignment, i) => {
 		if (alignment.win.length === 0) add(`alignments[${i}].win`, 'no way to win');
 	});
-	const { min, max, counts } = game.setup;
+	const { min, max } = game.setup;
 	if (min > max) add('setup.min', 'more than setup.max');
+	if (min < 1) add('setup.min', 'must be at least 1');
+	if (game.setup.kind !== 'table') return;
+	const { counts } = game.setup;
 	for (let players = min; players <= max; players++) {
 		const row = counts[players];
 		if (!row) {
@@ -95,19 +98,25 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 
 export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: readonly string[] };
 
-/** `raw` as a bundled game file (`botc.json`): its id, name, version and source, then its parts. */
+/**
+ * `raw` as a bundled game file (`botc.json`): its id, name, version, source and optional about,
+ * then its parts.
+ */
 export function readGame(raw: unknown): GameRead {
 	const issues = new Issues();
 	if (!isObject(raw)) {
 		issues.add('', 'expected an object');
 		return { ok: false, issues: issues.list };
 	}
-	const { id, name, version, source, ...rest } = raw;
-	const top = { id, name, version, source };
+	const { id, name, version, source, about, ...rest } = raw;
+	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
 	for (const [key, value] of Object.entries({ id, name, source })) {
 		if (typeof value !== 'string' || !value) {
 			issues.add(key, value === undefined ? 'missing' : 'expected text');
 		}
+	}
+	if (about !== undefined && (typeof about !== 'string' || !about.trim())) {
+		issues.add('about', 'expected text');
 	}
 	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
 		issues.add('version', version === undefined ? 'missing' : 'expected a whole number from 1');
@@ -119,7 +128,10 @@ export function readGame(raw: unknown): GameRead {
 	return parts && issues.list.length === 0
 		? {
 				ok: true,
-				ruleset: { ...(top as Pick<Ruleset, 'id' | 'name' | 'version' | 'source'>), ...parts }
+				ruleset: {
+					...(top as Pick<Ruleset, 'id' | 'name' | 'version' | 'source' | 'about'>),
+					...parts
+				}
 			}
 		: { ok: false, issues: issues.list };
 }

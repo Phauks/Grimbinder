@@ -1,0 +1,20 @@
+/**
+ * Whether a character's rules change how a game is won (New game's How to win, M103): it ends
+ * the game its own way (`ends`), flips the winner (`invertWinner`), joins or always wins with a
+ * team (`joinsWinner`, `alwaysWinsWith`), decides the winner itself (`contest`) or leaves it to
+ * the Storyteller (`decidedByStoryteller`). Rules that only keep the game going (`holds`,
+ * `aliveWhileDead`) don't: the teams still win the usual way.
+ */
+import type { GameEndRules } from '#lib/core/data/parts/game-end.ts';
+
+export function changesWin(rules: GameEndRules | undefined): boolean {
+	if (!rules) return false;
+	return (
+		(rules.ends?.length ?? 0) > 0 ||
+		!!rules.invertWinner ||
+		!!rules.joinsWinner ||
+		!!rules.alwaysWinsWith ||
+		!!rules.contest ||
+		!!rules.decidedByStoryteller
+	);
+}

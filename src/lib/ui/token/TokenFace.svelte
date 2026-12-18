@@ -13,7 +13,7 @@
 		leaves: LeafMarks;
 		/** Fixed size in px, so the token never changes size when data or icons arrive. */
 		size?: number;
-		/** The character's name, written on the token (grimoire tokens, when the setting is on). */
+		/** The character's name, written along the bottom of the token (grimoire tokens). */
 		name?: string;
 		/**
 		 * Night order numbers in badges on the sides (Trevor 2026-10-17; 2026-12-17 they replace
@@ -96,11 +96,18 @@
 
 <!-- Drawn at the size given: the Character token size setting only sizes the board's seats
      (Trevor, 2026-10-19), which pass it in. -->
-<span class="token" data-token-face role="img" aria-label={label} style:--token-size="{size}px">
+<span
+	class="token"
+	data-token-face
+	data-named={name ? '' : undefined}
+	role="img"
+	aria-label={label}
+	style:--token-size="{size}px"
+>
 	<svg viewBox="0 0 100 100" aria-hidden="true">
 		<circle class="face" cx="50" cy="50" r="48" />
 	</svg>
-	<!-- The icon fills most of the face, as on a real token (Trevor, 2026-10-16). -->
+	<!-- The icon fills most of the face, as on a real token (Trevor, 2026-10-16), less the name's band. -->
 	{#if src}<img
 			{src}
 			alt=""
@@ -207,6 +214,16 @@
 		height: calc(74% * var(--token-icon, 1));
 		translate: -50% -50%;
 		object-fit: contain;
+	}
+	/* With the name along the bottom, the icon is smaller and higher, so the name has its own
+	   band and never runs over the picture (Trevor, 2026-12-17: "better fit emojis with
+	   character names so they do not overlap"). Its bottom stays above the ends of the name's
+	   arc, which rise towards the side leaves, so wide emoji (lips, a magnifying glass) clear
+	   the first and last letters too. */
+	[data-named] img {
+		top: 35%;
+		width: calc(48% * var(--token-icon, 1));
+		height: calc(48% * var(--token-icon, 1));
 	}
 	.name {
 		fill: var(--on-token);
