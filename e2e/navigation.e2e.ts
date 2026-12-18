@@ -36,12 +36,12 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	// Grouped under plain labels: games, preparation, you, then the app's own pages (Trevor,
 	// 2026-10-16; no Player view, 2026-10-19; the footer's pages, 2026-10-23).
 	// Headed with the app's name, not "Menu" (Trevor, 2026-10-18).
-	// The builders have their own section after Prepare (Trevor, 2026-10-31), headed Create
+	// The builders have their own section after the Workshop (Trevor, 2026-10-31), headed Create
 	// (Trevor, 2026-11-01).
 	await expect(drawer.getByRole('heading')).toHaveText([
 		APP_NAME,
 		'Play',
-		'Prepare',
+		'Workshop',
 		'Create',
 		'You',
 		'App'
@@ -55,7 +55,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	await expect(drawer.getByRole('list', { name: 'You', exact: true }).getByRole('link')).toHaveText(
 		['Account', 'Friends', 'History']
 	);
-	await expect(drawer.getByRole('list', { name: 'Prepare' }).getByRole('link')).toHaveText([
+	await expect(drawer.getByRole('list', { name: 'Workshop' }).getByRole('link')).toHaveText([
 		'Search',
 		'Library'
 	]);
@@ -116,7 +116,7 @@ test.describe('on a computer', () => {
 		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
 		await page.goto('/privacy');
 		const nav = page.getByRole('navigation', { name: 'Menu' });
-		const prepare = nav.getByRole('button', { name: 'Prepare' });
+		const prepare = nav.getByRole('button', { name: 'Workshop' });
 		await expect(prepare).toHaveAttribute('aria-expanded', 'true');
 		await prepare.click();
 		await expect(prepare).toHaveAttribute('aria-expanded', 'false');
@@ -194,7 +194,7 @@ test.describe('on a short phone', () => {
 		await page.goto('/privacy');
 		await menuButton(page).tap();
 		const drawer = page.getByRole('dialog', { name: APP_NAME });
-		await expect(drawer.getByRole('button', { name: 'Prepare', exact: true })).toBeVisible();
+		await expect(drawer.getByRole('button', { name: 'Workshop', exact: true })).toBeVisible();
 		const body = drawer.locator('.body[data-scroll]').first();
 		// Part-way into Create's rows, so its heading is the one pinned (a fixed scroll can land
 		// between two sections, where neither heading is pinned).
