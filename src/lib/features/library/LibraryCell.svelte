@@ -47,7 +47,8 @@
 		character: 'buildCharacter',
 		collection: 'players',
 		mode: 'buildMode',
-		rule: 'specialRule'
+		rule: 'specialRule',
+		art: 'appearance'
 	};
 </script>
 

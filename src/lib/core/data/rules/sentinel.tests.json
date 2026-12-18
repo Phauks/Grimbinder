@@ -1,0 +1,130 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Demon bluffs Saint; Sentinel adds doubt",
+			"source": "https://wiki.bloodontheclocktower.com/Sentinel#Examples",
+			"quote": "There are seven players in this game. There are no characters on the character list that add Outsiders. The Demon bluffs as the Saint. A Sentinel is in play, so the good players are not sure if there is actually a Saint or not.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "soldier", "mayor", "poisoner", "imp", "sentinel"],
+					"at": "expected.outsider",
+					"is": [0, 1]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "soldier", "mayor", "poisoner", "imp", "sentinel"],
+					"at": "warnings",
+					"is": []
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "soldier", "saint", "poisoner", "imp", "sentinel"],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Witch bluffs Butler; Outsider count uncertain",
+			"source": "https://wiki.bloodontheclocktower.com/Sentinel#Examples",
+			"quote": "There are nine players in this game. Even though a Baron is on the character list, the good players know no Baron is in play because the Witch just killed a player, so there should be just two Outsiders in play. However, the Outsiders cannot be trusted because a Sentinel is in play. Indeed, there is one less Outsider than normal in this game, and the Witch is bluffing as the Butler.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 9,
+					"inPlay": [
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"slayer",
+						"saint",
+						"witch",
+						"imp",
+						"sentinel"
+					],
+					"at": "expected.outsider",
+					"is": [1, 2, 3]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 9,
+					"inPlay": [
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"slayer",
+						"saint",
+						"witch",
+						"imp",
+						"sentinel"
+					],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "allows one Outsider more or fewer, with a Townsfolk the other way, or neither",
+			"source": "https://wiki.bloodontheclocktower.com/Sentinel#How_to_Run",
+			"quote": "While setting up the game, before putting character tokens in the bag, add an Outsider token and remove a Townsfolk token, remove an Outsider token and add a Townsfolk token, or do neither.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 8,
+					"inPlay": [
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"slayer",
+						"poisoner",
+						"imp",
+						"sentinel"
+					],
+					"matches": {
+						"expected": {
+							"outsider": [0, 1, 2],
+							"townsfolk": [4, 5, 6]
+						},
+						"warnings": [],
+						"reasons": {
+							"outsider": ["Sentinel: ±1 Outsider"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "flags a bag with two Outsiders more than usual",
+			"source": "https://wiki.bloodontheclocktower.com/Sentinel#How_to_Run",
+			"quote": "add an Outsider token and remove a Townsfolk token, remove an Outsider token and add a Townsfolk token, or do neither.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "saint", "butler", "poisoner", "imp", "sentinel"],
+					"at": "expected.outsider",
+					"is": [0, 1]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "saint", "butler", "poisoner", "imp", "sentinel"],
+					"at": "warnings",
+					"includes": {
+						"code": "count-mismatch"
+					}
+				}
+			]
+		}
+	]
+}
