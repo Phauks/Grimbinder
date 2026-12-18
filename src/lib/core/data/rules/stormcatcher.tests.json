@@ -1,0 +1,275 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: General survives night attacks until executed",
+			"source": "https://wiki.bloodontheclocktower.com/Storm_Catcher#Examples",
+			"quote": "The Storyteller has built a script based on the General, so says that “the Storm Catcher favours the General”. The General is in play. At night, the Imp and the Godfather both attack the General, who does not die. After 5 days of information and discussion, the town decides to execute the General. They die.",
+			"cast": ["general", "imp", "godfather", "chef"],
+			"steps": [
+				{
+					"rule": "stormcatcher"
+				},
+				{
+					"reminder": ["general", "stormcatcher", "Stormcaught"]
+				},
+				{
+					"probe": "protection",
+					"seat": "general",
+					"by": "demon",
+					"matches": {
+						"characterId": "stormcatcher"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "general",
+					"by": "other",
+					"matches": {
+						"characterId": "stormcatcher"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "general",
+					"by": "execution",
+					"is": null
+				},
+				{
+					"execute": "general"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@general",
+					"matches": {
+						"dead": true,
+						"deathCause": "execution"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 1 (continued): the evil players learn who the favoured General is",
+			"source": "https://wiki.bloodontheclocktower.com/Storm_Catcher#Examples",
+			"quote": "The Storyteller has built a script based on the General, so says that “the Storm Catcher favours the General”. The General is in play. At night, the Imp and the Godfather both attack the General, who does not die. After 5 days of information and discussion, the town decides to execute the General. They die.",
+			"cast": ["general", "imp", "godfather", "chef"],
+			"steps": [
+				{
+					"reminder": ["general", "stormcatcher", "Stormcaught"]
+				},
+				{
+					"probe": "evilLearns",
+					"characterId": "stormcatcher",
+					"is": {
+						"evil": ["@imp", "@godfather"],
+						"marked": {
+							"seatId": "@general",
+							"characterId": "general"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: with the favoured Empath not in play, no one is marked",
+			"source": "https://wiki.bloodontheclocktower.com/Storm_Catcher#Examples",
+			"quote": "The Storyteller wants a game based around the Empath’s information, so declares that “The Storm Catcher favours the Empath”. There is no Empath in play. Because the evil players learn this, the Poisoner chooses to bluff as the Empath.",
+			"cast": ["poisoner", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "evilLearns",
+					"characterId": "stormcatcher",
+					"is": {
+						"evil": ["@poisoner", "@imp"]
+					}
+				}
+			]
+		},
+		{
+			"name": "asks at setup to name a good character, and marks only a good player",
+			"source": "https://wiki.bloodontheclocktower.com/Storm_Catcher#How_to_Run",
+			"quote": "Declare which good character is favoured by the Storm Catcher. If the favoured character is in play, mark them with the Storm Catcher’s SAFE reminder.",
+			"cast": ["general", "chef", "saint", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "stormcatcher"
+				},
+				{
+					"probe": "setupPrep",
+					"character": "stormcatcher",
+					"includes": {
+						"value": {
+							"key": "named"
+						}
+					}
+				},
+				{
+					"probe": "setupReminders",
+					"character": "stormcatcher",
+					"matches": [
+						{
+							"label": "Stormcaught",
+							"candidates": ["@general", "@chef", "@saint"]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "stormcatcher",
+						"label": "Stormcaught"
+					},
+					"seat": "poisoner",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "shows the evil players the named character as not in play when no one is marked",
+			"source": "https://wiki.bloodontheclocktower.com/Storm_Catcher#How_to_Run",
+			"quote": "If no one is marked with the Storm Catcher’s SAFE reminder, show the evil player the THESE CHARACTERS ARE NOT IN PLAY info token and the good character token, then put the evil player to sleep.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "stormcatcher",
+					"night": "first",
+					"prepValues": {
+						"stormcatcher.named": "empath"
+					},
+					"matches": [
+						{
+							"token": {
+								"id": "not-in-play"
+							},
+							"filled": {
+								"characterIds": ["empath"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "flags the Demon's attack and a day kill on the marked player as blocked",
+			"source": "https://wiki.bloodontheclocktower.com/Storm_Catcher#How_to_Run",
+			"quote": "If they would die by other means, they remain alive.",
+			"cast": ["general", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "stormcatcher"
+				},
+				{
+					"rule": "doomsayer"
+				},
+				{
+					"reminder": ["general", "stormcatcher", "Stormcaught"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@general",
+						"source": {
+							"characterId": "stormcatcher"
+						}
+					}
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "doomsayer",
+					"target": "general",
+					"is": "maybe"
+				}
+			]
+		},
+		{
+			"name": "keeps the character named during prep, even when it is not in play",
+			"source": "Trevor, 2026-11-01 (M10g): the stormcaught character is saved and logged in play or not",
+			"cast": ["poisoner", "imp", "chef"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetPrepValue",
+						"key": "stormcatcher.named",
+						"value": "empath"
+					}
+				},
+				{
+					"probe": "evilLearns",
+					"characterId": "stormcatcher",
+					"is": {
+						"evil": ["@poisoner", "@imp"],
+						"named": "empath"
+					}
+				},
+				{
+					"probe": "prepValueCharacter",
+					"characterId": "stormcatcher",
+					"key": "named",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "reads a character prep value, and refuses an unknown kind",
+			"source": "Trevor, 2026-11-01 (M10g): the stormcaught character is saved and logged in play or not",
+			"steps": [
+				{
+					"probe": "parseCharacterRules",
+					"raw": {
+						"setupPrep": {
+							"notes": [
+								{
+									"text": "x",
+									"value": {
+										"key": "k",
+										"label": "L",
+										"character": "good"
+									}
+								}
+							]
+						}
+					},
+					"path": "a",
+					"is": {
+						"rules": {
+							"setupPrep": {
+								"notes": [
+									{
+										"text": "x",
+										"value": {
+											"key": "k",
+											"label": "L",
+											"character": "good"
+										}
+									}
+								]
+							}
+						},
+						"issues": []
+					}
+				},
+				{
+					"probe": "parseCharacterRules",
+					"raw": {
+						"setupPrep": {
+							"notes": [
+								{
+									"text": "x",
+									"value": {
+										"key": "k",
+										"label": "L",
+										"character": "evil"
+									}
+								}
+							]
+						}
+					},
+					"path": "b",
+					"at": "issues",
+					"is": ["b.setupPrep.notes[0].value.character: unknown value \"evil\""]
+				}
+			]
+		}
+	]
+}

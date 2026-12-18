@@ -1,0 +1,156 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Two good players checked night one: yes",
+			"source": "https://wiki.bloodontheclocktower.com/Seamstress#Examples",
+			"quote": "During the first night, the Seamstress chooses two players, who are the Barber and the Clockmaker. Because they are both good, the Seamstress learns a \"yes.”",
+			"cast": ["seamstress", "chef", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"choice": { "seats": ["@chef", "@monk"], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"choice": { "seats": ["@chef", "@monk"], "yes": false },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Mixed pair on night four reads no",
+			"source": "https://wiki.bloodontheclocktower.com/Seamstress#Examples",
+			"quote": "During the first three nights, the Seamstress chooses not to use their ability. During the fourth night, they choose two players, who are the Fang Gu and the Sweetheart. The Seamstress learns a \"no.”",
+			"cast": ["seamstress", "chef", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"choice": { "seats": ["@monk", "@imp"], "yes": false },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"choice": { "seats": ["@monk", "@imp"], "yes": true },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Pit-Hag's changed Witch still reads same alignment",
+			"source": "https://wiki.bloodontheclocktower.com/Seamstress#Examples",
+			"quote": "The Pit-Hag turns the Mathematician into the Witch, who remains good. Later that night, the Seamstress chooses the two players, the Witch and the Town Crier. The Seamstress learns a \"yes\" because they are both good.",
+			"cast": ["seamstress", "mathematician", "towncrier", "pithag", "imp"],
+			"steps": [
+				{ "becomes": ["mathematician", "witch"] },
+				{ "probe": "game.at", "path": "seats.@mathematician.alignment", "is": "good" },
+				{
+					"probe": "isTruthful",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"choice": { "seats": ["@mathematician", "@towncrier"], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"choice": { "seats": ["@mathematician", "@towncrier"], "yes": false },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "chooses two players other than themself, on the first night and other nights",
+			"source": "https://wiki.bloodontheclocktower.com/Seamstress#How_to_Run",
+			"quote": "Each night, wake the Seamstress. They either shake their head no or point at any two players except themself.",
+			"cast": ["seamstress", "chef", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"night": "first",
+					"at": "seatCount",
+					"is": 2
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"night": "first",
+					"choice": { "seats": ["@seamstress", "@chef"], "yes": true },
+					"is": false
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"night": "other",
+					"at": "seatCount",
+					"is": 2
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "seamstress",
+					"character": "seamstress",
+					"night": "other",
+					"choice": { "seats": ["@seamstress", "@chef"], "yes": true },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "places No Ability on the Seamstress once they have asked",
+			"source": "https://wiki.bloodontheclocktower.com/Seamstress#How_to_Run",
+			"quote": "The Seamstress loses their ability - mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["seamstress", "chef", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "seamstress",
+					"night": "first",
+					"is": [{ "tokens": [{ "label": "No Ability", "action": "place" }] }]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "seamstress",
+					"night": "other",
+					"is": [{ "tokens": [{ "label": "No Ability", "action": "place" }] }]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "seamstress", "label": "No Ability" },
+					"seat": "seamstress",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "seamstress", "label": "No Ability" },
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "no longer wakes once marked No Ability",
+			"source": "https://wiki.bloodontheclocktower.com/Seamstress#How_to_Run",
+			"quote": "The Seamstress loses their ability - mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["seamstress", "chef", "monk", "imp", "poisoner"],
+			"steps": [
+				{ "newDay": true },
+				{ "probe": "wokeTonight", "seatId": "seamstress", "night": "other", "is": true },
+				{ "reminder": ["seamstress", "seamstress", "No Ability"] },
+				{ "probe": "wokeTonight", "seatId": "seamstress", "night": "other", "is": false }
+			]
+		}
+	]
+}

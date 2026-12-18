@@ -1,0 +1,147 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Second evil conversion blocked; Goon stays good",
+			"source": "https://wiki.bloodontheclocktower.com/Spirit_of_Ivory#Examples",
+			"quote": "The Fang Gu attacks an Outsider and creates an evil player. The Devil's Advocate chooses the Goon at night. Normally, the Goon would turn evil, but the Goon remains good because there is already 1 more evil character than normal in play.",
+			"cast": ["fanggu", "butler", "devilsadvocate", "goon", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"rule": "spiritofivory"
+				},
+				{
+					"dies": ["fanggu", "fanggu"]
+				},
+				{
+					"becomes": ["butler", "fanggu", "evil"]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@goon",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["extra-evil-limit"]
+				}
+			]
+		},
+		{
+			"name": "puts No More Evil beside the Spirit of Ivory, not on a seat",
+			"source": "https://wiki.bloodontheclocktower.com/Spirit_of_Ivory#How_to_Run",
+			"quote": "At all times, if there is an extra evil character in play, mark the Spirit of Ivory with the NO MORE EVIL reminder.",
+			"cast": ["chef", "saint", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "spiritofivory"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "spiritofivory",
+						"label": "No More Evil"
+					},
+					"seat": "chef",
+					"is": ["global"]
+				}
+			]
+		},
+		{
+			"name": "counts an evil Townsfolk as the extra evil character",
+			"source": "https://wiki.bloodontheclocktower.com/Spirit_of_Ivory#How_to_Run",
+			"quote": "At all times, if there is an extra evil character in play, mark the Spirit of Ivory with the NO MORE EVIL reminder.",
+			"cast": ["chef", "saint", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "spiritofivory"
+				},
+				{
+					"probe": "extraEvilPlayers",
+					"is": 0
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "extraEvilPlayers",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "warns when a second player would become evil",
+			"source": "https://wiki.bloodontheclocktower.com/Spirit_of_Ivory#How_to_Run",
+			"quote": "If a player would become evil and the Spirit of Ivory is marked NO MORE EVIL, that player stays good.",
+			"cast": ["chef", "saint", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "spiritofivory"
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "evil"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@saint",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["extra-evil-limit"]
+				}
+			]
+		},
+		{
+			"name": "lets another player become evil once the extra evil player turns good",
+			"source": "https://wiki.bloodontheclocktower.com/Spirit_of_Ivory#How_to_Run",
+			"quote": "(If any character becomes good, remove the reminder.)",
+			"cast": ["chef", "saint", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "spiritofivory"
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "evil"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "extraEvilPlayers",
+					"is": 0
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@saint",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		}
+	]
+}

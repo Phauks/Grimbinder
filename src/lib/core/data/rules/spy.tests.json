@@ -1,0 +1,588 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Spy registers as Ravenkeeper to Washerwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Spy#Examples",
+			"quote": "The Washerwoman learns that either Abdallah or Douglas is the Ravenkeeper. Abdallah is the Monk, and Douglas is the Spy registering as the Ravenkeeper.",
+			"cast": ["washerwoman", "monk", "spy", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"choice": {
+						"seats": ["@monk", "@spy"],
+						"characterId": "ravenkeeper"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"choice": {
+						"seats": ["@monk", "@spy"],
+						"characterId": "ravenkeeper"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Spy registers evil to the Chef, good to the Empath",
+			"source": "https://wiki.bloodontheclocktower.com/Spy#Examples",
+			"quote": "The Spy neighbours the Imp and the Empath. The Chef learns a \"1\" because the Spy is registering as evil. Later that night, the Empath learns a \"0\" because the Spy is now registering as good.",
+			"cast": ["chef", "imp", "spy", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "chef",
+					"character": "chef",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Spy executed, Undertaker thinks Drunk died",
+			"source": "https://wiki.bloodontheclocktower.com/Spy#Examples",
+			"quote": "The Spy nominates the Virgin and is executed by the Virgin’s ability, because the Storyteller chooses that the Spy registers as a Townsfolk. That night, the Undertaker learns that the Drunk died today, because the Spy is now registering as the Drunk.",
+			"cast": ["spy", "virgin", "undertaker", "imp", "chef"],
+			"steps": [
+				{
+					"nominate": ["spy", "virgin"]
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "spy",
+					"nominee": "virgin",
+					"matches": [
+						{
+							"kind": "execute-nominator",
+							"characterId": "virgin"
+						}
+					]
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "spy",
+					"contains": "virgin"
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@spy",
+						"cause": "virgin"
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"matches": {
+						"kind": "character",
+						"value": "spy",
+						"misregister": ["@spy"]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"at": "registrations.0.types",
+					"contains": "outsider"
+				}
+			]
+		},
+		{
+			"name": "wakes the Spy every night to look at the Grimoire",
+			"source": "https://wiki.bloodontheclocktower.com/Spy#How_to_Run",
+			"quote": "Each night, wake the Spy and show them the Grimoire for as long as they need.",
+			"steps": [
+				{
+					"probe": "seesGrimoire",
+					"character": "spy",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "lets the Storyteller choose a good alignment and a Townsfolk or Outsider for the Spy",
+			"source": "https://wiki.bloodontheclocktower.com/Spy#How_to_Run",
+			"quote": "Each time the Spy is targeted by an ability that detects or affects good characters, choose what character and alignment the Spy registers as.",
+			"cast": ["spy", "chef", "imp", "monk", "empath"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"includes": {
+						"seatId": "@spy",
+						"alignments": ["evil", "good"],
+						"types": ["minion", "townsfolk", "outsider"]
+					}
+				}
+			]
+		},
+		{
+			"name": "lets an ability aimed at Townsfolk treat the Spy as one, such as the Washerwoman's",
+			"source": "https://wiki.bloodontheclocktower.com/Spy#How_to_Run",
+			"quote": "(Do whatever is appropriate, such as showing a good character token, nodding, giving finger signals, or allowing an ability to work that would normally only affect good, Townsfolk, or Outsider players.)",
+			"cast": ["washerwoman", "spy", "chef", "imp", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "washerwoman",
+						"label": "Townsfolk"
+					},
+					"seat": "spy",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "washerwoman",
+						"label": "Townsfolk"
+					},
+					"seat": "imp",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: is data in the Spy's rules",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["damsel", "spy", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "damsel",
+					"b": "spy",
+					"is": {
+						"patch": {
+							"when": ["partner-in-play"],
+							"parts": {
+								"impairs": {
+									"self": {
+										"reason": "poisoned"
+									}
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: poisons the Damsel, even once the Spy is dead",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["damsel", "spy", "imp", "chef", "empath"],
+			"cast": ["damsel", "spy", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "impairments.0.reason",
+					"is": "poisoned"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "impairments.0.source",
+					"is": {
+						"characterId": "spy",
+						"seatId": "@spy"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "impairments.1",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@spy",
+						"dead": true
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "impairments.0.reason",
+					"is": "poisoned"
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: leaves the Damsel healthy with no Spy in play",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["damsel", "spy", "imp", "chef", "empath"],
+			"cast": ["damsel", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "damsel",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: setup suggests a generic Poisoned on the Damsel when both are in play",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["damsel", "spy", "imp", "chef", "empath"],
+			"cast": ["damsel", "spy", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"matches": [
+						{
+							"label": "Poisoned",
+							"seatId": "@damsel",
+							"timing": "setup",
+							"candidates": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: setup suggests Poisoned not once the Damsel carries a Poisoned reminder",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["damsel", "spy", "imp", "chef", "empath"],
+			"cast": ["damsel", "spy", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "AddReminder",
+						"seatId": "@damsel",
+						"reminder": {
+							"characterId": "generic",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: setup suggests Poisoned once, with the Widow poisoning her too",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["damsel", "spy", "widow", "imp", "chef", "empath"],
+			"cast": ["damsel", "spy", "widow", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"matches": [
+						{
+							"label": "Poisoned",
+							"seatId": "@damsel"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: setup suggests Poisoned not with no Spy in play",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["damsel", "spy", "imp", "chef", "empath"],
+			"cast": ["damsel", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: is data in the Spy's rules",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["spy", "magician", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "spy",
+					"b": "magician",
+					"is": {
+						"grimoire": {
+							"hides": ["partner", "demon"],
+							"when": ["partner-in-play"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: names the Magician and the Demon at its step",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["spy", "magician", "imp", "chef", "empath"],
+			"cast": ["spy", "magician", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"includes": {
+						"kind": "grimoire-hides",
+						"seatId": "@magician",
+						"source": {
+							"characterId": "magician",
+							"seatId": "@magician"
+						}
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"includes": {
+						"kind": "grimoire-hides",
+						"seatId": "@imp",
+						"source": {
+							"characterId": "magician",
+							"seatId": "@magician"
+						}
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"not": true,
+					"includes": {
+						"kind": "grimoire-hides",
+						"seatId": "@spy"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"not": true,
+					"includes": {
+						"kind": "grimoire-hides",
+						"seatId": "@chef"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"not": true,
+					"includes": {
+						"kind": "grimoire-hides",
+						"seatId": "@empath"
+					}
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: names nobody when the Magician is not in play",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["spy", "magician", "imp", "chef", "empath"],
+			"cast": ["spy", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"not": true,
+					"includes": {
+						"kind": "grimoire-hides"
+					}
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: is data in the Spy's rules",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["ogre", "spy", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "spy",
+					"b": "ogre",
+					"is": {
+						"registersTo": {
+							"alignments": ["evil"],
+							"always": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: registers only as evil to the Ogre, as good or evil to anyone else",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["ogre", "spy", "imp", "chef", "empath"],
+			"cast": ["ogre", "spy", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "ogre",
+					"includes": {
+						"seatId": "@spy",
+						"alignments": ["evil"]
+					}
+				},
+				{
+					"probe": "registrations",
+					"includes": {
+						"seatId": "@spy",
+						"alignments": ["evil", "good"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: offers to make the Ogre evil when its Friend is the Spy (the Storyteller confirms)",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["ogre", "spy", "imp", "chef", "empath"],
+			"cast": ["ogre", "spy", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "becomesOffer",
+					"seatId": "spy",
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"is": {
+						"into": "alignment",
+						"seatId": "@ogre",
+						"characterId": "ogre",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: is data in the Spy's rules",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["spy", "poppygrower", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "spy",
+					"b": "poppygrower",
+					"is": {
+						"grimoire": {
+							"hides": "all"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: says so at its step while the Poppy Grower lives",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["spy", "poppygrower", "imp", "chef", "empath", "poisoner"],
+			"cast": ["spy", "poppygrower", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"includes": {
+						"kind": "no-grimoire",
+						"seatId": "@spy",
+						"source": {
+							"characterId": "poppygrower",
+							"seatId": "@poppygrower"
+						},
+						"works": true
+					}
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@poppygrower",
+						"dead": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"not": true,
+					"includes": {
+						"kind": "no-grimoire"
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: marks it not working while the Poppy Grower is poisoned",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Spy (Related Jinxes)",
+			"script": ["spy", "poppygrower", "imp", "chef", "empath", "poisoner"],
+			"cast": ["spy", "poppygrower", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["poppygrower", "poisoner", "Poisoned"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"includes": {
+						"kind": "no-grimoire",
+						"works": false
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "spy",
+					"not": true,
+					"includes": {
+						"kind": "no-grimoire",
+						"works": true
+					}
+				}
+			]
+		}
+	]
+}

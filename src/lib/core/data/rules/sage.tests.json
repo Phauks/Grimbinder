@@ -1,0 +1,161 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Demon kills Sage early; two suspects shown",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#Examples",
+			"quote": "During the second night, the Demon kills the Sage. The Storyteller points at two players, one of whom is the Demon.",
+			"cast": ["sage", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{ "dies": "sage" },
+				{
+					"probe": "isTruthful",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@imp", "@monk"] },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@chef", "@monk"] },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Sage gets misleading info",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#Examples",
+			"quote": "During the final night, the Demon kills the Sage, who is drunk because of the Sweetheart. The Storyteller points at a dead player and one of the remaining three alive players. This information is incorrect.",
+			"cast": ["sage", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{ "drunk": "sage" },
+				{ "dies": "sage" },
+				{
+					"probe": "infoPicker",
+					"seat": "sage",
+					"character": "sage",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@chef", "@monk"] },
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Pit-Hag's arbitrary death leaves Sage uninformed",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#Examples",
+			"quote": "The Pit-Hag creates a Demon. Because the Pit-Hag ability says that \"all deaths tonight are arbitrary,” the Storyteller decides that the old Demon dies, and the Sage dies. Because the Sage died due to the Pit-Hag, not the Demon, the Sage does not wake to learn anything tonight",
+			"cast": ["sage", "pithag", "imp", "chef", "monk", "empath"],
+			"steps": [
+				{ "becomes": ["chef", "nodashii", "evil"] },
+				{ "dies": ["imp", "pithag"] },
+				{ "dies": ["sage", "pithag"] },
+				{ "probe": "onDeathTrigger", "characterId": "sage", "is": { "by": "demon" } },
+				{ "probe": "game.at", "path": "seats.@sage.deathCause", "is": "pithag" },
+				{ "probe": "onDeathApplies", "trigger": { "by": "demon" }, "cause": "pithag", "is": false },
+				{ "probe": "onDeathApplies", "trigger": { "by": "demon" }, "cause": "nodashii", "is": true }
+			]
+		},
+		{
+			"name": "wakes when the Demon kills them, not when executed (killed)",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#How_to_Run",
+			"quote": "If the Sage was killed by the Demon, wake the Sage.",
+			"cast": ["sage", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{ "dies": ["sage", "imp"] },
+				{ "probe": "onDeathTrigger", "characterId": "sage", "is": { "by": "demon" } },
+				{ "probe": "game.at", "path": "seats.@sage.deathCause", "is": "imp" },
+				{ "probe": "onDeathApplies", "trigger": { "by": "demon" }, "cause": "imp", "is": true }
+			]
+		},
+		{
+			"name": "wakes when the Demon kills them, not when executed (executed)",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#How_to_Run",
+			"quote": "If the Sage was killed by the Demon, wake the Sage.",
+			"cast": ["sage", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{ "execute": "sage" },
+				{ "probe": "onDeathTrigger", "characterId": "sage", "is": { "by": "demon" } },
+				{ "probe": "game.at", "path": "seats.@sage.deathCause", "is": "execution" },
+				{
+					"probe": "onDeathApplies",
+					"trigger": { "by": "demon" },
+					"cause": "execution",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "is shown two players, and the Demon must be one of them",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#How_to_Run",
+			"quote": "Point at two players, one who is the Demon that killed the Sage.",
+			"cast": ["sage", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{ "dies": ["sage", "imp"] },
+				{ "probe": "infoPicker", "seat": "sage", "character": "sage", "at": "seatCount", "is": 2 },
+				{
+					"probe": "isTruthful",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@chef", "@imp"] },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@chef", "@poisoner"] },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "with two Demons, the one shown is the Demon that killed the Sage",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#How_to_Run",
+			"quote": "Point at two players, one who is the Demon that killed the Sage.",
+			"cast": ["sage", "chef", "nodashii", "monk", "pithag", "empath"],
+			"steps": [
+				{ "becomes": ["chef", "vortox", "good"] },
+				{ "dies": ["sage", "nodashii"] },
+				{
+					"probe": "isTruthful",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@nodashii", "@monk"] },
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@chef", "@monk"] },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "may be shown a dead player beside the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Sage#How_to_Run",
+			"quote": "If the Sage dies on the final night, feel free to show one alive and one dead player.",
+			"cast": ["sage", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{ "dies": ["chef", "imp"] },
+				{ "newDay": true },
+				{ "dies": ["sage", "imp"] },
+				{
+					"probe": "isTruthful",
+					"seat": "sage",
+					"character": "sage",
+					"choice": { "seats": ["@chef", "@imp"] },
+					"is": true
+				}
+			]
+		}
+	]
+}
