@@ -116,3 +116,21 @@ export function typeWord(ruleset: Ruleset, type: string): Word {
 export function startingAlignment(ruleset: Ruleset, type: string): AlignmentId | undefined {
 	return ruleset.types.find((t) => t.id === type)?.alignment;
 }
+
+/** The type whose group shows a type's characters: its own, or the one it is `shownWith`. */
+export function shownTypeOf<T extends string>(ruleset: Ruleset, type: T): T {
+	return (ruleset.types.find((t) => t.id === type)?.shownWith as T | undefined) ?? type;
+}
+
+/**
+ * The groups the app shows, in the game's order: each type not shown with another, with every
+ * type its group holds (Ultimate Werewolf's Werewolves hold the Werewolf team's other roles).
+ */
+export function shownGroups(ruleset: Ruleset): { type: string; members: string[] }[] {
+	return ruleset.types
+		.filter((t) => !t.shownWith)
+		.map((t) => ({
+			type: t.id,
+			members: ruleset.types.filter((u) => u.id === t.id || u.shownWith === t.id).map((u) => u.id)
+		}));
+}

@@ -22,7 +22,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		1: 'db12839613788bd6',
 		2: '5a6e1702810ecdb1',
 		3: 'f00b4932b5c71494',
-		4: 'fde1545e57a35aa5'
+		4: 'babb9361875802a7',
+		5: '1477edbe0cdfc29a'
 	}
 };
 
