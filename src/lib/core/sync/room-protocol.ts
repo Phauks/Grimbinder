@@ -31,6 +31,7 @@ import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { CountOffView } from './room-count-off.ts';
+import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
@@ -116,6 +117,8 @@ export type ClientMessage =
 	 * `free`: only if no one holds it yet, as this phone saw it.
 	 */
 	| { type: 'count'; number: number | null; free?: true }
+	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
+	| PartyMessage
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
 	| { type: 'hold-traveller'; pickId: string; characterId: CharacterId | null }
 	| { type: 'confirm-traveller'; pickId: string }
@@ -289,6 +292,7 @@ export interface HostView {
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
+	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
 	grimViewers?: string[]; // Members with Grim view.
 	/** The newest build a phone joined with: a Storyteller app built earlier looks for it. */
@@ -365,6 +369,7 @@ export interface PlayerView {
 	twoWay?: true;
 	seatingOpen?: true; // This phone may drag its own disc (plan J38).
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
+	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 }

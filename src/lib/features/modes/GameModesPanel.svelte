@@ -326,10 +326,7 @@
 			return [];
 		}
 	});
-	/**
-	 * The game the chosen script plays: the Game mode drop-down offers only modes written for
-	 * it (Trevor, 2026-12-17: modes are checked against the game and its version).
-	 */
+	/** The game played: the Game mode drop-down offers only modes for it (Trevor, 2026-12-17). */
 	const ruleset = $derived(ownGame ?? rulesetOf(previewBases[0]));
 	const previews = $derived.by((): LoadedScript[] => {
 		if (!data) return [];

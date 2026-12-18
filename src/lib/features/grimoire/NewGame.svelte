@@ -58,6 +58,7 @@
 		gameOptions,
 		gameVersions,
 		isElectionGame,
+		isPartyGame,
 		isScriptless,
 		isTableGame,
 		isWordGame,
@@ -72,6 +73,7 @@
 	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
 	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
 	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
+	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 
 	interface Props {
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
@@ -417,6 +419,9 @@
 		     2026-12-18: "select what game to [play], not the details yet"). -->
 		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
 		<ElectionCreate {game} />
+	{:else if isPartyGame(game)}
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
 	{:else if isWordGame(game)}
 		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
 		{#if game === 'undercover'}
