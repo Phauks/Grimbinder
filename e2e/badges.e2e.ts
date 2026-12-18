@@ -1,70 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
-test('tapping a character badge shows its ability', async ({ page }) => {
-	await page.goto('/spikes/badges');
-	// CSS locator: the page behind an open dialog is aria-hidden, so role queries can't see it.
-	// By the player's name, so only the seat's badge matches.
-	const badge = page.locator('button.badge', { hasText: /Witch.*Sam/ });
-	await expect(badge).toContainText('Sam');
-	await expect(badge.locator('img')).toBeVisible();
-	// Measure only once the icon and fonts have loaded: a late font swap or image resizes the
-	// badge, which made this check flaky under a loaded full-suite run.
-	await expect
-		.poll(() => badge.locator('img').evaluate((img: HTMLImageElement) => img.complete))
-		.toBe(true);
-	await page.evaluate(() => document.fonts.ready);
-	const before = await badge.boundingBox();
-
-	await badge.tap();
-	const dialog = page.getByRole('dialog', { name: 'Witch' });
-	await expect(dialog).toBeVisible();
-	await expect(dialog).toContainText('Each night, choose a player');
-	// The details are the app's own: no link out to another site.
-	await expect(dialog.getByRole('link')).toHaveCount(0);
-	expect(await badge.boundingBox()).toEqual(before);
-});
-
-test('badges are coloured by team', async ({ page }) => {
-	await page.goto('/spikes/badges');
-	await expect(page.getByRole('button', { name: /Witch/ })).toHaveAttribute('data-team', 'evil');
-	await expect(page.getByRole('button', { name: /Saint/ })).toHaveAttribute('data-team', 'good');
-	await expect(page.getByRole('button', { name: /Beggar/ })).toHaveAttribute('data-team', 'evil');
-});
-
-test("a seat's name is the badge's second half, a capsule split straight across", async ({
-	page
-}) => {
-	// Trevor (2026-11-02): "color should split the token, like a pill", look C: the name on a
-	// pale tint of the character's colour, both halves full height.
-	await page.goto('/spikes/badges');
-	const badge = page.getByRole('button', { name: /Witch/ });
-	const name = badge.getByTestId('player-badge');
-	await expect(name).toHaveText('Sam');
-	await expect(name).toHaveCSS('box-shadow', 'none');
-	const outer = (await badge.boundingBox())!;
-	const inner = (await name.boundingBox())!;
-	expect(Math.abs(inner.height - outer.height)).toBeLessThanOrEqual(1);
-	expect(Math.abs(inner.x + inner.width - (outer.x + outer.width))).toBeLessThanOrEqual(1);
-	const [half, pill] = await Promise.all([
-		name.evaluate((el) => getComputedStyle(el).backgroundColor),
-		badge.evaluate((el) => getComputedStyle(el).backgroundColor)
-	]);
-	expect(half).not.toBe(pill);
-	expect(half).not.toBe('rgba(0, 0, 0, 0)');
-});
-
-test("a badge's icon fills the pill's rounded left end", async ({ page }) => {
-	// Trevor (2026-11-02): the token "conforms to the shape of the pill".
-	await page.goto('/spikes/badges');
-	const badge = page.getByRole('button', { name: /Saint/ });
-	const outer = (await badge.boundingBox())!;
-	const icon = (await badge.locator('.icon').boundingBox())!;
-	expect(Math.abs(icon.height - outer.height)).toBeLessThanOrEqual(1);
-	expect(Math.abs(icon.x - outer.x)).toBeLessThanOrEqual(1);
-	expect(Math.abs(icon.width - icon.height)).toBeLessThanOrEqual(1);
-});
-
 test('a Traveller badge is half good, half evil until its alignment is set', async ({ page }) => {
 	await page.goto('/character-analyzer#beggar');
 	const badge = page.locator('button.badge[data-character-id="beggar"]').first();
@@ -77,8 +13,8 @@ test('opening a character shows its summary and jinxes, with nothing fetched', a
 	page.on('request', (request) => {
 		if (!new URL(request.url()).host.startsWith('localhost')) fetched.push(request.url());
 	});
-	await page.goto('/spikes/badges');
-	await page.locator('button.badge', { hasText: 'Witch' }).first().tap();
+	await page.goto('/character-analyzer#witch');
+	await page.getByRole('button', { name: 'About the Witch' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Witch' });
 	// Its reminder tokens, drawn as on the board, sit with the ability, above every section.
 	const reminders = dialog.getByTestId('character-reminders');

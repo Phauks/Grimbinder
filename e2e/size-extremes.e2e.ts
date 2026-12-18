@@ -61,8 +61,8 @@ async function expectFits(dialog: Locator) {
 for (const size of SIZES) {
 	test(`character details fit at the ${size.name} sizes`, async ({ page }) => {
 		await setSizes(page, size);
-		await page.goto('/spikes/badges');
-		await page.locator('button.badge', { hasText: 'Witch' }).first().tap();
+		await page.goto('/character-analyzer#witch');
+		await page.getByRole('button', { name: 'About the Witch' }).tap();
 		const dialog = page.getByRole('dialog', { name: 'Witch' });
 		await expect(dialog.getByTestId('own-summary')).toBeVisible();
 		await expect(dialog.locator('.character .ring img')).toBeInViewport();

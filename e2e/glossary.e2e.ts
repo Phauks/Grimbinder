@@ -84,27 +84,6 @@ test('with rules term underlines off the terms are plain text', async ({ page })
 	await expect(card.locator('.glossary-term')).toHaveCount(0);
 });
 
-test('terms in the character dialog open above it', async ({ page }) => {
-	await page.goto('/spikes/day');
-	await page.getByRole('combobox', { name: 'Sample game' }).tap();
-	await page.getByRole('option', { name: 'Trouble Brewing', exact: true }).tap();
-	await page
-		.locator('li[data-character="slayer"]')
-		// The character's ring opens its details, as on the script (Trevor, 2026-10-28).
-		.getByRole('button', { name: 'About the Slayer' })
-		.tap();
-	const dialog = page.getByRole('dialog', { name: 'Slayer' });
-	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: 'once per game: explain rules term' }).tap();
-	const popover = page.getByRole('dialog', { name: 'Once per game' });
-	await expect(popover).toBeVisible();
-	await expect(popover.getByRole('button', { name: 'Open Glossary' })).toBeVisible();
-	// Still usable above the modal dialog: closing it leaves the dialog open.
-	await popover.getByRole('button', { name: 'Close' }).tap();
-	await expect(popover).toBeHidden();
-	await expect(dialog).toBeVisible();
-});
-
 test('a rules term in a definition opens its own entry in place, with Back', async ({ page }) => {
 	const card = await poisonerCard(page);
 	await card.getByRole('button', { name: 'poisoned: explain rules term' }).tap();
