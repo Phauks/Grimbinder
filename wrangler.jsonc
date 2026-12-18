@@ -1,6 +1,6 @@
 // One Worker serves the static SvelteKit build and the /api routes, and hosts the
 // Room Durable Object for live sync (04-architecture.md §1, 05-spike-results.md S2).
-// Cloudflare Workers Builds deploys it from GitHub: `main` -> production, `beta` -> a Preview.
+// Cloudflare Workers Builds deploys it from GitHub: `main` -> production, the one branch.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "grim-games",
@@ -110,13 +110,11 @@
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
 	"services": [{ "binding": "DATA", "service": "grim-games-data" }],
-	// Worker Previews: Workers Builds' non-production deploy command runs `npx wrangler preview`
-	// only for beta (see README), because each Preview owns its own Durable Object namespaces
-	// and the account allows 500. The Preview gets its own URL on this same Worker and its own
-	// storage. Previews don't inherit vars or bindings, so they're repeated here.
+	// Worker Previews, made by hand with `npx wrangler preview` (see README): each Preview gets
+	// its own URL on this same Worker and its own Durable Object namespaces (the account allows
+	// 500). Previews don't inherit vars or bindings, so they're repeated here.
 	"previews": {
-		// The beta preview sends real sign-in email from the same address (account/email.ts);
-		// other previews show the code on screen.
+		// A preview sends real sign-in email from the same address (account/email.ts).
 		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@grimbinder.com" },
 		// Transcription (spike, worker/transcribe/): Workers AI on Previews only; production has
 		// no AI binding until Trevor says.
