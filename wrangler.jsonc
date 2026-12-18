@@ -117,14 +117,9 @@
 	"previews": {
 		// The beta preview sends real sign-in email from the same address (account/email.ts);
 		// other previews show the code on screen.
-		// Transcription (spike, worker/transcribe/): Previews only, with the models it compares and
-		// the test game's voices. Production has neither until Trevor says.
-		"vars": {
-			"ENVIRONMENT": "preview",
-			"EMAIL_FROM": "sign-in@grimbinder.com",
-			"TRANSCRIBERS": "workers-ai/whisper-large-v3-turbo,workers-ai/nova-3",
-			"SPIKE_VOICES": "on"
-		},
+		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@grimbinder.com" },
+		// Transcription (spike, worker/transcribe/): Workers AI on Previews only; production has
+		// no AI binding until Trevor says.
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [{ "binding": "DATA", "service": "grim-games-data" }],

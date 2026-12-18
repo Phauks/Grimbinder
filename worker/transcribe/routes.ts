@@ -5,8 +5,6 @@
 import type { TranscribeRoomEnv } from '../room-transcribe.ts';
 
 export interface TranscribeRoutesEnv extends TranscribeRoomEnv {
-	/** "on" only on Previews: the test game's voices (Aura text to speech). */
-	SPIKE_VOICES?: string;
 	VOICE_LINES?: RateLimit;
 }
 
@@ -46,7 +44,7 @@ export async function handleTranscribe(
  * address (worker logs keep query strings).
  */
 async function voiceLine(request: Request, env: TranscribeRoutesEnv): Promise<Response> {
-	if (env.SPIKE_VOICES !== 'on' || !env.AI || !env.VOICE_LINES || request.method !== 'POST')
+	if (env.ENVIRONMENT !== 'preview' || !env.AI || !env.VOICE_LINES || request.method !== 'POST')
 		return new Response('Not found', { status: 404 });
 	const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (!(await env.VOICE_LINES.limit({ key: ip })).success)
