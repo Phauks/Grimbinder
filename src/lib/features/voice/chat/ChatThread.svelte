@@ -3,6 +3,7 @@
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -14,6 +15,7 @@
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import ChatBubble from './ChatBubble.svelte';
 	import ChatComposer from './ChatComposer.svelte';
+	import ChatReport from './ChatReport.svelte';
 	import ChatFace from './ChatFace.svelte';
 	import ChatHistory from './ChatHistory.svelte';
 	import { speakerName, type Conversation } from './conversations.ts';
@@ -38,6 +40,14 @@
 	let { call, chat, wide, switcher }: Props = $props();
 
 	let text = $state('');
+	/**
+	 * A player asks the Storyteller for a word in private (Trevor, 2026-10-27: "add a checkmark
+	 * to request a storyteller consult"): in the Storyteller chat, from a player's side.
+	 */
+	let consult = $state(false);
+	const consultable = $derived(
+		chat.kind === 'private' && chat.id === STORYTELLER && call.you !== STORYTELLER && !!call.desk
+	);
 	let replyTo = $state<ChatLine>();
 	let editing = $state<ChatLine>();
 	/** A phone's line whose actions sheet is open. */
@@ -111,15 +121,17 @@
 
 	function send(): void {
 		const words = text.trim();
-		if (!words) return;
+		const asks = consultable && consult && !editing;
+		if (!words && !asks) return;
 		if (editing) call.edit(editing.id, words);
 		else if (chat.kind === 'room') call.say(words, replyTo?.id);
 		else if (chat.kind === 'spectators') call.sayToSpectators(words, replyTo?.id);
-		else call.message(chat.id, words, replyTo?.id);
+		else call.message(chat.id, words, replyTo?.id, asks);
 		cancel();
 	}
 	function cancel(): void {
 		text = '';
+		consult = false;
 		replyTo = undefined;
 		editing = undefined;
 	}
@@ -196,31 +208,39 @@
 	</header>
 	<ol class="lines" bind:this={list} data-testid="chat-lines">
 		{#each chat.lines as line, i (line.id)}
-			<ChatBubble
-				{line}
-				first={i === 0 || chat.lines[i - 1].from !== line.from}
-				you={call.you}
-				people={named}
-				{nameOf}
-				picture={call.pictures[line.from]}
-				quoted={line.replyTo ? byId.get(line.replyTo) : undefined}
-				{wide}
-				marked={line.id === found ||
-					line.id === selected ||
-					(actionsOpen && line.id === actionsFor?.id)}
-				canReply={chat.canSend}
-				onActions={actions}
-				onReact={(l, anchor) => {
-					reactFor = l;
-					reactAnchor = anchor;
-					reactOpen = true;
-				}}
-				onToggle={(l, emoji, on) => call.react(l.id, emoji, on)}
-				onReply={reply}
-				onEdit={edit}
-				onHistory={history}
-				onQuote={toOriginal}
-			/>
+			{#if line.report && call.desk?.judge}
+				{@const report = line.report}
+				<ChatReport
+					name={nameOf(line.from)}
+					src={call.desk.pictureUrl?.(report.picture)}
+					count={report.count}
+					onJudge={(allow) => call.desk?.judge?.(report.picture, allow)}
+				/>
+			{:else}<ChatBubble
+					{line}
+					first={i === 0 || chat.lines[i - 1].from !== line.from}
+					you={call.you}
+					people={named}
+					{nameOf}
+					picture={call.pictures[line.from]}
+					quoted={line.replyTo ? byId.get(line.replyTo) : undefined}
+					{wide}
+					marked={line.id === found ||
+						line.id === selected ||
+						(actionsOpen && line.id === actionsFor?.id)}
+					canReply={chat.canSend}
+					onActions={actions}
+					onReact={(l, anchor) => {
+						reactFor = l;
+						reactAnchor = anchor;
+						reactOpen = true;
+					}}
+					onToggle={(l, emoji, on) => call.react(l.id, emoji, on)}
+					onReply={reply}
+					onEdit={edit}
+					onHistory={history}
+					onQuote={toOriginal}
+				/>{/if}
 		{:else}
 			<NoneState as="li" />
 		{/each}
@@ -233,6 +253,8 @@
 		{about}
 		{problem}
 		editing={!!editing}
+		bind:consult
+		{consultable}
 		onSend={send}
 		onCancel={cancel}
 	/>

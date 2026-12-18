@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
-	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
@@ -67,13 +67,8 @@
 	const live = $derived(new LiveDay(game));
 
 	const host = roomHost();
-	// The game's chat counts with the players' messages (Trevor, 2026-12-17: chat takes over
-	// messaging).
 	const gameCall = gameCallOf();
-	const unread = $derived(
-		(host.code ? host.inbox.unread : 0) +
-			(gameCall?.call ? unreadCount(gameCall.call, gameCall.call.chatRead) : 0)
-	);
+	const waiting = $derived(playersWaiting(host, gameCall?.call));
 
 	const labels: Record<PaneView, string> = {
 		day: t('room.pane.day'),
@@ -88,7 +83,7 @@
 		history: t('room.pane.history'),
 		session: t('room.pane.session')
 	};
-	const subjects = $derived(paneSubjects(watching, { unread, urgent: host.inbox.urgent }));
+	const subjects = $derived(paneSubjects(watching, waiting));
 	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({ bluffs, night, seats, sounds });
 	function views(subject: PaneSubject) {

@@ -20,7 +20,6 @@ import {
 	markHere,
 	judgePicture,
 	reportPicture,
-	readMessages,
 	sendMessage,
 	setInbox,
 	setSeatingOpen,
@@ -58,6 +57,8 @@ import {
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
 import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
+import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
+import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
@@ -389,6 +390,11 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type === 'listing' && who.role === 'host')
 			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
 
+		// The Storyteller chat's edits, reactions and the Storyteller's side (storyteller-chat.ts).
+		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
+		const desk = by && deskMessage(room, by, message, Date.now(), crypto.randomUUID());
+		if (desk) return desk === room ? undefined : this.save(desk);
+
 		if (who.role === 'player') {
 			const id = who.memberId;
 			if (message.type === 'request') {
@@ -413,7 +419,8 @@ export class Room extends DurableObject<RoomEnv> {
 					message.text,
 					Date.now(),
 					crypto.randomUUID(),
-					message.consult
+					message.consult,
+					message.replyTo
 				);
 				// The phone hears only whether it arrived, never what it said (Trevor, 2026-10-28:
 				// "no message log", but "a confirmation message that a message has been sent").
@@ -593,13 +600,6 @@ export class Room extends DurableObject<RoomEnv> {
 				const owner = room.members.find((m) => m.picture === message.hash && !message.allow);
 				room = next;
 				if (owner) await dropAvatarPicture(this.ctx.storage, message.hash, owner.memberId);
-				break;
-			}
-			case 'read-messages':
-			case 'unread-messages': {
-				const next = readMessages(room, message.ids, message.type === 'read-messages');
-				if (next === room) return;
-				room = next;
 				break;
 			}
 			case 'seat':

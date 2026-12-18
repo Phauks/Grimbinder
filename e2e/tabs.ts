@@ -28,7 +28,12 @@ export async function openTab(page: Page | Locator, name: string) {
 		// Beside the pane the grim is always shown.
 		if (name === 'Grim') return;
 		const subject = PANE_SUBJECT[name];
-		if (subject) await page.getByRole('tab', { name: subject, exact: true }).first().tap();
+		// Its name carries a count when something waits there (Players: unread chat).
+		if (subject)
+			await page
+				.getByRole('tab', { name: new RegExp(`^${subject}(?![a-z])`) })
+				.first()
+				.tap();
 		await tab.tap();
 		return;
 	}

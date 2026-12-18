@@ -15,11 +15,18 @@
 	interface Props {
 		call: VoiceCall;
 		layout: 'narrow' | 'wide';
+		/** A chat to open, by id, from elsewhere (a player's seat or row); cleared once opened. */
+		open?: string;
 	}
-	let { call, layout }: Props = $props();
+	let { call, layout, open = $bindable() }: Props = $props();
 
 	const chats = $derived(conversationsOf(call, call.chatRead));
 	let opened = $state<string>();
+	$effect(() => {
+		if (open === undefined) return;
+		opened = open;
+		open = undefined;
+	});
 	const wide = $derived(layout === 'wide');
 	const shown = $derived(chats.find((chat) => chat.id === opened) ?? (wide ? chats[0] : undefined));
 </script>

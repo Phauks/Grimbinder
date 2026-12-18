@@ -1,0 +1,20 @@
+import type { RoomHost } from '#lib/features/room/host.svelte.ts';
+import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+
+/**
+ * What waits on the pane's Players, for its rail and a phone's bar alike: with the chat screen,
+ * its unread lines (the players' messages to the Storyteller among them, Trevor 2026-12-17:
+ * chat takes over messaging) and the pictures still to judge; without it, the inbox's own count.
+ */
+export function playersWaiting(
+	host: RoomHost,
+	call: VoiceCall | undefined
+): { unread: number; urgent: boolean } {
+	const unread = call
+		? host.inbox.pictureReports.length + unreadCount(call, call.chatRead)
+		: host.code
+			? host.inbox.unread
+			: 0;
+	return { unread, urgent: host.inbox.urgent };
+}
