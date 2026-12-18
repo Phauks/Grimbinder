@@ -1,3 +1,4 @@
 [
-	"src/lib/core/testing/item-tests/bundled.test.ts > ruleset/ultimate-werewolf.tests.json the Drunk is shown their role before the Werewolves wake, and the Stalwart and Elder after"
+	"src/lib/core/testing/item-tests/bundled.test.ts > ruleset/ultimate-werewolf.tests.json the Drunk is shown their role before the Werewolves wake, and the Stalwart and Elder after",
+	"src/lib/core/testing/item-tests/bundled.test.ts > ruleset/ultimate-werewolf.tests.json the Minion takes a Villager's place on the Werewolf team, and is shown the Werewolves on the first night"
 ]
