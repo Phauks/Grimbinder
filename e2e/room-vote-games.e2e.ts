@@ -87,6 +87,6 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	// New game opens on Imposter, with its own setup in place of the script.
 	await expect(page).toHaveURL(/\/new$/);
 	await expect(page.getByTestId('new-game-game')).toHaveText('Imposter (Beta)');
-	await expect(page.getByTestId('imposter-players')).toBeVisible();
+	await expect(page.getByTestId('word-game-players')).toBeVisible();
 	await phoneContext.close();
 });
