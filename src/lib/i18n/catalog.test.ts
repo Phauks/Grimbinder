@@ -82,3 +82,12 @@ describe('checkTranslation', () => {
 		]);
 	});
 });
+
+describe('game words', () => {
+	it('a message names the game’s words, and its own values win over them', () => {
+		const terms = { Host: 'Moderator', elimination: 'lynch' };
+		expect(formatMessage('Ask the {Host}', {}, 'en', terms)).toBe('Ask the Moderator');
+		expect(formatMessage('No {elimination}', {}, 'en', terms)).toBe('No lynch');
+		expect(formatMessage('{Host}', { Host: 'Narrator' }, 'en', terms)).toBe('Narrator');
+	});
+});

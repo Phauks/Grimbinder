@@ -144,7 +144,9 @@ describe('roles from a device', () => {
 	it('keeps a character, an alignment, or both, and drops anything else', () => {
 		expect(parseSeatRole({ characterId: 'chef', extra: 1 })).toEqual({ characterId: 'chef' });
 		expect(parseSeatRole({ alignment: 'evil' })).toEqual({ alignment: 'evil' });
-		expect(parseSeatRole({ alignment: 'neutral' })).toBeUndefined();
+		// A game's third team is an alignment too; text that can't be an id is not.
+		expect(parseSeatRole({ alignment: 'vampires' })).toEqual({ alignment: 'vampires' });
+		expect(parseSeatRole({ alignment: 'not a team!' })).toBeUndefined();
 		expect(parseSeatRole({ characterId: 'x'.repeat(81) })).toBeUndefined();
 		expect(parseSeatRole('chef')).toBeUndefined();
 	});

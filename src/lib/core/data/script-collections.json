@@ -1406,7 +1406,7 @@
 							"learns": {
 								"measure": "any-of",
 								"choose": 1,
-								"types": ["demon"]
+								"types": ["demon", "outsider"]
 							},
 							"nightOrder": {
 								"first": {
@@ -1424,8 +1424,8 @@
 							},
 							"marksChoice": ["Seen"]
 						},
-						"firstNightReminder": "The Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf; shake your head if not.",
-						"otherNightReminder": "The Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf; shake your head if not.",
+						"firstNightReminder": "The Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf or a Vampire; shake your head if not.",
+						"otherNightReminder": "The Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf or a Vampire; shake your head if not.",
 						"reminders": ["Seen"]
 					},
 					{
@@ -1437,7 +1437,7 @@
 							"learns": {
 								"measure": "any-of",
 								"choose": 1,
-								"types": ["demon"]
+								"types": ["demon", "outsider"]
 							},
 							"wakesWhen": {
 								"markedDied": "Seer"
@@ -1459,7 +1459,7 @@
 							},
 							"marksChoice": ["Seen"]
 						},
-						"otherNightReminder": "If the Seer is dead, the Apprentice Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf; shake your head if not.",
+						"otherNightReminder": "If the Seer is dead, the Apprentice Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf or a Vampire; shake your head if not.",
 						"reminders": ["Seer", "Seen"]
 					},
 					{
@@ -1921,6 +1921,57 @@
 						"firstNightReminder": "The Sorceress points to a player. Place the Seen token beside them. Thumbs-up if that player is the Seer; shake your head if not.",
 						"otherNightReminder": "The Sorceress points to a player. Place the Seen token beside them. Thumbs-up if that player is the Seer; shake your head if not.",
 						"reminders": ["Seen"]
+					},
+					{
+						"id": "vampire",
+						"name": "Vampire",
+						"team": "outsider",
+						"ability": "Each night, wake with the other Vampires and together choose a player. They are eliminated the next day, once the village has voted on an execution. The Werewolves cannot eliminate you.",
+						"rules": {
+							"protects": {
+								"who": "self",
+								"from": "demon"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "kills"
+								},
+								"other": {
+									"stage": "kills"
+								}
+							},
+							"setupModifier": {
+								"summary": "Replaces a Werewolf",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "outsider",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "demon",
+										"values": [-1]
+									}
+								]
+							},
+							"reminderTargets": {
+								"Bitten": {
+									"seat": "any",
+									"note": "The player the Vampires choose tonight; they die tomorrow after the execution vote."
+								}
+							},
+							"marksChoice": ["Bitten"]
+						},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-duplicate"
+							}
+						],
+						"firstNightReminder": "The Vampires wake and see each other. Together, they point to a player who is not a Vampire. Place the Bitten token beside them: they die tomorrow, after the execution vote.",
+						"otherNightReminder": "The Vampires wake. Together, they point to a player who is not a Vampire. Place the Bitten token beside them: they die tomorrow, after the execution vote.",
+						"reminders": ["Bitten"]
 					},
 					{
 						"id": "uwfool",

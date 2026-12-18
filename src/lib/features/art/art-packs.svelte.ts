@@ -126,7 +126,7 @@ class CharacterArt {
 	 * The picture the chosen art has for a character in this alignment, or undefined for the
 	 * app's own icon (no art chosen, or the pack leaves the character out).
 	 */
-	picture(characterId: string, alignment: 'good' | 'evil' | undefined): string | undefined {
+	picture(characterId: string, alignment: string | undefined): string | undefined {
 		const pack = this.active;
 		return pack && artFor(pack, characterId, alignment);
 	}

@@ -8,7 +8,7 @@
 
 <script lang="ts" generics="T">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { SavedGameError } from '#lib/core/engine/index.ts';
 	import type { GameId } from '#lib/core/model/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -52,7 +52,9 @@
 
 	$effect(() => {
 		const id = gameId;
-		view = loading();
+		// Untracked: the loading words name the game's host, and opening the game changes them,
+		// which would open it again.
+		view = untrack(loading);
 		opened = undefined;
 		let cancelled = false;
 		(async () => {

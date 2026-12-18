@@ -15,6 +15,9 @@ import {
 	type LocaleId
 } from '#lib/i18n/locales.ts';
 import { en } from '#lib/i18n/messages/en.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { termWords } from '#lib/core/data/ruleset/term-words.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 const STORAGE_KEY = 'grim-games:locale:v1';
 
@@ -50,7 +53,14 @@ class LocaleStore {
 	/** The locale whose catalog is loaded; stays on the old one while a new one downloads. */
 	current = $state<LocaleId>(SOURCE_LOCALE);
 	#translation = $state.raw<Translation>({});
-	translate = $derived(createTranslator(this.current, this.#translation, en));
+	/** The words of the game on screen (`{Host}` and the rest), or Blood on the Clocktower's. */
+	terms = $state.raw(termWords(BOTC));
+	translate = $derived(createTranslator(this.current, this.#translation, en, this.terms));
+
+	/** Fills every message's game words from this game (`useGameWords`). */
+	useGame(ruleset: Ruleset): void {
+		this.terms = termWords(ruleset);
+	}
 
 	/** Loads the chosen locale's catalog; call once at start-up. */
 	async init(): Promise<void> {
