@@ -109,8 +109,10 @@
 	.select {
 		display: grid;
 		gap: var(--space-1);
+		container: lab-select / inline-size;
 	}
 	.row {
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
@@ -132,6 +134,15 @@
 		justify-content: center;
 		min-width: 0;
 		color: var(--on-surface-muted);
+	}
+	/* A phone's row has no room for the game beside the character: the game takes its own line. */
+	@container lab-select (max-width: 36rem) {
+		.row {
+			flex-wrap: wrap;
+		}
+		.game {
+			flex-basis: 100%;
+		}
 	}
 	.filters {
 		display: grid;
