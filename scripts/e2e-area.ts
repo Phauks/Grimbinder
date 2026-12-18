@@ -5,7 +5,7 @@
  * `npm run test:e2e:area -- <area>`. CI passes the part, such as `board 2/3`.
  *
  * `node scripts/e2e-area.ts --plan [changed files...]` is CI's plan job: it prints the e2e job
- * matrix for a PR's changed files (all areas with no files given, as on beta and main), and
+ * matrix for a PR's changed files (all areas with no files given, as on main), and
  * sets the step output `matrix` and the job summary when run in GitHub Actions.
  */
 import { spawnSync } from 'node:child_process';
@@ -51,7 +51,7 @@ export function areasForFile(file: string): string[] | 'all' {
 	return areas.length > 0 ? areas : 'all';
 }
 
-/** The areas a set of changed files runs; every area for none (a push to beta or main). */
+/** The areas a set of changed files runs; every area for none (a push to main). */
 export function plannedAreas(files: string[]): { areas: E2eArea[]; reasons: AreaReason[] } {
 	const reasons = files.map((file) => ({ file, areas: areasForFile(file) }));
 	if (files.length === 0 || reasons.some((r) => r.areas === 'all')) {
@@ -79,7 +79,7 @@ export function planSummary(files: string[]): string {
 	const skipped = E2E_AREAS.filter((a) => !areas.includes(a));
 	const lines = ['## E2E areas', '', `Running: ${areas.map((a) => a.name).join('; ')}`];
 	lines.push(`Skipped: ${skipped.length > 0 ? skipped.map((a) => a.name).join('; ') : 'None'}`);
-	if (files.length === 0) lines.push('', 'Every area runs on a push to beta or main.');
+	if (files.length === 0) lines.push('', 'Every area runs on a push to main.');
 	const shared = reasons.filter((r) => r.areas === 'all').map((r) => r.file);
 	if (shared.length > 0) {
 		lines.push('', 'Every area runs because these files are outside the areas:', '');

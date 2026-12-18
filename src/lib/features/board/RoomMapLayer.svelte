@@ -1,105 +1,264 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
-		COUCH_PARTS,
+		blockerCorners,
 		mapUnit,
-		pieceSize,
-		sitPoint,
-		type Piece,
-		type RoomMap,
-		type Sit
+		spotGroups,
+		type Blocker,
+		type MapPoint,
+		type RoomMap
 	} from '#lib/ui/seating/room-map.ts';
-	import type { PieceArranging } from './piece-arranging.svelte.ts';
+	import { gripPoint, type MapArranging } from './map-arranging.svelte.ts';
 
 	/**
-	 * The room map's furniture (plan M105), drawn faintly under the seats in the theme's own
-	 * colours: couches and armchairs with a back, arms and a seam between places, chairs,
-	 * floor cushions and tables, each sized from the board's shorter side. With `pieces` (in
-	 * Seating) each piece can be dragged, tapped to pick it, or moved with the arrow keys.
+	 * The room map (plan M105), under the seats in the theme's own colours: blockers (box,
+	 * round or drawn) drawn faintly with their names, and the name over each group of seat
+	 * spots. A seat on its spot is drawn by the board itself. With `room` (in Seating) a
+	 * blocker or an empty spot can be dragged or tapped to pick it, a picked blocker shows its
+	 * handles and turn knob, and Draw takes taps on the board as corners.
 	 */
 	interface Props {
 		map: RoomMap;
 		board: { width: number; height: number };
-		/** Seating's furniture arranging, while pieces can be moved. */
-		pieces?: PieceArranging;
-		/** The place a dragged seat would sit in if dropped now. */
-		target?: Sit;
-		/** A seat token's size in px, for the target's ring. */
+		/** How many seats the table has: a spot for a seat past these is empty. */
+		seats: number;
+		/** Seating's room map arranging, while the map can be changed. */
+		room?: MapArranging;
+		/** The empty spot a dragged seat would take if dropped now. */
+		target?: string;
+		/** A seat token's size in px: a spot's size. */
 		size: number;
 	}
 
-	let { map, board, pieces, target, size }: Props = $props();
+	let { map, board, seats, room, target, size }: Props = $props();
 	const unit = $derived(mapUnit(board));
-	const targetAt = $derived(target && sitPoint(map, target, board));
-	const label = (piece: Piece) => piece.name ?? t(`room.map.${piece.kind}`);
+	const groups = $derived(spotGroups(map));
+	const picked = $derived(room?.picked);
+	const pickedBlocker = $derived(map.blockers.find((b) => b.id === picked));
+	const pickedSpot = $derived(map.spots.find((s) => s.id === picked));
+	const emptySpots = $derived(room ? map.spots.filter((s) => s.seat > seats) : []);
+	const targetAt = $derived(target ? map.spots.find((s) => s.id === target)?.at : undefined);
+	const label = (b: Blocker) => b.name ?? t('room.map.blocker');
+
+	/** A blocker's corners in units from its centre (a box's or round shape's four). */
+	function outline(b: Blocker): { x: number; y: number }[] {
+		if (b.corners) return [...b.corners];
+		const w = b.width / 2;
+		const d = b.depth / 2;
+		return [
+			{ x: -w, y: -d },
+			{ x: w, y: -d },
+			{ x: w, y: d },
+			{ x: -w, y: d }
+		];
+	}
+
+	/** Where to draw a blocker: its box round its corners, turned about its centre. */
+	function frame(b: Blocker) {
+		const corners = outline(b);
+		const minX = Math.min(...corners.map((c) => c.x));
+		const minY = Math.min(...corners.map((c) => c.y));
+		const w = Math.max(...corners.map((c) => c.x)) - minX;
+		const d = Math.max(...corners.map((c) => c.y)) - minY;
+		return {
+			minX,
+			minY,
+			w,
+			d,
+			style: [
+				`left: ${b.at.x}%`,
+				`top: ${b.at.y}%`,
+				`width: ${w * unit}px`,
+				`height: ${d * unit}px`,
+				`translate: ${minX * unit}px ${minY * unit}px`,
+				`transform-origin: ${-minX * unit}px ${-minY * unit}px`,
+				`rotate: ${b.turn}deg`
+			].join('; ')
+		};
+	}
+
+	const pct = (p: MapPoint) => `left: ${p.x}%; top: ${p.y}%`;
+	const STRETCH = [
+		{ cx: -1, cy: -1 },
+		{ cx: 1, cy: -1 },
+		{ cx: 1, cy: 1 },
+		{ cx: -1, cy: 1 }
+	] as const;
+	const drawn = $derived(room?.drawing);
+	const drawPoints = $derived(drawn ? [...drawn, ...(room?.pending ? [room.pending] : [])] : []);
 </script>
 
-{#snippet drawing(piece: Piece, w: number, d: number)}
-	{@const { arm, back, place } = COUCH_PARTS}
-	<svg viewBox="0 0 {w} {d}" aria-hidden="true">
-		{#if piece.kind === 'couch' || piece.kind === 'armchair'}
-			<rect class="frame" width={w} height={d} rx={2.5} />
-			<rect class="part" width={w} height={back} rx={2.5} />
-			<rect class="part" width={arm} height={d} rx={2.5} />
-			<rect class="part" x={w - arm} width={arm} height={d} rx={2.5} />
-			{#each Array.from({ length: piece.places - 1 }, (_, k) => k + 1) as k (k)}
-				<line class="seam" x1={arm + place * k} x2={arm + place * k} y1={back + 2} y2={d - 2} />
-			{/each}
-		{:else if piece.kind === 'chair'}
-			<rect class="frame" y={d * 0.12} width={w} height={d * 0.88} rx={3} />
-			<rect class="part" x={w * 0.06} width={w * 0.88} height={d * 0.24} rx={2} />
-		{:else if piece.kind === 'cushion'}
-			<rect class="frame" width={w} height={d} rx={w * 0.34} />
+{#snippet shape(b: Blocker, f: ReturnType<typeof frame>)}
+	<svg viewBox="{f.minX} {f.minY} {f.w} {f.d}" aria-hidden="true">
+		{#if b.shape === 'round'}
+			<ellipse class="fill" cx={0} cy={0} rx={b.width / 2} ry={b.depth / 2} />
+		{:else if b.shape === 'box'}
+			<rect
+				class="fill"
+				x={-b.width / 2}
+				y={-b.depth / 2}
+				width={b.width}
+				height={b.depth}
+				rx={Math.min(2, b.width / 4, b.depth / 4)}
+			/>
 		{:else}
-			<rect class="frame table" width={w} height={d} rx={d * 0.28} />
+			<polygon
+				class="fill"
+				points={outline(b)
+					.map((c) => `${c.x},${c.y}`)
+					.join(' ')}
+			/>
 		{/if}
 	</svg>
-	{#if piece.name && (piece.kind === 'couch' || piece.kind === 'armchair' || piece.kind === 'table')}
-		<span
-			class="name"
-			class:on-back={piece.kind !== 'table'}
-			class:flip={piece.turn >= 135 && piece.turn <= 225}
-			style:--back="{(back / d) * 100}%"
-			aria-hidden="true">{piece.name}</span
-		>
-	{/if}
 {/snippet}
 
-{#if unit > 0 && map.pieces.length}
-	<div class="room-map" class:arranging={pieces !== undefined} data-testid="room-map">
-		{#each map.pieces as piece (piece.id)}
-			{@const { width: w, depth: d } = pieceSize(piece)}
-			{@const style = `left: ${piece.at.x}%; top: ${piece.at.y}%; width: ${w * unit}px; height: ${d * unit}px; --turn: ${piece.turn}deg; --unit: ${unit}px`}
-			{#if pieces}
+{#if unit > 0 && (map.spots.length || map.blockers.length || drawn)}
+	<div
+		class="room-map"
+		class:arranging={room !== undefined}
+		class:drawing={drawn !== undefined}
+		data-testid="room-map"
+	>
+		{#each map.blockers as b (b.id)}
+			{@const f = frame(b)}
+			{#if room}
 				<button
 					type="button"
-					class="piece"
-					class:picked={pieces.picked === piece.id}
-					class:dragging={pieces.drag?.id === piece.id}
-					{style}
-					aria-label={label(piece)}
-					aria-pressed={pieces.picked === piece.id}
-					data-piece={piece.kind}
-					onpointerdown={(event) => pieces.dragStart(event, piece)}
-					onpointermove={(event) => pieces.dragMove(event)}
-					onpointerup={(event) => pieces.dragEnd(event)}
-					onpointercancel={() => pieces.dragCancel()}
-					onkeydown={(event) => pieces.nudge(event, piece)}
+					class="blocker"
+					class:picked={picked === b.id}
+					class:dragging={room.drag?.grip.id === b.id}
+					style={f.style}
+					aria-label={label(b)}
+					aria-pressed={picked === b.id}
+					data-blocker={b.shape}
+					onpointerdown={(event) => room.dragStart(event, { kind: 'blocker', id: b.id })}
+					onpointermove={(event) => room.dragMove(event)}
+					onpointerup={(event) => room.dragEnd(event)}
+					onpointercancel={() => room.dragCancel()}
+					onkeydown={(event) => room.nudge(event, { kind: 'blocker', id: b.id })}
 				>
-					{@render drawing(piece, w, d)}
+					{@render shape(b, f)}
 				</button>
 			{:else}
-				<div class="piece" {style} data-piece={piece.kind}>{@render drawing(piece, w, d)}</div>
+				<div class="blocker" style={f.style} data-blocker={b.shape}>{@render shape(b, f)}</div>
+			{/if}
+			{#if b.name}
+				<span class="name" style={pct(b.at)} aria-hidden="true">{b.name}</span>
 			{/if}
 		{/each}
-		{#if targetAt}
+
+		{#each groups as group (group.name)}
 			<span
-				class="target"
-				style:left="{targetAt.x}%"
-				style:top="{targetAt.y}%"
-				style:--size="{size}px"
+				class="name group"
+				style="{pct(group.at)}; --size: {size}px"
 				aria-hidden="true"
+				data-testid="spot-group">{group.name}</span
+			>
+		{/each}
+
+		{#each emptySpots as spot (spot.id)}
+			<button
+				type="button"
+				class="spot"
+				class:picked={picked === spot.id}
+				style="{pct(spot.at)}; --size: {size}px"
+				aria-label={t('room.map.emptySpot', { n: spot.seat })}
+				aria-pressed={picked === spot.id}
+				data-testid="empty-spot"
+				onpointerdown={(event) => room?.dragStart(event, { kind: 'spot', id: spot.id })}
+				onpointermove={(event) => room?.dragMove(event)}
+				onpointerup={(event) => room?.dragEnd(event)}
+				onpointercancel={() => room?.dragCancel()}
+				onkeydown={(event) => room?.nudge(event, { kind: 'spot', id: spot.id })}
+			>
+				{spot.seat}
+			</button>
+		{/each}
+
+		{#if room && pickedSpot && pickedSpot.seat <= seats}
+			<span class="ring picked" style="{pct(pickedSpot.at)}; --size: {size}px" aria-hidden="true"
 			></span>
+		{/if}
+
+		{#if room && pickedBlocker && !drawn}
+			{@const b = pickedBlocker}
+			{@const knob = gripPoint(b, { kind: 'turn' }, board)}
+			{@const top = gripPoint(b, { kind: 'top' }, board)}
+			<svg class="stem" aria-hidden="true">
+				<line x1="{top.x}%" y1="{top.y}%" x2="{knob.x}%" y2="{knob.y}%" />
+			</svg>
+			{#if b.corners}
+				{#each blockerCorners(b, board) as at, index (index)}
+					<button
+						type="button"
+						class="grip corner"
+						style={pct(at)}
+						aria-label={t('room.map.corner', { n: index + 1 })}
+						data-testid="corner"
+						onpointerdown={(event) => room.dragStart(event, { kind: 'corner', id: b.id, index })}
+						onpointermove={(event) => room.dragMove(event)}
+						onpointerup={(event) => room.dragEnd(event)}
+						onpointercancel={() => room.dragCancel()}
+					></button>
+				{/each}
+			{:else}
+				{#each STRETCH as grip (`${grip.cx}${grip.cy}`)}
+					<button
+						type="button"
+						class="grip stretch"
+						style={pct(gripPoint(b, { kind: 'stretch', ...grip }, board))}
+						aria-label={t('room.map.stretch')}
+						data-testid="stretch"
+						onpointerdown={(event) => room.dragStart(event, { kind: 'stretch', id: b.id, ...grip })}
+						onpointermove={(event) => room.dragMove(event)}
+						onpointerup={(event) => room.dragEnd(event)}
+						onpointercancel={() => room.dragCancel()}
+					></button>
+				{/each}
+			{/if}
+			<button
+				type="button"
+				class="grip knob"
+				style={pct(knob)}
+				aria-label={t('room.map.turn')}
+				data-testid="turn-knob"
+				onpointerdown={(event) => room.dragStart(event, { kind: 'turn', id: b.id })}
+				onpointermove={(event) => room.dragMove(event)}
+				onpointerup={(event) => room.dragEnd(event)}
+				onpointercancel={() => room.dragCancel()}
+			></button>
+		{/if}
+
+		{#if targetAt}
+			<span class="ring target" style="{pct(targetAt)}; --size: {size}px" aria-hidden="true"></span>
+		{/if}
+
+		{#if room && drawn}
+			<!-- Draw: every tap on the board is a corner, its edge snapped to 15°. -->
+			<div
+				class="draw-surface"
+				role="presentation"
+				data-testid="draw-surface"
+				onpointerdown={(event) => room.drawDown(event)}
+				onpointermove={(event) => room.drawMove(event)}
+				onpointerup={(event) => room.drawUp(event)}
+				onpointercancel={() => (room.pending = undefined)}
+			>
+				<svg class="draft" aria-hidden="true">
+					{#each drawPoints.slice(1) as p, i (i)}
+						<line
+							class:pending={room.pending !== undefined && i === drawPoints.length - 2}
+							x1="{drawPoints[i].x}%"
+							y1="{drawPoints[i].y}%"
+							x2="{p.x}%"
+							y2="{p.y}%"
+						/>
+					{/each}
+				</svg>
+				{#each drawn as p, i (i)}
+					<span class="dot" class:first={i === 0 && drawn.length >= 3} style={pct(p)}></span>
+				{/each}
+			</div>
 		{/if}
 	</div>
 {/if}
@@ -110,26 +269,32 @@
 		inset: 0;
 		pointer-events: none;
 	}
-	.piece {
+	/* Drawing an outline: the board's taps are corners, over the seats. */
+	.room-map.drawing {
+		z-index: var(--z-held);
+	}
+	.blocker {
 		position: absolute;
 		display: block;
 		padding: 0;
 		border: 0;
 		background: none;
 		color: inherit;
-		translate: -50% -50%;
-		rotate: var(--turn);
 		touch-action: none;
 	}
-	.arranging .piece {
-		cursor: grab;
+	.arranging .blocker,
+	.arranging .spot,
+	.arranging .grip {
 		pointer-events: auto;
 	}
-	.piece.dragging {
+	.arranging .blocker {
+		cursor: grab;
+	}
+	.blocker.dragging {
 		cursor: grabbing;
 	}
-	.piece:focus-visible,
-	.piece.picked {
+	.blocker:focus-visible,
+	.blocker.picked {
 		outline: 0.15rem dashed var(--accent);
 		outline-offset: 0.2rem;
 		border-radius: var(--radius-md);
@@ -140,53 +305,122 @@
 		height: 100%;
 		overflow: visible;
 	}
-	.frame {
-		fill: var(--furniture-fill);
-		stroke: var(--furniture-edge);
+	.fill {
+		fill: var(--blocker-fill);
+		stroke: var(--blocker-edge);
 		stroke-width: 0.25;
-	}
-	.part {
-		fill: var(--furniture-fill);
-	}
-	.seam {
-		stroke: var(--furniture-seam);
-		stroke-width: 0.25;
-	}
-	.frame.table {
-		fill: var(--furniture-table-fill);
-		stroke: var(--furniture-table-edge);
 	}
 	.name {
 		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		translate: -50% -50%;
+		max-width: 40%;
 		overflow: hidden;
 		font-family: var(--font-control);
-		font-size: calc(var(--unit) * 2.2);
-		line-height: 1;
+		font-size: 0.8rem;
+		line-height: 1.2;
 		letter-spacing: 0.04em;
 		color: var(--on-surface-muted);
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
-	.name.on-back {
-		bottom: auto;
-		height: var(--back);
-		padding-inline: calc(var(--unit) * 4);
+	/* A group's name sits just over its highest spot. */
+	.name.group {
+		translate: -50% calc(-100% - var(--size) / 2 - 0.2rem);
 	}
-	/* Upside down, a name turns back round so it still reads. */
-	.name.flip {
-		rotate: 180deg;
-	}
-	/* The place a dragged seat would take, as a soft ring the size of a token. */
-	.target {
+	.spot,
+	.ring {
 		position: absolute;
 		width: var(--size);
 		height: var(--size);
-		border: 0.15rem dashed var(--accent);
-		border-radius: 50%;
 		translate: -50% -50%;
+		border-radius: 50%;
+	}
+	.spot {
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: 0.15rem dashed var(--border);
+		background: none;
+		color: var(--on-surface-muted);
+		font-family: var(--font-control);
+		font-size: 1rem;
+		cursor: grab;
+		touch-action: none;
+	}
+	.spot.picked,
+	.ring.picked {
+		outline: 0.15rem dashed var(--accent);
+		outline-offset: 0.25rem;
+	}
+	/* The spot a dragged seat would take, as a soft ring the size of a token. */
+	.ring.target {
+		border: 0.15rem dashed var(--accent);
+	}
+	.stem,
+	.draft {
+		position: absolute;
+		inset: 0;
+	}
+	.stem line,
+	.draft line {
+		stroke: var(--accent);
+		stroke-width: 0.12rem;
+	}
+	.draft line.pending {
+		stroke-dasharray: 0.4rem 0.3rem;
+	}
+	/* Handles: a 44px target round a small mark. */
+	.grip {
+		position: absolute;
+		width: var(--tap-target, 2.75rem);
+		height: var(--tap-target, 2.75rem);
+		translate: -50% -50%;
+		padding: 0;
+		border: 0;
+		background: none;
+		touch-action: none;
+		cursor: grab;
+	}
+	.grip::before {
+		content: '';
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: 1rem;
+		height: 1rem;
+		translate: -50% -50%;
+		background: var(--surface);
+		border: 0.15rem solid var(--accent);
+		border-radius: 0.2rem;
+	}
+	.grip.corner::before {
+		border-radius: 50%;
+	}
+	.grip.knob::before {
+		width: 1.4rem;
+		height: 1.4rem;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+	.draw-surface {
+		position: absolute;
+		inset: 0;
+		pointer-events: auto;
+		cursor: crosshair;
+		touch-action: none;
+	}
+	.dot {
+		position: absolute;
+		width: 1rem;
+		height: 1rem;
+		translate: -50% -50%;
+		background: var(--surface);
+		border: 0.15rem solid var(--accent);
+		border-radius: 50%;
+	}
+	/* The first corner closes the outline once there are three. */
+	.dot.first {
+		width: 1.6rem;
+		height: 1.6rem;
+		background: var(--accent);
 	}
 </style>
