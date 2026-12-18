@@ -13,6 +13,7 @@ import { handleWorkshop } from './workshop-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
+import { handlePublicGames } from './public-games.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
@@ -69,6 +70,8 @@ export default {
 		if (room) return room;
 		const liveGames = await handleLiveGames(request, env, url);
 		if (liveGames) return liveGames;
+		const publicGames = await handlePublicGames(request, env, url);
+		if (publicGames) return publicGames;
 		const adminAccounts = await handleAdminAccounts(request, env, url);
 		if (adminAccounts) return adminAccounts;
 		const pushKey = await handlePushKey(request, env, url);

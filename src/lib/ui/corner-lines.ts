@@ -4,9 +4,11 @@
  * bottom left"). The keys are Game info's rows; the script's name has no eye, since it is the
  * corner's way into Game info. Replaces the Board settings for the join code, Game time and
  * the day or night, whose saved choices carry over. The day or night and Game time are lines
- * of their own, each with its own eye (Trevor, 2026-10-26).
+ * of their own, each with its own eye (Trevor, 2026-10-26). The game being played (Werewolf,
+ * Mafia) is a line too, now that the app runs more than one (Trevor, 2026-12-17).
  */
 export const CORNER_LINES = [
+	'game',
 	'author',
 	'version',
 	'storyteller',

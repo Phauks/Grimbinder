@@ -21,6 +21,7 @@
 		HISTORY_ITEM,
 		HOME_ITEM,
 		isCurrent,
+		navHref,
 		NAV_SECTIONS,
 		REPORTS_ITEM,
 		LIVE_GAMES_ITEM,
@@ -114,7 +115,7 @@
 </script>
 
 <!-- `href` comes resolved, since a spike's path has its own type (nav.ts). -->
-{#snippet link(item: NavItem | SpikeItem, href = resolve((item as NavItem).path))}
+{#snippet link(item: NavItem | SpikeItem, href = navHref((item as NavItem).path))}
 	<li>
 		<a
 			{href}
