@@ -13,6 +13,7 @@ import { scriptProblems } from './script-problems.ts';
 import { setupCheck } from './setup-check.ts';
 import { setupCountsProbe } from './setup-counts.ts';
 import { votesNeeded } from './votes-needed.ts';
+import { voteWorthProbe } from './vote-worth.ts';
 
 export const PROBES = {
 	'script.game': scriptGame,
@@ -23,6 +24,7 @@ export const PROBES = {
 	'night.steps': nightSteps,
 	'day.votesNeeded': votesNeeded,
 	'day.deadVotes': deadVotes,
+	'day.voteWorth': voteWorthProbe,
 	'game.ends': gameEndsProbe
 } satisfies Record<string, Probe>;
 

@@ -1,0 +1,40 @@
+{
+	"id": "ultimate-werewolf",
+	"name": "Ultimate Werewolf",
+	"version": 1,
+	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
+	"terms": {
+		"host": "Moderator",
+		"elimination": "Execution",
+		"role": "Role",
+		"board": "Grimoire"
+	},
+	"types": [
+		{ "id": "townsfolk", "one": "Villager", "many": "Villagers", "alignment": "good" },
+		{ "id": "demon", "one": "Werewolf", "many": "Werewolves", "alignment": "evil" }
+	],
+	"alignments": [
+		{ "id": "good", "name": "Villagers", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
+		{ "id": "evil", "name": "Werewolves", "informed": true, "win": [{ "matchesOthers": true }] }
+	],
+	"setup": {
+		"kind": "table",
+		"min": 6,
+		"max": 15,
+		"counts": {
+			"6": { "townsfolk": 5, "demon": 1 },
+			"7": { "townsfolk": 6, "demon": 1 },
+			"8": { "townsfolk": 7, "demon": 1 },
+			"9": { "townsfolk": 7, "demon": 2 },
+			"10": { "townsfolk": 8, "demon": 2 },
+			"11": { "townsfolk": 9, "demon": 2 },
+			"12": { "townsfolk": 9, "demon": 3 },
+			"13": { "townsfolk": 10, "demon": 3 },
+			"14": { "townsfolk": 11, "demon": 3 },
+			"15": { "townsfolk": 12, "demon": 3 }
+		}
+	},
+	"day": { "kind": "majority", "votes": "together" },
+	"death": { "reveal": "character", "speak": false, "vote": "none" },
+	"night": { "kind": "host", "narrated": true }
+}

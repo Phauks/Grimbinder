@@ -1,0 +1,222 @@
+{
+	"script": "ultimate-werewolf",
+	"tests": [
+		{
+			"name": "loads as an Ultimate Werewolf script, its own roles not Blood on the Clocktower homebrew",
+			"steps": [
+				{
+					"probe": "script.game",
+					"is": "ultimate-werewolf"
+				},
+				{
+					"probe": "script.problems",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "its roles are the game's own, not custom",
+			"source": "Trevor, 2026-12-17: custom characters are simply those who are not bundled with the base game.",
+			"steps": [
+				{
+					"probe": "script.custom",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "deals one Werewolf for 6 to 8 players, two for 9 to 11 and three for 12 to 15",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Game Setup: \"Werewolf cards (1 for 6–8 players; 2 for 9–11; 3 for 12–15)\".",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [5],
+							"demon": [1]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "nine players get two Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Game Setup: \"Werewolf cards (1 for 6–8 players; 2 for 9–11; 3 for 12–15)\".",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [7],
+							"demon": [2]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the night follows the rulebook's call order: Priest, Bodyguard, Werewolves, Witch, Seer",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Night Call Order; the Apprentice Seer wakes in the Seer's place once the Seer is gone.",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"seer",
+				"apprenticeseer",
+				"priest",
+				"bodyguard",
+				"uwwitch",
+				"villager",
+				"villager",
+				"hunter",
+				"uwmayor"
+			],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "priest", "bodyguard", "werewolf", "uwwitch", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"priest",
+						"bodyguard",
+						"werewolf",
+						"uwwitch",
+						"seer",
+						"apprenticeseer",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "the Masons wake only on the first night",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): Masons wake on the first night to meet.",
+			"cast": ["werewolf", "mason", "mason", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Mayor's vote counts twice",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): the Mayor's vote counts as two.",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"probe": "day.voteWorth",
+					"is": [1, 1, 1, 1, 1, 1, 2]
+				}
+			]
+		},
+		{
+			"name": "an execution needs more than half of the living",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "the Villagers win once every Werewolf is dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), End of the Game: the Villagers win by executing all the Werewolves.",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Werewolves win once they are as many as the Villagers",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), End of the Game: \"the Moderator may declare a Werewolf victory the moment that equality is reached\".",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"rule": "matches-others"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the dead have no vote",
+			"source": "Trevor, 2026-12-17: ghost votes are specific to Clocktower; the game's death part says the dead don't vote.",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"dies": 3
+				},
+				{
+					"probe": "day.deadVotes",
+					"is": [null, null, null, 0, null, null, null]
+				}
+			]
+		}
+	]
+}

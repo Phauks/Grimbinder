@@ -186,5 +186,21 @@
 	"mafia/villager": "house-with-garden",
 	"mafia/detective": "detective",
 	"mafia/doctor": "health-worker",
-	"mafia/mafioso": "person-in-tuxedo"
+	"mafia/mafioso": "person-in-tuxedo",
+	"ultimate-werewolf/villager": "house-with-garden",
+	"ultimate-werewolf/werewolf": "wolf",
+	"ultimate-werewolf/seer": "crystal-ball",
+	"ultimate-werewolf/apprenticeseer": "eye",
+	"ultimate-werewolf/priest": "folded-hands",
+	"ultimate-werewolf/bodyguard": "shield",
+	"ultimate-werewolf/uwwitch": "alembic",
+	"ultimate-werewolf/hunter": "bow-and-arrow",
+	"ultimate-werewolf/uwmayor": "top-hat",
+	"ultimate-werewolf/prince": "prince",
+	"ultimate-werewolf/lycan": "full-moon",
+	"ultimate-werewolf/mason": "brick",
+	"ultimate-werewolf/cursed": "nazar-amulet",
+	"ultimate-werewolf/diseased": "face-with-thermometer",
+	"ultimate-werewolf/uwfool": "clown-face",
+	"ultimate-werewolf/uwpacifist": "dove"
 }
