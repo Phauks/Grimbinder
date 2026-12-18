@@ -55,6 +55,8 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(centre.getByTestId('call-own-face')).toBeVisible();
 	await expect(centre.getByTestId('call-mic')).toBeDisabled();
 	await expect(centre.getByTestId('call-camera')).toBeDisabled();
+	// Joining is said on your face while it lasts, and not once the call says it can't start.
+	await expect(centre.getByTestId('call-waiting')).toBeEmpty();
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
