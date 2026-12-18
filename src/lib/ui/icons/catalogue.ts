@@ -253,13 +253,11 @@ export const ICON_SLOTS = {
 	rotateAnticlockwise: { label: 'Rotate anticlockwise', choices: ['ph:arrow-arc-left'] },
 	rotateClockwise: { label: 'Rotate clockwise', choices: ['ph:arrow-arc-right'] },
 	spread: { label: 'Distribute', choices: ['ph:circle-dashed', 'ph:dots-three-circle'] },
-	/** The room map (plan M105) and the furniture it can hold. */
+	/** The room map (plan M105): seat spots and blockers. */
 	roomMap: { label: 'Room map', choices: ['ph:map-trifold', 'ph:armchair'] },
-	couch: { label: 'Couch', choices: ['ph:couch'] },
-	armchair: { label: 'Armchair', choices: ['ph:armchair'] },
-	chair: { label: 'Chair', choices: ['ph:chair', 'ph:office-chair'] },
-	cushion: { label: 'Floor cushion', choices: ['ph:cylinder', 'ph:circle'] },
-	furnitureTable: { label: 'Table', choices: ['ph:desk', 'ph:picnic-table'] },
+	seatSpot: { label: 'Seat spot', choices: ['ph:map-pin', 'ph:user-circle-plus'] },
+	blocker: { label: 'Blocker', choices: ['ph:square', 'ph:rectangle'] },
+	drawOutline: { label: 'Draw a blocker', choices: ['ph:polygon', 'ph:pencil-simple-line'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

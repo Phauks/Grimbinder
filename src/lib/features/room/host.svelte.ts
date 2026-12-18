@@ -57,7 +57,7 @@ import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
-import { parseSeatLayout, sitsPlaced } from '#lib/ui/seating/seat-layout.ts';
+import { parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-layout.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
@@ -263,13 +263,16 @@ export class RoomHost {
 				// Where the board draws the seats, so phones draw the town the same way (plan J13).
 				const layout = notes ? parseSeatLayout(notes().layout) : seatLayouts.read(game.game.gameId);
 				const corner = this.#corner?.gameId === game.game.gameId ? this.#corner.corner : undefined;
-				// Phones draw no furniture yet: a seat on the room map goes where its place is.
+				// Phones draw no room map yet: a seat with a spot goes where its spot is.
 				const { aspect } = this.#board.aspectOf(game.game.gameId);
 				const state = tableState(
 					this,
 					game.game,
 					game.characters,
-					{ ...sitsPlaced(layout, aspect), ...(aspect !== undefined ? { aspect } : {}) },
+					{
+						...spotsPlaced(layout, game.game.seating),
+						...(aspect !== undefined ? { aspect } : {})
+					},
 					corner
 				);
 				this.#publish({ gameId: game.game.gameId, state });
