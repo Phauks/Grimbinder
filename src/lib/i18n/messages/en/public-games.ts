@@ -75,7 +75,9 @@ export const publicGames = {
 	'public-games.signIn': 'Sign in',
 	// The Storyteller's listing, from New game and the game's Session.
 	'public-games.listing': 'Public listing',
-	'public-games.listOnStart': 'List in Public games',
+	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.
+	'public-games.visibility': 'Visibility',
+	'public-games.public': 'Public',
 	'public-games.listed': 'Listed in Public games',
 	'public-games.aboutGame': 'About the game',
 	'public-games.name': 'Name',

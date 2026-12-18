@@ -41,9 +41,11 @@
 	const exile = $derived(exileThreshold(g, game.characters));
 	const votesLabel = $derived(
 		[
-			block.mostVotes
-				? t('day.count.mostVotes')
-				: t('day.votesBadgeLabel', { count: block.needed, alive: block.alive }),
+			...(block.mostVotes
+				? [t('day.count.mostVotes')]
+				: block.needed === undefined
+					? []
+					: [t('day.votesBadgeLabel', { count: block.needed, alive: block.alive })]),
 			...(exile === undefined
 				? []
 				: [t('day.exileLabel', { count: exile, total: g.seating.length })])
@@ -120,20 +122,28 @@
 		mid-day updates it. Nominations and votes are not tracked, so "more than the player
 		on the block" is left to the Storyteller.
 	-->
-	<CountBadge
-		kind="votes"
-		label={votesLabel}
-		testid="votes-needed"
-		onclick={() => openCount('votes', t('day.votesTitle'))}
-		>{#if exile === undefined}<Icon name="vote" />{block.needed}{:else}
-			<!-- With a living Traveller the same gold badge holds the exile count too, so the row
-			     keeps its five cells (Trevor, 2026-10-28, option A). -->
-			<span class="pair" data-testid="exile-needed"
-				><Icon name="vote" />{block.needed}<span class="split" aria-hidden="true"></span><Icon
-					name="exile"
-				/>{exile}</span
-			>{/if}</CountBadge
-	>
+	<!-- None in a game with no day vote the app counts (its day part is none), until a living
+	     Traveller can be exiled. -->
+	{#if block.needed !== undefined || exile !== undefined}
+		<CountBadge
+			kind="votes"
+			label={votesLabel}
+			testid="votes-needed"
+			onclick={() => openCount('votes', t('day.votesTitle'))}
+			>{#if exile === undefined}<Icon
+					name="vote"
+				/>{block.needed}{:else if block.needed === undefined}<span data-testid="exile-needed"
+					><Icon name="exile" />{exile}</span
+				>{:else}
+				<!-- With a living Traveller the same gold badge holds the exile count too, so the row
+				     keeps its five cells (Trevor, 2026-10-28, option A). -->
+				<span class="pair" data-testid="exile-needed"
+					><Icon name="vote" />{block.needed}<span class="split" aria-hidden="true"></span><Icon
+						name="exile"
+					/>{exile}</span
+				>{/if}</CountBadge
+		>
+	{/if}
 </div>
 
 <CountDialog

@@ -121,7 +121,7 @@
 						aria-label={character.name}
 						onclick={() => onShow(id)}
 					>
-						<CharacterToken {character} size={tokenSize} />
+						<CharacterToken {character} size={tokenSize} showName />
 					</button>
 					<!-- Its reminders, tight to its top right: parked there, out of play (Trevor,
 					     2026-10-18). -->
@@ -143,7 +143,7 @@
 				>
 					{#each stack.ids.slice(0, 3) as id (id)}
 						{@const character = characters.get(id)}
-						{#if character}<CharacterToken {character} size={tokenSize} />{/if}
+						{#if character}<CharacterToken {character} size={tokenSize} showName />{/if}
 					{/each}
 					<span class="stack-count" aria-hidden="true"
 						><CountBadge count={stack.ids.length} warn /></span
@@ -168,7 +168,7 @@
 					aria-label={`Storyteller's ability: ${character.name}`}
 					onclick={() => onShowAbility(held.via)}
 				>
-					<CharacterToken {character} size={tokenSize} />
+					<CharacterToken {character} size={tokenSize} showName />
 				</button>
 				{#if mark}
 					<span class="held">

@@ -1,7 +1,9 @@
 /**
  * How characters are dealt. `table`: counts of each character type by player count, the setup
- * sheet, from `min` to `max` players. A game that leaves it out deals by Blood on the
- * Clocktower's sheet.
+ * sheet, from `min` to `max` players. `free`: no sheet, the host picks how many of each type
+ * for `min` to `max` players. A game that leaves it out deals freely for 3 to 20 players
+ * (Trevor, 2026-12-18: a part left out does nothing, rather than play as Blood on the
+ * Clocktower).
  */
 import {
 	about,
@@ -12,24 +14,43 @@ import {
 	variants,
 	type SpecValue
 } from '#lib/core/data/field-spec.ts';
-import botc from '../botc.json' with { type: 'json' };
 import { gamePart } from './part.ts';
 
 const SPEC = about(
 	'How characters are dealt.',
-	variants({
-		label: 'Table',
-		tag: 'table',
-		spec: about(
-			'Counts of each character type by player count, from the fewest players to the most.',
-			obj({
-				kind: oneOf(['table']),
-				min: about('The fewest players.', NUM),
-				max: about('The most players.', NUM),
-				counts: about('For each player count, how many of each character type.', byKey(byKey(NUM)))
-			})
-		)
-	})
+	variants(
+		{
+			label: 'Table',
+			tag: 'table',
+			spec: about(
+				'Counts of each character type by player count, from the fewest players to the most.',
+				obj({
+					kind: oneOf(['table']),
+					min: about('The fewest players.', NUM),
+					max: about('The most players.', NUM),
+					counts: about(
+						'For each player count, how many of each character type.',
+						byKey(byKey(NUM))
+					)
+				})
+			)
+		},
+		{
+			label: 'Free',
+			tag: 'free',
+			spec: about(
+				'No setup sheet: the host picks how many of each character type.',
+				obj({
+					kind: oneOf(['free']),
+					min: about('The fewest players.', NUM),
+					max: about('The most players.', NUM)
+				})
+			)
+		}
+	)
 );
 
-export const SETUP = gamePart(SPEC, botc.setup as SpecValue<typeof SPEC>);
+/** What a game that leaves setup out deals: any counts, for 3 to 20 players. */
+export const FREE_SETUP: SpecValue<typeof SPEC> = { kind: 'free', min: 3, max: 20 };
+
+export const SETUP = gamePart(SPEC, FREE_SETUP);

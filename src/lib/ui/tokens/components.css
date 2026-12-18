@@ -152,6 +152,17 @@
 	--scratch-white-good: var(--good);
 	--scratch-white-evil: var(--evil);
 	--scratch-white-highlight: var(--token-flower);
+	/* One ink per player on a drawing the table shares (PLAYER_INKS), drawn on parchment. */
+	--scratch-player-1: var(--evil);
+	--scratch-player-2: var(--good);
+	--scratch-player-3: var(--traveller);
+	--scratch-player-4: var(--token-flower);
+	--scratch-player-5: var(--fabled);
+	--scratch-player-6: var(--loric);
+	--scratch-player-7: var(--on-sheet);
+	--scratch-player-8: color-mix(in srgb, var(--good), var(--evil));
+	--scratch-player-9: color-mix(in srgb, var(--traveller), var(--good));
+	--scratch-player-10: color-mix(in srgb, var(--evil), var(--token-flower));
 
 	/*
 	 * The day timer's sky (Trevor, 2026-10-28): gold in the morning, amber through the

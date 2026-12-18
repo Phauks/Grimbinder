@@ -258,7 +258,8 @@ test('Start on opens the game on a later day', async ({ page }) => {
 		await endGame.getByRole('button', { name: 'Cancel' }).tap();
 	}
 	await expect(execution).toBeVisible();
-	await expect(board.getByText('Day 2', { exact: true }).first()).toBeVisible();
+	// The corner's phase line, which a phone's board may fold away when its corner is crowded.
+	await expect(board.getByTestId('board-phase').first()).toHaveText('Day 2');
 	await expect(board.getByRole('button', { name: 'End night', exact: true })).toHaveCount(0);
 });
 

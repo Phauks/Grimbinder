@@ -10,6 +10,7 @@
 	import PlayersPanel from '#lib/features/room/PlayersPanel.svelte';
 	import {
 		PANE_VIEWS,
+		paneSubjects,
 		sidePane,
 		type PaneSubject,
 		type PaneView
@@ -19,7 +20,8 @@
 
 	/**
 	 * The Storyteller's pane (plan M86; the grim as the home screen, Trevor 2026-11-16), beside
-	 * the board where there is room and in a full-screen sheet on a phone. Three subjects, each
+	 * the board where there is room and over it on a phone, where the bar along the bottom picks
+	 * the subject (Trevor, 2026-12-17, "B Bottom tabs"). Three subjects, each
 	 * with a smaller rail of its own views under it (Trevor, 2026-11-18: "i like nav with
 	 * sub-nav"; "only game, players, and more"): Game, the day and night; Players, them and the
 	 * notes; More, what the board's ⋯ menu held. History is Game's last view, so More fits a
@@ -76,22 +78,7 @@
 		history: t('room.pane.history'),
 		session: t('room.pane.session')
 	};
-	const subjects = $derived<
-		{ value: PaneSubject; label: string; count?: number; warn?: boolean }[]
-	>([
-		{ value: 'game', label: t('room.pane.game') },
-		...(watching
-			? []
-			: [
-					{
-						value: 'players' as const,
-						label: t('room.players.title'),
-						count: unread,
-						warn: host.inbox.urgent
-					}
-				]),
-		{ value: 'more', label: t('room.pane.more') }
-	]);
+	const subjects = $derived(paneSubjects(watching, { unread, urgent: host.inbox.urgent }));
 	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({ bluffs, night, seats, sounds });
 	function viewsOf(subject: PaneSubject): PaneView[] {
@@ -99,7 +86,7 @@
 			(view) => !(view in given) || given[view]
 		);
 	}
-	function views(subject: PaneSubject) {
+	function viewTabs(subject: PaneSubject) {
 		return viewsOf(subject).map((view) => ({ value: view, label: labels[view] }));
 	}
 	// A spectator's pane shows what it has: Game in place of Players, Day in place of Night (the
@@ -115,57 +102,69 @@
 
 <div class="storyteller-pane" data-testid="storyteller-pane">
 	<!-- The day's counts head the pane on every view (Trevor, 2026-11-20: "they should be on every
-	     screen on the top"); which day it is, game info already says. On a phone they are in the
-	     sheet's header instead (BoardPane). -->
-	{#if sidePane.beside}<div class="game-line"><DayCounts game={live} onBoard /></div>{/if}
-	<Tabs
-		bind:value={() => subject, (value) => (sidePane.subject = value)}
-		tabs={subjects}
-		label={t('room.players.pane')}
-		segmented
-	>
-		{#snippet panel(subject)}
-			<div class="subject">
-				<Tabs
-					bind:value={() => viewIn(subject), (value) => (sidePane.views[subject] = value)}
-					tabs={views(subject)}
-					label={t('room.pane.views', {
-						subject: subjects.find((s) => s.value === subject)?.label ?? ''
-					})}
-					segmented="minor"
-				>
-					{#snippet panel(view)}
-						{#if view === 'day'}
-							<div class="phase" data-testid="pane-day">
-								{@render day()}
-							</div>
-						{:else if view === 'night'}
-							<div class="phase" data-testid="pane-night">{@render night?.()}</div>
-						{:else if view === 'bluffs'}
-							<div class="phase">{@render bluffs?.()}</div>
-						{:else if view === 'players'}
-							<div class="players"><PlayersPanel {game} {run} /></div>
-						{:else if view === 'notes'}
-							<!-- Each written where it sits (Trevor, 2026-11-02). -->
-							<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>
-						{:else if view === 'seats'}
-							<div class="phase">{@render seats?.()}</div>
-						{:else if view === 'sounds'}
-							<div class="phase">{@render sounds?.()}</div>
-						{:else if view === 'theme'}
-							<!-- The board's looks beside the board, their preview (Trevor, 2026-11-18). -->
-							<div class="notes" data-testid="pane-theme"><ThemePanel /></div>
-						{:else if view === 'history'}
-							<div class="phase">{@render history()}</div>
-						{:else}
-							<div class="phase">{@render session()}</div>
-						{/if}
-					{/snippet}
-				</Tabs>
-			</div>
-		{/snippet}
-	</Tabs>
+	     screen on the top"); which day it is, game info already says. On a phone they are small,
+	     as they were in the sheet's header (2026-11-19, "B Header, compact"). -->
+	<div class="game-line">
+		{#if sidePane.beside}<DayCounts game={live} onBoard />{:else}<DayCounts
+				game={live}
+				compact
+			/>{/if}
+	</div>
+	{#if sidePane.beside}
+		<Tabs
+			bind:value={() => subject, (value) => (sidePane.subject = value)}
+			tabs={subjects}
+			label={t('room.players.pane')}
+			segmented
+		>
+			{#snippet panel(subject)}{@render views(subject)}{/snippet}
+		</Tabs>
+	{:else}
+		<!-- On a phone the bar along the bottom picks the subject (PaneScreen). -->
+		{@render views(subject)}
+	{/if}
 </div>
+
+{#snippet views(subject: PaneSubject)}
+	<div class="subject">
+		<Tabs
+			bind:value={() => viewIn(subject), (value) => (sidePane.views[subject] = value)}
+			tabs={viewTabs(subject)}
+			label={t('room.pane.views', {
+				subject: subjects.find((s) => s.value === subject)?.label ?? ''
+			})}
+			segmented="minor"
+		>
+			{#snippet panel(view)}
+				{#if view === 'day'}
+					<div class="phase" data-testid="pane-day">
+						{@render day()}
+					</div>
+				{:else if view === 'night'}
+					<div class="phase" data-testid="pane-night">{@render night?.()}</div>
+				{:else if view === 'bluffs'}
+					<div class="phase">{@render bluffs?.()}</div>
+				{:else if view === 'players'}
+					<div class="players"><PlayersPanel {game} {run} /></div>
+				{:else if view === 'notes'}
+					<!-- Each written where it sits (Trevor, 2026-11-02). -->
+					<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>
+				{:else if view === 'seats'}
+					<div class="phase">{@render seats?.()}</div>
+				{:else if view === 'sounds'}
+					<div class="phase">{@render sounds?.()}</div>
+				{:else if view === 'theme'}
+					<!-- The board's looks beside the board, their preview (Trevor, 2026-11-18). -->
+					<div class="notes" data-testid="pane-theme"><ThemePanel /></div>
+				{:else if view === 'history'}
+					<div class="phase">{@render history()}</div>
+				{:else}
+					<div class="phase">{@render session()}</div>
+				{/if}
+			{/snippet}
+		</Tabs>
+	</div>
+{/snippet}
 
 <style>
 	/* The tabs fill the pane, so Players' list and chosen player each scroll on their own. */

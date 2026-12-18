@@ -31,6 +31,7 @@ export type GamePage =
 	| '/spyfall'
 	| '/insider'
 	| '/werewords'
+	| '/fake-artist'
 	| '/one-night'
 	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
@@ -39,6 +40,7 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/spyfall',
 	'/insider',
 	'/werewords',
+	'/fake-artist',
 	'/one-night',
 	'/cheese-thief'
 ];
@@ -56,6 +58,8 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/insider');
 		case '/werewords':
 			return resolve('/werewords');
+		case '/fake-artist':
+			return resolve('/fake-artist');
 		case '/one-night':
 			return resolve('/one-night');
 		case '/cheese-thief':

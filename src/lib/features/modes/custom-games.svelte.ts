@@ -5,7 +5,8 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { parseGame, type GameFile } from '#lib/core/modes/index.ts';
+import { type GameFile } from '#lib/core/modes/index.ts';
+import { readGameFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:custom-games:v1';
@@ -14,7 +15,7 @@ function read(): GameFile[] {
 	const raw = readStored(KEY);
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((g) => {
-		const parsed = parseGame(g);
+		const parsed = readGameFile(g);
 		return parsed.ok && !rulesetById(parsed.game.id) ? [parsed.game] : [];
 	});
 }
@@ -24,7 +25,7 @@ let list = $state.raw<GameFile[]>(read());
 function write(next: GameFile[]) {
 	list = next;
 	// Storage blocked: the game stays for this visit only.
-	writeStored(KEY, next);
+	writeStored(KEY, next.map(stampRevision));
 }
 
 export const customGames = {
@@ -33,7 +34,7 @@ export const customGames = {
 	},
 	/** Saves a checked game file, replacing one of the same id. */
 	add(value: unknown, known?: ReadonlySet<CharacterId>) {
-		const parsed = parseGame(value, known);
+		const parsed = readGameFile(value, known);
 		if (!parsed.ok) return parsed;
 		if (rulesetById(parsed.game.id))
 			return { ok: false as const, issues: ['id: is a built-in game; give your game its own id'] };

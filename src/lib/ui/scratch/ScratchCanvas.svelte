@@ -4,18 +4,18 @@
 	import {
 		addPoint,
 		fitScale,
-		type ScratchColour,
+		type ScratchInk,
 		type ScratchStroke,
 		type ScratchTool
 	} from '#lib/core/scratch/scratch.ts';
 	import { rememberPadShape } from './pad-shape.svelte.ts';
 	import { drawAll, drawSegment, finish, inkColours, type InkColours } from './render.ts';
-	import type { ScratchPadState } from './scratch-store.svelte.ts';
+	import type { ScratchSurface } from './scratch-store.svelte.ts';
 
 	interface Props {
-		pad: ScratchPadState;
+		pad: ScratchSurface;
 		tool: ScratchTool;
-		colour: ScratchColour;
+		colour: ScratchInk;
 		/** Base width of new strokes, a fraction of the pad's width (see `sizeWidth`). */
 		size: number;
 		/** Shows the size ring in the middle of the pad, while its size slider moves. */
