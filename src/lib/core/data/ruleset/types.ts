@@ -39,6 +39,8 @@ export type DayRule = PartValue<'day'>;
 export type DeathRule = PartValue<'death'>;
 /** Who runs the night (`parts/night.ts`). */
 export type NightRule = PartValue<'night'>;
+/** How the game moves through its rounds, and their names (`parts/rounds.ts`). */
+export type RoundsRule = PartValue<'rounds'>;
 
 /** Every part of a game (`parts/index.ts`). */
 export type GameParts = { [K in keyof typeof GAME_PARTS]: PartValue<K> };

@@ -12,7 +12,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.service-worker.json --noEmit && npm run check:worker",
 		"check:worker": "npm run cf-typegen && tsc -p worker/tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"lint": "prettier --check . && eslint . --concurrency 2 && npm run lint:colors && npm run lint:px && npm run lint:layers && npm run lint:separators && npm run lint:motion && npm run lint:lines && npm run lint:knip && npm run lint:knip:prod && npm run check:rules-coverage",
+		"lint": "prettier --check . --cache --cache-strategy content --cache-location node_modules/.cache/lint/prettier && eslint . --concurrency 2 --cache --cache-strategy content --cache-location node_modules/.cache/lint/eslint && npm run lint:colors && npm run lint:px && npm run lint:layers && npm run lint:separators && npm run lint:motion && npm run lint:lines && npm run lint:knip && npm run lint:knip:prod && npm run check:rules-coverage",
 		"lint:colors": "node scripts/check-colors.ts --run",
 		"lint:px": "node scripts/check-px.ts --run",
 		"lint:layers": "node scripts/check-layers.ts --run",
@@ -36,6 +36,7 @@
 		"deploy:staging": "npm run build && wrangler deploy --env staging",
 		"sync:data": "node scripts/sync-data.ts",
 		"bots": "node scripts/room-bots.ts",
+		"brand:sync": "node scripts/brand-sync.ts",
 		"scaffold:rules-tests": "node scripts/scaffold-rules-tests.ts",
 		"export:setup-prep": "node scripts/export-setup-prep.ts",
 		"export:reminder-placeholders": "node scripts/export-reminder-placeholders.ts"

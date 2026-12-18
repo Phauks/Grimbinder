@@ -1,0 +1,342 @@
+{
+	"tests": [
+		{
+			"name": "night info: is shown a good Townsfolk or Outsider and their character, the Grandchild first",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother",
+			"cast": ["grandmother", "professor", "butler", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": ["professor", "grandmother", "Grandchild"]
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"choice": {
+						"seats": ["@professor"],
+						"characterId": "professor"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"choice": {
+						"seats": ["@butler"],
+						"characterId": "butler"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"choice": {
+						"seats": ["@imp"],
+						"characterId": "imp"
+					},
+					"is": false
+				},
+				{
+					"probe": "learnedRoles",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"at": "rows.0",
+					"matches": {
+						"target": "@professor",
+						"characterIds": ["professor"],
+						"marked": true
+					}
+				}
+			]
+		},
+		{
+			"name": "night info: learns on the first night and checks her death on other nights",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother",
+			"cast": ["grandmother", "professor", "butler", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": ["professor", "grandmother", "Grandchild"]
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "grandmother",
+					"night": "first",
+					"matches": {
+						"kind": "picker"
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "grandmother",
+					"night": "other",
+					"matches": {
+						"kind": "death"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 1: Grandmother dies after Demon kills Professor grandchild",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother#Examples",
+			"quote": "During the first night, the Grandmother wakes and learns that Julian, their Grandchild, is the Professor. Three nights later, Julian is killed by the Demon, so the Grandmother dies too.",
+			"cast": ["grandmother", "professor", "chef", "imp", "empath"],
+			"steps": [
+				{
+					"reminder": ["professor", "grandmother", "Grandchild"]
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"choice": {
+						"seats": ["@professor"],
+						"characterId": "professor"
+					},
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["professor", "imp"]
+				},
+				{
+					"probe": "deathCheck",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"at": "verdict",
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@grandmother"],
+						"because": "demon-kill"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Gambler grandchild dies gambling; Grandmother survives",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother#Examples",
+			"quote": "The Grandmother knows that Lewis, their Grandchild, is the Gambler. Lewis gambles and dies because of it. The Grandmother remains alive.",
+			"cast": ["grandmother", "gambler", "chef", "imp", "empath"],
+			"steps": [
+				{
+					"reminder": ["gambler", "grandmother", "Grandchild"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["gambler", "gambler"]
+				},
+				{
+					"probe": "deathCheck",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"at": "verdict",
+					"matches": {
+						"kind": "no-death",
+						"because": "not-demon-kill"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Tinker grandchild killed, but drunk Grandmother survives",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother#Examples",
+			"quote": "The Grandmother knows that Sarah, their Grandchild, is the Tinker. Sarah is killed by the Demon, but the Grandmother is drunk because of the Sailor, so the Grandmother remains alive.",
+			"cast": ["grandmother", "tinker", "chef", "imp", "sailor"],
+			"steps": [
+				{
+					"reminder": ["tinker", "grandmother", "Grandchild"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["grandmother", "sailor", "Drunk"]
+				},
+				{
+					"dies": ["tinker", "imp"]
+				},
+				{
+					"probe": "deathCheck",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"at": "verdict",
+					"matches": {
+						"kind": "no-death",
+						"because": "impaired",
+						"impairments": [
+							{
+								"reason": "drunk",
+								"source": {
+									"characterId": "sailor"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "prepares a Grandchild before the first night, on a good player other than the Grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother#How_to_Run",
+			"quote": "When preparing the first night, choose a Grandchild by marking any good character with the GRANDCHILD reminder.",
+			"cast": ["grandmother", "professor", "butler", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "grandmother",
+					"matches": [
+						{
+							"tokens": ["Grandchild"]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Grandchild"
+					},
+					"seat": "professor",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Grandchild"
+					},
+					"seat": "butler",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Grandchild"
+					},
+					"seat": "poisoner",
+					"is": ["alignment"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Grandchild"
+					},
+					"seat": "grandmother",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "points at the Grandchild and shows their character on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother#How_to_Run",
+			"quote": "During the first night, wake the Grandmother and show them the character token marked GRANDCHILD, then point at the Grandchild player, then put the Grandmother to sleep.",
+			"cast": ["grandmother", "professor", "butler", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"reminder": ["butler", "grandmother", "Grandchild"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"night": "first",
+					"at": "seatCount",
+					"is": 1
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"choice": {
+						"seats": ["@butler"],
+						"characterId": "butler"
+					},
+					"is": true,
+					"night": "first"
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"choice": {
+						"seats": ["@butler"],
+						"characterId": "professor"
+					},
+					"is": false,
+					"night": "first"
+				}
+			]
+		},
+		{
+			"name": "marks the Grandmother Dead when the Demon kills the Grandchild",
+			"source": "https://wiki.bloodontheclocktower.com/Grandmother#How_to_Run",
+			"quote": "If the Demon kills the Grandchild, the Grandmother dies - mark them with the DEAD reminder.",
+			"cast": ["grandmother", "professor", "butler", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"reminder": ["butler", "grandmother", "Grandchild"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Dead"
+					},
+					"seat": "grandmother",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Dead"
+					},
+					"seat": "butler",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "grandmother",
+					"contains": "grandmother"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "butler",
+					"not": true,
+					"contains": "grandmother"
+				},
+				{
+					"dies": ["butler", "imp"]
+				},
+				{
+					"probe": "deathCheck",
+					"seat": "grandmother",
+					"character": "grandmother",
+					"at": "verdict",
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@grandmother"]
+					}
+				}
+			]
+		}
+	]
+}

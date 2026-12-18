@@ -8,7 +8,8 @@ import type { VoteChoice } from '#lib/core/sync/vote-choice.ts';
  */
 export type VotePick =
 	| { subject: 'script' | 'mode'; id: string }
-	| { subject: 'rules'; ids: string[] }
+	/** The rules kept from a rules-only vote, and the game they were offered for. */
+	| { subject: 'rules'; ids: string[]; game?: string }
 	/** A mixed choice (plan M33): each part it names; a part left out keeps New game's own. */
 	| ({ subject: 'choice' } & VoteChoice);
 

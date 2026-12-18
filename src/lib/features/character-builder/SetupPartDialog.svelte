@@ -11,7 +11,7 @@
 	} from '#lib/core/rules/abilities/ability-parts.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -92,7 +92,7 @@
 		value,
 		label: t(`character-builder.setupKind.${value}`)
 	}));
-	const typeOptions = SEATED_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }));
+	const typeOptions = SEATED_TYPES.map((value) => ({ value, label: typeLabel(value) }));
 	const secondOptions = (['none', 'or', 'to'] as const).map((value) => ({
 		value,
 		label: t(`character-builder.second.${value}`)

@@ -1,0 +1,1462 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Summoner turns Snitch into Lleech",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#Examples",
+			"quote": "On the third night, the Summoner chooses the Snitch player, and the Lleech. The Snitch becomes the evil Lleech, and chooses a player to poison, and a player to kill.",
+			"cast": ["summoner", "snitch", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["summoner", "summoner", "Night 3"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": "@summoner"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "summoner",
+					"contains": "@snitch"
+				},
+				{
+					"becomes": ["snitch", "lleech", "evil"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snitch",
+					"matches": {
+						"characterId": "lleech",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Summoner executed on day one; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#Examples",
+			"quote": "On the first day, the Summoner is executed. Good wins.",
+			"cast": ["chef", "empath", "monk", "mayor", "summoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "summoner"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "dead-without-demon",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Alchemist turned into Leviathan, revealed at dawn",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#Examples",
+			"quote": "On the third night, the Summoner turns the Alchemist into the Leviathan. At dawn, all players learn that Leviathan is in play, and that it is day three of five.",
+			"cast": ["summoner", "alchemist", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["summoner", "summoner", "Night 3"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": "@summoner"
+				},
+				{
+					"becomes": ["alchemist", "leviathan", "evil"]
+				},
+				{
+					"probe": "nightOrder",
+					"night": "other",
+					"at": "steps",
+					"includes": {
+						"id": "leviathan",
+						"afterDawn": true
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayNumber",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "deals no Demon, a Townsfolk in its place",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#How_to_Run",
+			"quote": "During the setup phase, remove the Demon and add a Townsfolk.",
+			"steps": [
+				{
+					"probe": "setupModifierFor",
+					"character": "summoner",
+					"matches": {
+						"ops": [
+							{
+								"kind": "set",
+								"type": "demon",
+								"values": [0]
+							}
+						],
+						"notes": ["Put a Townsfolk in the bag instead of the Demon."]
+					}
+				}
+			]
+		},
+		{
+			"name": "counts the nights with Night 1, Night 2 and Night 3 on the Summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#How_to_Run",
+			"quote": "When preparing the first night, put the Summoner’s NIGHT 1 reminder by the Summoner. When preparing the second night, put the Summoner’s NIGHT 2 reminder by the Summoner. When preparing the third night, put the Summoner’s NIGHT 3 reminder by the Summoner.",
+			"cast": ["summoner", "snitch", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "summoner",
+					"at": "0",
+					"matches": {
+						"tokens": ["Night 1"],
+						"target": "the Summoner"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "summoner",
+						"label": "Night 1"
+					},
+					"seat": "summoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "summoner",
+						"label": "Night 1"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "summoner",
+						"label": "Night 2"
+					},
+					"seat": "summoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "summoner",
+						"label": "Night 2"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "summoner",
+						"label": "Night 3"
+					},
+					"seat": "summoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "summoner",
+						"label": "Night 3"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				}
+			]
+		},
+		{
+			"name": "gives the Summoner the 3 bluffs on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#How_to_Run",
+			"quote": "During the first night, show the Summoner 3 not-in-play characters as bluffs.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "summoner",
+					"at": "1",
+					"matches": {
+						"text": "Choose 3 not-in-play good characters as the Summoner’s bluffs"
+					}
+				},
+				{
+					"probe": "rulesOf",
+					"character": "summoner",
+					"at": "evilInfo.notes.demoninfo",
+					"is": "there is no Demon yet; the Summoner gets the bluffs."
+				}
+			]
+		},
+		{
+			"name": "makes an evil Demon only on the night the Summoner has Night 3",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#How_to_Run",
+			"quote": "During the night, if the Summoner has a NIGHT 3 reminder, wake the Summoner. They point at a player, and to a Demon icon on the character sheet.",
+			"cast": ["summoner", "snitch", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["summoner", "summoner", "Night 2"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": null
+				},
+				{
+					"probe": "rulesOf",
+					"character": "summoner",
+					"at": "changesCharacter",
+					"matches": {
+						"types": ["demon"],
+						"alignment": "evil",
+						"token": "Night 3"
+					}
+				}
+			]
+		},
+		{
+			"name": "shows the chosen player the Demon they became",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner#How_to_Run",
+			"quote": "Wake the chosen player. Show the YOU ARE info token, then the Demon token. Show the YOU ARE info token, then give a thumbs down. Replace their character token with the Demon token and put the new Demon to sleep.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "summoner",
+					"night": "other",
+					"changed": ["lleech"],
+					"includes": {
+						"token": {
+							"id": "you-are"
+						},
+						"filled": {
+							"characterIds": ["lleech"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Clockmaker jinx: is data in the Summoner's rules",
+			"jinx": "clockmaker",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "The Summoner registers as the Demon to the Clockmaker.",
+			"script": ["clockmaker", "summoner", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "summoner",
+					"b": "clockmaker",
+					"is": {
+						"registersTo": {
+							"types": ["demon"],
+							"always": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Clockmaker jinx: registers as the Demon to the Clockmaker only",
+			"jinx": "clockmaker",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "The Summoner registers as the Demon to the Clockmaker.",
+			"script": ["clockmaker", "summoner", "poisoner", "chef", "empath"],
+			"cast": ["clockmaker", "summoner", "chef", "poisoner", "empath"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "clockmaker",
+					"includes": {
+						"seatId": "@summoner",
+						"types": ["demon"]
+					}
+				},
+				{
+					"probe": "registrations",
+					"not": true,
+					"includes": {
+						"seatId": "@summoner"
+					}
+				}
+			]
+		},
+		{
+			"name": "Clockmaker jinx: gives the Clockmaker the steps from the Summoner to the nearest Minion",
+			"jinx": "clockmaker",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "The Summoner registers as the Demon to the Clockmaker.",
+			"script": ["clockmaker", "summoner", "poisoner", "chef", "empath"],
+			"cast": ["clockmaker", "summoner", "chef", "poisoner", "empath"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "clockmaker",
+					"character": "clockmaker",
+					"at": "options",
+					"matches": [
+						{
+							"number": 2
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Courtier jinx: is data in the Summoner's rules",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability, the Storyteller has the Summoner ability.",
+			"script": ["summoner", "courtier", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "courtier",
+					"is": {
+						"storytellerHas": {
+							"once": "no-ability"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Courtier jinx: says so at the Summoner's step once its player has no ability",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability, the Storyteller has the Summoner ability.",
+			"script": ["summoner", "courtier", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "courtier", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-has"
+					}
+				},
+				{
+					"reminder": ["summoner", "courtier", "Drunk 1"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"includes": {
+						"kind": "storyteller-has",
+						"seatId": "@summoner",
+						"source": {
+							"characterId": "summoner",
+							"seatId": "@summoner"
+						},
+						"partner": "courtier"
+					}
+				}
+			]
+		},
+		{
+			"name": "Courtier jinx: says nothing for a dead Summoner",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability",
+			"script": ["summoner", "courtier", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "courtier", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["summoner", "courtier", "Drunk 1"]
+				},
+				{
+					"dies": "summoner"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-has"
+					}
+				}
+			]
+		},
+		{
+			"name": "Courtier jinx: says nothing off the jinxed script",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability",
+			"script": ["summoner", "poisoner", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"poisoned": "summoner"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-has"
+					}
+				}
+			]
+		},
+		{
+			"name": "Preacher jinx: is data in the Summoner's rules",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability, the Storyteller has the Summoner ability.",
+			"script": ["summoner", "preacher", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "preacher",
+					"is": {
+						"storytellerHas": {
+							"once": "no-ability"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Preacher jinx: says so at the Summoner's step once its player has no ability",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability, the Storyteller has the Summoner ability.",
+			"script": ["summoner", "preacher", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "preacher", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-has"
+					}
+				},
+				{
+					"reminder": ["summoner", "preacher", "No Ability"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"includes": {
+						"kind": "storyteller-has",
+						"seatId": "@summoner",
+						"source": {
+							"characterId": "summoner",
+							"seatId": "@summoner"
+						},
+						"partner": "preacher"
+					}
+				}
+			]
+		},
+		{
+			"name": "Preacher jinx: says nothing for a dead Summoner",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability",
+			"script": ["summoner", "preacher", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "preacher", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["summoner", "preacher", "No Ability"]
+				},
+				{
+					"dies": "summoner"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-has"
+					}
+				}
+			]
+		},
+		{
+			"name": "Preacher jinx: says nothing off the jinxed script",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner has no ability",
+			"script": ["summoner", "poisoner", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"poisoned": "summoner"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "summoner",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-has"
+					}
+				}
+			]
+		},
+		{
+			"name": "Engineer jinx: is data in the Summoner's rules",
+			"jinx": "engineer",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner is removed from play, the Storyteller has the Summoner ability.",
+			"script": ["summoner", "engineer", "poisoner", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "engineer", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "engineer",
+					"is": {
+						"storytellerHas": {
+							"once": "changed"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Engineer jinx: gives the Storyteller the Summoner ability when the Engineer changes its living player",
+			"jinx": "engineer",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner is removed from play, the Storyteller has the Summoner ability.",
+			"script": ["summoner", "engineer", "poisoner", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "engineer", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "storytellerGains",
+					"seat": "summoner",
+					"by": "engineer",
+					"is": "summoner"
+				},
+				{
+					"probe": "storytellerGains",
+					"seat": "chef",
+					"by": "engineer",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Engineer jinx: adds the Summoner's step for the Storyteller once they have it",
+			"jinx": "engineer",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "the Storyteller has the Summoner ability.",
+			"script": ["summoner", "engineer", "poisoner", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "engineer", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@summoner",
+						"characterId": "poisoner",
+						"by": "engineer"
+					}
+				},
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "engineer",
+						"characterId": "summoner"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "summoner",
+							"via": "engineer"
+						}
+					]
+				},
+				{
+					"probe": "withStorytellerSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "storyteller:engineer:summoner"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Engineer jinx: gives nothing for a dead Summoner",
+			"jinx": "engineer",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner is removed from play",
+			"script": ["summoner", "engineer", "poisoner", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "engineer", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "summoner"
+				},
+				{
+					"probe": "storytellerGains",
+					"seat": "summoner",
+					"by": "engineer",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Engineer jinx: gives nothing off the jinxed script",
+			"jinx": "engineer",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the living Summoner is removed from play",
+			"script": ["summoner", "engineer", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "engineer", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "storytellerGains",
+					"seat": "summoner",
+					"by": "pithag",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Hatter jinx: is data in the Summoner's rules",
+			"jinx": "hatter",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner creates a second living Demon, deaths tonight are arbitrary.",
+			"script": ["summoner", "hatter", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "hatter",
+					"is": {
+						"arbitraryDeaths": {}
+					}
+				},
+				{
+					"probe": "arbitraryDeathPartners",
+					"changer": "summoner",
+					"is": ["hatter"]
+				}
+			]
+		},
+		{
+			"name": "Hatter jinx: makes deaths tonight arbitrary with another Demon alive",
+			"jinx": "hatter",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner creates a second living Demon, deaths tonight are arbitrary.",
+			"script": ["summoner", "hatter", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Hatter jinx: leaves deaths as usual for the only living Demon",
+			"jinx": "hatter",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "hatter", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "imp"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Hatter jinx: leaves deaths as usual when the summoned player is dead",
+			"jinx": "hatter",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "hatter", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "chef"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Hatter jinx: leaves deaths as usual off the jinxed script",
+			"jinx": "hatter",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Kazali jinx: is data in the Summoner's rules",
+			"jinx": "kazali",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner creates a second living Demon, deaths tonight are arbitrary.",
+			"script": ["summoner", "kazali", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "kazali",
+					"is": {
+						"arbitraryDeaths": {}
+					}
+				},
+				{
+					"probe": "arbitraryDeathPartners",
+					"changer": "summoner",
+					"is": ["kazali"]
+				}
+			]
+		},
+		{
+			"name": "Kazali jinx: makes deaths tonight arbitrary with another Demon alive",
+			"jinx": "kazali",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner creates a second living Demon, deaths tonight are arbitrary.",
+			"script": ["summoner", "kazali", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Kazali jinx: leaves deaths as usual for the only living Demon",
+			"jinx": "kazali",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "kazali", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "imp"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Kazali jinx: leaves deaths as usual when the summoned player is dead",
+			"jinx": "kazali",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "kazali", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "chef"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Kazali jinx: leaves deaths as usual off the jinxed script",
+			"jinx": "kazali",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: is data in the Summoner's rules",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner creates a second living Demon, deaths tonight are arbitrary.",
+			"script": ["summoner", "pithag", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "pithag",
+					"is": {
+						"arbitraryDeaths": {}
+					}
+				},
+				{
+					"probe": "arbitraryDeathPartners",
+					"changer": "summoner",
+					"is": ["pithag"]
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: makes deaths tonight arbitrary with another Demon alive",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner creates a second living Demon, deaths tonight are arbitrary.",
+			"script": ["summoner", "pithag", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: leaves deaths as usual for the only living Demon",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "pithag", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "imp"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: leaves deaths as usual when the summoned player is dead",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "pithag", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "chef"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Pit-Hag jinx: leaves deaths as usual off the jinxed script",
+			"jinx": "pithag",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "a second living Demon",
+			"script": ["summoner", "imp", "fanggu", "chef", "empath", "monk"],
+			"cast": ["summoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "arbitraryDeathsTonight",
+					"changer": "summoner",
+					"seat": "chef",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is data in the Summoner's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If Legion is summoned, all evil players become Legion.",
+			"script": ["summoner", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["summoner", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "summoner",
+					"b": "legion",
+					"is": {
+						"allEvilBecome": {}
+					}
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "legion",
+					"matches": {
+						"allEvilBecome": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: turns every other evil player, alive or dead, into Legion, the Summoner too",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "all evil players become Legion.",
+			"script": ["summoner", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["summoner", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"dies": "poisoner"
+				},
+				{
+					"becomes": ["imp", "legion"]
+				},
+				{
+					"probe": "allEvilBecoming",
+					"changer": "summoner",
+					"created": "legion",
+					"is": ["@summoner", "@poisoner"]
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: leaves the evil team alone for any other character",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "all evil players become Legion.",
+			"script": ["summoner", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["summoner", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"becomes": ["imp", "legion"]
+				},
+				{
+					"probe": "allEvilBecoming",
+					"changer": "summoner",
+					"created": "imp",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: leaves the evil team alone off the jinxed script",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "all evil players become Legion.",
+			"script": ["summoner", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"cast": ["summoner", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "allEvilBecoming",
+					"changer": "summoner",
+					"created": "legion",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Lord of Typhon jinx: is data in the Summoner's rules",
+			"jinx": "lordoftyphon",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If a Lord of Typhon is summoned, they must neighbor a Minion & their other neighbor becomes an evil Minion.",
+			"script": ["summoner", "lordoftyphon", "poisoner", "spy", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "lordoftyphon",
+					"is": {
+						"alsoBecomes": {
+							"type": "minion",
+							"players": "neighbours"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Lord of Typhon jinx: makes the other neighbour of a player beside a Minion an evil Minion",
+			"jinx": "lordoftyphon",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "their other neighbor becomes an evil Minion.",
+			"script": ["summoner", "lordoftyphon", "poisoner", "spy", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "neighbourBecoming",
+					"changer": "summoner",
+					"created": "lordoftyphon",
+					"seat": "chef",
+					"is": {
+						"type": "minion",
+						"fits": true,
+						"becomes": "@empath"
+					}
+				}
+			]
+		},
+		{
+			"name": "Lord of Typhon jinx: says a player beside no Minion does not fit",
+			"jinx": "lordoftyphon",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "they must neighbor a Minion",
+			"script": ["summoner", "lordoftyphon", "poisoner", "spy", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "neighbourBecoming",
+					"changer": "summoner",
+					"created": "lordoftyphon",
+					"seat": "monk",
+					"is": {
+						"type": "minion",
+						"fits": false
+					}
+				}
+			]
+		},
+		{
+			"name": "Lord of Typhon jinx: skips dead players, as neighbours are the nearest living ones",
+			"jinx": "lordoftyphon",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "they must neighbor a Minion",
+			"script": ["summoner", "lordoftyphon", "poisoner", "spy", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "neighbourBecoming",
+					"changer": "summoner",
+					"created": "lordoftyphon",
+					"seat": "empath",
+					"is": {
+						"type": "minion",
+						"fits": true,
+						"becomes": "@monk"
+					}
+				}
+			]
+		},
+		{
+			"name": "Lord of Typhon jinx: asks nothing of any other Demon",
+			"jinx": "lordoftyphon",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If a Lord of Typhon is summoned",
+			"script": ["summoner", "lordoftyphon", "poisoner", "spy", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "neighbourBecoming",
+					"changer": "summoner",
+					"created": "imp",
+					"seat": "chef",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: is data in the Summoner's rules",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Poppy Grower is alive on the 3rd night, the Summoner chooses which Demon but not which player.",
+			"script": ["summoner", "poppygrower", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "poppygrower", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "poppygrower",
+					"is": {
+						"storytellerChooses": {
+							"what": "player",
+							"when": ["partner-alive"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: leaves the player to the Storyteller while the Poppy Grower lives",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "the Summoner chooses which Demon but not which player.",
+			"script": ["summoner", "poppygrower", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "poppygrower", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "storytellerPicksNow",
+					"changer": "summoner",
+					"is": ["poppygrower"]
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: gives the Summoner the usual choice once the Poppy Grower is dead",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Poppy Grower is alive on the 3rd night",
+			"script": ["summoner", "poppygrower", "chef", "empath", "monk", "imp"],
+			"cast": ["summoner", "poppygrower", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "poppygrower"
+				},
+				{
+					"probe": "storytellerPicksNow",
+					"changer": "summoner",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Pukka jinx: is data in the Summoner's rules",
+			"jinx": "pukka",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "The Summoner may summon a Pukka on the 2nd night instead of the 3rd.",
+			"script": ["summoner", "pukka", "imp", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "summoner",
+					"partner": "pukka",
+					"is": {
+						"changesCharacter": {
+							"token": "Night 2"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Pukka jinx: lets the Summoner make only a Pukka on its 2nd night",
+			"jinx": "pukka",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "The Summoner may summon a Pukka on the 2nd night instead of the 3rd.",
+			"script": ["summoner", "pukka", "imp", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"reminder": ["summoner", "summoner", "Night 2"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": "@summoner"
+				},
+				{
+					"probe": "earlyOnly",
+					"character": "summoner",
+					"is": ["pukka"]
+				}
+			]
+		},
+		{
+			"name": "Pukka jinx: keeps the usual choice of Demon on the 3rd night",
+			"jinx": "pukka",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "instead of the 3rd.",
+			"script": ["summoner", "pukka", "imp", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"reminder": ["summoner", "summoner", "Night 3"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": "@summoner"
+				},
+				{
+					"probe": "earlyOnly",
+					"character": "summoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Pukka jinx: summons nothing on the 2nd night without the Pukka on the script",
+			"jinx": "pukka",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "The Summoner may summon a Pukka on the 2nd night",
+			"script": ["summoner", "imp", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"reminder": ["summoner", "summoner", "Night 2"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Zombuul jinx: needs no jinx data",
+			"jinx": "zombuul",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner summons a dead player into the Zombuul, the Zombuul has already \"died once\".",
+			"script": ["summoner", "zombuul", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "summoner",
+					"b": "zombuul",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Zombuul jinx: lets the Summoner choose a dead player",
+			"jinx": "zombuul",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "If the Summoner summons a dead player into the Zombuul",
+			"script": ["summoner", "zombuul", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "summoner",
+					"contains": "@monk"
+				}
+			]
+		},
+		{
+			"name": "Zombuul jinx: keeps the summoned Zombuul alive though marked dead, as after its first death",
+			"jinx": "zombuul",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "the Zombuul has already \"died once\".",
+			"script": ["summoner", "zombuul", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@monk",
+						"characterId": "zombuul",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "livesWhileDead",
+					"seat": "monk",
+					"is": true
+				},
+				{
+					"probe": "aliveForEnd",
+					"seat": "monk",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Zombuul jinx: ends with its next death, the Dead token",
+			"jinx": "zombuul",
+			"source": "https://wiki.bloodontheclocktower.com/Summoner (Related Jinxes)",
+			"quote": "the Zombuul has already \"died once\".",
+			"script": ["summoner", "zombuul", "chef", "empath", "monk", "saint"],
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@monk",
+						"characterId": "zombuul",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"reminder": ["monk", "zombuul", "Dead"]
+				},
+				{
+					"probe": "aliveForEnd",
+					"seat": "monk",
+					"is": false
+				}
+			]
+		}
+	]
+}

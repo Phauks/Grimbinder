@@ -86,6 +86,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'homebrew-icon-fallback.e2e.ts',
 			'if-chosen.e2e.ts',
 			'imposter.e2e.ts',
+			'undercover.e2e.ts',
+			'spyfall.e2e.ts',
+			'insider.e2e.ts',
+			'werewords.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',
@@ -136,6 +140,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
@@ -258,6 +263,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 1,
 		files: [
+			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
 			'character-lab.e2e.ts',
 			'glossary.e2e.ts',
@@ -273,17 +279,20 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-rating.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',
-			'scripts.e2e.ts'
+			'scripts.e2e.ts',
+			'workshop.e2e.ts'
 		],
 		features: [
 			'scripts',
 			'library',
+			'art',
 			'script-builder',
 			'character-builder',
 			'character-lab',
 			'mode-builder',
 			'reference',
-			'glossary'
+			'glossary',
+			'workshop'
 		]
 	}
 ];

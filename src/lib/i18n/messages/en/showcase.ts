@@ -36,21 +36,36 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
-		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a Storyteller, or the app reading the night aloud.',
+		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a {Host}, or the app reading the night aloud.',
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
 		'A secret word game on one phone passed round the table: everyone but the Imposter sees the word.',
+	'showcase.undercover': 'Undercover',
+	'showcase.undercoverLine':
+		'A secret word game of near words: one player holds a different word, and nobody knows who.',
+	'showcase.spyfall': 'Spyfall',
+	'showcase.spyfallLine':
+		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
+	'showcase.insider': 'Insider',
+	'showcase.insiderLine':
+		'Twenty questions against the clock, with one player secretly knowing the word all along.',
+	'showcase.werewords': 'Werewords',
+	'showcase.werewordsLine':
+		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.publicGames': 'Public games',
 	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
 	'showcase.scripts': 'Search',
-	'showcase.scriptsLine': 'Find official and community scripts.',
+	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
+	'showcase.art': 'Character art',
+	'showcase.artLine':
+		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
 	'showcase.buildCharacter': 'Character builder',

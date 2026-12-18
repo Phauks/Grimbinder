@@ -521,6 +521,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Character Collections',
 		'Game modes',
 		'Special rules',
+		'Art packs',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
@@ -885,9 +886,10 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 	});
 
 	// Saved from Search at 1.0.0, searching BotC Scripts alone (the other sources aren't routed).
-	await page.addInitScript(() =>
-		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']))
-	);
+	await page.addInitScript(() => {
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']));
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+	});
 	await page.goto('/scripts');
 	await page
 		.getByRole('table', { name: 'Scripts' })

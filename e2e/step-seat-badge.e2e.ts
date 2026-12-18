@@ -51,8 +51,11 @@ test("a step's seat badge moves its reminder and never opens the character", asy
 	const move = step.getByRole('button', { name: 'Move', exact: true }).first();
 	await expect(move).toContainText('Zombuul');
 
-	// Beside the board the step stays; a phone's step is a sheet that steps aside for the board.
-	const beside = await step.evaluate((el) => !el.closest('[role="dialog"]'));
+	// Beside the board the step stays; a phone's step, over the board in the game screen's pane,
+	// steps aside for the board.
+	const beside = await step.evaluate(
+		(el) => !el.closest('[role="dialog"], [data-testid="pane-over"]')
+	);
 	const inHand = page.getByTestId('reminder-in-hand');
 	await move.getByText('Zombuul').tap();
 	await expect(inHand).toBeVisible();

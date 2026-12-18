@@ -23,9 +23,19 @@
 		part: 'search' | 'source';
 		term?: string;
 		sources: PageSource[];
+		/** The search box's hint, when Search lists more than scripts. */
+		placeholder?: string;
+		/** The sources while Search lists no scripts: there, but unusable. */
+		disabled?: boolean;
 	}
 
-	let { part, term = $bindable(''), sources = $bindable() }: Props = $props();
+	let {
+		part,
+		term = $bindable(''),
+		sources = $bindable(),
+		placeholder,
+		disabled = false
+	}: Props = $props();
 
 	const GROUPS: readonly SourceGroup[] = ['engines', 'collections'];
 
@@ -57,7 +67,7 @@
 		<SearchField
 			bind:value={term}
 			label={t('scripts.picker.search')}
-			placeholder={t('scripts.picker.searchPlaceholder')}
+			placeholder={placeholder ?? t('scripts.picker.searchPlaceholder')}
 		/>
 	</div>
 {:else}
@@ -68,6 +78,7 @@
 			class="trigger"
 			aria-haspopup="dialog"
 			aria-expanded={open}
+			{disabled}
 			aria-label="{t('scripts.sources.label')}: {summary}"
 			onclick={() => (open = !open)}
 		>
@@ -137,6 +148,10 @@
 		text-align: left;
 		cursor: pointer;
 		touch-action: manipulation;
+	}
+	.trigger:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 	.trigger[aria-expanded='true'] {
 		border-color: var(--choice-selected-border);

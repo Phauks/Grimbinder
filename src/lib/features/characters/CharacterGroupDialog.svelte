@@ -9,7 +9,8 @@
 		type CharacterType,
 		type GroupSource
 	} from '#lib/core/data/index.ts';
-	import { EDITION_LABELS, TYPE_LABELS, TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { EDITION_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import CharacterPiece from './CharacterPiece.svelte';
@@ -47,7 +48,7 @@
 		officialData.current ? charactersOfGroup(officialData.current.characters, source, type) : []
 	);
 	const title = $derived(
-		source === 'all' ? TYPE_PLURALS[type] : `${sourceLabel(source)} ${TYPE_PLURALS[type]}`
+		source === 'all' ? typePlural(type) : `${sourceLabel(source)} ${typePlural(type)}`
 	);
 </script>
 
@@ -62,7 +63,7 @@
 		<Select
 			label={t('characters.groupType')}
 			value={type}
-			options={CHARACTER_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+			options={CHARACTER_TYPES.map((value) => ({ value, label: typeLabel(value) }))}
 			onChange={(value) => (type = value)}
 		/>
 	</div>

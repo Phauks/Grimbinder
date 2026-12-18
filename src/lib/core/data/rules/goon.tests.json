@@ -1,0 +1,381 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Courtier's pick turns Goon good",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#Examples",
+			"quote": "The Courtier chooses the Goon. The Goon turns good, and the Courtier becomes drunk.",
+			"cast": ["courtier", "goon", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@goon",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": ["courtier", "goon", "Drunk"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "courtier",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"is": {
+						"into": "alignment",
+						"seatId": "@goon",
+						"characterId": "goon",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "courtier",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk",
+							"source": {
+								"characterId": "goon"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Demon's kills fizzle while Goon turns evil (first night)",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#Examples",
+			"quote": "The Shabaloth attacks the Goon, then the Gossip. Since the Shabaloth became drunk as soon as they chose the Goon, neither player dies tonight, and the Goon turns evil. The next night, the Shabaloth attacks the Gambler then the Goon. The Gambler dies, then the Shabaloth becomes drunk again. The Goon is still alive and still evil.",
+			"cast": ["goon", "gossip", "gambler", "chef", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["shabaloth", "goon", "Drunk"]
+				},
+				{
+					"reminder": ["goon", "shabaloth", "Dead"]
+				},
+				{
+					"reminder": ["gossip", "shabaloth", "Dead"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"not": true,
+					"includes": {
+						"kind": "protected",
+						"seatId": "@goon",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"not": true,
+					"includes": {
+						"kind": "may-bounce",
+						"seatId": "@goon",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"not": true,
+					"includes": {
+						"kind": "survives-first-death",
+						"seatId": "@goon",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"not": true,
+					"includes": {
+						"kind": "protected",
+						"seatId": "@gossip",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"not": true,
+					"includes": {
+						"kind": "may-bounce",
+						"seatId": "@gossip",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"not": true,
+					"includes": {
+						"kind": "survives-first-death",
+						"seatId": "@gossip",
+						"works": true
+					}
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "shabaloth",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"matches": {
+						"seatId": "@goon",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Demon's kills fizzle while Goon turns evil (next night)",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#Examples",
+			"quote": "The Shabaloth attacks the Goon, then the Gossip. Since the Shabaloth became drunk as soon as they chose the Goon, neither player dies tonight, and the Goon turns evil. The next night, the Shabaloth attacks the Gambler then the Goon. The Gambler dies, then the Shabaloth becomes drunk again. The Goon is still alive and still evil.",
+			"cast": ["goon", "gossip", "gambler", "chef", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@goon",
+						"alignment": "evil"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["gambler", "shabaloth"]
+				},
+				{
+					"reminder": ["shabaloth", "goon", "Drunk"]
+				},
+				{
+					"reminder": ["goon", "shabaloth", "Dead"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@gambler.dead",
+					"is": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "shabaloth",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Chambermaid gets misleading count",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#Examples",
+			"quote": "The Chambermaid chooses the Goon and the Minstrel, and learns a \"1\" because the Chambermaid is drunk.",
+			"cast": ["chambermaid", "goon", "minstrel", "chef", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chambermaid", "goon", "Drunk"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "options",
+					"includes": {
+						"seats": ["@goon", "@minstrel"],
+						"number": 0
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"night": "other",
+					"choice": {
+						"seats": ["@goon", "@minstrel"],
+						"number": 1
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 4: Tea Lady's neighbour Tinker survives one execution",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#Examples",
+			"quote": "The Tea Lady neighbours the good Goon and the Tinker. The Tinker is executed, but does not die. The next day, the Goon is evil. The Tinker is executed again and dies.",
+			"cast": ["goon", "tealady", "tinker", "chef", "imp"],
+			"steps": [
+				{
+					"reminder": ["goon", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["tinker", "tealady", "Cannot Die"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "tinker"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@tinker.dead",
+					"is": false
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@goon",
+						"alignment": "evil"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "tinker"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@tinker",
+					"matches": {
+						"dead": true,
+						"deathCause": "execution"
+					}
+				}
+			]
+		},
+		{
+			"name": "puts Drunk on the player who chose the Goon, never on the Goon",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#How_to_Run",
+			"quote": "At night, if a player chooses to use their ability on the Goon and nobody is marked with the Goon’s DRUNK reminder, this player immediately becomes drunk—mark them with the DRUNK reminder. Finish resolving this player’s ability and put them to sleep.",
+			"cast": ["goon", "courtier", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"seat": "courtier",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"seat": "goon",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "flags a second Drunk while someone already carries the Goon’s Drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#How_to_Run",
+			"quote": "and nobody is marked with the Goon’s DRUNK reminder",
+			"cast": ["goon", "courtier", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["courtier", "goon", "Drunk"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"seat": "imp",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "takes the Goon’s Drunk off at the next dusk",
+			"source": "https://wiki.bloodontheclocktower.com/Goon#How_to_Run",
+			"quote": "The next dusk, the player that the Goon made drunk becomes sober—remove the Goon’s DRUNK reminder.",
+			"cast": ["goon", "courtier", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["courtier", "goon", "Drunk"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@courtier.reminders",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "courtier",
+					"at": "works",
+					"is": true
+				}
+			]
+		}
+	]
+}

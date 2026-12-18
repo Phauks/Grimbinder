@@ -11,6 +11,7 @@
 // only when the new build reads the same saved-game format: there are no migrations, so a
 // format change loses a game the app was killed in (platform-gaps.md).
 import { version } from '$app/env';
+import { BRAND } from '#lib/core/brand.ts';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';
 import {
@@ -22,6 +23,7 @@ import {
 	precached,
 	PRECACHE_HASHES_PATH,
 	RUNTIME_CACHE,
+	servedPageInstead,
 	staleCaches,
 	unchanged,
 	type FileHashes,
@@ -99,6 +101,35 @@ function fetchJson(path: string): Promise<unknown> {
 		.catch(() => ({}));
 }
 
+/**
+ * A stored copy of a file, from the given cache or any. A copy that is the app's page instead
+ * of the file (servedPageInstead) is deleted from every cache and not returned, so a device
+ * that stored one heals on its next fetch instead of failing to start on every launch.
+ */
+async function storedFile(path: string, cache?: Cache): Promise<Response | undefined> {
+	const copy = await (cache ? cache.match(path) : caches.match(path));
+	if (!copy || !servedPageInstead(path, copy.headers.get('Content-Type'))) return copy;
+	for (const name of await caches.keys()) await (await caches.open(name)).delete(path);
+	return undefined;
+}
+
+/**
+ * Fetches a file. A build file is taken from the browser's own cache when it has one, without
+ * asking the server again (its name carries its content). When the answer is the app's page
+ * instead (servedPageInstead), it asks once more past the browser's cache, which keeps build
+ * files for a year (static/_headers) and may hold that page from a deploy that was still
+ * arriving; the second answer replaces it there and is returned as it is, for the caller to
+ * check.
+ */
+async function fetchFile(path: string): Promise<Response> {
+	const response = await fetch(
+		path,
+		path.startsWith('/_app/immutable/') ? { cache: 'force-cache' } : undefined
+	);
+	if (!servedPageInstead(path, response.headers.get('Content-Type'))) return response;
+	return fetch(path, { cache: 'reload' });
+}
+
 /** The precache of the build this one replaces, while it is still active. */
 async function previousBuild(): Promise<Cache | undefined> {
 	const marker = await (await caches.open(RUNTIME_CACHE)).match(ACTIVE_BUILD_KEY);
@@ -117,8 +148,8 @@ async function keptCopy(
 	previous: { cache: Cache | undefined; hashes: FileHashes }
 ): Promise<Response | undefined> {
 	if (!unchanged(path, hashes, previous.hashes)) return undefined;
-	if (path.startsWith('/_app/immutable/')) return caches.match(path);
-	return previous.cache?.match(path);
+	if (path.startsWith('/_app/immutable/')) return storedFile(path);
+	return previous.cache ? storedFile(path, previous.cache) : undefined;
 }
 
 /** First 16 hex digits of SHA-256 over the text's UTF-8 bytes, as the build hashes files. */
@@ -146,7 +177,7 @@ async function rebuiltCopy(
 ): Promise<Response | undefined> {
 	const info = chunks[path];
 	const from = info && REBUILDABLE.test(path) ? previous.shapes.get(info.shape) : undefined;
-	const stored = from ? await caches.match(from) : undefined;
+	const stored = from ? await storedFile(from) : undefined;
 	if (!info || !stored) return undefined;
 	const text = renamed(await stored.text(), previous.pattern, info.names);
 	if (text === undefined || (await hashText(text)) !== info.hash) return undefined;
@@ -236,8 +267,12 @@ async function precache(cache: Cache): Promise<void> {
 		const path = queue.shift();
 		if (!path || failed) return;
 		try {
-			const response = await fetch(path);
+			const response = await fetchFile(path);
 			if (!response.ok) throw new Error(`${path}: ${response.status}`);
+			// The file is not live everywhere yet: the next update check installs again.
+			if (servedPageInstead(path, response.headers.get('Content-Type'))) {
+				throw new Error(`${path}: not deployed yet`);
+			}
 			const mixed = await fromOtherBuild(path, response.clone(), build);
 			if (mixed) throw new Error(mixed);
 			await cache.put(path, response);
@@ -332,8 +367,10 @@ sw.addEventListener('activate', (event) => {
 /** Fetches and stores a file in the runtime cache. Failures are left for the next use. */
 async function store(cache: Cache, path: string): Promise<Response | undefined> {
 	try {
-		const response = await fetch(path);
-		if (response.ok) await cache.put(path, response.clone());
+		const response = await fetchFile(path);
+		if (response.ok && !servedPageInstead(path, response.headers.get('Content-Type'))) {
+			await cache.put(path, response.clone());
+		}
 		return response;
 	} catch {
 		return undefined;
@@ -367,7 +404,7 @@ async function keepOffline(urls: string[]): Promise<void> {
 		const key = url.origin === sw.location.origin ? url.pathname : url.href;
 		if (url.origin === sw.location.origin && !cachedOnUse(key)) continue;
 		if (!/^https?:$/.test(url.protocol)) continue;
-		if (!(await cache.match(key))) missing.push(key);
+		if (!(await storedFile(key, cache))) missing.push(key);
 	}
 	const next = async (): Promise<void> => {
 		const key = missing.shift();
@@ -416,7 +453,7 @@ sw.addEventListener('push', (event) => {
 				body,
 				// One per sender and script: an invite sent again replaces the first.
 				tag: `friend-invite:${message.from ?? ''}:${message.title}`,
-				icon: '/icons/icon-192.png',
+				icon: BRAND.icons.small,
 				data: { open: INVITE_PUSH_PATH }
 			})
 		);
@@ -426,7 +463,7 @@ sw.addEventListener('push', (event) => {
 		tag: 'call-town',
 		// A second call rings again rather than only replacing the first.
 		renotify: true,
-		icon: '/icons/icon-192.png',
+		icon: BRAND.icons.small,
 		data: { code: message?.code }
 	};
 	event.waitUntil(sw.registration.showNotification(room['room.callTownHeard'], options));
@@ -522,23 +559,23 @@ sw.addEventListener('fetch', (event) => {
 			const cache = await caches.open(CACHE);
 			// App routes are all served by the same SPA shell.
 			if (request.mode === 'navigate') return appPage(request, cache);
-			const cached = await cache.match(url.pathname);
+			const cached = await storedFile(url.pathname, cache);
 			if (cached) return cached;
 			// A tab still running the previous build asks for its own hashed files.
 			if (url.pathname.startsWith('/_app/immutable/')) {
-				const older = await caches.match(url.pathname);
+				const older = await storedFile(url.pathname);
 				if (older) return older;
 			}
 			if (!cachedOnUse(url.pathname)) {
 				// Offline, an older build's copy (an app page opened from one asks for its files).
 				return fetch(request).catch(async (error: unknown) => {
-					const older = await caches.match(url.pathname);
+					const older = await storedFile(url.pathname);
 					if (older) return older;
 					throw error;
 				});
 			}
 			const runtime = await caches.open(RUNTIME_CACHE);
-			const stored = await runtime.match(url.pathname);
+			const stored = await storedFile(url.pathname, runtime);
 			if (stored) return stored;
 			return (await store(runtime, url.pathname)) ?? fetch(request);
 			// A file that is neither stored nor reachable fails like any offline file, without

@@ -1,13 +1,13 @@
 /**
  * What the Library holds, like files in a file manager (Trevor, 2026-10-18: "designate files
- * as scripts, characters, or character collections"), and game modes and special rules
- * (Trevor, 2026-11-01). Every item has a kind and a key; its
+ * as scripts, characters, or character collections"), game modes and special rules
+ * (Trevor, 2026-11-01), and character art packs (Trevor, 2026-12-17). Every item has a kind and a key; its
  * folder and tags live in the labels (library-labels.ts) under that key, whatever its kind.
  */
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import { folderAndDescendants, labelsFor, type LibraryLabels } from './library-labels.ts';
 
-export const ITEM_KINDS = ['script', 'character', 'collection', 'mode', 'rule'] as const;
+export const ITEM_KINDS = ['script', 'character', 'collection', 'mode', 'rule', 'art'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 /** The sidebar's kind choice: every kind, or one. */
 export type KindFilter = 'all' | ItemKind;
@@ -20,6 +20,8 @@ export const collectionKey = (id: string) => `collection:${id}`;
 export const modeKey = (id: string) => `mode:${id}`;
 /** A special rule added on this device, by its id. */
 export const ruleKey = (id: string) => `rule:${id}`;
+/** A character art pack added on this device (Trevor, 2026-12-17), by its id. */
+export const artKey = (id: string) => `art:${id}`;
 
 export interface LibraryItem {
 	key: string;

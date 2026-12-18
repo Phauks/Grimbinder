@@ -30,6 +30,8 @@ export const CHARACTER_COVERAGE = {
 	// Custom scripts only; the official order is shown as steps in the night columns.
 	firstNight: 'firstNight',
 	otherNight: 'otherNight',
+	// A bundled game's own characters only (Classic Werewolf's), never official ones.
+	game: { notShown: 'Official characters never carry it; it marks a bundled game character.' },
 	// Custom scripts only (official blocks are data/rules/<id>.json).
 	rules: {
 		notShown: 'How the app applies the ability; Inspect is to show the whole rules block (planned).'
