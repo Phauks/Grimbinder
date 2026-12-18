@@ -612,10 +612,7 @@ test("a character's token opens its page, and the row still chooses it", async (
 	await page.goto('/build-script');
 	await page.getByRole('button', { name: 'About the Chef' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Chef' });
-	await expect(dialog.getByRole('link', { name: 'Open wiki' })).toHaveAttribute(
-		'href',
-		/wiki\.bloodontheclocktower\.com\/Chef/
-	);
+	await expect(dialog.getByTestId('own-summary')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
 	await character(page, 'Chef').tap();

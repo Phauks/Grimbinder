@@ -42,7 +42,7 @@
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name))
 	);
-	const NO_LEAVES = { firstNight: false, otherNight: false, reminders: 0 };
+	const NO_MARKS = { firstNight: false, otherNight: false, reminders: 0 };
 </script>
 
 <ItemPane bind:open title={pack.name} {inline}>
@@ -72,7 +72,7 @@
 			{#each pictured as p (p.id)}
 				<li>
 					<!-- eslint-disable-next-line grim/names-as-badges -- the pack's own picture, named on it -->
-					<TokenFace src={p.src} label={p.name} name={p.name} leaves={NO_LEAVES} size={72} />
+					<TokenFace src={p.src} label={p.name} name={p.name} marks={NO_MARKS} size={72} />
 				</li>
 			{/each}
 		</ul>

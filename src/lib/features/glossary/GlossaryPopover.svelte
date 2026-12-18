@@ -6,19 +6,10 @@
 	import { glossaryPopover } from './glossary-popover.svelte.ts';
 	import { glossaryDialog } from './glossary-dialog.svelte.ts';
 	import GlossaryDialog from './GlossaryDialog.svelte';
-	import { glossaryKey } from './wiki-glossary.ts';
-	import { glossaryTermFor, wikiGlossary } from './wiki-glossary.svelte.ts';
-	import WikiEntryText from './WikiEntryText.svelte';
+	import RulebookEntry from './RulebookEntry.svelte';
 	import { setTermHandler } from './term-handler.ts';
 
 	const keepOpenOn = (target: Element) => target.closest('.glossary-term') !== null;
-	// The wiki's own text is fetched the first time a term is opened (and cached on the device).
-	$effect(() => {
-		if (glossaryPopover.open) void wikiGlossary.load();
-	});
-	const entry = $derived(
-		glossaryPopover.term ? wikiGlossary.definition(glossaryPopover.term.term) : undefined
-	);
 	const previous = $derived(glossaryPopover.history.at(-1));
 	setTermHandler((term) => {
 		if (glossaryPopover.term?.term !== term.term) glossaryPopover.go(term);
@@ -28,15 +19,13 @@
 	function openGlossary() {
 		const term = glossaryPopover.term;
 		glossaryPopover.open = false;
-		glossaryDialog.show(term ? glossaryKey(term.term) : undefined);
+		glossaryDialog.show(term?.id);
 	}
 </script>
 
 <!--
-	The shared overlay for every GlossaryTerm (mounted once, in the layout): the wiki
-	Glossary's own wording when it has been fetched, and always the link to the entry. Links
-	in the wording ("see Drunk") open that entry here, show a character's badge, or open the
-	wiki page; the words themselves stay exactly as the wiki has them.
+	The shared overlay for every GlossaryTerm (mounted once, in the layout): the term's
+	definition from the game's rulebook. Terms in it open their own entry here.
 -->
 <Popover
 	bind:open={glossaryPopover.open}
@@ -51,14 +40,7 @@
 				onclick={() => glossaryPopover.back()}
 			/>
 		{/if}
-		{#if entry}
-			<WikiEntryText
-				{entry}
-				cite={glossaryPopover.term.url}
-				term={glossaryPopover.term.id}
-				onTerm={(key) => glossaryPopover.go(glossaryTermFor(key))}
-			/>
-		{/if}
+		<RulebookEntry term={glossaryPopover.term} />
 		<button type="button" class="open" onclick={openGlossary}
 			><Icon name="glossary" /><span>{t('glossary.open')}</span></button
 		>
