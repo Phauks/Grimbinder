@@ -759,6 +759,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 				};
 				return;
 			case 'voice-recording':
+				// Remembered first, so a list read when `recording` changes already has it.
+				if (message.recording) rememberRecording(message.recording);
 				this.recording = {
 					available: message.available,
 					on: message.on,
@@ -766,7 +768,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 					speakers: message.speakers,
 					...(message.recording && { recording: message.recording })
 				};
-				if (message.recording) rememberRecording(message.recording);
 				return;
 			case 'voice-transcript':
 				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
