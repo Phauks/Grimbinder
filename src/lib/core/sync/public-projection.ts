@@ -106,6 +106,8 @@ export type PublicPhase = GamePhase;
  * them off the Storyteller's board anyway.
  */
 export interface PublicCorner {
+	/** The game being played, by name (Werewolf, Mafia), when its line is shown. */
+	game?: string;
 	/** The game's mode, if it isn't Standard, then each special rule, by name. */
 	modes: string[];
 	/** The join code's line: each phone shows the code it joined with. */
@@ -238,9 +240,20 @@ export interface PublicGameState {
 
 /** The corner's lines only, field by field, like everything else here. */
 function boardCorner(corner: PublicCorner): PublicCorner {
-	const { modes, joinCode, phase, gameTime, watchers, author, storyteller, version, players } =
-		corner;
+	const {
+		game,
+		modes,
+		joinCode,
+		phase,
+		gameTime,
+		watchers,
+		author,
+		storyteller,
+		version,
+		players
+	} = corner;
 	const view: PublicCorner = { modes: modes.map(String) };
+	if (game) view.game = String(game);
 	if (joinCode) view.joinCode = true;
 	if (phase)
 		view.phase =

@@ -1,0 +1,328 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Butler votes with master, or not at all",
+			"source": "https://wiki.bloodontheclocktower.com/Butler#Examples",
+			"quote": "The Butler chooses Filip to be their Master. Tomorrow, if Filip raises his hand to vote on an execution, then the Butler may too. If not, then the Butler may not raise their hand.",
+			"cast": ["butler", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["monk", "butler", "Master"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.entryId",
+					"is": "id-9"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@monk", "@butler"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@butler"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["only-votes-with"]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Master lowers hand late; Butler follows",
+			"source": "https://wiki.bloodontheclocktower.com/Butler#Examples",
+			"quote": "A nomination is in progress. The Butler and their Master both have their hands raised to vote. As the Storyteller is counting votes, the Master lowers their hand at the last second. The Butler must lower their hand immediately.",
+			"cast": ["butler", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["monk", "butler", "Master"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.entryId",
+					"is": "id-9"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@butler", "@empath"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["only-votes-with"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.votes.voters",
+					"is": ["@butler", "@empath"]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Dead Butler votes freely using their ghost vote",
+			"source": "https://wiki.bloodontheclocktower.com/Butler#Examples",
+			"quote": "The Butler is dead. Because dead players have no ability, the Butler may vote with their vote token at any time.",
+			"cast": ["butler", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["monk", "butler", "Master"]
+				},
+				{
+					"dies": ["butler", "imp"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.entryId",
+					"is": "id-9"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@butler"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@butler.ghostVoteUsed",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "the Butler's step each night places Master on the chosen player",
+			"source": "https://wiki.bloodontheclocktower.com/Butler#How_to_Run",
+			"quote": "Each night, wake the Butler. They point at any player. Mark this player with the MASTER reminder token. Put the Butler to sleep.",
+			"steps": [
+				{
+					"probe": "nightText",
+					"character": "butler",
+					"night": "first",
+					"contains": "[+Master]"
+				},
+				{
+					"probe": "nightText",
+					"character": "butler",
+					"night": "other",
+					"contains": "[+Master]"
+				}
+			]
+		},
+		{
+			"name": "allows Master on any player but the Butler, dead players included",
+			"source": "https://wiki.bloodontheclocktower.com/Butler#How_to_Run",
+			"quote": "They point at any player.",
+			"cast": ["butler", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "butler",
+						"label": "Master"
+					},
+					"seat": "butler",
+					"is": ["self"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "butler",
+						"label": "Master"
+					},
+					"seat": "monk",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "butler",
+						"label": "Master"
+					},
+					"seat": "imp",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "counts an illegal Butler vote in the tally",
+			"source": "https://wiki.bloodontheclocktower.com/Butler#How_to_Run",
+			"quote": "If the Butler accidentally votes illegally, tally the Butler's vote anyway.",
+			"cast": ["butler", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["monk", "butler", "Master"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.entryId",
+					"is": "id-9"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@butler", "@empath"]
+					}
+				},
+				{
+					"probe": "tallyOf",
+					"nomination": {
+						"votes": {
+							"voters": ["@butler", "@empath"]
+						}
+					},
+					"at": "total",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "Organ Grinder jinx: is data in the Butler's rules",
+			"jinx": "organgrinder",
+			"source": "https://wiki.bloodontheclocktower.com/Butler (Related Jinxes)",
+			"quote": "If the Organ Grinder is causing eyes closed voting, the Butler may raise their hand to vote but their vote is only counted if their master voted too.",
+			"script": ["butler", "organgrinder", "chef", "empath", "monk", "imp"],
+			"cast": ["butler", "organgrinder", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"reminder": ["monk", "butler", "Master"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "butler",
+					"partner": "organgrinder",
+					"is": {
+						"voter": {
+							"countsOnlyWith": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Organ Grinder jinx: lets the Butler raise their hand without their master, and says it isn't counted",
+			"jinx": "organgrinder",
+			"source": "https://wiki.bloodontheclocktower.com/Butler (Related Jinxes)",
+			"quote": "the Butler may raise their hand to vote but their vote is only counted if their master voted too.",
+			"script": ["butler", "organgrinder", "chef", "empath", "monk", "imp"],
+			"cast": ["butler", "organgrinder", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"reminder": ["monk", "butler", "Master"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "uncountedVote",
+					"voter": "butler",
+					"is": "organgrinder"
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.onlyWith",
+					"is": {
+						"characterId": "butler",
+						"seats": ["@monk"],
+						"uncounted": "organgrinder"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.entryId",
+					"is": "id-9"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@butler"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Organ Grinder jinx: keeps the usual rule while the Organ Grinder is drunk and voting is open",
+			"jinx": "organgrinder",
+			"source": "https://wiki.bloodontheclocktower.com/Butler (Related Jinxes)",
+			"quote": "If the Organ Grinder is causing eyes closed voting",
+			"script": ["butler", "organgrinder", "chef", "empath", "monk", "imp"],
+			"cast": ["butler", "organgrinder", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"reminder": ["monk", "butler", "Master"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"reminder": ["organgrinder", "organgrinder", "Drunk"]
+				},
+				{
+					"probe": "uncountedVote",
+					"voter": "butler",
+					"is": null
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.onlyWith.uncounted",
+					"is": null
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.entryId",
+					"is": "id-9"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@butler"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["only-votes-with"]
+				}
+			]
+		}
+	]
+}

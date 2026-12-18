@@ -1,0 +1,279 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Non-Minion chosen; Preacher's power does nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher#Examples",
+			"quote": "The Preacher points to Alex, who is the Engineer. Nothing happens.",
+			"cast": ["preacher", "engineer", "chef", "cerenovus", "imp"],
+			"steps": [
+				{
+					"reminder": ["engineer", "preacher", "No Ability"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "engineer",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Minion learns of preaching, loses ability",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher#Examples",
+			"quote": "The Preacher points to Lachlan, who is the Cerenovus. Lachlan wakes to learn that he has been preached, and is not woken to use his ability.",
+			"cast": ["preacher", "chef", "cerenovus", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["cerenovus", "preacher", "No Ability"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cerenovus",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cerenovus",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability",
+							"source": {
+								"characterId": "preacher",
+								"seatId": "@preacher"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Poisoned Preacher lets preached Minion act again",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher#Examples",
+			"quote": "Doug is the Preacher. He points to Marianna, who is the Pit-Hag. Marianna wakes to learn that she has been preached, and is not woken to use her ability. The following night, the Poisoner points to Doug. Because Doug is now poisoned, Marianna wakes to use her ability.",
+			"cast": ["preacher", "chef", "pithag", "poisoner", "imp"],
+			"steps": [
+				{
+					"reminder": ["pithag", "preacher", "No Ability"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "pithag",
+					"at": "works",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"poisoned": "preacher"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "pithag",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "allows No Ability on any Minion, alive or dead, and on nobody else",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher#How_to_Run",
+			"quote": "If the Preacher choose a Minion, mark that Minion with a NO ABILITY reminder",
+			"cast": ["preacher", "chef", "cerenovus", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "preacher",
+						"label": "No Ability"
+					},
+					"seat": "cerenovus",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "preacher",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "preacher",
+						"label": "No Ability"
+					},
+					"seat": "imp",
+					"not": true,
+					"is": []
+				},
+				{
+					"dies": ["cerenovus", "execution"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "preacher",
+						"label": "No Ability"
+					},
+					"seat": "cerenovus",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "shows the chosen Minion that the Preacher selected them",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher#How_to_Run",
+			"quote": "wake the Minion and show them the THIS CHARACTER SELECTED YOU info token then the Preacher token, then put them to sleep.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "preacher",
+					"tokenId": "selected-you",
+					"count": 1,
+					"at": "characterIds",
+					"is": ["preacher"]
+				}
+			]
+		},
+		{
+			"name": "gives a marked Minion back its ability once the Preacher dies",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher#How_to_Run",
+			"quote": "All Minions marked NO ABILITY have no ability while the Preacher is alive.",
+			"cast": ["preacher", "chef", "cerenovus", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["cerenovus", "preacher", "No Ability"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cerenovus",
+					"at": "works",
+					"is": false
+				},
+				{
+					"dies": ["preacher", "imp"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cerenovus",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is data in the Preacher's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher (Related Jinxes)",
+			"quote": "If the Preacher chooses Legion, Legion keeps their ability, but the Preacher might learn they are Legion.",
+			"script": ["preacher", "legion", "chef", "empath", "monk", "soldier"],
+			"cast": ["legion", "legion", "legion", "preacher", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "preacher",
+					"partner": "legion",
+					"is": {
+						"partnerKeepsAbility": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: keeps Legion's ability with the token in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher (Related Jinxes)",
+			"quote": "If the Preacher chooses Legion, Legion keeps their ability, but the Preacher might learn they are Legion.",
+			"script": ["preacher", "legion", "chef", "empath", "monk", "soldier"],
+			"cast": ["legion", "legion", "legion", "preacher", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": [0, "preacher", "No Ability"]
+				},
+				{
+					"reminder": [1, "preacher", "No Ability"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 1,
+					"at": "impairments",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": 2,
+					"at": "impairments",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: says the Preacher might learn they are Legion, only once the token is in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Preacher (Related Jinxes)",
+			"quote": "If the Preacher chooses Legion, Legion keeps their ability, but the Preacher might learn they are Legion.",
+			"script": ["preacher", "legion", "chef", "empath", "monk", "soldier"],
+			"cast": ["legion", "legion", "legion", "preacher", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "legion",
+					"not": true,
+					"includes": {
+						"kind": "might-learn"
+					}
+				},
+				{
+					"reminder": [0, "preacher", "No Ability"]
+				},
+				{
+					"reminder": [1, "preacher", "No Ability"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "legion",
+					"matches": [
+						{
+							"kind": "might-learn",
+							"seatId": "@preacher",
+							"source": {
+								"characterId": "preacher",
+								"seatId": "@preacher"
+							},
+							"partner": "legion"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "preacher",
+					"matches": [
+						{
+							"kind": "might-learn",
+							"seatId": "@preacher",
+							"source": {
+								"characterId": "preacher",
+								"seatId": "@preacher"
+							},
+							"partner": "legion"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "chef",
+					"not": true,
+					"includes": {
+						"kind": "might-learn"
+					}
+				}
+			]
+		}
+	]
+}

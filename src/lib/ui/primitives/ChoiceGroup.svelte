@@ -2,6 +2,7 @@
 	import { RadioGroup } from '@ark-ui/svelte/radio-group';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import NoneState from './NoneState.svelte';
 
 	interface Option {
 		value: T;
@@ -19,9 +20,13 @@
 		onChange: (value: T) => void;
 		/**
 		 * `cards` wraps large tappable cards; `row` is a compact line (icons); `joined` is one
-		 * full-width pill split into its options (Official or Custom; Trevor, 2026-11-16).
+		 * full-width pill split into its options (Official or Custom; Trevor, 2026-11-16);
+		 * `list` is one option a line in one ruled box, the chosen one ticked, `--choice-list-height`
+		 * tall (so a shorter list never moves what is under it), scrolling on its own past that
+		 * (New game's scripts, Trevor 2026-12-17: "script
+		 * becomes a list, because it gets previewed next to it").
 		 */
-		layout?: 'cards' | 'row' | 'joined';
+		layout?: 'cards' | 'row' | 'joined' | 'list';
 		/** Custom content for one option; defaults to its label. */
 		item?: Snippet<[Option]>;
 		/**
@@ -38,6 +43,7 @@
 		 * then '' while nothing is chosen.
 		 */
 		clearable?: boolean;
+		testid?: string;
 	}
 
 	let {
@@ -51,7 +57,8 @@
 		item,
 		emphasized,
 		disabled = false,
-		clearable = false
+		clearable = false,
+		testid
 	}: Props = $props();
 </script>
 
@@ -61,12 +68,14 @@
 	onValueChange={(details) => details.value && onChange(details.value as T)}
 	aria-labelledby={labelledBy}
 	data-layout={layout}
+	data-testid={testid}
 	{disabled}
 >
 	{#if !labelledBy}
 		<RadioGroup.Label class={hideLabel ? 'visually-hidden' : undefined}>{label}</RadioGroup.Label>
 	{/if}
 	<div class="options">
+		{#if layout === 'list' && options.length === 0}<NoneState />{/if}
 		{#each options as option (option.value)}
 			<RadioGroup.Item
 				value={option.value}
@@ -87,6 +96,9 @@
 				<RadioGroup.ItemText>
 					{#if item}{@render item(option)}{:else}{option.label}{/if}
 				</RadioGroup.ItemText>
+				{#if layout === 'list'}<span class="tick" class:shown={option.value === value}
+						><Icon name="check" /></span
+					>{/if}
 				{#if option.value === emphasized && value !== emphasized}<span
 						class="passed-over"
 						role="img"
@@ -204,6 +216,41 @@
 		[data-scope='radio-group'][data-layout='joined'] [data-part='item'][data-state='checked']
 	) {
 		z-index: var(--z-above);
+	}
+	/* One ruled box of lines; the chosen line is filled and ticked (state by icon). */
+	:global([data-scope='radio-group'][data-layout='list']) .options {
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+		height: var(--choice-list-height, auto);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border: var(--card-border);
+		border-radius: var(--card-radius);
+	}
+	:global([data-scope='radio-group'][data-layout='list'] [data-part='item']) {
+		flex: none;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+	}
+	:global([data-scope='radio-group'][data-layout='list'] [data-part='item'] + [data-part='item']) {
+		border-top: var(--card-border);
+	}
+	:global([data-scope='radio-group'][data-layout='list'] [data-part='item'][data-state='checked']) {
+		background: var(--choice-selected-background);
+		box-shadow: none;
+	}
+	.tick {
+		flex: none;
+		display: inline-grid;
+		margin-left: var(--space-2);
+		color: var(--heading);
+		font-size: 1.25em;
+		visibility: hidden;
+	}
+	.tick.shown {
+		visibility: visible;
 	}
 	:global([data-scope='radio-group'][data-layout='row'] [data-part='item']) {
 		justify-content: center;

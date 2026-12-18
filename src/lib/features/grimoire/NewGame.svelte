@@ -43,6 +43,7 @@
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
@@ -155,6 +156,8 @@
 		}
 	});
 	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
+	/** New game's Public games section (not over a game's board, whose room is already open). */
+	let publicSection = $state<NewGamePublic>();
 
 	/**
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
@@ -278,23 +281,22 @@
 	}
 </script>
 
-{#snippet gameRow()}
-	<PageSection title={t('modes.game')}>
-		<Select
-			label={t('modes.game')}
-			hideLabel
-			value={game}
-			options={gameOptions()}
-			onChange={chooseGame}
-			testid="new-game-game"
-		/>
-	</PageSection>
+{#snippet gameSelect()}
+	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. -->
+	<Select
+		label={t('modes.game')}
+		hideLabel
+		value={game}
+		options={gameOptions()}
+		onChange={chooseGame}
+		testid="new-game-game"
+	/>
 {/snippet}
 
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
 	{#if game === IMPOSTER_GAME && !compact}
-		{@render gameRow()}
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		<ImposterSetup />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
@@ -306,28 +308,33 @@
 			bind:modeId
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
+			beforeStart={(count) => publicSection?.start(count) ?? true}
 		>
 			{#snippet top()}
-				<!-- Not over a game's board: that sheet starts the Storyteller's next game. A
-			     drop-down, as Game mode under it (Trevor, 2026-10-18: "a dropdown, not buttons"),
-			     in the settings' column (Trevor, 2026-11-06). -->
-				{#if !compact}{@render gameRow()}<PageSection title={t('player.local.host')}>
-						<Select
-							label={t('player.local.host')}
-							hideLabel
-							value={host}
-							options={hostOptions}
-							onChange={(v) => (host = v)}
-						/>
-						<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
-					     lines are kept, so nothing below moves when the choice changes. -->
-						<p class="host-hint" data-testid="host-hint">
-							{appCannotRun && chosenGame
-								? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
-								: hostOptions.find((o) => o.value === host)?.description}
-						</p>
-					</PageSection>{/if}
-				<PageSection title={t('modes.players')}>
+				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
+				     option A, "Cards"). Game and Host aren't over a game's board: that sheet starts
+				     the Storyteller's next game, so its card is the players' alone. -->
+				<PageSection title={compact ? t('modes.players') : t('modes.game')} card>
+					{#if !compact}
+						{@render gameSelect()}
+						<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a
+						     dropdown, not buttons"), in the settings' column (Trevor, 2026-11-06). -->
+						<div class="host">
+							<Select
+								label={t('player.local.host')}
+								value={host}
+								options={hostOptions}
+								onChange={(v) => (host = v)}
+							/>
+							<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
+							     lines are kept, so nothing below moves when the choice changes. -->
+							<p class="host-hint" data-testid="host-hint">
+								{appCannotRun && chosenGame
+									? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
+									: hostOptions.find((o) => o.value === host)?.description}
+							</p>
+						</div>
+					{/if}
 					<Toggle
 						label={t('modes.newGame.keepSeats')}
 						checked={seatsKept}
@@ -335,10 +342,11 @@
 						onChange={(on) => (keepSeats = on)}
 					/>
 				</PageSection>
+				{#if !compact}<NewGamePublic bind:this={publicSection} disabled={host === 'local'} />{/if}
 			{/snippet}
 			{#snippet standard(rules, begin)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
-				<PageSection title="Script">
+				<PageSection title="Script" card>
 					{#snippet aside()}
 						<!-- Opens this device's room if it has none, so the table can gather and vote
 					     before any script is chosen (Trevor, 2026-10-23). -->
@@ -355,6 +363,7 @@
 						value={edition}
 						onChange={(v) => (edition = v)}
 						game={compact ? undefined : game}
+						list
 					/>
 				</PageSection>
 				<Button
@@ -370,8 +379,12 @@
 </section>
 
 <style>
+	.host {
+		display: grid;
+		gap: var(--space-1);
+	}
 	.host-hint {
-		margin: var(--space-1) 0 0;
+		margin: 0;
 		min-height: 2lh;
 		color: var(--on-surface-muted);
 		font-size: 0.9em;

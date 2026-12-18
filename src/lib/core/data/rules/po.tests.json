@@ -1,0 +1,290 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Kills one, skips, then triple kill",
+			"source": "https://wiki.bloodontheclocktower.com/Po#Examples",
+			"quote": "On the second night, the Po attacks one player. On the third night, the Po chooses to attack nobody. On the fourth night, the Po attacks three players.",
+			"cast": ["po", "chef", "empath", "washerwoman", "librarian", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["chef", "po", "Dead"]
+				},
+				{
+					"dies": ["chef", "po"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["po", "po", "3 Attacks"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "po",
+						"label": "3 Attacks"
+					},
+					"seat": "po",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "po",
+						"label": "3 Attacks"
+					},
+					"seat": "empath",
+					"is": ["not-self"]
+				},
+				{
+					"probe": "nightKill",
+					"seat": "po",
+					"character": "po",
+					"at": "max",
+					"is": 3
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@po.reminders.0",
+					"matches": {
+						"label": "3 Attacks",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"probe": "nightKill",
+					"seat": "po",
+					"character": "po",
+					"at": "max",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned triple attack fails; sober kill follows (drunk)",
+			"source": "https://wiki.bloodontheclocktower.com/Po#Examples",
+			"quote": "The Po chooses to attack nobody, but is drunk. The next night, the Po is poisoned. They choose three players, but none of them die. The following night, the Po is sober and healthy and attacks a player, who dies.",
+			"cast": ["po", "goon", "chef", "empath", "washerwoman", "librarian", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["po", "goon", "Drunk"]
+				},
+				{
+					"reminder": ["po", "po", "3 Attacks"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "po",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned triple attack fails; sober kill follows (poisoned)",
+			"source": "https://wiki.bloodontheclocktower.com/Po#Examples",
+			"quote": "The Po chooses to attack nobody, but is drunk. The next night, the Po is poisoned. They choose three players, but none of them die. The following night, the Po is sober and healthy and attacks a player, who dies.",
+			"cast": ["po", "goon", "chef", "empath", "washerwoman", "librarian", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "po"
+				},
+				{
+					"reminder": ["chef", "po", "Dead"]
+				},
+				{
+					"reminder": ["empath", "po", "Dead"]
+				},
+				{
+					"reminder": ["washerwoman", "po", "Dead"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "po",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned triple attack fails; sober kill follows (sober)",
+			"source": "https://wiki.bloodontheclocktower.com/Po#Examples",
+			"quote": "The Po chooses to attack nobody, but is drunk. The next night, the Po is poisoned. They choose three players, but none of them die. The following night, the Po is sober and healthy and attacks a player, who dies.",
+			"cast": ["po", "goon", "chef", "empath", "washerwoman", "librarian", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["librarian", "po", "Dead"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "po",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "po",
+					"not": true,
+					"includes": {
+						"seatId": "@librarian",
+						"works": true,
+						"kind": "protected"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "po",
+					"not": true,
+					"includes": {
+						"seatId": "@librarian",
+						"works": true,
+						"kind": "may-bounce"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "po",
+					"not": true,
+					"includes": {
+						"seatId": "@librarian",
+						"works": true,
+						"kind": "survives-first-death"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk mid-spree; only first target dies",
+			"source": "https://wiki.bloodontheclocktower.com/Po#Examples",
+			"quote": "The Po attacks the Moonchild, then the Goon, then the Grandmother. Only the Moonchild dies, because the Po became drunk when they attacked the Goon.",
+			"cast": ["po", "moonchild", "goon", "grandmother", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["moonchild", "po", "Dead"]
+				},
+				{
+					"reminder": ["goon", "po", "Dead"]
+				},
+				{
+					"reminder": ["grandmother", "po", "Dead"]
+				},
+				{
+					"reminder": ["po", "goon", "Drunk"]
+				},
+				{
+					"dies": ["moonchild", "po"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "po",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "marks a chosen player Dead, or the Po 3 Attacks when they choose no one",
+			"source": "https://wiki.bloodontheclocktower.com/Po#How_to_Run",
+			"quote": "Each night except the first, wake the Po. They either shake their head no or point at any player. Put the Po to sleep. If they shook their head no, mark the Po with the 3 ATTACKS reminder. If they chose a player, that player dies—mark them with a DEAD reminder.",
+			"cast": ["po", "chef", "empath", "washerwoman", "librarian", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "po",
+						"label": "Dead"
+					},
+					"seat": "po",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "po",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "po",
+						"label": "Dead"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "nightText",
+					"character": "po",
+					"night": "other",
+					"contains": "[+Dead] or [+3 Attacks]"
+				},
+				{
+					"probe": "nightKill",
+					"seat": "po",
+					"character": "po",
+					"at": "max",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "attacks three players, each marked Dead, while marked 3 Attacks",
+			"source": "https://wiki.bloodontheclocktower.com/Po#How_to_Run",
+			"quote": "If the Po wakes to act while marked 3 ATTACKS, they point at any three players, one at a time. In the order chosen, each chosen player dies—mark them with DEAD reminders.",
+			"cast": ["po", "chef", "empath", "washerwoman", "librarian", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["po", "po", "3 Attacks"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "po",
+					"character": "po",
+					"at": "max",
+					"is": 3
+				},
+				{
+					"probe": "nightText",
+					"character": "po",
+					"night": "other",
+					"contains": "[+Dead] [+Dead] [+Dead]"
+				}
+			]
+		},
+		{
+			"name": "takes the 3 Attacks reminder off after the three attacks",
+			"source": "https://wiki.bloodontheclocktower.com/Po#How_to_Run",
+			"quote": "Remove the 3 ATTACKS reminder.",
+			"steps": [
+				{
+					"probe": "nightText",
+					"character": "po",
+					"night": "other",
+					"contains": "[-3 Attacks]"
+				}
+			]
+		}
+	]
+}
