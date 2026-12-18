@@ -24,6 +24,7 @@ export const modes = {
 	'modes.gameVersion': '{game}, version {version}',
 	'modes.gameVersionNow': '{game}, version {version} (this app plays version {current})',
 	'modes.info.title': 'Game info',
+	'modes.info.game': 'Game',
 	'modes.info.script': 'Script',
 	'modes.info.author': 'Author',
 	'modes.info.version': 'Version',

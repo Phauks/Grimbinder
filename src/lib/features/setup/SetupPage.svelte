@@ -6,7 +6,6 @@
 	import { resolve } from '$app/paths';
 	import {
 		fromScript,
-		scriptLogo,
 		type Character,
 		type CharacterId,
 		type CharacterType
@@ -43,7 +42,7 @@
 	import AddCharactersDialog from './AddCharactersDialog.svelte';
 	import SetupBluffs from '#lib/features/bluffs/SetupBluffs.svelte';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
-	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
+	import GameAndScript from './GameAndScript.svelte';
 	import { dealStep } from '#lib/features/modes/deal-title.ts';
 	import SetupOffScript from './SetupOffScript.svelte';
 	import GameOptions from './GameOptions.svelte';
@@ -551,15 +550,7 @@
 			from="setup"
 			seatingDisabled={!ready}
 		/>{/snippet}
-	{#snippet subtitle()}<span class="script"
-			><span class="label">{t('setup.script')}</span>
-			<!-- With its logo, as every script's name (Trevor, 2026-10-31). -->
-			<ScriptName
-				name={script?.name}
-				logo={script && scriptLogo(script)}
-				testid="setup-script-name"
-			/></span
-		>{/snippet}
+	{#snippet subtitle()}<GameAndScript {game} {script} />{/snippet}
 	{#snippet side()}
 		<ErrorBoundary area="setup">
 			<GameOptions {port} />
@@ -780,15 +771,6 @@
 <style>
 	.off {
 		opacity: 0.4;
-	}
-	.script {
-		display: flex;
-		min-width: 0;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.script .label {
-		color: var(--on-surface-muted);
 	}
 	.errors {
 		display: grid;

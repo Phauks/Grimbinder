@@ -11,7 +11,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import HomeProfile from './HomeProfile.svelte';
-	import { NAV_SECTIONS } from './nav.ts';
+	import { NAV_SECTIONS, navHref } from './nav.ts';
 
 	/**
 	 * Home (plan M69, Trevor 2026-11-06: option A, "want ppl to be able to type in code from
@@ -46,7 +46,7 @@
 			<ul class="places" data-testid="home-places">
 				{#each places as item (item.id)}
 					<li>
-						<Button icon={item.icon} href={resolve(item.path)}>{label(item.label)}</Button>
+						<Button icon={item.icon} href={navHref(item.path)}>{label(item.label)}</Button>
 					</li>
 				{/each}
 			</ul>
