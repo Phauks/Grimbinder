@@ -1,0 +1,378 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Executed Zombuul appears dead",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#Examples",
+			"quote": "The Zombuul is executed and appears to die. They cannot attack tonight. A few days later, only two players appear alive on the Town Square. The good team is fairly certain that one of the dead players is the Zombuul, and the game continues until one more player dies.",
+			"cast": ["zombuul", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "livesWhileDead",
+					"seatId": "zombuul",
+					"is": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "zombuul",
+					"holder": "zombuul",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": "empath"
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Quiet day brings attack; next night skipped",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#Examples",
+			"quote": "Nobody died today. That night, the Zombuul attacks. The next day, the Tinker dies. That night, the Zombuul does not wake.",
+			"cast": ["zombuul", "tinker", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "zombuul",
+					"holder": "zombuul",
+					"is": true
+				},
+				{
+					"dies": ["chef", "zombuul"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["tinker", "tinker"]
+				},
+				{
+					"probe": "diedSinceNewDay",
+					"is": ["@tinker"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "zombuul",
+					"holder": "zombuul",
+					"is": false,
+					"diedTonight": ["tinker"]
+				}
+			]
+		},
+		{
+			"name": "lives on, registering as dead, the first time it would die",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run",
+			"quote": "The first time the Zombuul would die, they remain alive. Declare that they died, but do not add a shroud to the Zombuul. (Flip the life token on the Town Square, as normal.) From now on, the Zombuul registers as dead.",
+			"cast": ["zombuul", "chef", "empath", "monk", "assassin"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["zombuul", "assassin"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@zombuul.dead",
+					"is": true
+				},
+				{
+					"probe": "livesWhileDead",
+					"seatId": "zombuul",
+					"is": true
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "takes Died Today on any player who died today, the Zombuul included",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run",
+			"quote": "Each day, if a player dies, mark them with the DIED TODAY reminder. (If the Zombuul “dies” by execution, they register as dead, so mark the Zombuul with the DIED TODAY reminder.)",
+			"cast": ["zombuul", "chef", "empath", "monk", "assassin"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "zombuul",
+						"label": "Died Today"
+					},
+					"seat": "zombuul",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "zombuul",
+						"label": "Died Today"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderPrompt",
+					"label": "Died Today",
+					"characterId": "zombuul",
+					"is": "markDead"
+				}
+			]
+		},
+		{
+			"name": "does not wake while any player is marked Died Today",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run",
+			"quote": "Each night except the first, if any player is marked DIED TODAY, do not wake the Zombuul.",
+			"cast": ["zombuul", "chef", "empath", "monk", "assassin"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "zombuul", "Died Today"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "zombuul",
+					"holder": "zombuul",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "wakes on a night after nobody died, to choose one player who dies",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run",
+			"quote": "Each night except the first, if no player is marked DIED TODAY, wake the Zombuul. They point at any player. Put the Zombuul to sleep. The chosen player dies—mark them with the DEAD reminder.",
+			"cast": ["zombuul", "chef", "empath", "monk", "assassin"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "zombuul",
+					"holder": "zombuul",
+					"is": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "zombuul",
+					"character": "zombuul",
+					"at": "max",
+					"is": 1
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "zombuul",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "zombuul",
+						"label": "Dead"
+					},
+					"seat": "assassin",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "still lives when a \"dead\" Zombuul becomes drunk, as by choosing the Goon",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#Summary",
+			"quote": "If a \"dead\" Zombuul becomes drunk or poisoned, do not announce that the player is alive.",
+			"cast": ["zombuul", "goon", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["zombuul", "goon", "Drunk"]
+				},
+				{
+					"probe": "livesWhileDead",
+					"seatId": "zombuul",
+					"is": true
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"poisoned": "zombuul"
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "dies for real when it dies while drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#Summary",
+			"quote": "If a drunk or poisoned Zombuul dies, good wins.",
+			"cast": ["zombuul", "goon", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["zombuul", "goon", "Drunk"]
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "livesWhileDead",
+					"seatId": "zombuul",
+					"is": false
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "dies for real when it dies while poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#Summary",
+			"quote": "If a drunk or poisoned Zombuul dies, good wins.",
+			"cast": ["zombuul", "goon", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"poisoned": "zombuul"
+				},
+				{
+					"dies": ["zombuul", "demon"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the execution marks whoever dies by execution Died Today",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run",
+			"quote": "Each day, if a player dies, mark them with the DIED TODAY reminder.",
+			"cast": ["zombuul", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"matches": [
+						{
+							"characterId": "zombuul",
+							"label": "Died Today"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "marks whoever dies another way during the day Died Today",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run",
+			"quote": "Each day, if a player dies, mark them with the DIED TODAY reminder.",
+			"cast": ["zombuul", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@chef",
+						"dead": true,
+						"cause": "other",
+						"day": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"matches": [
+						{
+							"characterId": "zombuul",
+							"label": "Died Today"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "marks the Zombuul Died Today when the Zombuul is executed",
+			"source": "https://wiki.bloodontheclocktower.com/Zombuul#How_to_Run",
+			"quote": "If the Zombuul “dies” by execution, they register as dead, so mark the Zombuul with the DIED TODAY reminder.",
+			"cast": ["zombuul", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@zombuul.reminders",
+					"matches": [
+						{
+							"characterId": "zombuul",
+							"label": "Died Today"
+						}
+					]
+				}
+			]
+		}
+	]
+}

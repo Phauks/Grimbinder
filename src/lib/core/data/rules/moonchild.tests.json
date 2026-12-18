@@ -15,11 +15,15 @@
 				{
 					"probe": "onDeathTrigger",
 					"character": "moonchild",
-					"is": { "by": "any" }
+					"is": {
+						"by": "any"
+					}
 				},
 				{
 					"probe": "onDeathApplies",
-					"trigger": { "by": "any" },
+					"trigger": {
+						"by": "any"
+					},
 					"cause": "pukka",
 					"is": true
 				},
@@ -33,7 +37,7 @@
 					"is": []
 				},
 				{
-					"probe": "validDeathCausesInFull",
+					"probe": "validDeathCauses.full",
 					"seat": "exorcist",
 					"includes": {
 						"cause": "moonchild",
@@ -101,11 +105,15 @@
 				{
 					"probe": "onDeathTrigger",
 					"character": "moonchild",
-					"is": { "by": "any" }
+					"is": {
+						"by": "any"
+					}
 				},
 				{
 					"probe": "onDeathApplies",
-					"trigger": { "by": "any" },
+					"trigger": {
+						"by": "any"
+					},
 					"cause": "shabaloth",
 					"is": true
 				},
@@ -119,7 +127,7 @@
 					"is": ["alignment"]
 				},
 				{
-					"probe": "validDeathCausesInFull",
+					"probe": "validDeathCauses.full",
 					"seat": "assassin",
 					"not": true,
 					"includes": {
@@ -149,7 +157,7 @@
 					"is": []
 				},
 				{
-					"probe": "validDeathCausesInFull",
+					"probe": "validDeathCauses.full",
 					"seat": "gossip",
 					"includes": {
 						"cause": "moonchild",
@@ -296,7 +304,7 @@
 					"is": false
 				},
 				{
-					"probe": "validDeathCausesInFull",
+					"probe": "validDeathCauses.full",
 					"seat": "chef",
 					"includes": {
 						"cause": "moonchild",

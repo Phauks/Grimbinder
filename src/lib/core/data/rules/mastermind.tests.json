@@ -130,7 +130,7 @@
 					"newDay": true
 				},
 				{
-					"probe": "gameEndsWithOptions",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [
 						{
@@ -214,7 +214,7 @@
 					"newDay": true
 				},
 				{
-					"probe": "gameEndsWithOptions",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [
 						{

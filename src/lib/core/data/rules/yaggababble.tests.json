@@ -1,0 +1,354 @@
+{
+	"tests": [
+		{
+			"name": "keeps a count of the phrase said today, each one a death",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble",
+			"cast": ["yaggababble", "chef", "empath", "monk", "witch"],
+			"steps": [
+				{
+					"probe": "dayTallyOf",
+					"characterId": "yaggababble",
+					"is": {
+						"label": "Phrase said today",
+						"kills": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 1: Deaths match how many times the phrase is said",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#Examples",
+			"quote": "The Yaggababble's phrase is \"that sounds fishy\". The Yaggababble says this once during the first day. That night, a player dies. The next day, the Yaggababble says \"that sounds fishy\" three times. That night, three players die.",
+			"cast": ["yaggababble", "chef", "empath", "monk", "mayor", "soldier", "witch"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetPrepValue",
+						"key": "yaggababble.phrase",
+						"value": "that sounds fishy"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "yaggababble",
+					"includes": {
+						"text": "[yaggababble · Ana] secret phrase is (that sounds fishy)"
+					}
+				},
+				{
+					"do": {
+						"type": "SetDayTally",
+						"characterId": "yaggababble",
+						"count": 1
+					}
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"matches": {
+						"left": 1
+					}
+				},
+				{
+					"dies": ["chef", "yaggababble"]
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"matches": {
+						"count": 1,
+						"left": 0,
+						"over": false
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"matches": {
+						"count": 0,
+						"left": 0
+					}
+				},
+				{
+					"do": {
+						"type": "SetDayTally",
+						"characterId": "yaggababble",
+						"count": 3
+					}
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"at": "left",
+					"is": 3
+				},
+				{
+					"dies": ["empath", "yaggababble"]
+				},
+				{
+					"dies": ["monk", "yaggababble"]
+				},
+				{
+					"dies": ["mayor", "yaggababble"]
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"matches": {
+						"left": 0,
+						"over": false
+					}
+				},
+				{
+					"probe": "blockThreshold",
+					"at": "alive",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "Example 2: Two nominators die from the Demon's ability",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#Examples",
+			"quote": "The Yaggababble has said their phrase twice today. A Witch is in play. When the Heretic nominates, the Heretic dies, even though they were not cursed by the Witch. The Golem nominates the Demon, and the Golem dies. Both players died due to the Yaggababble's ability.",
+			"cast": ["yaggababble", "heretic", "golem", "chef", "empath", "witch", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetDayTally",
+						"characterId": "yaggababble",
+						"count": 2
+					}
+				},
+				{
+					"nominate": ["heretic", "chef"]
+				},
+				{
+					"dies": ["heretic", "yaggababble"]
+				},
+				{
+					"nominate": ["golem", "yaggababble"]
+				},
+				{
+					"dies": ["golem", "yaggababble"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@heretic.deathCause",
+					"is": "yaggababble"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@golem.deathCause",
+					"is": "yaggababble"
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"is": {
+						"count": 2,
+						"died": ["@heretic", "@golem"],
+						"left": 0,
+						"over": false
+					}
+				},
+				{
+					"dies": ["chef", "yaggababble"]
+				},
+				{
+					"probe": "warnings",
+					"contains": "beyond-tally"
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"matches": {
+						"left": 0,
+						"over": true
+					}
+				}
+			]
+		},
+		{
+			"name": "asks for the secret phrase while preparing the game",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#How_to_Run",
+			"quote": "During setup, write a phrase on a piece of paper, or on a phone.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "yaggababble",
+					"includes": {
+						"value": {
+							"key": "phrase",
+							"label": "Secret phrase"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "shows the Demon the phrase on a card on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#How_to_Run",
+			"quote": "During the first night, wake the Demon. Show this phrase, then put them to sleep.",
+			"steps": [
+				{
+					"probe": "rulesOf",
+					"character": "yaggababble",
+					"at": "infoCard",
+					"is": "secret-phrase"
+				}
+			]
+		},
+		{
+			"name": "counts each time the Demon says the phrase as one death to mark tonight",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#How_to_Run",
+			"quote": "Each time Demon says the secret phrase, put a DEAD reminder in the center of the left side of the Grimoire, as a reminder to yourself to place it tonight.",
+			"cast": ["yaggababble", "chef", "empath", "monk", "witch"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetDayTally",
+						"characterId": "yaggababble",
+						"count": 1
+					}
+				},
+				{
+					"do": {
+						"type": "SetDayTally",
+						"characterId": "yaggababble",
+						"count": 2
+					}
+				},
+				{
+					"probe": "tallyKills",
+					"characterId": "yaggababble",
+					"matches": {
+						"count": 2,
+						"left": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "lets the Storyteller mark any players Dead tonight, who die as a Demon kill",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#How_to_Run",
+			"quote": "Each night, you may mark players with these DEAD reminders, and add a shroud to each marked player. These players die.",
+			"cast": ["yaggababble", "chef", "empath", "monk", "witch"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "yaggababble",
+						"label": "Dead"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "monk",
+					"contains": "demon"
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: is data in the Yaggababble's rules",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#Related_Jinxes",
+			"script": ["yaggababble", "imp", "exorcist", "chef", "empath", "ravenkeeper"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "yaggababble",
+					"b": "exorcist",
+					"is": {
+						"noKill": {
+							"on": "token"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: shows no kill while the Exorcist's Chosen is on it",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#Related_Jinxes",
+			"script": ["yaggababble", "imp", "exorcist", "chef", "empath", "ravenkeeper"],
+			"cast": ["yaggababble", "exorcist", "chef", "ravenkeeper"],
+			"steps": [
+				{
+					"reminder": ["yaggababble", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "yaggababble",
+					"matches": [
+						{
+							"kind": "no-kill",
+							"source": {
+								"characterId": "exorcist",
+								"seatId": "@exorcist"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: leaves another Demon chosen by the Exorcist as before",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Yaggababble#Related_Jinxes",
+			"script": ["yaggababble", "imp", "exorcist", "chef", "empath", "ravenkeeper"],
+			"cast": ["imp", "exorcist", "chef", "ravenkeeper"],
+			"steps": [
+				{
+					"reminder": ["imp", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "blocked"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "no-kill"
+					}
+				}
+			]
+		}
+	]
+}

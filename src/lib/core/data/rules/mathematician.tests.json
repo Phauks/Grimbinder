@@ -442,7 +442,7 @@
 					"reminder": ["empath", "mathematician", "Abnormal"]
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "mathematician",
 					"character": "mathematician",
 					"night": "first",
@@ -452,7 +452,7 @@
 					}
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "mathematician",
 					"character": "mathematician",
 					"night": "other",
@@ -845,7 +845,7 @@
 					"dies": ["empath", "imp"]
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "mathematician",
 					"character": "mathematician",
 					"today": {
@@ -883,7 +883,7 @@
 					"dies": ["chef", "imp"]
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "mathematician",
 					"character": "mathematician",
 					"today": {
@@ -912,7 +912,7 @@
 					"reminder": ["chef", "lunatic", "Chosen"]
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "mathematician",
 					"character": "mathematician",
 					"today": {
@@ -927,7 +927,7 @@
 					"reminder": ["lunatic", "mathematician", "Abnormal"]
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "mathematician",
 					"character": "mathematician",
 					"today": {
@@ -958,7 +958,7 @@
 					"dies": ["empath", "imp"]
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "mathematician",
 					"character": "mathematician",
 					"today": {

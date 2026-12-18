@@ -39,7 +39,7 @@
 					"dies": ["empath", "demon"]
 				},
 				{
-					"probe": "gameEndsWithOptions",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [
 						{
@@ -86,7 +86,7 @@
 					}
 				},
 				{
-					"probe": "gameEndsWithOptions",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [
 						{
@@ -157,7 +157,7 @@
 					"execute": "empath"
 				},
 				{
-					"probe": "gameEndsWithOptions",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"is": []
 				}

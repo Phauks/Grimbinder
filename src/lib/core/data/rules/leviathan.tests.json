@@ -73,7 +73,7 @@
 					"is": []
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [
 						{
@@ -192,7 +192,7 @@
 					"newDay": true
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"is": []
 				},
@@ -200,7 +200,7 @@
 					"newDay": true
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [
 						{
@@ -1325,30 +1325,30 @@
 					"is": []
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [{}]
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.rule",
 					"is": "day-without-execution"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.winner",
 					"is": "good"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.jinxedWith",
 					"is": "mayor"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.holds",
 					"is": []
@@ -1381,30 +1381,30 @@
 					"execute": 4
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [{}]
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.rule",
 					"is": "survives-day"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.winner",
 					"is": "evil"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.jinxedWith",
 					"is": null
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.holds",
 					"is": []
@@ -1437,30 +1437,30 @@
 					"newDay": true
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [{}]
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.rule",
 					"is": "survives-day"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.winner",
 					"is": "evil"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.jinxedWith",
 					"is": null
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.holds",
 					"is": []
@@ -1493,54 +1493,54 @@
 					"newDay": true
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"matches": [{}, {}]
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.rule",
 					"is": "day-without-execution"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.winner",
 					"is": "good"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.jinxedWith",
 					"is": "mayor"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "0.holds",
 					"matches": [{}]
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "1.rule",
 					"is": "survives-day"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "1.winner",
 					"is": "evil"
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "1.jinxedWith",
 					"is": null
 				},
 				{
-					"probe": "gameEndsWith",
+					"probe": "gameEnds",
 					"dayEnded": true,
 					"at": "1.holds",
 					"is": []

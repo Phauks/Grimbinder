@@ -109,7 +109,7 @@
 					"dies": ["witch", "fanggu"]
 				},
 				{
-					"probe": "nightAnswerWith",
+					"probe": "nightAnswer",
 					"seat": "oracle",
 					"character": "oracle",
 					"night": "other",
