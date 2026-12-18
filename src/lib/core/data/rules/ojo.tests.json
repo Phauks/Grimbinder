@@ -1,0 +1,159 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Ojo names absent Empath, so Shugenja dies",
+			"source": "https://wiki.bloodontheclocktower.com/Ojo#Examples",
+			"quote": "The Ojo chooses the Plague Doctor. The Plague Doctor dies. The next night, the Ojo chooses the Poppy Grower. The Poppy Grower dies. The next night, the Ojo chooses the Empath. There is no Empath in play, so the Storyteller chooses that the Shugenja dies instead.",
+			"cast": ["ojo", "plaguedoctor", "poppygrower", "shugenja", "chef", "poisoner"],
+			"steps": [
+				{
+					"probe": "killChoice",
+					"character": "ojo",
+					"is": "character"
+				},
+				{
+					"probe": "namedCharacterKill",
+					"named": "plaguedoctor",
+					"is": {
+						"storytellerChooses": false,
+						"seats": ["@plaguedoctor"]
+					}
+				},
+				{
+					"dies": ["plaguedoctor", "ojo"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "namedCharacterKill",
+					"named": "poppygrower",
+					"at": "seats",
+					"is": ["@poppygrower"]
+				},
+				{
+					"dies": ["poppygrower", "ojo"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "namedCharacterKill",
+					"named": "empath",
+					"at": "storytellerChooses",
+					"is": true
+				},
+				{
+					"probe": "namedCharacterKill",
+					"named": "empath",
+					"at": "seats",
+					"contains": "@shugenja"
+				},
+				{
+					"dies": ["shugenja", "ojo"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@shugenja.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "marks a death with Dead on its step each night after the first",
+			"source": "https://wiki.bloodontheclocktower.com/Ojo#How_to_Run",
+			"quote": "Each night except the first, wake the Ojo. The Ojo player points to a character icon on their character sheet.",
+			"cast": ["ojo", "chef"],
+			"steps": [
+				{
+					"probe": "nightTextSegments",
+					"character": "ojo",
+					"night": "other",
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "killChoice",
+					"character": "ojo",
+					"is": "character"
+				}
+			]
+		},
+		{
+			"name": "kills the named character's player as a Demon kill",
+			"source": "https://wiki.bloodontheclocktower.com/Ojo#How_to_Run",
+			"quote": "If that character is in play, that player dies—mark them with the “Dead” reminder.",
+			"cast": ["ojo", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "namedCharacterKill",
+					"named": "empath",
+					"is": {
+						"storytellerChooses": false,
+						"seats": ["@empath"]
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "ojo",
+						"label": "Dead"
+					},
+					"seat": "empath",
+					"is": []
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "empath",
+					"contains": "demon"
+				}
+			]
+		},
+		{
+			"name": "lets the Storyteller pick any player when the named character is not in play",
+			"source": "https://wiki.bloodontheclocktower.com/Ojo#How_to_Run",
+			"quote": "If that character is not in play, choose any player. That player dies—mark them with the “Dead” reminder.",
+			"cast": ["ojo", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "namedCharacterKill",
+					"named": "washerwoman",
+					"at": "storytellerChooses",
+					"is": true
+				},
+				{
+					"probe": "namedCharacterKill",
+					"named": "washerwoman",
+					"at": "seats",
+					"is": ["@0", "@1", "@2", "@3", "@4"]
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "ojo",
+						"label": "Dead"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		}
+	]
+}

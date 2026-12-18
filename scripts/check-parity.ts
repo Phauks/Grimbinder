@@ -52,7 +52,7 @@ const results = readVitestJson(report, root);
 const failures = parityFailures(results);
 const todo = JSON.parse(readFileSync(todoFile, 'utf8')) as string[];
 const { added, fixed, failing, listed } = compareParity(failures, todo);
-const behaviour = results.filter((r) => !r.name.includes('data (roles.json)')).length;
+const behaviour = results.length;
 
 const update = process.argv.includes('--update');
 const add = process.argv.includes('--add');

@@ -42,9 +42,9 @@ describe('reading a tests file', () => {
 			'tests[0]: unknown field "extra"',
 			expect.stringMatching(/^tests\[0\]\.steps\[0\]: one of the steps dies, /),
 			expect.stringMatching(/^tests\[0\]\.steps\[1\]\.dies: a seat/),
-			expect.stringMatching(/^tests\[0\]\.steps\[2\]\.probe: one of script\.game, /),
+			'tests[0].steps[2].probe: no probe "nobody" (the probes are the files in probes/)',
 			'tests[0].steps[3]: night.steps needs "night"',
-			'tests[0].steps[4]: one of is, matches or includes'
+			'tests[0].steps[4]: one of is, matches, includes, contains'
 		]);
 	});
 
@@ -58,14 +58,14 @@ describe('reading a tests file', () => {
 		]);
 	});
 
-	it('refuses two tests with one name, and a file with no script or tests', () => {
+	it('refuses two tests with one name, a file with no tests, and a script that is no script', () => {
 		const test = { name: 'same', steps: [{ probe: 'script.game', is: 'werewolf' }] };
 		expect(parseItemTests({ script: 'x', tests: [test, test] }).problems).toEqual([
 			'tests[1]: a second test named "same"'
 		]);
-		expect(parseItemTests({}).problems).toEqual([
-			'script: the id of the script the tests play on',
-			'tests: a list of at least one test'
+		expect(parseItemTests({}).problems).toEqual(['tests: a list of at least one test']);
+		expect(parseItemTests({ script: [], tests: [test] }).problems).toEqual([
+			"script: a bundled script's id, or a list of characters: ids, or a custom character's script entry"
 		]);
 	});
 });
