@@ -154,6 +154,8 @@ export const settings = {
 	'settings.backgroundImage': 'Choose an image',
 	'settings.backgroundYourImage': 'Your image',
 	'settings.backgroundNone': 'None',
+	'settings.backgroundLibrary': 'From your Library',
+	'settings.backgroundFind': 'Find backgrounds in the Workshop',
 	'settings.backgroundFile': 'Background image file',
 	'settings.backgroundSaveError': 'The background could not be saved on this device.',
 	'settings.backgroundImageError': 'That file could not be read as an image.',

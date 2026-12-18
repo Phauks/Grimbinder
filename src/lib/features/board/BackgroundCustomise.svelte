@@ -1,20 +1,12 @@
 <script lang="ts">
 	import { MOVING_BACKGROUNDS, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
-	import {
-		formatParam,
-		matchingPreset,
-		paramPreset,
-		type ParamValue,
-		type Params
-	} from '#lib/core/backgrounds/params.ts';
 	import { STILL_BACKGROUNDS, type StillChoice } from '#lib/core/backgrounds/still.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import SettingColor from '#lib/ui/settings/SettingColor.svelte';
-	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
-	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
-	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
+	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import BackgroundParams from './BackgroundParams.svelte';
 	import type { BackgroundChoice } from './backgrounds.ts';
 	import BoardBackdrop from './BoardBackdrop.svelte';
 
@@ -38,18 +30,19 @@
 		choice.kind === 'moving' ? MOVING_BACKGROUNDS[choice.id] : STILL_BACKGROUNDS[choice.id];
 
 	let open = $state(false);
+	/**
+	 * Publishing shares the background as it is set here (Trevor, 2026-12-18): one Workshop item
+	 * for each scene, so publishing the same scene again is a new version of it.
+	 */
+	let publishing = $state(false);
 	let draft = $state<Draft>({ kind: 'preset', id: 'felt', params: {} });
 	const background = $derived(setOf(draft));
-	/** The preset the draft matches, or '' once a setting is the Storyteller's own. */
-	const preset = $derived(matchingPreset(background, draft.params) ?? '');
 
 	function start() {
 		if (!editable) return;
 		draft = { ...editable, params: { ...editable.params } } as Draft;
 		open = true;
 	}
-	const set = (id: string, value: ParamValue) =>
-		(draft.params = { ...draft.params, [id]: value } as Params);
 
 	function confirm() {
 		onSave({ ...draft, params: $state.snapshot(draft.params) } as BackgroundChoice);
@@ -71,58 +64,32 @@
 			/>
 		</div>
 	{/snippet}
-	<div data-testid="background-customise">
-		<SettingSelect
-			label="Preset"
-			value={preset}
-			options={[
-				...Object.keys(background.presets).map((name) => ({ value: name, label: name })),
-				...(preset ? [] : [{ value: '', label: 'Your own' }])
-			]}
-			onChange={(name) => {
-				if (name) draft.params = paramPreset(background, name);
-			}}
-		/>
-		{#each background.params as param (param.id)}
-			{@const value = draft.params[param.id]}
-			{@const off = !!param.when && draft.params[param.when] !== true}
-			{#if param.type === 'colour'}
-				<!-- A colour picker has no disabled state of its own: held in place, faded. -->
-				<div class="param" class:off inert={off}>
-					<SettingColor
-						label={param.label}
-						value={String(value)}
-						custom={value !== param.value}
-						onChange={(v) => set(param.id, v)}
-						onReset={() => set(param.id, param.value)}
-					/>
-				</div>
-			{:else if param.type === 'range'}
-				<SettingSlider
-					label={param.label}
-					value={Number(value)}
-					min={param.min}
-					max={param.max}
-					step={param.step}
-					defaultValue={param.value}
-					format={(v) => formatParam(param, v)}
-					disabled={off}
-					onChange={(v) => set(param.id, v)}
-				/>
-			{:else}
-				<SettingToggle
-					label={param.label}
-					checked={value === true}
-					disabled={off}
-					onChange={(v) => set(param.id, v)}
-				/>
-			{/if}
-		{/each}
-	</div>
+	<BackgroundParams
+		{background}
+		params={draft.params}
+		onChange={(params) => (draft.params = params as Draft['params'])}
+	/>
+	<Button variant="quiet" icon="publish" onclick={() => (publishing = true)}>
+		{t('workshop.publish.button')}
+	</Button>
 	{#snippet actions()}
 		<ModalActions onCancel={() => (open = false)} onConfirm={confirm} />
 	{/snippet}
 </Dialog>
+
+{#if publishing}
+	<PublishDialog
+		bind:open={publishing}
+		kind="background"
+		itemKey={`background:${draft.kind}:${draft.id}`}
+		file={{
+			id: `${draft.kind}-${draft.id}`,
+			name: background.label,
+			scene: { ...draft, params: $state.snapshot(draft.params) }
+		}}
+		name={background.label}
+	/>
+{/if}
 
 <style>
 	.preview {
@@ -132,8 +99,5 @@
 		overflow: hidden;
 		border-radius: var(--radius-md);
 		isolation: isolate;
-	}
-	.param.off {
-		opacity: 0.4;
 	}
 </style>
