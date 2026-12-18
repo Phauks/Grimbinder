@@ -164,6 +164,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/werewords' }
 			},
 			{
+				id: 'secret-hitler',
+				icon: 'players',
+				title: 'showcase.secretHitler',
+				line: 'showcase.secretHitlerLine',
+				target: { page: '/secret-hitler' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',
