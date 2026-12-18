@@ -185,6 +185,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/secret-hitler' }
 			},
 			{
+				id: 'avalon',
+				icon: 'players',
+				title: 'showcase.avalon',
+				line: 'showcase.avalonLine',
+				target: { page: '/avalon' }
+			},
+			{
 				id: 'fake-artist',
 				icon: 'players',
 				title: 'showcase.fakeArtist',

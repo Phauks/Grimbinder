@@ -4,11 +4,12 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import { cardName, powerName, sideOfCard } from './election-words.ts';
+	import { cardName, powerName, roleName, sideOfCard } from './election-words.ts';
 
 	/**
 	 * What the table has seen, newest first: each election and its votes, each card enacted, a
-	 * veto and a power used. Only what everyone saw; nobody's secret.
+	 * veto and a power used, each quest's cards counted, and the last chance. Only what everyone
+	 * saw; nobody's secret (a quest shows how many of each card, never who played which).
 	 */
 	interface Props {
 		rules: ElectionRules;
@@ -19,6 +20,8 @@
 
 	const name = (seat: number) => table.names[seat] ?? '';
 	const entries = $derived([...table.log].reverse());
+	// A quest shows how many fail cards were in it: what the table learns from it.
+	const failCards = $derived((rules.quests?.cards ?? []).filter((c) => c.fails).map((c) => c.id));
 </script>
 
 {#if entries.length === 0}
@@ -30,7 +33,8 @@
 				<span class="round">{entry.round}</span>
 				{#if entry.kind === 'election'}
 					<PlayerBadge name={name(entry.leader)} />
-					<PlayerBadge name={name(entry.partner)} />
+					<span class="arrow">{rules.words.partner}</span>
+					{#each entry.team as seat (seat)}<PlayerBadge name={name(seat)} />{/each}
 					<span class="result"
 						>{entry.elected
 							? rules.words.yes
@@ -50,6 +54,32 @@
 					>
 				{:else if entry.kind === 'veto'}
 					<span class="result">{t('elections.vetoed')}</span>
+				{:else if entry.kind === 'quest'}
+					<span>{rules.words.round.replace('{number}', String(entry.quest))}</span>
+					<span class="result" data-side={sideOfCard(rules, entry.result)}
+						>{cardName(rules, entry.result)}
+						<small
+							>{failCards
+								.map((card) =>
+									t('elections.cardCount', {
+										card: cardName(rules, card),
+										count: entry.cards[card] ?? 0
+									})
+								)
+								.join(', ')}</small
+						></span
+					>
+				{:else if entry.kind === 'named'}
+					<PlayerBadge name={name(entry.by)} />
+					<span>{t('elections.named')}</span>
+					<PlayerBadge name={name(entry.target)} />
+					<span class="result"
+						>{entry.right
+							? roleName(rules, rules.quests?.lastChance?.target ?? '')
+							: t('elections.notRole', {
+									role: roleName(rules, rules.quests?.lastChance?.target ?? '')
+								})}</span
+					>
 				{:else}
 					<PlayerBadge name={name(entry.leader)} />
 					<span>{powerName(entry.power)}</span>
@@ -83,6 +113,10 @@
 		box-shadow: var(--button-ring);
 		font-size: 0.85rem;
 		text-align: center;
+	}
+	.arrow {
+		font-size: 0.8rem;
+		color: var(--on-surface-muted);
 	}
 	.result {
 		margin-inline-start: auto;

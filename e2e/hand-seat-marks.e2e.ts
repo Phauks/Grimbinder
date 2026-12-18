@@ -27,7 +27,7 @@ async function guess(page: Page, seat: number, name: string) {
 	await expect(sheet).toBeHidden();
 }
 
-test('Local Grim marks the seats for a token in hand, by the characters they show', async ({
+test('a Local game marks the seats for a token in hand, by the characters they show', async ({
 	page
 }) => {
 	await page.goto('/play#e=tb');

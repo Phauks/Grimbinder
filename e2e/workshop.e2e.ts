@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
+import { openTheme } from './theme.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -8,7 +10,11 @@ function origin(page: Page): string {
 	return new URL(page.url()).origin;
 }
 
-async function post(page: Page, path: string, data: unknown = {}) {
+async function post(page: Page, path: string, data: Record<string, unknown> = {}) {
+	// A publish carries its checksum, as the app sends it, unless the test gives its own.
+	if (path === '/api/workshop/publish' && !('checksum' in data)) {
+		data = { ...data, checksum: await workshopChecksum(data.file, data.tests) };
+	}
 	const response = await page.request.post(path, { data, headers: { Origin: origin(page) } });
 	return { status: response.status(), body: await response.json() };
 }
@@ -67,6 +73,13 @@ test('an author publishes, others download and favourite, needs come along', asy
 	});
 	expect(next.body).toEqual({ ok: true, id: ruleId, version: 2 });
 
+	// What arrives must match the checksum it was sent with.
+	const altered = await post(author.page, '/api/workshop/publish', {
+		...rule([gameId], gameId),
+		checksum: await workshopChecksum({ id: 'something-else' })
+	});
+	expect(altered.status).toBe(400);
+
 	// Someone else can't publish over it.
 	const taken = await post(player.page, '/api/workshop/publish', {
 		...rule([], gameId),
@@ -89,6 +102,9 @@ test('an author publishes, others download and favourite, needs come along', asy
 	const download = await post(player.page, `/api/workshop/items/${ruleId}/download`);
 	expect(download.body).toMatchObject({ id: ruleId, version: 2, file: { id: 'silent-wolves' } });
 	expect(download.body.tests).toEqual(tests);
+	// Every download carries the checksum taken when it was published.
+	expect(download.body.checksum).toBe(await workshopChecksum(download.body.file, tests));
+	expect(page.body.versions[0].checksum).toBe(download.body.checksum);
 	// An item published without tests downloads with none.
 	expect((await get(player.page, `/api/workshop/items/${gameId}/file`)).body).not.toHaveProperty(
 		'tests'
@@ -185,6 +201,34 @@ test("an item's page downloads it with what it needs, and keeps favourites", asy
 	await page.goto('/library');
 	await expect(page.getByText('Top Rule', { exact: true }).first()).toBeVisible();
 	await expect(page.getByText('Base Rule', { exact: true }).first()).toBeVisible();
+});
+
+test('a download that does not match its checksum is never added', async ({ browser }) => {
+	const author = await signedIn(browser, 'summer');
+	const item = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule('summed-rule', 'Summed Rule', [])
+	);
+	const { page } = await signedIn(browser, 'checker');
+	await page.goto(`/workshop/${item.body.id}`);
+	// Its versions show the checksum, for anyone to compare.
+	const sum = (await workshopChecksum(quietRule('summed-rule', 'Summed Rule', []).file)).slice(7);
+	await expect(page.getByTestId('workshop-checksum')).toContainText(sum);
+
+	// A file changed on the way is refused, and the Library stays as it was.
+	await page.route('**/download', async (route) => {
+		const response = await route.fetch();
+		const body = await response.json();
+		await route.fulfill({ response, json: { ...body, file: { ...body.file, name: 'Changed' } } });
+	});
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByText('did not match its checksum', { exact: false })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+
+	await page.unroute('**/download');
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });
 
 test('publishing from the Library, then a new version of the same item', async ({ browser }) => {
@@ -471,4 +515,62 @@ test('Update shows what is new, then replaces the copy in the Library', async ({
 
 	await page.goto('/library');
 	await expect(page.getByText('Steady Rule', { exact: true })).toHaveCount(1);
+});
+
+// Backgrounds (Trevor, 2026-12-18: "allow animations and backgrounds for games to be workshop
+// items"; "if a background is customizable, then we should profer those controls in the store
+// as well"): one of the app's scenes and its settings, tried and changed on its page.
+test('a background is tried on its page, then used on the board from the Library', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'painter');
+	const mark = `${Date.now() % 100000}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'background',
+		name: `Ember Hearth ${mark}`,
+		about: 'A low fire.',
+		tags: ['Moving', 'Calm'],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: {
+			id: 'ember-hearth',
+			name: `Ember Hearth ${mark}`,
+			scene: { kind: 'moving', id: 'fire', params: {} }
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'decorator');
+	await page.goto(`/workshop/${published.body.id}`);
+	await expect(page.getByTestId('background-preview')).toBeVisible();
+	// Its own settings, as Customise shows them, change the preview before it is added.
+	const settings = page.getByTestId('background-customise');
+	await settings.getByRole('combobox', { name: 'Preset' }).tap();
+	await page.getByRole('option', { name: 'Hearth' }).tap();
+	await expect(settings.getByRole('combobox', { name: 'Preset' })).toHaveText(/Hearth/);
+
+	await page.getByRole('button', { name: 'Use on the board' }).tap();
+	await expect(page.getByText('Now the background of every game without its own')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await openTheme(page, 'Background');
+	const tile = page.getByRole('button', { name: `Ember Hearth ${mark}` });
+	await expect(tile).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Fire', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+
+	// Anyone may share a background as they have set it.
+	await page.getByRole('button', { name: 'Customise Fire' }).tap();
+	await page
+		.getByRole('dialog', { name: 'Customise Fire' })
+		.getByRole('button', { name: 'Publish to the Workshop' })
+		.tap();
+	const publish = page.getByRole('dialog', { name: 'Publish Fire' });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	await expect(page.getByTestId('background-preview')).toBeVisible();
 });

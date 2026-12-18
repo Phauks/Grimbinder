@@ -15,7 +15,9 @@ import {
 	type WorkshopItem,
 	type WorkshopMine,
 	type WorkshopPublish,
-	type WorkshopPublishResult
+	type WorkshopPublishRequest,
+	type WorkshopPublishResult,
+	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -70,7 +72,12 @@ async function sharedFile(item: WorkshopPublish): Promise<unknown> {
 /** Publishes `item` from the Library item `itemKey`; its Workshop id. */
 export async function publishItem(itemKey: string, item: WorkshopPublish): Promise<string> {
 	const file = await sharedFile(item);
-	const result = await call<WorkshopPublishResult>(WORKSHOP_PUBLISH_API, 'POST', { ...item, file });
+	const checksum = await workshopChecksum(file, item.tests);
+	const result = await call<WorkshopPublishResult>(WORKSHOP_PUBLISH_API, 'POST', {
+		...item,
+		file,
+		checksum
+	} satisfies WorkshopPublishRequest);
 	if (!result.ok) throw new Error(t(`workshop.publish.refused.${result.reason}`));
 	fromItems = { ...fromItems, [itemKey]: result.id };
 	// Storage blocked: it is published; the next Publish here starts a new item.

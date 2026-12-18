@@ -121,3 +121,14 @@ describe('voice protocol: a mirrored camera', () => {
 		});
 	});
 });
+
+describe('voice protocol: your own camera and microphone', () => {
+	it("lets any device say its own camera or microphone is off, not just the Storyteller's", () => {
+		for (const type of ['voice-camera', 'voice-mic'] as const) {
+			const off = parseVoiceMessage({ type, on: false });
+			expect(off).toEqual({ type, on: false });
+			expect(storytellerOnly(off!)).toBe(false);
+			expect(parseVoiceMessage({ type })).toBeNull();
+		}
+	});
+});
