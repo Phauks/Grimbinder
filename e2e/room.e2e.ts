@@ -718,7 +718,10 @@ test('after a game the room votes on the next script, and the next game opens in
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
 	const sheet = page.getByRole('main');
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	// One title, what is voted on as its byline (Trevor, 2026-12-18).
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room vote');
+	await expect(sheet.getByRole('heading', { level: 2, name: /^Vote on/ })).toHaveCount(0);
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	// Each choice is made in a dialog (plan M33), its script found with New game's own
 	// controls (Trevor, 2026-10-23); any number of them (2026-10-23: "should not be limited
 	// to 2 or 3"). Open vote waits for two.
@@ -883,7 +886,7 @@ test('after a game the room vote runs over the board, without leaving the game s
 	const roomVote = newGame.getByRole('button', { name: 'Room vote' });
 	await roomVote.tap();
 	const sheet = page.getByRole('dialog', { name: 'Room vote' });
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	// Still the game screen, with the room's code for the table and no Back (X closes it).
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 	await expect(sheet.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
@@ -980,7 +983,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
 	const sheet = page.getByRole('main');
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	const joinCode = sheet.getByTestId('share-code');
 	await expect(joinCode).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await joinCode.textContent())!.replace(/\s/g, '');
@@ -1078,7 +1081,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await page.getByRole('option', { name: 'Multiple choice' }).tap();
 	await sheet.getByRole('button', { name: 'Open vote' }).tap();
 	// Only special rules: a vote on them, as before.
-	await expect(sheet.getByRole('heading', { name: 'Vote on special rules' })).toBeVisible();
+	await expect(sheet.getByText('Vote on special rules', { exact: true })).toBeVisible();
 	const ruleBallot = phone.getByTestId('ballot-screen');
 	await expect(ruleBallot.getByRole('heading', { name: 'Vote on special rules' })).toBeVisible();
 	await expect(
