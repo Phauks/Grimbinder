@@ -5,7 +5,7 @@
  * game open, Blood on the Clocktower's words.
  */
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { shownTypeOf, typeWord } from '#lib/core/data/ruleset/ports.ts';
+import { shownTypeOf, typeOrder, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
@@ -34,6 +34,11 @@ export function useGameWords(get: () => Ruleset | undefined): void {
 			locale.useGame(BOTC);
 		};
 	});
+}
+
+/** Every character type, the current game's first, in the order lists show them. */
+export function gameTypeOrder(): CharacterType[] {
+	return typeOrder(active);
 }
 
 /** One character type's name, in the game's words. */
