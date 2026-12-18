@@ -1,0 +1,740 @@
+{
+	"tests": [
+		{
+			"name": "fits only the living Demon, the player it goes on before the swap",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "If that player is the Demon, the old Snake Charmer changes into the new (evil) Demon, and the old Demon changes into the new (good) Snake Charmer—swap the Snake Charmer token and the Demon’s token. The new Snake Charmer is poisoned - mark them with the POISONED reminder.",
+			"cast": ["snakecharmer", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"seat": "snakecharmer",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"dies": "imp"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"seat": "imp",
+					"contains": "life"
+				}
+			]
+		},
+		{
+			"name": "ends on the old Demon, who is the poisoned good Snake Charmer",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "If that player is the Demon, the old Snake Charmer changes into the new (evil) Demon, and the old Demon changes into the new (good) Snake Charmer—swap the Snake Charmer token and the Demon’s token. The new Snake Charmer is poisoned - mark them with the POISONED reminder.",
+			"cast": ["snakecharmer", "chef", "imp"],
+			"steps": [
+				{
+					"reminder": ["imp", "snakecharmer", "Poisoned"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "imp",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"matches": {
+						"into": "swap",
+						"seatId": "@imp",
+						"withSeatId": "@snakecharmer"
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@imp",
+						"withSeatId": "@snakecharmer"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp",
+					"matches": {
+						"characterId": "snakecharmer",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.reminders",
+					"matches": [
+						{
+							"label": "Poisoned"
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "snakecharmer"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer",
+					"matches": {
+						"characterId": "imp",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer.reminders",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "snakecharmer",
+					"at": "impairments",
+					"not": true,
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "snakecharmer"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps poisoning for good: the ability says the old Demon is then poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "The new Snake Charmer is poisoned - mark them with the POISONED reminder.",
+			"cast": ["snakecharmer", "chef", "imp"],
+			"steps": [
+				{
+					"reminder": ["imp", "snakecharmer", "Poisoned"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "imp",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"matches": {
+						"into": "swap",
+						"seatId": "@imp",
+						"withSeatId": "@snakecharmer"
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@imp",
+						"withSeatId": "@snakecharmer"
+					}
+				},
+				{
+					"dies": "snakecharmer"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "snakecharmer"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "swaps with the Demon chosen and poisons the old Demon, as one change",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "If that player is the Demon, the old Snake Charmer changes into the new (evil) Demon, and the old Demon changes into the new (good) Snake Charmer—swap the Snake Charmer token and the Demon’s token. The new Snake Charmer is poisoned - mark them with the POISONED reminder.",
+			"cast": ["snakecharmer", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "swapChoice",
+					"characterId": "snakecharmer",
+					"chosen": "imp",
+					"is": {
+						"seatId": "@imp",
+						"withSeatId": "@snakecharmer",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@imp",
+						"withSeatId": "@snakecharmer",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp",
+					"matches": {
+						"characterId": "snakecharmer",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.reminders",
+					"matches": [
+						{
+							"label": "Poisoned"
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "snakecharmer"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer",
+					"matches": {
+						"characterId": "imp",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "does nothing when the player chosen is not the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "If that player is not the Demon, nothing happens. Put the Snake Charmer to sleep.",
+			"cast": ["snakecharmer", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "swapChoice",
+					"characterId": "snakecharmer",
+					"chosen": "chef",
+					"is": null
+				},
+				{
+					"probe": "swapChoice",
+					"characterId": "snakecharmer",
+					"chosen": "snakecharmer",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "a Philosopher with the ability swaps too, and the Demon becomes a poisoned Philosopher",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "If that player is the Demon, the old Snake Charmer changes into the new (evil) Demon, and the old Demon changes into the new (good) Snake Charmer—swap the Snake Charmer token and the Demon’s token. The new Snake Charmer is poisoned - mark them with the POISONED reminder.",
+			"cast": ["philosopher", "chef", "imp"],
+			"steps": [
+				{
+					"becomes": ["philosopher", "snakecharmer"]
+				},
+				{
+					"reminder": ["philosopher", "philosopher", "Is The Philosopher"]
+				},
+				{
+					"probe": "swapChoice",
+					"characterId": "snakecharmer",
+					"chosen": "imp",
+					"is": {
+						"seatId": "@imp",
+						"withSeatId": "@philosopher",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@imp",
+						"withSeatId": "@philosopher",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp",
+					"matches": {
+						"characterId": "snakecharmer",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "imp",
+					"is": "philosopher"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "imp",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "snakecharmer"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@philosopher",
+					"matches": {
+						"characterId": "imp",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "philosopher",
+					"is": "imp"
+				}
+			]
+		},
+		{
+			"name": "a Drunk who thinks they are the Snake Charmer swaps with no one",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "If that player is the Demon, the old Snake Charmer changes into the new (evil) Demon, and the old Demon changes into the new (good) Snake Charmer—swap the Snake Charmer token and the Demon’s token.",
+			"cast": ["snakecharmer", "chef", "imp"],
+			"steps": [
+				{
+					"drunk": "snakecharmer"
+				},
+				{
+					"probe": "swapChoice",
+					"characterId": "snakecharmer",
+					"chosen": "imp",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "moves the No Dashii's poisoned neighbours to the new No Dashii's neighbours",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "If that player is the Demon, the old Snake Charmer changes into the new (evil) Demon, and the old Demon changes into the new (good) Snake Charmer—swap the Snake Charmer token and the Demon’s token.",
+			"cast": ["snakecharmer", "chef", "nodashii", "monk", "empath", "mayor"],
+			"steps": [
+				{
+					"reminder": ["chef", "nodashii", "Poisoned"]
+				},
+				{
+					"reminder": ["monk", "nodashii", "Poisoned"]
+				},
+				{
+					"probe": "swapChoice",
+					"characterId": "snakecharmer",
+					"chosen": "nodashii",
+					"is": {
+						"seatId": "@nodashii",
+						"withSeatId": "@snakecharmer",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@nodashii",
+						"withSeatId": "@snakecharmer",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"includes": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@nodashii.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.reminders",
+					"includes": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					}
+				}
+			]
+		},
+		{
+			"name": "wakes on the first night and every other night to choose a player",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "Each night, wake the Snake Charmer. They point at any player.",
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "snakecharmer",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "snakecharmer",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "shows the new Demon their Demon, and the new Snake Charmer the Snake Charmer",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "Wake the new Demon and show them the YOU ARE info token, a thumbs-down, the YOU ARE token, then the Demon’s token. (This shows they are now evil and the Demon.) Put the new Demon to sleep. Wake the new Snake Charmer and show them the YOU ARE info token, a thumbs-up, the YOU ARE info token, then the Snake Charmer token.",
+			"cast": ["snakecharmer", "chef", "nodashii"],
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "snakecharmer",
+					"night": "other",
+					"matches": [
+						{
+							"token": {
+								"id": "you-are"
+							},
+							"filled": {
+								"characterIds": ["nodashii"]
+							}
+						},
+						{
+							"token": {
+								"id": "you-are"
+							},
+							"filled": {
+								"characterIds": ["snakecharmer"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "a good Demon chosen swaps alignments as they are: both stay good",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#How_to_Run",
+			"quote": "In the strange situation that the Snake Charmer is evil, or the Demon good, swap their alignments as appropriate.",
+			"cast": ["snakecharmer", "pithag", "chef", "monk"],
+			"steps": [
+				{
+					"becomes": ["chef", "vortox", "good"]
+				},
+				{
+					"probe": "swapChoice",
+					"characterId": "snakecharmer",
+					"chosen": "chef",
+					"is": {
+						"seatId": "@chef",
+						"withSeatId": "@snakecharmer",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@chef",
+						"withSeatId": "@snakecharmer",
+						"mark": {
+							"characterId": "snakecharmer",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer",
+					"matches": {
+						"characterId": "vortox",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef",
+					"matches": {
+						"characterId": "snakecharmer",
+						"alignment": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 1: Snake Charmer picks Pit-Hag, nothing changes",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#Examples",
+			"quote": "The Snake Charmer chooses a player who is the Pit-Hag, so nothing happens. The Snake Charmer simply goes to sleep. The next night, the Snake Charmer chooses themself, so nothing happens.",
+			"cast": ["snakecharmer", "pithag", "vigormortis", "chef"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"seat": "pithag",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"seat": "snakecharmer",
+					"not": true,
+					"is": []
+				},
+				{
+					"reminder": ["pithag", "snakecharmer", "Poisoned"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "pithag",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"is": null
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@pithag.characterId",
+					"is": "pithag"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer.characterId",
+					"is": "snakecharmer"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Snake Charmer targets Vigormortis, and roles swap",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#Examples",
+			"quote": "The Snake Charmer chooses a player who is the Vigormortis. The Snake Charmer immediately becomes the evil Vigormortis, and the Vigormortis becomes the good Snake Charmer and gets poisoned.",
+			"cast": ["snakecharmer", "pithag", "vigormortis", "chef"],
+			"steps": [
+				{
+					"reminder": ["vigormortis", "snakecharmer", "Poisoned"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "vigormortis",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"matches": {
+						"into": "swap",
+						"seatId": "@vigormortis",
+						"withSeatId": "@snakecharmer"
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@vigormortis",
+						"withSeatId": "@snakecharmer"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer",
+					"matches": {
+						"characterId": "vigormortis",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@vigormortis",
+					"matches": {
+						"characterId": "snakecharmer",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "vigormortis",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "snakecharmer"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Fang Gu swaps with Snake Charmer, both evil",
+			"source": "https://wiki.bloodontheclocktower.com/Snake_Charmer#Examples",
+			"quote": "The Pit-Hag turns themself into the Snake Charmer. Then, the Snake Charmer chooses a player who is the Fang Gu. The Snake Charmer becomes the Fang Gu, while the Fang Gu becomes the Snake Charmer and gets poisoned. Both remain evil.",
+			"cast": ["pithag", "chef", "fanggu", "monk"],
+			"steps": [
+				{
+					"becomes": ["chef", "snakecharmer", "evil"]
+				},
+				{
+					"reminder": ["fanggu", "snakecharmer", "Poisoned"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "fanggu",
+					"reminder": {
+						"characterId": "snakecharmer",
+						"label": "Poisoned"
+					},
+					"matches": {
+						"into": "swap",
+						"seatId": "@fanggu",
+						"withSeatId": "@chef"
+					}
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@fanggu",
+						"withSeatId": "@chef"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef",
+					"matches": {
+						"characterId": "fanggu",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@fanggu",
+					"matches": {
+						"characterId": "snakecharmer",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "fanggu",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "snakecharmer"
+						}
+					}
+				}
+			]
+		}
+	]
+}

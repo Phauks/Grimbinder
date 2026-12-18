@@ -1,25 +1,36 @@
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
-import { gameOf, type Probe } from './probe.ts';
+import { lookupOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {
 	id: 'analyseSetup',
 	about:
-		'The setup check of the cast (for `players`, else the size of the cast), in full: `expected` and `chosen` counts by type, `warnings` ({ code, characters? }), `notes`, ...',
-	game: true,
-	args: { players: { kind: 'players', optional: true } },
-	run: (input, { players }) => {
-		const at = gameOf(input);
-		const inPlay = at.game.seating.flatMap((id) => {
-			const characterId = at.game.seats[id].characterId;
-			const character = characterId === undefined ? undefined : at.characters.get(characterId);
-			return character ? [character] : [];
-		});
+		'The setup check in full, for `players` (else the size of the cast) with `inPlay` (else the cast) and `travellers`: `expected` and `chosen` counts by type, `warnings` ({ code, characters? }), `notes`, ...',
+	game: false,
+	args: {
+		players: { kind: 'players', optional: true },
+		inPlay: { kind: 'characters', optional: true },
+		travellers: { kind: 'number', optional: true }
+	},
+	run: (input, { players, inPlay, travellers }) => {
+		const lookup = lookupOf(input);
+		const game = input.at?.game;
+		const ids =
+			(inPlay as string[] | undefined) ??
+			game?.seating.flatMap((id) => game.seats[id].characterId ?? []) ??
+			[];
+		const count = (players as number | undefined) ?? game?.seating.length;
+		if (count === undefined) throw new Error('analyseSetup needs `players` or a cast');
 		return analyseSetup({
 			ruleset: rulesetOf(input.script),
-			players: (players as number | undefined) ?? at.game.seating.length,
-			inPlay,
-			findById: (id) => at.characters.get(id)
+			players: count,
+			...(travellers === undefined ? {} : { travellers: travellers as number }),
+			inPlay: ids.map((id) => {
+				const found = lookup.get(id);
+				if (!found) throw new Error(`no character "${id}"`);
+				return found;
+			}),
+			findById: (id) => lookup.get(id)
 		});
 	}
 };

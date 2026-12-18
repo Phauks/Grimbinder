@@ -1,0 +1,423 @@
+{
+	"script": ["savant", "snakecharmer", "chef", "empath", "mutant", "poisoner", "witch", "imp"],
+	"tests": [
+		{
+			"name": "Example 1: Savant: players in glasses good; Minion on couch",
+			"source": "https://wiki.bloodontheclocktower.com/Savant#Examples",
+			"quote": "The Savant learns that \"All players wearing glasses are good\" and that \"One player sitting on the black couch is a Minion.\"",
+			"cast": ["savant", "chef", "empath", "mutant", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "savantSituation",
+					"seat": "savant",
+					"at": "mode",
+					"is": "one-each"
+				},
+				{
+					"probe": "typedStatement",
+					"input": {
+						"words": "All players wearing glasses are good."
+					},
+					"at": "truth",
+					"is": "unknown"
+				},
+				{
+					"probe": "typedStatement",
+					"input": {
+						"words": "One player sitting on the black couch is a Minion.",
+						"about": {
+							"type": "minion"
+						},
+						"marked": false
+					},
+					"matches": {
+						"truth": "false",
+						"why": [
+							[
+								{
+									"type": "minion"
+								},
+								{
+									"text": ": "
+								},
+								{
+									"seat": "@poisoner"
+								},
+								{
+									"text": " ("
+								},
+								{
+									"character": "poisoner"
+								},
+								{
+									"text": ")"
+								}
+							]
+						]
+					}
+				},
+				{
+					"probe": "pairFits",
+					"a": {
+						"truth": "unknown"
+					},
+					"b": {
+						"truth": "false"
+					},
+					"mode": "one-each",
+					"is": null
+				},
+				{
+					"probe": "typedStatement",
+					"input": {
+						"words": "All players wearing glasses are good.",
+						"marked": true
+					},
+					"at": "truth",
+					"is": "true"
+				},
+				{
+					"probe": "partnerTruth",
+					"kept": {
+						"truth": "true"
+					},
+					"mode": "one-each",
+					"is": false
+				},
+				{
+					"probe": "pairFits",
+					"a": {
+						"truth": "true"
+					},
+					"b": {
+						"truth": "false"
+					},
+					"mode": "one-each",
+					"is": true
+				},
+				{
+					"probe": "pairFits",
+					"a": {
+						"truth": "true"
+					},
+					"b": {
+						"truth": "true"
+					},
+					"mode": "one-each",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Savant: Snake Charmer exists; last night accurate",
+			"source": "https://wiki.bloodontheclocktower.com/Savant#Examples",
+			"quote": "The Savant learns that \"A Snake Charmer is in play\" and \"Everybody got true information last night.\"",
+			"cast": ["savant", "snakecharmer", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"poisoned": "chef"
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@chef",
+						"characterId": "chef",
+						"text": "Shown 0",
+						"abnormal": [
+							{
+								"reason": "poisoned",
+								"characterId": "poisoner",
+								"seatId": "@poisoner"
+							}
+						]
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "savantStatements",
+					"seatId": "savant",
+					"includes": {
+						"key": "in-play:snakecharmer",
+						"truth": "true"
+					}
+				},
+				{
+					"probe": "savantStatements",
+					"seatId": "savant",
+					"includes": {
+						"key": "townsfolk-true-info:",
+						"truth": "false"
+					}
+				},
+				{
+					"probe": "partnerTruth",
+					"kept": {
+						"truth": "true"
+					},
+					"mode": "one-each",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Savant: Demon is female; a player is evil",
+			"source": "https://wiki.bloodontheclocktower.com/Savant#Examples",
+			"quote": "The Savant learns that \"The Demon is a woman\" and \"Benjamin is evil.\"",
+			"cast": ["savant", "poisoner", "chef", "empath", "mutant", "imp"],
+			"steps": [
+				{
+					"probe": "savantStatements",
+					"seatId": "savant",
+					"includes": {
+						"template": "alignment",
+						"parts": [
+							{
+								"seat": "@poisoner"
+							},
+							{
+								"text": " is evil."
+							}
+						],
+						"truth": "true"
+					}
+				},
+				{
+					"probe": "typedStatement",
+					"input": {
+						"words": "The Demon is a woman.",
+						"about": {
+							"type": "demon"
+						},
+						"marked": false
+					},
+					"at": "truth",
+					"is": "false"
+				},
+				{
+					"probe": "typedStatement",
+					"input": {
+						"words": "The Demon is a woman.",
+						"about": {
+							"type": "demon"
+						},
+						"marked": false
+					},
+					"at": "why.0",
+					"contains": {
+						"seat": "@imp"
+					}
+				},
+				{
+					"probe": "partnerTruth",
+					"kept": {
+						"truth": "false"
+					},
+					"mode": "one-each",
+					"is": true
+				},
+				{
+					"probe": "pairFits",
+					"a": {
+						"truth": "false"
+					},
+					"b": {
+						"truth": "true"
+					},
+					"mode": "one-each",
+					"is": true
+				},
+				{
+					"probe": "pairFits",
+					"a": {
+						"truth": "true"
+					},
+					"b": {
+						"truth": "false"
+					},
+					"mode": "one-each",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 4: Savant: two players align; one Outsider",
+			"source": "https://wiki.bloodontheclocktower.com/Savant#Examples",
+			"quote": "The Savant learns that \"Evin and Amy are the same alignment\" and \"There is one Outsider in play.\"",
+			"cast": ["savant", "chef", "empath", "mutant", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "savantStatements",
+					"seatId": "savant",
+					"includes": {
+						"template": "same-alignment",
+						"parts": [
+							{
+								"seat": "@chef"
+							},
+							{
+								"text": " and "
+							},
+							{
+								"seat": "@empath"
+							},
+							{
+								"text": " have the same alignment."
+							}
+						],
+						"truth": "true"
+					}
+				},
+				{
+					"probe": "savantStatements",
+					"seatId": "savant",
+					"includes": {
+						"key": "outsiders:1",
+						"truth": "true"
+					}
+				},
+				{
+					"probe": "savantSituation",
+					"seat": "savant",
+					"at": "mode",
+					"is": "one-each"
+				},
+				{
+					"probe": "partnerTruth",
+					"kept": {
+						"truth": "true"
+					},
+					"mode": "one-each",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "may visit the Storyteller on every day",
+			"source": "https://wiki.bloodontheclocktower.com/Savant#How_to_Run",
+			"quote": "Once per day, if the Savant requests a private chat with you, take them away from the circle so you cannot be overheard.",
+			"cast": ["savant", "chef", "empath", "mutant", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "savant",
+					"at": "0.characterId",
+					"is": "savant"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "savant",
+					"at": "0.characterId",
+					"is": "savant"
+				},
+				{
+					"probe": "dayClaim",
+					"character": "savant",
+					"is": "statements"
+				}
+			]
+		},
+		{
+			"name": "suggests two statements from the grimoire, one true and one false",
+			"source": "https://wiki.bloodontheclocktower.com/Savant#How_to_Run",
+			"quote": "Whisper two pieces of information, one true and one false, to the Savant.",
+			"cast": ["savant", "chef", "empath", "mutant", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "savantSituation",
+					"seat": "savant",
+					"at": "mode",
+					"is": "one-each"
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.1,
+					"includes": {
+						"truth": "true"
+					}
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.1,
+					"includes": {
+						"truth": "false"
+					}
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.1,
+					"at": "2",
+					"is": null
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.6,
+					"includes": {
+						"truth": "true"
+					}
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.6,
+					"includes": {
+						"truth": "false"
+					}
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.6,
+					"at": "2",
+					"is": null
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.9,
+					"includes": {
+						"truth": "true"
+					}
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.9,
+					"includes": {
+						"truth": "false"
+					}
+				},
+				{
+					"probe": "savantPair",
+					"seatId": "savant",
+					"mode": "one-each",
+					"random": 0.9,
+					"at": "2",
+					"is": null
+				}
+			]
+		}
+	]
+}

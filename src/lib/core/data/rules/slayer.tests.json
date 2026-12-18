@@ -1,0 +1,147 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Slayer targets Imp and wins the game",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#Examples",
+			"quote": "The Slayer chooses the Imp. The Imp dies, and good wins!",
+			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
+			"steps": [
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "dies" },
+				{ "dies": ["imp", "slayer"] },
+				{ "probe": "suggestedWinner", "is": "good" }
+			]
+		},
+		{
+			"name": "Example 2: Slayer hits Recluse, who registers as Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#Examples",
+			"quote": "The Slayer chooses the Recluse. The Storyteller decides that the Recluse registers as the Imp, so the Recluse dies, but the game continues.",
+			"cast": ["slayer", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "recluse", "is": "maybe" },
+				{ "dies": ["recluse", "slayer"] },
+				{ "probe": "gameEnds", "is": [] }
+			]
+		},
+		{
+			"name": "Example 3: Imp fakes Slayer claim on Scarlet Woman",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#Examples",
+			"quote": "The Imp is bluffing as the Slayer. They declare that they use their Slayer ability on the Scarlet Woman. Nothing happens.",
+			"cast": ["imp", "scarletwoman", "chef", "monk", "empath"],
+			"steps": [
+				{ "probe": "dayUseOf", "characterId": "imp", "is": null },
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "scarletwoman", "is": "no" }
+			]
+		},
+		{
+			"name": "kills only an alive Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#How_to_Run",
+			"quote": "If the chosen player is an alive Demon, declare that the chosen player dies—put a shroud on their character token in the Grimoire. If the chosen player is not an alive Demon, say \"Nothing happens.\"",
+			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
+			"steps": [
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "dies" },
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "chef", "is": "no" },
+				{ "dies": ["imp", "execution"] },
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "no" }
+			]
+		},
+		{
+			"name": "offers the Slayer as the cause of death only for a player who may be the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#How_to_Run",
+			"quote": "If the chosen player is an alive Demon, declare that the chosen player dies—put a shroud on their character token in the Grimoire.",
+			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
+			"steps": [
+				{ "probe": "validDeathCauses", "seat": "imp", "contains": "slayer" },
+				{ "probe": "validDeathCauses", "seat": "chef", "not": true, "contains": "slayer" }
+			]
+		},
+		{
+			"name": "places No Ability on the Slayer whether or not the shot kills",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#How_to_Run",
+			"quote": "Either way, the Slayer loses their ability—put the Slayer's NO ABILITY reminder token by the Slayer token.",
+			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@slayer",
+						"characterId": "slayer",
+						"on": "@chef"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@slayer.reminders",
+					"includes": { "characterId": "slayer", "label": "No Ability" }
+				},
+				{
+					"do": { "type": "UseAbility", "seatId": "@slayer", "characterId": "slayer", "on": "@imp" }
+				},
+				{ "probe": "warnings", "contains": "already-used" }
+			]
+		},
+		{
+			"name": "logs a bluffed shot with a warning, and it kills nobody (bluffed)",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#How_to_Run",
+			"quote": "If a player is bluffing as the Slayer and declares they wish to use their ability, act as if they were indeed the Slayer—allow time for discussion, let them make the decision, and act like you're fiddling with tokens in your Grimoire, then say \"Nothing happens.\"",
+			"cast": ["imp", "scarletwoman", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"do": { "type": "UseAbility", "seatId": "@imp", "characterId": "slayer", "on": "@chef" }
+				},
+				{ "probe": "warnings", "contains": "not-seat-character" }
+			]
+		},
+		{
+			"name": "logs a bluffed shot with a warning, and it kills nobody (drunk)",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer#How_to_Run",
+			"quote": "If a player is bluffing as the Slayer and declares they wish to use their ability, act as if they were indeed the Slayer—allow time for discussion, let them make the decision, and act like you're fiddling with tokens in your Grimoire, then say \"Nothing happens.\"",
+			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
+			"steps": [
+				{ "drunk": "slayer" },
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "imp", "is": "no" }
+			]
+		},
+		{
+			"name": "Lleech jinx: is data in the Slayer's rules",
+			"jinx": "lleech",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer (Related Jinxes)",
+			"quote": "If the Slayer slays the Lleech host, the host dies.",
+			"script": ["slayer", "lleech", "chef", "empath", "monk"],
+			"cast": ["slayer", "lleech", "chef", "empath", "monk"],
+			"steps": [
+				{ "reminder": ["chef", "lleech", "Poisoned"] },
+				{
+					"probe": "ownJinxRules",
+					"owner": "slayer",
+					"partner": "lleech",
+					"is": { "killsMarked": { "token": "Poisoned" } }
+				}
+			]
+		},
+		{
+			"name": "Lleech jinx: kills the host the Slayer shoots",
+			"jinx": "lleech",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer (Related Jinxes)",
+			"quote": "If the Slayer slays the Lleech host, the host dies.",
+			"script": ["slayer", "lleech", "chef", "empath", "monk"],
+			"cast": ["slayer", "lleech", "chef", "empath", "monk"],
+			"steps": [
+				{ "reminder": ["chef", "lleech", "Poisoned"] },
+				{ "probe": "killsMarkedBy", "killer": "slayer", "seatId": "chef", "is": "lleech" },
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "chef", "is": "dies" }
+			]
+		},
+		{
+			"name": "Lleech jinx: kills no other good player the Slayer shoots",
+			"jinx": "lleech",
+			"source": "https://wiki.bloodontheclocktower.com/Slayer (Related Jinxes)",
+			"quote": "the Lleech host",
+			"script": ["slayer", "lleech", "chef", "empath", "monk"],
+			"cast": ["slayer", "lleech", "chef", "empath", "monk"],
+			"steps": [
+				{ "reminder": ["chef", "lleech", "Poisoned"] },
+				{ "probe": "dayUseDeath", "characterId": "slayer", "target": "empath", "is": "no" }
+			]
+		}
+	]
+}
