@@ -11,19 +11,21 @@ async function poisonerCard(page: Page) {
 	return card;
 }
 
-/** The wiki API, answered with a made-up page so no wiki text is in the repo. */
-async function mockWiki(page: Page) {
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({
-			json: { parse: { text: '<p><b>Poisoned:</b> Sample wiki wording for poisoned.</p>' } }
-		})
-	);
-}
+/** Rulebook definitions as the ruleset gives them. */
+const POISONED =
+	"The player's ability stops working while they are poisoned, but they are not told. The " +
+	'Storyteller acts as if the ability works, and any information it gives may be false.';
+const STORYTELLER =
+	'The person who runs the game. They know every character and decide whatever the rules leave open.';
 
-test('tapping a rules term shows the wiki Glossary wording and button, without moving the page', async ({
+test('tapping a rules term shows its rulebook definition and button, without moving the page', async ({
 	page
 }) => {
-	await mockWiki(page);
+	// The definition comes with the app: nothing is fetched for it.
+	const fetched: string[] = [];
+	page.on('request', (request) => {
+		if (!new URL(request.url()).host.startsWith('localhost')) fetched.push(request.url());
+	});
 	const card = await poisonerCard(page);
 	const term = card.getByRole('button', { name: 'poisoned: explain rules term' });
 	await expect(term).toBeVisible();
@@ -47,12 +49,12 @@ test('tapping a rules term shows the wiki Glossary wording and button, without m
 
 	const popover = page.getByRole('dialog', { name: 'Poisoned' });
 	await expect(popover).toBeVisible();
-	// The wiki's own wording, fetched live (mocked here with made-up text).
-	await expect(popover.getByTestId('wiki-definition')).toHaveText(
-		'Sample wiki wording for poisoned.'
-	);
+	await expect(popover.getByTestId('rulebook-definition')).toHaveText(POISONED);
+	expect(fetched).toEqual([]);
 	// The entry's own word is not marked: it would only open itself (Trevor, 2026-10-16).
-	await expect(popover.locator('.glossary-term')).toHaveCount(0);
+	await expect(popover.getByRole('button', { name: 'poisoned: explain rules term' })).toHaveCount(
+		0
+	);
 	await expect(popover.getByRole('button', { name: 'Open Glossary' })).toBeVisible();
 	// An overlay: the card did not reflow.
 	expect(await card.boundingBox()).toEqual(before);
@@ -82,77 +84,23 @@ test('with rules term underlines off the terms are plain text', async ({ page })
 	await expect(card.locator('.glossary-term')).toHaveCount(0);
 });
 
-test('without the wiki the popover shows only the term and the Glossary button', async ({
-	page
-}) => {
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) => route.abort());
+test('a rules term in a definition opens its own entry in place, with Back', async ({ page }) => {
 	const card = await poisonerCard(page);
 	await card.getByRole('button', { name: 'poisoned: explain rules term' }).tap();
 	const popover = page.getByRole('dialog', { name: 'Poisoned' });
-	await expect(popover.getByRole('button', { name: 'Open Glossary' })).toBeVisible();
-	await expect(popover.getByTestId('wiki-definition')).toHaveCount(0);
-});
-
-test('a "see …" link in the wiki wording opens that entry, with Back, and characters are badges', async ({
-	page
-}) => {
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({
-			json: {
-				parse: {
-					text:
-						'<p><b>Poisoned:</b> Sample wording, see <a href="/Glossary#Healthy">Healthy</a>' +
-						' and the <a href="/Poisoner">Poisoner</a>.</p>' +
-						'<p><b>Healthy:</b> Sample wording for healthy.</p>'
-				}
-			}
-		})
-	);
-	const card = await poisonerCard(page);
-	await card.getByRole('button', { name: 'poisoned: explain rules term' }).tap();
-	const popover = page.getByRole('dialog', { name: 'Poisoned' });
-	const definition = popover.getByTestId('wiki-definition');
-	await expect(definition).toHaveText(/^Sample wording, see Healthy and the\s+Poisoner\s*\.$/);
-	await expect(definition.locator('[data-character-id="poisoner"]')).toBeVisible();
-
-	await definition.getByRole('button', { name: 'Healthy' }).tap();
-	const healthy = page.getByRole('dialog', { name: 'Healthy' });
-	await expect(healthy.getByTestId('wiki-definition')).toHaveText('Sample wording for healthy.');
-	await healthy.getByRole('button', { name: 'Back to Poisoned' }).tap();
-	await expect(page.getByRole('dialog', { name: 'Poisoned' })).toBeVisible();
-
-	// The character in the definition opens its details with its icon and the wiki button.
-	await page
-		.getByRole('dialog', { name: 'Poisoned' })
-		.locator('[data-character-id="poisoner"]')
+	await popover
+		.getByTestId('rulebook-definition')
+		.getByRole('button', { name: 'Storyteller: explain rules term' })
 		.tap();
-	const details = page.getByRole('dialog', { name: 'Poisoner', exact: true });
-	const icon = details.locator('.character .ring img');
-	await expect(icon).toBeVisible();
-	await expect(icon).toHaveAttribute('src', /poisoner\.svg$/);
-	// The image may still be loading when it first shows: wait for it to decode.
-	await expect
-		.poll(() => icon.evaluate((img: HTMLImageElement) => img.naturalWidth))
-		.toBeGreaterThan(0);
-	await expect(details.getByRole('link', { name: 'Open wiki' })).toBeVisible();
+	const storyteller = page.getByRole('dialog', { name: 'Storyteller' });
+	await expect(storyteller.getByTestId('rulebook-definition')).toHaveText(STORYTELLER);
+	await storyteller.getByRole('button', { name: 'Back to Poisoned' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Poisoned' })).toBeVisible();
 });
 
-test('Open Glossary shows every entry beside the tapped one, searchable, with the wiki link', async ({
+test('Open Glossary shows every entry beside the tapped one, searchable', async ({
 	page
 }, testInfo) => {
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({
-			json: {
-				parse: {
-					text:
-						'<p><b>Poisoned:</b> Sample wording, see <a href="/Glossary#Healthy">Healthy</a>.</p>' +
-						'<p><b>Healthy:</b> Sample wording for healthy.</p>' +
-						'<p><b>Alive:</b> Sample wording for alive, unlike a dead player.</p>' +
-						'<p><b>Dead:</b> Sample wording for dead.</p>'
-				}
-			}
-		})
-	);
 	const card = await poisonerCard(page);
 	await card.getByRole('button', { name: 'poisoned: explain rules term' }).tap();
 	await page
@@ -161,24 +109,19 @@ test('Open Glossary shows every entry beside the tapped one, searchable, with th
 		.tap();
 	const glossary = page.getByRole('dialog', { name: 'Glossary' });
 	const entry = glossary.getByTestId('glossary-entry');
-	// Opens on the entry that was tapped, in the wiki's own (here made-up) wording.
+	// Opens on the entry that was tapped.
 	await expect(entry.getByRole('heading', { name: 'Poisoned' })).toBeVisible();
-	await expect(entry.getByTestId('wiki-definition')).toHaveText('Sample wording, see Healthy.');
-	// The wiki button opens the Glossary page at this entry, in a new tab.
-	const wiki = glossary.getByRole('link', { name: 'Open the Glossary on the wiki' });
-	await expect(wiki).toHaveAttribute(
-		'href',
-		/^https:\/\/wiki\.bloodontheclocktower\.com\/Glossary#/
-	);
-	await expect(wiki).toHaveAttribute('target', '_blank');
+	await expect(entry.getByTestId('rulebook-definition')).toHaveText(POISONED);
+	// The rulebook is the app's own: no link out to another site.
+	await expect(glossary.getByRole('link')).toHaveCount(0);
 
-	// A "see …" link opens that entry's popup over the dialog, which stays on its entry.
-	await entry.getByRole('button', { name: 'Healthy' }).tap();
-	const healthy = page.getByRole('dialog', { name: 'Healthy' });
-	await expect(healthy.getByTestId('wiki-definition')).toHaveText('Sample wording for healthy.');
+	// A rules term in the entry opens its popup over the dialog, which stays on its entry.
+	await entry.getByRole('button', { name: 'Storyteller: explain rules term' }).tap();
+	const storyteller = page.getByRole('dialog', { name: 'Storyteller' });
+	await expect(storyteller.getByTestId('rulebook-definition')).toHaveText(STORYTELLER);
 	await expect(entry.getByRole('heading', { name: 'Poisoned' })).toBeVisible();
-	await healthy.getByRole('button', { name: 'Close' }).tap();
-	await expect(healthy).toBeHidden();
+	await storyteller.getByRole('button', { name: 'Close' }).tap();
+	await expect(storyteller).toBeHidden();
 
 	const phone = testInfo.project.name === 'phone';
 	const list = glossary.getByRole('navigation', { name: 'Glossary entries' });
@@ -191,45 +134,33 @@ test('Open Glossary shows every entry beside the tapped one, searchable, with th
 	}
 	await expect(list).toBeVisible();
 	// Every entry, alphabetical.
-	await expect(entries).toHaveText(['Alive', 'Dead', 'Healthy', 'Poisoned']);
-	await list.getByRole('searchbox', { name: 'Search the Glossary' }).fill('ali');
-	await expect(entries).toHaveText(['Alive']);
-	await list.getByRole('button', { name: 'Alive' }).tap();
-	await expect(entry.getByTestId('wiki-definition')).toHaveText(
-		'Sample wording for alive, unlike a dead player.'
+	const names = await entries.allTextContents();
+	expect(names.length).toBeGreaterThan(50);
+	expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+	await list.getByRole('searchbox', { name: 'Search the Glossary' }).fill('aliv');
+	await expect(entries).toHaveText(['Alive', 'Alive neighbours']);
+	await list.getByRole('button', { name: 'Alive', exact: true }).tap();
+	await expect(entry.getByTestId('rulebook-definition')).toContainText(
+		'A player who has not died.'
 	);
 	if (phone) await expect(list).toBeHidden();
 	else
-		await expect(list.getByRole('button', { name: 'Alive' })).toHaveAttribute(
+		await expect(list.getByRole('button', { name: 'Alive', exact: true })).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
 
-	// Rules terms in an entry are marked as anywhere else, except the entry's own, and open
-	// their popup over it.
+	// Rules terms in an entry are marked as anywhere else, except the entry's own.
 	await expect(entry.getByRole('button', { name: 'alive: explain rules term' })).toHaveCount(0);
-	await entry.getByRole('button', { name: 'dead: explain rules term' }).tap();
+	await entry.getByRole('button', { name: 'vote: explain rules term' }).tap();
 	await expect(
-		page.getByRole('dialog', { name: 'Dead' }).getByTestId('wiki-definition')
-	).toHaveText('Sample wording for dead.');
+		page.getByRole('dialog', { name: 'Vote' }).getByTestId('rulebook-definition')
+	).toContainText('Raising a hand for the nominated player');
 	await expect(entry.getByRole('heading', { name: 'Alive' })).toBeVisible();
 });
 
 test('the Glossary keeps its text and boxes clear of the scrollbar', async ({ page }, testInfo) => {
-	// Enough entries that the list scrolls, each with wording long enough to wrap.
-	const names = Array.from({ length: 40 }, (_, i) => `Term ${String(i).padStart(2, '0')}`);
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({
-			json: {
-				parse: {
-					text: [
-						'<p><b>Poisoned:</b> ' + 'Sample wording that wraps across lines. '.repeat(40) + '</p>',
-						...names.map((name) => `<p><b>${name}:</b> Sample wording.</p>`)
-					].join('')
-				}
-			}
-		})
-	);
+	// The rulebook has enough entries that the list scrolls.
 	const card = await poisonerCard(page);
 	await card.getByRole('button', { name: 'poisoned: explain rules term' }).tap();
 	await page
@@ -256,7 +187,7 @@ test('the Glossary keeps its text and boxes clear of the scrollbar', async ({ pa
 				);
 			});
 	// The entry's text (a scrollbar on a phone is drawn about this wide over the content).
-	expect(await room('[data-testid="wiki-definition"]')).toBeGreaterThanOrEqual(6);
+	expect(await room('[data-testid="rulebook-definition"]')).toBeGreaterThanOrEqual(6);
 
 	if (testInfo.project.name === 'phone')
 		await glossary.getByRole('button', { name: 'Glossary', exact: true }).tap();
@@ -269,7 +200,6 @@ test('the Glossary keeps its text and boxes clear of the scrollbar', async ({ pa
 
 test('the Glossary links the current script’s almanac when it has one', async ({ page }) => {
 	// Trevor, backlog P1: an almanac link in the Glossary, from the script's own `_meta`.
-	await mockWiki(page);
 	const openGlossary = async () => {
 		const card = await poisonerCard(page);
 		await card.getByRole('button', { name: 'poisoned: explain rules term' }).tap();

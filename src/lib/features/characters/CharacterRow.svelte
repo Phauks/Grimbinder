@@ -16,7 +16,6 @@
 	import CharacterDialog from './CharacterDialog.svelte';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
-	import { prefetchWikiPage } from './wiki-page.svelte.ts';
 
 	/**
 	 * One character as every list shows it: its icon in a ring of its alignment's colour, a
@@ -212,7 +211,6 @@
 			class="ring info"
 			aria-haspopup="dialog"
 			aria-label={marker?.infoLabel ?? t('picker.characterInfo', { name })}
-			onpointerdown={() => character && prefetchWikiPage(character)}
 			onclick={openInfo}>{@render ringIcon()}</button
 		>
 	{:else}

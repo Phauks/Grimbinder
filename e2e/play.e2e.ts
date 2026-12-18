@@ -421,12 +421,8 @@ test('the script tab lists characters by type with their abilities', async ({ pa
 	await expect(empath).toContainText('Each night, you learn how many of your 2 alive neighbors');
 	await empath.getByRole('button', { name: /Empath/ }).tap();
 	await expect(page.getByRole('dialog', { name: 'Empath' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Open wiki' })).toHaveAttribute(
-		'href',
-		/wiki\.bloodontheclocktower\.com\/Empath/
-	);
 	await page.keyboard.press('Escape');
-	// Wait for the dialog to go: its wiki section list has a Jinxes button too.
+	// Wait for the dialog to go: its contents list has a Jinxes button too.
 	await expect(page.getByRole('dialog', { name: 'Empath' })).toBeHidden();
 	// No jinxes on the script, no Jinxes section, as with Fabled and Loric (Trevor, 2026-11-03).
 	const panel = page.getByRole('tabpanel', { name: 'Script' });

@@ -242,7 +242,7 @@ test('on a phone the tables stack into labelled rows instead of scrolling sidewa
 	expect(await sideways('.scroll')).toBe(false);
 });
 
-test('jinxes start folded; Wiki and Report sit under the name', async ({ page }) => {
+test('jinxes start folded; Report sits under the name', async ({ page }) => {
 	// Trevor (2026-10-16): "start jinxes collapsed"; "move report and wiki to under the name in
 	// table".
 	await select(page, 'alchemist');
@@ -255,7 +255,7 @@ test('jinxes start folded; Wiki and Report sit under the name', async ({ page })
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(row.locator('.jinx').first()).toBeVisible();
 	const name = row.locator('[data-field="name"]');
-	await expect(name.getByRole('link', { name: 'Wiki' })).toBeVisible();
+	await expect(name.getByRole('link')).toHaveCount(0);
 	await expect(name.getByRole('button', { name: 'Report a problem' })).toBeVisible();
 });
 
