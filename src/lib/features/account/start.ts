@@ -12,6 +12,8 @@ import '#lib/features/library/library-collections.svelte.ts';
 import '#lib/features/settings/synced/synced-settings.svelte.ts';
 // Players' feedback the room kept on this account (Trevor, 2026-11-16).
 import '#lib/features/room/feedback-sync.svelte.ts';
+// Games, game modes and special rules (Trevor, 2026-12-18: "account sync should sync everything").
+import '#lib/features/modes/game-files-sync.svelte.ts';
 
 export function startAccount(): Promise<void> {
 	return account.refresh();
