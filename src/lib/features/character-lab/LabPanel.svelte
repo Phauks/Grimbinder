@@ -16,6 +16,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { lab } from './lab-store.svelte.ts';
+	import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import type { LabSession } from './lab-session.svelte.ts';
 
 	/**
@@ -36,6 +37,12 @@
 	let { session, frame = false, onloaded }: Props = $props();
 
 	const setup = $derived(session.setup);
+	/** A game dealt from a table plays only the counts it lists (Werewolf: 6 to 15). */
+	const tableRange = $derived(
+		session.ruleset.setup.kind === 'table'
+			? { min: session.ruleset.setup.min, max: session.ruleset.setup.max }
+			: {}
+	);
 	const name = (id: CharacterId) => session.byId(id)?.name ?? id;
 
 	const fillerOptions: { value: LabFiller; label: string }[] = [
@@ -106,13 +113,17 @@
 			/>
 		{/if}
 		<PlayerCountSheet
+			ruleset={session.ruleset}
+			{...tableRange}
 			players={setup.playerCount}
 			onChange={(playerCount) => lab.update({ playerCount })}
 			storageKey="lab:sheet"
 			testid="lab-players"
 		/>
+		<!-- Editions are Blood on the Clocktower's: another game fills from all its characters. -->
 		<Select
 			label={t('lab.filler')}
+			disabled={session.game !== DEFAULT_GAME}
 			value={setup.filler}
 			options={fillerOptions}
 			onChange={(filler: LabFiller) => lab.update({ filler })}
