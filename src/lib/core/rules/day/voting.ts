@@ -137,6 +137,8 @@ export interface LivingByTeam {
 	evil: number;
 	/** Alive with no alignment yet (a Traveller before the Storyteller sets it). */
 	unknown: number;
+	/** Any other team a game has. */
+	[alignment: string]: number;
 }
 
 /** Living players on each team, by the alignment the rules use (overrides win). */
@@ -147,7 +149,7 @@ export function livingByTeam(game: Game): LivingByTeam {
 		if (game.seats[seatId].dead || game.seats[seatId].notInPlay) continue;
 		out.alive++;
 		const alignment = alignmentOf(game, seatId);
-		if (alignment) out[alignment]++;
+		if (alignment) out[alignment] = (out[alignment] ?? 0) + 1;
 		else out.unknown++;
 	}
 	return out;

@@ -40,3 +40,28 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
 	await expect(page.getByText('Bootlegger')).toHaveCount(0);
 });
+
+/**
+ * Ultimate Werewolf as its own game (Trevor, 2026-12-18: every role, in stages), dealt by its
+ * rulebook's table: one Werewolf for 6 to 8 players
+ * (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Game Setup).
+ */
+test('Ultimate Werewolf starts from New game with its own roles and one Werewolf for 7', async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await pickNumber(page, 'Players', 7);
+	const table = page.getByTestId('setup-table');
+	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
+	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '1']);
+	for (const name of ['Bodyguard', 'Witch', 'Lycan', 'Apprentice Seer', 'Wolf Cub', 'Minion'])
+		await expect(
+			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
+		).toBeVisible();
+	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
+});

@@ -177,11 +177,12 @@ export function artPackText(pack: ArtPack): string {
 export function artFor(
 	pack: ArtPack,
 	characterId: string,
-	alignment: 'good' | 'evil' | undefined
+	alignment: string | undefined
 ): string | undefined {
 	const art = Object.hasOwn(pack.pictures, characterId) ? pack.pictures[characterId] : undefined;
 	if (!art) return undefined;
-	const own = alignment ? art[alignment] : undefined;
+	// A pack draws good and evil; a third team (a game's own alignment) gets the default picture.
+	const own = alignment === 'good' || alignment === 'evil' ? art[alignment] : undefined;
 	return own ?? art.default ?? art.good ?? art.evil;
 }
 
