@@ -49,6 +49,7 @@ import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/accou
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
+import { forgetSchedule } from '../schedule-routes.ts';
 import { workshop } from '../workshop.ts';
 import {
 	hashPassword,
@@ -421,6 +422,8 @@ async function setUsername(
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
+	// It leaves every scheduled game, and the games it posted are cancelled.
+	await forgetSchedule(env, userId);
 	// What it published in the Workshop goes too, and its favourites stop counting.
 	await workshop(env)?.forget(userId);
 	const { email, username } = await userStub(env, userId).deleteAccount();

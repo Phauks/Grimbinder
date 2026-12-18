@@ -220,6 +220,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
+				// Join game's Private tab: Coming up and Schedule (plan M117).
+				id: 'scheduled',
+				icon: 'join',
+				title: 'showcase.scheduled',
+				line: 'showcase.scheduledLine',
+				target: { page: '/join' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',

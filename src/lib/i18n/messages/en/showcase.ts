@@ -75,6 +75,9 @@ export const showcase = {
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
+	'showcase.scheduled': 'Scheduled games',
+	'showcase.scheduledLine':
+		'Set a game for a day and time, see who is going, and let someone else host it.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',

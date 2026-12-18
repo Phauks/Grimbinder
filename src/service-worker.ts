@@ -57,6 +57,12 @@ import { BUILD_NOTES_PATH, parseBuildNotes } from '#lib/features/about/update-no
 import { SAVED_GAME_VERSION } from '#lib/core/engine/saved-game-version.ts';
 import type { PushMessage } from '#lib/core/sync/room-push.ts';
 import { INVITE_PUSH_PATH, inviteNotification } from '#lib/core/sync/invite-push.ts';
+import {
+	isSchedulePagePath,
+	schedulePagePath,
+	scheduleOpenNotification
+} from '#lib/core/schedule/schedule-push.ts';
+import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
 import { errors } from '#lib/i18n/messages/en/errors.ts';
@@ -431,7 +437,8 @@ sw.addEventListener('message', (event) => {
  * Pushes (worker/push.ts), each shown as a notification, since Chrome and Safari stop pushes to
  * a site that shows none. Back to town on a phone that is locked or has the app closed (plan
  * U12): the room pushes it only to phones not showing the app. A friend's game invite (plan F8):
- * pushed to the devices its account turned "Notify me of game invites" on for. The service
+ * pushed to the devices its account turned "Notify me of game invites" on for, as is a scheduled
+ * game its host opened (plan M117), to everyone going. The service
  * worker can't read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {
@@ -459,6 +466,21 @@ sw.addEventListener('push', (event) => {
 		);
 		return;
 	}
+	if (message?.type === 'scheduled-open') {
+		const { title, body } = scheduleOpenNotification(message, {
+			title: schedule['schedule.push.title'],
+			body: schedule['schedule.push.body']
+		});
+		event.waitUntil(
+			sw.registration.showNotification(title, {
+				body,
+				tag: `scheduled-open:${message.id}`,
+				icon: BRAND.icons.small,
+				data: { open: schedulePagePath(message.id) }
+			})
+		);
+		return;
+	}
 	const options: NotificationOptions & { renotify: boolean } = {
 		tag: 'call-town',
 		// A second call rings again rather than only replacing the first.
@@ -471,12 +493,14 @@ sw.addEventListener('push', (event) => {
 
 /**
  * Tapping a notification brings the app forward: Back to town at the player screen, an invite
- * at Friends (its invite has Join). An open tab is moved there; otherwise the app opens there.
+ * at Friends (its invite has Join), a scheduled game at its page (its Join). An open tab is
+ * moved there; otherwise the app opens there.
  */
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
-	const invite = (event.notification.data as { open?: unknown } | null)?.open === INVITE_PUSH_PATH;
-	const path = invite ? INVITE_PUSH_PATH : '/play';
+	const opens = (event.notification.data as { open?: unknown } | null)?.open;
+	const invite = opens === INVITE_PUSH_PATH || isSchedulePagePath(opens);
+	const path = invite ? (opens as string) : '/play';
 	event.waitUntil(
 		(async () => {
 			const open = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });

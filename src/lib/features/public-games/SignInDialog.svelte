@@ -5,12 +5,15 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 
-	/** Public games need an account (reports and blocks need one); codes from friends don't. */
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	/**
+	 * Public games need an account (reports and blocks need one); codes from friends don't.
+	 * `body` says why for another place that needs one (scheduled games).
+	 */
+	let { open = $bindable(false), body }: { open?: boolean; body?: string } = $props();
 </script>
 
 <Dialog bind:open title={t('public-games.signInTitle')}>
-	<p>{t('public-games.signInBody')}</p>
+	<p>{body ?? t('public-games.signInBody')}</p>
 	{#snippet actions()}
 		<ModalActions
 			onCancel={() => (open = false)}
