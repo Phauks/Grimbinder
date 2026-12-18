@@ -281,22 +281,25 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await openSettingsDialog(page);
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
 	const nav = dialog.getByRole('navigation', { name: 'Settings sections' });
-	// Trevor, 2026-10-17: one list by topic; 2026-12-18: what any host uses in Hosting, and each
-	// game's own settings in its own tab. (Install app, where offered, sits below the list.)
-	await expect(nav.getByRole('list').getByRole('button')).toHaveText([
+	// Trevor, 2026-12-18: the app's settings and the games' in two parts of the list; what any
+	// host uses in Hosting, and each game's own settings in its own tab. (Install app, where
+	// offered, sits below the list.)
+	await expect(nav.getByRole('list', { name: 'App' }).getByRole('button')).toHaveText([
 		'Theme',
 		'Text',
 		'Icons',
-		'Hosting',
 		'Sound',
-		'Blood on the Clocktower',
-		'Werewolf',
-		'Ultimate Werewolf',
-		'Mafia',
 		'Player',
 		'Print',
 		'Language',
 		'Data'
+	]);
+	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
+		'Hosting',
+		'Blood on the Clocktower',
+		'Werewolf',
+		'Ultimate Werewolf',
+		'Mafia'
 	]);
 	await expect(nav.getByRole('heading')).toHaveCount(0);
 	await nav.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();

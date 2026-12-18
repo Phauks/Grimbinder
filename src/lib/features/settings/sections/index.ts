@@ -48,6 +48,7 @@ registerSettingsSection({
 	icon: 'assistance',
 	component: HostingSection,
 	reset: resets.hosting,
+	group: 'games',
 	order: 35
 });
 registerGameSections(36.5);

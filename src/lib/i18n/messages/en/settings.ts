@@ -17,6 +17,8 @@ export const settings = {
 	'settings.groupReminders': 'Reminders',
 	'settings.icons': 'Icons',
 	'settings.hosting': 'Hosting',
+	'settings.group.app': 'App',
+	'settings.group.games': 'Games',
 	'settings.reset': 'Reset settings',
 	'settings.data': 'Data',
 	'settings.sectionLanguage': 'Language',

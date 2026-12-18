@@ -6,7 +6,12 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import { sectionLabel, settingsHeaderButtons, settingsSections } from './registry.ts';
+	import {
+		groupedSections,
+		sectionLabel,
+		settingsHeaderButtons,
+		settingsSections
+	} from './registry.ts';
 	import './sections/index.ts';
 	import { settingsDialog } from './settings-dialog.svelte.ts';
 	import { installApp } from './install-app.svelte.ts';
@@ -16,7 +21,9 @@
 	import { readSettings, revealSetting } from './settings-search-dom.ts';
 
 	const all = settingsSections();
-	const sections = all;
+	// App settings first, then the games' (Trevor, 2026-12-18).
+	const groups = groupedSections(all);
+	const sections = groups.flatMap((g) => g.sections);
 	const buttons = settingsHeaderButtons();
 	// Wide screens always show a section (the first by default); narrow screens show the list
 	// until a section is picked, then drill in with a Back button.
@@ -109,20 +116,23 @@
 								<li class="none">{found ? t('common.none') : ''}</li>
 							{/each}
 						</ul>
-					{:else}<ul>
-							{#each sections as section (section.id)}
-								<li>
-									<button
-										aria-current={section.id === active?.id ? 'page' : undefined}
-										onclick={() => (settingsDialog.section = section.id)}
-									>
-										<Icon name={section.icon} />
-										<span class="label">{sectionLabel(section.label, say)}</span>
-										<span class="chevron"><Icon name="forward" /></span>
-									</button>
-								</li>
-							{/each}
-						</ul>{/if}
+					{:else}{#each groups as { group, sections: inGroup } (group)}
+							<p class="group" id="settings-group-{group}">{t(`settings.group.${group}`)}</p>
+							<ul aria-labelledby="settings-group-{group}">
+								{#each inGroup as section (section.id)}
+									<li>
+										<button
+											aria-current={section.id === active?.id ? 'page' : undefined}
+											onclick={() => (settingsDialog.section = section.id)}
+										>
+											<Icon name={section.icon} />
+											<span class="label">{sectionLabel(section.label, say)}</span>
+											<span class="chevron"><Icon name="forward" /></span>
+										</button>
+									</li>
+								{/each}
+							</ul>
+						{/each}{/if}
 					<!-- At the very bottom (Trevor, 2026-10-20), only where the browser can install it. -->
 					{#if installApp.route}<div class="install">
 							<Button icon="installApp" onclick={() => installApp.start()}
@@ -237,6 +247,16 @@
 	}
 	.label {
 		flex: 1;
+	}
+	/* A part of the list's name, as the app menu names its parts. */
+	.group {
+		margin: var(--space-3) 0 var(--space-1);
+		padding: 0 var(--space-3);
+		font-size: 0.8rem;
+		color: var(--on-surface-muted);
+	}
+	.group:first-child {
+		margin-top: 0;
 	}
 	/* The search stays above the list while it scrolls; room is kept above it for the
 	   profile card. */

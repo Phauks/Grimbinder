@@ -19,6 +19,7 @@ export function registerGameSections(order: number): void {
 			icon: 'grimoire',
 			component: GameSection,
 			props: { game: ruleset.id },
+			group: 'games',
 			reset: () => preferences.resetGame(ruleset.id),
 			order: order + index / 100
 		})
