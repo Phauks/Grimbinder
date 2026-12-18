@@ -11,6 +11,8 @@ import {
 	type OneNightRole,
 	type OneNightSetup
 } from '#lib/core/one-night/one-night.ts';
+import { oneNightResult } from '#lib/features/history/table-games.ts';
+import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const GAME_KEY = 'grim-games:one-night-game:v1';
@@ -65,6 +67,8 @@ class OneNightStore {
 	}
 
 	set(game: OneNightGame | undefined): void {
+		// A round that ends here goes into History (Trevor, 2026-12-18).
+		keepOnEnd(this.#game, game, oneNightResult);
 		this.#game = game;
 		writeStored(GAME_KEY, game);
 	}

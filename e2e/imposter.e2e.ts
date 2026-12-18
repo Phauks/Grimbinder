@@ -112,3 +112,29 @@ test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores
 	await page.reload();
 	await expect(page.getByTestId('imposter-outcome')).toHaveText(`${imposter} was caught.`);
 });
+
+test("History counts an ended round in Imposter's own teams and roles", async ({ page }) => {
+	await startImposter(page);
+	await dealAndClues(page);
+	const { round } = await saved(page);
+	await page.getByText('No one, the vote tied', { exact: true }).tap();
+	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
+	await expect(page.getByTestId('imposter-outcome')).toBeVisible();
+
+	await page.goto('/history');
+	const rows = page.getByTestId('table-game');
+	await expect(rows).toHaveCount(1);
+	await expect(rows).toContainText('Imposter won');
+	await page.getByRole('combobox', { name: 'Game', exact: true }).tap();
+	await page.getByRole('option', { name: /^Imposter\s*1$/ }).tap();
+	const summary = page.getByRole('region', { name: 'Summary' });
+	await expect(summary).toContainText(/Imposter won\s*1/);
+	await expect(summary).toContainText(/Players won\s*0/);
+	// No board: no scripts, no Average days, and roles in place of characters.
+	await expect(summary).not.toContainText('Average days');
+	await expect(page.getByRole('heading', { name: 'Scripts' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Roles' })).toBeVisible();
+	await expect(page.getByTestId('history-characters')).toContainText('Imposter');
+	await expect(page.getByTestId('history-characters')).toContainText('Player');
+	await expect(page.getByTestId('history-players')).toContainText(PLAYERS[round.imposter]);
+});

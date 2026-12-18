@@ -9,6 +9,8 @@ import {
 	type CheeseGame,
 	type CheeseSetup
 } from '#lib/core/one-night/cheese-thief.ts';
+import { cheeseThiefResult } from '#lib/features/history/table-games.ts';
+import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const GAME_KEY = 'grim-games:cheese-thief-game:v1';
@@ -57,6 +59,8 @@ class CheeseStore {
 	}
 
 	set(game: CheeseGame | undefined): void {
+		// A round that ends here goes into History (Trevor, 2026-12-18).
+		keepOnEnd(this.#game, game, cheeseThiefResult);
 		this.#game = game;
 		writeStored(GAME_KEY, game);
 	}
