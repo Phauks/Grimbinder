@@ -116,8 +116,17 @@ describe('the 7+ player rule', () => {
 	});
 
 	it('every bundled game has a team that learns itself', () => {
-		expect(noTeamInfo(undefined)).toEqual({});
-		expect(noTeamInfo({ meta: { ruleset: 'werewolf' } })).toEqual({});
+		expect(noTeamInfo(undefined)).toEqual({ teamInfoFrom: 7 });
+		expect(noTeamInfo({ meta: { ruleset: 'werewolf' } })).toEqual({ teamInfoFrom: 0 });
+	});
+
+	it('keeps them below 7 in a game whose team learns itself at any number', () => {
+		expect(stepIds({ inPlay: [], players: 5, teamInfoFrom: 0 })).toEqual([
+			'dusk',
+			'minioninfo',
+			'demoninfo',
+			'dawn'
+		]);
 	});
 
 	it('keeps them at exactly 7', () => {

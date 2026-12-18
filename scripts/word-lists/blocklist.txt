@@ -1,0 +1,9 @@
+# Words the generated lists never use, one per line, matched whatever their case.
+# Add a word here when a generated list picks up something unfit for a party game.
+auschwitz concentration camp
+human
+kamikaze
+shipwreck
+missile
+underwear
+diaper
