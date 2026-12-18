@@ -4,8 +4,6 @@
  */
 export const narrator = {
 	'narrator.title': 'Narrator',
-	'narrator.night': 'Night {number}',
-	'narrator.day': 'Day {number}',
 	'narrator.step': 'Step {number} of {count}',
 	'narrator.ready':
 		'Put this device where everyone can hear it. When everyone knows their character, tap Start.',

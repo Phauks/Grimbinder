@@ -6,6 +6,7 @@
  */
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
 
@@ -44,4 +45,19 @@ export function typePlural(type: CharacterType): string {
 /** Whether the game has this character type at all (Werewolf has no Travellers or Fabled). */
 export function gameHasType(type: CharacterType): boolean {
 	return active.types.some((t) => t.id === type);
+}
+
+/** Night `number` (counted from 1) in the game's words: "Night 1", "Night 0" or "Prologue". */
+export function nightLabel(number: number): string {
+	return nightName(active, number);
+}
+
+/** Day `number` in the game's words. */
+export function dayLabel(number: number): string {
+	return dayName(active, number);
+}
+
+/** The night order's heading for the first night, or every later night, in the game's words. */
+export function nightOrderLabel(night: 'first' | 'other'): string {
+	return nightOrderHeading(active, night);
 }

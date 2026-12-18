@@ -1,8 +1,6 @@
 /** The day screen (src/lib/features/day). */
 export const day = {
 	'day.title': 'Day',
-	'day.titleNumber': 'Day {number}',
-	'day.nightNumber': 'Night {number}',
 	'day.setup': 'Setup',
 	/** Players' status line once the Storyteller calls Back to town (Trevor, 2026-10-26). */
 	'day.town': 'Town',

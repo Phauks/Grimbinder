@@ -88,9 +88,6 @@ export const player = {
 	'player.playerCount': '{n} players',
 	'player.characterType': 'Character type',
 
-	'player.firstNight': 'First night',
-	'player.otherNights': 'Other nights',
-
 	'player.myNotes': 'My notes',
 	'player.newNote': 'New note',
 	'player.untitled': 'Untitled',
