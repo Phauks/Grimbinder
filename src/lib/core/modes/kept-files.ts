@@ -58,6 +58,18 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	27: (file) =>
 		isObject(file.game) && isObject(file.game.rounds) && file.game.rounds.kind === 'night-day'
 			? { ...file, game: { ...file.game, rounds: phasesBefore28(file.game.rounds) } }
+			: file,
+	// 29 added the game's word for an Interaction Override (`terms.override`, `overrides`). Before
+	// it every game called them Jinxes, so a whole game written before it keeps that word.
+	28: (file) =>
+		fileKind(file) === 'game' && isObject(file.game) && isObject(file.game.terms)
+			? {
+					...file,
+					game: {
+						...file.game,
+						terms: { override: 'Jinx', overrides: 'Jinxes', ...file.game.terms }
+					}
+				}
 			: file
 };
 

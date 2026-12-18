@@ -31,7 +31,7 @@ export const scriptBuilder = {
 		'Its characters, name, author and version are removed from the builder.',
 	'script-builder.counts': 'Characters by type',
 	'script-builder.check': 'Script check',
-	'script-builder.jinxes': 'Jinxes',
+	'script-builder.jinxes': '{Overrides}',
 	'script-builder.add': 'Add',
 	'script-builder.and': 'and',
 	'script-builder.setupChanges': 'Setup changes',

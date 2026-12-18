@@ -11,7 +11,7 @@ export const player = {
 	'player.offline.join': 'Join game',
 	'player.offline.title': 'Offline game',
 	'player.offline.hereTitle': 'On this phone',
-	'player.offline.here': 'The script, the night order, jinxes, your notes and your own grim.',
+	'player.offline.here': 'The script, the night order, {overrides}, your notes and your own grim.',
 	'player.offline.notHereTitle': 'Not coming to this phone',
 	'player.offline.notHere':
 		'The town, votes, the timer, your character and the final grimoire. The {Host} tells the table, or players join the room once there is internet.',
@@ -86,7 +86,7 @@ export const player = {
 
 	'player.recommended': 'Recommended',
 	'player.notRecommended': 'Not recommended',
-	'player.jinxes': 'Jinxes',
+	'player.jinxes': '{Overrides}',
 	'player.description': 'Description',
 	'player.modeAndRules': 'Game mode and special rules',
 	'player.chooseScript': 'Choose a script',
@@ -202,7 +202,7 @@ export const player = {
 	'player.printPreview': 'Preview',
 	'player.printConfirm': 'Print',
 	'player.printDownload': 'Download PDF',
-	'player.jinxedWith': 'Jinxed with {names}',
+	'player.jinxedWith': '{Override} with {names}',
 	'player.seating.open': 'Seating is open',
 	'player.seating.tapOpen': 'Tap an open seat',
 	'player.seating.setName': 'Set your name',

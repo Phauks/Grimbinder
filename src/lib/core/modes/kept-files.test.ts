@@ -155,6 +155,18 @@ describe('a whole game written before revision 24', () => {
 		});
 	});
 
+	it('keeps calling them Jinxes, from before a game named its Interaction Overrides', () => {
+		const terms = { host: 'Moderator', elimination: 'Lynch', role: 'Card', board: 'Table' };
+		const old = readGameFile({ ...game, game: { ...game.game, terms }, revision: 28 });
+		expect(old.ok && old.game.game.terms).toEqual({
+			...terms,
+			override: 'Jinx',
+			overrides: 'Jinxes'
+		});
+		const now = readGameFile(stampRevision({ ...game, game: { ...game.game, terms } }));
+		expect(now.ok && now.game.game.terms).toEqual(terms);
+	});
+
 	it('plays them as nothing from revision 24 on', () => {
 		const read = readGameFile(stampRevision(game));
 		expect(read.ok && read.game.game.day).toEqual({ kind: 'none' });

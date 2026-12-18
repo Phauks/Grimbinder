@@ -1186,7 +1186,7 @@ test(
 			'data-partner',
 			'spy'
 		);
-		await expect(partners('magician')).toHaveAttribute('title', 'Jinxed with Spy');
+		await expect(partners('magician')).toHaveAttribute('title', 'Jinx with Spy');
 		await expect(partners('spy').locator('[data-partner]')).toHaveAttribute(
 			'data-partner',
 			'magician'
