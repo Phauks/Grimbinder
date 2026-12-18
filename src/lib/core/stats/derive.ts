@@ -5,7 +5,6 @@
  */
 import type { Alignment, CharacterId, GameData } from '#lib/core/data/index.ts';
 import { applyEvent, type SavedGame } from '#lib/core/engine/index.ts';
-import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
 	alignmentOf,
 	characterLookup,
@@ -18,6 +17,8 @@ import {
 	type Game,
 	type SeatId
 } from '#lib/core/model/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { finalAlive } from '#lib/core/data/ruleset/ports.ts';
 import { detectedEndReason, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import {
 	GAME_RECORD_VERSION,
@@ -89,6 +90,7 @@ export function deriveGameRecord(
 		}
 	};
 	let finalThree = false;
+	let finalCount: number | undefined;
 	let lookup: { script: Game['script']; characters: CharacterLookup } | undefined;
 	const charactersOf = (g: Game) => {
 		if (lookup?.script !== g.script)
@@ -110,7 +112,8 @@ export function deriveGameRecord(
 		if (game && start) hold(snapshot(game, charactersOf(game)));
 		// After each step, so deaths in one step (a night's kills) count together.
 		if (game && start && !finalThree) {
-			finalThree = aliveCount(game, charactersOf(game)) === 3;
+			finalCount ??= finalAlive(rulesetOf(game.script));
+			finalThree = finalCount !== undefined && aliveCount(game, charactersOf(game)) === finalCount;
 		}
 	}
 	if (!game) throw new Error('the log has no GameCreated entry');

@@ -53,6 +53,7 @@ describe('deriveGameRecord', () => {
 		const { saved, seats } = playedGame();
 		const record = deriveGameRecord(saved, { endedAt: 5, winner: 'evil' }, gameData);
 		expect(record.script).toEqual({ name: 'Test Brewing' });
+		expect(record.game).toBe('botc');
 		expect(record.winner).toBe('evil');
 		expect(record.role).toBe('storyteller');
 		expect(record.endedAt).toBe(5);
@@ -243,6 +244,25 @@ describe('historyStats', () => {
 	});
 	const c = record({ gameId: 'c', endedAt: 3, days: 3, finalThree: true, seats: [] });
 
+	it('counts each game played, its wins, and the game each player played most', () => {
+		const w = record({
+			gameId: 'w',
+			game: 'werewolf',
+			endedAt: 4,
+			winner: 'good',
+			seats: [{ seatId: '1', playerName: 'Ben', start: { characterId: 'chef' }, dead: false }]
+		});
+		const w2 = record({ ...w, gameId: 'w2', endedAt: 5, winner: undefined });
+		const { games, players } = historyStats([a, b, c, w, w2]);
+		expect(games).toEqual([
+			{ game: 'werewolf', games: 2, wins: { good: 1, evil: 0 }, decided: 1, lastPlayed: 5 },
+			{ game: 'botc', games: 3, wins: { good: 1, evil: 1 }, decided: 2, lastPlayed: 3 }
+		]);
+		expect(players.find((p) => p.name === 'Ana')?.mostPlayed).toBe('botc');
+		// Ben: 2 of each; ties go to the most recent.
+		expect(players.find((p) => p.name === 'Ben')?.mostPlayed).toBe('werewolf');
+	});
+
 	it('summarises games, wins by team, and average days and players', () => {
 		const { summary } = historyStats([a, b, c]);
 		expect(summary).toEqual({
@@ -293,7 +313,8 @@ describe('historyStats', () => {
 			teams: { good: 1, evil: 1 },
 			decided: 2,
 			wins: 2,
-			deaths: 0
+			deaths: 0,
+			mostPlayed: 'botc'
 		});
 		expect(players.find((p) => p.name === 'Ben')).toMatchObject({ games: 2, wins: 0, deaths: 2 });
 	});

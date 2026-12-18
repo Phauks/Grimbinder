@@ -9,6 +9,7 @@
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import type { GameFile } from './types.ts';
 
 /** One game a file is written for: a ruleset's id and the version it was checked against. */
 export interface GameVersion {
@@ -58,4 +59,19 @@ export function checkGames(value: unknown, add: (path: string, message: string) 
 		if (typeof game.version !== 'number' || !Number.isInteger(game.version) || game.version < 1)
 			add(`${at}.version`, 'must be a whole number from 1');
 	});
+}
+
+/**
+ * A game of one's own (`GameFile`, made in the Mode builder) as the ruleset a script carries
+ * (`_meta.game`) and play reads: its header and every part. Where its rules come from is its
+ * first source, or nothing when no page describes it.
+ */
+export function gameFileRuleset(file: GameFile): Ruleset {
+	return {
+		id: file.id,
+		name: file.name,
+		version: file.version,
+		source: file.sources[0]?.url ?? '',
+		...file.game
+	};
 }
