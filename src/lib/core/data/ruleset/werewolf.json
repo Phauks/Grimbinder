@@ -1,7 +1,7 @@
 {
 	"id": "werewolf",
 	"name": "Werewolf",
-	"version": 2,
+	"version": 3,
 	"source": "https://www.eblong.com/zarf/werewolf.html",
 	"terms": {
 		"host": "Moderator",
@@ -35,6 +35,7 @@
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },
+	"nominations": { "perDay": 1, "livingOnly": true, "nominatedOnce": true, "executionsPerDay": 1 },
 	"death": { "reveal": "character", "speak": false, "vote": "none" },
 	"night": { "kind": "host", "narrated": true }
 }

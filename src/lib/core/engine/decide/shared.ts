@@ -1,5 +1,6 @@
 /** What the engine's deciders share: limits, refusing a command, and the checks they use. */
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
 	defaultAlignment,
 	isSeatable,
@@ -594,7 +595,7 @@ export function checkNomination(
 		warn('already-nominated', 'this player has already nominated today');
 	}
 	const nominees = others.map((e) => (e.kind === 'nomination' ? e.nominee : STORYTELLER));
-	if (nominees.includes(nominee)) {
+	if (rulesetOf(game.script).nominations.nominatedOnce && nominees.includes(nominee)) {
 		warn('already-nominee', 'this player has already been nominated today');
 	}
 }
