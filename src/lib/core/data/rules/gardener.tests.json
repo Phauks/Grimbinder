@@ -1,0 +1,133 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Gardener assigns hidden characters",
+			"source": "https://wiki.bloodontheclocktower.com/Gardener#Examples",
+			"quote": "The Storyteller wants to set up a game that has the Wraith, Lord of Typhon, Cerenovus, Zealot, Monk, Alsaahir, Banshee, High Priestess, and Balloonist. The Storyteller sets up these characters in this order, places them face down, and the players take their tokens. Ben is the Lord of Typhon and Julian is the High Priestess.",
+			"cast": [
+				"wraith",
+				"lordoftyphon",
+				"cerenovus",
+				"zealot",
+				"monk",
+				"alsaahir",
+				"banshee",
+				"highpriestess",
+				"balloonist"
+			],
+			"steps": [
+				{
+					"rule": "gardener"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1",
+					"matches": {
+						"playerName": "Ben",
+						"characterId": "lordoftyphon"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@highpriestess.characterId",
+					"is": "highpriestess"
+				},
+				{
+					"probe": "setupModifierFor",
+					"character": "gardener",
+					"at": "notes",
+					"is": ["No bag: the Storyteller chooses each player’s character."]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 9,
+					"inPlay": [
+						"wraith",
+						"lordoftyphon",
+						"cerenovus",
+						"zealot",
+						"monk",
+						"alsaahir",
+						"banshee",
+						"highpriestess",
+						"balloonist",
+						"gardener"
+					],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "reads its setup change as the Storyteller placing the characters, with no bag",
+			"source": "https://wiki.bloodontheclocktower.com/Gardener#How_to_Run",
+			"quote": "During setup, instead of putting the character tokens in the bag, put them face-down on the Town Square, or a firm object like a book, in a circle or shape that matches the physical seating arrangement.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "gardener"
+				},
+				{
+					"probe": "setupModifierFor",
+					"character": "gardener",
+					"matches": {
+						"summary": "Storyteller assigns characters",
+						"ops": []
+					}
+				}
+			]
+		},
+		{
+			"name": "fills the seats one at a time, in seating order",
+			"source": "https://wiki.bloodontheclocktower.com/Gardener#How_to_Run",
+			"quote": "One at a time, in clockwise order, prompt the players to take the token that corresponds with their physical seating position.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "gardener"
+				},
+				{
+					"do": {
+						"type": "ClearCharacter",
+						"seatId": "@0"
+					}
+				},
+				{
+					"do": {
+						"type": "ClearCharacter",
+						"seatId": "@1"
+					}
+				},
+				{
+					"do": {
+						"type": "ClearCharacter",
+						"seatId": "@2"
+					}
+				},
+				{
+					"do": {
+						"type": "ClearCharacter",
+						"seatId": "@3"
+					}
+				},
+				{
+					"do": {
+						"type": "ClearCharacter",
+						"seatId": "@4"
+					}
+				},
+				{
+					"probe": "nextDrawSeat",
+					"is": "@0"
+				},
+				{
+					"becomes": [0, "chef"]
+				},
+				{
+					"probe": "nextDrawSeat",
+					"is": "@1"
+				}
+			]
+		}
+	]
+}

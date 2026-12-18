@@ -418,10 +418,8 @@
 				<CharacterChoice
 					{character}
 					copies={state.selected ? 1 : 0}
-					duplicates={false}
 					note={noteOf(character)}
 					onToggle={() => toggle(character)}
-					onAddCopy={() => {}}
 				/>
 			{/snippet}
 		</SelectionList>

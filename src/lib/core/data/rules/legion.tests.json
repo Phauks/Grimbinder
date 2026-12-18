@@ -1,0 +1,227 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Two good players, one executed: evil wins (a good player voted, so the execution stands; one good player is left alive)",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Examples",
+			"quote": "The only good players are the Fortune Teller and the Slayer. 6 Legion and the Slayer vote to execute the Fortune Teller. They are executed, and evil wins.",
+			"cast": [
+				"fortuneteller",
+				"legion",
+				"legion",
+				"legion",
+				"slayer",
+				"legion",
+				"legion",
+				"legion"
+			],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [1, "fortuneteller"]
+				},
+				{
+					"execute": "fortuneteller"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@fortuneteller.dead",
+					"is": true
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Zero tally spares one; another dies instead (Julian is a Legion; Alex, the Chef, is the only good player alive)",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Examples",
+			"quote": "4 players are alive. 3 Legion and no good players vote to execute Julian. Julian is not executed. Alex, who has 2 votes, 1 of which is a good player, is executed instead. Evil wins.",
+			"cast": ["chef", "legion", "legion", "legion", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["empath", "legion"]
+				},
+				{
+					"dies": ["monk", "legion"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [2, 1]
+				},
+				{
+					"nominate": [3, "chef"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "nomination"
+						},
+						{
+							"kind": "nomination"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@1",
+						"outcome": {
+							"kind": "failed",
+							"characterId": "legion"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": true
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "has the Demon Info step on the first night, and no Legion step of its own",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#How_to_Run",
+			"quote": "During the first night, during the Demon Info step, let all Legion players make eye contact.",
+			"cast": ["chef", "legion", "empath", "legion", "monk", "legion", "legion"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "demoninfo"
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "legion"
+				}
+			]
+		},
+		{
+			"name": "may kill one player on each night after the first",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#How_to_Run",
+			"quote": "Each night except the first, you may decide that a player dies.",
+			"cast": ["chef", "legion", "empath", "legion", "monk", "legion", "legion"],
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "legion",
+					"night": "other",
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": 1,
+					"character": "legion",
+					"is": {
+						"max": 1,
+						"delayed": []
+					}
+				}
+			]
+		},
+		{
+			"name": "offers to fail an execution only evil players voted for",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#How_to_Run",
+			"quote": "When counting votes, count out loud, as normal. If the vote tally is enough to make a player about to die but only evil players voted, declare that the vote tally is zero.",
+			"cast": ["chef", "legion", "empath", "legion", "monk", "legion", "legion"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [1, "chef"]
+				},
+				{
+					"probe": "executionOutcomes",
+					"nominee": "chef",
+					"is": [
+						{
+							"kind": "fails",
+							"characterId": "legion",
+							"seatId": "@1",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "lets About To Die mark any player for a secret execution",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#How_to_Run",
+			"quote": "If the players try to force others to vote to “test whether the vote tally is zero”, you may instead declare that a zero-tally vote is successful but secretly keep a record of which player is really about to die by marking them with Legion’s ABOUT TO DIE reminder, then execute them when nominations are over.",
+			"cast": ["chef", "legion", "empath", "legion", "monk", "legion", "legion"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "legion",
+						"label": "About To Die"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		}
+	]
+}

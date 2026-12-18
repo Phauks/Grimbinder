@@ -1,0 +1,252 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Good Harlot dies with the Mutant they learned",
+			"source": "https://wiki.bloodontheclocktower.com/Harlot#Examples",
+			"quote": "The good Harlot wakes and chooses the Philosopher, who chooses to reveal. The next night, the Harlot chooses the No Dashii, who chooses not to reveal. The next night, the Harlot chooses the Mutant, who chooses to reveal. The Storyteller decides that the Harlot and Mutant die tonight.",
+			"cast": ["harlot", "philosopher", "mutant", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@harlot",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "harlot",
+					"tokenId": "selected-you",
+					"count": 2,
+					"matches": {
+						"characterIds": ["harlot"]
+					}
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "harlot",
+					"contains": "harlot"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "mutant",
+					"contains": "harlot"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["harlot", "harlot", "Dead"]
+				},
+				{
+					"reminder": ["mutant", "harlot", "Dead"]
+				},
+				{
+					"dies": ["harlot", "harlot"]
+				},
+				{
+					"dies": ["mutant", "harlot"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@harlot",
+					"matches": {
+						"dead": true,
+						"deathCause": "harlot"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mutant",
+					"matches": {
+						"dead": true,
+						"deathCause": "harlot"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Evil Harlot falsely claims revealed Sage is Witch",
+			"source": "https://wiki.bloodontheclocktower.com/Harlot#Examples",
+			"quote": "The evil Harlot chooses the Sage, who reveals. The next day, the Harlot says the Sage is actually the Witch.",
+			"cast": ["harlot", "sage", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@harlot",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@harlot.alignment",
+					"is": "evil"
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "harlot",
+					"character": "harlot",
+					"choice": {
+						"seats": ["@sage"],
+						"characterId": "sage"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "harlot",
+					"character": "harlot",
+					"choice": {
+						"seats": ["@sage"],
+						"characterId": "witch"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "learning the chosen player’s character: offers living players only, never the Harlot",
+			"source": "https://wiki.bloodontheclocktower.com/Harlot",
+			"cast": ["harlot", "sage", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "nodashii"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "harlot",
+					"character": "harlot",
+					"at": "options",
+					"matches": [
+						{
+							"seats": ["@sage"]
+						},
+						{
+							"seats": ["@witch"]
+						},
+						{
+							"seats": ["@nodashii"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the chosen player is shown the Harlot selected them, and asked to reveal",
+			"source": "https://wiki.bloodontheclocktower.com/Harlot#How_to_Run",
+			"quote": "Wake the chosen player, show them the THIS CHARACTER SELECTED YOU' info token, then the Harlot token. That player either nods their head yes or shakes their head no.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "harlot",
+					"night": "other",
+					"includes": {
+						"token": {
+							"id": "selected-you"
+						}
+					}
+				},
+				{
+					"probe": "stepInfoCards",
+					"character": "harlot",
+					"night": "other",
+					"includes": {
+						"token": {
+							"id": "sleep-with-harlot"
+						}
+					}
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "harlot",
+					"tokenId": "selected-you",
+					"count": 1,
+					"at": "characterIds",
+					"is": ["harlot"]
+				}
+			]
+		},
+		{
+			"name": "if they agree, the Harlot is shown the chosen player's character",
+			"source": "https://wiki.bloodontheclocktower.com/Harlot#How_to_Run",
+			"quote": "If they nodded their head yes, wake the Harlot and show them the chosen player’s character token.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "harlot",
+					"night": "other",
+					"includes": {
+						"token": {
+							"id": "this-player-is"
+						}
+					}
+				},
+				{
+					"probe": "withChosen",
+					"character": "harlot",
+					"tokenId": "this-player-is",
+					"count": 1,
+					"chosen": "witch",
+					"at": "characterIds",
+					"is": ["witch"]
+				}
+			]
+		},
+		{
+			"name": "may mark both players Dead",
+			"source": "https://wiki.bloodontheclocktower.com/Harlot#How_to_Run",
+			"quote": "You may decide that both players die—mark them with DEAD reminders.",
+			"cast": ["harlot", "sage", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "harlot",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "harlot",
+						"label": "Dead"
+					},
+					"seat": "harlot",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "harlot",
+						"label": "Dead"
+					},
+					"seat": "sage",
+					"is": []
+				}
+			]
+		}
+	]
+}

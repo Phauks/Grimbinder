@@ -1,6 +1,7 @@
 /**
  * Arranging seats: seats can be dragged anywhere (people on a couch, a gap by the door) and
- * gaps left between neighbours. Only where seats are drawn changes; the seating order does
+ * gaps left between neighbours, or into a place on the room map's furniture, and the
+ * furniture itself moved (`pieces`, piece-arranging.svelte.ts). Only where seats are drawn changes; the seating order does
  * not, unless a seat is dropped onto another. One behaviour for the Storyteller's board
  * (GrimoireBoard) and a players-only game's Grim tab (PlayerGrim, Trevor 2026-11-15: "In a
  * local only grim, should be able to arrange tokens as desired"); each only says how its
@@ -14,11 +15,14 @@ import {
 	spreadEvenly,
 	swapPlaces,
 	withPlaced,
+	withSit,
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { toPx, type BoardSize } from '#lib/features/board/board-geometry.ts';
+import { allPlaces, type Sit } from '#lib/ui/seating/room-map.ts';
+import { PieceArranging } from './piece-arranging.svelte.ts';
 
 /** How a board keeps its seats: the Storyteller's game, or a players-only town. */
 export interface SeatTable {
@@ -75,9 +79,12 @@ export class SeatArranging {
 	 */
 	#pressed: (Drag & { target: HTMLElement }) | undefined;
 	#context: () => ArrangeContext;
+	/** The room map's furniture, moved in Seating. */
+	readonly pieces: PieceArranging;
 
 	constructor(context: () => ArrangeContext) {
 		this.#context = context;
+		this.pieces = new PieceArranging(context);
 	}
 
 	/** Where seats are drawn now: a dragged seat follows the finger, with its reminders. */
@@ -108,11 +115,34 @@ export class SeatArranging {
 		return best;
 	});
 
+	/**
+	 * The place on the room map a dragged seat is over, when it is over no other seat: dropping
+	 * there sits it on that piece. A place someone else sits in counts as their seat.
+	 */
+	placeTarget = $derived.by((): Sit | undefined => {
+		const drag = this.drag;
+		if (!drag?.moved || this.reorderTarget) return undefined;
+		const { layout, size, board } = this.#context();
+		let best: Sit | undefined;
+		let bestDistance = size * 0.6;
+		for (const { piece, place, at } of allPlaces(layout.map, board)) {
+			const d = Math.hypot(
+				((at.x - drag.at.x) / 100) * board.width,
+				((at.y - drag.at.y) / 100) * board.height
+			);
+			if (d < bestDistance) {
+				best = { piece, place };
+				bestDistance = d;
+			}
+		}
+		return best;
+	});
+
 	start() {
 		this.arranging = true;
 		toast(
 			'Seating',
-			'Drag a seat anywhere to space the table, or onto another seat to swap the two players.'
+			'Drag a seat anywhere to space the table, onto another seat to swap the two players, or onto a place on the room map.'
 		);
 	}
 
@@ -205,10 +235,12 @@ export class SeatArranging {
 		if (!drag || event.pointerId !== drag.pointerId) return;
 		const { table, layout, toLayout = (p: SeatPoint) => p } = this.#context();
 		const target = this.reorderTarget;
+		const place = this.placeTarget;
 		if (target) {
 			// Onto another seat: the two players swap places (the Matron), one History entry.
 			if (table.swap(drag.seatId, target)) table.setLayout(swapPlaces(layout, drag.seatId, target));
-		} else if (drag.moved) table.setLayout(withPlaced(layout, drag.seatId, toLayout(drag.at)));
+		} else if (place) table.setLayout(withSit(layout, drag.seatId, place));
+		else if (drag.moved) table.setLayout(withPlaced(layout, drag.seatId, toLayout(drag.at)));
 		this.drag = undefined;
 	}
 

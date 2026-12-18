@@ -1,0 +1,102 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Bootlegger for a homebrew character",
+			"source": "https://wiki.bloodontheclocktower.com/Bootlegger#Examples",
+			"quote": "The character sheet contains the homebrew character the Peasant. The Storyteller announces that the Bootlegger is in play and then explains how the Peasant works.",
+			"steps": [
+				{
+					"probe": "startingRuleCharacters",
+					"script": [
+						{ "id": "_meta", "name": "Homebrew" },
+						"chef",
+						"empath",
+						"monk",
+						"saint",
+						"poisoner",
+						"imp",
+						{
+							"id": "peasant",
+							"name": "Peasant",
+							"team": "townsfolk",
+							"ability": "A homebrew ability."
+						}
+					],
+					"is": ["bootlegger"]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Bootlegger for a house rule",
+			"source": "https://wiki.bloodontheclocktower.com/Bootlegger#Examples",
+			"quote": "The Storyteller has a homebrew or house rule. The Storyteller announces that the Bootlegger is in play and explains what the homebrew rule is and how it will affect the game.",
+			"steps": [
+				{
+					"probe": "startingRuleCharacters",
+					"script": [
+						{
+							"id": "_meta",
+							"name": "House",
+							"bootlegger": ["Each night, the Storyteller may wake one extra player."]
+						},
+						"chef",
+						"empath",
+						"monk",
+						"saint",
+						"poisoner",
+						"imp"
+					],
+					"is": ["bootlegger"]
+				},
+				{
+					"probe": "withScriptRules",
+					"characters": ["chef", "empath", "monk", "saint", "poisoner", "imp"],
+					"meta": {
+						"name": "House",
+						"bootlegger": ["Each night, the Storyteller may wake one extra player."]
+					},
+					"bootlegger": "bootlegger",
+					"at": "6",
+					"matches": {
+						"id": "bootlegger",
+						"ability": "Each night, the Storyteller may wake one extra player."
+					}
+				}
+			]
+		},
+		{
+			"name": "starts without the Bootlegger when the script has no homebrew rules or Bootlegger",
+			"source": "https://wiki.bloodontheclocktower.com/Bootlegger#How_to_Run",
+			"quote": "At the start of the game, if there are homebrew characters on the character sheet or you are running homebrew rules, declare that the Bootlegger is in play",
+			"script": ["chef", "empath", "monk", "saint", "poisoner", "imp"],
+			"steps": [{ "probe": "startingRuleCharacters", "is": [] }]
+		},
+		{
+			"name": "shows the Bootlegger as in play on the day panel",
+			"source": "https://wiki.bloodontheclocktower.com/Bootlegger#How_to_Run",
+			"quote": "declare that the Bootlegger is in play",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "bootlegger" },
+				{
+					"probe": "dayReminders",
+					"character": "bootlegger",
+					"matches": [{ "group": "announcement", "text": "[bootlegger] is in play" }]
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller at setup to explain the homebrew characters and rules",
+			"source": "https://wiki.bloodontheclocktower.com/Bootlegger#How_to_Run",
+			"quote": "inform the group of all the homebrew characters and/or rules you are using in this game.",
+			"steps": [
+				{
+					"probe": "setupModifierFor",
+					"character": "bootlegger",
+					"at": "notes",
+					"is": ["Explain the homebrew characters and rules before the game."]
+				}
+			]
+		}
+	]
+}

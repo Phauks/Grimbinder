@@ -4,6 +4,7 @@ import { DEFAULT_PREFERENCES, type Preferences } from '#lib/ui/preferences.ts';
 import type { FontRole } from '#lib/ui/fonts/catalogue.ts';
 import { TEXT_FONT_ROLES } from './font-roles.ts';
 import { STORYTELLER_GROUPS } from './storyteller-groups.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 
 /** The given Storyteller switches back to their defaults, the others as they are. */
 function assistanceWith(keys: readonly AssistKey[]): Preferences['assistance'] {
@@ -34,7 +35,11 @@ export const resets = {
 			fonts: fontsWithout(TEXT_FONT_ROLES),
 			assistance: assistanceWith(['explainTerms'])
 		}),
-	icons: () => preferences.update(pick('iconSet', 'iconOverrides', 'iconScale')),
+	icons: () => {
+		preferences.update(pick('iconSet', 'iconOverrides', 'iconScale'));
+		// Art packs added stay; the app's own icons show again.
+		characterArt.choose('none');
+	},
 	assistance: () =>
 		preferences.update({
 			...pick(

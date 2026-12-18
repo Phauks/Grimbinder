@@ -1,0 +1,205 @@
+{
+	"tests": [
+		{
+			"name": "setup copies: allows three Village Idiots",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot",
+			"cast": [
+				"villageidiot",
+				"villageidiot",
+				"villageidiot",
+				"chef",
+				"empath",
+				"monk",
+				"saint",
+				"imp",
+				"poisoner"
+			],
+			"steps": [{ "probe": "setup.check", "at": "warnings", "not": true, "contains": "duplicate" }]
+		},
+		{
+			"name": "setup copies: warns at four",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot",
+			"cast": [
+				"villageidiot",
+				"villageidiot",
+				"villageidiot",
+				"villageidiot",
+				"chef",
+				"empath",
+				"monk",
+				"saint",
+				"imp",
+				"poisoner"
+			],
+			"steps": [{ "probe": "setup.check", "at": "warnings", "contains": "duplicate" }]
+		},
+		{
+			"name": "Example 1: Drunk Village Idiot misreads; others correct",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot#Examples",
+			"quote": "Doug, Lewis, and Amy are all Village Idiots. Doug is drunk. At night, they all choose Evin, the Kazali. Doug learns that Evin is good. Lewis and Amy learn that Evin is evil.",
+			"cast": ["villageidiot", "villageidiot", "villageidiot", "kazali", "chef", "witch"],
+			"steps": [
+				{ "reminder": [0, "villageidiot", "Drunk"] },
+				{
+					"probe": "isAllowed",
+					"seat": 0,
+					"character": "villageidiot",
+					"choice": { "seats": ["@kazali"], "yes": false },
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": 1,
+					"character": "villageidiot",
+					"choice": { "seats": ["@kazali"], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": 1,
+					"character": "villageidiot",
+					"choice": { "seats": ["@kazali"], "yes": false },
+					"is": false
+				},
+				{
+					"probe": "isTruthful",
+					"seat": 2,
+					"character": "villageidiot",
+					"choice": { "seats": ["@kazali"], "yes": true },
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Village Idiot reads Heretic; liar fakes Village Idiot",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot#Examples",
+			"quote": "Ben and Marianna are Village Idiots. Marianna is drunk. Sarah is evil, and bluffing as the Village Idiot. Ben chooses Sarah and learns that she is evil. Marianna chooses the Heretic player and learns that they are good. Sarah claims to have chosen Ben and learnt that he is evil.",
+			"cast": ["villageidiot", "villageidiot", "witch", "heretic", "chef", "imp"],
+			"steps": [
+				{ "reminder": [1, "villageidiot", "Drunk"] },
+				{
+					"probe": "isTruthful",
+					"seat": 0,
+					"character": "villageidiot",
+					"choice": { "seats": ["@witch"], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": 1,
+					"character": "villageidiot",
+					"choice": { "seats": ["@heretic"], "yes": false },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": 1,
+					"character": "villageidiot",
+					"choice": { "seats": ["@heretic"], "yes": false },
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "lets zero, one or two more Village Idiots replace Townsfolk in the bag",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot#How_to_Run",
+			"quote": "While setting up the game, before putting the character tokens in the bag, replace zero, one or two Townsfolk tokens with Village Idiot tokens.",
+			"steps": [
+				{
+					"probe": "setupModifierFor",
+					"character": "villageidiot",
+					"matches": { "ops": [], "copies": [0, 1, 2] }
+				}
+			]
+		},
+		{
+			"name": "puts Drunk on one Village Idiot, only when there are several (two Village Idiots)",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot#How_to_Run",
+			"quote": "While preparing the first night, mark one Village Idiot with the DRUNK reminder.",
+			"cast": ["villageidiot", "villageidiot", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "villageidiot", "label": "Drunk" },
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "villageidiot", "label": "Drunk" },
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderOffered",
+					"reminder": { "characterId": "villageidiot", "label": "Drunk" },
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "puts Drunk on one Village Idiot, only when there are several (one Village Idiot)",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot#How_to_Run",
+			"quote": "While preparing the first night, mark one Village Idiot with the DRUNK reminder.",
+			"cast": ["villageidiot", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderOffered",
+					"reminder": { "characterId": "villageidiot", "label": "Drunk" },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "gives each Village Idiot a thumb for its chosen player's alignment",
+			"source": "https://wiki.bloodontheclocktower.com/Village_Idiot#How_to_Run",
+			"quote": "During each night, wake any Village Idiot. They point to a player. Give a thumbs up or a thumbs down. Put that Village Idiot to sleep. Repeat until all Village Idiots have acted.",
+			"cast": ["villageidiot", "villageidiot", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": 0,
+					"character": "villageidiot",
+					"choice": { "seats": ["@chef"], "yes": false },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": 0,
+					"character": "villageidiot",
+					"choice": { "seats": ["@chef"], "yes": true },
+					"is": false
+				},
+				{
+					"probe": "isTruthful",
+					"seat": 0,
+					"character": "villageidiot",
+					"choice": { "seats": ["@poisoner"], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": 1,
+					"character": "villageidiot",
+					"choice": { "seats": ["@chef"], "yes": false },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": 1,
+					"character": "villageidiot",
+					"choice": { "seats": ["@chef"], "yes": true },
+					"is": false
+				},
+				{
+					"probe": "isTruthful",
+					"seat": 1,
+					"character": "villageidiot",
+					"choice": { "seats": ["@poisoner"], "yes": true },
+					"is": true
+				}
+			]
+		}
+	]
+}

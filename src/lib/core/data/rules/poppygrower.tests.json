@@ -1,0 +1,274 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Evil players don't learn each other",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#Examples",
+			"quote": "The Imp, the Poisoner and the Witch are in play. On the first night, the Imp wakes to learn 3 not-in-play characters, but does not learn which players are the Minions. The Poisoner and the Witch do not wake to learn who each other are, and do not learn who the Demon is.",
+			"cast": ["poppygrower", "chef", "imp", "poisoner", "witch", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": "poppygrower"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Evil learn each other once the Poppy Grower dies",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#Examples",
+			"quote": "The Poppy Grower is executed, and dies. That night, the Shabaloth learns which players are the Minions. The Godfather and the Baron wake, make eye contact, and learn which player is the Shabaloth.",
+			"cast": ["poppygrower", "chef", "shabaloth", "godfather", "baron", "empath"],
+			"steps": [
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": "poppygrower"
+				},
+				{
+					"execute": "poppygrower"
+				},
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Poppy Grower's death leaves evil unaware",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#Examples",
+			"quote": "The Poppy Grower is the Drunk. On the 1st night, the evil players learn who each other are, as normal. On the fourth night, the Demon kills the Poppy Grower. The Demons and Minions do not wake to learn who each other are again because the Poppy Grower is the Drunk.",
+			"cast": ["poppygrower", "chef", "imp", "poisoner", "empath", "monk"],
+			"steps": [
+				{
+					"drunk": "poppygrower"
+				},
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["poppygrower", "imp"]
+				},
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks to place Evil Wakes on them (by execution)",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#How_to_Run",
+			"quote": "If the Poppy Grower dies, mark them with the EVIL WAKES reminder.",
+			"cast": ["poppygrower", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["poppygrower", "execution"]
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "poppygrower",
+					"cause": "execution",
+					"is": {
+						"characterId": "poppygrower",
+						"label": "Evil Wakes"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks to place Evil Wakes on them (by imp)",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#How_to_Run",
+			"quote": "If the Poppy Grower dies, mark them with the EVIL WAKES reminder.",
+			"cast": ["poppygrower", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["poppygrower", "imp"]
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "poppygrower",
+					"cause": "imp",
+					"is": {
+						"characterId": "poppygrower",
+						"label": "Evil Wakes"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks to place Evil Wakes on them (by poisoner)",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#How_to_Run",
+			"quote": "If the Poppy Grower dies, mark them with the EVIL WAKES reminder.",
+			"cast": ["poppygrower", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["poppygrower", "poisoner"]
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "poppygrower",
+					"cause": "poisoner",
+					"is": {
+						"characterId": "poppygrower",
+						"label": "Evil Wakes"
+					}
+				}
+			]
+		},
+		{
+			"name": "notes at the Minion info and Demon info steps that evil does not learn each other",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#How_to_Run",
+			"quote": "During the first night, wake the Demon. Show the THESE CHARACTERS ARE NOT IN PLAY info token, then any three good character tokens that are not in play. Then, put the Demon to sleep. Do not do the Minion Info and Demon Info steps.",
+			"cast": ["poppygrower", "chef", "imp", "poisoner", "witch", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "minioninfo",
+						"notes": ["Poppy Grower: while it lives, Minions and Demon do not learn each other."]
+					}
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "demoninfo",
+						"notes": ["Poppy Grower: while it lives, Minions and Demon do not learn each other."]
+					}
+				}
+			]
+		},
+		{
+			"name": "allows Evil Wakes only on the Poppy Grower once they have died",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#How_to_Run",
+			"quote": "If the Poppy Grower dies, mark them with the EVIL WAKES reminder.",
+			"cast": ["poppygrower", "chef", "imp", "poisoner", "witch", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "poppygrower",
+						"label": "Evil Wakes"
+					},
+					"seat": "poppygrower",
+					"not": true,
+					"is": []
+				},
+				{
+					"execute": "poppygrower"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "poppygrower",
+						"label": "Evil Wakes"
+					},
+					"seat": "poppygrower",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "poppygrower",
+						"label": "Evil Wakes"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				}
+			]
+		},
+		{
+			"name": "adds the Minion info and Demon info steps the night the Poppy Grower died",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower#How_to_Run",
+			"quote": "That night, wake the Minions and let them make eye contact. Show the THIS IS THE DEMON info token, then point to the Demon. Put the Minions to sleep. Wake the Demon. Show the THESE ARE YOUR MINIONS info token, then point to the Minions. Put the Demon to sleep.",
+			"cast": ["poppygrower", "chef", "imp", "poisoner", "witch", "empath", "monk"],
+			"steps": [
+				{
+					"execute": "poppygrower"
+				},
+				{
+					"reminder": ["poppygrower", "poppygrower", "Evil Wakes"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "minioninfo"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "demoninfo"
+				}
+			]
+		},
+		{
+			"name": "optional rule off: a poisoned Poppy Grower still hides the Minions from the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower",
+			"cast": ["poppygrower", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"poisoned": 0
+				},
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": "poppygrower"
+				}
+			]
+		},
+		{
+			"name": "optional rule on: a sober Poppy Grower hides them",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower",
+			"cast": ["poppygrower", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "poppygrower",
+						"on": true
+					}
+				},
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": "poppygrower"
+				}
+			]
+		},
+		{
+			"name": "optional rule on: a poisoned Poppy Grower hides nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Poppy_Grower",
+			"cast": ["poppygrower", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "poppygrower",
+						"on": true
+					}
+				},
+				{
+					"poisoned": 0
+				},
+				{
+					"probe": "demonInfo",
+					"at": "hiddenBy",
+					"is": null
+				}
+			]
+		}
+	]
+}

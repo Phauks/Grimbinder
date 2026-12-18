@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseVoiceMessage, storytellerOnly } from './room-voice-protocol.ts';
+import { DEFAULT_COMMUNICATION } from './room-voice.ts';
 
 describe('voice protocol: chat channels', () => {
 	it("reads room chat and the spectators' chat", () => {
@@ -36,6 +37,58 @@ describe('voice protocol: transcription', () => {
 		expect(me).toEqual({ type: 'voice-transcribe-me', on: true });
 		expect(storytellerOnly(me!)).toBe(false);
 		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
+	});
+});
+
+describe('voice protocol: private messages, replies, edits and reactions', () => {
+	it('reads a private reply', () => {
+		expect(
+			parseVoiceMessage({ type: 'voice-chat', text: 'yes', to: 'ann', replyTo: 'abc' })
+		).toEqual({
+			type: 'voice-chat',
+			text: 'yes',
+			to: 'ann',
+			replyTo: 'abc'
+		});
+	});
+
+	it("refuses a private message sent into the spectators' chat", () => {
+		expect(
+			parseVoiceMessage({ type: 'voice-chat', text: 'x', to: 'ann', channel: 'spectators' })
+		).toBeNull();
+	});
+
+	it('reads edits and reactions, and only the fixed reactions', () => {
+		expect(parseVoiceMessage({ type: 'voice-chat-edit', id: 'abc', text: 'fixed' })).toEqual({
+			type: 'voice-chat-edit',
+			id: 'abc',
+			text: 'fixed'
+		});
+		expect(
+			parseVoiceMessage({ type: 'voice-chat-react', id: 'abc', emoji: '👍', on: true })
+		).toEqual({
+			type: 'voice-chat-react',
+			id: 'abc',
+			emoji: '👍',
+			on: true
+		});
+		expect(
+			parseVoiceMessage({ type: 'voice-chat-react', id: 'abc', emoji: 'hello', on: true })
+		).toBeNull();
+		expect(storytellerOnly({ type: 'voice-chat-react', id: 'abc', emoji: '👍', on: true })).toBe(
+			false
+		);
+	});
+
+	it("reads the game's communication part, from the Storyteller only", () => {
+		const message = { type: 'voice-communication', rules: DEFAULT_COMMUNICATION } as const;
+		expect(parseVoiceMessage(message)).toEqual(message);
+		expect(storytellerOnly(message)).toBe(true);
+		const odd = {
+			...DEFAULT_COMMUNICATION,
+			night: { ...DEFAULT_COMMUNICATION.night, video: 'all' }
+		};
+		expect(parseVoiceMessage({ type: 'voice-communication', rules: odd })).toBeNull();
 	});
 });
 

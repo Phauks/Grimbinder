@@ -16,7 +16,7 @@
 		letter-spacing: 0.06em;
 		color: var(--heading);
 	}
-	/* All capitals: trim the line box to them. */
+	/* Trim the line box to the letters: the name has no descenders. */
 	.trim {
 		text-box: trim-both cap alphabetic;
 		padding-block: 0.1em;

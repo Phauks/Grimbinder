@@ -1,0 +1,149 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Knight learns Undertaker and Fortune Teller players (two players who are not the Demon; a pair with the Demon is not allowed)",
+			"source": "https://wiki.bloodontheclocktower.com/Knight#Examples",
+			"quote": "Lewis is the Undertaker, Doug is the Imp and Ben is the Fortune Teller. The Knight learns Lewis and Ben.",
+			"cast": ["knight", "undertaker", "imp", "fortuneteller", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "knight",
+					"character": "knight",
+					"choice": {
+						"seats": ["@undertaker", "@fortuneteller"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "knight",
+					"character": "knight",
+					"choice": {
+						"seats": ["@undertaker", "@imp"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Vortox forces the Knight's info to include the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Knight#Examples",
+			"quote": "Marianna is the Vortox and Abdallah is the Alchemist. The Knight learns Marianna and Abdallah. The Knight must learn Marianna and Abdallah because the Knight's information must be false due to the Vortox ability and therefore include the Demon.",
+			"cast": ["knight", "alchemist", "vortox", "chef", "witch"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "knight",
+					"character": "knight",
+					"choice": {
+						"seats": ["@vortox", "@alchemist"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "knight",
+					"character": "knight",
+					"choice": {
+						"seats": ["@alchemist", "@chef"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "lists two Know reminders to place during setup",
+			"source": "https://wiki.bloodontheclocktower.com/Knight#How_to_Run",
+			"quote": "During setup, mark two non-Demon players with the Knight’s KNOW reminders.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "knight",
+					"matches": [
+						{
+							"tokens": ["Know", "Know"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts Know only on players who are not the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Knight#How_to_Run",
+			"quote": "During setup, mark two non-Demon players with the Knight’s KNOW reminders.",
+			"cast": ["knight", "undertaker", "imp", "fortuneteller", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "knight",
+						"label": "Know"
+					},
+					"seat": "undertaker",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "knight",
+						"label": "Know"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "knight",
+						"label": "Know"
+					},
+					"seat": "imp",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "points to the two players marked Know on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Knight#How_to_Run",
+			"quote": "During the first night, wake the Knight. Point to the two players marked KNOW.",
+			"cast": ["knight", "undertaker", "imp", "fortuneteller", "poisoner"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "knight",
+					"character": "knight",
+					"matches": {
+						"kind": "players",
+						"seatCount": 2
+					}
+				},
+				{
+					"probe": "infoRecord",
+					"seat": "knight",
+					"character": "knight",
+					"choice": {
+						"seats": ["@undertaker", "@fortuneteller"]
+					},
+					"at": "reminders",
+					"is": [
+						{
+							"seatId": "@undertaker",
+							"reminder": {
+								"characterId": "knight",
+								"label": "Know"
+							}
+						},
+						{
+							"seatId": "@fortuneteller",
+							"reminder": {
+								"characterId": "knight",
+								"label": "Know"
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}
