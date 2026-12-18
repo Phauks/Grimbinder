@@ -105,6 +105,8 @@
 		 * Public games listing, until the Storyteller signs in or names it).
 		 */
 		beforeStart?: (players: number) => boolean;
+		/** False starts the game with no room map (New game's Room map, off). */
+		roomKept?: boolean;
 	}
 
 	let {
@@ -115,7 +117,8 @@
 		ruleIds = $bindable([]),
 		top,
 		local,
-		beforeStart
+		beforeStart,
+		roomKept = true
 	}: Props = $props();
 	/**
 	 * Starts the game. The special rules are chosen on Character selection since 2026-10-29
@@ -378,7 +381,8 @@
 								previous?.game.seating.length ?? total,
 								undefined,
 								undefined,
-								storyteller
+								storyteller,
+								{ map: roomKept }
 							)
 					},
 					(name, number) => t('modes.campaign.scriptName', { name, number })
@@ -395,7 +399,8 @@
 					data,
 					scripts: loaded,
 					sizes: sizes ?? Array.from({ length: towns.count }, () => total),
-					create: (s, n) => OpenGame.create(data, s, n, undefined, undefined, storyteller)
+					create: (s, n) =>
+						OpenGame.create(data, s, n, undefined, undefined, storyteller, { map: roomKept })
 				});
 				// Straight into town 1's setup; each bag built opens the next (Trevor, 2026-10-18).
 				const group = townGroup(groupId);
@@ -419,7 +424,8 @@
 							dealsRequired
 						}
 					: {}),
-				create: (s) => OpenGame.create(data, s, total, undefined, undefined, storyteller)
+				create: (s) =>
+					OpenGame.create(data, s, total, undefined, undefined, storyteller, { map: roomKept })
 			});
 			saveDraft({ gameId: open.game.gameId });
 			await goto(setupHref(open.game.gameId));
