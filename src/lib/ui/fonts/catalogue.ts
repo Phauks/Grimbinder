@@ -85,10 +85,14 @@ export const FONTS: Record<FontId, FontInfo> = {
 		fallback: sans,
 		use: 'both',
 		displayWeight: 600,
+		// The default for every role: 700 for bold words in text, and italics for notes such as
+		// "killed by the Demon", so neither is drawn by the browser.
 		load: () =>
 			Promise.all([
 				import('@fontsource/atkinson-hyperlegible-next/400.css'),
-				import('@fontsource/atkinson-hyperlegible-next/600.css')
+				import('@fontsource/atkinson-hyperlegible-next/600.css'),
+				import('@fontsource/atkinson-hyperlegible-next/700.css'),
+				import('@fontsource/atkinson-hyperlegible-next/400-italic.css')
 			])
 	},
 	lexend: {
@@ -191,7 +195,8 @@ export const FONT_ROLE_INFO: Record<FontRole, FontRoleInfo> = {
 		length: 'running'
 	},
 	// Plain by default in every theme, so what people type to sign in reads exactly
-	// (Trevor, 2026-10-18: not Cinzel or the theme's font).
+	// (Trevor, 2026-10-18: not Cinzel or a display font). Atkinson Hyperlegible Next, the
+	// default, tells apart letters such as I, l and 1.
 	account: {
 		id: 'account',
 		label: 'Sign-in and account details',
