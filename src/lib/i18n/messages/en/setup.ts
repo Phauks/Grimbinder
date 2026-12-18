@@ -277,8 +277,6 @@ export const setup = {
 	},
 	'setup.reveal.change': 'Change your name',
 	'setup.reveal.alignment': 'Alignment',
-	'setup.reveal.good': 'Good',
-	'setup.reveal.evil': 'Evil',
 	'setup.reveal.reveal': 'Reveal',
 	'setup.reveal.hold': 'Hold to see your character',
 

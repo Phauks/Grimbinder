@@ -1,7 +1,7 @@
 /**
  * This device's one push subscription, shared by everything that alerts with the app closed:
- * Back to town (plan U12, `features/room/call-town-push.svelte.ts`) and game invites (plan F8,
- * `features/friends/invite-push.svelte.ts`). A browser keeps one subscription per app, so each
+ * Back to town (plan U12, `features/room/call-town-push.svelte.ts`), game invites (plan F8) and
+ * groups' new games (plan M119, both `features/friends/invite-push.svelte.ts`). A browser keeps one subscription per app, so each
  * use claims it and lets it go; it is cancelled only once no use wants it, and turning one on
  * never turns the other on.
  */
@@ -14,7 +14,7 @@ import { fetchJson } from '#lib/ui/fetch.ts';
 export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
 
 /** What this device's subscription is for. */
-export type PushUse = 'call-town' | 'invites';
+export type PushUse = 'call-town' | 'invites' | 'groups';
 
 const USES_KEY = 'grim-games:push-uses';
 
@@ -24,7 +24,9 @@ const USES_KEY = 'grim-games:push-uses';
  */
 export function parsePushUses(raw: unknown, subscribed: boolean): PushUse[] {
 	if (!Array.isArray(raw)) return subscribed ? ['call-town'] : [];
-	return raw.filter((use): use is PushUse => use === 'call-town' || use === 'invites');
+	return raw.filter(
+		(use): use is PushUse => use === 'call-town' || use === 'invites' || use === 'groups'
+	);
 }
 
 function canPush(): boolean {

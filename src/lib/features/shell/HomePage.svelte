@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import GroupGames from '#lib/features/friends/GroupGames.svelte';
+	import GroupGames from '#lib/features/groups/GroupGames.svelte';
 	import LastGameRow from '#lib/features/game/LastGameRow.svelte';
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';

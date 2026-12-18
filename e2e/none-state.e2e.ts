@@ -9,7 +9,7 @@ test('an empty Fabled section shows the shared None, not a dashed slot', async (
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const fabled = page.getByRole('button', { name: 'Fabled', exact: true });
 	await fabled.tap();
 	await expect(fabled).toHaveAttribute('aria-expanded', 'true');

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import GrimoirePage from '#lib/features/grimoire/GrimoirePage.svelte';
 	import NarratorPage from '#lib/features/narrator/NarratorPage.svelte';
@@ -11,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>Grimoire · {APP_NAME}</title>
+	<title>{t('setup.grimoire')} · {APP_NAME}</title>
 </svelte:head>
 
 {#key params.gameId}

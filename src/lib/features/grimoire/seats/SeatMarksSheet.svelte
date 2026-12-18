@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Character } from '#lib/core/data/index.ts';
 	import type { ReminderId } from '#lib/core/model/index.ts';
@@ -96,7 +97,7 @@
 						mark: '≈',
 						kind: 'is' as const,
 						character: pretends,
-						words: 'Fake: the Storyteller pretends they are this character'
+						words: t('day.hostPretends')
 					}
 				]
 			: [])

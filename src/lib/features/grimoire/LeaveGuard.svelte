@@ -49,7 +49,7 @@
 			// This board's screens, the other boards and pages of its mode, and the game that
 			// Game info's New game just started in its place.
 			(url) =>
-				url.pathname.startsWith(`/grimoire/${gameId}`) ||
+				url.pathname.startsWith(`/game/${gameId}`) ||
 				withinModeSession(gameId, url) ||
 				wasReplaced(gameId),
 			// Every command is saved as it happens, so the board reopens as it was.

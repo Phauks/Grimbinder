@@ -36,6 +36,6 @@ export function showCharacters(
 	host.showRoles(game.gameId, true);
 	noPhoneDraw.start(game.gameId, noPhone);
 	if (!noPhone.length) return;
-	const draw = resolve('/grimoire/[gameId]/draw', { gameId: game.gameId });
+	const draw = resolve('/game/[gameId]/draw', { gameId: game.gameId });
 	if (page.url.pathname !== draw) void goto(draw);
 }
