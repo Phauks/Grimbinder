@@ -17,14 +17,17 @@
 		ownWords: string[];
 		/** The game's own rows under the word list. */
 		children?: Snippet;
+		/** The game's own word sources after the lists, such as a Question Master who writes it. */
+		more?: readonly { value: string; label: string }[];
 	}
 
-	let { list = $bindable(), ownWords = $bindable(), children }: Props = $props();
+	let { list = $bindable(), ownWords = $bindable(), children, more = [] }: Props = $props();
 
-	const listOptions = [
+	const listOptions = $derived([
 		...WORD_LISTS.map((l) => ({ value: l.id, label: l.name })),
-		{ value: OWN_WORDS, label: t('word-games.ownWords') }
-	];
+		{ value: OWN_WORDS, label: t('word-games.ownWords') },
+		...more
+	]);
 </script>
 
 <PageSection title={t('word-games.words')}>

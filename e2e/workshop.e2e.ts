@@ -387,3 +387,33 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 	const item = await get(page, `/api/workshop/items/${published.body.id}`);
 	expect(item.body.item.downloads).toBe(0);
 });
+
+// A download keeps its version until Update, which shows What's new first and replaces the
+// Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
+test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
+	const author = await signedIn(browser, 'versioner');
+	const first = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule('steady-rule', 'Steady Rule', [])
+	);
+	const { page } = await signedIn(browser, 'keeper');
+	await page.goto(`/workshop/${first.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await post(author.page, '/api/workshop/publish', {
+		...quietRule('steady-rule', 'Steady Rule', []),
+		id: first.body.id,
+		notes: 'Whispers allowed at dawn.'
+	});
+	await page.reload();
+	await page.getByRole('button', { name: 'Update to version 2' }).tap();
+	const dialog = page.getByRole('alertdialog', { name: 'Update Steady Rule?' });
+	await expect(dialog.getByTestId('workshop-whats-new')).toContainText('Whispers allowed at dawn.');
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.goto('/library');
+	await expect(page.getByText('Steady Rule', { exact: true })).toHaveCount(1);
+});

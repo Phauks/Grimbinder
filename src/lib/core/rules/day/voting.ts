@@ -20,8 +20,11 @@ import { deadVoteFree, mostVotesWins, type TownVoting } from './voting-table.ts'
 export interface BlockThreshold {
 	/** Living players (Travellers included). */
 	alive: number;
-	/** Votes needed to put a nominee on the block, with nobody on it yet. */
-	needed: number;
+	/**
+	 * Votes needed to put a nominee on the block, with nobody on it yet. Undefined in a game
+	 * with no day vote the app counts (its `day` is `none`).
+	 */
+	needed?: number;
 	/**
 	 * The character whose ability needs no majority today (the Voudon): one vote is enough
 	 * and the most votes wins (`voting-table.ts`). Set only when `characters` were given.
@@ -38,14 +41,15 @@ export function blockThreshold(full: Game, characters: CharacterLookup): BlockTh
 	const alive = game.seating.filter((s) => !game.seats[s].dead).length;
 	const mostVotes = characters && mostVotesWins(full, characters);
 	if (mostVotes) return { alive, needed: 1, mostVotes };
-	return { alive, needed: neededToBlock(rulesetOf(full.script), alive) };
+	const needed = neededToBlock(rulesetOf(full.script), alive);
+	return needed === undefined ? { alive } : { alive, needed };
 }
 
 /**
  * Votes needed to put the first nominee on the block: the game's day vote (half the living,
- * rounded up, or a majority of them).
+ * rounded up, or a majority of them), or undefined when it has none.
  */
-function neededToBlock(ruleset: Ruleset, alive: number): number {
+function neededToBlock(ruleset: Ruleset, alive: number): number | undefined {
 	return votesToBlock(ruleset, alive);
 }
 
@@ -94,8 +98,14 @@ export interface TownCounts extends BlockThreshold {
  * would already have access to"). The town's view is all a phone has, so a player who only
  * seems dead counts as dead here. `table` is the table's voting rules the town knows of
  * (`townVoting`): with the Voudon's, one vote is needed and every dead player has a vote.
+ * `ruleset` is the game being played, whose day vote sets the votes needed (a majority in
+ * Werewolf).
  */
-export function townCounts(all: readonly TownSeat[], table: TownVoting = {}): TownCounts {
+export function townCounts(
+	all: readonly TownSeat[],
+	table: TownVoting = {},
+	ruleset: Ruleset = BOTC
+): TownCounts {
 	const seats = all.filter((s) => !s.notInPlay);
 	const alive = seats.filter((s) => !s.dead).length;
 	const free = table.deadNeedNoToken ? 1 : undefined;
@@ -103,11 +113,12 @@ export function townCounts(all: readonly TownSeat[], table: TownVoting = {}): To
 		(sum, s) => sum + (s.dead ? (s.votes ?? free ?? (s.ghostVote === 'used' ? 0 : 1)) : 0),
 		0
 	);
+	// The game's own day vote, as the Storyteller's count has it (`blockThreshold`).
+	const needed = table.noMajority ? 1 : neededToBlock(ruleset, alive);
 	const counts: TownCounts = {
 		alive,
 		total: seats.length,
-		// A phone has no game, so it counts as Blood on the Clocktower does for now.
-		needed: table.noMajority ? 1 : neededToBlock(BOTC, alive),
+		...(needed === undefined ? {} : { needed }),
 		ghostVotes
 	};
 	if (seats.some((s) => s.traveller && !s.dead)) counts.exile = neededToExile(seats.length);

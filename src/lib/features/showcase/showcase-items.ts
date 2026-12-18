@@ -129,6 +129,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/new' }
 			},
 			{
+				id: 'how-to-win',
+				icon: 'feedback',
+				title: 'showcase.howToWin',
+				line: 'showcase.howToWinLine',
+				target: { page: '/new' }
+			},
+			{
 				id: 'imposter',
 				icon: 'players',
 				title: 'showcase.imposter',
@@ -169,6 +176,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.secretHitler',
 				line: 'showcase.secretHitlerLine',
 				target: { page: '/secret-hitler' }
+			},
+			{
+				id: 'fake-artist',
+				icon: 'players',
+				title: 'showcase.fakeArtist',
+				line: 'showcase.fakeArtistLine',
+				target: { page: '/fake-artist' }
 			},
 			{
 				id: 'join',
