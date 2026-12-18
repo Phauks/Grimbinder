@@ -161,13 +161,13 @@
 			"quote": "Each night, wake the Harpy. The Harpy points to one player, then another player. Mark the first player with the MAD reminder and the second player with the 2ND reminder.",
 			"steps": [
 				{
-					"probe": "nightTextSegments",
+					"probe": "nightTextRaw",
 					"character": "harpy",
 					"night": "first",
 					"contains": "[+Mad] [+2nd]"
 				},
 				{
-					"probe": "nightTextSegments",
+					"probe": "nightTextRaw",
 					"character": "harpy",
 					"night": "other",
 					"contains": "[+Mad] [+2nd]"

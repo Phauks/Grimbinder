@@ -163,7 +163,7 @@
 					"is": []
 				},
 				{
-					"probe": "nightTextSegments",
+					"probe": "nightTextRaw",
 					"character": "exorcist",
 					"night": "other",
 					"contains": "The Exorcist chooses a player. [+Chosen]"

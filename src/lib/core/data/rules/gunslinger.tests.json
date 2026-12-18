@@ -129,13 +129,13 @@
 				},
 				{
 					"probe": "dayUseDeath",
-					"character": "gunslinger",
+					"characterId": "gunslinger",
 					"target": "monk",
 					"is": "dies"
 				},
 				{
 					"probe": "dayUseDeath",
-					"character": "gunslinger",
+					"characterId": "gunslinger",
 					"target": "empath",
 					"is": "no"
 				}

@@ -1,0 +1,699 @@
+{
+	"tests": [
+		{
+			"name": "with three Minions: lets one Minion fewer be dealt only when there are usually three",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#How_to_Run",
+			"quote": "If there are three Minions in play, remove another Minion token and add another Townsfolk token. During the first night, swap a good player’s character token with a not-in-play Minion character token.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 13,
+					"inPlay": [
+						"empath",
+						"monk",
+						"mayor",
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"fortuneteller",
+						"undertaker",
+						"ravenkeeper",
+						"imp",
+						"poisoner",
+						"soldier",
+						"marionette"
+					],
+					"at": "expected.minion",
+					"is": [2, 3]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "mayor", "saint", "imp", "marionette"],
+					"at": "expected.minion",
+					"is": [1]
+				}
+			]
+		},
+		{
+			"name": "with three Minions: makes the missing Minion from a good player on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#How_to_Run",
+			"quote": "If there are three Minions in play, remove another Minion token and add another Townsfolk token. During the first night, swap a good player’s character token with a not-in-play Minion character token.",
+			"cast": [
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"washerwoman",
+				"librarian",
+				"investigator",
+				"fortuneteller",
+				"undertaker",
+				"ravenkeeper",
+				"imp",
+				"poisoner",
+				"soldier"
+			],
+			"steps": [
+				{
+					"reminder": ["chef", "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "marionette",
+					"is": "@chef"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "marionette",
+					"not": true,
+					"contains": "@imp"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "marionette",
+					"not": true,
+					"contains": "@poisoner"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "marionette",
+					"not": true,
+					"contains": "@chef"
+				},
+				{
+					"becomes": ["monk", "spy", "evil"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "marionette",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "with three Minions: makes none with fewer Minions usual",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#How_to_Run",
+			"quote": "If there are three Minions in play, remove another Minion token and add another Townsfolk token. During the first night, swap a good player’s character token with a not-in-play Minion character token.",
+			"cast": ["chef", "empath", "monk", "mayor", "saint", "imp", "soldier"],
+			"steps": [
+				{
+					"reminder": ["chef", "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "marionette",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 1: Marionette thinks they are the Undertaker",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Examples",
+			"quote": "Marianna is the Marionette, but thinks she is the Undertaker. She wakes each night to learn who was executed that day, but her information is often wrong. Halfway through the game, the Demon tells her that she is the Marionette.",
+			"cast": ["undertaker", "imp", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["undertaker", "marionette", "Is The Marionette"]
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "undertaker",
+					"is": "marionette"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "undertaker",
+					"is": "minion"
+				},
+				{
+					"probe": "reliability",
+					"seatId": "undertaker",
+					"characterId": "undertaker",
+					"matches": {
+						"unreliable": "no-ability",
+						"impairments": [
+							{
+								"reason": "no-ability",
+								"source": {
+									"characterId": "marionette"
+								}
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"matches": {
+						"kind": "character",
+						"value": "chef",
+						"misregister": [],
+						"registrations": [],
+						"impairments": [
+							{
+								"reason": "no-ability",
+								"source": {
+									"characterId": "marionette",
+									"seatId": "@0"
+								}
+							}
+						],
+						"unreliable": "no-ability",
+						"characterId": "undertaker",
+						"seatId": "@0",
+						"because": ["@2"],
+						"why": {
+							"facts": [
+								{
+									"seatId": "@2",
+									"characterId": "chef",
+									"type": "townsfolk",
+									"dead": true
+								}
+							],
+							"alternatives": []
+						}
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"a": {
+						"kind": "character",
+						"value": "chef",
+						"misregister": [],
+						"registrations": [],
+						"impairments": [
+							{
+								"reason": "no-ability",
+								"source": {
+									"characterId": "marionette",
+									"seatId": "@0"
+								}
+							}
+						],
+						"unreliable": "no-ability",
+						"characterId": "undertaker",
+						"seatId": "@0",
+						"because": ["@2"],
+						"why": {
+							"facts": [
+								{
+									"seatId": "@2",
+									"characterId": "chef",
+									"type": "townsfolk",
+									"dead": true
+								}
+							],
+							"alternatives": []
+						}
+					},
+					"at": "0",
+					"matches": {
+						"reason": "true",
+						"value": {
+							"kind": "character",
+							"value": "chef"
+						}
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"a": {
+						"kind": "character",
+						"value": "chef",
+						"misregister": [],
+						"registrations": [],
+						"impairments": [
+							{
+								"reason": "no-ability",
+								"source": {
+									"characterId": "marionette",
+									"seatId": "@0"
+								}
+							}
+						],
+						"unreliable": "no-ability",
+						"characterId": "undertaker",
+						"seatId": "@0",
+						"because": ["@2"],
+						"why": {
+							"facts": [
+								{
+									"seatId": "@2",
+									"characterId": "chef",
+									"type": "townsfolk",
+									"dead": true
+								}
+							],
+							"alternatives": []
+						}
+					},
+					"at": "1",
+					"not": true,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Demon bluffs that another player is Marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Examples",
+			"quote": "Lachlan is the Demon. He tells Sarah that she is the Marionette. Lachlan is lying. There is no Marionette.",
+			"cast": ["chef", "imp", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "trueCharacter",
+					"seatId": "chef",
+					"is": "chef"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "chef",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "anyAllowed",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Claim rejected; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Examples",
+			"quote": "The Demon tells Ben that he is the Marionette. Ben thinks he is the Fortune Teller, but he isn’t. Ben doesn’t believe the Demon, and executes them. Good wins.",
+			"cast": ["fortuneteller", "imp", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"reminder": ["fortuneteller", "marionette", "Is The Marionette"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "fortuneteller",
+					"is": "marionette"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "puts a Townsfolk in the bag in place of the Marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#How_to_Run",
+			"quote": "While setting up the game, before putting tokens in the bag, remove the Marionette token and add any Townsfolk token.",
+			"steps": [
+				{
+					"probe": "isReplacedAfterDraw",
+					"character": "marionette",
+					"is": true
+				},
+				{
+					"probe": "setupPrep",
+					"character": "marionette",
+					"matches": [
+						{
+							"tokens": ["Is The Marionette"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts Is The Marionette only on a good neighbour of the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#How_to_Run",
+			"quote": "During the first night, mark a good player neighboring the Demon with the IS THE MARIONETTE reminder.",
+			"cast": ["chef", "imp", "empath", "monk", "poisoner", "mayor"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "marionette",
+						"label": "Is The Marionette"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "marionette",
+						"label": "Is The Marionette"
+					},
+					"seat": "empath",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "marionette",
+						"label": "Is The Marionette"
+					},
+					"seat": "monk",
+					"is": ["neighbour"]
+				}
+			]
+		},
+		{
+			"name": "shows the Demon the Marionette token on This player is",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#How_to_Run",
+			"quote": "Wake the Demon. Point to the player marked IS THE MARIONETTE and show the Marionette character token. Put the Demon to sleep.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "marionette",
+					"tokenId": "this-player-is",
+					"count": 1,
+					"matches": {
+						"characterIds": ["marionette"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Balloonist jinx: is data in the Marionette's rules",
+			"jinx": "balloonist",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "If the Marionette thinks that they are the Balloonist, an Outsider might have been added during setup.",
+			"script": ["marionette", "balloonist", "imp", "chef", "empath", "monk", "butler", "saint"],
+			"cast": ["balloonist", "imp", "chef", "empath", "monk", "butler", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": [0, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "marionette",
+					"partner": "balloonist",
+					"is": {
+						"thinksPartnerSetup": {}
+					}
+				},
+				{
+					"probe": "thinksPartnerSetup",
+					"seat": 0,
+					"is": "balloonist"
+				}
+			]
+		},
+		{
+			"name": "Balloonist jinx: applies the Balloonist's setup change, so an extra Outsider fits",
+			"jinx": "balloonist",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "an Outsider might have been added during setup.",
+			"script": ["marionette", "balloonist", "imp", "chef", "empath", "monk", "butler", "saint"],
+			"cast": ["balloonist", "imp", "chef", "empath", "monk", "butler", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": [0, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "gainedSetupAbilities",
+					"matches": [
+						{
+							"id": "balloonist"
+						}
+					]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["marionette", "imp", "chef", "empath", "monk", "butler", "saint"],
+					"abilities": ["balloonist"],
+					"at": "expected.outsider",
+					"is": [0, 1, 2]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["marionette", "imp", "chef", "empath", "monk", "butler", "saint"],
+					"abilities": ["balloonist"],
+					"at": "warnings",
+					"is": [
+						{
+							"code": "count-mismatch",
+							"message": "3 Townsfolk chosen; expected 4–6 for 7 players (Marionette: +1 good character in the bag)."
+						},
+						{
+							"code": "total-mismatch",
+							"message": "7 characters chosen for 7 players; expected 8 (+1 for the Marionette)."
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Balloonist jinx: changes nothing with the Balloonist off the script",
+			"jinx": "balloonist",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "If the Marionette thinks that they are the Balloonist",
+			"script": ["marionette", "imp", "chef", "empath", "monk", "butler", "saint"],
+			"cast": ["balloonist", "imp", "chef", "empath", "monk", "butler", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": [0, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "gainedSetupAbilities",
+					"is": []
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["marionette", "imp", "chef", "empath", "monk", "butler", "saint"],
+					"at": "expected.outsider",
+					"is": [0, 1]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["marionette", "imp", "chef", "empath", "monk", "butler", "saint"],
+					"at": "warnings",
+					"includes": {
+						"code": "count-mismatch",
+						"message": "2 Outsiders chosen; expected 0 or 1 for 7 players (Marionette: +1 good character in the bag)."
+					}
+				}
+			]
+		},
+		{
+			"name": "Huntsman jinx: is data in the Marionette's rules",
+			"jinx": "huntsman",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "If the Marionette thinks that they are the Huntsman, the Damsel was added during setup.",
+			"script": ["marionette", "huntsman", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+			"cast": ["huntsman", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": [0, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "marionette",
+					"partner": "huntsman",
+					"is": {
+						"thinksPartnerSetup": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Huntsman jinx: applies the Huntsman's setup change, so the Damsel fits",
+			"jinx": "huntsman",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "the Damsel was added during setup.",
+			"script": ["marionette", "huntsman", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+			"cast": ["huntsman", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": [0, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "gainedSetupAbilities",
+					"matches": [
+						{
+							"id": "huntsman"
+						}
+					]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["marionette", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+					"abilities": ["huntsman"],
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "count-mismatch"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["marionette", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+					"abilities": ["huntsman"],
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "missing-required"
+					}
+				}
+			]
+		},
+		{
+			"name": "Huntsman jinx: warns when the Damsel is missing",
+			"jinx": "huntsman",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "the Damsel was added during setup.",
+			"script": ["marionette", "huntsman", "imp", "chef", "empath", "monk", "soldier", "mayor"],
+			"cast": ["huntsman", "imp", "chef", "empath", "monk", "soldier", "mayor"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": [0, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "gainedSetupAbilities",
+					"matches": [
+						{
+							"id": "huntsman"
+						}
+					]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["marionette", "imp", "chef", "empath", "monk", "soldier", "mayor"],
+					"abilities": ["huntsman"],
+					"at": "warnings",
+					"includes": {
+						"code": "missing-required"
+					}
+				}
+			]
+		},
+		{
+			"name": "Huntsman jinx: changes nothing with the Huntsman off the script",
+			"jinx": "huntsman",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "If the Marionette thinks that they are the Huntsman",
+			"script": ["marionette", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+			"cast": ["huntsman", "imp", "chef", "empath", "monk", "soldier", "damsel"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "evil"
+					}
+				},
+				{
+					"reminder": [0, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "gainedSetupAbilities",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: asks for no Marionette until there is a Demon, then a good neighbour of theirs",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Marionette#Related_Jinxes",
+			"quote": "If there would be a Marionette in play, they enter play after the Demon & must start as their neighbor.",
+			"cast": ["summoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "BuildBag",
+						"tiles": [],
+						"includeTravellers": false,
+						"unseated": [
+							{
+								"characterId": "marionette",
+								"label": "Is The Marionette"
+							}
+						]
+					}
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"is": []
+				},
+				{
+					"becomes": ["monk", "imp", "evil"]
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"at": "0.candidates",
+					"is": ["@empath", "@saint"]
+				}
+			]
+		}
+	]
+}

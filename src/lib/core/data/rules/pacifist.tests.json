@@ -1,0 +1,362 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Executed Innkeeper survives thanks to Pacifist",
+			"source": "https://wiki.bloodontheclocktower.com/Pacifist#Examples",
+			"quote": "The Innkeeper is executed, but remains alive because of the Pacifist.",
+			"cast": ["innkeeper", "pacifist", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"probe": "executionSavers",
+					"seatId": "innkeeper",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@innkeeper",
+						"savedBy": "pacifist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@innkeeper.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Pacifist saves nobody despite many executions",
+			"source": "https://wiki.bloodontheclocktower.com/Pacifist#Examples",
+			"quote": "The Pacifist is in play. Good is winning. Even after 7 days, and 5 good players executed, the Pacifist ability has not saved anybody.",
+			"cast": [
+				"washerwoman",
+				"librarian",
+				"investigator",
+				"chef",
+				"empath",
+				"pacifist",
+				"imp",
+				"poisoner"
+			],
+			"steps": [
+				{
+					"probe": "executionSavers",
+					"seatId": "washerwoman",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "washerwoman",
+					"by": "execution",
+					"is": null
+				},
+				{
+					"execute": "washerwoman"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@washerwoman.dead",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "librarian",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "librarian",
+					"by": "execution",
+					"is": null
+				},
+				{
+					"execute": "librarian"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@librarian.dead",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "investigator",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "investigator",
+					"by": "execution",
+					"is": null
+				},
+				{
+					"execute": "investigator"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@investigator.dead",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "chef",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "chef",
+					"by": "execution",
+					"is": null
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "empath",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "empath",
+					"by": "execution",
+					"is": null
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.dead",
+					"is": true
+				},
+				{
+					"newDay": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Pacifist fails; exile still kills",
+			"source": "https://wiki.bloodontheclocktower.com/Pacifist#Examples",
+			"quote": "The Pacifist is in play. Evil is winning. The Lunatic is executed, but remains alive. The next day, the Professor is executed and dies, because the Pacifist is drunk. The next day, a good Bishop is exiled and dies, because the Pacifist saves people from execution, not exile. The next day, the Pacifist is executed but remains alive because of the Pacifist.",
+			"cast": ["pacifist", "lunatic", "professor", "bishop", "sailor", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@bishop",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@lunatic",
+						"savedBy": "pacifist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@lunatic.dead",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["pacifist", "sailor", "Drunk"]
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "professor",
+					"includes": {
+						"source": {
+							"characterId": "pacifist"
+						},
+						"problem": "impaired"
+					}
+				},
+				{
+					"execute": "professor"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@professor.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@pacifist.reminders.0",
+					"matches": {
+						"characterId": "sailor",
+						"reminderId": "id-11"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-11"
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@bishop"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@bishop.dead",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "pacifist",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@pacifist",
+						"savedBy": "pacifist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@pacifist.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "offers the Pacifist to save an executed good player, not an evil one",
+			"source": "https://wiki.bloodontheclocktower.com/Pacifist#How_to_Run",
+			"quote": "If a good character is executed, declare either that they die or they remain alive. (Do not say why.)",
+			"cast": ["pacifist", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "chef",
+					"contains": {
+						"source": {
+							"characterId": "pacifist",
+							"seatId": "@pacifist"
+						}
+					}
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "poisoner",
+					"includes": {
+						"source": {
+							"characterId": "pacifist"
+						},
+						"problem": "not-this-player"
+					}
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "counts a saved execution as the one execution for the day",
+			"source": "https://wiki.bloodontheclocktower.com/Pacifist#How_to_Run",
+			"quote": "Then, begin the night phase. (Whether the player lived or died, this was the one execution for the day.)",
+			"cast": ["pacifist", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@chef",
+						"savedBy": "pacifist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@empath"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-executed"
+				}
+			]
+		}
+	]
+}

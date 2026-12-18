@@ -1,0 +1,496 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Demon dead, good player executed: evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Examples",
+			"quote": "The Shabaloth dies. The next day, the Professor is executed and dies. Evil wins.",
+			"cast": ["professor", "chef", "empath", "mastermind", "shabaloth"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "shabaloth"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "professor"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "extra-day",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Protected evil player executed; good wins anyway",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Examples",
+			"quote": "The Po dies. The next day, the Godfather is executed, but remains alive because they were protected by the Devil's Advocate. However, since an evil player was executed, good wins.",
+			"cast": ["chef", "empath", "devilsadvocate", "godfather", "mastermind", "po"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "po"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["godfather", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"execute": "godfather"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@godfather.dead",
+					"is": false
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "extra-day",
+							"winner": "good",
+							"seats": ["@godfather"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Zombuul's second death extends the game a day",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Examples",
+			"quote": "The Zombuul is executed and appears to die. The Mastermind’s ability does not trigger yet, because the Zombuul's execution did not make the game end. When the Zombuul is executed a second time and dies for real, the Mastermind’s ability triggers, and the game continues for one more day.",
+			"cast": ["chef", "empath", "monk", "mastermind", "zombuul"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"reminder": ["zombuul", "zombuul", "Dead"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": [
+								{
+									"rule": "extra-day",
+									"characterId": "mastermind"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 4: Two alive, no execution: good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Examples",
+			"quote": "There are three players alive. The Demon dies. The following day, with just two players alive, good decides not to execute. When night falls, just two players are left alive but the Demon is dead, so good wins.",
+			"cast": ["chef", "empath", "mastermind", "imp"],
+			"steps": [
+				{
+					"dies": ["empath", "demon"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEndsWithOptions",
+					"dayEnded": true,
+					"matches": [
+						{
+							"rule": "extra-day",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "holds the game when the Demon dies by execution (executed)",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#How_to_Run",
+			"quote": "If the Demon is executed and dies, and the game would end, continue playing the game. (Add a shroud as normal. Do not say that the Demon has died.)",
+			"cast": ["chef", "empath", "monk", "slayer", "poisoner", "mastermind", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.dead",
+					"is": true
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": [
+								{
+									"rule": "extra-day",
+									"characterId": "mastermind"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "holds the game when the Demon dies by execution, but not by another death (shot)",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#How_to_Run",
+			"quote": "If the Demon is executed and dies, and the game would end, continue playing the game. (Add a shroud as normal. Do not say that the Demon has died.)",
+			"cast": ["chef", "empath", "monk", "slayer", "poisoner", "mastermind", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["imp", "slayer"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"holds": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "ends the game tomorrow: good wins with no execution",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#How_to_Run",
+			"quote": "Tomorrow, if a good player is executed, declare that the game ends and evil wins, but if an evil player or no player is executed, declare that the game ends and good wins.",
+			"cast": ["chef", "empath", "monk", "slayer", "poisoner", "mastermind", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEndsWithOptions",
+					"dayEnded": true,
+					"matches": [
+						{
+							"rule": "extra-day",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "ends the game tomorrow: good wins with an evil player executed",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#How_to_Run",
+			"quote": "Tomorrow, if a good player is executed, declare that the game ends and evil wins, but if an evil player or no player is executed, declare that the game ends and good wins.",
+			"cast": ["chef", "empath", "monk", "slayer", "poisoner", "mastermind", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "poisoner"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "extra-day",
+							"winner": "good",
+							"seats": ["@poisoner"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "ends the game tomorrow: evil wins with a good player executed",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#How_to_Run",
+			"quote": "Tomorrow, if a good player is executed, declare that the game ends and evil wins, but if an evil player or no player is executed, declare that the game ends and good wins.",
+			"cast": ["chef", "empath", "monk", "slayer", "poisoner", "mastermind", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "extra-day",
+							"winner": "evil",
+							"seats": ["@chef"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: is data in the Mastermind's rules",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes",
+			"quote": "If the Al-Hadikhia dies by execution, and the Mastermind is alive, the Al-Hadikhia chooses 3 good players tonight: if all 3 choose to live, evil wins. Otherwise, good wins.",
+			"script": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "mastermind",
+					"partner": "alhadikhia",
+					"is": {
+						"endsGame": {
+							"kind": "night-instead",
+							"chooser": "partner"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: keeps the game going for that night, with no extra day",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes",
+			"quote": "the Al-Hadikhia chooses 3 good players tonight",
+			"script": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"probe": "gameEnds",
+					"includes": {
+						"rule": "demon-dead",
+						"holds": [
+							{
+								"rule": "jinx-night",
+								"characterId": "alhadikhia",
+								"seats": ["@mastermind"]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: gives no extra-day end the next day: that night’s choice decides",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes",
+			"quote": "if all 3 choose to live, evil wins. Otherwise, good wins.",
+			"script": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"dusk": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "gameEnds",
+					"not": true,
+					"includes": {
+						"rule": "extra-day"
+					}
+				}
+			]
+		},
+		{
+			"name": "Al-Hadikhia jinx: ends the game as usual once the Mastermind is dead",
+			"jinx": "alhadikhia",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes",
+			"quote": "and the Mastermind is alive",
+			"script": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"cast": ["alhadikhia", "mastermind", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"dies": "mastermind"
+				},
+				{
+					"execute": "alhadikhia"
+				},
+				{
+					"probe": "gameEnds",
+					"includes": {
+						"rule": "demon-dead",
+						"holds": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Vigormortis jinx: is data in the Mastermind's rules",
+			"jinx": "vigormortis",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes",
+			"quote": "A Mastermind that has their ability keeps it if the Vigormortis dies.",
+			"script": ["vigormortis", "mastermind", "poisoner", "chef", "empath", "monk"],
+			"cast": ["vigormortis", "mastermind", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["mastermind", "vigormortis"]
+				},
+				{
+					"reminder": ["mastermind", "vigormortis", "Has Ability"]
+				},
+				{
+					"dies": ["poisoner", "vigormortis"]
+				},
+				{
+					"reminder": ["poisoner", "vigormortis", "Has Ability"]
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "mastermind",
+					"partner": "vigormortis",
+					"is": {
+						"keepsAbility": {
+							"afterDeath": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Vigormortis jinx: keeps the Mastermind’s ability after the Vigormortis dies",
+			"jinx": "vigormortis",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes",
+			"quote": "A Mastermind that has their ability keeps it if the Vigormortis dies.",
+			"script": ["vigormortis", "mastermind", "poisoner", "chef", "empath", "monk"],
+			"cast": ["vigormortis", "mastermind", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["mastermind", "vigormortis"]
+				},
+				{
+					"reminder": ["mastermind", "vigormortis", "Has Ability"]
+				},
+				{
+					"dies": ["poisoner", "vigormortis"]
+				},
+				{
+					"reminder": ["poisoner", "vigormortis", "Has Ability"]
+				},
+				{
+					"probe": "keepsAbilityWhenDead",
+					"seat": "mastermind",
+					"is": true
+				},
+				{
+					"execute": "vigormortis"
+				},
+				{
+					"probe": "keepsAbilityWhenDead",
+					"seat": "mastermind",
+					"is": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "mastermind",
+					"at": "dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Vigormortis jinx: takes it from another Minion the Vigormortis killed, as usual",
+			"jinx": "vigormortis",
+			"source": "https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes",
+			"quote": "A Mastermind that has their ability keeps it",
+			"script": ["vigormortis", "mastermind", "poisoner", "chef", "empath", "monk"],
+			"cast": ["vigormortis", "mastermind", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["mastermind", "vigormortis"]
+				},
+				{
+					"reminder": ["mastermind", "vigormortis", "Has Ability"]
+				},
+				{
+					"dies": ["poisoner", "vigormortis"]
+				},
+				{
+					"reminder": ["poisoner", "vigormortis", "Has Ability"]
+				},
+				{
+					"probe": "keepsAbilityWhenDead",
+					"seat": "poisoner",
+					"is": true
+				},
+				{
+					"execute": "vigormortis"
+				},
+				{
+					"probe": "keepsAbilityWhenDead",
+					"seat": "poisoner",
+					"is": false
+				}
+			]
+		}
+	]
+}
