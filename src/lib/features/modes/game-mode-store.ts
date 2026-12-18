@@ -5,20 +5,32 @@
  * unreadable reads as a standard game.
  *
  * Special rules are kept whole, so a custom rule deleted later still plays in the game that
- * used it.
+ * used it. A custom game mode is kept whole too (Trevor, 2026-12-17, from Tabletop Simulator:
+ * a game in progress never changes version), so downloading a newer version of it, or deleting
+ * it, leaves a game that started with it as it was.
  */
 import type { GameId } from '#lib/core/model/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import {
-	parseSpecialRule,
+	gameModeById,
 	JINXED_PAIRS,
+	STANDARD,
+	type GameMode,
 	type JinxedPairs,
 	type SpecialRule,
 	type StorytellerRestrictions
 } from '#lib/core/modes/index.ts';
+import {
+	readGameModeFile,
+	readSpecialRuleFile,
+	stampRevision
+} from '#lib/core/modes/kept-files.ts';
+import { findMode } from './custom-modes.svelte.ts';
 
 export interface GameModeRecord {
 	modeId: string;
+	/** The custom mode itself, as it was when the game started; left out for a built-in mode. */
+	mode?: GameMode;
 	/** The special rules on top of the mode, in the order chosen. */
 	rules: SpecialRule[];
 	restrictions: StorytellerRestrictions;
@@ -72,12 +84,14 @@ export function readGameMode(gameId: GameId): GameModeRecord | undefined {
 		if (typeof r.modeId !== 'string') return undefined;
 		const rules = Array.isArray(r.rules)
 			? r.rules.flatMap((rule) => {
-					const parsed = parseSpecialRule(rule);
+					const parsed = readSpecialRuleFile(rule);
 					return parsed.ok ? [parsed.rule] : [];
 				})
 			: [];
+		const kept = r.mode === undefined ? undefined : readGameModeFile(r.mode);
 		return {
 			modeId: r.modeId,
+			...(kept?.ok && kept.mode.id === r.modeId ? { mode: kept.mode } : {}),
 			rules,
 			restrictions: restrictionsOf(r.restrictions),
 			...recycling(r)
@@ -87,6 +101,20 @@ export function readGameMode(gameId: GameId): GameModeRecord | undefined {
 }
 
 export function writeGameMode(gameId: GameId, record: GameModeRecord): void {
+	// A custom mode is kept whole, as the game starts with it, and every file carries the
+	// revision it was written in, so a later build upgrades it as it reads.
+	const custom = gameModeById(record.modeId) ? undefined : (record.mode ?? findMode(record.modeId));
+	const rules = record.rules.map(stampRevision);
 	// Storage full or blocked: the game itself is saved; only the mode label is lost.
-	writeStored(KEY(gameId), record);
+	writeStored(KEY(gameId), {
+		...record,
+		rules,
+		...(custom ? { mode: stampRevision(custom) } : {})
+	});
+}
+
+/** The mode a game is played in: its kept custom mode, a built-in one, or the standard game. */
+export function modeOfRecord(record: GameModeRecord | undefined): GameMode {
+	if (!record) return STANDARD;
+	return record.mode ?? findMode(record.modeId) ?? STANDARD;
 }
