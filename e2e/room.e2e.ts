@@ -8,6 +8,7 @@ import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
 import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
+import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
 	closePane,
@@ -25,45 +26,6 @@ import { openBoardTheme } from './theme.ts';
 // Share's Players tab in a live room (07-accounts-and-multi-device.md §4.2): a phone gives its
 // name, the Storyteller picks its seat, and the seat is named in the grimoire. There is no
 // approval step (Trevor, 2026-10-26: "we don't approve anymore").
-
-/**
- * Adds a choice to the room vote (plan M33): "+ New choice", its parts, then Confirm. With no
- * parts it is Trouble Brewing alone; `script: null` switches the script off.
- */
-async function addChoice(
-	page: Page,
-	parts: { script?: string | null; mode?: string; rules?: string[] } = {}
-) {
-	await page.getByTestId('vote-new-choice').tap();
-	const dialog = page.getByRole('dialog', { name: /^Choice \d+$/ });
-	await setChoice(page, dialog, parts);
-	await dialog.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(dialog).toHaveCount(0);
-}
-
-/** Changes the parts in an open choice dialog. */
-async function setChoice(
-	page: Page,
-	dialog: ReturnType<Page['getByRole']>,
-	parts: { script?: string | null; mode?: string; rules?: string[] }
-) {
-	const flip = (name: string) =>
-		dialog
-			.locator('[data-scope="switch"][data-part="root"]')
-			.filter({ has: page.getByText(name, { exact: true }) })
-			.locator('[data-part="control"]')
-			.tap();
-	if (parts.script === null) await flip('Script');
-	else if (parts.script) {
-		await chooseScript(page, parts.script, dialog);
-	}
-	if (parts.mode) {
-		await dialog.getByRole('combobox', { name: 'Game mode' }).tap();
-		// Every mode but Standard is marked Beta (Trevor, 2026-12-16).
-		await page.getByRole('option', { name: `${parts.mode} (Beta)`, exact: true }).tap();
-	}
-	for (const rule of parts.rules ?? []) await flip(rule);
-}
 
 /**
  * Gives a spectator's phone Grim view from Players (Trevor, 2026-11-16: a switch per person,

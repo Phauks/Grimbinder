@@ -1,3 +1,4 @@
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { defaultAlignment } from '#lib/core/data/index.ts';
 import {
 	isSymbolColour,
@@ -58,7 +59,7 @@ export const REMINDERS_DECIDERS: Deciders<
 		checkReminder(game, reminder, ctx, warn);
 		const replaces = replacedBy(reminder, ctx.characters);
 		if (replaces && seat.alignment !== undefined) {
-			const expected = defaultAlignment(replaces.type);
+			const expected = defaultAlignment(replaces.type, rulesetOf(game.script));
 			if (expected !== undefined && expected !== seat.alignment) {
 				warn(
 					'alignment-differs-from-true-character',

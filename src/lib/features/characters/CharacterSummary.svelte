@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { typeLabel as gameTypeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import AbilityText from './AbilityText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character } from '#lib/core/data/index.ts';
@@ -31,13 +33,16 @@
 
 	let { character, alignment, reminders: showReminders = true, seat }: Props = $props();
 
-	const typeLabel = $derived(character.type[0].toUpperCase() + character.type.slice(1));
+	// In the game's words: a Werewolf game's Seer is a Villager.
+	const typeLabel = $derived(gameTypeLabel(character.type));
 	// Where the character comes from, as in the Reference: TPI's edition, or Homebrew for a
 	// script's own character. Fabled and Loric are their own edition, so it is not repeated.
 	const source = $derived(
 		character.edition
 			? (EDITION_LABELS[character.edition] ?? character.edition)
-			: t('characters.homebrew')
+			: character.game
+				? (rulesetById(character.game)?.name ?? character.game)
+				: t('characters.homebrew')
 	);
 	/**
 	 * TPI's reminder tokens, then the global ones, as in the Reference; never a stand-in the app

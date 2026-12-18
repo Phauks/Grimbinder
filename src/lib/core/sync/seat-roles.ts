@@ -9,7 +9,13 @@
  * character is shown something else, with no tile to say what, is left out, so the phone
  * never shows the truth (https://wiki.bloodontheclocktower.com/Lunatic).
  */
-import { defaultAlignment, type Alignment, type CharacterId } from '#lib/core/data/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import {
+	defaultAlignment,
+	isAlignmentId,
+	type Alignment,
+	type CharacterId
+} from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
 import { scriptCharacterIds } from '#lib/core/model/characters.ts';
@@ -69,7 +75,7 @@ export function seatRoles(game: Game, characters: CharacterLookup): Record<SeatI
 		// (https://wiki.bloodontheclocktower.com/Marionette). The Bounty Hunter's evil
 		// Townsfolk is told (https://wiki.bloodontheclocktower.com/Bounty_Hunter).
 		const real = characters.get(trueCharacter(game, seatId, characters) ?? '') ?? truth;
-		if (seat.alignment && seat.alignment !== defaultAlignment(real.type))
+		if (seat.alignment && seat.alignment !== defaultAlignment(real.type, rulesetOf(game.script)))
 			role.alignment = seat.alignment;
 		roles[seatId] = role;
 	}
@@ -88,7 +94,7 @@ export function parseSeatRole(raw: unknown): SeatRole | undefined {
 	const role: SeatRole = {};
 	if (typeof characterId === 'string' && characterId && characterId.length <= MAX_ROLE_ID)
 		role.characterId = characterId;
-	if (alignment === 'good' || alignment === 'evil') role.alignment = alignment;
+	if (isAlignmentId(alignment)) role.alignment = alignment;
 	return role.characterId || role.alignment ? role : undefined;
 }
 

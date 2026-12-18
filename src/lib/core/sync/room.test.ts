@@ -310,11 +310,17 @@ describe('the end of a game', () => {
 		expect(playerView(room, 'alex').public).toEqual(table('a', 'b', 'c'));
 	});
 
+	it('names a team of the game other than good and evil, such as a third team', () => {
+		const room = gameOver(roomWith('alex'), 'g1', 'vampires', 'their-win');
+		expect(playerView(room, 'alex').ended).toEqual({ winner: 'vampires', reason: 'their-win' });
+	});
+
 	it('keeps only what it can trust', () => {
 		const room = roomWith('alex');
 		expect(gameOver(room, 'g2', 'good')).toBe(room);
 		expect(gameOver(room, 7)).toBe(room);
-		expect(playerView(gameOver(room, 'g1', 'purple', 'demon-dead'), 'alex').ended).toEqual({});
+		expect(playerView(gameOver(room, 'g1', 'not a team!', 'demon-dead'), 'alex').ended).toEqual({});
+		expect(playerView(gameOver(room, 'g1', 7, 'demon-dead'), 'alex').ended).toEqual({});
 		// How it ended means nothing without a winner, and a reason is short.
 		expect(playerView(gameOver(room, 'g1', undefined, 'other'), 'alex').ended).toEqual({});
 		expect(playerView(gameOver(room, 'g1', 'good', 'x'.repeat(200)), 'alex').ended).toEqual({
