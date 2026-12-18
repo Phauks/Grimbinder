@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { paneDay } from './players.ts';
 import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
@@ -2463,7 +2464,7 @@ test('the Script sheet’s background choice sits beside Print and Share, and co
 		'background-color',
 		'rgb(218, 218, 218)'
 	);
-	await sheet.getByRole('tab', { name: 'Night' }).tap();
+	await openTab(sheet, 'Night');
 	await expect(sheet.getByTestId('night-sheet')).toHaveCSS(
 		'background-color',
 		'rgb(218, 218, 218)'
@@ -2471,7 +2472,7 @@ test('the Script sheet’s background choice sits beside Print and Share, and co
 	// A character type's band marks where it starts, with no line above it (Trevor,
 	// 2026-10-31), nor above the section after a band. Players has its own gold outline
 	// band now (2026-11-03, picked "B"), so no line above it either.
-	await sheet.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(sheet, 'Script');
 	const sections = sheet.getByTestId('script-copy').locator('.section-stack > section');
 	await expect(sections.nth(1)).toHaveCSS('border-top-width', '0px');
 	await expect(sections.first()).toHaveCSS('border-top-width', '0px');

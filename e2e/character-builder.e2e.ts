@@ -324,7 +324,7 @@ test('picks where a character wakes from the night stages', async ({ page }) => 
 		.getByTestId('character-ability')
 		.fill('Each night*, choose a player (not yourself): they are safe from the Demon tonight.');
 	// The night has its own tab (M82).
-	await page.getByRole('tab', { name: 'Night' }).tap();
+	await openTab(page, 'Night');
 	const other = page.getByTestId('night-place-other');
 	const stage = (name: string) => other.getByRole('button', { name: new RegExp(`^${name}`) });
 	// It doesn't wake without night text.
@@ -358,7 +358,7 @@ test('picks where a character wakes from the night stages', async ({ page }) => 
 
 	// It is saved with the character.
 	await page.reload();
-	await page.getByRole('tab', { name: 'Night' }).tap();
+	await openTab(page, 'Night');
 	await expect(stage('Minions')).toHaveAttribute('aria-expanded', 'true');
 	await page.getByRole('button', { name: 'Download character JSON' }).tap();
 	await expect(page.getByRole('dialog').getByTestId('builder-json')).toContainText('"minions"');

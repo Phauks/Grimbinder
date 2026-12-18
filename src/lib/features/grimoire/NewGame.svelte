@@ -45,14 +45,18 @@
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { roomMaps } from '#lib/features/board/device-notes.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
+		isElectionGame,
+		isScriptless,
 		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
+	import ElectionCreate from '#lib/features/elections/ElectionCreate.svelte';
 	import FakeArtistSetup from '#lib/features/word-games/FakeArtistSetup.svelte';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
 	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
@@ -110,6 +114,7 @@
 		// New game's own screen offers the last game's seats (Trevor, 2026-12-13).
 		if (compact) carriedNames = readNextGame()?.names;
 		else void findLastSeats();
+		hasRoom = !!roomMaps.read();
 		// Played from the room vote's screen (Trevor, 2026-10-26), over what Back put back.
 		const voted = takeVotePick();
 		applyVote(voted);
@@ -142,7 +147,7 @@
 	let game = $state('botc');
 	function chooseGame(next: string) {
 		game = next;
-		if (isWordGame(next) || gameOfChoice(edition) === next) return;
+		if (isScriptless(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 	}
@@ -198,6 +203,17 @@
 		compact ? !!carriedNames?.some(Boolean) : host === 'local' ? !!lastTown : !!lastSeats
 	);
 	const seatsKept = $derived(keepSeats && canKeep);
+
+	/**
+	 * Room map (Trevor, 2026-12-18: "keep seats can interact with setting up a room"): the new
+	 * game starts in the room last arranged on this device, its couches and chairs, with each
+	 * kept player back in their place. Off, it starts with none. Local Grim has no room map, so
+	 * there it stays in place, off and disabled, as it does with no room to start in.
+	 */
+	let roomMap = $state(true);
+	let hasRoom = $state(false);
+	const canRoom = $derived(hasRoom && host !== 'local');
+	const roomKept = $derived(roomMap && canRoom);
 
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
@@ -273,7 +289,8 @@
 					restrictions: NO_RESTRICTIONS,
 					data,
 					loaded,
-					create: (s) => OpenGame.create(data, s, count, undefined, undefined, storyteller)
+					create: (s) =>
+						OpenGame.create(data, s, count, undefined, undefined, storyteller, { map: roomKept })
 				});
 				saveDraft({ gameId: open.game.gameId });
 				await goto(setupHref(open.game.gameId));
@@ -285,7 +302,8 @@
 				count,
 				undefined,
 				undefined,
-				storyteller
+				storyteller,
+				{ map: roomKept }
 			);
 			saveDraft({ gameId: open.game.gameId });
 			// The app runs it: its board is the narrator, never the grimoire.
@@ -317,7 +335,12 @@
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
-	{#if isWordGame(game)}
+	{#if isElectionGame(game)}
+		<!-- New game only picks the game; who plays and on what comes on its own screen (Trevor,
+		     2026-12-18: "select what game to [play], not the details yet"). -->
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<ElectionCreate {game} />
+	{:else if isWordGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		{#if game === 'undercover'}
 			<UndercoverSetup />
@@ -343,6 +366,7 @@
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
 			beforeStart={(count) => publicSection?.start(count) ?? true}
+			{roomKept}
 		>
 			{#snippet top()}
 				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
@@ -388,6 +412,12 @@
 						checked={seatsKept}
 						disabled={!canKeep}
 						onChange={(on) => (keepSeats = on)}
+					/>
+					<Toggle
+						label={t('modes.newGame.roomMap')}
+						checked={roomKept}
+						disabled={!canRoom}
+						onChange={(on) => (roomMap = on)}
 					/>
 				</PageSection>
 				{#if !compact}<NewGamePublic bind:this={publicSection} disabled={host === 'local'} />{/if}
