@@ -105,7 +105,6 @@ export const settings = {
 	'settings.color.token-rim': 'Token rim',
 	'settings.color.token-flower': 'Token flower',
 	'settings.color.token-flower-centre': 'Flower centre',
-	'settings.color.leaf': 'Leaves',
 	'settings.color.sheet': 'Sheets',
 	'settings.color.on-sheet': 'Sheet text',
 	'settings.color.on-sheet-muted': 'Muted sheet text',

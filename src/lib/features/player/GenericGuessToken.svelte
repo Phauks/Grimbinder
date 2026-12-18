@@ -31,7 +31,7 @@
 >
 	{#if face}<TokenFace
 			{label}
-			leaves={{ firstNight: false, otherNight: false, reminders: 0 }}
+			marks={{ firstNight: false, otherNight: false, reminders: 0 }}
 			{size}
 		/>{/if}
 	<span class="room"

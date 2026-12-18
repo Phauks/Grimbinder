@@ -161,18 +161,21 @@ test('Info cards lists the info cards a character brings, or None', async ({ pag
 	await expect(washerwoman.locator('[data-field="cards"]')).toContainText('None');
 });
 
-test('token leaves are drawn inside the token, with no setup flower', async ({ page }) => {
+test('token number badges are drawn inside the token, with no leaves or setup flower', async ({
+	page
+}) => {
 	// Trevor (2026-10-18): the setup change is shown inside the Reference, not as a flower.
+	// Trevor (2026-12-17): numbers replace the leaves.
 	await select(page, 'villageidiot');
 	const token = page.locator('.token[role="img"]').first();
 	await expect(token).toBeVisible();
 	const face = await token.locator('circle.face').boundingBox();
-	const leaves = token.locator('g.leaf');
-	await expect(token.locator('g.flower')).toHaveCount(0);
-	await expect(leaves.first()).toBeAttached();
+	const badges = token.locator('g.badge');
+	await expect(token.locator('g.flower, g.leaf')).toHaveCount(0);
+	await expect(token.getByTestId('reminder-count')).toHaveText('1');
 	expect(face).not.toBeNull();
-	for (const leaf of await leaves.all()) {
-		const box = await leaf.boundingBox();
+	for (const badge of await badges.all()) {
+		const box = await badge.boundingBox();
 		expect(box).not.toBeNull();
 		expect(box!.x).toBeGreaterThanOrEqual(face!.x);
 		expect(box!.y).toBeGreaterThanOrEqual(face!.y);

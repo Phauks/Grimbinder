@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TokenFace from './TokenFace.svelte';
 
-const leaves = { firstNight: false, otherNight: false, reminders: 0 };
+const marks = { firstNight: false, otherNight: false, reminders: 0 };
 
 /** The edge's length, and how long the name is drawn along it. */
 function fitOf(token: Element) {
@@ -20,7 +20,7 @@ function fitOf(token: Element) {
 // whose letters ran wider than its letter count suggested.
 describe('TokenFace name', () => {
 	it('fits a name of wide letters on the edge, whole', async () => {
-		const screen = render(TokenFace, { label: 'Wide', leaves, size: 120, name: 'WWWWWWWWW' });
+		const screen = render(TokenFace, { label: 'Wide', marks, size: 120, name: 'WWWWWWWWW' });
 		const token = screen.container.querySelector('[data-token-face]')!;
 		await expect
 			.poll(() => token.querySelector('textPath')?.getAttribute('textLength'))
@@ -30,7 +30,7 @@ describe('TokenFace name', () => {
 	});
 
 	it('leaves a short name at its own width', async () => {
-		const screen = render(TokenFace, { label: 'Imp', leaves, size: 120, name: 'Imp' });
+		const screen = render(TokenFace, { label: 'Imp', marks, size: 120, name: 'Imp' });
 		const token = screen.container.querySelector('[data-token-face]')!;
 		await expect.poll(() => fitOf(token).drawn).toBeGreaterThan(0);
 		expect(token.querySelector('textPath')!.getAttribute('textLength')).toBe(null);
@@ -40,7 +40,7 @@ describe('TokenFace name', () => {
 
 	it('fits long character names whole', async () => {
 		for (const name of ['Boomdandy', 'Fortune Teller', 'Devil’s Advocate', 'Plague Doctor']) {
-			const screen = render(TokenFace, { label: name, leaves, size: 120, name });
+			const screen = render(TokenFace, { label: name, marks, size: 120, name });
 			const token = screen.container.querySelector('[data-token-face]')!;
 			await expect.poll(() => fitOf(token).drawn).toBeGreaterThan(0);
 			const { room, drawn } = fitOf(token);
