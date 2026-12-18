@@ -1171,7 +1171,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		revision: 8,
 		id: 'tiny-buffet',
 		name: 'Tiny Buffet',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 2 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		setup: {
 			pool: { kind: 'all-characters' },
