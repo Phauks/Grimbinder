@@ -444,7 +444,8 @@
 				>
 					{#snippet tags()}
 						<!-- An ability the Storyteller holds wakes nobody: the Storyteller acts. -->
-						{#if step.storytellerAbility}<span class="who" data-testid="step-who">Storyteller</span
+						{#if step.storytellerAbility}<span class="who" data-testid="step-who"
+								>{t('day.storyteller')}</span
 							>{/if}
 					{/snippet}
 					<!-- Several players under the band, on every kind of step alike, so the band keeps
@@ -564,7 +565,7 @@
 					onclick={() => {
 						onClose?.();
 						onShowGrimoire();
-					}}>Show the Grimoire</Button
+					}}>{t('day.showBoard')}</Button
 				>
 			{/if}
 			<JinxChoiceStep {grimoire} {step} />

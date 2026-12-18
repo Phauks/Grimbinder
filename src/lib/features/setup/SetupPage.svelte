@@ -462,15 +462,15 @@
 		await port.flush();
 		await goto(
 			to === 'deal'
-				? resolve('/grimoire/[gameId]/deal', { gameId })
-				: resolve('/grimoire/[gameId]', { gameId })
+				? resolve('/game/[gameId]/deal', { gameId })
+				: resolve('/game/[gameId]', { gameId })
 		);
 	}
 
 	/** The draw, or for a town of a mode game the next town's setup (Alternative game modes). */
 	async function openDraw(gameId: string) {
 		const town = await afterTownBag(gameId, await loadOfficialData());
-		await goto(town?.href ?? resolve('/grimoire/[gameId]/draw', { gameId }));
+		await goto(town?.href ?? resolve('/game/[gameId]/draw', { gameId }));
 		town?.seed?.();
 	}
 

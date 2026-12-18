@@ -33,8 +33,6 @@
 	import { openSettings } from './shell.ts';
 	import { profileDialog } from '#lib/features/player/profile-dialog.svelte.ts';
 	import BuildLine from '#lib/features/about/BuildLine.svelte';
-	import { buildInfo } from '#lib/build-info.ts';
-	import { buildSwitch } from '#lib/features/about/build-switch.ts';
 	import { reportWithDiagnostics } from '#lib/features/errors/report-with-diagnostics.ts';
 	import { appFullScreen } from '#lib/ui/full-screen.svelte.ts';
 
@@ -46,7 +44,6 @@
 	let { onChoose }: Props = $props();
 
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
-	const otherBuild = $derived(buildSwitch(buildInfo, page.url));
 
 	/**
 	 * Something the menu does rather than a place it goes: opens a modal or changes the app's
@@ -57,7 +54,6 @@
 		id: string;
 		label: string;
 		icon: IconSlot;
-		title?: string;
 		/** A switch's state, for Full screen. */
 		pressed?: boolean;
 		run: () => void;
@@ -96,21 +92,7 @@
 			label: t('shell.submitFeedback'),
 			icon: 'report',
 			run: () => void reportWithDiagnostics()
-		},
-		// Each build is its own origin, so its device data is separate (2026-10-19); it opens in
-		// place, on the other build's host.
-		...(otherBuild
-			? [
-					{
-						id: 'switch-build',
-						label:
-							otherBuild.to === 'beta' ? t('shell.switchToBeta') : t('shell.switchToProduction'),
-						icon: 'switchBuild' as const,
-						title: t('shell.switchBuildTitle'),
-						run: () => location.assign(otherBuild.href)
-					}
-				]
-			: [])
+		}
 	]);
 </script>
 
@@ -178,14 +160,13 @@
 		{/snippet}
 		{@render section('app', t('shell.navSectionApp'), APP_ITEMS.length, appItems)}
 	</div>
-	<!-- Settings, Submit feedback and the switch to the other build do something rather than go
-	     somewhere, so they are buttons, not menu rows (Trevor, 2026-10-29). -->
+	<!-- Settings, Full screen and Submit feedback do something rather than go somewhere, so they
+	     are buttons, not menu rows (Trevor, 2026-10-29). -->
 	<div class="actions">
 		{#each actions as action (action.id)}
 			<Button
 				icon={action.icon}
 				align="start"
-				title={action.title}
 				aria-pressed={action.pressed}
 				data-testid="nav-action-{action.id}"
 				onclick={() => {

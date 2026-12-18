@@ -13,7 +13,7 @@ test('Classic Mafia starts from New game with a third of the players Mafiosi', a
 	await chooseCollection(page, 'Mafia');
 	await chooseScript(page, 'Classic Mafia');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 9);
 	await expect(page.getByTestId('player-count')).toHaveText('9');
 	// Mafia deals only Villagers and Mafiosi, so the table has those two rows.

@@ -61,7 +61,7 @@
 	onMount(() => {
 		void loadOfficialData();
 		if (location.hash !== LATE_PLAYER_HASH) return;
-		replaceState(resolve('/grimoire/[gameId]', { gameId: game.gameId }), {});
+		replaceState(resolve('/game/[gameId]', { gameId: game.gameId }), {});
 		if (!game.bag) return;
 		if (!lateDraft.players.length) lateDraft.start();
 		choose(lateDraft.placing ?? 0);

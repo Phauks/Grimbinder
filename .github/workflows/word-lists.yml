@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: beta
+          ref: main
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -56,7 +56,7 @@ jobs:
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.DATA_SYNC_TOKEN || github.token }}
-          base: beta
+          base: main
           branch: word-lists/generated
           delete-branch: true
           add-paths: |

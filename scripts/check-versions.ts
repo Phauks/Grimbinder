@@ -71,7 +71,7 @@ function inCheckout(file: string): string | undefined {
 
 if (process.argv[2] === '--run') {
 	const ref = process.argv[3];
-	if (!ref) throw new Error('Name the base ref: node scripts/check-versions.ts --run origin/beta');
+	if (!ref) throw new Error('Name the base ref: node scripts/check-versions.ts --run origin/main');
 	const head = versions(inCheckout);
 	const missing = Object.entries(head).filter(([, value]) => value === undefined);
 	if (missing.length) {

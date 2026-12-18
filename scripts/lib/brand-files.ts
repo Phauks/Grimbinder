@@ -7,9 +7,6 @@
  */
 import { BRAND, REPOSITORY_URL, SITE_URL } from '../../src/lib/core/brand.ts';
 
-/** The beta build's address, such as `https://beta.grimbinder.com`: the Room bots' default site. */
-export const BETA_URL = `https://${BRAND.betaAlias}.${BRAND.domain}`;
-
 interface Copy {
 	/** Matches the whole place, with the value as its `value` group. */
 	place: RegExp;
@@ -51,8 +48,8 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 		{ place: /"ENVIRONMENT": "preview", "EMAIL_FROM": "(?<value>[^"]*)"/, value: BRAND.signInEmail }
 	],
 	'.github/workflows/room-bots.yml': [
-		{ place: /options: \[(?<value>[^\]]*)\]/, value: `${BETA_URL}, ${SITE_URL}` },
-		{ place: /options: \[[^\]]*\]\n\s*default: (?<value>\S+)/, value: BETA_URL }
+		{ place: /options: \[(?<value>[^\]]*)\]/, value: SITE_URL },
+		{ place: /options: \[[^\]]*\]\n\s*default: (?<value>\S+)/, value: SITE_URL }
 	],
 	'.github/ISSUE_TEMPLATE/question.yml': [
 		{ place: /description: How do I do something in (?<value>[^?]+)\?/, value: BRAND.name }

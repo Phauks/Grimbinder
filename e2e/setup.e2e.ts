@@ -21,7 +21,7 @@ async function selectionFor(page: Page, players: number, script = 'Trouble Brewi
 	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	// A new game opens on character selection (G7), where the count is set (Trevor, 2026-10-28).
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
 	await pickNumber(page, 'Players', players);
 	await expect(page.getByTestId('player-count')).toHaveText(String(players));
@@ -283,9 +283,9 @@ test(
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Stowed Away');
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+/);
 		const gameId = new URL(page.url()).pathname.split('/')[2];
-		await page.goto(`/grimoire/${gameId}/setup`);
+		await page.goto(`/game/${gameId}/setup`);
 		await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
 
 		// The rule's Travellers are part of setup, so their section starts open.
@@ -1008,7 +1008,7 @@ test('the draw reveals tiles, keeps a held tile and lands on seats', async ({ pa
 		.getByRole('navigation', { name: 'Setup', exact: true })
 		.getByRole('link', { name: 'Grimoire' })
 		.tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#setup-reminders)?$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+(#setup-reminders)?$/);
 	await expect(page.getByRole('button', { name: /^Seat 1: Ana, / })).toBeVisible();
 	for (let n = 1; n <= 5; n++) {
 		await expect(page.getByRole('button', { name: new RegExp(`^Seat ${n}: .+`) })).toBeVisible();
@@ -1031,7 +1031,7 @@ test.describe('in a computer window', () => {
 		await page.goto('/new');
 		await chooseScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).click();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await page.getByRole('combobox', { name: 'Players', exact: true }).click();
 		await page.getByRole('option', { name: '5', exact: true }).click();
 
@@ -1170,7 +1170,7 @@ test(
 		await page.goto('/new');
 		await pickScript(page, 'Jinx Check');
 		await page.getByRole('button', { name: 'Create game' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await pickNumber(page, 'Players', 5);
 		await toBoard(page);
 		await page.goto(`${new URL(page.url()).pathname}/setup`);
@@ -1608,7 +1608,7 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 	await page.goto('/new');
 	await pickScript(page, 'Tiny Town');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('thead th[data-too-many]')).toHaveCount(9);
 	await expect(table.locator('thead th[scope="col"]').nth(1)).not.toHaveAttribute('data-too-many');
@@ -2226,7 +2226,7 @@ test('a character that may repeat shows its count between − and +, and a tap t
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const add = page.getByRole('button', { name: 'Add another Villager', exact: true });
 	const remove = page.getByRole('button', { name: 'Remove one Villager', exact: true });
 	const villager = page.locator('.ring-row').filter({ has: add });
