@@ -56,6 +56,14 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
+	// Chat is part of the game too: a player's own Chat tab, the Storyteller's Players pane.
+	await phone.getByRole('tab', { name: /^Chat/ }).tap();
+	await expect(phone.getByTestId('chat-panel')).toBeVisible();
+	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	const chat = await openPane(page, 'Chat');
+	await expect(chat.getByTestId('chat-panel')).toBeVisible();
+	await closePane(page);
+
 	// The Faces panel: the frame's shape and a big face on the seat, kept on this phone.
 	await phone.getByTestId('call-views').tap();
 	const panel = phone.getByTestId('call-faces-panel');

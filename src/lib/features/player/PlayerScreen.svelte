@@ -4,6 +4,9 @@
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import PlayerNotes from './PlayerNotes.svelte';
 	import PlayerScriptTabs from './PlayerScriptTabs.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
@@ -42,15 +45,33 @@
 		tab = $bindable('script')
 	}: Props = $props();
 
+	// A player's own room has the game's chat as a tab (Trevor, 2026-12-17: messages are
+	// foundational); the Storyteller's player view doesn't, as theirs is in the pane.
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.player ? gameCall.call : undefined);
+	const chatUnread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
 		town && { seats: town.seats, guessKey: town.guessKey }
 	);
 </script>
 
-<PlayerScriptTabs {script} {players} {inPlay} {travellers} {rules} {ruleCharacters} bind:tab>
+<PlayerScriptTabs
+	{script}
+	{players}
+	{inPlay}
+	{travellers}
+	{rules}
+	{ruleCharacters}
+	chat={call ? chatTab : undefined}
+	{chatUnread}
+	bind:tab
+>
 	{#snippet grim()}
 		<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
 		<CallBeside><PlayerGrim {script} {town} localKey={notesKey} fullScreen /></CallBeside>
 	{/snippet}
 	{#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
 </PlayerScriptTabs>
+
+{#snippet chatTab()}<ChatHere />{/snippet}

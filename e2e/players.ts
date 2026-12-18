@@ -24,6 +24,7 @@ const SUBJECTS = {
 	Night: 'Game',
 	Bluffs: 'Game',
 	Players: 'Players',
+	Chat: 'Players',
 	Notes: 'Players',
 	Seats: 'More',
 	Sounds: 'More',

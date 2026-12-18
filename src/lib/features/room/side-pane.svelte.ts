@@ -12,7 +12,7 @@
  */
 export const PANE_VIEWS = {
 	game: ['day', 'night', 'bluffs', 'history'],
-	players: ['players', 'notes'],
+	players: ['players', 'chat', 'notes'],
 	more: ['seats', 'sounds', 'theme', 'session']
 } as const;
 

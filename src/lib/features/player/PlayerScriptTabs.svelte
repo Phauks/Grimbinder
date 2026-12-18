@@ -35,6 +35,9 @@
 		grim?: Snippet;
 		/** The player's own Notes tab (/play only). */
 		notes?: Snippet;
+		/** The game's chat, in a room (online play); `chatUnread` lines not yet read. */
+		chat?: Snippet;
+		chatUnread?: number;
 		tab?: string;
 	}
 
@@ -47,6 +50,8 @@
 		ruleCharacters,
 		grim,
 		notes,
+		chat,
+		chatUnread = 0,
 		tab = $bindable('script')
 	}: Props = $props();
 
@@ -88,6 +93,16 @@
 		...(grim ? [{ value: 'grim', label: t('player.tab.grim'), icon: 'grimoire' as const }] : []),
 		...(notes && !beside
 			? [{ value: 'notes', label: t('player.tab.notes'), icon: 'notes' as const }]
+			: []),
+		...(chat
+			? [
+					{
+						value: 'chat',
+						label: t('voice.chat.title'),
+						icon: 'messages' as const,
+						count: chatUnread
+					}
+				]
 			: [])
 	]);
 </script>
@@ -144,6 +159,8 @@
 						</div>
 					{:else if value === 'grim' && grim}
 						{@render grim()}
+					{:else if value === 'chat' && chat}
+						<div class="chat">{@render chat()}</div>
 					{:else if value === 'notes' && notes}
 						<!-- The Script and Night tabs' inset, so every tab's sections line up (Trevor,
 					     2026-10-27: "All these seem to use different indents"). -->
@@ -163,6 +180,11 @@
 	/* Beside a tab, the notes keep inside their own column. */
 	.inset.beside {
 		margin-inline: 0;
+	}
+	/* The chat fills the tab: its list and lines scroll inside it, its box for writing stays put. */
+	.chat {
+		block-size: 100%;
+		min-block-size: 0;
 	}
 	/* The sheet's own padding gives the room under the tabs. */
 	.panel {

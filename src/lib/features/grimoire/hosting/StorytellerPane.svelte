@@ -1,4 +1,7 @@
 <script lang="ts">
+	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
@@ -62,13 +65,20 @@
 	const live = $derived(new LiveDay(game));
 
 	const host = roomHost();
-	const unread = $derived(host.code ? host.inbox.unread : 0);
+	// The game's chat counts with the players' messages (Trevor, 2026-12-17: chat takes over
+	// messaging).
+	const gameCall = gameCallOf();
+	const unread = $derived(
+		(host.code ? host.inbox.unread : 0) +
+			(gameCall?.call ? unreadCount(gameCall.call, gameCall.call.chatRead) : 0)
+	);
 
 	const labels: Record<PaneView, string> = {
 		day: t('room.pane.day'),
 		night: t('room.pane.night'),
 		bluffs: t('room.pane.bluffs'),
 		players: t('room.players.title'),
+		chat: t('voice.chat.title'),
 		notes: t('room.pane.notes'),
 		seats: t('room.pane.seats'),
 		sounds: t('room.pane.sounds'),
@@ -145,6 +155,8 @@
 							<div class="phase">{@render bluffs?.()}</div>
 						{:else if view === 'players'}
 							<div class="players"><PlayersPanel {game} {run} /></div>
+						{:else if view === 'chat'}
+							<div class="players"><ChatHere /></div>
 						{:else if view === 'notes'}
 							<!-- Each written where it sits (Trevor, 2026-11-02). -->
 							<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>
