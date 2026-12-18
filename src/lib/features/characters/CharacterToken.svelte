@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character } from '#lib/core/data/index.ts';
-	import { describeLeaves, type LeafMarks } from '#lib/ui/token/leaves.ts';
+	import { describeMarks, type TokenMarks } from '#lib/ui/token/marks.ts';
 	import TokenFace from '#lib/ui/token/TokenFace.svelte';
 	import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
@@ -34,7 +34,7 @@
 
 	// Its own reminders only: the Hermit's stand-in 1, 2 and 3 are never used (own-reminders.ts).
 	const own = $derived(ownReminders(character));
-	const leaves = $derived<LeafMarks>({
+	const marks = $derived<TokenMarks>({
 		firstNight: character.firstNightReminder !== undefined || character.firstNight !== undefined,
 		otherNight: character.otherNightReminder !== undefined || character.otherNight !== undefined,
 		reminders: own.reminders.length + own.remindersGlobal.length
@@ -42,13 +42,13 @@
 	const src = $derived(iconUrl(character, alignment));
 	const fallback = FALLBACK_ICON_URL;
 	/* eslint-disable grim/names-as-badges -- the token's accessible name */
-	const marks = $derived(
+	const said = $derived(
 		[
-			describeLeaves(leaves),
-			leaves.firstNight && nightNumbers?.first !== undefined
+			describeMarks(marks),
+			marks.firstNight && nightNumbers?.first !== undefined
 				? t('characters.marks.firstNumber', { number: nightNumbers.first })
 				: '',
-			leaves.otherNight && nightNumbers?.other !== undefined
+			marks.otherNight && nightNumbers?.other !== undefined
 				? t('characters.marks.otherNumber', { number: nightNumbers.other })
 				: ''
 		]
@@ -56,20 +56,20 @@
 			.join(', ')
 	);
 	const label = $derived(
-		marks
-			? t('characters.tokenMarks', { name: character.name, marks })
+		said
+			? t('characters.tokenMarks', { name: character.name, marks: said })
 			: t('characters.token', { name: character.name })
 	);
 	/* eslint-enable grim/names-as-badges */
 </script>
 
-<!-- The character token with its reminder leaves and night order numbers. -->
+<!-- The character token with its reminder count and night order numbers. -->
 <!-- eslint-disable grim/names-as-badges -- the name printed on its own token (Theme > Character tokens) -->
 <TokenFace
 	{src}
 	{fallback}
 	{label}
-	{leaves}
+	{marks}
 	{size}
 	{nightNumbers}
 	name={named ? character.name : undefined}

@@ -1,5 +1,5 @@
 import { expectInRoom } from './player-status.ts';
-import { openNotes } from './tabs.ts';
+import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
@@ -168,7 +168,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await expect(phone.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
 	// A phone with a seat to pick lands on its Grim, where seats are picked (Trevor,
 	// 2026-11-16; a seated phone still lands on the script, 2026-10-23).
-	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(phone);
 	// In a room, Share script hands on the room, as the board's does (Trevor, 2026-10-23).
 	await phone.getByRole('button', { name: 'Share script' }).tap();
 	const passOn = phone.getByRole('dialog', { name: 'Share', exact: true });
@@ -199,7 +199,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
 	await expect(phone.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await expect(phone.getByTestId('grim-seat').nth(2)).toHaveAttribute(
 		'aria-label',
 		/^Seat 3: Alex/
@@ -484,7 +484,7 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	const status = phone.getByTestId('join-status');
 	await expectInRoom(phone);
 	// Not there during the game, where it would do nothing (Trevor, 2026-10-25).
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const finalSwitch = phone.getByRole('checkbox', { name: 'Final grimoire' });
 	await expect(phone.getByTestId('player-grim')).toBeVisible();
 	await expect(finalSwitch).toHaveCount(0);
@@ -556,13 +556,13 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	await expect(final.getByTestId('seat')).toHaveCount(seats);
 	await finalDialog.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(finalDialog).toHaveCount(0);
-	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(phone);
 
 	// The Storyteller's player view shows the end as phones do (Trevor, 2026-10-30).
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const view = page.getByTestId('script-scroll');
 	await expect(view.getByTestId('join-status')).toHaveText('Game over: Evil won');
-	await view.getByRole('tab', { name: 'Grim' }).tap();
+	// Its grim is the game screen's board, so the final grimoire shows at once.
 	const viewFinal = page.getByRole('dialog', { name: 'Final grimoire' });
 	await expect(viewFinal.getByTestId('final-grimoire').getByTestId('seat')).toHaveCount(seats);
 	await expectNothingCovered(page, viewFinal.getByTestId('final-grimoire'));
@@ -934,7 +934,7 @@ test("a new game in the same room starts the phone's notes and guesses afresh", 
 		.filter({ has: phone.getByRole('heading', { name: 'My notes' }) });
 	await addNote(phone, myNotes, { title: 'Game one' });
 	await expectNotes(myNotes, ['Game one']);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await phone.getByTestId('grim-seat').nth(1).tap();
 	await phone
 		.getByRole('dialog', { name: 'Seat 2 · Seat 2' })
@@ -1216,9 +1216,9 @@ test('a phone that joins gets the game script before anyone has a seat', async (
 	// (Trevor, 2026-10-19: no separate room page, then "Read the script").
 	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
 	// Every seat is open, so it lands on the Grim to pick one (Trevor, 2026-11-16).
-	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(phone);
 	await expectInRoom(phone);
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 	await expect(phone.getByRole('tabpanel', { name: 'Script' })).toBeVisible();
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	await phoneContext.close();
@@ -1248,7 +1248,7 @@ test('a join screen shows nothing from the phone until the room sends its script
 	await phone.goto(`/join/${code}`);
 	// Once in the room, its script, and only that.
 	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 	await expect(phone.getByRole('tabpanel', { name: 'Script' })).not.toContainText(
 		'Bad Moon Rising'
 	);
@@ -1563,11 +1563,10 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 		await expect(toolbar.getByRole('button', { name, exact: true })).toHaveCount(0);
 	// Script is the players' own view, as the Storyteller's Script opens it.
 	await toolbar.getByRole('button', { name: 'Script', exact: true }).tap();
-	const sheetTabs = viewer.getByRole('tablist', { name: 'Player view' });
-	for (const name of ['Script', 'Night', 'Grim'])
-		await expect(sheetTabs.getByRole('tab', { name })).toBeVisible();
+	const players = viewer.getByRole('dialog', { name: 'Trouble Brewing' });
+	await expect.poll(() => frameNames(players)).toEqual(['Grim', 'Game', 'Players']);
 	await viewer.keyboard.press('Escape');
-	await expect(sheetTabs).toHaveCount(0);
+	await expect(players).toHaveCount(0);
 	// Share hands on the game's link and join code.
 	await toolbar.getByRole('button', { name: 'Share', exact: true }).tap();
 	await expect(viewer.getByRole('dialog').getByTestId('share-code')).toBeVisible();
@@ -1742,7 +1741,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const seats = phone.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(8);
 	await expect(seats.first()).toHaveAttribute('aria-label', 'Seat 1: Seat 1');
@@ -1780,7 +1779,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	await expect(corner.getByTestId('board-players')).toContainText('Players: 8');
 	// In a game the Script tab's Players section shows only the table's numbers, each in a
 	// box, and no other count can be picked: the seats set it (Trevor, 2026-10-27).
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 	await expect(phone.getByTestId('setup-table')).toHaveCount(0);
 	const counts = phone.getByTestId('game-counts');
 	for (const [type, n] of Object.entries({
@@ -1800,7 +1799,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 		.getByRole('button', { name: 'Sentinel', exact: true })
 		.tap();
 	await expect(counts.getByTestId('count-outsider')).toHaveText('0–2');
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 
 	// The Storyteller executes seat 1, and the ghost vote is spent in front of everyone.
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -1890,7 +1889,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	await phone.keyboard.press('Escape');
 	await expect(seats.nth(3)).toHaveAttribute('aria-label', 'Seat 4: Seat 4, your guess: Good');
 	await phone.reload();
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', 'Seat 2: Seat 2, your guess: Empath');
 	await expect(seats.nth(2)).toHaveAttribute('aria-label', 'Seat 3: Seat 3, your guess: Townsfolk');
 	await phoneContext.close();
@@ -1924,7 +1923,7 @@ test("a Traveller's seat on the players' Grim takes only Good or Evil", async ({
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const seat = phone.getByTestId('grim-seat').nth(1);
 	await expect(seat).toHaveAttribute('aria-label', 'Seat 2: Seat 2, Traveller: Scapegoat');
 	await seat.tap();
@@ -1971,7 +1970,7 @@ test("in the installed app a player's Grim fills the window without the browser'
 				: real(query);
 	});
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const fullScreen = phone.getByRole('button', { name: 'Full screen', exact: true });
 	await fullScreen.tap();
 	await expect(fullScreen).toHaveAttribute('aria-pressed', 'true');
@@ -1995,7 +1994,7 @@ test("a player's Grim fills the screen from its own corner, and a seat's sheet o
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const town = phone.getByTestId('player-grim');
 	const fullScreen = phone.getByRole('button', { name: 'Full screen', exact: true });
 	// In the town's top right corner, as on Public Town.
@@ -2064,7 +2063,7 @@ test('a player puts reminder tokens on seats in their own Grim', async ({
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	// A guess on another seat puts its character first (Trevor, 2026-10-26: "search and guess").
 	await phone.getByTestId('grim-seat').nth(3).tap();
 	await phone
@@ -2157,7 +2156,7 @@ test('a player puts reminder tokens on seats in their own Grim', async ({
 
 	// Kept on this phone for the game.
 	await phone.reload();
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await expect(token).toHaveCount(1);
 	// "While held": only while a finger is on the seat or its reminder.
 	await expect(lines).toHaveCount(0);
@@ -2220,7 +2219,7 @@ test("a player puts generic tokens with numbers or notes on their own Grim's sea
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	// Two from the tray's ∞, then each given its words from the seat's reminders.
 	const third = phone.getByTestId('grim-seat').nth(2);
 	const generic = phone
@@ -2272,7 +2271,7 @@ test("a player puts generic tokens with numbers or notes on their own Grim's sea
 	await expect(placed).toHaveCount(1);
 	// Kept on this phone for the game.
 	await phone.reload();
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await expect(placed).toHaveCount(1);
 	await phoneContext.close();
 });
@@ -2291,7 +2290,7 @@ test("a player's tray has the bank's # token, its number picked in hand", async 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const number = phone
 		.getByRole('list', { name: 'Reminder bank' })
 		.getByRole('button', { name: 'Number token' });
@@ -2334,7 +2333,7 @@ test("a seat's three guesses share its token in thirds, and a tap on it opens th
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const seat = phone.getByTestId('grim-seat').first();
 	await seat.tap();
 	const sheet = phone.getByRole('dialog', { name: 'Seat 1 · Seat 1' });
@@ -2399,7 +2398,7 @@ test("a seat's guesses in its sheet all stay on the screen, with no None to pick
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await phone.getByTestId('grim-seat').first().tap();
 	const sheet = phone.getByRole('dialog', { name: 'Seat 1 · Seat 1' });
 	// Deselecting a character takes its guess off, so the picker has no None (Trevor, 2026-10-31).
@@ -2447,7 +2446,7 @@ test("a Banshee the Demon killed shows two votes and no ghost vote on the player
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const seat = phone.getByTestId('grim-seat').first();
 	await expect(seat).toHaveAttribute('aria-label', 'Seat 1: Seat 1');
 
@@ -2489,7 +2488,7 @@ test('a player writes notes on a seat from the Grim tab, and the Notes tab lists
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const seats = phone.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(8);
 
@@ -2579,7 +2578,7 @@ test("on a laptop the player's screen shows the script's logo, and the guess she
 	);
 
 	// A trackpad's two-finger scroll moves the guess sheet's characters (Trevor, 2026-10-23).
-	await phone.getByRole('tab', { name: 'Grim' }).click();
+	await openTab(phone, 'Grim');
 	await phone.getByTestId('grim-seat').nth(1).click();
 	const sheet = phone.getByRole('dialog', { name: 'Seat 2 · Seat 2' });
 	const empath = sheet.getByRole('button', { name: 'Empath', exact: true });
@@ -2681,7 +2680,7 @@ test("a player's initials and frame go on their seat, until a guess covers their
 
 	// Every phone at the table sees it, until the player guesses the seat: then the guess is
 	// on the token, and the avatar stays in the sheet's header (Trevor, 2026-11-13).
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const mine = phone.getByTestId('grim-seat').nth(2);
 	await expect(mine.getByTestId('avatar-face')).toHaveText('AK');
 	await mine.tap();
@@ -2791,7 +2790,7 @@ test("a player's avatar opens their profile, never their character, on the board
 	await expect(seatDrawer).toBeHidden();
 
 	// On the phone, the avatar in the seat's sheet opens the same profile.
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await phone.getByTestId('grim-seat').nth(2).tap();
 	const sheet = phone.getByRole('dialog', { name: 'Seat 3 · Alex Kim' });
 	const avatar = sheet.getByRole('button', { name: 'Profile: Alex Kim' });
@@ -2898,7 +2897,7 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	const samContext = await browser.newContext({ ...testInfo.project.use });
 	const sam = await samContext.newPage();
 	await sam.goto(`/join/${code}`);
-	await sam.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(sam, 'Grim');
 	const alexSeat = sam.getByTestId('grim-seat').nth(2);
 	await expect(alexSeat.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
 
@@ -3009,7 +3008,7 @@ test("Share on a player's Grim tab blurs the guesses behind it", async ({
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await expect(phone.getByTestId('grim-seat')).toHaveCount(8);
 	await phone.getByRole('button', { name: 'Share script' }).tap();
 	await expect(phone.getByRole('dialog', { name: 'Share', exact: true })).toBeVisible();
@@ -3024,7 +3023,7 @@ test("Share on a player's Grim tab blurs the guesses behind it", async ({
 	// behind its own sheets.
 	await page.getByRole('link', { name: 'Grimoire' }).tap();
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await page.keyboard.press('Escape');
 	await expect(page.locator(':root')).toHaveAttribute('data-board-shown', '');
 });

@@ -1,5 +1,6 @@
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { choiceLabel, type VoteChoice } from '#lib/core/sync/vote-choice.ts';
+import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { gameOptions, isWordGame } from '#lib/features/modes/game-choice.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -13,6 +14,8 @@ export interface ChoiceParts {
 /** A game's name on the ballot: a bundled game's own name, else as New game lists it. */
 export function gameName(id: string): string {
 	if (isWordGame(id)) return t(`word-games.${id}`);
+	const election = ELECTION_GAMES.find((g) => g.id === id);
+	if (election) return election.name;
 	return rulesetById(id)?.name ?? gameOptions().find((o) => o.value === id)?.label ?? id;
 }
 

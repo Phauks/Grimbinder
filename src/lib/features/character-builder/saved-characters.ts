@@ -5,6 +5,7 @@
  */
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import { characterEntry, fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
+import { knownGame } from '#lib/core/data/game-characters.ts';
 
 export const SAVED_CHARACTERS_VERSION = 1;
 
@@ -12,6 +13,11 @@ export interface SavedCharacter {
 	/** This device's id for the saved character; the character's own id is in `entry`. */
 	savedId: string;
 	entry: HomebrewEntry;
+	/**
+	 * The game the character is for (Trevor, 2026-12-18: the Character builder chooses the game
+	 * it is built for), as a ruleset id. Absent: Blood on the Clocktower.
+	 */
+	game?: string;
 	/** Epoch ms. */
 	updatedAt: number;
 }
@@ -40,7 +46,10 @@ export function parseSavedCharacters(raw: unknown): SavedCharacters {
 		seen.add(c.savedId);
 		// Read back through the form, so only the fields the builder writes are kept.
 		const entry = characterEntry(fieldsFromEntry(c.entry));
-		return [{ savedId: c.savedId, entry, updatedAt: Number(c.updatedAt) || 0 }];
+		const game = knownGame(c.game);
+		return [
+			{ savedId: c.savedId, entry, ...(game ? { game } : {}), updatedAt: Number(c.updatedAt) || 0 }
+		];
 	});
 	return { version: SAVED_CHARACTERS_VERSION, characters };
 }

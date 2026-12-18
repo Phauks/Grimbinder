@@ -52,6 +52,9 @@ export const showcase = {
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
+	'showcase.secretHitler': 'Secret Hitler',
+	'showcase.secretHitlerLine':
+		'Elect a government and pass its cards in secret, with the tracks on the board, on one device passed round.',
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
