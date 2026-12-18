@@ -66,6 +66,13 @@ test('Ultimate Werewolf starts from New game with its own roles and one Werewolf
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
 		).toBeVisible();
 	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
+	// The Werewolf team is one group with the Werewolves (Trevor, 2026-12-18), in the counts and
+	// in the character list.
+	await expect(page.getByTestId('count-minion')).toHaveCount(0);
+	for (const name of ['Wolf Cub', 'Minion'])
+		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
+	await expect(page.getByTestId('count-demon')).toHaveText('2');
+	await expect(page.getByText('Werewolf team', { exact: true })).toHaveCount(0);
 });
 
 /**
