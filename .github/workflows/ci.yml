@@ -3,12 +3,12 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, beta]
+    branches: [main]
 
-# A newer push cancels a PR's stale run. On beta and main a run is never cancelled once it has
+# A newer push cancels a PR's stale run. On main a run is never cancelled once it has
 # started, so every push that lands gets a verdict; pushes that arrive meanwhile wait, and
 # only the newest waiting one runs (on 2026-10-18, 86% of beta runs were cancelled mid-way
-# and a broken beta went unnoticed for hours).
+# and a broken branch went unnoticed for hours).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -68,9 +68,9 @@ jobs:
       - run: npm run check
       # Lint keeps ESLint's and Prettier's results per file (by content) in node_modules/.cache/lint.
       # Type-aware ESLint was most of lint's 8 minutes on 2026-12-18, when verify hit its 15 minute
-      # limit; with the cache a PR lints only the files it changed, from beta's newest results.
-      # beta and main lint everything from cold, since a cached file is not linted again when a
-      # type it uses changes in another file, and beta saves its results for the PRs.
+      # limit; with the cache a PR lints only the files it changed, from main's newest results.
+      # main lints everything from cold, since a cached file is not linted again when a
+      # type it uses changes in another file, and main saves its results for the PRs.
       - name: Restore lint cache
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@v5
@@ -80,7 +80,7 @@ jobs:
           restore-keys: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-
       - run: npm run lint
       - name: Save lint cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v5
         with:
           path: node_modules/.cache/lint
@@ -91,7 +91,7 @@ jobs:
 
   # Which e2e areas (e2e/areas.ts) this run needs. A PR runs the areas its changed files belong
   # to, and every area once it touches anything outside them (core, ui, routes, the Worker,
-  # e2e helpers, config). Pushes to beta and main run every area (Trevor, 2026-11-19).
+  # e2e helpers, config). Pushes to main run every area (Trevor, 2026-11-19).
   e2e-plan:
     name: E2E plan
     runs-on: ubuntu-latest

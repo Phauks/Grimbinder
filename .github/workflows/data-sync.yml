@@ -29,10 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # All work lands on beta (main only receives releases), whatever the default branch is.
+      # All work lands on main, the one branch (Trevor, 2026-12-18).
       - uses: actions/checkout@v6
         with:
-          ref: beta
+          ref: main
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -55,7 +55,7 @@ jobs:
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.DATA_SYNC_TOKEN || github.token }}
-          base: beta
+          base: main
           branch: data-sync/botc-release
           delete-branch: true
           add-paths: static/data
