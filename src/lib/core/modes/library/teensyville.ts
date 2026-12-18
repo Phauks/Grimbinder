@@ -3,7 +3,6 @@ import { TEENSYVILLE_SHEET } from '#lib/core/rules/setup/teensyville.ts';
 import { currentGame } from '../games.ts';
 import { GAME_MODE_FORMAT, type GameMode } from '../types.ts';
 
-const WIKI = 'https://wiki.bloodontheclocktower.com/Teensyville';
 const TPI = 'https://bloodontheclocktower.com/';
 
 /** Blood on the Clocktower's setup sheet for 5 and 6 players, the only counts Teensyville uses. */
@@ -36,10 +35,7 @@ export const TEENSYVILLE: GameMode = {
 	games: [currentGame(BOTC)],
 	about:
 		'Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.',
-	sources: [
-		{ title: 'Teensyville (Blood on the Clocktower wiki)', url: WIKI },
-		{ title: 'Blood on the Clocktower', url: TPI }
-	],
+	sources: [{ title: 'Blood on the Clocktower', url: TPI }],
 	authors: [{ title: 'The Pandemonium Institute', url: TPI }],
 	setup: {},
 	game: { ...smallTable(), scripts: { counts: { ...TEENSYVILLE_SHEET } } }
