@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { tick } from 'svelte';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
-import { APP_ITEMS, NAV_SECTIONS, type NavItem } from '#lib/features/shell/nav.ts';
+import { APP_ITEMS, NAV_SECTIONS, navHref, type NavItem } from '#lib/features/shell/nav.ts';
 import { PANE_VIEWS, sidePane, type PaneView } from '#lib/features/room/side-pane.svelte.ts';
 
 /**
@@ -29,7 +29,7 @@ export type GamePage = '/imposter';
 
 /** A frame page's address. */
 export const pagePath = (to: NavItem['path'] | GamePage): string =>
-	to === '/imposter' ? resolve('/imposter') : resolve(to);
+	to === '/imposter' ? resolve('/imposter') : navHref(to);
 
 /** A game id as the app makes them: letters, digits and hyphens only. */
 const GAME_ID = /^[\w-]+$/;

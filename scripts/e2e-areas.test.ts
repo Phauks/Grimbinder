@@ -87,10 +87,10 @@ describe('e2e areas', () => {
 	});
 
 	it('names each file from e2e/ so one name never matches a longer one', () => {
-		const args = playwrightArgs(areaById('day'), undefined, []);
-		const day = new RegExp(args.find((a) => a.includes('/day'))!);
-		expect(day.test('/repo/e2e/day.e2e.ts')).toBe(true);
-		expect(day.test('/repo/e2e/grimoire-day.e2e.ts')).toBe(false);
+		const args = playwrightArgs(areaById('app'), undefined, []);
+		const settings = new RegExp(args.find((a) => a.includes('/settings\\.'))!);
+		expect(settings.test('/repo/e2e/settings.e2e.ts')).toBe(true);
+		expect(settings.test('/repo/e2e/token-settings.e2e.ts')).toBe(false);
 	});
 
 	it('shards only an area with more than one job', () => {
