@@ -10,10 +10,14 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import type { GameData } from '#lib/core/data/index.ts';
+	import { DEFAULT_GAME, gameCharacters } from '#lib/core/data/game-characters.ts';
+	import { builderGame } from './builder-game.ts';
 
 	/**
 	 * A list of character ids in a mode file: the chosen characters as badges, and the shared
-	 * character picker over every official character to change them.
+	 * character picker over the characters of the file's game to change them (Blood on the
+	 * Clocktower's when the file is a game of its own).
 	 */
 	interface Props {
 		label: string;
@@ -24,11 +28,14 @@
 
 	let { label, ids, onChange, disabled = false }: Props = $props();
 
-	let characters = $state.raw<readonly Character[]>([]);
+	let data = $state.raw<GameData>();
+	const game = $derived(builderGame() ?? DEFAULT_GAME);
+	const characters = $derived<readonly Character[]>(data ? gameCharacters(game, data) : []);
+	const byId = $derived(new Map(characters.map((c) => [c.id, c])));
 	let choosing = $state(false);
 	onMount(() => {
 		loadOfficialData()
-			.then((data) => (characters = data.characters))
+			.then((d) => (data = d))
 			.catch((e) => reportError(e, { area: 'modes' }));
 	});
 
@@ -44,7 +51,7 @@
 	</Button>
 	<p class="badges">
 		{#each ids as id (id)}
-			<CharacterPiece template="badge" characterId={id} />
+			<CharacterPiece template="badge" characterId={id} character={byId.get(id)} />
 		{:else}
 			<NoneState inline />
 		{/each}

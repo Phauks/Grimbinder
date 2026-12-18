@@ -69,6 +69,8 @@
 	const entryJson = $derived(JSON.stringify(characterEntry(f)));
 	const isSaved = $derived(!!savedRecord && JSON.stringify(savedRecord.entry) === entryJson);
 	const onScriptBuilder = $derived(scriptBuilderDraft.current.ids.includes(id));
+	/** The Script builder's script is for this character's game, so it can go on it. */
+	const sameGame = $derived(scriptBuilderDraft.current.game === d.game);
 
 	/** `/build-character#edit=<savedId>` opens that saved character (the hash stays on the device). */
 	function openFromHash() {
@@ -83,7 +85,7 @@
 	function save(asNew = false) {
 		if (!canStore) return;
 		if (!f.name.trim()) f.name = randomCharacterName(savedCharacterNames());
-		const savedId = savedCharacters.save(f, asNew ? undefined : d.editing);
+		const savedId = savedCharacters.save(f, asNew ? undefined : d.editing, d.game);
 		draft.setEditing(savedId);
 	}
 
@@ -97,7 +99,12 @@
 	}
 
 	function openSaved(saved: SavedCharacter) {
-		draft.replace({ version: 1, fields: fieldsFromEntry(saved.entry), editing: saved.savedId });
+		draft.replace({
+			version: 1,
+			...(saved.game ? { game: saved.game } : {}),
+			fields: fieldsFromEntry(saved.entry),
+			editing: saved.savedId
+		});
 	}
 
 	function deleteSaved() {
@@ -108,7 +115,7 @@
 
 	/** Puts the character on the Script builder's script, as it is now. */
 	function addToScript() {
-		if (!canSave || onScriptBuilder) return;
+		if (!canSave || onScriptBuilder || !sameGame) return;
 		scriptBuilderDraft.toggle(id, { entry: characterEntry($state.snapshot(f) as CharacterFields) });
 	}
 
@@ -144,7 +151,7 @@
 	{#snippet side()}
 		<ErrorBoundary area="character-builder">
 			<CharacterPreview fields={f} {problems}>
-				<Button disabled={!canSave || onScriptBuilder} onclick={addToScript}
+				<Button disabled={!canSave || onScriptBuilder || !sameGame} onclick={addToScript}
 					>{onScriptBuilder
 						? t('character-builder.onScript')
 						: t('character-builder.addToScript')}</Button

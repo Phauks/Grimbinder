@@ -45,7 +45,7 @@ describe('storage sizes', () => {
 			totalBytes([
 				{ ...item, id: 'games', bytes: 100 },
 				{ ...item, id: 'icons', bytes: null },
-				{ ...item, id: 'wiki', bytes: 20 }
+				{ ...item, id: 'scripts', bytes: 20 }
 			])
 		).toBe(120);
 	});

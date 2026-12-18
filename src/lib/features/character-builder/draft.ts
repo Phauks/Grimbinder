@@ -5,11 +5,17 @@
 import { CHARACTER_TYPES, type CharacterType } from '#lib/core/data/index.ts';
 import { emptyCharacterFields, type CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { isGivenName, randomCharacterName } from '#lib/core/rules/new-character-name.ts';
+import { builderRuleset, DEFAULT_GAME, knownGame } from '#lib/core/data/game-characters.ts';
 
 export const CHARACTER_DRAFT_VERSION = 1;
 
 export interface CharacterDraft {
 	version: typeof CHARACTER_DRAFT_VERSION;
+	/**
+	 * The game the character is built for (Trevor, 2026-12-18), as a ruleset id; its type is one
+	 * of that game's. Absent: Blood on the Clocktower.
+	 */
+	game?: string;
 	fields: CharacterFields;
 	/** The saved character this draft edits; saving replaces it. */
 	editing?: string;
@@ -19,11 +25,22 @@ export interface CharacterDraft {
  * A new character: empty but for a random name of its own, so new characters never share a
  * name or an id (Trevor, 2026-11-12). `taken`: names already used, such as saved characters'.
  */
-export function emptyCharacterDraft(taken: Iterable<string> = []): CharacterDraft {
-	return {
-		version: CHARACTER_DRAFT_VERSION,
-		fields: { ...emptyCharacterFields(), name: randomCharacterName(taken) }
-	};
+export function emptyCharacterDraft(taken: Iterable<string> = [], game?: string): CharacterDraft {
+	const fields = { ...emptyCharacterFields(), name: randomCharacterName(taken) };
+	if (!game || game === DEFAULT_GAME) return { version: CHARACTER_DRAFT_VERSION, fields };
+	return { version: CHARACTER_DRAFT_VERSION, game, fields: withGameType(fields, game) };
+}
+
+/** The game's own types, the ones a character built for it may have. */
+export function gameTypes(game: string | undefined): CharacterType[] {
+	const ids = builderRuleset(game).types.map((t) => t.id);
+	return CHARACTER_TYPES.filter((type) => ids.includes(type));
+}
+
+/** The fields with a type of `game`'s: the same one when the game has it, else its first. */
+export function withGameType(fields: CharacterFields, game: string | undefined): CharacterFields {
+	const types = gameTypes(game);
+	return types.includes(fields.team) || !types[0] ? fields : { ...fields, team: types[0] };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -61,8 +78,10 @@ export function parseCharacterDraft(raw: unknown): CharacterDraft {
 	if (otherNight !== undefined) fields.otherNight = otherNight;
 	if (typeof f.setup === 'boolean') fields.setup = f.setup;
 	if (isObject(f.rules)) fields.rules = { ...f.rules };
+	const game = knownGame(raw.game);
 	return {
 		version: CHARACTER_DRAFT_VERSION,
+		...(game ? { game } : {}),
 		fields,
 		...(typeof raw.editing === 'string' ? { editing: raw.editing } : {})
 	};

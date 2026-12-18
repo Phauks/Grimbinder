@@ -4,30 +4,33 @@
  * follows the pressure at each point. Erasing cuts through the ink to the paper (the
  * canvas's CSS background), so it works on any theme.
  */
-import { strokeWidth, type ScratchColour, type ScratchStroke } from '#lib/core/scratch/scratch.ts';
+import {
+	PLAYER_INKS,
+	strokeWidth,
+	type ScratchInk,
+	type ScratchStroke
+} from '#lib/core/scratch/scratch.ts';
 
 /**
  * Tokens for each ink colour, read when drawing so a theme or paper change recolours ink.
  * Each paper sets them (scratch.css) to colours that read on it.
  */
-const COLOUR_TOKENS: Record<ScratchColour, string> = {
+const COLOUR_TOKENS = {
 	ink: '--scratch-ink',
 	good: '--scratch-good',
 	evil: '--scratch-evil',
-	highlight: '--scratch-highlight'
-};
+	highlight: '--scratch-highlight',
+	...Object.fromEntries(PLAYER_INKS.map((ink, i) => [ink, `--scratch-player-${i + 1}`]))
+} as Record<ScratchInk, string>;
 
-export type InkColours = Record<ScratchColour, string>;
+export type InkColours = Record<ScratchInk, string>;
 
 export function inkColours(element: Element): InkColours {
 	const style = getComputedStyle(element);
 	const read = (token: string) => style.getPropertyValue(token).trim() || 'currentColor';
-	return {
-		ink: read(COLOUR_TOKENS.ink),
-		good: read(COLOUR_TOKENS.good),
-		evil: read(COLOUR_TOKENS.evil),
-		highlight: read(COLOUR_TOKENS.highlight)
-	};
+	return Object.fromEntries(
+		Object.entries(COLOUR_TOKENS).map(([ink, token]) => [ink, read(token)])
+	) as InkColours;
 }
 
 function prepare(ctx: CanvasRenderingContext2D, stroke: ScratchStroke, colours: InkColours) {
