@@ -18,6 +18,7 @@ import {
 import { botcCard, looseId } from './botcscripts-cards.ts';
 import { bloodstarName, bloodstarPage, type BloodstarScript } from './bloodstar-api.ts';
 import { homebrewScriptPage, type HomebrewScript } from './homebrew-scripts-api.ts';
+import { workshopItemHref, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
 
 export type PickerSource =
 	| 'official'
@@ -26,6 +27,7 @@ export type PickerSource =
 	| 'worldcup2025'
 	| 'homebrew'
 	| 'bloodstar'
+	| 'workshop'
 	| 'recent'
 	| 'profile'
 	| 'campaign'
@@ -182,6 +184,26 @@ export function bloodstarRow(script: BloodstarScript): PickerRow {
 	};
 }
 
+/**
+ * A Workshop script, from its listing: its characters are only known once it is opened, like
+ * Bloodstar's. Teensy by its tag.
+ */
+export function workshopRow(item: WorkshopItem): PickerRow {
+	return {
+		key: `workshop:${item.id}`,
+		name: item.name,
+		author: item.author,
+		source: 'workshop',
+		note: '',
+		kind: item.tags.includes('Teensy') ? 'Teensyville' : 'Full',
+		characters: 0,
+		unsized: true,
+		entries: [],
+		page: workshopItemHref(item.id),
+		haystack: foldForSearch(`${item.name}\n${item.author}`)
+	};
+}
+
 /** The search and header filters, applied to rows on the device the way the site applies them. */
 export interface RowFilter {
 	term: string;
@@ -236,6 +258,7 @@ const SOURCE_ORDER: readonly PickerSource[] = [
 	'worldcup2025',
 	'homebrew',
 	'bloodstar',
+	'workshop',
 	'recent',
 	'profile',
 	'botc'

@@ -3,6 +3,9 @@ import { pickScript, toBoard } from './new-game.ts';
 import { closePane } from './players.ts';
 import { openBoardTheme } from './theme.ts';
 
+// These tests are about animations, so the device starts with Reduce motion off.
+test.use({ reducedMotion: 'no-preference' });
+
 /**
  * Moving backgrounds (M43, Trevor 2026-11-03: "let's implement this"): picked among the
  * background tiles in the game's Theme (Trevor, 2026-11-18: changes show on the real board),
