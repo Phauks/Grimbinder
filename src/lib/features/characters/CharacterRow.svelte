@@ -71,6 +71,12 @@
 		afterName?: Snippet;
 		/** At the band's end. */
 		marks?: Snippet;
+		/**
+		 * Buttons on the band, just before its marks (the copies' − and +, Trevor
+		 * 2026-12-17). They sit over the band, outside the row's own button, and the band keeps
+		 * their room, so the name never runs under them.
+		 */
+		bandControls?: Snippet;
 		/** Inside the main button, for visually hidden descriptions. */
 		hidden?: Snippet;
 		/** Controls under the band's end, beside the ability (bluff, lock, Add another). */
@@ -113,6 +119,7 @@
 		describedby,
 		afterName,
 		marks,
+		bandControls,
 		hidden,
 		end,
 		children,
@@ -135,6 +142,9 @@
 	const hasInfo = $derived(character ? !!info : !!marker?.info);
 	/** The end controls' width: the ability leaves them room under the band. */
 	let endWidth = $state(0);
+	/** The band controls' width, kept free on the band, and the marks' width they sit before. */
+	let bandControlsWidth = $state(0);
+	let marksWidth = $state(0);
 	// The character's page, made on first use.
 	let infoUsed = $state(false);
 	let infoOpen = $state(false);
@@ -165,7 +175,8 @@
 			>{/if}
 		{#if afterName}{@render afterName()}{/if}
 		{#if withNote || note}<span class="note">{note ?? ''}</span>{/if}
-		{#if marks || withCheck}<span class="marks" aria-hidden="true"
+		{#if bandControls}<span class="band-room" style:width="{bandControlsWidth}px"></span>{/if}
+		{#if marks || withCheck}<span class="marks" aria-hidden="true" bind:offsetWidth={marksWidth}
 				>{#if marks}{@render marks()}{/if}{#if withCheck}<span class="check"
 						>{#if checked}<Icon name="check" />{/if}</span
 					>{/if}</span
@@ -222,6 +233,12 @@
 	{:else}
 		<div class="ring-main">{@render ringText()}</div>
 	{/if}
+	{#if bandControls}<span
+			class="band-controls"
+			style:--marks-width="{marks || withCheck ? marksWidth : 0}px"
+			data-marks={marks || withCheck ? '' : undefined}
+			bind:offsetWidth={bandControlsWidth}>{@render bandControls()}</span
+		>{/if}
 	{#if end}<span class="end" bind:offsetWidth={endWidth}>{@render end()}</span>{/if}
 	{#if aside}<span class="aside">{@render aside()}</span>{/if}
 </div>
@@ -416,6 +433,34 @@
 	/* After a note the marks follow it at the band's end. */
 	.band .note + .marks {
 		margin-left: 0;
+	}
+	/* The band controls' room starts the band's end; the marks follow it. */
+	.band-room {
+		flex: none;
+		margin-left: auto;
+	}
+	.band .band-room + .marks {
+		margin-left: 0;
+	}
+	/*
+	 * Over the band's room, on its line: from the row's end, past the band's end padding and
+	 * its marks with the gap before them.
+	 */
+	.band-controls {
+		position: relative;
+		z-index: var(--z-above);
+		display: flex;
+		grid-row: 1;
+		grid-column: 2 / 4;
+		align-items: center;
+		align-self: start;
+		justify-self: end;
+		height: 1.7em;
+		margin-inline-end: calc(var(--space-3) + var(--marks-width));
+		color: var(--on-team);
+	}
+	.band-controls[data-marks] {
+		margin-inline-end: calc(var(--space-3) + var(--marks-width) + var(--space-2));
 	}
 	/* Always two lines' room, even for a short ability, so every row is the same height
 	   (Trevor, 2026-10-28), on screen and in print. */

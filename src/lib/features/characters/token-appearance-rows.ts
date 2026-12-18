@@ -14,6 +14,7 @@ export const TOKEN_APPEARANCE_ROWS = {
 	tokenScale: { label: 'characters.tokenSize', range: TOKEN_SCALE },
 	tokenIconScale: { label: 'characters.tokenIconSize', range: ICON_SCALE },
 	boardNames: { label: 'characters.boardNames' },
+	nightBadges: { label: 'characters.nightBadges' },
 	nightBadgeScale: { label: 'characters.nightBadgeSize', range: TOKEN_SCALE },
 	reminderScale: { label: 'characters.reminderSize', range: TOKEN_SCALE },
 	reminderIconScale: { label: 'characters.reminderIconSize', range: ICON_SCALE },

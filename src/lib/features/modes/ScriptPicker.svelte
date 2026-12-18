@@ -12,6 +12,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
 	import ScriptSourceButton from '#lib/features/scripts/ScriptSourceButton.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
@@ -44,9 +45,15 @@
 		 * 2026-12-17); Saved stays in every game. Left out, every collection.
 		 */
 		game?: string;
+		/**
+		 * The scripts as a list under the Collection drop-down, in place of a second drop-down
+		 * (New game, Trevor 2026-12-17: "script becomes a list, because it gets previewed next
+		 * to it").
+		 */
+		list?: boolean;
 	}
 
-	let { label, value, onChange, game }: Props = $props();
+	let { label, value, onChange, game, list = false }: Props = $props();
 
 	const editions = OFFICIAL_EDITIONS.map((e) => ({ value: e.id as ScriptChoice, label: e.name }));
 	const isEdition = (v: ScriptChoice) => editions.some((e) => e.value === v);
@@ -175,33 +182,62 @@
 	}
 </script>
 
+{#snippet collectionSelect()}
+	<Select
+		label={t('modes.collection.label')}
+		value={collection}
+		options={collectionOptions}
+		onChange={chooseCollection}
+		action={{
+			value: '__find__',
+			label: t('modes.collection.findMore'),
+			run: () => (sheetOpen = true)
+		}}
+		testid="script-collection"
+	/>
+{/snippet}
+
 <div class="picker">
-	<div class="lists">
-		<Select
-			label={t('modes.collection.label')}
-			value={collection}
-			options={collectionOptions}
-			onChange={chooseCollection}
-			action={{
-				value: '__find__',
-				label: t('modes.collection.findMore'),
-				run: () => (sheetOpen = true)
-			}}
-			testid="script-collection"
-		/>
-		<Select
-			{label}
-			value={scriptOptions.some((o) => o.value === value) ? value : undefined}
-			options={scriptOptions}
-			onChange={(v) => {
-				pickedCollection = collection;
-				onChange(v);
-			}}
-			placeholder={t('common.none')}
-			disabled={scriptOptions.length === 0}
-			testid="script-choice"
-		/>
-	</div>
+	{#if list}
+		{@render collectionSelect()}
+		<div class="list">
+			<ChoiceGroup
+				{label}
+				hideLabel
+				layout="list"
+				testid="script-list"
+				value={scriptOptions.some((o) => o.value === value) ? value : ''}
+				options={scriptOptions}
+				onChange={(v) => {
+					pickedCollection = collection;
+					onChange(v);
+				}}
+			>
+				{#snippet item(option)}
+					<!-- The chosen line names the chosen script, as the drop-down did. -->
+					<span data-testid={option.value === value ? 'script-choice' : undefined}
+						>{option.label}</span
+					>
+				{/snippet}
+			</ChoiceGroup>
+		</div>
+	{:else}
+		<div class="lists">
+			{@render collectionSelect()}
+			<Select
+				{label}
+				value={scriptOptions.some((o) => o.value === value) ? value : undefined}
+				options={scriptOptions}
+				onChange={(v) => {
+					pickedCollection = collection;
+					onChange(v);
+				}}
+				placeholder={t('common.none')}
+				disabled={scriptOptions.length === 0}
+				testid="script-choice"
+			/>
+		</div>
+	{/if}
 	<div class="chosen" data-testid="chosen-script">
 		<span class="version" class:hidden={!custom} inert={!custom}>
 			<Select
@@ -240,6 +276,12 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-2);
+		min-width: 0;
+	}
+	/* Four and a half lines, so a longer list shows it scrolls; the same height for every
+	   collection, so nothing under it moves. */
+	.list {
+		--choice-list-height: calc(4.5 * (var(--tap-target) + 1px));
 		min-width: 0;
 	}
 	.hidden {
