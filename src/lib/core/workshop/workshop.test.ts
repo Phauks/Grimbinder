@@ -132,6 +132,20 @@ describe('fitsKind', () => {
 		expect(fitsKind('special-rule', { id: 'r', game: {} })).toBe(false);
 	});
 
+	it('takes an info token set only when every card reads', () => {
+		const set = {
+			kind: 'info-tokens',
+			format: 1,
+			id: 'cards',
+			name: 'Cards',
+			game: 'werewolf',
+			cards: [{ id: 'a', text: 'Who do you suspect?', group: 'questions' }]
+		};
+		expect(fitsKind('info-tokens', set)).toBe(true);
+		expect(fitsKind('info-tokens', { ...set, cards: [{ id: 'a', text: 'A' }] })).toBe(false);
+		expect(fitsKind('art-pack', set)).toBe(false);
+	});
+
 	it('takes a collection of official ids and whole characters', () => {
 		const lamplighter = { id: 'lamplighter', name: 'Lamplighter', team: 'townsfolk' };
 		expect(fitsKind('collection', { id: 'c', characters: ['imp', lamplighter] })).toBe(true);
@@ -155,6 +169,9 @@ describe('itemFacets', () => {
 		});
 		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
 		expect(itemFacets('art-pack', art)).toEqual({ count: 2 });
+		const cards = [{ id: 'a', text: 'A', group: 'info' }];
+		const set = { kind: 'info-tokens', format: 1, id: 's', name: 'S', game: 'botc', cards };
+		expect(itemFacets('info-tokens', set)).toEqual({ count: 1 });
 	});
 });
 

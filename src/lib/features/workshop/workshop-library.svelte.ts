@@ -10,7 +10,9 @@ import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import type { InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
@@ -31,8 +33,8 @@ interface Downloaded {
 	kind: WorkshopKind;
 	version: number;
 	/**
-	 * The script's id, the mode's or rule's id, the saved character's, the collection's or the
-	 * art pack's id.
+	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
+	 * art pack's or the info token set's id.
 	 */
 	ref: string;
 }
@@ -63,6 +65,8 @@ function present(entry: Downloaded): boolean {
 			return characterCollections.get(entry.ref) !== undefined;
 		case 'art-pack':
 			return characterArt.pack(entry.ref) !== undefined;
+		case 'info-tokens':
+			return infoTokenSets.get(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -109,6 +113,18 @@ async function saveArt(file: unknown): Promise<string> {
 	if (!read.ok) throw new AddError(t(`art.problem.${read.problem}`, { where: read.where ?? '' }));
 	await characterArt.add(read.pack, false);
 	return read.pack.id;
+}
+
+/**
+ * A downloaded info token set: kept in the Library and put in play for its game (Trevor,
+ * 2026-12-18: several card sets in play at once); a newer version replaces the older one. It is
+ * kept under the Workshop item's id, as two authors' own cards share theirs (`own-botc`).
+ */
+function saveCards(set: InfoTokenSet, itemId: string, previous: string | undefined): string {
+	const id = `workshop-${itemId}`;
+	if (previous !== undefined && previous !== id) infoTokenSets.remove(previous);
+	infoTokenSets.add({ ...set, id });
+	return id;
 }
 
 /** The version of item `id` in the Library, or undefined when it isn't there. */
@@ -166,6 +182,8 @@ async function save(
 			return saveCollection(file, previous);
 		case 'art-pack':
 			return saveArt(file);
+		case 'info-tokens':
+			return saveCards(file as InfoTokenSet, download.id, previous);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}

@@ -69,4 +69,21 @@ describe('checking a shared file', () => {
 		const script = { imp: { evil: 'javascript:alert(1)' } };
 		expect(checkSharedFile('art-pack', { ...pack, pictures: script }, data).ok).toBe(false);
 	});
+
+	it('reads an info token set as the app reads one, words only', () => {
+		const set = {
+			kind: 'info-tokens',
+			format: 1,
+			id: 'cards',
+			name: 'Cards',
+			game: 'botc',
+			cards: [{ id: 'a', text: 'Are you sure?', group: 'questions', onShow: 'alert(1)' }]
+		};
+		const checked = checkSharedFile('info-tokens', set, data);
+		expect(checked.ok && checked.file).toMatchObject({
+			cards: [{ id: 'a', text: 'Are you sure?', group: 'questions' }]
+		});
+		expect(JSON.stringify(checked)).not.toContain('alert');
+		expect(checkSharedFile('info-tokens', { ...set, cards: [] }, data).ok).toBe(false);
+	});
 });

@@ -84,6 +84,15 @@
 				: tags;
 	}
 
+	/**
+	 * An info token set is published under the name given here and its author's username, as the
+	 * Storyteller's own cards are named "Your cards" on their device.
+	 */
+	function signedFile(file: unknown): unknown {
+		if (kind !== 'info-tokens' || typeof file !== 'object' || file === null) return file;
+		return { ...file, name: title.trim(), author: account.user?.username };
+	}
+
 	async function publish() {
 		if (!ok) return;
 		busy = true;
@@ -98,7 +107,7 @@
 				notes: notes.trim(),
 				listed,
 				needs: [],
-				file
+				file: signedFile(file)
 			});
 			open = false;
 			toast(t('workshop.publish.done'));

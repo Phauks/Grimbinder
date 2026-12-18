@@ -5,6 +5,12 @@ export const infoTokens = {
 	'info-tokens.group.actions': 'Actions',
 	'info-tokens.group.info': 'Info',
 	'info-tokens.custom': 'Custom',
+	'info-tokens.section': 'Section',
+	'info-tokens.game': 'Game',
+	'info-tokens.sets': 'Card sets',
+	'info-tokens.setsFind': 'Find in Workshop',
+	'info-tokens.setsNone': 'No card sets',
+	'info-tokens.setCards': { one: '{count} card', other: '{count} cards' },
 	'info-tokens.quick': 'Quick card',
 	'info-tokens.quickAbout': 'Used once, never saved',
 	'info-tokens.asks.text': 'Asks for words',
@@ -86,5 +92,14 @@ export const infoTokens = {
 	'info-tokens.fill.phrase': 'Phrase',
 	'info-tokens.fill.goal': 'Goal',
 	'info-tokens.fill.answer': 'Fill in',
-	'info-tokens.cardFor': '{card} ({name})'
+	'info-tokens.cardFor': '{card} ({name})',
+	'info-tokens.problem.not-a-set': 'This file is not an info token set.',
+	'info-tokens.problem.other-format': 'This info token set was made for another version of the app.',
+	'info-tokens.problem.no-id': 'This info token set has no id of lower-case letters, digits and hyphens.',
+	'info-tokens.problem.no-name': 'This info token set has no name.',
+	'info-tokens.problem.no-game': 'This info token set does not say which game it is for.',
+	'info-tokens.problem.too-long': 'The {where} of this info token set is too long.',
+	'info-tokens.problem.no-cards': 'This info token set has no cards.',
+	'info-tokens.problem.too-many': 'This info token set has more than 100 cards.',
+	'info-tokens.problem.bad-card': 'Card {where} of this info token set has no words, no section or a repeated id.'
 } as const;

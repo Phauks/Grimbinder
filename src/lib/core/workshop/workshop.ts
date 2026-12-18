@@ -10,6 +10,7 @@
  */
 import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
 export const WORKSHOP_API = '/api/workshop';
@@ -19,7 +20,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 
 /**
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
- * art pack a picture for each of some characters, 2026-12-18).
+ * art pack a picture for each of some characters, 2026-12-18, an info token set cards for one
+ * game's Storytellers to show, 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -28,7 +30,8 @@ export const WORKSHOP_KINDS = [
 	'script',
 	'character',
 	'collection',
-	'art-pack'
+	'art-pack',
+	'info-tokens'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
@@ -137,7 +140,7 @@ export interface WorkshopItem {
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
-	/** How many characters a collection holds, or an art pack pictures. */
+	/** How many characters a collection holds, an art pack pictures, or a set cards. */
 	count?: number;
 }
 
@@ -244,6 +247,7 @@ function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
 export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'script') return Array.isArray(file) && file.length > 0;
 	if (kind === 'art-pack') return readArtPack(file).ok;
+	if (kind === 'info-tokens') return readInfoTokenSet(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);
@@ -274,6 +278,9 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 	}
 	if (kind === 'art-pack' && isObject(file.pictures)) {
 		return { count: Object.keys(file.pictures).length };
+	}
+	if (kind === 'info-tokens' && Array.isArray(file.cards)) {
+		return { count: file.cards.length };
 	}
 	return {};
 }

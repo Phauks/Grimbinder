@@ -11,7 +11,14 @@
 		type ScriptLoadResult
 	} from '#lib/core/data/index.ts';
 	import { addAsCharacters, addAsCollection } from '#lib/features/library/add-as-kind.ts';
-	import { artKey, modeKey, ruleKey } from '#lib/features/library/library-items.ts';
+	import {
+		artKey,
+		cardSetKey,
+		modeKey,
+		ruleKey
+	} from '#lib/features/library/library-items.ts';
+	import { isInfoTokenSetFile, readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
+	import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
@@ -130,6 +137,7 @@
 			const modeKind = modeFileKind(json);
 			if (modeKind) return addMode(json, modeKind);
 			if (isArtPackFile(json)) return addArt(json);
+			if (isInfoTokenSetFile(json)) return addCards(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -176,6 +184,22 @@
 		await characterArt.add(read.pack);
 		addOpen = false;
 		onadded?.(artKey(read.pack.id));
+	}
+
+	/**
+	 * An info token set goes into this device's sets, in play for its game, and opens in the
+	 * Library (Trevor, 2026-12-18: info tokens become Workshop items).
+	 */
+	function addCards(json: unknown) {
+		const read = readInfoTokenSet(json);
+		if (!read.ok) {
+			error = t(`info-tokens.problem.${read.problem}`, { where: read.where ?? '' });
+			if (!addOpen) toast(t('scripts.add.failed'), error);
+			return;
+		}
+		infoTokenSets.add(read.set);
+		addOpen = false;
+		onadded?.(cardSetKey(read.set.id));
 	}
 
 	/** Adds what the kind confirmation settled on. */

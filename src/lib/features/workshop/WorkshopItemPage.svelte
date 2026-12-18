@@ -26,9 +26,11 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import { downloadItem, fetchItemPage, setFavourite } from './workshop-api.ts';
+	import { readInfoTokenSet, type SetCard } from '#lib/core/data/info-token-sets.ts';
+	import SetCards from '#lib/features/info-tokens/SetCards.svelte';
+	import { downloadItem, fetchItemFile, fetchItemPage, setFavourite } from './workshop-api.ts';
 	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
-	import { gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
+	import { countLabel, gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -51,6 +53,7 @@
 			try {
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
+				else if (page.item.kind === 'info-tokens') void loadCards();
 			} catch (e) {
 				problem = errorMessage(e);
 			}
@@ -58,6 +61,17 @@
 	});
 
 	const item = $derived(page?.item);
+
+	/** An info token set's cards, read from its newest file (not counted as a download). */
+	let setCards = $state.raw<SetCard[]>();
+	async function loadCards() {
+		try {
+			const read = readInfoTokenSet((await fetchItemFile(id)).file);
+			if (read.ok) setCards = read.set.cards;
+		} catch {
+			// The cards stay "None"; Download says what went wrong.
+		}
+	}
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
@@ -151,11 +165,14 @@
 			<dd>{typeName(i.game, i.type)}</dd>
 		{/if}
 		{#if i.count !== undefined}
-			<dt>{t('library.characters')}</dt>
+			<dt>{countLabel(i.kind)}</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
-		<dt>{t('workshop.fact.players')}</dt>
-		<dd>{playersText(i)}</dd>
+		<!-- A set of cards suits any table, so it has no players row. -->
+		{#if i.kind !== 'info-tokens'}
+			<dt>{t('workshop.fact.players')}</dt>
+			<dd>{playersText(i)}</dd>
+		{/if}
 		<dt>{t('workshop.fact.version')}</dt>
 		<dd class="num" data-testid="workshop-version">{intl.number(i.version)}</dd>
 		<dt>{t('workshop.fact.updated')}</dt>
@@ -245,6 +262,16 @@
 				<NoneState />
 			{/if}
 		</PageSection>
+
+		{#if page.item.kind === 'info-tokens'}
+			<PageSection title={t('workshop.fact.cards')} count={page.item.count}>
+				{#if setCards}
+					<SetCards cards={setCards} />
+				{:else}
+					<NoneState />
+				{/if}
+			</PageSection>
+		{/if}
 
 		<PageSection title={t('workshop.needs')} count={page.needs.length}>
 			{#if page.needs.length === 0}

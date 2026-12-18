@@ -5,7 +5,7 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
-	import { MAX_ASKED_CHARACTERS } from '#lib/core/data/info-tokens.ts';
+	import { INFO_TOKEN_GROUPS, MAX_ASKED_CHARACTERS } from '#lib/core/data/info-tokens.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import SharedPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -27,11 +27,11 @@
 		type EditorFields
 	} from './custom-token-editor.ts';
 	import {
+		MAX_CARD_TEXT,
 		MAX_CHOICE_TEXT,
-		MAX_CHOICES,
-		MAX_CUSTOM_TEXT,
-		type CustomInfoToken
-	} from './custom-tokens.ts';
+		MAX_CHOICES
+	} from '#lib/core/data/info-token-cards.ts';
+	import type { CustomInfoToken } from './custom-tokens.ts';
 	import { customInfoTokens } from './custom-tokens.svelte.ts';
 	import CardEditorLayout from './CardEditorLayout.svelte';
 	import RichTextField from '#lib/ui/primitives/RichTextField.svelte';
@@ -39,9 +39,11 @@
 	interface Props {
 		/** Characters a card can belong to (the script's, or every one off a game). */
 		characters: readonly Character[];
+		/** The game a new card is worded for. */
+		game: string;
 	}
 
-	let { characters }: Props = $props();
+	let { characters, game }: Props = $props();
 
 	let open = $state(false);
 	/** The edit dialog shows the card's text, or the characters it belongs to. */
@@ -72,10 +74,11 @@
 
 	function save() {
 		if (!plainText(editing.text).trim()) return;
-		customInfoTokens.save(editing.text, editing.id, {
+		customInfoTokens.save(editing.text, game, editing.id, {
 			characterIds: editing.characterIds,
 			asks: editorAsks(editing),
-			answerOnly: editing.answerOnly
+			answerOnly: editing.answerOnly,
+			group: editing.group
 		});
 		open = false;
 	}
@@ -116,10 +119,20 @@
 			<RichTextField
 				bind:value={editing.text}
 				label={t('info-tokens.text')}
-				maxlength={MAX_CUSTOM_TEXT}
+				maxlength={MAX_CARD_TEXT}
 				multiline
 				lists
 				display
+			/>
+			<!-- Its section (Trevor, 2026-12-16) once shared in an info token set. -->
+			<Select
+				label={t('info-tokens.section')}
+				value={editing.group}
+				options={INFO_TOKEN_GROUPS.map((value) => ({
+					value,
+					label: t(`info-tokens.group.${value}`)
+				}))}
+				onChange={(value) => (editing.group = value)}
 			/>
 			<!-- Each thing it asks for, set on its own (Trevor, 2026-10-18). -->
 			<Select
