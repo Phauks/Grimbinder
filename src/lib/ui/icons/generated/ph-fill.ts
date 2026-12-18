@@ -162,6 +162,7 @@ import ph_magnifying_glass_fill from '~icons/ph/magnifying-glass-fill';
 import ph_map_trifold_fill from '~icons/ph/map-trifold-fill';
 import ph_mask_happy_fill from '~icons/ph/mask-happy-fill';
 import ph_mask_sad_fill from '~icons/ph/mask-sad-fill';
+import ph_medal_fill from '~icons/ph/medal-fill';
 import ph_megaphone_fill from '~icons/ph/megaphone-fill';
 import ph_megaphone_simple_fill from '~icons/ph/megaphone-simple-fill';
 import ph_microphone_fill from '~icons/ph/microphone-fill';
@@ -253,6 +254,7 @@ import ph_trash_fill from '~icons/ph/trash-fill';
 import ph_trash_simple_fill from '~icons/ph/trash-simple-fill';
 import ph_tree_fill from '~icons/ph/tree-fill';
 import ph_triangle_fill from '~icons/ph/triangle-fill';
+import ph_trophy_fill from '~icons/ph/trophy-fill';
 import ph_umbrella_fill from '~icons/ph/umbrella-fill';
 import ph_upload_simple_fill from '~icons/ph/upload-simple-fill';
 import ph_user_fill from '~icons/ph/user-fill';
@@ -439,6 +441,7 @@ const icons: IconMap = {
 	'ph:map-trifold-fill': ph_map_trifold_fill,
 	'ph:mask-happy-fill': ph_mask_happy_fill,
 	'ph:mask-sad-fill': ph_mask_sad_fill,
+	'ph:medal-fill': ph_medal_fill,
 	'ph:megaphone-fill': ph_megaphone_fill,
 	'ph:megaphone-simple-fill': ph_megaphone_simple_fill,
 	'ph:microphone-fill': ph_microphone_fill,
@@ -530,6 +533,7 @@ const icons: IconMap = {
 	'ph:trash-simple-fill': ph_trash_simple_fill,
 	'ph:tree-fill': ph_tree_fill,
 	'ph:triangle-fill': ph_triangle_fill,
+	'ph:trophy-fill': ph_trophy_fill,
 	'ph:umbrella-fill': ph_umbrella_fill,
 	'ph:upload-simple-fill': ph_upload_simple_fill,
 	'ph:user-fill': ph_user_fill,

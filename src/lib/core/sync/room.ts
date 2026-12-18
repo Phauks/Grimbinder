@@ -10,7 +10,7 @@
 import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
-import type { ProfileDetail } from '#lib/core/profile/index.ts';
+import type { ProfileDetail, ShownAchievement } from '#lib/core/profile/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import { feedbackView, type MemberFeedback } from './room-feedback.ts';
@@ -74,6 +74,8 @@ export interface RoomMember {
 	/** The tag-line and details on their profile (Trevor, 2026-11-01); absent when they wrote none. */
 	tagline?: string;
 	details?: ProfileDetail[];
+	/** The earned achievements they show on their profile (2026-12-18); absent when none. */
+	achievements?: ShownAchievement[];
 	/**
 	 * The game on the table when this phone was last connected. A phone that sleeps or goes to
 	 * the background stays in that game's name lists (`HostView.away`) until it comes back.

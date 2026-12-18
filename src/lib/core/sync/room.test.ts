@@ -210,6 +210,24 @@ describe('the live room', () => {
 		expect(seat(room, 'alex', 'c').members[0]).toMatchObject(words);
 	});
 
+	it('shares the achievements a seated player shows on their profile (2026-12-18)', () => {
+		const shown = { name: 'Good listener', set: 'Firsts', game: 'botc', character: 'empath' };
+		let room = roomWith('alex', 'sam');
+		room = setLook(room, 'alex', { avatar: 'initials', achievements: [shown, { name: 'x' }] });
+		expect(room.members[0]).toEqual({
+			memberId: 'alex',
+			avatar: 'initials',
+			achievements: [shown]
+		});
+		expect(setLook(room, 'alex', { avatar: 'initials', achievements: [shown] })).toBe(room);
+		room = seated(room, 'alex', 'Alex', 'a');
+		expect(townView(room).profiles).toEqual({ a: { achievements: [shown] } });
+		// Hiding them all clears them.
+		expect(setLook(room, 'alex', { avatar: 'initials' }).members[0]).not.toHaveProperty(
+			'achievements'
+		);
+	});
+
 	it('turns phones away once the room is full', () => {
 		let room = newRoom('hash');
 		for (let i = 0; i < MAX_MEMBERS; i++) room = join(room, `m${i}`)!;

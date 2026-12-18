@@ -162,6 +162,7 @@ import ph_magnifying_glass_duotone from '~icons/ph/magnifying-glass-duotone';
 import ph_map_trifold_duotone from '~icons/ph/map-trifold-duotone';
 import ph_mask_happy_duotone from '~icons/ph/mask-happy-duotone';
 import ph_mask_sad_duotone from '~icons/ph/mask-sad-duotone';
+import ph_medal_duotone from '~icons/ph/medal-duotone';
 import ph_megaphone_duotone from '~icons/ph/megaphone-duotone';
 import ph_megaphone_simple_duotone from '~icons/ph/megaphone-simple-duotone';
 import ph_microphone_duotone from '~icons/ph/microphone-duotone';
@@ -253,6 +254,7 @@ import ph_trash_duotone from '~icons/ph/trash-duotone';
 import ph_trash_simple_duotone from '~icons/ph/trash-simple-duotone';
 import ph_tree_duotone from '~icons/ph/tree-duotone';
 import ph_triangle_duotone from '~icons/ph/triangle-duotone';
+import ph_trophy_duotone from '~icons/ph/trophy-duotone';
 import ph_umbrella_duotone from '~icons/ph/umbrella-duotone';
 import ph_upload_simple_duotone from '~icons/ph/upload-simple-duotone';
 import ph_user_duotone from '~icons/ph/user-duotone';
@@ -439,6 +441,7 @@ const icons: IconMap = {
 	'ph:map-trifold-duotone': ph_map_trifold_duotone,
 	'ph:mask-happy-duotone': ph_mask_happy_duotone,
 	'ph:mask-sad-duotone': ph_mask_sad_duotone,
+	'ph:medal-duotone': ph_medal_duotone,
 	'ph:megaphone-duotone': ph_megaphone_duotone,
 	'ph:megaphone-simple-duotone': ph_megaphone_simple_duotone,
 	'ph:microphone-duotone': ph_microphone_duotone,
@@ -530,6 +533,7 @@ const icons: IconMap = {
 	'ph:trash-simple-duotone': ph_trash_simple_duotone,
 	'ph:tree-duotone': ph_tree_duotone,
 	'ph:triangle-duotone': ph_triangle_duotone,
+	'ph:trophy-duotone': ph_trophy_duotone,
 	'ph:umbrella-duotone': ph_umbrella_duotone,
 	'ph:upload-simple-duotone': ph_upload_simple_duotone,
 	'ph:user-duotone': ph_user_duotone,

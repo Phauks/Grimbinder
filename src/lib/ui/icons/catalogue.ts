@@ -164,6 +164,8 @@ export const ICON_SLOTS = {
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
 	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
+	/** An achievement, and the Workshop's and Library's achievements sets (2026-12-18). */
+	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },

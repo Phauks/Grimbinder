@@ -4,12 +4,14 @@
  * this device remembers which version of which item each is, so an item's page can say
  * "In your Library".
  */
+import { readAchievementSet } from '#lib/core/achievements/index.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
@@ -31,8 +33,8 @@ interface Downloaded {
 	kind: WorkshopKind;
 	version: number;
 	/**
-	 * The script's id, the mode's or rule's id, the saved character's, the collection's or the
-	 * art pack's id.
+	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
+	 * art pack's or the achievements set's id.
 	 */
 	ref: string;
 }
@@ -63,6 +65,8 @@ function present(entry: Downloaded): boolean {
 			return characterCollections.get(entry.ref) !== undefined;
 		case 'art-pack':
 			return characterArt.pack(entry.ref) !== undefined;
+		case 'achievements':
+			return achievementSets.get(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -109,6 +113,16 @@ async function saveArt(file: unknown): Promise<string> {
 	if (!read.ok) throw new AddError(t(`art.problem.${read.problem}`, { where: read.where ?? '' }));
 	await characterArt.add(read.pack, false);
 	return read.pack.id;
+}
+
+/** A downloaded achievements set: kept in the Library, and the Profile reads it (2026-12-18). */
+function saveAchievements(file: unknown): string {
+	const read = readAchievementSet(file);
+	if (!read.ok) {
+		throw new AddError(t(`achievements.problem.${read.problem}`, { where: read.where ?? '' }));
+	}
+	achievementSets.add(read.set);
+	return read.set.id;
 }
 
 /** The version of item `id` in the Library, or undefined when it isn't there. */
@@ -166,6 +180,8 @@ async function save(
 			return saveCollection(file, previous);
 		case 'art-pack':
 			return saveArt(file);
+		case 'achievements':
+			return saveAchievements(file);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}

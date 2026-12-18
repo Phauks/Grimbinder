@@ -40,8 +40,9 @@
 	import CharacterPane from './CharacterPane.svelte';
 	import CollectionPane from './CollectionPane.svelte';
 	import ModePane from './ModePane.svelte';
+	import AchievementsPane from './AchievementsPane.svelte';
 	import ArtPane from './ArtPane.svelte';
-	import { artAt, itemJson, modeAt, storeItems } from './item-files.ts';
+	import { achievementsAt, artAt, itemJson, modeAt, storeItems } from './item-files.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
 	import FolderNameDialog from './FolderNameDialog.svelte';
@@ -371,10 +372,18 @@
 	);
 	const openMode = $derived(modeAt(openKey));
 	const openArt = $derived(artAt(openKey));
+	const openAchievements = $derived(achievementsAt(openKey));
 	// Closing the pane, or the item going (deleted here or elsewhere), clears it.
 	const paneOpen = {
 		get open() {
-			return !!(openScript || openCharacter || openCollection || openMode || openArt);
+			return !!(
+				openScript ||
+				openCharacter ||
+				openCollection ||
+				openMode ||
+				openArt ||
+				openAchievements
+			);
 		},
 		set open(value: boolean) {
 			if (!value) openKey = undefined;
@@ -673,6 +682,12 @@
 			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
 			pack={openArt}
 			{data}
+			{inline}
+		/>
+	{:else if openAchievements}
+		<AchievementsPane
+			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
+			set={openAchievements}
 			{inline}
 		/>
 	{:else if inline}

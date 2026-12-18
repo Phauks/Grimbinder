@@ -162,6 +162,7 @@ import ph_magnifying_glass_thin from '~icons/ph/magnifying-glass-thin';
 import ph_map_trifold_thin from '~icons/ph/map-trifold-thin';
 import ph_mask_happy_thin from '~icons/ph/mask-happy-thin';
 import ph_mask_sad_thin from '~icons/ph/mask-sad-thin';
+import ph_medal_thin from '~icons/ph/medal-thin';
 import ph_megaphone_thin from '~icons/ph/megaphone-thin';
 import ph_megaphone_simple_thin from '~icons/ph/megaphone-simple-thin';
 import ph_microphone_thin from '~icons/ph/microphone-thin';
@@ -253,6 +254,7 @@ import ph_trash_thin from '~icons/ph/trash-thin';
 import ph_trash_simple_thin from '~icons/ph/trash-simple-thin';
 import ph_tree_thin from '~icons/ph/tree-thin';
 import ph_triangle_thin from '~icons/ph/triangle-thin';
+import ph_trophy_thin from '~icons/ph/trophy-thin';
 import ph_umbrella_thin from '~icons/ph/umbrella-thin';
 import ph_upload_simple_thin from '~icons/ph/upload-simple-thin';
 import ph_user_thin from '~icons/ph/user-thin';
@@ -439,6 +441,7 @@ const icons: IconMap = {
 	'ph:map-trifold-thin': ph_map_trifold_thin,
 	'ph:mask-happy-thin': ph_mask_happy_thin,
 	'ph:mask-sad-thin': ph_mask_sad_thin,
+	'ph:medal-thin': ph_medal_thin,
 	'ph:megaphone-thin': ph_megaphone_thin,
 	'ph:megaphone-simple-thin': ph_megaphone_simple_thin,
 	'ph:microphone-thin': ph_microphone_thin,
@@ -530,6 +533,7 @@ const icons: IconMap = {
 	'ph:trash-simple-thin': ph_trash_simple_thin,
 	'ph:tree-thin': ph_tree_thin,
 	'ph:triangle-thin': ph_triangle_thin,
+	'ph:trophy-thin': ph_trophy_thin,
 	'ph:umbrella-thin': ph_umbrella_thin,
 	'ph:upload-simple-thin': ph_upload_simple_thin,
 	'ph:user-thin': ph_user_thin,

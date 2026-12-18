@@ -5,7 +5,7 @@
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
-import type { ProfileDetail, ProfileWords } from '#lib/core/profile/index.ts';
+import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/profile/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
@@ -81,6 +81,7 @@ export type ClientMessage =
 			picture?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
+			achievements?: ShownAchievement[];
 	  }
 	/** Reports the picture on another player's seat to the Storyteller (2026-10-27). */
 	| { type: 'report-picture'; seatId: SeatId }

@@ -162,6 +162,7 @@ import ph_magnifying_glass_bold from '~icons/ph/magnifying-glass-bold';
 import ph_map_trifold_bold from '~icons/ph/map-trifold-bold';
 import ph_mask_happy_bold from '~icons/ph/mask-happy-bold';
 import ph_mask_sad_bold from '~icons/ph/mask-sad-bold';
+import ph_medal_bold from '~icons/ph/medal-bold';
 import ph_megaphone_bold from '~icons/ph/megaphone-bold';
 import ph_megaphone_simple_bold from '~icons/ph/megaphone-simple-bold';
 import ph_microphone_bold from '~icons/ph/microphone-bold';
@@ -253,6 +254,7 @@ import ph_trash_bold from '~icons/ph/trash-bold';
 import ph_trash_simple_bold from '~icons/ph/trash-simple-bold';
 import ph_tree_bold from '~icons/ph/tree-bold';
 import ph_triangle_bold from '~icons/ph/triangle-bold';
+import ph_trophy_bold from '~icons/ph/trophy-bold';
 import ph_umbrella_bold from '~icons/ph/umbrella-bold';
 import ph_upload_simple_bold from '~icons/ph/upload-simple-bold';
 import ph_user_bold from '~icons/ph/user-bold';
@@ -439,6 +441,7 @@ const icons: IconMap = {
 	'ph:map-trifold-bold': ph_map_trifold_bold,
 	'ph:mask-happy-bold': ph_mask_happy_bold,
 	'ph:mask-sad-bold': ph_mask_sad_bold,
+	'ph:medal-bold': ph_medal_bold,
 	'ph:megaphone-bold': ph_megaphone_bold,
 	'ph:megaphone-simple-bold': ph_megaphone_simple_bold,
 	'ph:microphone-bold': ph_microphone_bold,
@@ -530,6 +533,7 @@ const icons: IconMap = {
 	'ph:trash-simple-bold': ph_trash_simple_bold,
 	'ph:tree-bold': ph_tree_bold,
 	'ph:triangle-bold': ph_triangle_bold,
+	'ph:trophy-bold': ph_trophy_bold,
 	'ph:umbrella-bold': ph_umbrella_bold,
 	'ph:upload-simple-bold': ph_upload_simple_bold,
 	'ph:user-bold': ph_user_bold,

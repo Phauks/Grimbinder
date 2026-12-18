@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import { readAchievementSet, type AchievementSet } from '#lib/core/achievements/index.ts';
 	import { loadScript } from '#lib/core/data/script.ts';
 	import {
 		workshopItemHref,
@@ -9,6 +10,7 @@
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
+	import AchievementList from '#lib/features/achievements/AchievementList.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -26,7 +28,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import { downloadItem, fetchItemPage, setFavourite } from './workshop-api.ts';
+	import { downloadItem, fetchItemFile, fetchItemPage, setFavourite } from './workshop-api.ts';
 	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
 	import { gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
 
@@ -51,6 +53,7 @@
 			try {
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
+				else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
 			} catch (e) {
 				problem = errorMessage(e);
 			}
@@ -58,6 +61,20 @@
 	});
 
 	const item = $derived(page?.item);
+
+	/**
+	 * An achievements set's own achievements, read from its file uncounted (Trevor, 2026-12-18),
+	 * each with how it is earned as the app words it.
+	 */
+	let achievements = $state.raw<AchievementSet | undefined>();
+	async function loadAchievements(itemId: string) {
+		try {
+			const read = readAchievementSet((await fetchItemFile(itemId)).file);
+			if (read.ok) achievements = read.set;
+		} catch {
+			// The page still shows; the list stays empty.
+		}
+	}
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
@@ -151,7 +168,7 @@
 			<dd>{typeName(i.game, i.type)}</dd>
 		{/if}
 		{#if i.count !== undefined}
-			<dt>{t('library.characters')}</dt>
+			<dt>{i.kind === 'achievements' ? t('achievements.title') : t('library.characters')}</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
 		<dt>{t('workshop.fact.players')}</dt>
@@ -245,6 +262,16 @@
 				<NoneState />
 			{/if}
 		</PageSection>
+
+		{#if page.item.kind === 'achievements'}
+			<PageSection title={t('achievements.title')} count={page.item.count}>
+				{#if achievements}
+					<AchievementList set={achievements} />
+				{:else}
+					<NoneState />
+				{/if}
+			</PageSection>
+		{/if}
 
 		<PageSection title={t('workshop.needs')} count={page.needs.length}>
 			{#if page.needs.length === 0}
