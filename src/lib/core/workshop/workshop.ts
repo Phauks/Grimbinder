@@ -47,6 +47,8 @@ export const MAX_TAGS = 4;
 export const MAX_NEEDS = 20;
 /** The largest file one version may hold, in characters of JSON. */
 export const MAX_FILE = 512_000;
+/** The largest tests file one version may hold, in characters of JSON. */
+export const MAX_TESTS = 256_000;
 /** The most items one account may have published. */
 export const MAX_ITEMS_PER_AUTHOR = 100;
 /** Versions whose files are kept; older ones keep their notes only. */
@@ -86,6 +88,11 @@ export interface WorkshopPublish {
 	needs: string[];
 	/** The item itself, as the Library would save it to a file. */
 	file: unknown;
+	/**
+	 * Its own tests, a tests file (M100, src/lib/core/testing/item-tests/format.ts), kept beside
+	 * the file and never part of it. Left out when the author has none.
+	 */
+	tests?: unknown;
 }
 
 /** One item, as Search lists it. */
@@ -152,6 +159,8 @@ export interface WorkshopDownload {
 	id: string;
 	version: number;
 	file: unknown;
+	/** The version's tests file, when its author published one. */
+	tests?: unknown;
 }
 
 /** `GET /api/workshop/mine`: what the signed-in account published and favourited. */
@@ -274,6 +283,7 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 	}
 
 	if (!fitsKind(kind, body.file) || JSON.stringify(body.file).length > MAX_FILE) return undefined;
+	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
 
 	return {
 		...(body.id === undefined ? {} : { id: body.id as string }),
@@ -286,8 +296,18 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 		notes,
 		listed: body.listed,
 		needs: needs as string[],
-		file: body.file
+		file: body.file,
+		...(body.tests === undefined ? {} : { tests: body.tests })
 	};
+}
+
+/**
+ * Whether `tests` is shaped like a tests file and small enough to keep: an object whose `tests`
+ * is a list of objects. What each test says is the app's to check when it runs them.
+ */
+function fitsTests(tests: unknown): boolean {
+	if (!isObject(tests) || !Array.isArray(tests.tests) || !tests.tests.every(isObject)) return false;
+	return JSON.stringify(tests).length <= MAX_TESTS;
 }
 
 /**
