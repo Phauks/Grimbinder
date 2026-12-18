@@ -54,7 +54,7 @@ describe('the games played without a board, as History counts them', () => {
 	});
 
 	it('Spyfall: the Spy wins on a framed player or a named place, and loses when caught', () => {
-		const game = startSpyfall({ players, minutes: 8 }, first);
+		const game = startSpyfall({ players, seconds: 480 }, first);
 		const end = (outcome: 'caught' | 'framed' | 'named' | 'missed' | 'escaped') =>
 			spyfallResult({ ...game, round: { ...game.round, outcome, phase: 'done' } })?.winner;
 		expect(end('framed')).toBe('spy');
@@ -65,7 +65,7 @@ describe('the games played without a board, as History counts them', () => {
 	});
 
 	it('Insider: a lost word has no winner; a caught Insider loses to the Master and Commons', () => {
-		const game = startInsider({ players, list: 'places', minutes: 5 }, first);
+		const game = startInsider({ players, list: 'places', seconds: 300 }, first);
 		const end = (outcome: 'lost' | 'caught' | 'framed' | 'escaped') =>
 			insiderResult({ ...game, round: { ...game.round, outcome, phase: 'done' } });
 		expect(end('lost')?.winner).toBeUndefined();
@@ -77,7 +77,7 @@ describe('the games played without a board, as History counts them', () => {
 	});
 
 	it('Werewords: the werewolves win by naming the Seer, the village by finding a werewolf', () => {
-		const game = startWerewords({ players, list: 'places', minutes: 4 }, first);
+		const game = startWerewords({ players, list: 'places', seconds: 240 }, first);
 		const end = (outcome: 'named' | 'missed' | 'caught' | 'escaped') =>
 			werewordsResult({ ...game, round: { ...game.round, outcome, phase: 'done' } });
 		expect(end('named')?.winner).toBe('werewolves');
