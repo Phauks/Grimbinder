@@ -695,11 +695,7 @@ export class RoomHost {
 		}
 	}
 
-	/**
-	 * Runs `run` once the room knows this device's account and has the game, with the room's
-	 * code and the script's name: New game's "Show in (group)" (plan M119), chosen before the
-	 * room or the game exists.
-	 */
+	/** Runs `run` once the room knows the account and has the game: New game's Show in (M119). */
 	onceLinked(run: (room: string, title: string) => void): void {
 		this.#linked.push(run);
 		this.#runLinked();
