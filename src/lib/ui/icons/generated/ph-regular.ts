@@ -48,6 +48,7 @@ import ph_cylinder from '~icons/ph/cylinder';
 import ph_database from '~icons/ph/database';
 import ph_desk from '~icons/ph/desk';
 import ph_device_mobile from '~icons/ph/device-mobile';
+import ph_device_tablet from '~icons/ph/device-tablet';
 import ph_door from '~icons/ph/door';
 import ph_dots_three from '~icons/ph/dots-three';
 import ph_dots_three_vertical from '~icons/ph/dots-three-vertical';
@@ -208,6 +209,7 @@ const icons: IconMap = {
 	'ph:database': ph_database,
 	'ph:desk': ph_desk,
 	'ph:device-mobile': ph_device_mobile,
+	'ph:device-tablet': ph_device_tablet,
 	'ph:door': ph_door,
 	'ph:dots-three': ph_dots_three,
 	'ph:dots-three-vertical': ph_dots_three_vertical,

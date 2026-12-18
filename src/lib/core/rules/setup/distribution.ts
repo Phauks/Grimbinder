@@ -12,7 +12,7 @@
 
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { dealtRange, setupCounts } from '#lib/core/data/ruleset/ports.ts';
+import { dealtRange, freeSetup, setupCounts } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 export type TypeCounts = Record<SeatedType, number>;
@@ -42,8 +42,15 @@ export function distribution(ruleset: Ruleset): Distribution {
 	return ruleset === BOTC ? BASE_DISTRIBUTION : table(ruleset);
 }
 
-/** The character types a game deals at some player count: Werewolf has no Outsiders or Minions. */
+/**
+ * The character types a game deals at some player count: Werewolf has no Outsiders or Minions.
+ * With no setup sheet (`free`), every type the game has that is dealt.
+ */
 export function dealtTypes(ruleset: Ruleset): SeatedType[] {
+	if (freeSetup(ruleset)) {
+		const own = new Set<string>(ruleset.types.map((t) => t.id));
+		return SEATED_TYPES.filter((type) => own.has(type));
+	}
 	const rows = Object.values(distribution(ruleset));
 	return SEATED_TYPES.filter((type) => rows.some((row) => row[type] > 0));
 }

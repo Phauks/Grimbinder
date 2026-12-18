@@ -15,6 +15,7 @@ import {
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { CallPart, Communication, VoicePhase, VoiceView } from './room-voice.ts';
+import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name and kind. */
 export interface LocalTrack extends PublishedTrack {
@@ -63,6 +64,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
+	/** Transcribe this device's own voice, while the Storyteller has transcription on (spike). */
+	| { type: 'voice-transcribe-me'; on: boolean }
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
@@ -84,7 +87,9 @@ export type VoiceClientMessage =
 	| { type: 'voice-listen'; on: boolean }
 	| { type: 'voice-spectators'; on: boolean }
 	/** How the game lets people talk: its communication part. */
-	| { type: 'voice-communication'; rules: Communication };
+	| { type: 'voice-communication'; rules: Communication }
+	/** Transcription for the game, with names a model should spell right (spike). */
+	| { type: 'voice-transcribe'; on: boolean; words?: string[] };
 
 /** Another person's track arriving on this device's connection. */
 export interface IncomingTrack {
@@ -144,6 +149,19 @@ export type VoiceServerMessage =
 	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
+	/**
+	 * Transcription (spike): whether this server can (`available`), whether the Storyteller
+	 * turned it on, whether this device opted in, and whose voices are transcribed now.
+	 */
+	| {
+			type: 'voice-transcribing';
+			available: boolean;
+			on: boolean;
+			me: boolean;
+			speakers: string[];
+	  }
+	/** A transcript line this device heard live. */
+	| { type: 'voice-transcript'; line: TranscriptLine }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -173,7 +191,9 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-spectators',
-	'voice-communication'
+	'voice-communication',
+	'voice-transcribe',
+	'voice-transcribe-me'
 ]);
 
 const MAX_SDP = 64 * 1024;
@@ -330,6 +350,11 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return m.kind === 'audio' || m.kind === 'video' || m.kind === 'chat'
 				? { type: 'voice-on', on: m.on, kind: m.kind }
 				: null;
+		case 'voice-transcribe':
+			if (typeof m.on !== 'boolean') return null;
+			return m.words === undefined
+				? { type: 'voice-transcribe', on: m.on }
+				: { type: 'voice-transcribe', on: m.on, words: cleanVocabulary(m.words) };
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -353,6 +378,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat-react',
 		'voice-spotlight',
 		'voice-unseen',
+		'voice-transcribe-me',
 		'voice-mirror'
 	].includes(message.type);
 }

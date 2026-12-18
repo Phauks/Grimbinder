@@ -107,6 +107,8 @@
 		// A Demon offered a rebirth (the Hindu's optional rule, when the game plays with it) may
 		// yet pass on: ask once the Storyteller has picked a Traveller or left the Demon dead.
 		if (grimoire.reincarnateAsk) return;
+		// A death that takes others with it (Cupid's Lovers): ask once those deaths are settled.
+		if (grimoire.linkedDeathAsk) return;
 		shown = ends;
 		winner = suggestedWinner(ends);
 		alsoWon = [];

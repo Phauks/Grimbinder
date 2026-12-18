@@ -30,7 +30,9 @@
 			room's public table only while it is open (and the whole grimoire only while its view-only link
 			is on or an admin watches), a short record of each game played in a live room with no names in it
 			(below), a report only when you send one, and your account only if you sign in. Voice, video and
-			room chat in online play are passed on, never recorded or stored.
+			room chat in online play are passed on, never recorded or stored. On our test site, if you turn
+			on transcription for your own voice, it is turned into text that only the people who heard you receive
+			(below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -262,6 +264,20 @@
 				memory only.
 			</li>
 		</ul>
+		<p>
+			Transcription is a test on our beta site only. It is off until the Storyteller turns it on,
+			and even then your voice is transcribed only if you turn on Transcribe my voice yourself.
+			While it is on, Cloudflare's Realtime service also sends your microphone to our server, which
+			leaves out the silence and sends each thing you say to Cloudflare Workers AI to be turned into
+			text (OpenAI's Whisper and Deepgram's Nova-3, both run by Cloudflare). Workers AI keeps
+			neither the audio nor the text once it answers, and does not train on them (<a
+				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
+				target="_blank"
+				rel="noreferrer">Workers AI data usage</a
+			>). Each line of text goes only to you and the people who heard you say it, and only if they
+			heard all of it. Our server keeps no audio and no text, and your device keeps the lines only
+			until you close the app.
+		</p>
 	</PageSection>
 	<PageSection title="Accounts (optional)">
 		<p>

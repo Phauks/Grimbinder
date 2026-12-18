@@ -1,8 +1,9 @@
 /**
  * A Public Town display (Trevor, 2026-10-26): a tablet in the middle of the table that shows
  * the town as everyone there knows it, and nothing else. It joins with the room's code alone,
- * as a phone does, but is no member: it sends nothing, and the room sends it only the public
- * table and the script (`TownView`).
+ * as a phone does, but is no member: the room sends it only the public table and the script
+ * (`TownView`). It sends only how it draws the board, for the Storyteller's Players, which
+ * lists it by this device's own key (room-towns.ts, Trevor 2026-12-18).
  *
  * An admin watching from Live games (plan J31) uses the same view over the admins' route,
  * unseen, and also gets the whole grimoire while the room has it.
@@ -12,11 +13,24 @@ import { liveGamePath } from '#lib/core/sync/live-games.ts';
 import {
 	parseTownSound,
 	ROOM_PROTOCOL,
+	type ClientMessage,
 	type SharedGrimoire,
 	type TownView
 } from '#lib/core/sync/room.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
+
+const KEY_STORE = 'grim-games-room-town';
+
+/** This device's key as a Public Town, kept apart from its key as a phone, so it is listed once. */
+function townKey(): string {
+	const stored = readStored<{ key: string }>(KEY_STORE);
+	if (stored?.key) return stored.key;
+	const key = randomKey();
+	writeStored(KEY_STORE, { key });
+	return key;
+}
 
 export class RoomTown {
 	view = $state.raw<TownView>();
@@ -32,13 +46,23 @@ export class RoomTown {
 	 * admin watching.
 	 */
 	readonly #sounds: RoomSounds | undefined;
+	/** Said again on every reconnect, with how the board is drawn now. */
+	readonly #hello: Extract<ClientMessage, { type: 'hello' }>;
 
-	constructor(code: string, admin = false) {
+	/** `shape`: the board is drawn in the Storyteller's shape, not filling the screen. */
+	constructor(code: string, admin = false, shape = false) {
 		this.#sounds = admin ? undefined : new RoomSounds('town');
+		// An admin's hello goes over the admins' route, which lists nothing.
+		this.#hello = {
+			type: 'hello',
+			role: 'town',
+			key: admin ? randomKey() : townKey(),
+			protocol: ROOM_PROTOCOL,
+			shape
+		};
 		this.#socket = new RoomSocket(
 			code,
-			// The room ignores a display's key; a hello still carries one.
-			{ type: 'hello', role: 'town', key: randomKey(), protocol: ROOM_PROTOCOL },
+			this.#hello,
 			(m) => {
 				if (m.type === 'town-view') {
 					this.view = m;
@@ -61,6 +85,13 @@ export class RoomTown {
 			undefined,
 			admin ? liveGamePath(code) : undefined
 		);
+	}
+
+	/** Tells the Storyteller's Players how this display draws the board now. */
+	setShape(on: boolean): void {
+		if (this.#hello.shape === on) return;
+		this.#hello.shape = on;
+		this.#socket.send({ type: 'town-shape', on });
 	}
 
 	get status() {

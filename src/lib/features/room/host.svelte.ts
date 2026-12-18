@@ -39,6 +39,7 @@ import {
 	type ServerMessage,
 	type TransferStatus,
 	type SharedGrimoire,
+	type TownEntry,
 	type TownSoundCommand,
 	type TravellerPickHostView,
 	type VoteTally
@@ -105,6 +106,7 @@ export class RoomHost {
 	grimChoices = $state.raw<ShareChoices>(GRIM_CHOICES);
 	grimoireTooLarge = $state(false); // Too large to send to Grim view.
 	watchers = $state(0); // Phones with Grim view connected now (Trevor, 2026-10-20).
+	towns = $state.raw<readonly TownEntry[]>([]); // The room's Public Town displays (room-towns.ts).
 	readonly rolesShown = new RolesShown(); // Players may see their own character, for a minute.
 	rolesSeen = $state.raw<readonly SeatId[]>([]); // Their player held the character to see it.
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
@@ -525,6 +527,16 @@ export class RoomHost {
 		this.#socket?.send({ type: 'close-script-vote' });
 	}
 
+	/** Names a Public Town display, or gives it back its number with a blank name (Trevor, 2026-12-18). */
+	renameTown(id: string, name: string): void {
+		this.#socket?.send({ type: 'rename-town', id, name });
+	}
+
+	/** Closes a Public Town display and forgets it. */
+	removeTown(id: string): void {
+		this.#socket?.send({ type: 'remove-town', id });
+	}
+
 	/**
 	 * Tells the room the game is over (End game), or running again (`undefined`, Reopen). The
 	 * room stays open, so its phones see the end; kept and sent again after a reconnect.
@@ -657,6 +669,8 @@ export class RoomHost {
 			if (this.#game) grantSit(this.#game, this.members, message, boardPlaces(this.#game));
 		} else if (message.type === 'watchers') {
 			this.watchers = message.count;
+		} else if (message.type === 'towns') {
+			this.towns = message.towns;
 		} else if (message.type === 'grimoire-wanted') {
 			this.#grimoireWanted = message.on;
 			// After a reconnect it may already be on, with the grimoire made: send it again.
@@ -713,6 +727,7 @@ export class RoomHost {
 		this.#socket?.stop();
 		this.#socket = undefined;
 		this.watchers = 0;
+		this.towns = [];
 		this.#grimoireWanted = false;
 		this.code = undefined;
 		this.members = [];

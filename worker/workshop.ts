@@ -135,6 +135,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				at INTEGER NOT NULL,
 				notes TEXT NOT NULL,
 				file TEXT,
+				tests TEXT,
 				PRIMARY KEY (item, version)
 			);
 			CREATE TABLE IF NOT EXISTS favourite (
@@ -195,14 +196,19 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	/** The newest version's file, not counted: a look before downloading. */
 	async file(id: string): Promise<WorkshopDownload | undefined> {
 		const found = this.sql
-			.exec<{ version: number; file: string }>(
-				`SELECT version.version, version.file FROM item JOIN version
+			.exec<{ version: number; file: string; tests: string | null }>(
+				`SELECT version.version, version.file, version.tests FROM item JOIN version
 					ON version.item = item.id AND version.version = item.version WHERE item.id = ?`,
 				id
 			)
 			.toArray()[0];
 		if (!found) return undefined;
-		return { id, version: found.version, file: JSON.parse(found.file) };
+		return {
+			id,
+			version: found.version,
+			file: JSON.parse(found.file),
+			...(found.tests === null ? {} : { tests: JSON.parse(found.tests) })
+		};
 	}
 
 	async publish(
@@ -261,16 +267,17 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			);
 		}
 		this.sql.exec(
-			'INSERT INTO version (item, version, at, notes, file) VALUES (?, ?, ?, ?, ?)',
+			'INSERT INTO version (item, version, at, notes, file, tests) VALUES (?, ?, ?, ?, ?, ?)',
 			id,
 			version,
 			now,
 			item.notes,
-			JSON.stringify(item.file)
+			JSON.stringify(item.file),
+			item.tests === undefined ? null : JSON.stringify(item.tests)
 		);
-		// Older versions keep their notes; only the newest few keep their files.
+		// Older versions keep their notes; only the newest few keep their files and tests.
 		this.sql.exec(
-			'UPDATE version SET file = NULL WHERE item = ? AND version <= ?',
+			'UPDATE version SET file = NULL, tests = NULL WHERE item = ? AND version <= ?',
 			id,
 			version - KEPT_FILES
 		);

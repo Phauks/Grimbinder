@@ -57,7 +57,7 @@
 
 	onMount(() => {
 		if (room) {
-			town = new RoomTown(room, admin);
+			town = new RoomTown(room, admin, playerSettings.current.townMatchShape);
 			// Your games on Join game opens it here again (Trevor, 2026-10-26).
 			if (!admin) rememberRoom(room, undefined, true);
 		}
@@ -100,9 +100,11 @@
 			? t('room.notACode')
 			: town?.refusedReason === 'too-old'
 				? t('room.tooOld')
-				: status === 'refused' || status === 'closed'
-					? t('room.closedOrWrong')
-					: undefined
+				: town?.refusedReason === 'removed'
+					? t('room.town.removed')
+					: status === 'refused' || status === 'closed'
+						? t('room.closedOrWrong')
+						: undefined
 	);
 	// A closed room leaves Your games, as it does for a phone.
 	$effect(() => {
@@ -112,6 +114,8 @@
 	/** The town in the Storyteller's board's shape (Trevor, 2026-10-27), on unless switched off. */
 	const townShape = $derived(playerSettings.current.townMatchShape);
 	const showTown = $derived(!message && !!script && !!table?.seats.length);
+	// The Storyteller's Players says how this display draws the board (Trevor, 2026-12-18).
+	$effect(() => town?.setShape(townShape));
 	/**
 	 * The Storyteller's day timer, as phones show it (Trevor, 2026-10-26: "During day, public
 	 * Town can show the timer as well"); their board sends it during the day only.

@@ -11,7 +11,6 @@
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import HeldAbilityPill from '#lib/features/grimoire/HeldAbilityPill.svelte';
-	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import { swallowNextClick } from '#lib/ui/tap.ts';
@@ -255,13 +254,7 @@
 
 {#snippet face()}
 	{#if character}
-		<CharacterToken
-			{character}
-			alignment={seat.alignment}
-			{size}
-			showName={preferences.current.tokenAppearance.boardNames}
-			{nightNumbers}
-		/>
+		<CharacterToken {character} alignment={seat.alignment} {size} showName {nightNumbers} />
 	{/if}
 {/snippet}
 

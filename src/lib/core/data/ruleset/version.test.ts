@@ -11,7 +11,8 @@ import { ALL_RULESETS } from './index.ts';
 
 /**
  * Each game's file at each version. Changing a ruleset's file fails this test: raise its
- * `version`, then record the new hash here.
+ * `version`, then record the new hash here. The `about` line is left out: it summarises the
+ * game for people choosing it, and a mode written for the game is unaffected when it changes.
  */
 const FILE_HASH: Record<string, Record<number, string>> = {
 	botc: { 1: 'dbda35b875df445f' },
@@ -21,7 +22,10 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 };
 
 function fileHash(id: string): string {
-	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8');
+	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8').replace(
+		/^\t"about": .*,\n/m,
+		''
+	);
 	return createHash('sha256').update(text).digest('hex').slice(0, 16);
 }
 

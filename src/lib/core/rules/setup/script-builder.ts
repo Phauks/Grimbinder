@@ -6,6 +6,7 @@
  * Order: TPI's Sort Order (`sortByStandardOrder`), as on official scripts. Output is TPI's
  * script format, so it loads, saves and shares like any other script.
  */
+import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import {
@@ -59,6 +60,12 @@ export interface BuiltScriptDetails {
 	version?: string;
 	/** What the script is about (`ScriptMeta.description`); left out of `_meta` when empty. */
 	description?: string;
+	/**
+	 * The game the script plays (`ScriptMeta.ruleset`, Trevor 2026-12-18: the builder chooses
+	 * the game it is built for); left out for Blood on the Clocktower, the game a script with
+	 * none plays.
+	 */
+	game?: string;
 }
 
 /**
@@ -78,6 +85,7 @@ export function builtScriptJson(
 	if (version) meta.version = version;
 	const description = details.description?.trim();
 	if (description) meta.description = description;
+	if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
 	return [
 		meta,
 		...scriptOrder(ids, data, homebrew).map((id) =>

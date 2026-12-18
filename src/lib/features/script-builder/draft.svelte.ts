@@ -2,6 +2,7 @@ import type { CharacterId, SeatedType } from '#lib/core/data/types.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { VariationOf } from '#lib/features/scripts/saved-scripts.ts';
+import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import { emptyDraft, parseDraft, type DraftCredit, type ScriptDraft } from './draft.ts';
 
 const STORAGE_KEY = 'grim-games:script-builder';
@@ -23,6 +24,22 @@ class ScriptBuilderDraft {
 		this.#draft = next;
 		// No storage: the draft lasts this visit only.
 		writeStored(STORAGE_KEY, next);
+	}
+
+	/**
+	 * Builds for another game: an empty script of that game, as its characters, types and
+	 * counts are its own. The name, author and the rest of the details stay.
+	 */
+	setGame(game: string): void {
+		const { name, author, scriptVersion, description } = this.#draft;
+		const next: ScriptDraft = {
+			...emptyDraft(game === DEFAULT_GAME ? undefined : game),
+			name,
+			author
+		};
+		if (scriptVersion) next.scriptVersion = scriptVersion;
+		if (description) next.description = description;
+		this.#set(next);
 	}
 
 	setName(name: string): void {
@@ -118,8 +135,9 @@ class ScriptBuilderDraft {
 		this.#set(draft);
 	}
 
+	/** An empty script, for the game the last one was built for. */
 	clear(): void {
-		this.#set(emptyDraft());
+		this.#set(emptyDraft(this.#draft.game));
 	}
 }
 
