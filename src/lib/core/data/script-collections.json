@@ -1825,6 +1825,79 @@
 						"otherNightReminder": "On the third night, wake the Drunk and show them their real role."
 					},
 					{
+						"id": "minion",
+						"name": "Minion",
+						"team": "minion",
+						"ability": "You are on the Werewolf team, and you know who the Werewolves are, but you do not wake with them. The Seer sees you as a Villager.",
+						"rules": {
+							"evilInfo": {
+								"anyPlayerCount": true
+							},
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "minion",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "townsfolk",
+										"values": [-1]
+									}
+								]
+							}
+						},
+						"firstNightReminder": "The Minion wakes. The Werewolves raise their hands so the Minion sees who they are, without opening their eyes."
+					},
+					{
+						"id": "sorceress",
+						"name": "Sorceress",
+						"team": "minion",
+						"ability": "You are on the Werewolf team. Each night, point to a player: the Moderator tells you if they are the Seer. Neither you nor the Werewolves know each other.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "seer"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "seer"
+								}
+							},
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "minion",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "townsfolk",
+										"values": [-1]
+									}
+								]
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Sorceress points to tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
+						},
+						"firstNightReminder": "The Sorceress points to a player. Place the Seen token beside them. Thumbs-up if that player is the Seer; shake your head if not.",
+						"otherNightReminder": "The Sorceress points to a player. Place the Seen token beside them. Thumbs-up if that player is the Seer; shake your head if not.",
+						"reminders": ["Seen"]
+					},
+					{
 						"id": "uwfool",
 						"name": "Fool",
 						"team": "townsfolk",

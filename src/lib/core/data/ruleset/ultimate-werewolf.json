@@ -1,7 +1,7 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 1,
+	"version": 2,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
 	"terms": {
 		"host": "Moderator",
@@ -11,6 +11,7 @@
 	},
 	"types": [
 		{ "id": "townsfolk", "one": "Villager", "many": "Villagers", "alignment": "good" },
+		{ "id": "minion", "one": "Werewolf team", "many": "Werewolf team", "alignment": "evil" },
 		{ "id": "demon", "one": "Werewolf", "many": "Werewolves", "alignment": "evil" }
 	],
 	"alignments": [
@@ -22,16 +23,16 @@
 		"min": 6,
 		"max": 15,
 		"counts": {
-			"6": { "townsfolk": 5, "demon": 1 },
-			"7": { "townsfolk": 6, "demon": 1 },
-			"8": { "townsfolk": 7, "demon": 1 },
-			"9": { "townsfolk": 7, "demon": 2 },
-			"10": { "townsfolk": 8, "demon": 2 },
-			"11": { "townsfolk": 9, "demon": 2 },
-			"12": { "townsfolk": 9, "demon": 3 },
-			"13": { "townsfolk": 10, "demon": 3 },
-			"14": { "townsfolk": 11, "demon": 3 },
-			"15": { "townsfolk": 12, "demon": 3 }
+			"6": { "townsfolk": 5, "minion": 0, "demon": 1 },
+			"7": { "townsfolk": 6, "minion": 0, "demon": 1 },
+			"8": { "townsfolk": 7, "minion": 0, "demon": 1 },
+			"9": { "townsfolk": 7, "minion": 0, "demon": 2 },
+			"10": { "townsfolk": 8, "minion": 0, "demon": 2 },
+			"11": { "townsfolk": 9, "minion": 0, "demon": 2 },
+			"12": { "townsfolk": 9, "minion": 0, "demon": 3 },
+			"13": { "townsfolk": 10, "minion": 0, "demon": 3 },
+			"14": { "townsfolk": 11, "minion": 0, "demon": 3 },
+			"15": { "townsfolk": 12, "minion": 0, "demon": 3 }
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },

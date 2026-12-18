@@ -56,7 +56,7 @@ test('Ultimate Werewolf starts from New game with its own roles and one Werewolf
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
 	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '1']);
-	for (const name of ['Bodyguard', 'Witch', 'Lycan', 'Apprentice Seer', 'Wolf Cub', 'Stalwart'])
+	for (const name of ['Bodyguard', 'Witch', 'Lycan', 'Apprentice Seer', 'Wolf Cub', 'Minion'])
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
 		).toBeVisible();

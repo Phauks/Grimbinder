@@ -246,8 +246,14 @@ export function sheetWithOwnPlaces(
 		const stuck = left.length === waiting.length;
 		waiting = left;
 		if (!stuck) continue;
-		// Nothing more places by its neighbour: the first one with a stage goes at its end.
-		const next = waiting.find((w) => w.stage !== undefined);
+		// Nothing more places by its neighbour: the first one with a stage goes at its end, one
+		// not waiting on another still to be placed first (Ultimate Werewolf's Sorceress after
+		// its Seer, both custom).
+		const pending = (w: (typeof waiting)[number]) =>
+			w.after !== undefined && waiting.some((o) => o.id === w.after);
+		const next =
+			waiting.find((w) => w.stage !== undefined && !pending(w)) ??
+			waiting.find((w) => w.stage !== undefined);
 		if (!next) break;
 		const bands = BANDS[night === 'first' ? 'firstNight' : 'otherNight'];
 		const rank = bands.indexOf(next.stage!);

@@ -34,7 +34,8 @@
 					"matches": {
 						"expected": {
 							"townsfolk": [5],
-							"demon": [1]
+							"demon": [1],
+							"minion": [0]
 						},
 						"warnings": []
 					}
@@ -61,7 +62,8 @@
 					"matches": {
 						"expected": {
 							"townsfolk": [7],
-							"demon": [2]
+							"demon": [2],
+							"minion": [0]
 						},
 						"warnings": []
 					}
@@ -238,7 +240,8 @@
 					"matches": {
 						"expected": {
 							"townsfolk": [7],
-							"demon": [2]
+							"demon": [2],
+							"minion": [0]
 						},
 						"warnings": []
 					}
@@ -311,6 +314,57 @@
 				{
 					"probe": "night.killMax",
 					"is": [0, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Minion takes a Villager's place on the Werewolf team, and is shown the Werewolves on the first night",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): the Minion joins the Werewolf team and knows the Werewolves.",
+			"cast": ["werewolf", "minion", "seer", "bodyguard", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [5],
+							"minion": [1],
+							"demon": [1]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "bodyguard", "minion", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Sorceress looks for the Seer each night, after the Seer",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Night Call Order: the Seer, then the Sorceress.",
+			"cast": ["werewolf", "sorceress", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [5],
+							"minion": [1],
+							"demon": [1]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "sorceress", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "sorceress", "dawn"]
 				}
 			]
 		}
