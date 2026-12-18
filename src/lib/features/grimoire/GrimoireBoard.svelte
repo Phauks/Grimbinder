@@ -136,6 +136,7 @@
 	import DawnDuskAsks from '#lib/features/grimoire/night/DawnDuskAsks.svelte';
 	import ExplosionAsk from '#lib/features/grimoire/night/ExplosionAsk.svelte';
 	import ReincarnateAsk from '#lib/features/grimoire/night/ReincarnateAsk.svelte';
+	import LinkedDeathAsk from '#lib/features/grimoire/night/LinkedDeathAsk.svelte';
 	import ReminderAsk from '#lib/features/grimoire/reminders/ReminderAsk.svelte';
 	import {
 		NightWalk,
@@ -1004,6 +1005,7 @@
 <DawnDuskAsks {grimoire} />
 <ExplosionAsk {grimoire} />
 <ReincarnateAsk {grimoire} />
+<LinkedDeathAsk {grimoire} />
 <NominationAsk {grimoire} bind:asks={nominationAsks} />
 <EndGameDialogs
 	{grimoire}
