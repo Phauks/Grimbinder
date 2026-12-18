@@ -15,7 +15,7 @@ import type { Character, CharacterId, CharacterName } from '#lib/core/data/types
 import { splitPlayers, type TypeCounts } from './distribution.ts';
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import { freeSetup, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { setupModifierFor, type SetupModifier } from './setup-modifiers.ts';
 import { type CountOp } from '#lib/core/data/parts/setup-modifier.ts';
@@ -183,7 +183,8 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		demon: []
 	};
 	const sets: Partial<Record<SeatedType, Set<number>>> = {};
-	const free = new Set<SeatedType>();
+	// A game with no setup sheet: the host picks every count.
+	const free = new Set<SeatedType>(freeSetup(ruleset) ? SEATED_TYPES : []);
 	const also: Partial<Record<SeatedType, number[]>> = {};
 	const applyOp = (op: CountOp) => {
 		if (op.kind === 'delta') {

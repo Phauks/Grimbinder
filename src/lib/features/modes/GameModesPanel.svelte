@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
+	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -258,9 +259,11 @@
 	// Separate towns each need a full game's players (5 to 15). One game goes up to 20, and
 	// towns sharing their players up to the game's seat limit (Trevor, 2026-10-26).
 	const split = $derived(towns && !towns.samePlayers ? towns.count : 1);
-	const minPlayers = $derived(MIN_PLAYERS * split);
+	// A game with no Travellers (Werewolf) starts within its own table (`ruleset` is below).
+	const range = $derived.by(() => playerRange(ruleset, NEW_GAME_MAX_PLAYERS));
+	const minPlayers = $derived(range.min * split);
 	const maxPlayers = $derived(
-		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : NEW_GAME_MAX_PLAYERS
+		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : range.max
 	);
 	const total = $derived(Math.min(maxPlayers, Math.max(minPlayers, players)));
 	/**
