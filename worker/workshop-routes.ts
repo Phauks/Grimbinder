@@ -4,6 +4,10 @@
  * publishing a username, since Search names the author.
  */
 import {
+	MAX_ABOUT,
+	MAX_ART_FILE,
+	MAX_NOTES,
+	MAX_TESTS,
 	parseItemPath,
 	readPublish,
 	WORKSHOP_API,
@@ -77,7 +81,11 @@ export async function handleWorkshop(
 	if (path === WORKSHOP_PUBLISH_API && method === 'POST') {
 		if (!auth.user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
-		const item = readPublish(await readBody(request));
+		// An art pack's file may be the largest an item may hold; with a tests file beside it, the
+		// rest of the request is short.
+		const item = readPublish(
+			await readBody(request, MAX_ART_FILE + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000)
+		);
 		if (!item) return fail(400, 'This cannot be published.');
 		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
 	}
