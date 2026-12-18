@@ -80,6 +80,9 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// A line under Host says when to use each (Trevor, 2026-11-06), and nothing moves with it.
 	const hint = page.getByTestId('host-hint');
 	await expect(hint).toHaveText(/You run the game on this device/);
+	// Host sits below the Game card's three lines (2026-12-18), so it is scrolled to first:
+	// tapping it would scroll the page and move Game mode on its own.
+	await host.scrollIntoViewIfNeeded();
 	const modeTop = (await page.getByRole('combobox', { name: 'Game mode' }).boundingBox())!.y;
 	await host.tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
