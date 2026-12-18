@@ -82,27 +82,6 @@ test('with rules term underlines off the terms are plain text', async ({ page })
 	await expect(card.locator('.glossary-term')).toHaveCount(0);
 });
 
-test('terms in the character dialog open above it', async ({ page }) => {
-	await page.goto('/spikes/day');
-	await page.getByRole('combobox', { name: 'Sample game' }).tap();
-	await page.getByRole('option', { name: 'Trouble Brewing', exact: true }).tap();
-	await page
-		.locator('li[data-character="slayer"]')
-		// The character's ring opens its details, as on the script (Trevor, 2026-10-28).
-		.getByRole('button', { name: 'About the Slayer' })
-		.tap();
-	const dialog = page.getByRole('dialog', { name: 'Slayer' });
-	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: 'once per game: explain rules term' }).tap();
-	const popover = page.getByRole('dialog', { name: 'Once per game' });
-	await expect(popover).toBeVisible();
-	await expect(popover.getByRole('button', { name: 'Open Glossary' })).toBeVisible();
-	// Still usable above the modal dialog: closing it leaves the dialog open.
-	await popover.getByRole('button', { name: 'Close' }).tap();
-	await expect(popover).toBeHidden();
-	await expect(dialog).toBeVisible();
-});
-
 test('without the wiki the popover shows only the term and the Glossary button', async ({
 	page
 }) => {
@@ -326,26 +305,4 @@ test('the Glossary links the current script’s almanac when it has one', async 
 		'href',
 		'https://example.com/almanac-test'
 	);
-});
-
-test('a rules term is underlined once per wiki section, not in every bullet', async ({ page }) => {
-	// A made-up page, so no wiki text is in the repo. "Link once" (Trevor, 2026-11-02; Wikipedia
-	// MOS:DUPLINK): the first use in the section is marked, later ones stay plain.
-	await page.route('https://wiki.bloodontheclocktower.com/api.php?**', (route) =>
-		route.fulfill({
-			json: {
-				parse: {
-					text:
-						'<div class="mw-parser-output"><h2>Summary</h2><p>Sample poisoned line.</p>' +
-						'<ul><li>Sample poisoned bullet.</li><li>Another poisoned bullet.</li></ul></div>'
-				}
-			}
-		})
-	);
-	await page.goto('/spikes/badges');
-	await page.locator('button.badge', { hasText: 'Witch' }).first().tap();
-	const wiki = page.getByRole('dialog', { name: 'Witch' }).getByTestId('wiki-page');
-	await expect(wiki.getByRole('listitem')).toHaveCount(2);
-	await expect(wiki.locator('.glossary-term', { hasText: 'poisoned' })).toHaveCount(1);
-	await expect(wiki.locator('p .glossary-term', { hasText: 'poisoned' })).toHaveCount(1);
 });

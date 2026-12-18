@@ -25,4 +25,9 @@ describe('board corner lines', () => {
 			phase: false
 		});
 	});
+
+	it('name the game being played, on by default (Trevor, 2026-12-17)', () => {
+		expect(DEFAULT_CORNER_LINES.game).toBe(true);
+		expect(parseCornerLines({ game: false }).game).toBe(false);
+	});
 });
