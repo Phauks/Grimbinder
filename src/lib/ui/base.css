@@ -106,7 +106,7 @@ h3 {
 	font-family: var(--font-heading);
 	font-weight: var(--font-heading-weight);
 	color: var(--heading);
-	letter-spacing: 0.04em;
+	letter-spacing: 0.01em;
 	line-height: 1.2;
 }
 

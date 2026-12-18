@@ -1,11 +1,17 @@
 /**
- * Short share links for scripts. Official editions and BotC Scripts scripts need no
- * storage (`#e=`, `#bs=`); anything else is stored on our Worker under a six-digit code (`#c=`).
+ * Short share links for scripts. Official editions, BotC Scripts scripts and the app's bundled
+ * scripts need no storage (`#e=`, `#bs=`, `#k=`); anything else is stored on our Worker under a six-digit code (`#c=`).
  * If a code can't be made (offline, or the Worker refuses), the long `#s=` link still
  * works. Design: 08-script-loading.md §5.5 and §5.7.
  */
 import { toHex } from '#lib/core/codes/hash.ts';
-import { scriptToJson, type LoadedScript } from '#lib/core/data/index.ts';
+import {
+	bundledScript,
+	bundledScriptKey,
+	scriptToJson,
+	type LoadedScript
+} from '#lib/core/data/index.ts';
+import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { fetchJson, fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -57,10 +63,16 @@ export interface ShareTarget {
 	/** No code could be made (no internet, or the Worker refused): the long link is used. */
 	fellBack?: true;
 	/**
-	 * A share hash that never expires (`#e=`, `#bs=` or `#s=`, never `#c=`), for a script sent
+	 * A share hash that never expires (`#e=`, `#bs=`, `#k=` or `#s=`, never `#c=`), for a script sent
 	 * to a friend or shown on a profile (plan F9, F10).
 	 */
 	lasting: string;
+}
+
+/** The key of the app's own script this is, when it is one (`bundled-scripts.ts`). */
+async function bundledKeyOf(saved: Shareable): Promise<string | undefined> {
+	if (saved.edition) return undefined;
+	return bundledScriptKey(saved.json, await loadOfficialData());
 }
 
 /** The share hash that never expires: a code's stored copy goes after 30 days unopened. */
@@ -70,6 +82,8 @@ export async function lastingHash(saved: Shareable): Promise<string> {
 		const { scriptId, version } = saved.source;
 		return sharedRefHash({ kind: 'botcscripts', ref: { kind: 'script', scriptId, version } });
 	}
+	const key = await bundledKeyOf(saved);
+	if (key) return sharedRefHash({ kind: 'bundled', key });
 	return sharedRefHash({ kind: 'inline', payload: await encodeSharedScript(saved.json) });
 }
 
@@ -186,7 +200,11 @@ export async function shareTargetFor(
 	path: SharePath = '/play'
 ): Promise<ShareTarget> {
 	const link = (ref: SharedRef) => `${origin}${path}${sharedRefHash(ref)}`;
-	const [offline, lasting] = await Promise.all([offlineCode(origin, saved), lastingHash(saved)]);
+	const bundled = await bundledKeyOf(saved);
+	const [offline, lasting] = await Promise.all([
+		offlineCode(origin, { ...saved, bundled }),
+		lastingHash(saved)
+	]);
 	if (saved.edition) {
 		return { url: link({ kind: 'edition', edition: saved.edition }), offline, lasting };
 	}
@@ -198,6 +216,7 @@ export async function shareTargetFor(
 			lasting
 		};
 	}
+	if (bundled) return { url: link({ kind: 'bundled', key: bundled }), offline, lasting };
 	try {
 		const code = await codeFor(saved);
 		return { url: link({ kind: 'code', code }), code, offline, lasting };
@@ -212,6 +231,17 @@ export async function fetchSharedRef(ref: SharedRef): Promise<FetchedScript> {
 	switch (ref.kind) {
 		case 'edition':
 			return { text: ref.edition, source: { kind: 'edition' } };
+		case 'bundled': {
+			const script = bundledScript(ref.key);
+			if (!script) throw new ScriptFetchError(t('scripts.error.shareDamaged'));
+			return {
+				text: JSON.stringify(script.json),
+				source:
+					'scriptId' in script
+						? { kind: 'botcscripts', scriptId: script.scriptId, version: script.version }
+						: { kind: 'bundled' }
+			};
+		}
 		case 'botcscripts':
 			return fetchLinkTarget({ kind: 'botcscripts', ref: ref.ref }, '');
 		case 'code':
@@ -277,6 +307,7 @@ export async function printLinkFor(saved: Shareable, origin: string): Promise<st
 			saved.source.kind === 'botcscripts'
 				? { scriptId: saved.source.scriptId, version: saved.source.version }
 				: undefined,
+		bundled: await bundledKeyOf(saved),
 		json: saved.json
 	});
 	if (lasting) return lasting;

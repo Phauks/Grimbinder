@@ -15,6 +15,7 @@ import {
 	type SharedRef
 } from './share.ts';
 import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
+import { bundledScript } from '#lib/core/data/bundled-scripts.ts';
 
 const script = [
 	{ id: '_meta', name: 'Ünïcode & “quotes”', author: 'Trevor' },
@@ -61,6 +62,8 @@ describe('share links', () => {
 	});
 
 	it('ignores hashes that are not share links, or are malformed', () => {
+		expect(sharedRefFromHash('#k=')).toBeUndefined();
+		expect(sharedRefFromHash('#k=a/b')).toBeUndefined();
 		for (const hash of [
 			'',
 			'#other=1',
@@ -174,6 +177,16 @@ describe('offline codes', () => {
 		expect(offlineRoomFrom('#r=12345&o=1')).toBeUndefined();
 	});
 
+	it('names a bundled script by its key, as an edition is named', async () => {
+		// Trevor, 2026-12-17: "assume all ppl on latest version", so every phone has Classic Mafia.
+		const mafia = bundledScript('classic-mafia')!;
+		const code = await offlineCode(origin, { bundled: 'classic-mafia', json: mafia.json });
+		expect(code).toEqual({ url: `${origin}/play#k=classic-mafia&o=1` });
+		const hash = new URL(code.url).hash;
+		expect(isOfflineHash(hash)).toBe(true);
+		expect(sharedRefFromHash(hash)).toEqual({ kind: 'bundled', key: 'classic-mafia' });
+	});
+
 	it('is not offline without the mark', () => {
 		expect(isOfflineHash('#s=1.abc')).toBe(false);
 		expect(isOfflineHash('#e=tb&o=1')).toBe(true);
@@ -187,6 +200,13 @@ describe('printed QR code links (M56)', () => {
 		expect(
 			await printedLink(origin, { botcscripts: { scriptId: 123, version: '1.0' }, json: [] })
 		).toBe(`${origin}/play#bs=123/1.0`);
+	});
+
+	it('prints a bundled script as its short link', async () => {
+		const werewolf = bundledScript('classic-werewolf')!;
+		expect(await printedLink(origin, { bundled: 'classic-werewolf', json: werewolf.json })).toBe(
+			`${origin}/play#k=classic-werewolf`
+		);
 	});
 
 	it('prints a custom script whole, without flavour text, so it never expires', async () => {

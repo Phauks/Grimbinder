@@ -150,7 +150,7 @@ jobs:
         if: always()
         run: node scripts/flaky-summary.ts --run
       # A flaky test passes on its retry, so the job is green; the report still holds the failed
-      # attempt's trace, which is the only way to see why it flaked.
+      # attempt's screenshot and error context, and the retry's trace (playwright.config.ts).
       - if: failure() || fromJSON(steps.flaky.outputs.flaky || '0') > 0
         uses: actions/upload-artifact@v6
         with:
