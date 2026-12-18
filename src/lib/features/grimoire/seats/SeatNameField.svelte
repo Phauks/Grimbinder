@@ -37,6 +37,7 @@
 				aria-label="Player name"
 				autocomplete="off"
 				enterkeyhint="done"
+				data-own-escape
 				{placeholder}
 				bind:value={edit.typed}
 				onkeydown={(event) => edit.cancel(event)}

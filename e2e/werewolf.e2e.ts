@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.ts';
+import { choose } from './night-two.ts';
+import { boardSeat, putReminder } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 
 /**
@@ -71,4 +73,31 @@ test('Ultimate Werewolf starts from New game with its own roles and one Werewolf
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
 	await expect(page.getByTestId('count-demon')).toHaveText('2');
 	await expect(page.getByText('Werewolf team', { exact: true })).toHaveCount(0);
+});
+
+/**
+ * Cupid's Lovers die together (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook,
+ * Cupid): marking one Lover dead offers the other's death, and Confirm marks them dead too.
+ */
+test("Cupid's Lovers die together: one Lover's death offers the other's", async ({ page }) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await choose(page, 1, 'Cupid');
+	await choose(page, 2, 'Werewolf');
+	await putReminder(page, 'Lover', 3);
+	await putReminder(page, 'Lover', 4);
+	await boardSeat(page, 3).tap();
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+	await page.getByRole('listbox').getByRole('option').nth(1).tap();
+	const ask = page.getByRole('alertdialog', { name: 'Mark them dead too?' });
+	await expect(ask).toContainText('Seat 4');
+	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(ask).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(boardSeat(page, 4)).toHaveAttribute('aria-label', /dead/);
 });

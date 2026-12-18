@@ -168,7 +168,8 @@
 				return loadScript(target.json, data).script;
 			case 'botcscripts':
 			case 'homebrew':
-			case 'bloodstar': {
+			case 'bloodstar':
+			case 'workshop': {
 				const fetched = remotePreviews.get(target);
 				return fetched && loadScriptText(fetched.text, data).script;
 			}
@@ -198,6 +199,7 @@
 			case 'botcscripts':
 			case 'homebrew':
 			case 'bloodstar':
+			case 'workshop':
 				return remotePreviews.get(target)?.source;
 		}
 		return undefined;

@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/index.ts';
 import { MemoryGameStore, type EngineContext } from '#lib/core/engine/index.ts';
-import { endedGames } from '#lib/features/board/device-notes.ts';
+import { endedGames, roomMaps, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { addPiece, EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
+import { DEFAULT_SEAT_LAYOUT, withSit } from '#lib/ui/seating/seat-layout.ts';
 import { carryFrom, setNextGame } from './next-game.ts';
 import { OpenGame } from './session.svelte.ts';
 
@@ -140,5 +142,49 @@ describe('OpenGame', () => {
 		} finally {
 			endedGames.reopen(old.game.gameId);
 		}
+	});
+});
+
+describe('the room map a new game starts in', () => {
+	function named(prefix: string): EngineContext {
+		let id = 0;
+		return { ...context(), newId: () => `${prefix}-${++id}` };
+	}
+	const map = addPiece(EMPTY_ROOM_MAP, 'couch', { x: 50, y: 80 });
+
+	it('lays the furniture, and seats each player back in place only when players are kept', async () => {
+		const store = new MemoryGameStore();
+		const old = await OpenGame.create(data, script, 5, store, named('room-old'), undefined, {
+			map: false
+		});
+		const [first] = old.game.seating;
+		old.run({ type: 'RenameSeat', seatId: first, playerName: 'Ana' });
+		roomMaps.remember(
+			withSit({ ...DEFAULT_SEAT_LAYOUT, map }, first, { piece: 'p1', place: 1 }),
+			old.game.seating
+		);
+		try {
+			expect(roomMaps.read()?.map).toEqual(map);
+
+			// Keep seats off: the furniture, with no one on it.
+			const empty = await OpenGame.create(data, script, 5, store, named('room-empty'));
+			expect(seatLayouts.read(empty.game.gameId)).toMatchObject({ map, sits: {} });
+
+			// Players kept: each back in the place they had.
+			setNextGame(carryFrom(old.game, false));
+			const kept = await OpenGame.create(data, script, 5, store, named('room-kept'));
+			expect(seatLayouts.read(kept.game.gameId).sits).toEqual({
+				[kept.game.seating[0]]: { piece: 'p1', place: 1 }
+			});
+
+			// Asked for none: no furniture.
+			const bare = await OpenGame.create(data, script, 5, store, named('room-bare'), undefined, {
+				map: false
+			});
+			expect(seatLayouts.read(bare.game.gameId).map).toEqual(EMPTY_ROOM_MAP);
+		} finally {
+			roomMaps.remember(DEFAULT_SEAT_LAYOUT, []);
+		}
+		expect(roomMaps.read()).toBeUndefined();
 	});
 });

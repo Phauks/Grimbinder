@@ -108,11 +108,12 @@
 	import { TrayGestures } from '#lib/features/board/tray-gestures.svelte.ts';
 	import { boardTrayPlaces } from './board-tray-places.ts';
 	import BoardCorner from './BoardCorner.svelte';
-	import GamePaneButton from './GamePaneButton.svelte';
 	import BoardPane from './hosting/BoardPane.svelte';
 	import type { BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import LeaveGuard from './LeaveGuard.svelte';
 	import BoardToolbar from './BoardToolbar.svelte';
+	import TownPreview from './TownPreview.svelte';
+	import TownPreviewButton from './TownPreviewButton.svelte';
 	import DayPane from './hosting/DayPane.svelte';
 	import NightOrderPane from './hosting/NightOrderPane.svelte';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
@@ -136,6 +137,7 @@
 	import DawnDuskAsks from '#lib/features/grimoire/night/DawnDuskAsks.svelte';
 	import ExplosionAsk from '#lib/features/grimoire/night/ExplosionAsk.svelte';
 	import ReincarnateAsk from '#lib/features/grimoire/night/ReincarnateAsk.svelte';
+	import LinkedDeathAsk from '#lib/features/grimoire/night/LinkedDeathAsk.svelte';
 	import ReminderAsk from '#lib/features/grimoire/reminders/ReminderAsk.svelte';
 	import {
 		NightWalk,
@@ -171,6 +173,8 @@
 		 * the app's items live.
 		 */
 		watchedHistory?: boolean;
+		/** The board's height, in pixels, in a box smaller than the screen (Grim view's). */
+		boxHeight?: number;
 	}
 
 	let {
@@ -179,7 +183,8 @@
 		toolbar = true,
 		watchedTimer,
 		over,
-		watchedHistory = false
+		watchedHistory = false,
+		boxHeight
 	}: Props = $props();
 	/** Spectators on this game's view-only link, as the room reports them; none for a viewer. */
 	const watcherCount = $derived(!watching && roomHost().code ? roomHost().watchers : 0);
@@ -385,8 +390,8 @@
 	 * After the tap's click, so it doesn't land in the field.
 	 */
 	function editNote(seatId: SeatId, fromMark = false) {
-		// Beside the board, the pane is under no sheet: the seat's sheet steps aside for it.
-		if (paneAt) sheetOpen = false;
+		// The pane is under no sheet, beside the board or over it: the seat's sheet steps aside.
+		sheetOpen = false;
 		const host = roomHost();
 		const member = host.code ? host.members.find((m) => m.seatId === seatId) : undefined;
 		const messages = fromMark && !!member && host.inbox.waitingFrom(member.memberId).count > 0;
@@ -488,8 +493,7 @@
 				!game.seating.some((id) => game.seats[id].characterId !== undefined))
 	);
 	let bluffsOpen = $state(false);
-	// End game asked for from the day (the Fiddle contest) opens over the board: a phone's pane
-	// steps aside.
+	// End game asked for from the day (the Fiddle contest) opens over the board, pane aside.
 	$effect.pre(() => void (endGameRequest.pending && sidePane.hide()));
 	/** The Savant sheet and the question offering it before Dawn. */
 	let savant = $state<SavantAsk>();
@@ -683,8 +687,7 @@
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	followGame(nw, () => phaseNow.kind === 'night');
-	// Starting the day timer while it is still night asks to start the day (Trevor, 2026-11-16:
-	// Storytellers often skip End night when little changed).
+	// Starting the day timer at night asks to start the day (Trevor, 2026-11-16).
 	let startDayOpen = $state(false);
 	let startTimer: (() => void) | undefined;
 	const askStartDay = $derived(
@@ -710,8 +713,7 @@
 		pictureRoom: watching ? grimoire.room : undefined,
 		watched: watching ? (grimoire.watched ?? {}) : undefined
 	});
-	// Always shown, unless the script itself asks not to (Trevor, 2026-10-23: "always show
-	// script name and author on board, remove as an option").
+	// Always shown, unless the script itself asks not to (Trevor, 2026-10-23).
 	const showTitle = $derived(!game.script.meta?.hideTitle);
 	/** What the grim cover shows: nothing from the grimoire (Trevor, 2026-10-26). */
 	const coverDetails = $derived<CoverDetails>({
@@ -764,6 +766,7 @@
 {#if !toolbar}{@render boardBody()}{:else}<BoardPane
 		{grimoire}
 		{watching}
+		{boxHeight}
 		hidden={showingGrim}
 		bind:beside={paneAt}
 		day={dayPane}
@@ -809,9 +812,10 @@
 						backdrop={coverBackdrop}
 						outlined
 					/>
-					<GamePaneButton />
+					{#if !watching}<TownPreviewButton />{/if}
 				{/snippet}
 			</BoardToolbar>{/if}
+		{#if !watching}<TownPreview source={playerView} />{/if}
 
 		<div
 			class="board"
@@ -1004,6 +1008,7 @@
 <DawnDuskAsks {grimoire} />
 <ExplosionAsk {grimoire} />
 <ReincarnateAsk {grimoire} />
+<LinkedDeathAsk {grimoire} />
 <NominationAsk {grimoire} bind:asks={nominationAsks} />
 <EndGameDialogs
 	{grimoire}

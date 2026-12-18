@@ -90,6 +90,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'spyfall.e2e.ts',
 			'insider.e2e.ts',
 			'werewords.e2e.ts',
+			'fake-artist.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',
@@ -279,7 +280,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-rating.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',
-			'scripts.e2e.ts'
+			'scripts.e2e.ts',
+			'workshop.e2e.ts'
 		],
 		features: [
 			'scripts',
@@ -290,7 +292,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-lab',
 			'mode-builder',
 			'reference',
-			'glossary'
+			'glossary',
+			'workshop'
 		]
 	}
 ];

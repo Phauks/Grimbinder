@@ -20,6 +20,26 @@ describe('voice protocol: chat channels', () => {
 	});
 });
 
+describe('voice protocol: transcription', () => {
+	it("reads the Storyteller's switch with cleaned names", () => {
+		expect(
+			parseVoiceMessage({ type: 'voice-transcribe', on: true, words: [' Imp ', 'Imp', 3, 'Chef'] })
+		).toEqual({ type: 'voice-transcribe', on: true, words: ['Imp', 'Chef'] });
+		expect(parseVoiceMessage({ type: 'voice-transcribe', on: false })).toEqual({
+			type: 'voice-transcribe',
+			on: false
+		});
+		expect(parseVoiceMessage({ type: 'voice-transcribe', on: 'yes' })).toBeNull();
+	});
+
+	it('lets anyone opt in for their own voice, but only the Storyteller turn it on', () => {
+		const me = parseVoiceMessage({ type: 'voice-transcribe-me', on: true });
+		expect(me).toEqual({ type: 'voice-transcribe-me', on: true });
+		expect(storytellerOnly(me!)).toBe(false);
+		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
+	});
+});
+
 describe('voice protocol: private messages, replies, edits and reactions', () => {
 	it('reads a private reply', () => {
 		expect(

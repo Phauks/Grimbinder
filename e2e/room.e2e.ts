@@ -15,12 +15,14 @@ import {
 	closeTimerSheet,
 	openPlayerSheet,
 	paneButton,
+	paneIsSheet,
 	openPane,
 	timerControls
 } from './players.ts';
 import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
+import { withMotion } from './motion.ts';
 
 // Share's Players tab in a live room (07-accounts-and-multi-device.md §4.2): a phone gives its
 // name, the Storyteller picks its seat, and the seat is named in the grimoire. There is no
@@ -1573,9 +1575,10 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// The pane reads the Demon's bluffs (Trevor, 2026-11-15: "see lunatic bluffs"), with nothing
 	// to change, and leaves out the Storyteller's own parts: no Players, Night, Seats or Sounds.
 	const pane = await openPane(viewer, 'Bluffs');
+	// On a phone the subjects are the bar's, after Grim.
 	await expect(
-		pane.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
-	).toHaveText(['Game', 'More']);
+		viewer.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
+	).toHaveText((await paneIsSheet(viewer)) ? ['Grim', 'Game', 'More'] : ['Game', 'More']);
 	await expect(
 		pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
 	).toHaveText(['Day', 'Bluffs', 'History']);
@@ -2628,6 +2631,8 @@ test("a player's initials and frame go on their seat, until a guess covers their
 }, testInfo) => {
 	// Plan R6 (Trevor, 2026-10-22: "avatar is default"; 2026-10-23: "Initials for now") and L4
 	// (players pick their frame with their avatar).
+	// The frame grows in on the seat, which takes motion on.
+	await withMotion(page);
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
