@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '#lib/core/brand.ts';
 import {
 	changesSince,
 	compareUrl,
@@ -51,6 +52,14 @@ describe('noteFor', () => {
 	it('drops merges of one branch into another', () => {
 		expect(noteFor('m1', "Merge remote-tracking branch 'origin/beta' into claude/x")).toBeNull();
 		expect(noteFor('m1', "Merge branch 'beta' into claude/x")).toBeNull();
+	});
+
+	it('shows a squash-merged PR as its number and title', () => {
+		expect(noteFor('s1', 'Spikes section in the admin menu (#42)\n\n* First commit\n')).toEqual({
+			sha: 's1',
+			subject: 'Spikes section in the admin menu',
+			pr: 42
+		});
 	});
 
 	it('keeps any other commit by its subject', () => {
@@ -151,7 +160,7 @@ describe('parseCompare', () => {
 
 	it('compares the running build with the new one', () => {
 		expect(compareUrl('aaa', 'bbb')).toBe(
-			'https://api.github.com/repos/Phauks/Grim-Games/compare/aaa...bbb'
+			`https://api.github.com/repos/${BRAND.githubRepo}/compare/aaa...bbb`
 		);
 	});
 });

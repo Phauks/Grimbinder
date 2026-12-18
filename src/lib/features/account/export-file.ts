@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { BRAND } from '#lib/core/brand.ts';
 import { fileNameFor } from '#lib/ui/download.ts';
 import type { AccountUser } from './account-protocol.ts';
 
@@ -9,5 +9,5 @@ import type { AccountUser } from './account-protocol.ts';
 export function exportFileName(user: Pick<AccountUser, 'id' | 'username'>, at: Date): string {
 	const two = (n: number) => String(n).padStart(2, '0');
 	const stamp = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;
-	return fileNameFor(`${APP_NAME} ${user.username ?? user.id} ${stamp}`, 'account');
+	return fileNameFor(`${BRAND.fileSlug} ${user.username ?? user.id} ${stamp}`, 'account');
 }

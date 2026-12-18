@@ -1,0 +1,247 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Good Bishop: day-one nominees include Demon and Minion (only the Storyteller nominates; whom they nominate is theirs to pick, the app keeps no list)",
+			"source": "https://wiki.bloodontheclocktower.com/Bishop#Examples",
+			"quote": "The Bishop is good. On the first day, the Storyteller nominates the Demon, a Minion, and two Townsfolk. On the second day, the Storyteller nominates a Minion and Outsider.",
+			"cast": ["bishop", "minstrel", "chef", "empath", "goon", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@bishop",
+						"alignment": "good"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "bishop",
+					"is": "good"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "bishop",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "storytellerNominates",
+					"is": ["bishop"]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Evil Bishop: a good Minstrel gets nominated (once the Bishop is exiled, players nominate again)",
+			"source": "https://wiki.bloodontheclocktower.com/Bishop#Examples",
+			"quote": "The Bishop is evil. The Storyteller has nominated nobody. However, the Storyteller must nominate at least one good player today, so they choose the Minstrel. The next day, the Storyteller nominates four good players and the Demon. The Bishop is exiled that day, and now the players may continue the nomination process normally.",
+			"cast": ["bishop", "minstrel", "chef", "empath", "goon", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@bishop",
+						"alignment": "evil"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "bishop",
+					"is": "evil"
+				},
+				{
+					"probe": "storytellerNominates",
+					"is": ["bishop"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@bishop"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@bishop.dead",
+					"is": true
+				},
+				{
+					"probe": "mayNominate",
+					"seat": "chef",
+					"is": true
+				},
+				{
+					"probe": "storytellerNominates",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "puts Nominate Evil on a good Bishop",
+			"source": "https://wiki.bloodontheclocktower.com/Bishop#How_to_Run",
+			"quote": "Each dawn, mark the good Bishop with their NOMINATE EVIL reminder, or mark the evil Bishop with their NOMINATE GOOD reminder.",
+			"cast": ["bishop", "minstrel", "chef", "empath", "goon", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@bishop",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bishop",
+						"label": "Nominate Evil"
+					},
+					"seat": "bishop",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bishop",
+						"label": "Nominate Good"
+					},
+					"seat": "bishop",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "puts Nominate Good on an evil Bishop",
+			"source": "https://wiki.bloodontheclocktower.com/Bishop#How_to_Run",
+			"quote": "Each dawn, mark the good Bishop with their NOMINATE EVIL reminder, or mark the evil Bishop with their NOMINATE GOOD reminder.",
+			"cast": ["bishop", "minstrel", "chef", "empath", "goon", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@bishop",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bishop",
+						"label": "Nominate Good"
+					},
+					"seat": "bishop",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bishop",
+						"label": "Nominate Evil"
+					},
+					"seat": "bishop",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "has the Storyteller nominate, and logs their nominations as usual",
+			"source": "https://wiki.bloodontheclocktower.com/Bishop#How_to_Run",
+			"quote": "During the nomination process for execution, the players cannot make nominations, but you can. (Voting happens as normal.)",
+			"cast": ["bishop", "minstrel", "chef", "empath", "goon", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@bishop",
+						"alignment": "good"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "storytellerNominates",
+					"is": ["bishop"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "nomination"
+						}
+					]
+				},
+				{
+					"probe": "storytellerNominates",
+					"is": ["bishop"]
+				}
+			]
+		},
+		{
+			"name": "removes the Bishop's reminder once a player of the other alignment is nominated (a good nominee leaves it on, and ending the day warns; an evil one takes it off)",
+			"source": "https://wiki.bloodontheclocktower.com/Bishop#How_to_Run",
+			"quote": "When you nominate a player whose alignment is opposite the alignment of the Bishop, remove the Bishop’s reminder. You cannot end the nomination process if the Bishop is marked with their reminder.",
+			"cast": ["bishop", "minstrel", "chef", "empath", "goon", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@bishop",
+						"alignment": "good"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["bishop", "bishop", "Nominate Evil"]
+				},
+				{
+					"nominate": ["chef", "empath"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@bishop.reminders",
+					"matches": [
+						{
+							"label": "Nominate Evil"
+						}
+					]
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Dusk"
+					},
+					"contains": "nominations-unfinished"
+				},
+				{
+					"nominate": ["minstrel", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@bishop.reminders",
+					"is": []
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Dusk"
+					},
+					"contains": "nominations-unfinished",
+					"not": true
+				}
+			]
+		}
+	]
+}

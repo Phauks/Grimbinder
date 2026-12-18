@@ -1,0 +1,210 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Barber says the word, turns evil",
+			"source": "https://wiki.bloodontheclocktower.com/Mezepheles#Examples",
+			"quote": "The Mezepheles tells the Barber that the secret word is “Rumpelstiltskin”. The Barber publicly says “This reminds me of the fairy tale where the Miller’s daughter has to guess Rumpelstiltskin’s name”. The Barber turns evil that night.",
+			"cast": ["barber", "mezepheles", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["barber", "mezepheles", "Turns Evil"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "barber",
+					"reminder": {
+						"characterId": "mezepheles",
+						"label": "Turns Evil"
+					},
+					"when": "removed",
+					"is": {
+						"into": "evil",
+						"seatId": "@barber",
+						"characterId": "barber"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Mayor exposes the Mezepheles to everyone",
+			"source": "https://wiki.bloodontheclocktower.com/Mezepheles#Examples",
+			"quote": "The Mezepheles tells the Mayor the secret word. The Mayor, wanting to stay good, tells the group who the Mezepheles is.",
+			"cast": ["mayor", "mezepheles", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.reminders",
+					"is": []
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.alignment",
+					"is": "good"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "mezepheles",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Mezepheles drunk via Courtier; Noble stays good",
+			"source": "https://wiki.bloodontheclocktower.com/Mezepheles#Examples",
+			"quote": "The Mezepheles privately tells the Noble the secret word – “Constantinople”. The Noble visits the Storyteller and says “Constantinople” in private. That night, the Courtier makes the Mezepheles drunk. The Noble stays good.",
+			"cast": ["noble", "mezepheles", "courtier", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["noble", "mezepheles", "Turns Evil"]
+				},
+				{
+					"reminder": ["mezepheles", "courtier", "Drunk 3"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "mezepheles",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "noble",
+					"reminder": {
+						"characterId": "mezepheles",
+						"label": "Turns Evil"
+					},
+					"when": "removed",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "lists the secret word to choose before the game and shows it on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Mezepheles#How_to_Run",
+			"quote": "While setting up the game, write a single word on a piece of paper or on a phone or other device. During the first night, wake the Mezepheles, show the written word, then put them to sleep.",
+			"cast": ["barber", "mezepheles", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "mezepheles",
+					"at": "length",
+					"is": 1
+				},
+				{
+					"probe": "setupPrep",
+					"character": "mezepheles",
+					"at": "0.text",
+					"contains": "secret word"
+				},
+				{
+					"probe": "rulesOf",
+					"character": "mezepheles",
+					"at": "infoCard",
+					"is": "secret-word"
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "mezepheles"
+				}
+			]
+		},
+		{
+			"name": "puts Turns Evil only on a good player",
+			"source": "https://wiki.bloodontheclocktower.com/Mezepheles#How_to_Run",
+			"quote": "The first time you hear a good player say the secret word, mark them with the TURNS EVIL reminder.",
+			"cast": ["barber", "mezepheles", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "mezepheles",
+						"label": "Turns Evil"
+					},
+					"seat": "barber",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "mezepheles",
+						"label": "Turns Evil"
+					},
+					"seat": "imp",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "turns the marked player evil at night and marks the Mezepheles No Ability",
+			"source": "https://wiki.bloodontheclocktower.com/Mezepheles#How_to_Run",
+			"quote": "Each night, if a player is marked with the TURNS EVIL reminder, wake them. Show the YOU ARE info token then give a thumbs down. Put them to sleep. Turn their character token upside down. (This shows they are now evil.) The Mezepheles loses their ability—mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["barber", "mezepheles", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "nightTextSegments",
+					"character": "mezepheles",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "Turns Evil",
+						"action": "remove"
+					}
+				},
+				{
+					"probe": "nightTextSegments",
+					"character": "mezepheles",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "No Ability",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "mezepheles",
+						"label": "No Ability"
+					},
+					"seat": "mezepheles",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "mezepheles",
+						"label": "No Ability"
+					},
+					"seat": "barber",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "turns no one else evil once the Mezepheles is marked No Ability",
+			"source": "https://wiki.bloodontheclocktower.com/Mezepheles#How_to_Run",
+			"quote": "The Mezepheles loses their ability—mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["barber", "mezepheles", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["mezepheles", "mezepheles", "No Ability"]
+				},
+				{
+					"reminder": ["chef", "mezepheles", "Turns Evil"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "chef",
+					"reminder": {
+						"characterId": "mezepheles",
+						"label": "Turns Evil"
+					},
+					"when": "removed",
+					"is": null
+				}
+			]
+		}
+	]
+}

@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { BuildInfo } from './src/lib/build-info.ts';
+import { REPOSITORY_URL } from './src/lib/core/brand.ts';
 import { noteFor, type BuildCommit } from './src/lib/features/about/update-notes.ts';
 import type { Change, ChangeHistory } from './src/lib/features/about/changelog.ts';
 import { groupDirectCommits } from './scripts/lib/direct-commits.ts';
@@ -16,7 +17,7 @@ function git(args: string, timeout?: number, cwd?: string): string {
 }
 
 /** The public repository, for fetching history when the build's clone has no usable remote. */
-const REPOSITORY_GIT = 'https://github.com/Phauks/Grim-Games.git';
+const REPOSITORY_GIT = `${REPOSITORY_URL}.git`;
 
 /**
  * Reads build metadata at build time. Workers Builds sets WORKERS_CI_COMMIT_SHA and

@@ -8,7 +8,8 @@ import { gameOf, type Probe } from './probe.ts';
  * How many votes the day's elimination needs as players' phones count it: from the seats the
  * room sends them, by the game's own day vote. It should match `day.votesNeeded`.
  */
-export const townVotesNeeded: Probe = {
+export const probe: Probe = {
+	id: 'day.townVotesNeeded',
 	about: "How many votes the day's elimination needs, as players' phones count it.",
 	game: true,
 	args: {},

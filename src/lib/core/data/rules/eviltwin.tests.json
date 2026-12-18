@@ -1,0 +1,229 @@
+{
+	"tests": [
+		{
+			"name": "the twins are shown each other: shows the Evil Twin the good twin and their character",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin",
+			"cast": ["chef", "empath", "eviltwin", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": ["empath", "eviltwin", "Twin"]
+				},
+				{
+					"probe": "learnedRoles",
+					"seat": "eviltwin",
+					"character": "eviltwin",
+					"at": "rows.0",
+					"matches": {
+						"target": "@empath",
+						"characterIds": ["empath"],
+						"marked": true
+					}
+				}
+			]
+		},
+		{
+			"name": "the twins are shown each other: shows the good twin the Evil Twin",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin",
+			"cast": ["chef", "empath", "eviltwin", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": ["empath", "eviltwin", "Twin"]
+				},
+				{
+					"probe": "shownToSeats",
+					"character": "eviltwin",
+					"is": ["@empath"]
+				}
+			]
+		},
+		{
+			"name": "Example 1: Both twins claim Oracle; game continues",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin#Examples",
+			"quote": "Both twins are claiming to be the Oracle. The Evil Twin is executed. The game continues.",
+			"cast": ["oracle", "chef", "empath", "eviltwin", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["oracle", "eviltwin", "Twin"]
+				},
+				{
+					"execute": "eviltwin"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@eviltwin.dead",
+					"is": true
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Sage-turned Mutant twin executed; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin#Examples",
+			"quote": "The Pit-Hag turns the good Sage, who is also the Good Twin, into the Mutant. Both twins try to convince the group that they are the Mutant. The Storyteller immediately executes the Mutant, who is also the Good Twin. The game ends and evil wins.",
+			"cast": ["mutant", "chef", "empath", "eviltwin", "imp"],
+			"steps": [
+				{
+					"reminder": ["mutant", "eviltwin", "Twin"]
+				},
+				{
+					"execute": "mutant"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "marked-executed",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Wrong twin executed; night deaths stop",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin#Examples",
+			"quote": "The Good Twin and the Evil Twin are both loudly claiming to be the Artist. Both players approach the Storyteller to ask a question in private. The good players, confused, execute the Demon. The game continues, with no death during the night from now on.",
+			"cast": ["artist", "chef", "empath", "eviltwin", "imp"],
+			"steps": [
+				{
+					"reminder": ["artist", "eviltwin", "Twin"]
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": [
+								{
+									"rule": "marked-alive"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 4: New good twin executed; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin#Examples",
+			"quote": "The Pit-Hag turns a good player into the Evil Twin, who remains good. The group executes the good-aligned Evil Twin. Evil wins.",
+			"cast": ["chef", "empath", "monk", "pithag", "nodashii"],
+			"steps": [
+				{
+					"becomes": ["chef", "eviltwin", "good"]
+				},
+				{
+					"reminder": ["pithag", "eviltwin", "Twin"]
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "setup asks for a good player to mark Twin",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin#How_to_Run",
+			"quote": "While setting up the game, choose a Good Twin by marking any good character with the TWIN reminder.",
+			"cast": ["oracle", "chef", "empath", "eviltwin", "nodashii"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "eviltwin",
+					"matches": [
+						{
+							"tokens": ["Twin"]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "oracle",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "nodashii",
+					"contains": "alignment"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "eviltwin",
+					"contains": "self"
+				}
+			]
+		},
+		{
+			"name": "once the good twin is dead, executing the Demon wins for good",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin#How_to_Run",
+			"quote": "While both Twins are alive, the good team cannot win.",
+			"cast": ["artist", "chef", "empath", "eviltwin", "imp"],
+			"steps": [
+				{
+					"reminder": ["artist", "eviltwin", "Twin"]
+				},
+				{
+					"dies": ["artist", "imp"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "promptable",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the good twin dying at night does not end the game",
+			"source": "https://wiki.bloodontheclocktower.com/Evil_Twin#How_to_Run",
+			"quote": "If a good-aligned Twin is executed, the evil team wins.",
+			"cast": ["artist", "chef", "empath", "eviltwin", "imp"],
+			"steps": [
+				{
+					"reminder": ["artist", "eviltwin", "Twin"]
+				},
+				{
+					"dies": ["artist", "imp"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		}
+	]
+}

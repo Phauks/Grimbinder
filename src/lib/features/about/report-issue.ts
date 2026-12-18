@@ -1,6 +1,6 @@
 import type { BuildInfo } from '#lib/build-info.ts';
 
-export const REPOSITORY_URL = 'https://github.com/Phauks/Grim-Games';
+export { REPOSITORY_URL } from '#lib/core/brand.ts';
 
 export function shortCommit(info: BuildInfo): string {
 	return info.commit.slice(0, 7);

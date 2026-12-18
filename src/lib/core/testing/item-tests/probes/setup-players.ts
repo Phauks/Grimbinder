@@ -6,7 +6,8 @@ import type { Probe } from './probe.ts';
  * How many of `players` join as Travellers, beyond the game's table (Blood on the Clocktower's
  * past 15). A game with no Travellers has none.
  */
-export const setupTravellers: Probe = {
+export const probe: Probe = {
+	id: 'setup.travellers',
 	about: 'How many of `players` players must join as Travellers, beyond the game’s table.',
 	game: false,
 	args: { players: { kind: 'players' } },

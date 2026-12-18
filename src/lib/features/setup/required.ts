@@ -8,7 +8,7 @@ import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { inPlayFor, STANDARD } from '#lib/core/modes/index.ts';
 import { findMode } from '#lib/features/modes/custom-modes.svelte.ts';
-import { readGameMode } from '#lib/features/modes/game-mode-store.ts';
+import { modeOfRecord, readGameMode } from '#lib/features/modes/game-mode-store.ts';
 import { townGroupOf } from '#lib/features/modes/town-groups.ts';
 
 export function requiredInBag(gameId: GameId): Map<CharacterId, string> {
@@ -21,7 +21,7 @@ export function requiredInBag(gameId: GameId): Map<CharacterId, string> {
 	}
 	const record = readGameMode(gameId);
 	if (!record) return out;
-	const mode = findMode(record.modeId) ?? STANDARD;
+	const mode = modeOfRecord(record);
 	for (const id of inPlayFor(mode)) out.set(id, mode.name);
 	for (const rule of record.rules) {
 		for (const id of rule.setup.forced?.inPlay ?? []) if (!out.has(id)) out.set(id, rule.name);

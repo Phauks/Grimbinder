@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 
 /** App shell: sidebar, menu, About, update prompt and the Changelog page. */
 export const shell = {
@@ -53,14 +53,6 @@ export const shell = {
 	'shell.navTestRoom': 'Test room',
 	'shell.navAccounts': 'Accounts',
 	'shell.navSectionSpikes': 'Spikes',
-	'shell.navSpikeBadges': 'Badges',
-	'shell.navSpikeBluffs': 'Demon bluffs',
-	'shell.navSpikeCharacter': 'Character',
-	'shell.navSpikeDay': 'Day',
-	'shell.navSpikeIcons': 'Icons',
-	'shell.navSpikeInfoTokens': 'Info tokens',
-	'shell.navSpikePage': 'Page layout',
-	'shell.navSpikeSeatSheet': 'Seat sheet',
 	'shell.navSpikeVoice': 'Voice',
 	'shell.changelog': 'Changelog',
 	'shell.privacy': 'Privacy',
@@ -76,7 +68,7 @@ export const shell = {
 	'shell.switchToProduction': 'Switch to production',
 	'shell.switchBuildTitle':
 		'Opens this page on the other build. Each build keeps its own saved games, Library and settings on this device.',
-	'shell.aboutIntro': 'A digital toolkit for players of social deduction games.',
+	'shell.aboutIntro': BRAND.tagline,
 	'shell.aboutVersion': 'Version',
 	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
