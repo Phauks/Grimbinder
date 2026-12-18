@@ -269,10 +269,12 @@ async function watchStep(page: Page, title: string) {
 					Number(getComputedStyle(e).opacity) >= 0.95 &&
 					e.querySelector('[data-step-name]')?.getAttribute('data-step-name') === title
 			);
-			// Beside the board the step is in the pane, which never closes.
-			const besideStep = [...document.querySelectorAll('aside [data-step-name]')].some(
-				(e) => e.getAttribute('data-step-name') === title && e.checkVisibility()
-			);
+			// The step is in the pane: beside the board, which never closes, or over it on a phone.
+			const besideStep = [
+				...document.querySelectorAll(
+					'aside [data-step-name], [data-testid="pane-over"] [data-step-name]'
+				)
+			].some((e) => e.getAttribute('data-step-name') === title && e.checkVisibility());
 			const shown = document.querySelector<HTMLDialogElement>('[data-testid="show-to-player"]');
 			if (!step && !besideStep && !shown?.open) {
 				const states = dialogs.map((e) => {
@@ -301,6 +303,17 @@ async function watchStep(page: Page, title: string) {
 }
 
 /** End night in the bank, confirmed. */
+/**
+ * A phone's board as tall as it was before the bar along the bottom took its room (Trevor,
+ * 2026-12-17, "B Bottom tabs"), for tests that measure how a crowded seat's reminders spread:
+ * on a shorter board they pile sooner, which the reminder piles tests cover.
+ */
+async function roomAboveBar(page: Page) {
+	if (test.info().project.name !== 'phone') return;
+	const size = page.viewportSize()!;
+	await page.setViewportSize({ width: size.width, height: size.height + 72 });
+}
+
 async function endNight(page: Page) {
 	await bankNight(page, 'End night').tap();
 	await page
@@ -1127,6 +1140,7 @@ test('a reminder on the board drags to another seat (the Sailor picks again)', a
 });
 
 test('every reminder on a crowded seat is shown and can be dragged off', async ({ page }) => {
+	await roomAboveBar(page);
 	await startGame(page);
 	// Three characters in play, each with two reminders, plus the Drunk's: seven on one seat.
 	for (const [seat, name] of [
@@ -2495,17 +2509,19 @@ test('the board background can be an image from the device, kept after a reload'
 		.tap();
 	await expect(page.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
 	// The whole screen, under the toolbar too (Trevor, 2026-10-18), but for the Game pane beside
-	// or under the board, so it is centred on the board (Trevor, 2026-11-17).
+	// or under the board, so it is centred on the board (Trevor, 2026-11-17), and a phone's bar
+	// along the bottom (2026-12-17).
 	const viewport = page.viewportSize()!;
 	const pane = (await page.getByTestId('beside-pane').count())
 		? await page.getByTestId('beside-pane').boundingBox()
 		: null;
+	const bar = (await paneBar(page).count()) ? await paneBar(page).boundingBox() : null;
 	const under = !!pane && pane.y > 1;
 	expect(await page.getByTestId('board-background').boundingBox()).toEqual({
 		x: 0,
 		y: 0,
 		width: pane && !under ? pane.x : viewport.width,
-		height: under ? pane.y : viewport.height
+		height: under ? pane.y : bar ? bar.y : viewport.height
 	});
 	// The board's looks, in Theme's Board band (Trevor, 2026-11-18).
 	await expect(page.getByTestId('vignette')).toBeAttached();
@@ -4113,6 +4129,7 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 
 test("on a crowded table one seat's reminders never cover another's", async ({ page }) => {
 	// Fifteen players (Trevor, 2026-10-16): neighbours sit close together.
+	await roomAboveBar(page);
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -5691,7 +5708,14 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	const pane = await openPane(page);
 	const tabs = (rail: string) =>
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
-	await expect(tabs('Game')).toHaveText(['Game', /^Players/, 'More']);
+	// On a phone the subjects are the bar's along the bottom, after Grim.
+	const subjects = page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab');
+	await expect(subjects).toHaveText([
+		...((await paneIsSheet(page)) ? ['Grim'] : []),
+		'Game',
+		/^Players/,
+		'More'
+	]);
 	await expect(tabs('Game views')).toHaveText(['Day', 'Night', 'Bluffs', 'History']);
 	await openPane(page, 'Notes');
 	await expect(tabs('Players views')).toHaveText([/^Players/, 'Notes']);

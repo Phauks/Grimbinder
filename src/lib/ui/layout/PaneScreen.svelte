@@ -18,13 +18,21 @@
 		placement: BesidePlacement | undefined;
 		/** The pane's name, read out for its landmark and the bar. */
 		label: string;
-		/** The height the screen has (a CSS length). */
+		/**
+		 * The height the screen has within its safe areas (a CSS length). On a phone the bar
+		 * reaches down into the bottom one, clear of the gesture bar by its own padding.
+		 */
 		room: string;
 		/** The bar's tabs: the board first, then the pane's subjects. */
 		tabs: { value: T; label: string; icon: IconSlot; count?: number; warn?: boolean }[];
 		/** The tab chosen on a phone: the board's, or the subject the pane shows over it. */
 		value: T;
 		onChoose: (value: T) => void;
+		/**
+		 * Its foot is the screen's bottom edge, so on a phone the bar reaches down into the safe
+		 * area there; false inside a dialog, which keeps clear of it itself.
+		 */
+		edge?: boolean;
 		/** Showing the board to someone: the bar can't be used, so the pane stays shut. */
 		locked?: boolean;
 		pane: Snippet;
@@ -38,6 +46,7 @@
 		tabs,
 		value,
 		onChoose,
+		edge = true,
 		locked = false,
 		pane,
 		children
@@ -46,34 +55,42 @@
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(!placement && value !== board);
 	let barHeight = $state(0);
+	let screen = $state<HTMLElement>();
+
+	/**
+	 * Escape goes back to the board, as it closed the sheet the pane replaced: from the pane or
+	 * its bar, or with nothing open over them; a dialog or menu open over them closes alone.
+	 */
+	function onkeydown(event: KeyboardEvent) {
+		if (!over || event.key !== 'Escape' || event.defaultPrevented) return;
+		const target = event.target;
+		const inside = target instanceof Node && !!screen?.contains(target);
+		const layer = target instanceof Element && !!target.closest('[data-state="open"]');
+		if (inside || !layer) onChoose(board);
+	}
 </script>
+
+<svelte:window {onkeydown} />
 
 <!-- One structure whatever the screen, so turning a tablet never mounts the board again. On a
      phone the board gets the room above the bar (--panel-room), and a backdrop fixed to the
      screen stops at the bar too (--beside-bottom). -->
 <div
 	class="pane-screen"
+	bind:this={screen}
 	data-phone={!placement || undefined}
+	data-edge={edge || undefined}
 	style:--screen-room={room}
 	style:--bar-height={placement ? undefined : `${barHeight}px`}
 	style:--beside-bottom={placement ? undefined : `${barHeight}px`}
 >
-	<div class="board" inert={over}>
+	<div class="content" inert={over}>
 		<BesidePane {placement} {label} {room} solid pane={placement ? pane : undefined}
 			>{@render children()}</BesidePane
 		>
 	</div>
 	{#if over}
-		<!-- Escape leaves the pane, as it left the sheet it replaced. -->
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<section
-			class="over"
-			aria-label={label}
-			data-testid="pane-over"
-			onkeydown={(event) => {
-				if (event.key === 'Escape' && !event.defaultPrevented) onChoose(board);
-			}}
-		>
+		<section class="over" aria-label={label} data-testid="pane-over">
 			{@render pane()}
 		</section>
 	{/if}
@@ -92,9 +109,12 @@
 <style>
 	.pane-screen {
 		position: relative;
-		--room-above: max(0rem, calc(var(--screen-room) - var(--bar-height, 0rem)));
+		--room-above: max(
+			0rem,
+			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))
+		);
 	}
-	.pane-screen[data-phone] > .board {
+	.pane-screen[data-phone] > .content {
 		--panel-room: var(--room-above);
 	}
 	/* Over the board, edge to edge, in the board's own room above the bar. */
@@ -116,5 +136,13 @@
 		position: relative;
 		z-index: var(--z-raised);
 		--page-gutter: 0rem;
+	}
+	/* At the screen's foot the bar takes the safe area below the room given, clear of the
+	   gesture bar by its own padding; inside a dialog it has none to take. */
+	.pane-screen[data-edge] {
+		--edge-inset: env(safe-area-inset-bottom);
+	}
+	.pane-screen:not([data-edge]) > .bar :global([data-bottom-bar]) {
+		padding-bottom: 0;
 	}
 </style>

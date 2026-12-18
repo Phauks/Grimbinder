@@ -25,6 +25,11 @@
 		watching: boolean;
 		/** Showing the Grimoire to a player: the pane keeps its place, empty. */
 		hidden?: boolean;
+		/**
+		 * The board's height in a box smaller than the screen (Grim view's dialog), in pixels;
+		 * by default the screen's.
+		 */
+		boxHeight?: number;
 		/** Where the pane shows beside the board, if it can (none on a phone). */
 		beside?: BesidePlacement;
 		/** The Day tab's contents. */
@@ -43,6 +48,7 @@
 		grimoire,
 		watching,
 		hidden = false,
+		boxHeight,
 		beside = $bindable(),
 		day,
 		night,
@@ -80,7 +86,8 @@
 	<PaneScreen
 		placement={beside}
 		label={t('room.players.pane')}
-		room="var(--board-room)"
+		room={boxHeight ? `${boxHeight}px` : 'var(--board-room)'}
+		edge={!boxHeight}
 		{tabs}
 		value={tab}
 		onChoose={(chosen) => sidePane.choose(chosen)}

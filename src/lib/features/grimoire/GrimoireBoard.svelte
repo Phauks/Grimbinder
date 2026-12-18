@@ -168,6 +168,11 @@
 		 * the app's items live.
 		 */
 		watchedHistory?: boolean;
+		/**
+		 * The board's height in a box smaller than the screen (Grim view's dialog), in pixels;
+		 * by default the screen's.
+		 */
+		boxHeight?: number;
 	}
 
 	let {
@@ -176,7 +181,8 @@
 		toolbar = true,
 		watchedTimer,
 		over,
-		watchedHistory = false
+		watchedHistory = false,
+		boxHeight
 	}: Props = $props();
 	/** Spectators on this game's view-only link, as the room reports them; none for a viewer. */
 	const watcherCount = $derived(!watching && roomHost().code ? roomHost().watchers : 0);
@@ -382,8 +388,9 @@
 	 * After the tap's click, so it doesn't land in the field.
 	 */
 	function editNote(seatId: SeatId, fromMark = false) {
-		// Beside the board, the pane is under no sheet: the seat's sheet steps aside for it.
-		if (paneAt) sheetOpen = false;
+		// The pane is under no sheet, beside the board or over it on a phone: the seat's sheet
+		// steps aside for it.
+		sheetOpen = false;
 		const host = roomHost();
 		const member = host.code ? host.members.find((m) => m.seatId === seatId) : undefined;
 		const messages = fromMark && !!member && host.inbox.waitingFrom(member.memberId).count > 0;
@@ -776,6 +783,7 @@
 {#if !toolbar}{@render boardBody()}{:else}<BoardPane
 		{grimoire}
 		{watching}
+		{boxHeight}
 		hidden={showingGrim}
 		bind:beside={paneAt}
 		day={dayPane}
