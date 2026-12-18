@@ -190,7 +190,9 @@ function ocrFiles(): Plugin {
 
 const rulesTests = [
 	'src/lib/core/rules-tests/characters/**/*.test.ts',
-	'src/lib/core/rules-tests/jinxes/**/*.test.ts'
+	'src/lib/core/rules-tests/jinxes/**/*.test.ts',
+	// The characters' and games' own tests files (`*.tests.json`, M100) run from here.
+	'src/lib/core/testing/item-tests/bundled.test.ts'
 ];
 
 export default defineConfig({

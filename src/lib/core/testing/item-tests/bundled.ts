@@ -1,7 +1,7 @@
 /**
- * The tests files of the games the app bundles (`*.tests.json` beside each game's data in
- * src/lib/core/data/), and the scripts they play on. Never imported by app code, so no tests
- * file reaches the app's build.
+ * The tests files of the games and characters the app bundles (`*.tests.json` beside each
+ * one's data in src/lib/core/data/), and the scripts they play on. Never imported by app code,
+ * so no tests file reaches the app's build.
  */
 import {
 	collectionScriptKey,
@@ -10,7 +10,9 @@ import {
 	SCRIPT_COLLECTIONS,
 	toScript
 } from '#lib/core/data/index.ts';
+import { testScript } from '#lib/core/model/fixtures.test-support.ts';
 import { committedGameData } from '../committed-data.ts';
+import type { TestScript } from './format.ts';
 import type { ItemTestContext } from './run.ts';
 
 /** Every bundled tests file, by its path from the repo root. */
@@ -19,15 +21,41 @@ export const BUNDLED_TESTS: Record<string, unknown> = import.meta.glob(
 	{ eager: true, import: 'default' }
 );
 
-/** The script a tests file names, loaded with the committed game data. */
-export function bundledContext(scriptId: string): ItemTestContext {
-	const found = SCRIPT_COLLECTIONS.flatMap(collectionScripts).find(
-		(s) => collectionScriptKey(s) === scriptId
-	);
-	if (!found) throw new Error(`no bundled script "${scriptId}"`);
+const contexts = new Map<string, ItemTestContext>();
+
+/**
+ * What a test plays on: a bundled script by id, a script of the characters listed, or the test
+ * script when none is named, loaded with the committed game data.
+ */
+export function bundledContext(script?: TestScript): ItemTestContext {
+	const key = JSON.stringify(script ?? null);
+	let context = contexts.get(key);
+	if (!context) {
+		context = loadContext(script);
+		contexts.set(key, context);
+	}
+	return context;
+}
+
+function loadContext(script?: TestScript): ItemTestContext {
 	const data = committedGameData();
+	if (script === undefined) return { script: testScript, data, problems: [] };
+	if (Array.isArray(script)) {
+		return {
+			script: {
+				meta: { name: 'Test script' },
+				entries: script.map((id) => ({ kind: 'official' as const, id }))
+			},
+			data,
+			problems: []
+		};
+	}
+	const found = SCRIPT_COLLECTIONS.flatMap(collectionScripts).find(
+		(s) => collectionScriptKey(s) === script
+	);
+	if (!found) throw new Error(`no bundled script "${script}"`);
 	const loaded = loadScript(found.json, data);
-	if (!loaded.script) throw new Error(`the script "${scriptId}" did not load`);
+	if (!loaded.script) throw new Error(`the script "${script}" did not load`);
 	return {
 		script: toScript(loaded.script),
 		data,

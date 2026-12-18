@@ -17,7 +17,8 @@ export default defineConfig({
 		environment: 'node',
 		include: [
 			'src/lib/core/rules-tests/characters/**/*.test.ts',
-			'src/lib/core/rules-tests/jinxes/**/*.test.ts'
+			'src/lib/core/rules-tests/jinxes/**/*.test.ts',
+			'src/lib/core/testing/item-tests/bundled.test.ts'
 		],
 		isolate: false,
 		expect: { requireAssertions: true },

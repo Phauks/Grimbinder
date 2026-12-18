@@ -12,6 +12,38 @@ import type { Character, CharacterId, Jinx, NightSheet } from '../../src/lib/cor
 export const WIKI_BASE = 'https://wiki.bloodontheclocktower.com/';
 export const ABILITIES_DIR = 'src/lib/core/rules-tests/characters';
 export const JINXES_DIR = 'src/lib/core/rules-tests/jinxes';
+/** Where each character's own tests file lives (`<id>.tests.json`, M100), beside its rules. */
+export const ITEM_TESTS_DIR = 'src/lib/core/data/rules';
+
+/** What the coverage check reads from a character's tests file. */
+interface ItemTestsSummary {
+	/** Each test's `source`, `jinx` and `waits`. */
+	tests: { name: string; source?: string; jinx?: string; waits?: string }[];
+}
+
+/** A tests file's tests, or a problem when it is not one. */
+export function readItemTests(json: string): ItemTestsSummary | string {
+	let raw: unknown;
+	try {
+		raw = JSON.parse(json);
+	} catch (error) {
+		return `not JSON (${error instanceof Error ? error.message : String(error)})`;
+	}
+	const tests = (raw as { tests?: unknown } | null)?.tests;
+	if (!Array.isArray(tests)) return 'no tests list';
+	return { tests: tests as ItemTestsSummary['tests'] };
+}
+
+/** The examples a tests file has written but waiting on the engine, as `engineGaps` gives them. */
+export function itemTestGaps(json: string): EngineGap[] {
+	const file = readItemTests(json);
+	if (typeof file === 'string') return [];
+	return file.tests.flatMap((t) => {
+		if (!t.waits) return [];
+		const m = /^\s*(M\d+[a-z]*|L\d+|bug|unplanned)\b[:,]?\s*(.*)$/s.exec(t.waits);
+		return [{ title: t.name, gap: m?.[1], needs: (m?.[2] ?? t.waits).trim() }];
+	});
+}
 
 /**
  * The wiki page title for a character is its name with spaces as underscores; the wiki has a
@@ -107,7 +139,7 @@ export function engineGaps(source: string): EngineGap[] {
 export function gapCounts(sources: Iterable<string>): string {
 	const counts = new Map<string, number>();
 	for (const source of sources) {
-		for (const { gap } of engineGaps(source)) {
+		for (const { gap } of gapsOf(source)) {
 			const key = gap ?? NO_PLAN;
 			counts.set(key, (counts.get(key) ?? 0) + 1);
 		}
@@ -117,6 +149,11 @@ export function gapCounts(sources: Iterable<string>): string {
 			.map((k) => `${k} ${counts.get(k)}`)
 			.join(', ') || 'none'
 	);
+}
+
+/** The gaps of a TypeScript test file or a tests file (JSON). */
+function gapsOf(source: string): EngineGap[] {
+	return source.trimStart().startsWith('{') ? itemTestGaps(source) : engineGaps(source);
 }
 
 /** Plan IDs in roadmap order (M9 before M15a), then `bug`, `unplanned` and untagged last. */
@@ -132,10 +169,12 @@ function sortGapIds(keys: string[]): string[] {
 export function renderGapList(files: ReadonlyMap<string, string>): string {
 	const byGap = new Map<string, string[]>();
 	for (const [file, source] of files) {
-		for (const { title, gap, needs } of engineGaps(source)) {
+		for (const { title, gap, needs } of gapsOf(source)) {
 			const key = gap ?? NO_PLAN;
 			const lines = byGap.get(key) ?? [];
-			lines.push(`- ${file.replace(/\.test\.ts$/, '')}: ${title}${needs ? `. ${needs}` : ''}`);
+			lines.push(
+				`- ${file.replace(/\.tests?\.(ts|json)$/, '')}: ${title}${needs ? `. ${needs}` : ''}`
+			);
 			byGap.set(key, lines);
 		}
 	}
@@ -293,6 +332,8 @@ export interface CoverageInput {
 	abilityTests: ReadonlyMap<string, string>;
 	/** Test files in JINXES_DIR, by file name. */
 	jinxTests: ReadonlyMap<string, string>;
+	/** Characters' tests files (`<id>.tests.json`) in ITEM_TESTS_DIR, by character id. */
+	itemTests?: ReadonlyMap<CharacterId, string>;
 }
 
 export interface CoverageReport {
@@ -334,11 +375,41 @@ export function checkCoverage(input: CoverageInput): CoverageReport {
 		jinxesDone: 0
 	};
 
+	const itemTests = new Map<CharacterId, ItemTestsSummary>();
+	for (const [id, json] of input.itemTests ?? []) {
+		const file = readItemTests(json);
+		if (typeof file === 'string') problems.push(`${ITEM_TESTS_DIR}/${id}.tests.json: ${file}`);
+		else itemTests.set(id, file);
+		if (!byId.has(id)) {
+			problems.push(`${ITEM_TESTS_DIR}/${id}.tests.json: no character with this id in roles.json`);
+		}
+	}
+	const jinxTested = new Set<string>();
+	for (const [id, file] of itemTests) {
+		for (const t of file.tests) if (t.jinx) jinxTested.add(pairKey(id, t.jinx));
+	}
+
 	const expectedAbilities = new Set<string>();
 	for (const character of input.characters) {
 		const file = characterTestFile(character.id);
 		expectedAbilities.add(file);
 		const source = input.abilityTests.get(file);
+		// A tests file holding only jinx tests leaves the character's own tests where they are.
+		const own = itemTests.get(character.id);
+		if (own?.tests.some((t) => !t.jinx)) {
+			const tests = `${ITEM_TESTS_DIR}/${character.id}.tests.json`;
+			report.characterFiles++;
+			if (source !== undefined) {
+				problems.push(`${ABILITIES_DIR}/${file}: moved to ${tests}, so delete it`);
+			}
+			if (!own.tests.some((t) => t.source && citesPage(t.source, character.name))) {
+				problems.push(`${tests}: no test's source cites ${wikiUrl(character.name)}`);
+			}
+			const waits = own.tests.filter((t) => t.waits && !t.jinx).length;
+			report.characterFails += waits;
+			if (waits === 0) report.charactersDone++;
+			continue;
+		}
 		if (source === undefined) {
 			problems.push(`${ABILITIES_DIR}/${file}: missing (character ${character.id})`);
 			continue;
@@ -369,8 +440,22 @@ export function checkCoverage(input: CoverageInput): CoverageReport {
 		const file = jinxTestFile(...characters);
 		expectedJinxes.add(file);
 		const source = input.jinxTests.get(file);
+		if (jinxTested.has(pairKey(...characters))) {
+			report.jinxFiles++;
+			if (source !== undefined) {
+				problems.push(`${JINXES_DIR}/${file}: moved to a character's tests file, so delete it`);
+			}
+			const waits = [...itemTests]
+				.flatMap(([id, f]) => f.tests.map((t) => ({ id, ...t })))
+				.filter((t) => t.jinx && pairKey(t.id, t.jinx) === pairKey(...characters) && t.waits);
+			report.jinxFails += waits.length;
+			if (waits.length === 0) report.jinxesDone++;
+			continue;
+		}
 		if (source === undefined) {
-			problems.push(`${JINXES_DIR}/${file}: missing (jinx ${characters.join(' + ')})`);
+			problems.push(
+				`${JINXES_DIR}/${file}: missing (jinx ${characters.join(' + ')}; or a test with "jinx" in either character's tests file)`
+			);
 			continue;
 		}
 		report.jinxFiles++;
@@ -385,6 +470,16 @@ export function checkCoverage(input: CoverageInput): CoverageReport {
 		report.jinxTodos += todos;
 		report.jinxFails += fails;
 		if (todos === 0 && fails === 0) report.jinxesDone++;
+	}
+	const jinxPairs = new Set(input.jinxes.map((j) => pairKey(...j.characters)));
+	for (const [id, file] of itemTests) {
+		for (const t of file.tests) {
+			if (t.jinx && !jinxPairs.has(pairKey(id, t.jinx))) {
+				problems.push(
+					`${ITEM_TESTS_DIR}/${id}.tests.json: "${t.name}" names a jinx with ${t.jinx}, which jinxes.json does not have`
+				);
+			}
+		}
 	}
 	for (const file of input.jinxTests.keys()) {
 		if (!expectedJinxes.has(file)) {

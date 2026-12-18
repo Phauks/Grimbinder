@@ -1,0 +1,107 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Imp bluffs Chef, switches to Mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Imp#Examples",
+			"quote": "It is the first night. The Imp learns that Evin and Sarah are the Minions. The Imp also learns that the Monk, Chef, and Librarian are not in play. The Imp bluffs as the Chef, then bluffs as Mayor halfway through the game. Eventually, the Imp is executed and good wins.",
+			"cast": ["imp", "poisoner", "spy", "empath", "saint", "soldier", "virgin"],
+			"steps": [
+				{ "do": { "type": "SetBluffs", "set": 0, "characterIds": ["monk", "chef", "librarian"] } },
+				{ "probe": "demonInfo", "is": { "shownAsMinions": [], "shownAsDemon": [] } },
+				{ "probe": "game.at", "path": "bluffs.0", "is": ["monk", "chef", "librarian"] },
+				{ "newDay": true },
+				{ "execute": "imp" },
+				{ "probe": "suggestedWinner", "is": "good" }
+			]
+		},
+		{
+			"name": "Example 2: Imp kills itself; Poisoner becomes the Imp",
+			"source": "https://wiki.bloodontheclocktower.com/Imp#Examples",
+			"quote": "During the night, the Imp wakes and chooses a player, who dies. The next night, the Imp chooses themselves to die. The Imp dies, and the Poisoner becomes the Imp.",
+			"cast": ["imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{ "dies": ["chef", "imp"] },
+				{ "newDay": true },
+				{ "dies": ["imp", "imp"] },
+				{ "probe": "starPass", "matches": { "characterId": "imp", "heirs": ["@poisoner"] } },
+				{ "becomes": ["poisoner", "imp"] },
+				{ "probe": "game.ends", "is": [] }
+			]
+		},
+		{
+			"name": "places the Dead reminder at the Imp step on every night but the first",
+			"source": "https://wiki.bloodontheclocktower.com/Imp#How_to_Run",
+			"quote": "Each night except the first, wake the Imp. The Imp points at any player. Put the Imp to sleep. The chosen player dies—put the Imp's DEAD reminder by the chosen player's character token in the Grimoire and put a shroud on it.",
+			"steps": [
+				{ "probe": "placeholdersFor", "character": "imp", "night": "first", "is": null },
+				{
+					"probe": "placeholdersFor",
+					"character": "imp",
+					"night": "other",
+					"is": [{ "tokens": [{ "label": "Dead", "action": "place" }] }]
+				}
+			]
+		},
+		{
+			"name": "lets the Imp choose any player, itself or a dead player included",
+			"source": "https://wiki.bloodontheclocktower.com/Imp#How_to_Run",
+			"quote": "If the Imp attacks a dead player at night, let them do so. Whenever a character's ability says \"choose a player,\" that means that any player—alive or dead—can be chosen.",
+			"cast": ["imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{ "dies": ["chef", "execution"] },
+				{
+					"probe": "reminderTargets",
+					"reminder": { "characterId": "imp", "label": "Dead" },
+					"matches": [
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] }
+					]
+				}
+			]
+		},
+		{
+			"name": "passes the Imp only to an alive Minion when the Imp kills itself",
+			"source": "https://wiki.bloodontheclocktower.com/Imp#How_to_Run",
+			"quote": "If the Imp killed themself at night, choose an alive Minion and replace their character token with a spare Imp token, changing their character to the Imp.",
+			"cast": ["imp", "poisoner", "spy", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{ "dies": ["poisoner", "execution"] },
+				{ "dies": ["imp", "imp"] },
+				{ "probe": "starPass", "matches": { "heirs": ["@spy"] } }
+			]
+		},
+		{
+			"name": "wakes the new Imp to show You Are and the Imp token",
+			"source": "https://wiki.bloodontheclocktower.com/Imp#How_to_Run",
+			"quote": "Wake the new Imp, show them the YOU ARE info token, then show them the Imp token. Put the new Imp to sleep.",
+			"cast": ["imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{ "newDay": true },
+				{ "dies": ["imp", "imp"] },
+				{ "becomes": ["poisoner", "imp"] },
+				{
+					"probe": "characterChangeSteps",
+					"matches": [{ "changed": { "seatId": "@poisoner", "characterId": "imp" } }]
+				},
+				{ "probe": "characterChangeSteps", "at": "0.reminder", "contains": "*YOU ARE*" },
+				{ "probe": "game.at", "path": "seats.@poisoner.characterId", "is": "imp" }
+			]
+		},
+		{
+			"name": "lists the Imp's victim among the night's deaths to announce at dawn",
+			"source": "https://wiki.bloodontheclocktower.com/Imp#How_to_Run",
+			"quote": "At dawn, declare which player died at night. (Do not say how they died.)",
+			"cast": ["imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{ "newDay": true },
+				{ "execute": "monk" },
+				{ "dies": ["chef", "imp"] },
+				{ "newDay": true },
+				{ "probe": "recentDeaths", "is": ["@chef"] }
+			]
+		}
+	]
+}

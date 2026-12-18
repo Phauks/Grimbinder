@@ -210,7 +210,7 @@ describe('checkCoverage', () => {
 		const report = checkCoverage({ ...input, abilityTests, jinxTests: new Map() });
 		expect(report.problems).toEqual([
 			'src/lib/core/rules-tests/characters/chef.test.ts: missing (character chef)',
-			'src/lib/core/rules-tests/jinxes/devilsadvocate__lilmonsta.test.ts: missing (jinx lilmonsta + devilsadvocate)'
+			'src/lib/core/rules-tests/jinxes/devilsadvocate__lilmonsta.test.ts: missing (jinx lilmonsta + devilsadvocate; or a test with "jinx" in either character\'s tests file)'
 		]);
 	});
 
@@ -247,8 +247,64 @@ describe('checkCoverage', () => {
 			['lilmonsta__devilsadvocate.test.ts', renderJinxTest(monsta, advocate)]
 		]);
 		expect(checkCoverage({ ...input, jinxTests }).problems).toEqual([
-			'src/lib/core/rules-tests/jinxes/devilsadvocate__lilmonsta.test.ts: missing (jinx lilmonsta + devilsadvocate)',
+			'src/lib/core/rules-tests/jinxes/devilsadvocate__lilmonsta.test.ts: missing (jinx lilmonsta + devilsadvocate; or a test with "jinx" in either character\'s tests file)',
 			'src/lib/core/rules-tests/jinxes/lilmonsta__devilsadvocate.test.ts: no jinx for this pair in jinxes.json (file names are <a>__<b>.test.ts, ids sorted)'
+		]);
+	});
+});
+
+describe('checkCoverage with tests files (M100)', () => {
+	const cite = (name: string) => wikiUrl(name);
+	function withItems(items: Record<string, unknown>): CoverageInput {
+		const input = covered();
+		return {
+			...input,
+			itemTests: new Map(Object.entries(items).map(([id, file]) => [id, JSON.stringify(file)]))
+		};
+	}
+
+	it('covers a character by its tests file, and asks to delete the old one', () => {
+		const input = withItems({
+			chef: { tests: [{ name: 'a', source: cite('Chef'), steps: [] }] }
+		});
+		expect(checkCoverage(input).problems).toEqual([
+			'src/lib/core/rules-tests/characters/chef.test.ts: moved to src/lib/core/data/rules/chef.tests.json, so delete it'
+		]);
+		const abilityTests = new Map(input.abilityTests);
+		abilityTests.delete('chef.test.ts');
+		const report = checkCoverage({ ...input, abilityTests });
+		expect(report.problems).toEqual([]);
+		expect(report).toMatchObject({ characterFiles: 3, charactersDone: 1 });
+	});
+
+	it('covers a jinx by a test naming it in either tests file, and counts its waits', () => {
+		const input = withItems({
+			devilsadvocate: {
+				tests: [{ name: 'j', jinx: 'lilmonsta', waits: 'M9: a rule', source: 'x', steps: [] }]
+			}
+		});
+		const jinxTests = new Map<string, string>();
+		const report = checkCoverage({ ...input, jinxTests });
+		expect(report.problems).toEqual([]);
+		expect(report).toMatchObject({ jinxFiles: 1, jinxFails: 1, jinxesDone: 0 });
+	});
+
+	it('flags a tests file with no wiki source, an unknown character, and an unknown jinx', () => {
+		const input = withItems({
+			chef: {
+				tests: [
+					{ name: 'a', jinx: 'lilmonsta', steps: [] },
+					{ name: 'b', steps: [] }
+				]
+			},
+			nobody: { tests: [] }
+		});
+		const abilityTests = new Map(input.abilityTests);
+		abilityTests.delete('chef.test.ts');
+		expect(checkCoverage({ ...input, abilityTests }).problems).toEqual([
+			'src/lib/core/data/rules/nobody.tests.json: no character with this id in roles.json',
+			"src/lib/core/data/rules/chef.tests.json: no test's source cites https://wiki.bloodontheclocktower.com/Chef",
+			'src/lib/core/data/rules/chef.tests.json: "a" names a jinx with lilmonsta, which jinxes.json does not have'
 		]);
 	});
 });

@@ -2,7 +2,8 @@ import { blockThreshold } from '#lib/core/rules/day/voting.ts';
 import { gameOf, type Probe } from './probe.ts';
 
 /** How many votes the day's elimination needs now. */
-export const votesNeeded: Probe = {
+export const probe: Probe = {
+	id: 'day.votesNeeded',
 	about: "How many votes the day's elimination needs, with the players alive now.",
 	game: true,
 	args: {},

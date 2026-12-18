@@ -14,11 +14,12 @@
  * Fix a missing file with `npm run scaffold:rules-tests`.
  */
 import { placeholderProblems } from '../src/lib/core/rules/night/night-text.ts';
-import { readGameData, readTestFiles } from './lib/game-data-files.ts';
+import { readGameData, readItemTestFiles, readTestFiles } from './lib/game-data-files.ts';
 import {
 	ABILITIES_DIR,
 	checkCoverage,
 	gapCounts,
+	ITEM_TESTS_DIR,
 	JINXES_DIR,
 	renderGapList
 } from './lib/rules-tests.ts';
@@ -26,11 +27,13 @@ import {
 const data = readGameData();
 const abilityTests = readTestFiles(ABILITIES_DIR);
 const jinxTests = readTestFiles(JINXES_DIR);
+const itemTests = readItemTestFiles(ITEM_TESTS_DIR);
 
 // `-- --gaps`: print every example waiting on the engine, grouped by the plan ID that owns it.
 if (process.argv.includes('--gaps')) {
 	console.log(
-		`# Characters\n\n${renderGapList(abilityTests)}\n\n# Jinxes\n\n${renderGapList(jinxTests)}`
+		`# Characters\n\n${renderGapList(abilityTests)}\n\n# Jinxes\n\n${renderGapList(jinxTests)}` +
+			`\n\n# Tests files\n\n${renderGapList(new Map([...itemTests].map(([id, json]) => [`${id}.tests.json`, json])))}`
 	);
 	process.exit(0);
 }
@@ -39,7 +42,8 @@ const report = checkCoverage({
 	characters: data.characters,
 	jinxes: data.jinxes.all,
 	abilityTests,
-	jinxTests
+	jinxTests,
+	itemTests
 });
 
 console.log(
@@ -53,7 +57,7 @@ console.log(
 			`${report.jinxFails} written but waiting on the engine`,
 		`  total todos: ${report.characterTodos + report.jinxTodos}`,
 		`  total waiting on the engine (it.fails): ${report.characterFails + report.jinxFails}`,
-		`  by plan ID: ${gapCounts([...abilityTests.values(), ...jinxTests.values()])}`
+		`  by plan ID: ${gapCounts([...abilityTests.values(), ...jinxTests.values(), ...itemTests.values()])}`
 	].join('\n')
 );
 

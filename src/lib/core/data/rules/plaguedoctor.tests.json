@@ -1,0 +1,92 @@
+{
+	"tests": [
+		{
+			"name": "Spy jinx: is data in the Plague Doctor's rules",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "spy",
+					"is": { "givenInstead": { "instead": "a-minion" } }
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "spy",
+					"is": { "instead": "a-minion" }
+				},
+				{ "probe": "givenInstead", "giver": "plaguedoctor", "ability": "poisoner", "is": null }
+			]
+		},
+		{
+			"name": "Spy jinx: changes nothing without the Spy on the script",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp"],
+			"steps": [{ "probe": "givenInstead", "giver": "plaguedoctor", "ability": "spy", "is": null }]
+		},
+		{
+			"name": "Spy jinx: warns when the Storyteller takes the Spy ability anyway",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": { "type": "SetStorytellerAbility", "via": "plaguedoctor", "characterId": "spy" }
+				},
+				{ "probe": "warnings", "is": ["jinxed-ability"] },
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [{ "characterId": "spy", "via": "plaguedoctor" }]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: a Minion holds the Spy ability and has it",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@poisoner",
+						"via": "plaguedoctor",
+						"characterId": "spy"
+					}
+				},
+				{ "probe": "warnings", "is": [] },
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "poisoner",
+					"is": [{ "characterId": "spy", "via": "plaguedoctor", "works": true }]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: a good player given the Spy ability only warns, and does not have it",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@chef",
+						"via": "plaguedoctor",
+						"characterId": "spy"
+					}
+				},
+				{ "probe": "warnings", "is": ["not-minion"] },
+				{ "probe": "heldAbilitiesOf", "seat": "chef", "at": "0.works", "is": false }
+			]
+		}
+	]
+}
