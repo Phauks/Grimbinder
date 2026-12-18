@@ -9,8 +9,11 @@ import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import { parseEndReason, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import {
 	DEFAULT_SEAT_LAYOUT,
+	fromRoomCarry,
 	isDefaultLayout,
+	parseRoomCarry,
 	parseSeatLayout,
+	roomCarry,
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
@@ -109,6 +112,34 @@ export const seatLayouts = {
 	},
 	forget(gameId: GameId): void {
 		this.write(gameId, DEFAULT_SEAT_LAYOUT);
+	}
+};
+
+const ROOM_MAP_KEY = 'grim-games:room-map:v1';
+
+/**
+ * The room map last arranged on this device, with who sat where by seating order: a new
+ * game starts from it, so the couches and chairs stay put from game to game.
+ */
+export const roomMaps = {
+	/** Keeps `layout`'s map (none forgets it) as the room the next game starts from. */
+	remember(layout: SeatLayout, seating: readonly SeatId[]): void {
+		try {
+			if (!layout.map.pieces.length) globalThis.localStorage?.removeItem(ROOM_MAP_KEY);
+			else
+				globalThis.localStorage?.setItem(ROOM_MAP_KEY, JSON.stringify(roomCarry(layout, seating)));
+		} catch {
+			// Storage full or blocked: the next game starts without the map.
+		}
+	},
+	/** Starts the new game `gameId` in the remembered room, its seats back in their places. */
+	startIn(gameId: GameId, seating: readonly SeatId[]): void {
+		try {
+			const raw = globalThis.localStorage?.getItem(ROOM_MAP_KEY);
+			if (raw) seatLayouts.write(gameId, fromRoomCarry(parseRoomCarry(JSON.parse(raw)), seating));
+		} catch {
+			// Unreadable: the game starts without the map.
+		}
 	}
 };
 

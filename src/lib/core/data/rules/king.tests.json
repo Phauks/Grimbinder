@@ -1,0 +1,314 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: King learns an alive Snitch, then an alive Witch (once enough players are dead the King is shown alive characters, good or evil, never a dead player's)",
+			"source": "https://wiki.bloodontheclocktower.com/King#Examples",
+			"quote": "Amy is the King. There are 12 players alive, and one dead player. On the second night, she learns nothing. On the third night, she learns nothing. On the fourth day, there are 7 dead players and 6 alive players. On the fourth night, Amy learns that the Snitch is alive. On the fifth night, she learns that the Witch is alive.",
+			"cast": ["king", "snitch", "witch", "monk", "imp"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"dies": "imp"
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "king",
+					"character": "king",
+					"choice": {
+						"seats": ["@snitch"],
+						"characterId": "snitch"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "king",
+					"character": "king",
+					"choice": {
+						"seats": ["@witch"],
+						"characterId": "witch"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "king",
+					"character": "king",
+					"choice": {
+						"seats": ["@monk"],
+						"characterId": "monk"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Demon kills King, risking a fake Choirboy (no player is the Choirboy, so no one wakes to learn the Demon)",
+			"source": "https://wiki.bloodontheclocktower.com/King#Examples",
+			"quote": "The Demon knows that Abdallah is the King. Evin is claiming to be the Choirboy, but is the Butler. The Demon takes a risk and kills Abdallah. If Evin was actually the Choirboy, he would have learnt which player was the Demon.",
+			"cast": ["king", "butler", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"dies": ["king", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@butler.characterId",
+					"is": "butler"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Demon kills King, risking a fake Choirboy (had Evin been the Choirboy, he would wake and learn the Imp's player)",
+			"source": "https://wiki.bloodontheclocktower.com/King#Examples",
+			"quote": "The Demon knows that Abdallah is the King. Evin is claiming to be the Choirboy, but is the Butler. The Demon takes a risk and kills Abdallah. If Evin was actually the Choirboy, he would have learnt which player was the Demon.",
+			"cast": ["king", "choirboy", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"dies": ["king", "imp"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "choirboy",
+					"holder": "choirboy",
+					"diedTonight": ["king"],
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "choirboy",
+					"character": "choirboy",
+					"choice": {
+						"seats": ["@imp"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "choirboy",
+					"character": "choirboy",
+					"choice": {
+						"seats": ["@chef"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "shows the Demon the King token on This player is on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/King#How_to_Run",
+			"quote": "During the first night, wake the Demon. Show them the THIS PLAYER IS info token, then the King token, then point at the King player. Put the Demon to sleep.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "king",
+					"tokenId": "this-player-is",
+					"count": 1,
+					"matches": {
+						"characterIds": ["king"]
+					}
+				}
+			]
+		},
+		{
+			"name": "wakes the King only once the dead equal or outnumber the living",
+			"source": "https://wiki.bloodontheclocktower.com/King#How_to_Run",
+			"quote": "When the number of dead players equals or exceeds the number of alive players, add a night token to the King’s entry on the night sheet.",
+			"cast": ["king", "snitch", "witch", "monk", "chef", "imp"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": false
+				},
+				{
+					"dies": "witch"
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "shows the King one alive character token",
+			"source": "https://wiki.bloodontheclocktower.com/King#How_to_Run",
+			"quote": "Each night, if the King has a night token on the night sheet, wake the King. Show one alive character token. Put the King to sleep.",
+			"cast": ["king", "snitch", "witch", "monk", "chef", "imp"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"dies": "witch"
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "king",
+					"character": "king",
+					"choice": {
+						"seats": ["@imp"],
+						"characterId": "imp"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "king",
+					"character": "king",
+					"choice": {
+						"seats": ["@witch"],
+						"characterId": "witch"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: the King wakes once a player is dead: is data in the King's rules",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/King (Related Jinxes)",
+			"script": ["leviathan", "king", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "king",
+					"partner": "leviathan",
+					"is": {
+						"patch": {
+							"when": ["partner-in-play"],
+							"parts": {
+								"wakesWhen": {
+									"deadAtLeastLiving": true,
+									"deadAtLeast": 1
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: the King wakes with one player dead while the Leviathan is in play",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/King (Related Jinxes)",
+			"script": ["leviathan", "king", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["leviathan", "king", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": false
+				},
+				{
+					"dies": [2, "demon"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: the King waits for the dead to equal the living when the Leviathan is not in play",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/King (Related Jinxes)",
+			"script": ["leviathan", "king", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["imp", "king", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"dies": [2, "demon"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Riot jinx: the King wakes once a player is dead: is data in the King's rules",
+			"jinx": "riot",
+			"source": "https://wiki.bloodontheclocktower.com/King (Related Jinxes)",
+			"script": ["riot", "king", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "king",
+					"partner": "riot",
+					"is": {
+						"patch": {
+							"when": ["partner-in-play"],
+							"parts": {
+								"wakesWhen": {
+									"deadAtLeastLiving": true,
+									"deadAtLeast": 1
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Riot jinx: the King wakes with one player dead while Riot is in play",
+			"jinx": "riot",
+			"source": "https://wiki.bloodontheclocktower.com/King (Related Jinxes)",
+			"script": ["riot", "king", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["riot", "king", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": false
+				},
+				{
+					"dies": [2, "demon"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Riot jinx: the King waits for the dead to equal the living when Riot is not in play",
+			"jinx": "riot",
+			"source": "https://wiki.bloodontheclocktower.com/King (Related Jinxes)",
+			"script": ["riot", "king", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["imp", "king", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"dies": [2, "demon"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "king",
+					"holder": "king",
+					"is": false
+				}
+			]
+		}
+	]
+}

@@ -174,8 +174,7 @@
 			<CharacterToken
 				{character}
 				size={tokenSize}
-				nightNumbers={preferences.current.tokenAppearance.nightLeaves === 'numbers' &&
-				officialData.current
+				nightNumbers={preferences.current.tokenAppearance.nightBadges && officialData.current
 					? sheetNumbersFor(officialData.current.nightSheet, character.id)
 					: undefined}
 			/>

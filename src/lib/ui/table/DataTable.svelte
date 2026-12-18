@@ -803,8 +803,6 @@
 		font: inherit;
 		font-size: 0.75rem;
 		font-weight: 600;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
 		text-align: start;
 		max-width: 100%;
 		--icon-size: calc(0.95 * var(--u));
@@ -862,8 +860,6 @@
 		font: inherit;
 		font-size: 0.75rem;
 		font-weight: 600;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
 		white-space: nowrap;
 		/* Words need 4.5:1: at the icons' 0.6 they were 3.2:1 on the raised surface. */
 		opacity: 0.85;
@@ -1036,8 +1032,6 @@
 			content: attr(data-label);
 			color: var(--on-surface-muted);
 			font-size: 0.75rem;
-			letter-spacing: 0.05em;
-			text-transform: uppercase;
 		}
 		.stack tr.pending th {
 			grid-column: auto;

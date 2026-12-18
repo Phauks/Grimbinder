@@ -1,0 +1,222 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Fang Gu kills an Outsider and jumps, kills again",
+			"source": "https://wiki.bloodontheclocktower.com/Fang_Gu#Examples",
+			"quote": "The Fang Gu attacks the Artist, who dies. The next night, the Fang Gu attacks the Sweetheart, who becomes the Fang Gu while the old Fang Gu dies. The Sweetheart does not make a player drunk, because they did not die. The next night, the new Fang Gu attacks the Klutz, who dies.",
+			"cast": ["fanggu", "artist", "sweetheart", "klutz", "chef", "witch"],
+			"steps": [
+				{
+					"dies": ["artist", "fanggu"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"reminder": ["fanggu", "fanggu", "Once"]
+				},
+				{
+					"dies": ["fanggu", "fanggu"]
+				},
+				{
+					"probe": "starPass",
+					"is": {
+						"characterId": "fanggu",
+						"heirs": ["@sweetheart", "@klutz"]
+					}
+				},
+				{
+					"becomes": ["sweetheart", "fanggu", "evil"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@sweetheart",
+					"matches": {
+						"characterId": "fanggu",
+						"alignment": "evil",
+						"dead": false
+					}
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": ["klutz", "fanggu"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@klutz.dead",
+					"is": true
+				},
+				{
+					"probe": "starPass",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "setup adds one Outsider in place of a Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/Fang_Gu#How_to_Run",
+			"quote": "While setting up the game, before putting character tokens in the bag, add one extra Outsider character token and remove one Townsfolk character token.",
+			"steps": [
+				{
+					"probe": "setupModifierFor",
+					"character": "fanggu",
+					"matches": {
+						"summary": "+1 Outsider",
+						"ops": [
+							{
+								"kind": "delta",
+								"type": "outsider",
+								"values": [1]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "chooses one player each night after the first, any player, and marks them Dead",
+			"source": "https://wiki.bloodontheclocktower.com/Fang_Gu#How_to_Run",
+			"quote": "Each night except the first, wake the Fang Gu. They point at any player. Put the Fang Gu to sleep.",
+			"cast": ["fanggu", "artist", "sweetheart", "klutz", "chef", "witch"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "fanggu",
+					"night": "first",
+					"is": null
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "nightKill",
+					"seat": "fanggu",
+					"character": "fanggu",
+					"at": "max",
+					"is": 1
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "fanggu",
+						"label": "Dead"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "a player who is not an Outsider dies by the Fang Gu",
+			"source": "https://wiki.bloodontheclocktower.com/Fang_Gu#How_to_Run",
+			"quote": "If the chosen player is not an Outsider, that player dies—mark them with the DEAD reminder.",
+			"cast": ["fanggu", "artist", "sweetheart", "klutz", "chef", "witch"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["artist", "fanggu"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@artist",
+					"matches": {
+						"dead": true,
+						"deathCause": "fanggu"
+					}
+				},
+				{
+					"probe": "starPass",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the Outsider who becomes the Fang Gu is shown You are, the Fang Gu",
+			"source": "https://wiki.bloodontheclocktower.com/Fang_Gu#How_to_Run",
+			"quote": "Show them the YOU ARE info token, then the Fang Gu token, then the YOU ARE info token, then a thumbs-down.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "fanggu",
+					"tokenId": "you-are",
+					"count": 1,
+					"at": "characterIds",
+					"is": ["fanggu"]
+				}
+			]
+		},
+		{
+			"name": "Once stays put after the jump, so a second Fang Gu death passes to nobody",
+			"source": "https://wiki.bloodontheclocktower.com/Fang_Gu#How_to_Run",
+			"quote": "Put the ONCE reminder in the center of the Grimoire. (Unlike “Once per game” abilities, this reminder stays there for the rest of the game. Don’t remove it, even if the Fang Gu dies or changes character.)",
+			"cast": ["fanggu", "artist", "sweetheart", "klutz", "chef", "witch"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["fanggu", "fanggu", "Once"]
+				},
+				{
+					"dies": ["fanggu", "fanggu"]
+				},
+				{
+					"becomes": ["sweetheart", "fanggu", "evil"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@fanggu.reminders",
+					"matches": [
+						{
+							"characterId": "fanggu",
+							"label": "Once"
+						}
+					]
+				},
+				{
+					"dies": ["sweetheart", "fanggu"]
+				},
+				{
+					"probe": "starPass",
+					"is": null
+				}
+			]
+		}
+	]
+}

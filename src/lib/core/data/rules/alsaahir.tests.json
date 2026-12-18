@@ -1,0 +1,229 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Guessing four good players changes nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir#Examples",
+			"quote": "The Alsaahir guesses four good players. Nothing happens.",
+			"cast": ["alsaahir", "chef", "empath", "monk", "soldier", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "promptable",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Correct guess of all evil players wins (only the types need be right)",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir#Examples",
+			"quote": "The Alsaahir guesses that Doug is the Demon, and Ben and Sarah are Minions. Doug is the Demon, and Ben and Sarah are Minions. Good wins immediately.",
+			"cast": ["alsaahir", "poisoner", "chef", "imp", "empath", "spy", "monk"],
+			"steps": [
+				{
+					"probe": "endCharacters",
+					"contains": "alsaahir"
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "alsaahir",
+						"seatId": "@alsaahir",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@imp",
+								"characterId": "imp"
+							},
+							{
+								"seatId": "@poisoner",
+								"characterId": "spy"
+							},
+							{
+								"seatId": "@spy",
+								"characterId": "poisoner"
+							}
+						]
+					}
+				},
+				{
+					"probe": "promptable",
+					"matches": [
+						{
+							"rule": "guesses-evil-team",
+							"winner": "good",
+							"characterId": "alsaahir"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk guess fails (drunk)",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir#Examples",
+			"quote": "The drunk Alsaahir guesses that Doug is the Demon, and Ben and Sarah are Minions. Doug is the Demon, and Ben and Sarah are Minions. Nothing happens and the game continues. The next day, the sober Alsaahir guesses that Ben is the Demon and Doug and Sarah are Minions. Nothing happens and the game continues.",
+			"cast": ["alsaahir", "poisoner", "chef", "imp", "empath", "spy", "monk"],
+			"steps": [
+				{
+					"reminder": ["alsaahir", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "alsaahir",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "promptable",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: sober guess fails too (sober)",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir#Examples",
+			"quote": "The drunk Alsaahir guesses that Doug is the Demon, and Ben and Sarah are Minions. Doug is the Demon, and Ben and Sarah are Minions. Nothing happens and the game continues. The next day, the sober Alsaahir guesses that Ben is the Demon and Doug and Sarah are Minions. Nothing happens and the game continues.",
+			"cast": ["alsaahir", "poisoner", "chef", "imp", "empath", "spy", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "alsaahir",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "promptable",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "logs the guess in the day as a claim of the Demon and Minions",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir#How_to_Run",
+			"quote": "Each day, once only, if the Alsaahir declares that they wish to use their ability, prompt them to guess which player is the Demon, and which player(s) are Minions.",
+			"cast": ["alsaahir", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "dayClaim",
+					"character": "alsaahir",
+					"is": "guesses"
+				}
+			]
+		},
+		{
+			"name": "warns of a second guess on the same day",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir#How_to_Run",
+			"quote": "Each day, once only, if the Alsaahir declares that they wish to use their ability, prompt them to guess which player is the Demon, and which player(s) are Minions.",
+			"cast": ["alsaahir", "poisoner", "chef", "imp", "empath", "spy", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "alsaahir",
+						"seatId": "@alsaahir",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@chef",
+								"characterId": "imp"
+							}
+						]
+					}
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "alsaahir",
+						"seatId": "@alsaahir",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@empath",
+								"characterId": "imp"
+							}
+						]
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-used"
+				}
+			]
+		},
+		{
+			"name": "a guess with the right Demon but a wrong Minion ends nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir#How_to_Run",
+			"quote": "If incorrect, nothing happens and the game continues.",
+			"cast": ["alsaahir", "poisoner", "chef", "imp", "empath", "spy", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "alsaahir",
+						"seatId": "@alsaahir",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@imp",
+								"characterId": "imp"
+							},
+							{
+								"seatId": "@poisoner",
+								"characterId": "poisoner"
+							},
+							{
+								"seatId": "@chef",
+								"characterId": "spy"
+							}
+						]
+					}
+				},
+				{
+					"probe": "promptable",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "optional rule off: the reminder sets no limit",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir (optional rule: the Storyteller may let only three players make the guess each day)",
+			"cast": ["alsaahir", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "alsaahir",
+					"at": "0.text",
+					"contains": "three",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "optional rule on: the reminder says three players a day",
+			"source": "https://wiki.bloodontheclocktower.com/Alsaahir (optional rule: the Storyteller may let only three players make the guess each day)",
+			"cast": ["alsaahir", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "alsaahir",
+						"on": true
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "alsaahir",
+					"at": "0.text",
+					"contains": "three players"
+				}
+			]
+		}
+	]
+}
