@@ -14,14 +14,17 @@ export function pressedOutside(event: PointerEvent, el: Element | undefined): bo
 }
 
 /**
- * Escape closes it, unless a dialog is over it or the key is pressed in a menu (a held
- * token's ⋯): then Escape closes only that.
+ * Escape closes it, unless a dialog or a menu (a held token's ⋯) is over it: then Escape
+ * closes only that. A menu opened by a tap keeps focus on the token that was tapped, so the
+ * key need not be pressed in the menu.
  */
 export function escapeCloses(event: KeyboardEvent): boolean {
 	const inMenu = (event.target as Element | null)?.closest?.('[data-scope="menu"]');
 	return (
 		event.key === 'Escape' &&
 		!inMenu &&
-		!document.querySelector('[role="dialog"], [role="alertdialog"]')
+		!document.querySelector(
+			'[role="dialog"], [role="alertdialog"], [data-scope="menu"][data-part="content"][data-state="open"]'
+		)
 	);
 }
