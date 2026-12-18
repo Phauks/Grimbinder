@@ -16,6 +16,9 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	// The game is named apart from its script (Trevor, 2026-12-17).
+	await expect(page.getByTestId('setup-game-name')).toHaveText('Werewolf');
+	await expect(page.getByTestId('setup-script-name')).toContainText('Classic Werewolf');
 	await pickNumber(page, 'Players', 7);
 	await expect(page.getByTestId('player-count')).toHaveText('7');
 	// Werewolf deals only good players and Werewolves, so the table has those two rows.

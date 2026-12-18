@@ -31,10 +31,12 @@ export async function handleRoom(
 		if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) {
 			return new Response('Bad request', { status: 400 });
 		}
+		// Public games judges the trip to the room by where it was opened (public-games.ts).
+		const country = (request.cf as { country?: string } | undefined)?.country;
 		// 10^6 codes and rooms last a day, so a free one is found within a few tries.
 		for (let attempt = 0; attempt < 8; attempt++) {
 			const code = makeRoomCode(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
-			if (await env.ROOMS.get(env.ROOMS.idFromName(code)).open(hash, code)) {
+			if (await env.ROOMS.get(env.ROOMS.idFromName(code)).open(hash, code, country)) {
 				return Response.json({ code });
 			}
 		}
