@@ -164,6 +164,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/werewords' }
 			},
 			{
+				id: 'fake-artist',
+				icon: 'players',
+				title: 'showcase.fakeArtist',
+				line: 'showcase.fakeArtistLine',
+				target: { page: '/fake-artist' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',

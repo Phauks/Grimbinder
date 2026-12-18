@@ -52,6 +52,9 @@ export const showcase = {
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
+	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
+	'showcase.fakeArtistLine':
+		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
 	'showcase.publicGames': 'Public games',

@@ -52,6 +52,7 @@
 		gameOptions,
 		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
+	import FakeArtistSetup from '#lib/features/word-games/FakeArtistSetup.svelte';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
 	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
 	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
@@ -312,6 +313,8 @@
 			<InsiderSetup />
 		{:else if game === 'werewords'}
 			<WerewordsSetup />
+		{:else if game === 'fake-artist'}
+			<FakeArtistSetup />
 		{:else}
 			<ImposterSetup />
 		{/if}
