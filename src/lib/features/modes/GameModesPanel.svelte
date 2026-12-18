@@ -365,6 +365,8 @@
 		starting = true;
 		try {
 			const data = await loadOfficialData();
+			const create = (s: Script, n: number) =>
+				OpenGame.create(data, s, n, undefined, undefined, storyteller, { map: roomKept });
 			const script = continuing?.games[Number(versionValue)]?.script;
 			if (continuing && script) {
 				const latest = continuing.games.at(-1);
@@ -374,16 +376,7 @@
 						campaign: continuing,
 						script,
 						...(previous ? { latest: previous } : {}),
-						create: (s) =>
-							OpenGame.create(
-								data,
-								s,
-								previous?.game.seating.length ?? total,
-								undefined,
-								undefined,
-								storyteller,
-								{ map: roomKept }
-							)
+						create: (s) => create(s, previous?.game.seating.length ?? total)
 					},
 					(name, number) => t('modes.campaign.scriptName', { name, number })
 				);
@@ -399,8 +392,7 @@
 					data,
 					scripts: loaded,
 					sizes: sizes ?? Array.from({ length: towns.count }, () => total),
-					create: (s, n) =>
-						OpenGame.create(data, s, n, undefined, undefined, storyteller, { map: roomKept })
+					create
 				});
 				// Straight into town 1's setup; each bag built opens the next (Trevor, 2026-10-18).
 				const group = townGroup(groupId);
@@ -424,8 +416,7 @@
 							dealsRequired
 						}
 					: {}),
-				create: (s) =>
-					OpenGame.create(data, s, total, undefined, undefined, storyteller, { map: roomKept })
+				create: (s) => create(s, total)
 			});
 			saveDraft({ gameId: open.game.gameId });
 			await goto(setupHref(open.game.gameId));
