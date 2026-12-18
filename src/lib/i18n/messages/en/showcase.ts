@@ -57,7 +57,7 @@ export const showcase = {
 	'showcase.publicGames': 'Public games',
 	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
 	'showcase.scripts': 'Search',
-	'showcase.scriptsLine': 'Find official and community scripts.',
+	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.art': 'Character art',

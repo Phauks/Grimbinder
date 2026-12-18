@@ -11,6 +11,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { timestampName } from '#lib/core/timestamp-name.ts';
+	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import ChangeKind from './ChangeKind.svelte';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
@@ -57,6 +58,22 @@
 	let choosing = $state(false);
 	let renaming = $state(false);
 	let deleting = $state(false);
+	let publishing = $state(false);
+
+	/**
+	 * The collection as the Workshop keeps it: official characters by id, Character builder
+	 * ones whole, so whoever downloads it gets them too. Deleted ones are left out.
+	 */
+	const publishedFile = $derived({
+		id: collection.id,
+		name: collection.name,
+		characters: collection.characters.flatMap((ref): unknown[] => {
+			const savedId = savedIdOf(ref);
+			if (savedId === undefined) return [ref];
+			const saved = savedCharacters.get(savedId);
+			return saved ? [saved.entry] : [];
+		})
+	});
 
 	function toggle(id: CharacterId) {
 		const ref = refOf.get(id);
@@ -80,6 +97,12 @@
 			icon="changeKind"
 			label={t('library.changeKind')}
 			onclick={() => (changingKind = true)}
+		/>
+		<IconButton
+			icon="publish"
+			label={t('workshop.publish.button')}
+			disabled={members.length === 0}
+			onclick={() => (publishing = true)}
 		/>
 		<DeleteButton label={t('library.deleteCollection')} onclick={() => (deleting = true)} />
 	{/snippet}
@@ -111,6 +134,16 @@
 </Dialog>
 
 <ChangeKind bind:open={changingKind} item={{ kind: 'collection', collection }} {data} {onchanged} />
+{#if publishing}
+	<PublishDialog
+		bind:open={publishing}
+		kind="collection"
+		itemKey={collectionKey(collection.id)}
+		file={publishedFile}
+		name={collection.name}
+		game="botc"
+	/>
+{/if}
 
 <NameDialog
 	bind:open={renaming}

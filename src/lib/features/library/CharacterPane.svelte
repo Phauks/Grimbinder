@@ -11,6 +11,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import ChangeKind from './ChangeKind.svelte';
+	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import { characterKey } from './library-items.ts';
@@ -33,6 +34,7 @@
 	let deleting = $state(false);
 	// The Character builder opens over the Library, so editing never leaves it (Trevor, 2026-10-18).
 	let editing = $state(false);
+	let publishing = $state(false);
 
 	function remove() {
 		// Deleted before closing: closing unmounts this pane.
@@ -52,6 +54,11 @@
 			label={t('library.changeKind')}
 			onclick={() => (changingKind = true)}
 		/>
+		<IconButton
+			icon="publish"
+			label={t('workshop.publish.button')}
+			onclick={() => (publishing = true)}
+		/>
 		<DeleteButton label={t('library.deleteCharacter')} onclick={() => (deleting = true)} />
 	{/snippet}
 	<div class="character" data-testid="library-character">
@@ -64,6 +71,16 @@
 
 <ChangeKind bind:open={changingKind} item={{ kind: 'character', saved }} {data} {onchanged} />
 <CharacterBuilderDialog bind:open={editing} savedId={saved.savedId} />
+{#if publishing}
+	<PublishDialog
+		bind:open={publishing}
+		kind="character"
+		itemKey={characterKey(saved.savedId)}
+		file={saved.entry}
+		name={fields.name}
+		game="botc"
+	/>
+{/if}
 
 <ConfirmDialog
 	bind:open={deleting}

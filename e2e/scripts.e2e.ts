@@ -29,6 +29,7 @@ const sourcePicker = (page: Page) => page.getByRole('button', { name: /^Sources:
 const sourceMenu = (page: Page) => page.getByTestId('search-sources');
 const SOURCE_NAMES = [
 	'BotC Scripts',
+	'Workshop',
 	'BOTC HomeBrew Wiki',
 	'Bloodstar Clocktica',
 	'Carousel Script Collection',
@@ -58,6 +59,10 @@ async function chooseSource(page: Page, label: string) {
 test.beforeEach(async ({ page }) => {
 	// Most tests search BotC Scripts alone; `e2e:app-sources` keeps the app's own default.
 	await page.addInitScript(() => {
+		// Search lists the scripts, not the Workshop, unless a test chooses otherwise.
+		if (!localStorage.getItem('grim-games:search:kind:v1')) {
+			localStorage.setItem('grim-games:search:kind:v1', 'script');
+		}
 		if (localStorage.getItem('e2e:app-sources')) return;
 		if (!localStorage.getItem('grim-games:scripts:sources')) {
 			localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']));
@@ -69,6 +74,7 @@ test.beforeEach(async ({ page }) => {
 	await page.route('**/api/collections/*', (route) => route.fulfill({ json: { scripts: [] } }));
 	await page.route('**/api/homebrew-scripts', (route) => route.fulfill({ json: { scripts: [] } }));
 	await page.route('**/api/bloodstar', (route) => route.fulfill({ json: { scripts: [] } }));
+	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: [] } }));
 	await page.route('**/api/world-cups/*', (route) => route.fulfill({ json: { scripts: [] } }));
 });
 
@@ -1553,7 +1559,7 @@ test('Sources: All Sources by default, each group behind its caret, every source
 	// Each group's sources stay hidden until its caret opens them.
 	await expect(menu.getByText('BotC Scripts', { exact: true })).toBeHidden();
 	await menu.getByRole('button', { name: 'Search engines', exact: true }).tap();
-	for (const name of ['BotC Scripts', 'BOTC HomeBrew Wiki', 'Bloodstar Clocktica']) {
+	for (const name of ['BotC Scripts', 'Workshop', 'BOTC HomeBrew Wiki', 'Bloodstar Clocktica']) {
 		await expect(menu.getByRole('checkbox', { name, exact: true })).toBeChecked();
 	}
 	await expect(menu.getByText('Carousel Script Collection', { exact: true })).toBeHidden();
