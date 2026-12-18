@@ -16,7 +16,6 @@ import { findJinx } from './jinxes.ts';
 import { withSpecialParts } from './tpi-special-hooks.ts';
 import { normaliseCharacterId, parseCharacter, parseSpecial } from './parse.ts';
 import {
-	CHARACTER_TYPES,
 	NIGHT_MARKERS,
 	TEXT_META_KEYS,
 	type Character,
@@ -30,6 +29,7 @@ import {
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
+import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { bundledScriptsOf, canonical, isBundledGameCharacter } from './script-collections.ts';
 import { suggest } from './script-suggest.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
@@ -197,40 +197,6 @@ const info = (where: string, message: string) => problem('info', where, message)
 
 function failed(where: string, message: string): ScriptLoadResult {
 	return { problems: [error(where, message)], ok: false };
-}
-
-/**
- * Team spellings seen in the wild: capitals, plurals, US "traveler", or the game's own name for
- * the type ("Wolves"). `known` is every type the script may name, by id and by its game's
- * names for it (`scriptTypes`).
- */
-function normaliseTeam(
-	raw: unknown,
-	known: ReadonlyMap<string, CharacterType>
-): CharacterType | undefined {
-	if (typeof raw !== 'string') return undefined;
-	let key = raw.trim().toLowerCase().replace(/\s+/g, '');
-	if (key === 'traveler' || key === 'travelers') key = 'traveller';
-	if (key === 'fable') key = 'fabled';
-	if (!known.has(key) && key.endsWith('s')) key = key.slice(0, -1);
-	return known.get(key);
-}
-
-/**
- * The character types a script's characters may name: Clocktower's, which official characters
- * use, then any other its game has (a game file names its own, such as `villager`), each also
- * by the game's names for it.
- */
-function scriptTypes(metaRaw: Json | undefined): ReadonlyMap<string, CharacterType> {
-	const own = metaRaw ? rulesetOf({ meta: readScriptGame(metaRaw, () => {}) }).types : [];
-	const known = new Map<string, CharacterType>(CHARACTER_TYPES.map((t) => [t, t]));
-	const name = (word: string) => word.toLowerCase().replace(/\s+/g, '');
-	for (const type of own) {
-		for (const word of [name(type.one), name(type.many)])
-			if (!known.has(word)) known.set(word, type.id);
-		known.set(type.id, type.id);
-	}
-	return known;
 }
 
 function label(index: number, id?: unknown): string {
