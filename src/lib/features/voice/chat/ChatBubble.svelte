@@ -1,0 +1,369 @@
+<script lang="ts">
+	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+	import { mentions, textRuns, type Mentionable } from '#lib/core/sync/chat-mentions.ts';
+	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { hold } from '#lib/ui/hold.ts';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import ChatFace from './ChatFace.svelte';
+
+	/**
+	 * One chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines, as
+	 * well as editing previously submitted messages, and seeing a history"): its words with
+	 * @mentions marked, the line it answers (a tap goes there: "clicking a replied to message to
+	 * go to the original"), its reactions and Edited. Where there is room, hovering it shows
+	 * React, Reply and More, as does tapping it (a tablet has no hover); on a phone, tapping or
+	 * holding it opens those in a sheet.
+	 */
+	interface Props {
+		line: ChatLine;
+		/** The first of a run of lines from one person: their face and name show. */
+		first: boolean;
+		you?: string;
+		people: readonly Mentionable[];
+		nameOf: (id: string) => string;
+		picture?: string;
+		/** The line it answers, when this device has it. */
+		quoted?: ChatLine;
+		wide: boolean;
+		/** Marked: its actions are open, or a reply quote just came here. */
+		marked: boolean;
+		canReply: boolean;
+		onActions: (line: ChatLine) => void;
+		onReact: (line: ChatLine, anchor: HTMLElement) => void;
+		onToggle: (line: ChatLine, emoji: Reaction, on: boolean) => void;
+		onReply: (line: ChatLine) => void;
+		onEdit: (line: ChatLine) => void;
+		onHistory: (line: ChatLine) => void;
+		onQuote: (id: string) => void;
+	}
+	let {
+		line,
+		first,
+		you,
+		people,
+		nameOf,
+		picture,
+		quoted,
+		wide,
+		marked,
+		canReply,
+		onActions,
+		onReact,
+		onToggle,
+		onReply,
+		onEdit,
+		onHistory,
+		onQuote
+	}: Props = $props();
+
+	const own = $derived(line.from === you);
+	const storyteller = $derived(line.from === STORYTELLER);
+	const runs = $derived(textRuns(line.text, people));
+	const mentionsYou = $derived(!own && !!you && mentions(line.text, people, you));
+	const time = $derived(intl.date(line.at, { hour: 'numeric', minute: '2-digit' }));
+	const edited = $derived((line.history?.length ?? 0) > 0);
+	const reactions = $derived(
+		REACTIONS.flatMap((emoji) => {
+			const who = line.reactions?.[emoji] ?? [];
+			return who.length ? [{ emoji, who, mine: !!you && who.includes(you) }] : [];
+		})
+	);
+	const label = $derived(
+		own
+			? t('voice.chat.ownLine', { time })
+			: t('voice.chat.line', { name: nameOf(line.from), time })
+	);
+	const more = $derived([
+		...(own
+			? [
+					{
+						value: 'edit',
+						label: t('voice.chat.edit'),
+						icon: 'edit' as const,
+						onSelect: () => onEdit(line)
+					}
+				]
+			: []),
+		{
+			value: 'history',
+			label: t('voice.chat.history'),
+			icon: 'edit' as const,
+			disabled: !edited,
+			onSelect: () => onHistory(line)
+		}
+	]);
+</script>
+
+<li
+	class="line"
+	class:own
+	class:first
+	class:marked
+	class:mentions-you={mentionsYou}
+	id="chat-line-{line.id}"
+	data-testid="chat-line"
+	data-line={line.id}
+>
+	{#if !own}
+		<span class="gutter">
+			{#if first}<ChatFace name={nameOf(line.from)} {picture} size="small" />{/if}
+		</span>
+	{/if}
+	<div class="body">
+		{#if first && !own}<span class="who" class:storyteller>{nameOf(line.from)}</span>{/if}
+		<!-- A tap or hold opens the line's actions: a phone's sheet, or its tools where there is room. -->
+		<div
+			class="bubble"
+			class:storyteller
+			role="button"
+			tabindex="0"
+			aria-label={label}
+			aria-haspopup={wide ? undefined : 'dialog'}
+			{@attach hold(() => onActions(line))}
+			onclick={() => onActions(line)}
+			onkeydown={(event) => {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					onActions(line);
+				}
+			}}
+		>
+			{@render words()}
+		</div>
+		<span class="foot">
+			<span class="muted">{time}</span>
+			{#if edited}
+				<button
+					class="edited"
+					type="button"
+					data-testid="chat-edited"
+					onclick={() => onHistory(line)}>{t('voice.chat.edited')}</button
+				>
+			{/if}
+			{#if mentionsYou}<span class="muted">{t('voice.chat.mentionsYou')}</span>{/if}
+			{#if line.consult}<span class="consult" data-testid="chat-consult"
+					>{t('room.inbox.consult')}</span
+				>{/if}
+			{#each reactions as { emoji, who, mine } (emoji)}
+				<button
+					class="reaction"
+					class:mine
+					type="button"
+					aria-pressed={mine}
+					title={t('voice.chat.reacted', { emoji, names: intl.list(who.map(nameOf)) })}
+					data-testid="chat-reaction"
+					onclick={() => onToggle(line, emoji, !mine)}
+					><span aria-hidden="true">{emoji}</span><CountBadge count={who.length} plain /></button
+				>
+			{/each}
+		</span>
+	</div>
+	{#if wide}
+		<span class="tools">
+			<IconButton
+				icon="react"
+				label={t('voice.chat.react')}
+				onclick={(event) => onReact(line, event.currentTarget)}
+			/>
+			{#if canReply}
+				<IconButton icon="reply" label={t('voice.chat.reply')} onclick={() => onReply(line)} />
+			{/if}
+			<Menu label={t('voice.chat.more')} items={more} />
+		</span>
+	{/if}
+</li>
+
+{#snippet words()}
+	{#if line.replyTo}
+		<button
+			class="quote"
+			type="button"
+			disabled={!quoted}
+			aria-label={quoted ? t('voice.chat.toOriginal', { name: nameOf(quoted.from) }) : undefined}
+			data-testid="chat-quote"
+			onclick={(event) => {
+				event.stopPropagation();
+				if (line.replyTo) onQuote(line.replyTo);
+			}}
+		>
+			{#if quoted}
+				<span class="quote-who">{nameOf(quoted.from)}</span>
+				<span class="quote-text">{quoted.text}</span>
+			{/if}
+		</button>
+	{/if}
+	<span class="text" data-testid="chat-line-text"
+		>{#each runs as run, i (i)}{#if 'mention' in run}<span
+					class="mention"
+					class:you={run.mention === you}>{run.text}</span
+				>{:else}{run.text}{/if}{/each}</span
+	>
+{/snippet}
+
+<style>
+	.line {
+		display: flex;
+		gap: var(--space-2);
+		align-items: flex-end;
+		position: relative;
+		max-inline-size: 85%;
+	}
+	.line.first {
+		margin-block-start: var(--space-2);
+	}
+	.line.own {
+		align-self: flex-end;
+		flex-direction: row-reverse;
+	}
+	.line.marked .bubble {
+		outline: 0.12rem solid var(--heading);
+	}
+	.line.mentions-you .bubble {
+		box-shadow: inset 0.2rem 0 0 var(--accent);
+	}
+	.gutter {
+		inline-size: 2rem;
+		flex: none;
+		align-self: flex-start;
+	}
+	.body {
+		display: grid;
+		gap: 0.15rem;
+		min-inline-size: 0;
+	}
+	.own .body {
+		justify-items: end;
+	}
+	.who {
+		font-size: 0.8em;
+		font-weight: 600;
+		color: var(--on-surface-muted);
+	}
+	.who.storyteller {
+		color: var(--heading);
+	}
+	.bubble {
+		display: grid;
+		gap: 0.3rem;
+		padding: 0.5rem 0.75rem;
+		border-radius: 1rem 1rem 1rem 0.3rem;
+		background: var(--chat-bubble);
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
+	}
+	.bubble {
+		cursor: pointer;
+		-webkit-touch-callout: none;
+		user-select: none;
+	}
+	.bubble.storyteller {
+		box-shadow: inset 0.2rem 0 0 var(--heading);
+	}
+	.own .bubble {
+		border-radius: 1rem 1rem 0.3rem 1rem;
+		background: var(--chat-bubble-own);
+	}
+	.mention {
+		font-weight: 600;
+		color: var(--heading);
+	}
+	.mention.you {
+		padding-inline: 0.15em;
+		border-radius: var(--radius-sm);
+		background: var(--chat-mention-you);
+	}
+	.quote {
+		all: unset;
+		box-sizing: border-box;
+		display: grid;
+		padding: 0.25rem 0.5rem;
+		border-inline-start: 0.2rem solid var(--heading);
+		border-radius: 0.3rem;
+		background: var(--chat-quote);
+		font-size: 0.85em;
+		min-inline-size: 0;
+		min-block-size: 1.5em;
+		cursor: pointer;
+		white-space: normal;
+	}
+	.quote:disabled {
+		cursor: default;
+	}
+	.quote:focus-visible {
+		box-shadow: var(--focus-glow);
+	}
+	.quote-who {
+		font-weight: 600;
+		color: var(--heading);
+	}
+	.quote-text {
+		color: var(--on-surface-muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.muted {
+		color: var(--on-surface-muted);
+		font-size: 0.85em;
+	}
+	/* Asks for the Storyteller: as urgent as the count that warns (CountBadge). */
+	.consult {
+		color: var(--accent);
+		font-size: 0.85em;
+		font-weight: 600;
+	}
+	.edited {
+		all: unset;
+		cursor: pointer;
+		color: var(--on-surface-muted);
+		font-size: 0.85em;
+		text-decoration: underline dotted;
+		min-block-size: 1.5em;
+	}
+	.edited:focus-visible {
+		box-shadow: var(--focus-glow);
+	}
+	.reaction {
+		all: unset;
+		cursor: pointer;
+		display: inline-flex;
+		gap: 0.25em;
+		align-items: center;
+		padding: 0.05rem 0.5rem;
+		border-radius: var(--radius-full);
+		border: 1px solid var(--chat-reaction-edge);
+		font-size: 0.85em;
+	}
+	.reaction.mine {
+		border-color: var(--heading);
+		background: var(--chat-reaction-mine);
+	}
+	.reaction:focus-visible {
+		box-shadow: var(--focus-glow);
+	}
+	/* Beside the bubble, never over a line: their place is kept, so showing them moves nothing. */
+	.tools {
+		display: flex;
+		flex: none;
+		align-self: center;
+		visibility: hidden;
+		background: var(--surface-raised);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-full);
+	}
+	.line:hover .tools,
+	.line:focus-within .tools,
+	.line.marked .tools {
+		visibility: visible;
+	}
+</style>

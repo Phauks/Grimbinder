@@ -1,4 +1,4 @@
-import { tabNames } from './tabs.ts';
+import { frameNames, openTab } from './tabs.ts';
 import { chooseExecution } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
@@ -421,48 +421,52 @@ test('a new game offers no "Is The Drunk" before anyone has a token', async ({ p
 	await expect(bin.getByText('Is The Drunk')).toHaveCount(0);
 });
 
-test('Join game deletes every saved game at once, and leaves History alone', async ({ page }) => {
-	// One ended game, in History.
-	await startGame(page);
-	await menu(page, 'End game');
-	const end = page.getByRole('alertdialog', { name: 'End game?' });
-	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(page.getByTestId('game-over')).toBeVisible();
-	// Two still being played.
-	await startGame(page);
-	await startGame(page, 'Sects & Violets');
+test(
+	'Join game deletes every saved game at once, and leaves History alone',
+	{ tag: '@data-check' },
+	async ({ page }) => {
+		// One ended game, in History.
+		await startGame(page);
+		await menu(page, 'End game');
+		const end = page.getByRole('alertdialog', { name: 'End game?' });
+		await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(page.getByTestId('game-over')).toBeVisible();
+		// Two still being played.
+		await startGame(page);
+		await startGame(page, 'Sects & Violets');
 
-	await page.goto('/join');
-	const games = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
-	await expect(games).toHaveCount(2);
-	// Trevor (2026-10-18): one button clears the whole list, after asking.
-	const clear = page.getByRole('button', { name: 'Delete all saved games' });
-	// On the As Storyteller heading's line, phones too (Trevor, 2026-10-19 and 2026-10-28).
-	const title = (await page.getByRole('heading', { name: 'As Storyteller' }).boundingBox())!;
-	const button = (await clear.boundingBox())!;
-	expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThan(
-		title.height / 2
-	);
-	expect(button.x).toBeGreaterThan(title.x + title.width);
-	await clear.tap();
-	const confirm = page.getByRole('alertdialog', { name: 'Delete all 2 saved games?' });
-	await confirm.getByRole('button', { name: 'Cancel' }).tap();
-	await expect(games).toHaveCount(2);
-	await clear.tap();
-	await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(games).toHaveCount(0);
-	await expect(
-		page.getByRole('region', { name: 'Saved games' }).getByText('None', { exact: true })
-	).toBeVisible();
-	await expect(clear).toBeDisabled();
-	await page.reload();
-	await expect(games).toHaveCount(0);
+		await page.goto('/join');
+		const games = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
+		await expect(games).toHaveCount(2);
+		// Trevor (2026-10-18): one button clears the whole list, after asking.
+		const clear = page.getByRole('button', { name: 'Delete all saved games' });
+		// On the As Storyteller heading's line, phones too (Trevor, 2026-10-19 and 2026-10-28).
+		const title = (await page.getByRole('heading', { name: 'As Storyteller' }).boundingBox())!;
+		const button = (await clear.boundingBox())!;
+		expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThan(
+			title.height / 2
+		);
+		expect(button.x).toBeGreaterThan(title.x + title.width);
+		await clear.tap();
+		const confirm = page.getByRole('alertdialog', { name: 'Delete all 2 saved games?' });
+		await confirm.getByRole('button', { name: 'Cancel' }).tap();
+		await expect(games).toHaveCount(2);
+		await clear.tap();
+		await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(games).toHaveCount(0);
+		await expect(
+			page.getByRole('region', { name: 'Saved games' }).getByText('None', { exact: true })
+		).toBeVisible();
+		await expect(clear).toBeDisabled();
+		await page.reload();
+		await expect(games).toHaveCount(0);
 
-	await page.goto('/history');
-	await expect(
-		page.getByRole('region', { name: 'Games' }).getByRole('link', { name: /Trouble Brewing/ })
-	).toHaveCount(1);
-});
+		await page.goto('/history');
+		await expect(
+			page.getByRole('region', { name: 'Games' }).getByRole('link', { name: /Trouble Brewing/ })
+		).toHaveCount(1);
+	}
+);
 
 test('the seat sheet names, assigns, shrouds and survives a reload', async ({ page }) => {
 	await startGame(page);
@@ -1333,231 +1337,247 @@ for (const mode of ['Off', 'Automatically remove', 'Ask at dawn to remove', 'Ask
 	});
 }
 
-test('a # token set to count up goes up at the new day, after asking (plan M53)', async ({
-	page
-}) => {
-	// Trevor (2026-11-04): "certain tokens stack on each other, they are relational. We should
-	// look into how we can make these automatically tick up, or offer that as an option."
-	await startGame(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Monk', exact: true })
-		.tap();
-	await closeSheet(page);
-	const bank = page.getByRole('list', { name: 'Reminder bank' });
-	await tapToSeat(page, bank.getByRole('button', { name: 'Number token' }), 2);
-	const onBoard = (name: string) =>
-		page.locator(`.chip-slot > [data-testid="board-reminder"][aria-label="${name}"]`);
-	await onBoard('Number 1').tap();
-	await heldAction(page, 'Edit token');
-	const countsUp = page.getByRole('combobox', { name: 'Counts up', exact: true });
-	await countsUp.tap();
-	await page.getByRole('option', { name: 'Each day', exact: true }).tap();
-	await page.keyboard.press('Escape');
-	await expect(countsUp).toBeHidden();
-	// Settings › Move counting reminders, off by default like Remove reminders that run out.
-	await boardSettings(page, 'Storyteller');
-	const settings = page.getByRole('dialog', { name: 'Settings' });
-	await settings.getByRole('combobox', { name: 'Move counting reminders' }).tap();
-	await page.getByRole('option', { name: 'Ask', exact: true }).tap();
-	await settings.getByRole('button', { name: 'Close' }).tap();
-	await expect(settings).toBeHidden();
-	await walkTo(page, 'Dusk');
-	await endNight(page);
-	// Ask: the token as it will be, by its seat.
-	const ask = page.getByRole('alertdialog', { name: 'Move counting reminders' });
-	await expect(ask.getByRole('listitem')).toHaveCount(1);
-	await expect(ask.getByRole('listitem')).toContainText('Seat 2');
-	await expect(ask.getByTestId('board-reminder')).toHaveAttribute('aria-label', 'Number 2');
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	// Then the day opens, as after Reset Reminders.
-	const day = page.getByTestId('pane-day');
-	await expect(day).toBeVisible();
-	await closePane(page);
-	if (await paneIsSheet(page)) await expect(day).toBeHidden();
-	await expect(onBoard('Number 2')).toHaveCount(1);
-});
-
-test("the Demon's step says when the Exorcist's choice stops it waking", async ({ page }) => {
-	// https://wiki.bloodontheclocktower.com/Exorcist : a chosen Demon doesn't wake tonight
-	// (Trevor's Pukka flowchart, 2026-10-24).
-	await startGame(page, 'Bad Moon Rising');
-	for (const [seat, name] of [
-		[1, 'Pukka'],
-		[2, 'Exorcist']
-	] as const) {
-		const sheet = await openSeat(page, seat);
+test(
+	'a # token set to count up goes up at the new day, after asking (plan M53)',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-11-04): "certain tokens stack on each other, they are relational. We should
+		// look into how we can make these automatically tick up, or offer that as an option."
+		await startGame(page);
+		const sheet = await openSeat(page, 1);
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
+			.getByRole('dialog', { name: 'Character for Seat 1' })
+			.getByRole('button', { name: 'Monk', exact: true })
 			.tap();
 		await closeSheet(page);
+		const bank = page.getByRole('list', { name: 'Reminder bank' });
+		await tapToSeat(page, bank.getByRole('button', { name: 'Number token' }), 2);
+		const onBoard = (name: string) =>
+			page.locator(`.chip-slot > [data-testid="board-reminder"][aria-label="${name}"]`);
+		await onBoard('Number 1').tap();
+		await heldAction(page, 'Edit token');
+		const countsUp = page.getByRole('combobox', { name: 'Counts up', exact: true });
+		await countsUp.tap();
+		await page.getByRole('option', { name: 'Each day', exact: true }).tap();
+		await page.keyboard.press('Escape');
+		await expect(countsUp).toBeHidden();
+		// Settings › Move counting reminders, off by default like Remove reminders that run out.
+		await boardSettings(page, 'Storyteller');
+		const settings = page.getByRole('dialog', { name: 'Settings' });
+		await settings.getByRole('combobox', { name: 'Move counting reminders' }).tap();
+		await page.getByRole('option', { name: 'Ask', exact: true }).tap();
+		await settings.getByRole('button', { name: 'Close' }).tap();
+		await expect(settings).toBeHidden();
+		await walkTo(page, 'Dusk');
+		await endNight(page);
+		// Ask: the token as it will be, by its seat.
+		const ask = page.getByRole('alertdialog', { name: 'Move counting reminders' });
+		await expect(ask.getByRole('listitem')).toHaveCount(1);
+		await expect(ask.getByRole('listitem')).toContainText('Seat 2');
+		await expect(ask.getByTestId('board-reminder')).toHaveAttribute('aria-label', 'Number 2');
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(ask).toBeHidden();
+		// Then the day opens, as after Reset Reminders.
+		const day = page.getByTestId('pane-day');
+		await expect(day).toBeVisible();
+		await closePane(page);
+		if (await paneIsSheet(page)) await expect(day).toBeHidden();
+		await expect(onBoard('Number 2')).toHaveCount(1);
 	}
-	await walkTo(page, 'Dusk');
-	await endNight(page);
-	const day = page.getByTestId('pane-day');
-	await expect(day).toBeVisible();
-	await closePane(page);
-	if (await paneIsSheet(page)) await expect(day).toBeHidden();
+);
 
-	// Steps open at their count: their text has glossary words with their own popovers.
-	await walkTo(page, 'Exorcist');
-	await openWalkStep(page);
-	const exorcist = nightStep(page, 'Exorcist');
-	await placeFromStep(page, exorcist, 1);
-	await expect(exorcist).toContainText(/\bSeat 1\b/);
-	await closeStep(page, exorcist);
+test(
+	"the Demon's step says when the Exorcist's choice stops it waking",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Exorcist : a chosen Demon doesn't wake tonight
+		// (Trevor's Pukka flowchart, 2026-10-24).
+		await startGame(page, 'Bad Moon Rising');
+		for (const [seat, name] of [
+			[1, 'Pukka'],
+			[2, 'Exorcist']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Dusk');
+		await endNight(page);
+		const day = page.getByTestId('pane-day');
+		await expect(day).toBeVisible();
+		await closePane(page);
+		if (await paneIsSheet(page)) await expect(day).toBeHidden();
 
-	await walkTo(page, 'Pukka');
-	await openWalkStep(page);
-	const pukka = nightStep(page, 'Pukka');
-	await expect(pukka.getByTestId('night-alerts')).toContainText(
-		/Seat 1: chosen by\s*Exorcist\s*, doesn't\s+wake\s+tonight/
-	);
-});
+		// Steps open at their count: their text has glossary words with their own popovers.
+		await walkTo(page, 'Exorcist');
+		await openWalkStep(page);
+		const exorcist = nightStep(page, 'Exorcist');
+		await placeFromStep(page, exorcist, 1);
+		await expect(exorcist).toContainText(/\bSeat 1\b/);
+		await closeStep(page, exorcist);
+
+		await walkTo(page, 'Pukka');
+		await openWalkStep(page);
+		const pukka = nightStep(page, 'Pukka');
+		await expect(pukka.getByTestId('night-alerts')).toContainText(
+			/Seat 1: chosen by\s*Exorcist\s*, doesn't\s+wake\s+tonight/
+		);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Lord_of_Typhon: the evil players sit in one line with
 // the Lord of Typhon inside it; its step warns when they don't. Its Minions are all in play
 // here (eight players: the usual one plus one), so the step has none left to make (M22).
-test("the Lord of Typhon's step warns when the evil players don't sit in one line", async ({
-	page
-}) => {
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Lord of Typhon'],
-		[2, 'Poisoner'],
-		[5, 'Spy']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		if (seat === 1) await picker.getByText('Include characters not on the script').tap();
-		await picker.getByRole('button', { name, exact: true }).tap();
-		await closeSheet(page);
+test(
+	"the Lord of Typhon's step warns when the evil players don't sit in one line",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Lord of Typhon'],
+			[2, 'Poisoner'],
+			[5, 'Spy']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			if (seat === 1) await picker.getByText('Include characters not on the script').tap();
+			await picker.getByRole('button', { name, exact: true }).tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Lord of Typhon');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Lord of Typhon');
+		await expect(step.getByTestId('night-alerts')).toContainText(
+			/Seat 1: the evil players don't sit in one line with\s*Lord of Typhon\s*inside it/
+		);
 	}
-	await walkTo(page, 'Lord of Typhon');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Lord of Typhon');
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		/Seat 1: the evil players don't sit in one line with\s*Lord of Typhon\s*inside it/
-	);
-});
+);
 
-test("the Demon's step says when the Princess stops its kill tonight", async ({ page }) => {
-	// https://wiki.bloodontheclocktower.com/Princess : after her day-one execution, the Demon
-	// doesn't kill tonight, so the Soldier's protection isn't listed either.
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Imp'],
-		[2, 'Princess'],
-		[3, 'Soldier']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		if (name === 'Princess') await picker.getByText('Include characters not on the script').tap();
-		await picker.getByRole('button', { name, exact: true }).tap();
-		await closeSheet(page);
+test(
+	"the Demon's step says when the Princess stops its kill tonight",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Princess : after her day-one execution, the Demon
+		// doesn't kill tonight, so the Soldier's protection isn't listed either.
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Imp'],
+			[2, 'Princess'],
+			[3, 'Soldier']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			if (name === 'Princess') await picker.getByText('Include characters not on the script').tap();
+			await picker.getByRole('button', { name, exact: true }).tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Dusk');
+		await endNight(page);
+		const day = page.getByTestId('pane-day');
+		await expect(day).toBeVisible();
+		await closePane(page);
+		if (await paneIsSheet(page)) await expect(day).toBeHidden();
+
+		await putReminder(page, "Doesn't Kill", 1);
+
+		await walkTo(page, 'Imp');
+		await openWalkStep(page);
+		const alerts = nightStep(page, 'Imp').getByTestId('night-alerts');
+		await expect(alerts).toContainText(/Seat 1:\s*Princess\s*, doesn't\s+kill\s+tonight/);
+		await expect(alerts).not.toContainText(/Soldier/);
 	}
-	await walkTo(page, 'Dusk');
-	await endNight(page);
-	const day = page.getByTestId('pane-day');
-	await expect(day).toBeVisible();
-	await closePane(page);
-	if (await paneIsSheet(page)) await expect(day).toBeHidden();
+);
 
-	await putReminder(page, "Doesn't Kill", 1);
+test(
+	'the Cerenovus shows "This character selected you", then "You are mad as" the character',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Cerenovus : the target learns the Cerenovus chose
+		// them and which character to be mad about (Trevor, 2026-11-01: the two cards together).
+		await startGame(page, 'Sects & Violets');
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 1' })
+			.getByRole('button', { name: 'Cerenovus', exact: true })
+			.tap();
+		await closeSheet(page);
 
-	await walkTo(page, 'Imp');
-	await openWalkStep(page);
-	const alerts = nightStep(page, 'Imp').getByTestId('night-alerts');
-	await expect(alerts).toContainText(/Seat 1:\s*Princess\s*, doesn't\s+kill\s+tonight/);
-	await expect(alerts).not.toContainText(/Soldier/);
-});
-
-test('the Cerenovus shows "This character selected you", then "You are mad as" the character', async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Cerenovus : the target learns the Cerenovus chose
-	// them and which character to be mad about (Trevor, 2026-11-01: the two cards together).
-	await startGame(page, 'Sects & Violets');
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Cerenovus', exact: true })
-		.tap();
-	await closeSheet(page);
-
-	await walkTo(page, 'Cerenovus');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Cerenovus');
-	// One eye on the line naming "This character selected you", showing it and then "You are
-	// mad as" (Trevor, 2026-11-09: "The mad as is not showing up as an eyeball under
-	// cerenovus"; 2026-12-17: of two eyes, "one of them is unnecessary").
-	const lines = step.getByTestId('night-lines');
-	await expect(lines.getByRole('button', { name: /^Show to player/ })).toHaveCount(1);
-	await expect(step.getByTestId('step-info-tokens')).toHaveCount(0);
-	await lines.getByRole('button', { name: 'Show to player: You are mad as', exact: true }).tap();
-	// The Storyteller picks the madness character; both cards then show together.
-	const confirm = page.getByRole('button', { name: 'Confirm' });
-	await expect(confirm).toBeDisabled();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Clockmaker');
-	await page.getByRole('button', { name: /^Clockmaker/ }).tap();
-	await confirm.tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown).toHaveAccessibleName('This character selected you: Cerenovus');
-	await expect(shown).toContainText('You are mad as');
-	await expect(shown.getByRole('img', { name: /Clockmaker token/ })).toBeVisible();
-});
+		await walkTo(page, 'Cerenovus');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Cerenovus');
+		// One eye on the line naming "This character selected you", showing it and then "You are
+		// mad as" (Trevor, 2026-11-09: "The mad as is not showing up as an eyeball under
+		// cerenovus"; 2026-12-17: of two eyes, "one of them is unnecessary").
+		const lines = step.getByTestId('night-lines');
+		await expect(lines.getByRole('button', { name: /^Show to player/ })).toHaveCount(1);
+		await expect(step.getByTestId('step-info-tokens')).toHaveCount(0);
+		await lines.getByRole('button', { name: 'Show to player: You are mad as', exact: true }).tap();
+		// The Storyteller picks the madness character; both cards then show together.
+		const confirm = page.getByRole('button', { name: 'Confirm' });
+		await expect(confirm).toBeDisabled();
+		await page.getByRole('searchbox', { name: 'Search characters' }).fill('Clockmaker');
+		await page.getByRole('button', { name: /^Clockmaker/ }).tap();
+		await confirm.tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown).toHaveAccessibleName('This character selected you: Cerenovus');
+		await expect(shown).toContainText('You are mad as');
+		await expect(shown.getByRole('img', { name: /Clockmaker token/ })).toBeVisible();
+	}
+);
 
 // Trevor (2026-11-01): "You are" is filled with the character the player now is. The Snake
 // Charmer who chose the Demon learns they are the Demon; the old Demon learns they are the
 // Snake Charmer (https://wiki.bloodontheclocktower.com/Snake_Charmer).
-test('the Snake Charmer step fills "You are" with the Demon, then with the Snake Charmer', async ({
-	page
-}) => {
-	await startGame(page, 'Sects & Violets');
-	for (const [seat, name] of [
-		[1, 'Snake Charmer'],
-		[2, 'Vigormortis']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
+test(
+	'the Snake Charmer step fills "You are" with the Demon, then with the Snake Charmer',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 'Sects & Violets');
+		for (const [seat, name] of [
+			[1, 'Snake Charmer'],
+			[2, 'Vigormortis']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Snake Charmer');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Snake Charmer');
+		// Each "You are" line has its own card, in the text's order (Trevor, 2026-11-06).
+		const eyes = step.getByTestId('night-lines').getByRole('button', { name: /^Show to player/ });
+		await expect(eyes).toHaveCount(2);
+		await expect(eyes.nth(0)).toHaveAccessibleName('Show to player: You are (Vigormortis)');
+		await expect(eyes.nth(1)).toHaveAccessibleName('Show to player: You are (Snake Charmer)');
+		await expect(step.getByTestId('night-lines').locator('[data-marked-row]')).toHaveCount(0);
+		await eyes.nth(1).tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown).toHaveAccessibleName('You are: Snake Charmer');
+		await expect(shown.getByRole('img', { name: /Snake Charmer token/ })).toBeVisible();
+		// Back at the step, the line whose card was shown is marked done.
+		await shown.getByRole('button', { name: 'Close' }).tap();
+		const marked = step.getByTestId('night-lines').locator('[data-marked-row]');
+		await expect(marked).toHaveCount(1);
+		await expect(marked).toContainText('give a thumbs up');
 	}
-	await walkTo(page, 'Snake Charmer');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Snake Charmer');
-	// Each "You are" line has its own card, in the text's order (Trevor, 2026-11-06).
-	const eyes = step.getByTestId('night-lines').getByRole('button', { name: /^Show to player/ });
-	await expect(eyes).toHaveCount(2);
-	await expect(eyes.nth(0)).toHaveAccessibleName('Show to player: You are (Vigormortis)');
-	await expect(eyes.nth(1)).toHaveAccessibleName('Show to player: You are (Snake Charmer)');
-	await expect(step.getByTestId('night-lines').locator('[data-marked-row]')).toHaveCount(0);
-	await eyes.nth(1).tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown).toHaveAccessibleName('You are: Snake Charmer');
-	await expect(shown.getByRole('img', { name: /Snake Charmer token/ })).toBeVisible();
-	// Back at the step, the line whose card was shown is marked done.
-	await shown.getByRole('button', { name: 'Close' }).tap();
-	const marked = step.getByTestId('night-lines').locator('[data-marked-row]');
-	await expect(marked).toHaveCount(1);
-	await expect(marked).toContainText('give a thumbs up');
-});
+);
 
 // Trevor (2026-11-01): "App does not show the token". The twins learn each other: the Evil
 // Twin sees the good twin's character, and the good twin the Evil Twin
 // (https://wiki.bloodontheclocktower.com/Evil_Twin).
-test('the Evil Twin step shows each twin the other', async ({ page }) => {
+test('the Evil Twin step shows each twin the other', { tag: '@rule-check' }, async ({ page }) => {
 	await startGame(page, 'Sects & Violets');
 	for (const [seat, name] of [
 		[1, 'Evil Twin'],
@@ -1583,93 +1603,97 @@ test('the Evil Twin step shows each twin the other', async ({ page }) => {
 	await expect(shown.getByRole('img', { name: /Evil Twin token/ })).toBeVisible();
 });
 
-test("the Dreamer's card shows the chosen player's character and one of the other alignment", async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Dreamer : one good and one evil character, one of
-	// which is the chosen player's (Trevor, 2026-10-24: filled in; 2026-10-27: the good one on
-	// top, whichever is true).
-	await startGame(page, 'Sects & Violets');
-	for (const [seat, name] of [
-		[1, 'Dreamer'],
-		[2, 'Clockmaker']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
+test(
+	"the Dreamer's card shows the chosen player's character and one of the other alignment",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Dreamer : one good and one evil character, one of
+		// which is the chosen player's (Trevor, 2026-10-24: filled in; 2026-10-27: the good one on
+		// top, whichever is true).
+		await startGame(page, 'Sects & Violets');
+		for (const [seat, name] of [
+			[1, 'Dreamer'],
+			[2, 'Clockmaker']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
 
-	await walkTo(page, 'Dreamer');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Dreamer');
-	// On the step's first line, as every card the step offers (Trevor, 2026-11-09).
-	await step
-		.getByTestId('night-lines')
-		.getByRole('button', { name: 'Show to player: This player is', exact: true })
-		.tap();
-	// Which player the Dreamer chose, then the picker with their character already picked.
-	await page
-		.getByRole('dialog', { name: 'Dreamer chose' })
-		.getByRole('button', { name: /Clockmaker Seat 2/ })
-		.tap();
-	await expect(page.getByRole('checkbox', { name: 'Evil only' })).toBeChecked();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('No Dashii');
-	await page.getByRole('button', { name: /^No Dashii/ }).tap();
-	await page.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(
-		page.getByRole('dialog', {
-			name: 'This player is: Clockmaker: No Dashii',
-			exact: true
-		})
-	).toBeVisible();
-});
-
-test("the Dreamer's Valid Information shows a good and an evil token, never one alone", async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Dreamer
-	// Wiki: "If the chosen player’s character is a Townsfolk or Outsider, show their character
-	// token and any Minion or Demon token to the Dreamer."
-	await startGame(page, 'Sects & Violets');
-	for (const [seat, name] of [
-		[1, 'Dreamer'],
-		[2, 'Clockmaker']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
+		await walkTo(page, 'Dreamer');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Dreamer');
+		// On the step's first line, as every card the step offers (Trevor, 2026-11-09).
+		await step
+			.getByTestId('night-lines')
+			.getByRole('button', { name: 'Show to player: This player is', exact: true })
 			.tap();
-		await closeSheet(page);
+		// Which player the Dreamer chose, then the picker with their character already picked.
+		await page
+			.getByRole('dialog', { name: 'Dreamer chose' })
+			.getByRole('button', { name: /Clockmaker Seat 2/ })
+			.tap();
+		await expect(page.getByRole('checkbox', { name: 'Evil only' })).toBeChecked();
+		await page.getByRole('searchbox', { name: 'Search characters' }).fill('No Dashii');
+		await page.getByRole('button', { name: /^No Dashii/ }).tap();
+		await page.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(
+			page.getByRole('dialog', {
+				name: 'This player is: Clockmaker: No Dashii',
+				exact: true
+			})
+		).toBeVisible();
 	}
-	await walkTo(page, 'Dreamer');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Dreamer');
-	// The Clockmaker's row: the picker opens with the Clockmaker in place and the evil token to
-	// pick, instead of showing the Clockmaker alone.
-	await step
-		.getByTestId('night-suggested')
-		.getByRole('listitem')
-		.filter({ hasText: /Seat 2/ })
-		.last()
-		.getByRole('button', { name: 'Show to player' })
-		.tap();
-	await expect(page.getByRole('checkbox', { name: 'Evil only' })).toBeChecked();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('No Dashii');
-	await page.getByRole('button', { name: /^No Dashii/ }).tap();
-	await page.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(
-		page.getByRole('dialog', {
-			name: 'This player is: Clockmaker: No Dashii',
-			exact: true
-		})
-	).toBeVisible();
-});
+);
+
+test(
+	"the Dreamer's Valid Information shows a good and an evil token, never one alone",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Dreamer
+		// Wiki: "If the chosen player’s character is a Townsfolk or Outsider, show their character
+		// token and any Minion or Demon token to the Dreamer."
+		await startGame(page, 'Sects & Violets');
+		for (const [seat, name] of [
+			[1, 'Dreamer'],
+			[2, 'Clockmaker']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Dreamer');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Dreamer');
+		// The Clockmaker's row: the picker opens with the Clockmaker in place and the evil token to
+		// pick, instead of showing the Clockmaker alone.
+		await step
+			.getByTestId('night-suggested')
+			.getByRole('listitem')
+			.filter({ hasText: /Seat 2/ })
+			.last()
+			.getByRole('button', { name: 'Show to player' })
+			.tap();
+		await expect(page.getByRole('checkbox', { name: 'Evil only' })).toBeChecked();
+		await page.getByRole('searchbox', { name: 'Search characters' }).fill('No Dashii');
+		await page.getByRole('button', { name: /^No Dashii/ }).tap();
+		await page.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(
+			page.getByRole('dialog', {
+				name: 'This player is: Clockmaker: No Dashii',
+				exact: true
+			})
+		).toBeVisible();
+	}
+);
 
 test('Share in the toolbar shows the room code, QR and join link, never the game', async ({
 	page
@@ -1865,68 +1889,70 @@ test("a Traveller's alignment can wait for the night order", async ({ page }) =>
 	);
 });
 
-test('the cause of death offers only characters that could have killed the player', async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Slayer : the Slayer only kills the Demon.
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Slayer'],
-		[2, 'Empath'],
-		[3, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
+test(
+	'the cause of death offers only characters that could have killed the player',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Slayer : the Slayer only kills the Demon.
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Slayer'],
+			[2, 'Empath'],
+			[3, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		let sheet = await openSeat(page, 2);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		let cause = page.getByRole('listbox');
+		await expect(cause.getByRole('option', { name: 'Executed' })).toBeVisible();
+		await expect(cause.getByRole('option', { name: 'Slayer' })).toBeHidden();
+		// A death always has a cause: there is no "None", and closing the list leaves them alive.
+		await expect(cause.getByRole('option', { name: 'None' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(cause).toBeHidden();
+		await expect(sheet.getByRole('combobox', { name: 'Status: Alive' })).toBeVisible();
 		await closeSheet(page);
+
+		sheet = await openSeat(page, 3);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		cause = page.getByRole('listbox');
+		await cause.getByRole('option', { name: 'Slayer' }).tap();
+		await keepPlaying(page);
+		await expect(sheet.getByRole('combobox', { name: 'Status: Dead: Slayer' })).toBeVisible();
+		await closeSheet(page);
+
+		// Dead (Trevor, 2026-10-16): the token dimmed with a badge, which carries the ghost vote.
+		// Tapping the badge on the board spends it and gives it back, without opening the seat
+		// (Trevor, 2026-10-19). A solid ghost while the vote is there; once used, a grey outline
+		// ghost, or struck through when Settings says so (Trevor, 2026-10-19).
+		const imp = seatLabelled(page, 'Seat 3:');
+		const skull = imp.getByTestId('dead-mark');
+		await expect(skull).toBeVisible();
+		await expect(skull).toHaveAttribute('data-vote', 'unused');
+		await expect(skull.locator('[data-icon="ph:ghost-fill"]')).toBeAttached();
+		await skull.tap();
+		await expect(skull).toHaveAttribute('data-vote', 'used');
+		await expect(skull.locator('[data-icon="ph:ghost"]')).toBeAttached();
+		await expect(skull).toHaveAttribute('data-used-look', 'hollow');
+		await expect(imp).toHaveAttribute('aria-label', /dead, ghost vote used/);
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		const settings = await openBoardTheme(page, 'Board');
+		await settings.getByText('Strike through used ghost votes', { exact: true }).tap();
+		await expect(skull).toHaveAttribute('data-used-look', 'struck');
+		await closePane(page);
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await skull.tap();
+		await expect(skull).toHaveAttribute('data-vote', 'unused');
+		await expect(seatLabelled(page, 'Seat 2:').getByTestId('dead-mark')).toHaveCount(0);
 	}
-	let sheet = await openSeat(page, 2);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	let cause = page.getByRole('listbox');
-	await expect(cause.getByRole('option', { name: 'Executed' })).toBeVisible();
-	await expect(cause.getByRole('option', { name: 'Slayer' })).toBeHidden();
-	// A death always has a cause: there is no "None", and closing the list leaves them alive.
-	await expect(cause.getByRole('option', { name: 'None' })).toHaveCount(0);
-	await page.keyboard.press('Escape');
-	await expect(cause).toBeHidden();
-	await expect(sheet.getByRole('combobox', { name: 'Status: Alive' })).toBeVisible();
-	await closeSheet(page);
-
-	sheet = await openSeat(page, 3);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	cause = page.getByRole('listbox');
-	await cause.getByRole('option', { name: 'Slayer' }).tap();
-	await keepPlaying(page);
-	await expect(sheet.getByRole('combobox', { name: 'Status: Dead: Slayer' })).toBeVisible();
-	await closeSheet(page);
-
-	// Dead (Trevor, 2026-10-16): the token dimmed with a badge, which carries the ghost vote.
-	// Tapping the badge on the board spends it and gives it back, without opening the seat
-	// (Trevor, 2026-10-19). A solid ghost while the vote is there; once used, a grey outline
-	// ghost, or struck through when Settings says so (Trevor, 2026-10-19).
-	const imp = seatLabelled(page, 'Seat 3:');
-	const skull = imp.getByTestId('dead-mark');
-	await expect(skull).toBeVisible();
-	await expect(skull).toHaveAttribute('data-vote', 'unused');
-	await expect(skull.locator('[data-icon="ph:ghost-fill"]')).toBeAttached();
-	await skull.tap();
-	await expect(skull).toHaveAttribute('data-vote', 'used');
-	await expect(skull.locator('[data-icon="ph:ghost"]')).toBeAttached();
-	await expect(skull).toHaveAttribute('data-used-look', 'hollow');
-	await expect(imp).toHaveAttribute('aria-label', /dead, ghost vote used/);
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	const settings = await openBoardTheme(page, 'Board');
-	await settings.getByText('Strike through used ghost votes', { exact: true }).tap();
-	await expect(skull).toHaveAttribute('data-used-look', 'struck');
-	await closePane(page);
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await skull.tap();
-	await expect(skull).toHaveAttribute('data-vote', 'unused');
-	await expect(seatLabelled(page, 'Seat 2:').getByTestId('dead-mark')).toHaveCount(0);
-});
+);
 
 test('the bank fades at an end with more tokens past it, and its captions stay inside the row', async ({
 	page
@@ -2725,43 +2751,45 @@ test('a step keeps a reminder token its sentence names', async ({ page }) => {
 
 // Trevor (2026-11-12): "Need to invoke separate wake ups ... if duplicate characters"; he
 // picked one step per player, each showing that seat in its alignment (2026-11-13).
-test('a character in play twice wakes once for each player, each step showing its seat', async ({
-	page
-}) => {
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Empath'],
-		[2, 'Empath'],
-		[3, 'Poisoner']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		if (number === 2) {
-			await seatMenu(page, sheet, 'Change alignment');
+test(
+	'a character in play twice wakes once for each player, each step showing its seat',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Empath'],
+			[2, 'Empath'],
+			[3, 'Poisoner']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 			await page
-				.getByRole('dialog', { name: 'Alignment' })
-				.getByRole('button', { name: 'Confirm' })
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
 				.tap();
+			if (number === 2) {
+				await seatMenu(page, sheet, 'Change alignment');
+				await page
+					.getByRole('dialog', { name: 'Alignment' })
+					.getByRole('button', { name: 'Confirm' })
+					.tap();
+			}
+			await closeSheet(page);
 		}
-		await closeSheet(page);
+		const strip = await walkTo(page, 'Empath');
+		// The step's band names who wakes (the pane's step text names neighbours too).
+		const band = strip.locator('.band').first();
+		await expect(band).toContainText('Seat 1');
+		await expect(band).not.toContainText('Seat 2');
+		await strip.getByRole('button', { name: 'Next step' }).tap();
+		await expect(strip.locator('[data-walk-name]')).toHaveText('Empath');
+		await expect(band).toContainText('Seat 2');
+		await expect(band).not.toContainText('Seat 1');
+		// Each step's band is its player's alignment: the evil Empath's is red.
+		const guide = await openStep(page, 'Empath');
+		await expect(guide.locator('.ring-row[data-team="evil"]').first()).toBeVisible();
 	}
-	const strip = await walkTo(page, 'Empath');
-	// The step's band names who wakes (the pane's step text names neighbours too).
-	const band = strip.locator('.band').first();
-	await expect(band).toContainText('Seat 1');
-	await expect(band).not.toContainText('Seat 2');
-	await strip.getByRole('button', { name: 'Next step' }).tap();
-	await expect(strip.locator('[data-walk-name]')).toHaveText('Empath');
-	await expect(band).toContainText('Seat 2');
-	await expect(band).not.toContainText('Seat 1');
-	// Each step's band is its player's alignment: the evil Empath's is red.
-	const guide = await openStep(page, 'Empath');
-	await expect(guide.locator('.ring-row[data-team="evil"]').first()).toBeVisible();
-});
+);
 
 test('a night step is filled in with help, and the night can be walked through', async ({
 	page
@@ -2900,59 +2928,66 @@ test('moving a reminder that normally stays put asks first, saying why', async (
 
 // https://wiki.bloodontheclocktower.com/Apprentice: a good Apprentice gains a Townsfolk ability.
 // One Gain ability for every player (Trevor, 2026-11-12): the Apprentice keeps their own token.
-test('the Apprentice gains a Townsfolk ability from Gain ability and keeps their token', async ({
-	page
-}) => {
-	await startGame(page);
-	await addSeat(page, 'Place between Seat 8 and Seat 1');
-	await openSeat(page, 9);
-	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 9' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Apprentice', exact: true }).tap();
-	await page.getByRole('dialog', { name: 'Alignment' }).getByRole('button', { name: 'Good' }).tap();
-	await seatMenu(page, sheet, 'Gain ability…');
-	const dialog = page.getByRole('dialog', { name: 'Gain ability' });
-	await dialog.getByRole('button', { name: 'Apprentice ability' }).tap();
-	const gains = page.getByRole('dialog', { name: 'Ability Seat 9 gains' });
-	// Good, so only Townsfolk are offered.
-	await expect(gains.getByRole('button', { name: 'Poisoner', exact: true })).toHaveCount(0);
-	await gains.getByRole('button', { name: 'Monk', exact: true }).tap();
-	await expect(dialog.getByTestId('gained-abilities')).toContainText(/Monk[\s\S]*From the/);
-	await expect(dialog.getByTestId('gained-abilities')).toContainText('Apprentice');
-	await page.keyboard.press('Escape');
-	await expect(sheet).toContainText(/Traveller · Good · Seat 9[\s\S]*Apprentice/);
-});
+test(
+	'the Apprentice gains a Townsfolk ability from Gain ability and keeps their token',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		await addSeat(page, 'Place between Seat 8 and Seat 1');
+		await openSeat(page, 9);
+		const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 9' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Apprentice', exact: true }).tap();
+		await page
+			.getByRole('dialog', { name: 'Alignment' })
+			.getByRole('button', { name: 'Good' })
+			.tap();
+		await seatMenu(page, sheet, 'Gain ability…');
+		const dialog = page.getByRole('dialog', { name: 'Gain ability' });
+		await dialog.getByRole('button', { name: 'Apprentice ability' }).tap();
+		const gains = page.getByRole('dialog', { name: 'Ability Seat 9 gains' });
+		// Good, so only Townsfolk are offered.
+		await expect(gains.getByRole('button', { name: 'Poisoner', exact: true })).toHaveCount(0);
+		await gains.getByRole('button', { name: 'Monk', exact: true }).tap();
+		await expect(dialog.getByTestId('gained-abilities')).toContainText(/Monk[\s\S]*From the/);
+		await expect(dialog.getByTestId('gained-abilities')).toContainText('Apprentice');
+		await page.keyboard.press('Escape');
+		await expect(sheet).toContainText(/Traveller · Good · Seat 9[\s\S]*Apprentice/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Alchemist: the Alchemist has a Minion ability and is still
 // a good Townsfolk. One Gain ability (Trevor, 2026-11-12): their token, and Is The Alchemist, stay.
-test('the Alchemist gains a Minion ability from Gain ability and stays the Alchemist', async ({
-	page
-}) => {
-	await startGame(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Alchemist', exact: true }).tap();
-	await seatMenu(page, sheet, 'Gain ability…');
-	const dialog = page.getByRole('dialog', { name: 'Gain ability' });
-	await dialog.getByRole('button', { name: 'Alchemist ability' }).tap();
-	const gains = page.getByRole('dialog', { name: 'Ability Seat 1 gains' });
-	// Only Minions are offered.
-	await expect(gains.getByRole('button', { name: 'Monk', exact: true })).toHaveCount(0);
-	await gains.getByRole('button', { name: 'Poisoner', exact: true }).tap();
-	await expect(dialog.getByTestId('gained-abilities')).toContainText(/Poisoner[\s\S]*From the/);
-	// Choosing again replaces it: the Alchemist has one Minion ability.
-	await dialog.getByRole('button', { name: 'Alchemist ability' }).tap();
-	await gains.getByRole('button', { name: 'Spy', exact: true }).tap();
-	await expect(dialog.getByTestId('gained-abilities')).toContainText('Spy');
-	await expect(dialog.getByTestId('gained-abilities')).not.toContainText('Poisoner');
-	await page.keyboard.press('Escape');
-	// Still the good Townsfolk Alchemist.
-	await expect(sheet).toContainText(/Townsfolk · Good · Seat 1[\s\S]*Alchemist/);
-});
+test(
+	'the Alchemist gains a Minion ability from Gain ability and stays the Alchemist',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Alchemist', exact: true }).tap();
+		await seatMenu(page, sheet, 'Gain ability…');
+		const dialog = page.getByRole('dialog', { name: 'Gain ability' });
+		await dialog.getByRole('button', { name: 'Alchemist ability' }).tap();
+		const gains = page.getByRole('dialog', { name: 'Ability Seat 1 gains' });
+		// Only Minions are offered.
+		await expect(gains.getByRole('button', { name: 'Monk', exact: true })).toHaveCount(0);
+		await gains.getByRole('button', { name: 'Poisoner', exact: true }).tap();
+		await expect(dialog.getByTestId('gained-abilities')).toContainText(/Poisoner[\s\S]*From the/);
+		// Choosing again replaces it: the Alchemist has one Minion ability.
+		await dialog.getByRole('button', { name: 'Alchemist ability' }).tap();
+		await gains.getByRole('button', { name: 'Spy', exact: true }).tap();
+		await expect(dialog.getByTestId('gained-abilities')).toContainText('Spy');
+		await expect(dialog.getByTestId('gained-abilities')).not.toContainText('Poisoner');
+		await page.keyboard.press('Escape');
+		// Still the good Townsfolk Alchemist.
+		await expect(sheet).toContainText(/Townsfolk · Good · Seat 1[\s\S]*Alchemist/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Amnesiac: the Storyteller decides the ability, and
 // may make it work like another character's for its night timing.
@@ -2990,74 +3025,78 @@ test('the Storyteller writes the Amnesiac’s ability and picks what it works li
 
 // https://wiki.bloodontheclocktower.com/Boffin: the Demon has a not-in-play good character's
 // ability; its token goes by the Demon's.
-test("the Boffin gives the Demon a not-in-play good character's ability", async ({ page }) => {
-	test.slow();
-	await startGame(page);
-	const pickFor = async (number: number, name: string) => {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
-		if (name === 'Boffin') await picker.getByText('Include characters not on the script').tap();
-		await picker.getByRole('button', { name, exact: true }).tap();
-		return sheet;
-	};
-	await pickFor(1, 'Boffin');
-	await closeSheet(page);
-	await pickFor(3, 'Monk');
-	await closeSheet(page);
-	const demon = await pickFor(2, 'Imp');
-	await seatMenu(page, demon, 'Held ability…');
-	const holds = page.getByRole('dialog', { name: 'Ability Seat 2 holds' });
-	// Only good characters not in play: the Monk is in play, and no Minion is offered.
-	await expect(holds.getByRole('button', { name: 'Monk', exact: true })).toHaveCount(0);
-	await expect(holds.getByRole('button', { name: 'Poisoner', exact: true })).toHaveCount(0);
-	await holds.getByRole('button', { name: 'Chef', exact: true }).tap();
-	await closeSheet(page);
-	// The Chef's token sits by the Demon's on the board.
-	const mark = page.getByTestId('seat').nth(1).getByTestId('held-ability');
-	await expect(mark).toHaveAttribute('title', 'Holds the Chef ability');
-	// It shares a pill with the notes mark, bottom right (Trevor, 2026-10-30); the pen still
-	// opens the player's notes.
-	const demonSeat = page.getByTestId('seat').nth(1);
-	await expect(demonSeat.getByTestId('note-mark')).toHaveCount(0);
-	const again = await openSeat(page, 2);
-	await again.getByRole('button', { name: 'Seat actions' }).tap();
-	await page.getByRole('dialog', { name: 'Seat 2' }).getByRole('button', { name: 'Notes' }).tap();
-	// Notes opens, a new note there that player's (Trevor, 2026-11-19).
-	const notes = storytellerPane(page).getByTestId('game-notes');
-	await addNote(page, notes, { title: 'Claim' });
-	await expect(noteRows(notes).first()).toContainText('Seat 2');
-	await closePane(page);
-	await closeSheet(page);
-	const pill = demonSeat.getByTestId('held-pill');
-	await expect(pill.getByTestId('held-ability')).toBeVisible();
-	await expect(pill.getByTestId('note-mark')).toBeVisible();
-	await pill.getByTestId('note-mark').tap();
-	await expect(notes).toBeVisible();
-	// Its mark opens Notes, as the lone pen mark does.
-	await closePane(page);
-	// A dead Boffin takes it away.
-	const boffin = await openSeat(page, 1);
-	await boffin.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	await closeSheet(page);
-	await expect(mark).toHaveAttribute('title', 'Holds the Chef ability (not now)');
-	// Vanilla (Trevor, 2026-10-30): the Chef's token beside the Demon, as the wiki runs it; the
-	// pen goes back to its own mark.
-	const settings = await openBoardTheme(page, 'Board');
-	await settings.getByText('Vanilla held abilities', { exact: true }).tap();
-	await closePane(page);
-	await expect(pill).toHaveCount(0);
-	await expect(demonSeat.getByTestId('note-mark')).toBeVisible();
-	const token = page.locator('[data-testid="held-token"][data-seat="2"]');
-	await expect(token).toHaveAttribute('title', 'Holds the Chef ability (not now)');
-	await token.tap();
-	await expect(
-		page
-			.locator('[data-scope="drawer"][data-part="content"]')
-			.getByRole('button', { name: 'Edit player name' })
-	).toBeVisible();
-});
+test(
+	"the Boffin gives the Demon a not-in-play good character's ability",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		const pickFor = async (number: number, name: string) => {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
+			if (name === 'Boffin') await picker.getByText('Include characters not on the script').tap();
+			await picker.getByRole('button', { name, exact: true }).tap();
+			return sheet;
+		};
+		await pickFor(1, 'Boffin');
+		await closeSheet(page);
+		await pickFor(3, 'Monk');
+		await closeSheet(page);
+		const demon = await pickFor(2, 'Imp');
+		await seatMenu(page, demon, 'Held ability…');
+		const holds = page.getByRole('dialog', { name: 'Ability Seat 2 holds' });
+		// Only good characters not in play: the Monk is in play, and no Minion is offered.
+		await expect(holds.getByRole('button', { name: 'Monk', exact: true })).toHaveCount(0);
+		await expect(holds.getByRole('button', { name: 'Poisoner', exact: true })).toHaveCount(0);
+		await holds.getByRole('button', { name: 'Chef', exact: true }).tap();
+		await closeSheet(page);
+		// The Chef's token sits by the Demon's on the board.
+		const mark = page.getByTestId('seat').nth(1).getByTestId('held-ability');
+		await expect(mark).toHaveAttribute('title', 'Holds the Chef ability');
+		// It shares a pill with the notes mark, bottom right (Trevor, 2026-10-30); the pen still
+		// opens the player's notes.
+		const demonSeat = page.getByTestId('seat').nth(1);
+		await expect(demonSeat.getByTestId('note-mark')).toHaveCount(0);
+		const again = await openSeat(page, 2);
+		await again.getByRole('button', { name: 'Seat actions' }).tap();
+		await page.getByRole('dialog', { name: 'Seat 2' }).getByRole('button', { name: 'Notes' }).tap();
+		// Notes opens, a new note there that player's (Trevor, 2026-11-19).
+		const notes = storytellerPane(page).getByTestId('game-notes');
+		await addNote(page, notes, { title: 'Claim' });
+		await expect(noteRows(notes).first()).toContainText('Seat 2');
+		await closePane(page);
+		await closeSheet(page);
+		const pill = demonSeat.getByTestId('held-pill');
+		await expect(pill.getByTestId('held-ability')).toBeVisible();
+		await expect(pill.getByTestId('note-mark')).toBeVisible();
+		await pill.getByTestId('note-mark').tap();
+		await expect(notes).toBeVisible();
+		// Its mark opens Notes, as the lone pen mark does.
+		await closePane(page);
+		// A dead Boffin takes it away.
+		const boffin = await openSeat(page, 1);
+		await boffin.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		await closeSheet(page);
+		await expect(mark).toHaveAttribute('title', 'Holds the Chef ability (not now)');
+		// Vanilla (Trevor, 2026-10-30): the Chef's token beside the Demon, as the wiki runs it; the
+		// pen goes back to its own mark.
+		const settings = await openBoardTheme(page, 'Board');
+		await settings.getByText('Vanilla held abilities', { exact: true }).tap();
+		await closePane(page);
+		await expect(pill).toHaveCount(0);
+		await expect(demonSeat.getByTestId('note-mark')).toBeVisible();
+		const token = page.locator('[data-testid="held-token"][data-seat="2"]');
+		await expect(token).toHaveAttribute('title', 'Holds the Chef ability (not now)');
+		await token.tap();
+		await expect(
+			page
+				.locator('[data-scope="drawer"][data-part="content"]')
+				.getByRole('button', { name: 'Edit player name' })
+		).toBeVisible();
+	}
+);
 
 // Big token shows (Trevor, 2026-11-03: "allow storytellers to choose which way"): by default the
 // big token is who a player really is, with what they believe as a small token marked ? in the
@@ -3127,176 +3166,190 @@ test('Big token shows who a player really is, or what they believe, or the remin
 
 // https://wiki.bloodontheclocktower.com/Hermit: the Hermit has every other Outsider ability on
 // the script, with nothing to pick; after death only one that works even if dead.
-test('the Hermit holds every other Outsider ability on the script', async ({ page }) => {
-	await startGame(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Hermit', exact: true }).tap();
-	await closeSheet(page);
-	// Trouble Brewing's Outsiders, in the seat's pill (Grimbinder).
-	const held = page.getByTestId('seat').nth(0).getByTestId('held-ability');
-	await expect(held).toHaveCount(4);
-	for (const name of ['Butler', 'Drunk', 'Recluse', 'Saint'])
-		await expect(held.and(page.locator(`[title="Holds the ${name} ability"]`))).toHaveCount(1);
-	// Dead, it keeps only the Recluse's, which works even if dead.
-	const again = await openSeat(page, 1);
-	await again.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	await closeSheet(page);
-	const seat = page.getByTestId('seat').nth(0);
-	await expect(seat.locator('[title="Holds the Recluse ability"]')).toHaveCount(1);
-	await expect(seat.locator('[title="Holds the Butler ability (not now)"]')).toHaveCount(1);
-});
+test(
+	'the Hermit holds every other Outsider ability on the script',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Hermit', exact: true }).tap();
+		await closeSheet(page);
+		// Trouble Brewing's Outsiders, in the seat's pill (Grimbinder).
+		const held = page.getByTestId('seat').nth(0).getByTestId('held-ability');
+		await expect(held).toHaveCount(4);
+		for (const name of ['Butler', 'Drunk', 'Recluse', 'Saint'])
+			await expect(held.and(page.locator(`[title="Holds the ${name} ability"]`))).toHaveCount(1);
+		// Dead, it keeps only the Recluse's, which works even if dead.
+		const again = await openSeat(page, 1);
+		await again.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		await closeSheet(page);
+		const seat = page.getByTestId('seat').nth(0);
+		await expect(seat.locator('[title="Holds the Recluse ability"]')).toHaveCount(1);
+		await expect(seat.locator('[title="Holds the Butler ability (not now)"]')).toHaveCount(1);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Courtier: the chosen player is drunk for 3 nights and 3
 // days; its step moves the token on each other night, Drunk 1 to 2 to 3, then off (M12).
-test("the Courtier's step moves its Drunk token on each night", async ({ page }) => {
-	test.slow();
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Courtier'],
-		[2, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
-		if (number === 1) await picker.getByText('Include characters not on the script').tap();
-		await picker.getByRole('button', { name, exact: true }).tap();
-		await closeSheet(page);
+test(
+	"the Courtier's step moves its Drunk token on each night",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Courtier'],
+			[2, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
+			if (number === 1) await picker.getByText('Include characters not on the script').tap();
+			await picker.getByRole('button', { name, exact: true }).tap();
+			await closeSheet(page);
+		}
+		// The first night, the Courtier names the Imp.
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await putReminder(page, 'Drunk 1', 2);
+		await endNight(page);
+		await closePane(page);
+		const step = await openStep(page, 'Courtier');
+		const rows = step.getByTestId('countdown');
+		await expect(rows).toContainText(/Seat 2.*becomes/);
+		await step.getByRole('button', { name: 'Count down', exact: true }).tap();
+		// Done for tonight: the new Drunk 2 was placed tonight, so nothing is left to count.
+		await expect(rows).toHaveText('None');
+		await expect(step.getByRole('button', { name: 'Count down', exact: true })).toBeDisabled();
+		await page.keyboard.press('Escape');
+		// Drunk 2 on the board in place of Drunk 1.
+		await expect(page.getByRole('button', { name: 'Drunk 2 reminder' })).toHaveCount(1);
 	}
-	// The first night, the Courtier names the Imp.
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await putReminder(page, 'Drunk 1', 2);
-	await endNight(page);
-	await closePane(page);
-	const step = await openStep(page, 'Courtier');
-	const rows = step.getByTestId('countdown');
-	await expect(rows).toContainText(/Seat 2.*becomes/);
-	await step.getByRole('button', { name: 'Count down', exact: true }).tap();
-	// Done for tonight: the new Drunk 2 was placed tonight, so nothing is left to count.
-	await expect(rows).toHaveText('None');
-	await expect(step.getByRole('button', { name: 'Count down', exact: true })).toBeDisabled();
-	await page.keyboard.press('Escape');
-	// Drunk 2 on the board in place of Drunk 1.
-	await expect(page.getByRole('button', { name: 'Drunk 2 reminder' })).toHaveCount(1);
-});
+);
 
 // M15a, https://wiki.bloodontheclocktower.com/Toymaker: the Demon may choose not to attack and
 // must once per game; Final Night: No Attack stays on the Demon until it has. The Demon's step
 // reminds the Storyteller and offers No attack, which takes the token off.
-test("with the Toymaker in play the Demon's step offers No attack", async ({ page }) => {
-	test.slow();
-	await startGame(page);
-	const sheet = await openSeat(page, 2);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 2' })
-		.getByRole('button', { name: 'Imp', exact: true })
-		.tap();
-	await closeSheet(page);
-	await menu(page, 'Add Fabled or Loric');
-	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
-		.getByRole('button', { name: 'Toymaker', exact: true })
-		.tap();
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await putReminder(page, 'Final Night: No Attack', 2);
-	await endNight(page);
-	await closePane(page);
-	// Opened by its name: the reminder line makes the strip's step taller, and a tap at its middle
-	// lands on the opened step's own icon, which opens the Imp's entry over it.
-	await walkTo(page, 'Imp');
-	// On the Demon's seat, so not in the bank.
-	const banked = page
-		.getByRole('list', { name: 'Reminder bank' })
-		.getByRole('button', { name: 'Final Night: No Attack reminder' });
-	await expect(banked).toHaveCount(0);
-	await openWalkStep(page);
-	const step = nightStep(page, 'Imp');
-	await expect(step).toBeVisible();
-	await expect(step.getByTestId('night-alerts')).toContainText(
-		"hasn't chosen not to attack yet, must once this game"
-	);
-	const rows = step.getByTestId('no-attack');
-	await expect(rows).toContainText(/Seat 2.*comes off/);
-	await step.getByRole('button', { name: 'No attack', exact: true }).tap();
-	// Recorded: the token is off, so nothing is left to skip, and it may still choose not to.
-	await expect(rows).toHaveText('None');
-	await expect(step.getByRole('button', { name: 'No attack', exact: true })).toBeDisabled();
-	await expect(step.getByTestId('night-alerts')).toContainText('may choose not to attack');
-	await page.keyboard.press('Escape');
-	// Off the Demon's seat, back in the bank.
-	await expect(banked).toHaveCount(1);
-});
+test(
+	"with the Toymaker in play the Demon's step offers No attack",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		const sheet = await openSeat(page, 2);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 2' })
+			.getByRole('button', { name: 'Imp', exact: true })
+			.tap();
+		await closeSheet(page);
+		await menu(page, 'Add Fabled or Loric');
+		await page
+			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('button', { name: 'Toymaker', exact: true })
+			.tap();
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await putReminder(page, 'Final Night: No Attack', 2);
+		await endNight(page);
+		await closePane(page);
+		// Opened by its name: the reminder line makes the strip's step taller, and a tap at its middle
+		// lands on the opened step's own icon, which opens the Imp's entry over it.
+		await walkTo(page, 'Imp');
+		// On the Demon's seat, so not in the bank.
+		const banked = page
+			.getByRole('list', { name: 'Reminder bank' })
+			.getByRole('button', { name: 'Final Night: No Attack reminder' });
+		await expect(banked).toHaveCount(0);
+		await openWalkStep(page);
+		const step = nightStep(page, 'Imp');
+		await expect(step).toBeVisible();
+		await expect(step.getByTestId('night-alerts')).toContainText(
+			"hasn't chosen not to attack yet, must once this game"
+		);
+		const rows = step.getByTestId('no-attack');
+		await expect(rows).toContainText(/Seat 2.*comes off/);
+		await step.getByRole('button', { name: 'No attack', exact: true }).tap();
+		// Recorded: the token is off, so nothing is left to skip, and it may still choose not to.
+		await expect(rows).toHaveText('None');
+		await expect(step.getByRole('button', { name: 'No attack', exact: true })).toBeDisabled();
+		await expect(step.getByTestId('night-alerts')).toContainText('may choose not to attack');
+		await page.keyboard.press('Escape');
+		// Off the Demon's seat, back in the bank.
+		await expect(banked).toHaveCount(1);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Plague_Doctor: when it dies, the Storyteller gains a
 // Minion ability, marked Storyteller Ability; shown with the Fabled and Loric (Trevor, 2026-10-30).
-test('a dead Plague Doctor gives the Storyteller a Minion ability, shown on the board', async ({
-	page
-}) => {
-	test.slow();
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Plague Doctor'],
-		[2, 'Imp'],
-		[3, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
-		if (number === 1) await picker.getByText('Include characters not on the script').tap();
-		await picker.getByRole('button', { name, exact: true }).tap();
-		await closeSheet(page);
-	}
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await endNight(page);
-	await closePane(page);
-	const doctor = await openSeat(page, 1);
-	await doctor.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'End the day?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
+test(
+	'a dead Plague Doctor gives the Storyteller a Minion ability, shown on the board',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Plague Doctor'],
+			[2, 'Imp'],
+			[3, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
+			if (number === 1) await picker.getByText('Include characters not on the script').tap();
+			await picker.getByRole('button', { name, exact: true }).tap();
+			await closeSheet(page);
+		}
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await endNight(page);
+		await closePane(page);
+		const doctor = await openSeat(page, 1);
+		await doctor.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		await page
+			.getByRole('alertdialog', { name: 'End the day?' })
+			.getByRole('button', { name: 'Confirm', exact: true })
+			.tap();
 
-	// Its name: on a phone, a tap on the middle also reached the opened step's icon below it.
-	await walkTo(page, 'Plague Doctor');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Plague Doctor');
-	const row = step.getByTestId('storyteller-ability');
-	await expect(row).toContainText('None');
-	await row.getByRole('button', { name: 'Choose' }).tap();
-	await page
-		.getByRole('dialog', { name: "Storyteller's ability" })
-		.getByRole('button', { name: 'Poisoner', exact: true })
-		.tap();
-	await expect(row).toContainText('Poisoner');
-	await page.keyboard.press('Escape');
-	// On the board with the Fabled and Loric, marked Storyteller Ability.
-	const token = page.getByTestId('storyteller-ability-token');
-	await expect(
-		token.getByRole('button', { name: "Storyteller's ability: Poisoner" })
-	).toBeVisible();
-	await expect(token.getByRole('button', { name: 'Storyteller Ability' })).toBeVisible();
-	// Its own night step, where the Storyteller chooses.
-	const poisoner = await openStep(page, 'Poisoner');
-	await expect(poisoner.getByTestId('step-who')).toHaveText('Storyteller');
-	await page.keyboard.press('Escape');
-	// Tapping the token opens it, to change or remove.
-	await token.getByRole('button', { name: "Storyteller's ability: Poisoner" }).tap();
-	const dialog = page.getByRole('dialog', { name: "Storyteller's ability" });
-	await dialog.getByRole('button', { name: "Remove the Storyteller's ability" }).tap();
-	await page
-		.getByRole('alertdialog', { name: "Remove the Storyteller's ability?" })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
-	await expect(token).toHaveCount(0);
-});
+		// Its name: on a phone, a tap on the middle also reached the opened step's icon below it.
+		await walkTo(page, 'Plague Doctor');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Plague Doctor');
+		const row = step.getByTestId('storyteller-ability');
+		await expect(row).toContainText('None');
+		await row.getByRole('button', { name: 'Choose' }).tap();
+		await page
+			.getByRole('dialog', { name: "Storyteller's ability" })
+			.getByRole('button', { name: 'Poisoner', exact: true })
+			.tap();
+		await expect(row).toContainText('Poisoner');
+		await page.keyboard.press('Escape');
+		// On the board with the Fabled and Loric, marked Storyteller Ability.
+		const token = page.getByTestId('storyteller-ability-token');
+		await expect(
+			token.getByRole('button', { name: "Storyteller's ability: Poisoner" })
+		).toBeVisible();
+		await expect(token.getByRole('button', { name: 'Storyteller Ability' })).toBeVisible();
+		// Its own night step, where the Storyteller chooses.
+		const poisoner = await openStep(page, 'Poisoner');
+		await expect(poisoner.getByTestId('step-who')).toHaveText('Storyteller');
+		await page.keyboard.press('Escape');
+		// Tapping the token opens it, to change or remove.
+		await token.getByRole('button', { name: "Storyteller's ability: Poisoner" }).tap();
+		const dialog = page.getByRole('dialog', { name: "Storyteller's ability" });
+		await dialog.getByRole('button', { name: "Remove the Storyteller's ability" }).tap();
+		await page
+			.getByRole('alertdialog', { name: "Remove the Storyteller's ability?" })
+			.getByRole('button', { name: 'Confirm', exact: true })
+			.tap();
+		await expect(token).toHaveCount(0);
+	}
+);
 
 test("a Traveller's alignment can be drawn from face-down tokens", async ({ page }) => {
 	await startGame(page);
@@ -3380,56 +3433,60 @@ test('a joining Traveller draws their alignment, with the last mix remembered', 
 	}
 });
 
-test("the Undertaker's step suggests the executed player's character", async ({ page }) => {
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Undertaker'],
-		[2, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+test(
+	"the Undertaker's step suggests the executed player's character",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Undertaker'],
+			[2, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		// The first night ends; Seat 2 is executed on Day 1
+		// (https://wiki.bloodontheclocktower.com/Undertaker).
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await endNight(page);
+		// The day opens after End night; the execution is marked on the board (Trevor, 2026-10-20).
+		await closePane(page);
+		const executed = await openSeat(page, 2);
+		await executed.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		// During the day, Executed asks as the day's Execution does (Trevor, 2026-10-23).
 		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
+			.getByRole('alertdialog', { name: 'End the day?' })
+			.getByRole('button', { name: 'Confirm', exact: true })
 			.tap();
-		await closeSheet(page);
-	}
-	// The first night ends; Seat 2 is executed on Day 1
-	// (https://wiki.bloodontheclocktower.com/Undertaker).
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await endNight(page);
-	// The day opens after End night; the execution is marked on the board (Trevor, 2026-10-20).
-	await closePane(page);
-	const executed = await openSeat(page, 2);
-	await executed.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	// During the day, Executed asks as the day's Execution does (Trevor, 2026-10-23).
-	await page
-		.getByRole('alertdialog', { name: 'End the day?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
-	await keepPlaying(page);
+		await keepPlaying(page);
 
-	const suggested = (await openStep(page, 'Undertaker')).getByTestId('night-suggested');
-	await expect(suggested.locator('[data-character-id="imp"]').first()).toBeVisible();
-	await page.screenshot({ path: `test-results/undertaker-${test.info().project.name}.png` });
-	// A section under its own heading, not a box (Trevor, 2026-10-19).
-	await expect(suggested).toHaveAccessibleName('Valid Information');
-	await expect(suggested.getByRole('heading', { name: 'Valid Information' })).toBeVisible();
-	await expect(suggested).toHaveCSS('border-top-style', 'none');
-	// Whoever it names shows with their character (Trevor, 2026-10-17).
-	await expect(suggested.locator('.because')).toContainText('Seat 2');
-	await expect(suggested.locator('.because [data-character-id="imp"]').first()).toBeVisible();
-	// The logic behind it, beside it with no Why button (Trevor, 2026-10-22): the executed
-	// player and their true character.
-	await expect(suggested.getByRole('button', { name: 'Why' })).toHaveCount(0);
-	const why = suggested.getByTestId('why-facts');
-	await expect(why).toContainText('Seat 2');
-	await expect(why.locator('[data-character-id="imp"]').first()).toBeVisible();
-	await suggested.getByRole('button', { name: 'Show to player' }).tap();
-	await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText('Imp');
-});
+		const suggested = (await openStep(page, 'Undertaker')).getByTestId('night-suggested');
+		await expect(suggested.locator('[data-character-id="imp"]').first()).toBeVisible();
+		await page.screenshot({ path: `test-results/undertaker-${test.info().project.name}.png` });
+		// A section under its own heading, not a box (Trevor, 2026-10-19).
+		await expect(suggested).toHaveAccessibleName('Valid Information');
+		await expect(suggested.getByRole('heading', { name: 'Valid Information' })).toBeVisible();
+		await expect(suggested).toHaveCSS('border-top-style', 'none');
+		// Whoever it names shows with their character (Trevor, 2026-10-17).
+		await expect(suggested.locator('.because')).toContainText('Seat 2');
+		await expect(suggested.locator('.because [data-character-id="imp"]').first()).toBeVisible();
+		// The logic behind it, beside it with no Why button (Trevor, 2026-10-22): the executed
+		// player and their true character.
+		await expect(suggested.getByRole('button', { name: 'Why' })).toHaveCount(0);
+		const why = suggested.getByTestId('why-facts');
+		await expect(why).toContainText('Seat 2');
+		await expect(why.locator('[data-character-id="imp"]').first()).toBeVisible();
+		await suggested.getByRole('button', { name: 'Show to player' }).tap();
+		await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText('Imp');
+	}
+);
 
 test('a character is taken away with None in Change character', async ({ page }) => {
 	await startGame(page, 'Bad Moon Rising');
@@ -3450,82 +3507,90 @@ test('a character is taken away with None in Change character', async ({ page })
 	await expect(seatLabelled(page, 'Seat 1: no name, no character')).toBeAttached();
 });
 
-test('a met game end condition offers End game, listing every outcome', async ({ page }) => {
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Saint'],
-		[2, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
+test(
+	'a met game end condition offers End game, listing every outcome',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Saint'],
+			[2, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		// Executions are marked on the board (Trevor, 2026-10-20).
+		const execute = async (seat: number) => {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+			await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		};
+		// The Saint executed: its team loses (https://wiki.bloodontheclocktower.com/Saint).
+		await execute(1);
+		const prompt = page.getByRole('alertdialog', { name: 'End game?' });
+		await expect(prompt.getByTestId('game-end-prompt')).toContainText('Evil wins');
+		await closeSettings(await aidInSettings(page, prompt, 'Game end prompts'));
+		await expect(
+			prompt.locator('[data-rule="executed-loses"] [data-character-id="saint"]')
+		).toBeVisible();
+		await expect(prompt.getByRole('combobox', { name: 'Winner' })).toContainText('Evil');
+		// How it ended is preselected from the grimoire (Trevor, 2026-10-18), for History's stats.
+		await expect(prompt.getByRole('combobox', { name: 'How it ended' })).toContainText('Saint');
+		await page.screenshot({ path: `test-results/game-end-${test.info().project.name}.png` });
+		// A recommendation: Cancel keeps playing, and the same condition doesn't ask again.
+		await prompt.getByRole('button', { name: 'Cancel' }).tap();
+		await expect(prompt).toBeHidden();
 		await closeSheet(page);
+		// The Demon dies too: both outcomes are listed and the Storyteller picks the winner.
+		await execute(2);
+		await expect(prompt.locator('[data-rule]')).toHaveCount(2);
+		await expect(prompt.locator('[data-rule="demon-dead"]')).toContainText('Good wins');
+		await expect(prompt.getByRole('combobox', { name: 'Winner' })).toContainText('Not recorded');
+		await expect(prompt.getByRole('combobox', { name: 'How it ended' })).toBeDisabled();
+		await prompt.getByRole('combobox', { name: 'Winner' }).tap();
+		await page.getByRole('option', { name: 'Good', exact: true }).tap();
+		await expect(prompt.getByRole('combobox', { name: 'How it ended' })).toContainText(
+			'Demon execution'
+		);
+		await prompt.getByRole('button', { name: 'Confirm' }).tap();
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
 	}
-	// Executions are marked on the board (Trevor, 2026-10-20).
-	const execute = async (seat: number) => {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	};
-	// The Saint executed: its team loses (https://wiki.bloodontheclocktower.com/Saint).
-	await execute(1);
-	const prompt = page.getByRole('alertdialog', { name: 'End game?' });
-	await expect(prompt.getByTestId('game-end-prompt')).toContainText('Evil wins');
-	await closeSettings(await aidInSettings(page, prompt, 'Game end prompts'));
-	await expect(
-		prompt.locator('[data-rule="executed-loses"] [data-character-id="saint"]')
-	).toBeVisible();
-	await expect(prompt.getByRole('combobox', { name: 'Winner' })).toContainText('Evil');
-	// How it ended is preselected from the grimoire (Trevor, 2026-10-18), for History's stats.
-	await expect(prompt.getByRole('combobox', { name: 'How it ended' })).toContainText('Saint');
-	await page.screenshot({ path: `test-results/game-end-${test.info().project.name}.png` });
-	// A recommendation: Cancel keeps playing, and the same condition doesn't ask again.
-	await prompt.getByRole('button', { name: 'Cancel' }).tap();
-	await expect(prompt).toBeHidden();
-	await closeSheet(page);
-	// The Demon dies too: both outcomes are listed and the Storyteller picks the winner.
-	await execute(2);
-	await expect(prompt.locator('[data-rule]')).toHaveCount(2);
-	await expect(prompt.locator('[data-rule="demon-dead"]')).toContainText('Good wins');
-	await expect(prompt.getByRole('combobox', { name: 'Winner' })).toContainText('Not recorded');
-	await expect(prompt.getByRole('combobox', { name: 'How it ended' })).toBeDisabled();
-	await prompt.getByRole('combobox', { name: 'Winner' }).tap();
-	await page.getByRole('option', { name: 'Good', exact: true }).tap();
-	await expect(prompt.getByRole('combobox', { name: 'How it ended' })).toContainText(
-		'Demon execution'
-	);
-	await prompt.getByRole('button', { name: 'Confirm' }).tap();
-	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
-});
+);
 
-test("the Demon executed with a living Mastermind doesn't offer End game", async ({ page }) => {
-	await startGame(page, 'Bad Moon Rising');
-	for (const [number, name] of [
-		[1, 'Pukka'],
-		[2, 'Mastermind']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
+test(
+	"the Demon executed with a living Mastermind doesn't offer End game",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 'Bad Moon Rising');
+		for (const [number, name] of [
+			[1, 'Pukka'],
+			[2, 'Mastermind']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		// The execution is marked on the board (Trevor, 2026-10-20).
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		const status = page.getByRole('listbox');
+		await status.getByRole('option', { name: 'Executed' }).tap();
+		// The Mastermind plays one more day (https://wiki.bloodontheclocktower.com/Mastermind).
+		await expect(status).toBeHidden();
+		await expect(sheet.getByRole('combobox', { name: 'Status: Dead: Executed' })).toBeVisible();
+		await expect(page.getByRole('alertdialog', { name: 'End game?' })).toHaveCount(0);
 	}
-	// The execution is marked on the board (Trevor, 2026-10-20).
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	const status = page.getByRole('listbox');
-	await status.getByRole('option', { name: 'Executed' }).tap();
-	// The Mastermind plays one more day (https://wiki.bloodontheclocktower.com/Mastermind).
-	await expect(status).toBeHidden();
-	await expect(sheet.getByRole('combobox', { name: 'Status: Dead: Executed' })).toBeVisible();
-	await expect(page.getByRole('alertdialog', { name: 'End game?' })).toHaveCount(0);
-});
+);
 
 test('End game keeps the Storyteller on the board, says it is over, and can be reopened', async ({
 	page
@@ -3832,10 +3897,10 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	// The same component as /play's Script tab (Trevor, 2026-10-16): 22 characters. In a game
 	// the Travellers are the ones in play, none yet (Trevor, 2026-11-02).
 	await expect(sheet.locator('[data-character]')).toHaveCount(22);
-	// Like /play's title line (Trevor, 2026-10-19): who wrote it, Print and Share.
-	await expect(sheet.getByTestId('script-byline')).toHaveText('by The Pandemonium Institute');
+	// Print and Share on the players' toolbar, as in their game screen (Trevor, 2026-12-17).
+	const toolbar = sheet.getByRole('toolbar', { name: 'Your grim' });
 	for (const name of ['Print script', 'Share script'])
-		await expect(sheet.getByRole('button', { name })).toBeEnabled();
+		await expect(toolbar.getByRole('button', { name })).toBeEnabled();
 	await expect(sheet.locator('[data-character="empath"]')).toContainText(
 		'Each night, you learn how many of your 2 alive neighbors'
 	);
@@ -3846,17 +3911,18 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	await expect(sheet.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
 	await travellers.tap();
 	await expect(sheet.getByTestId('no-travellers')).toHaveText('None');
-	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled).
-	const scroller = sheet.getByTestId('script-scroll');
+	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled), in the pane's own
+	// Script view.
+	const scroller = sheet.getByTestId('player-pane-script');
 	const box = (await scroller.boundingBox())!;
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	const last = sheet.locator('[data-character]').last();
 	for (let i = 0; i < 30 && !(await last.evaluate(inView)); i++) await page.mouse.wheel(0, 600);
 	await expect(last).toBeInViewport();
 	expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-	// Every tab players' /play has, Grim and Notes too (Trevor, 2026-10-23: "feature parity").
-	await expect.poll(() => tabNames(sheet)).toEqual(['Script', 'Night', 'Grim', 'Notes']);
-	await sheet.getByRole('tab', { name: 'Night' }).tap();
+	// The players' game screen, Grim and Notes too (Trevor, 2026-10-23: "feature parity").
+	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players', 'More']);
+	await openTab(sheet, 'Night');
 	await expect(sheet.locator('section[data-night="first"] li[data-step="empath"]')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -4253,37 +4319,47 @@ for (const desktop of [false, true]) {
 	});
 }
 
-test('marking a player as the Marionette asks to make them evil', async ({ page }) => {
-	// The Marionette is a Minion, so evil (https://wiki.bloodontheclocktower.com/Marionette).
-	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste
-		.getByLabel('Script JSON')
-		.fill(
-			JSON.stringify([{ id: '_meta', name: 'Strings' }, 'clockmaker', 'chef', 'marionette', 'imp'])
-		);
-	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Strings');
-	await startGame(page, 'Strings');
-	const sheet = await openSeat(page, 2);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 2' })
-		.getByRole('button', { name: 'Clockmaker', exact: true })
-		.tap();
-	await expect(sheet.getByText('Good · Seat 2')).toBeVisible();
-	await closeSheet(page);
-	await putReminder(page, 'Is The Marionette', 2);
-	const ask = page.getByRole('alertdialog', { name: 'Make this player evil?' });
-	await expect(ask).toContainText('Current alignment');
-	await expect(ask).toContainText('New alignment');
-	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(ask).toBeHidden();
-	await closeBin(page);
-	await openSeat(page, 2);
-	await expect(sheet.getByText('Evil · Seat 2')).toBeVisible();
-});
+test(
+	'marking a player as the Marionette asks to make them evil',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// The Marionette is a Minion, so evil (https://wiki.bloodontheclocktower.com/Marionette).
+		await page.goto('/library');
+		await page.getByRole('button', { name: 'Add script' }).tap();
+		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await paste
+			.getByLabel('Script JSON')
+			.fill(
+				JSON.stringify([
+					{ id: '_meta', name: 'Strings' },
+					'clockmaker',
+					'chef',
+					'marionette',
+					'imp'
+				])
+			);
+		await paste.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(page.getByTestId('script-details-name')).toHaveText('Strings');
+		await startGame(page, 'Strings');
+		const sheet = await openSeat(page, 2);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 2' })
+			.getByRole('button', { name: 'Clockmaker', exact: true })
+			.tap();
+		await expect(sheet.getByText('Good · Seat 2')).toBeVisible();
+		await closeSheet(page);
+		await putReminder(page, 'Is The Marionette', 2);
+		const ask = page.getByRole('alertdialog', { name: 'Make this player evil?' });
+		await expect(ask).toContainText('Current alignment');
+		await expect(ask).toContainText('New alignment');
+		await ask.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(ask).toBeHidden();
+		await closeBin(page);
+		await openSeat(page, 2);
+		await expect(sheet.getByText('Evil · Seat 2')).toBeVisible();
+	}
+);
 
 test('an extra Demon bluff set can be renamed, and the name is kept with the game', async ({
 	page
@@ -4485,6 +4561,11 @@ test('Back closes an open sheet first, then asks before leaving the game', async
 	await expect(page.locator('[data-scope="drawer"][data-part="content"]')).toBeHidden();
 	await expect(leave).toBeHidden();
 	expect(page.url()).toBe(board);
+	// The board puts its own history entry back a few frames after the sheet has gone
+	// (LeaveGuard), about 35 ms; a Back sooner than a person could press it lands before that.
+	await expect
+		.poll(() => page.evaluate(() => JSON.stringify(history.state ?? null).includes('inGame')))
+		.toBe(true);
 
 	await page.goBack();
 	await expect(leave).toBeVisible();
@@ -4934,49 +5015,53 @@ test("an open night step's Next ticks it and moves on, and Previous goes back", 
 // https://wiki.bloodontheclocktower.com/Widow and /Damsel (M10c, M10d): the Widow's step says
 // who is woken and shown the Widow token (the Know player), and Minion info has the Damsel's
 // token for the Minions, each shown with one tap.
-test('the Widow and Damsel steps say who is shown their token', async ({ page }) => {
-	test.slow();
-	await startGame(page);
-	for (const [number, name, offScript] of [
-		[1, 'Imp', false],
-		[2, 'Widow', true],
-		// The list stays widened after the Widow.
-		[3, 'Damsel', false],
-		[4, 'Chef', false],
-		[5, 'Empath', false],
-		[6, 'Monk', false],
-		[7, 'Soldier', false]
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
-		if (offScript) await picker.getByText('Include characters not on the script').tap();
-		await picker.getByRole('button', { name, exact: true }).tap();
-		await closeSheet(page);
-	}
-	await putReminder(page, 'Know', 4);
+test(
+	'the Widow and Damsel steps say who is shown their token',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		for (const [number, name, offScript] of [
+			[1, 'Imp', false],
+			[2, 'Widow', true],
+			// The list stays widened after the Widow.
+			[3, 'Damsel', false],
+			[4, 'Chef', false],
+			[5, 'Empath', false],
+			[6, 'Monk', false],
+			[7, 'Soldier', false]
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
+			if (offScript) await picker.getByText('Include characters not on the script').tap();
+			await picker.getByRole('button', { name, exact: true }).tap();
+			await closeSheet(page);
+		}
+		await putReminder(page, 'Know', 4);
 
-	const minionInfo = await openStep(page, 'Minion info');
-	const damsel = minionInfo.locator('[data-testid="evil-info-card"][data-row="shown-damsel"]');
-	// On the "This character is in play" card (Trevor, 2026-11-19).
-	await expect(damsel).toContainText(/This character is in play\s*Damsel/);
-	await minionInfo
-		.getByRole('button', { name: 'Show to player: This character is in play · Damsel' })
-		.tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown).toContainText(/This character is in play[\s\S]*Damsel/);
-	await shown.getByRole('button', { name: 'Close' }).tap();
-	// On through the night, step by step, to the Widow's.
-	const widow = nightStep(page, 'Widow');
-	for (let i = 0; i < 20 && !(await widow.isVisible()); i++) {
-		await walkThrough(page).getByRole('button', { name: 'Next step' }).tap();
-		await page.waitForTimeout(300);
+		const minionInfo = await openStep(page, 'Minion info');
+		const damsel = minionInfo.locator('[data-testid="evil-info-card"][data-row="shown-damsel"]');
+		// On the "This character is in play" card (Trevor, 2026-11-19).
+		await expect(damsel).toContainText(/This character is in play\s*Damsel/);
+		await minionInfo
+			.getByRole('button', { name: 'Show to player: This character is in play · Damsel' })
+			.tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown).toContainText(/This character is in play[\s\S]*Damsel/);
+		await shown.getByRole('button', { name: 'Close' }).tap();
+		// On through the night, step by step, to the Widow's.
+		const widow = nightStep(page, 'Widow');
+		for (let i = 0; i < 20 && !(await widow.isVisible()); i++) {
+			await walkThrough(page).getByRole('button', { name: 'Next step' }).tap();
+			await page.waitForTimeout(300);
+		}
+		const shownTo = widow.getByTestId('night-shown-to');
+		await expect(shownTo).toContainText(/Seat 4\s*is shown\s*This character is in play\s*Widow/);
+		await shownTo.getByRole('button', { name: 'Show to player' }).tap();
+		await expect(shown).toContainText(/This character is in play[\s\S]*Widow/);
 	}
-	const shownTo = widow.getByTestId('night-shown-to');
-	await expect(shownTo).toContainText(/Seat 4\s*is shown\s*This character is in play\s*Widow/);
-	await shownTo.getByRole('button', { name: 'Show to player' }).tap();
-	await expect(shown).toContainText(/This character is in play[\s\S]*Widow/);
-});
+);
 
 // https://wiki.bloodontheclocktower.com/Storm_Catcher (M10e): each evil player learns who is
 // stormcaught, or, with no one marked, the named good character as not in play.
@@ -5006,79 +5091,87 @@ async function stormCatcherGame(page: Page) {
 	}
 }
 
-test('the Storm Catcher step shows the evil players who is stormcaught', async ({ page }) => {
-	test.slow();
-	await stormCatcherGame(page);
-	await putReminder(page, 'Stormcaught', 3);
-	const step = await openStep(page, 'Storm Catcher');
-	const learns = step.getByTestId('night-evil-learns');
-	await expect(learns).toContainText(
-		/Imp\s+Seat 1,\s*Poisoner\s+Seat 2\s*is shown\s*This player is\s*Chef\s*Chef\s+Seat 3/
-	);
-	await learns.getByRole('button', { name: 'Show to player' }).tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown.getByRole('heading')).toHaveText('This player is');
-	await expect(shown).toContainText('Chef');
-});
+test(
+	'the Storm Catcher step shows the evil players who is stormcaught',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await stormCatcherGame(page);
+		await putReminder(page, 'Stormcaught', 3);
+		const step = await openStep(page, 'Storm Catcher');
+		const learns = step.getByTestId('night-evil-learns');
+		await expect(learns).toContainText(
+			/Imp\s+Seat 1,\s*Poisoner\s+Seat 2\s*is shown\s*This player is\s*Chef\s*Chef\s+Seat 3/
+		);
+		await learns.getByRole('button', { name: 'Show to player' }).tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown.getByRole('heading')).toHaveText('This player is');
+		await expect(shown).toContainText('Chef');
+	}
+);
 
-test('with no one stormcaught, the evil players are shown the named character as not in play', async ({
-	page
-}) => {
-	test.slow();
-	await stormCatcherGame(page);
-	const step = await openStep(page, 'Storm Catcher');
-	const learns = step.getByTestId('night-evil-learns');
-	await expect(learns).toContainText('These characters are not in play');
-	const show = learns.getByRole('button', { name: 'Show to player' });
-	await expect(show).toBeDisabled();
-	await learns.getByRole('combobox', { name: 'Character named' }).tap();
-	// Only good characters on the script that aren't in play: no Chef.
-	await expect(page.getByRole('option', { name: 'Chef', exact: true })).toHaveCount(0);
-	await page.getByRole('option', { name: 'Washerwoman', exact: true }).tap();
-	await show.tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown.getByRole('heading')).toHaveText('These characters are not in play');
-	await expect(shown).toContainText('Washerwoman');
-});
+test(
+	'with no one stormcaught, the evil players are shown the named character as not in play',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await stormCatcherGame(page);
+		const step = await openStep(page, 'Storm Catcher');
+		const learns = step.getByTestId('night-evil-learns');
+		await expect(learns).toContainText('These characters are not in play');
+		const show = learns.getByRole('button', { name: 'Show to player' });
+		await expect(show).toBeDisabled();
+		await learns.getByRole('combobox', { name: 'Character named' }).tap();
+		// Only good characters on the script that aren't in play: no Chef.
+		await expect(page.getByRole('option', { name: 'Chef', exact: true })).toHaveCount(0);
+		await page.getByRole('option', { name: 'Washerwoman', exact: true }).tap();
+		await show.tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown.getByRole('heading')).toHaveText('These characters are not in play');
+		await expect(shown).toContainText('Washerwoman');
+	}
+);
 
 // Trevor (2026-11-01, M10g): the named character is saved with the game, in play or not.
-test('the Storm Catcher named character is picked before the day and kept at its step', async ({
-	page
-}) => {
-	test.slow();
-	await stormCatcherGame(page);
-	await paneDay(page);
-	const day = page.getByTestId('pane-day');
-	const value = day.getByTestId('prep-value').first();
-	await expect(value).toHaveText('(CHARACTER)');
-	await value.tap();
-	const pick = page.getByRole('dialog', { name: 'Stormcaught character' });
-	await pick.getByRole('combobox', { name: 'Stormcaught character' }).tap();
-	await page.getByRole('option', { name: 'Washerwoman', exact: true }).tap();
-	await pick.getByRole('button', { name: 'Save' }).tap();
-	await expect(pick).toBeHidden();
-	await expect(value).toContainText('Washerwoman');
-	await closePane(page);
-	if (await paneIsSheet(page)) await expect(day).toBeHidden();
-	// Kept through a reload, and already chosen at the first night step.
-	await page.reload();
-	const step = await openStep(page, 'Storm Catcher');
-	const learns = step.getByTestId('night-evil-learns');
-	await expect(learns).toContainText('Washerwoman');
-	await expect(learns.getByRole('button', { name: 'Show to player' })).toBeEnabled();
-	// The step's own "not in play" card shows that character, never the Demon's bluffs
-	// (Trevor, 2026-11-01).
-	await step
-		.getByTestId('night-lines')
-		.getByRole('button', {
-			name: 'Show to player: These characters are not in play (Washerwoman)',
-			exact: true
-		})
-		.tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown.getByRole('img', { name: /Washerwoman token/ })).toBeVisible();
-	await expect(shown.getByRole('img', { name: /token/ })).toHaveCount(1);
-});
+test(
+	'the Storm Catcher named character is picked before the day and kept at its step',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await stormCatcherGame(page);
+		await paneDay(page);
+		const day = page.getByTestId('pane-day');
+		const value = day.getByTestId('prep-value').first();
+		await expect(value).toHaveText('(CHARACTER)');
+		await value.tap();
+		const pick = page.getByRole('dialog', { name: 'Stormcaught character' });
+		await pick.getByRole('combobox', { name: 'Stormcaught character' }).tap();
+		await page.getByRole('option', { name: 'Washerwoman', exact: true }).tap();
+		await pick.getByRole('button', { name: 'Save' }).tap();
+		await expect(pick).toBeHidden();
+		await expect(value).toContainText('Washerwoman');
+		await closePane(page);
+		if (await paneIsSheet(page)) await expect(day).toBeHidden();
+		// Kept through a reload, and already chosen at the first night step.
+		await page.reload();
+		const step = await openStep(page, 'Storm Catcher');
+		const learns = step.getByTestId('night-evil-learns');
+		await expect(learns).toContainText('Washerwoman');
+		await expect(learns.getByRole('button', { name: 'Show to player' })).toBeEnabled();
+		// The step's own "not in play" card shows that character, never the Demon's bluffs
+		// (Trevor, 2026-11-01).
+		await step
+			.getByTestId('night-lines')
+			.getByRole('button', {
+				name: 'Show to player: These characters are not in play (Washerwoman)',
+				exact: true
+			})
+			.tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown.getByRole('img', { name: /Washerwoman token/ })).toBeVisible();
+		await expect(shown.getByRole('img', { name: /token/ })).toHaveCount(1);
+	}
+);
 
 test("Dusk, Minion info, Demon info and Dawn are drawn as a character's step is", async ({
 	page
@@ -5189,411 +5282,441 @@ test('Minion info wraps its players under the band, none cut off', async ({ page
 	}
 });
 
-test('Minion info and Demon info list every card they can show, with who it points at', async ({
-	page
-}) => {
-	test.slow();
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Imp'],
-		[2, 'Poisoner'],
-		[3, 'Spy'],
-		[4, 'Empath'],
-		[5, 'Chef'],
-		[6, 'Monk'],
-		[7, 'Soldier']
-	] as const) {
-		const sheet = await openSeat(page, number);
+test(
+	'Minion info and Demon info list every card they can show, with who it points at',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Imp'],
+			[2, 'Poisoner'],
+			[3, 'Spy'],
+			[4, 'Empath'],
+			[5, 'Chef'],
+			[6, 'Monk'],
+			[7, 'Soldier']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const minionInfo = await openStep(page, 'Minion info');
+		// The step heads with the character row, its picture in the ring and its players after the
+		// name (Trevor, 2026-11-05: nowhere the old way).
+		const head = minionInfo.locator('.row-head .ring-row');
+		await expect(head).toHaveAttribute('data-team', 'evil');
+		await expect(head.locator('.band')).toContainText('Minion info');
+		await expect(head.locator('.ring [data-marker="minioninfo"]')).toBeVisible();
+		await expect(head.getByTestId('step-who')).toContainText('Seat 2');
+		// Its text is its Steps, as a character's is, and its cards are the next lines with the
+		// same eye (Trevor, 2026-11-06: "treated like character with the night order steps and
+		// eyes").
+		await expect(head.locator('.ring-ability')).toHaveCount(0);
+		const lines = minionInfo.getByTestId('night-lines');
+		await expect(minionInfo.getByRole('heading', { name: 'Steps' })).toBeVisible();
+		await expect(lines.locator('li').first()).toContainText('Wake the Minions');
+		const cards = lines.getByTestId('evil-info-card');
+		// Every card, never one pick (Trevor, 2026-10-18).
+		await expect(cards).toHaveCount(2);
+		await expect(cards.nth(0)).toContainText('This is the Demon');
+		await expect(cards.nth(0)).toContainText('Seat 1');
+		await expect(cards.nth(1)).toContainText('These are your Minions');
+		await expect(cards.nth(1)).toContainText('Seat 2');
+		await expect(cards.nth(1)).toContainText('Seat 3');
+		// Each card on the line that says to show it (Trevor, 2026-11-06: "wake demon, show them
+		// minions ... are the steps"), each player as the badge with their player.
+		const line = (n: number) => lines.locator('li').nth(n);
+		await expect(line(1)).toContainText('Show them the Demon.');
+		await expect(line(1).getByTestId('evil-info-card')).toContainText('This is the Demon');
+		await expect(line(2)).toContainText('Show them the other Minions.');
+		await expect(line(2).getByTestId('evil-info-card')).toContainText('These are your Minions');
+		await expect(line(2).locator('.who > *')).toHaveCount(2);
+		await minionInfo.getByRole('button', { name: 'Show to player: This is the Demon' }).tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown.getByRole('heading')).toHaveText('This is the Demon');
+		// Closing the card goes straight back to the step, never the board in between (Trevor,
+		// 2026-10-26: it flashed the grim).
+		const gaps = await watchStep(page, 'Minion info');
+		await shown.getByRole('button', { name: 'Close' }).tap();
+		await expect(minionInfo).toBeVisible();
+		expect(await gaps()).toEqual([]);
+		// The shown card's line gets the gold edge, as a character's line does.
+		await expect(line(1)).toHaveAttribute('data-marked-row', '');
+		await expect(line(2)).not.toHaveAttribute('data-marked-row');
+
+		// Demon info with no bluffs yet: its Minions, and a way to choose the bluffs.
+		await minionInfo.getByRole('button', { name: 'Next step' }).tap();
+		const demonInfo = nightStep(page, 'Demon info');
+		await expect(demonInfo.getByTestId('evil-info-card').nth(0)).toContainText(
+			'These are your Minions'
+		);
+		await demonInfo.getByRole('button', { name: 'Choose bluffs' }).tap();
+		await page.getByTestId('bluff-set').first().getByRole('button', { name: 'Choose' }).tap();
+		for (const name of ['Fortune Teller', 'Washerwoman', 'Investigator'])
+			await page
+				.getByRole('group', { name: 'Bluff characters' })
+				.getByRole('button', { name: new RegExp(`^${name}`) })
+				.tap();
+		await page.getByRole('button', { name: 'Confirm' }).tap();
+		await page.keyboard.press('Escape');
+
+		await openStep(page, 'Demon info');
+		await expect(demonInfo.getByTestId('evil-info-card')).toHaveCount(2);
+		await demonInfo
+			.getByRole('button', { name: 'Show to player: These characters are not in play · Demon' })
+			.tap();
+		await expect(shown).toContainText('Fortune Teller');
+		await expect(shown).toContainText('Investigator');
+		await shown.getByRole('button', { name: 'Close' }).tap();
+		await page.keyboard.press('Escape');
+
+		// A bluff that comes into play is flagged, but can still be shown: the Storyteller decides.
+		const sheet = await openSeat(page, 8);
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
+			.getByRole('dialog', { name: 'Character for Seat 8' })
+			.getByRole('button', { name: 'Fortune Teller', exact: true })
 			.tap();
 		await closeSheet(page);
-	}
-	const minionInfo = await openStep(page, 'Minion info');
-	// The step heads with the character row, its picture in the ring and its players after the
-	// name (Trevor, 2026-11-05: nowhere the old way).
-	const head = minionInfo.locator('.row-head .ring-row');
-	await expect(head).toHaveAttribute('data-team', 'evil');
-	await expect(head.locator('.band')).toContainText('Minion info');
-	await expect(head.locator('.ring [data-marker="minioninfo"]')).toBeVisible();
-	await expect(head.getByTestId('step-who')).toContainText('Seat 2');
-	// Its text is its Steps, as a character's is, and its cards are the next lines with the
-	// same eye (Trevor, 2026-11-06: "treated like character with the night order steps and
-	// eyes").
-	await expect(head.locator('.ring-ability')).toHaveCount(0);
-	const lines = minionInfo.getByTestId('night-lines');
-	await expect(minionInfo.getByRole('heading', { name: 'Steps' })).toBeVisible();
-	await expect(lines.locator('li').first()).toContainText('Wake the Minions');
-	const cards = lines.getByTestId('evil-info-card');
-	// Every card, never one pick (Trevor, 2026-10-18).
-	await expect(cards).toHaveCount(2);
-	await expect(cards.nth(0)).toContainText('This is the Demon');
-	await expect(cards.nth(0)).toContainText('Seat 1');
-	await expect(cards.nth(1)).toContainText('These are your Minions');
-	await expect(cards.nth(1)).toContainText('Seat 2');
-	await expect(cards.nth(1)).toContainText('Seat 3');
-	// Each card on the line that says to show it (Trevor, 2026-11-06: "wake demon, show them
-	// minions ... are the steps"), each player as the badge with their player.
-	const line = (n: number) => lines.locator('li').nth(n);
-	await expect(line(1)).toContainText('Show them the Demon.');
-	await expect(line(1).getByTestId('evil-info-card')).toContainText('This is the Demon');
-	await expect(line(2)).toContainText('Show them the other Minions.');
-	await expect(line(2).getByTestId('evil-info-card')).toContainText('These are your Minions');
-	await expect(line(2).locator('.who > *')).toHaveCount(2);
-	await minionInfo.getByRole('button', { name: 'Show to player: This is the Demon' }).tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown.getByRole('heading')).toHaveText('This is the Demon');
-	// Closing the card goes straight back to the step, never the board in between (Trevor,
-	// 2026-10-26: it flashed the grim).
-	const gaps = await watchStep(page, 'Minion info');
-	await shown.getByRole('button', { name: 'Close' }).tap();
-	await expect(minionInfo).toBeVisible();
-	expect(await gaps()).toEqual([]);
-	// The shown card's line gets the gold edge, as a character's line does.
-	await expect(line(1)).toHaveAttribute('data-marked-row', '');
-	await expect(line(2)).not.toHaveAttribute('data-marked-row');
-
-	// Demon info with no bluffs yet: its Minions, and a way to choose the bluffs.
-	await minionInfo.getByRole('button', { name: 'Next step' }).tap();
-	const demonInfo = nightStep(page, 'Demon info');
-	await expect(demonInfo.getByTestId('evil-info-card').nth(0)).toContainText(
-		'These are your Minions'
-	);
-	await demonInfo.getByRole('button', { name: 'Choose bluffs' }).tap();
-	await page.getByTestId('bluff-set').first().getByRole('button', { name: 'Choose' }).tap();
-	for (const name of ['Fortune Teller', 'Washerwoman', 'Investigator'])
-		await page
-			.getByRole('group', { name: 'Bluff characters' })
-			.getByRole('button', { name: new RegExp(`^${name}`) })
+		await openStep(page, 'Demon info');
+		await expect(demonInfo.getByTestId('evil-info-card').nth(1)).toContainText('In play: replace');
+		await demonInfo
+			.getByRole('button', { name: 'Show to player: These characters are not in play · Demon' })
 			.tap();
-	await page.getByRole('button', { name: 'Confirm' }).tap();
-	await page.keyboard.press('Escape');
-
-	await openStep(page, 'Demon info');
-	await expect(demonInfo.getByTestId('evil-info-card')).toHaveCount(2);
-	await demonInfo
-		.getByRole('button', { name: 'Show to player: These characters are not in play · Demon' })
-		.tap();
-	await expect(shown).toContainText('Fortune Teller');
-	await expect(shown).toContainText('Investigator');
-	await shown.getByRole('button', { name: 'Close' }).tap();
-	await page.keyboard.press('Escape');
-
-	// A bluff that comes into play is flagged, but can still be shown: the Storyteller decides.
-	const sheet = await openSeat(page, 8);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 8' })
-		.getByRole('button', { name: 'Fortune Teller', exact: true })
-		.tap();
-	await closeSheet(page);
-	await openStep(page, 'Demon info');
-	await expect(demonInfo.getByTestId('evil-info-card').nth(1)).toContainText('In play: replace');
-	await demonInfo
-		.getByRole('button', { name: 'Show to player: These characters are not in play · Demon' })
-		.tap();
-	await expect(shown).toContainText('Fortune Teller');
-});
+		await expect(shown).toContainText('Fortune Teller');
+	}
+);
 
 // Sushi Buffet and Whale Buffet give the Demon no bluffs (Trevor, 2026-10-18): Demon info
 // offers none to choose, and the board menu's Demon bluffs stays in place, turned off.
-test('a mode without Demon bluffs offers none to choose', async ({ page }) => {
-	await startGame(page);
-	const gameId = page.url().split('/').pop()!;
-	await page.evaluate(
-		(id) =>
-			localStorage.setItem(
-				`grim-games:game-mode:v2:${id}`,
-				JSON.stringify({
-					modeId: 'sushi-buffet',
-					rules: [],
-					restrictions: { banned: [], allowed: [] }
-				})
-			),
-		gameId
-	);
-	await page.reload();
-	for (const [number, name] of [
-		[1, 'Imp'],
-		[2, 'Poisoner'],
-		[3, 'Spy'],
-		[4, 'Empath'],
-		[5, 'Chef'],
-		[6, 'Monk'],
-		[7, 'Soldier']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	const demonInfo = await openStep(page, 'Demon info');
-	await expect(demonInfo.getByTestId('evil-info-card').nth(0)).toContainText(
-		'These are your Minions'
-	);
-	await expect(demonInfo.getByRole('button', { name: 'Choose bluffs' })).toHaveCount(0);
-	await closePane(page);
-	// The pane's Game has no Bluffs view.
-	const pane = await openPane(page, 'Day');
-	await expect(
-		pane.getByRole('tablist', { name: 'Game views' }).getByRole('tab', { name: 'Bluffs' })
-	).toHaveCount(0);
-});
-
-test('an information step suggests every valid number, and the roles it could show', async ({
-	page
-}) => {
-	await startGame(page);
-	const give = async (seat: number, name: string) => {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	};
-	await give(1, 'Washerwoman');
-	await give(2, 'Chef');
-	await give(3, 'Empath');
-	await give(4, 'Imp');
-	// A "learn a role" step names the Townsfolk it could show (Trevor, 2026-10-25), read from
-	// the walk-through's one line (https://wiki.bloodontheclocktower.com/Washerwoman).
-	const washerwoman = await walkTo(page, 'Washerwoman');
-	// The strip's one line, on a phone; beside the board the pane has the step whole.
-	if (await paneIsSheet(page))
-		await expect(washerwoman.getByTestId('night-suggested')).toHaveText(
-			/^Valid Information:\s*Chef\s*,\s*Empath\s*$/
+test(
+	'a mode without Demon bluffs offers none to choose',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const gameId = page.url().split('/').pop()!;
+		await page.evaluate(
+			(id) =>
+				localStorage.setItem(
+					`grim-games:game-mode:v2:${id}`,
+					JSON.stringify({
+						modeId: 'sushi-buffet',
+						rules: [],
+						restrictions: { banned: [], allowed: [] }
+					})
+				),
+			gameId
 		);
-	// No evil pair sits together: the Chef's 0 (https://wiki.bloodontheclocktower.com/Chef).
-	const chef = await openStep(page, 'Chef');
-	const rows = chef.getByRole('list', { name: 'Valid information' }).getByRole('listitem');
-	await expect(rows).toHaveCount(1);
-	await expect(rows.first().locator('.main')).toHaveText('0');
-	await closeStep(page, chef);
-	// The walk-through's one line names them in brackets, not a count that reads as the number
-	// to give (Trevor, 2026-10-22).
-	const strip = await walkTo(page, 'Chef');
-	if (await paneIsSheet(page))
-		await expect(strip.getByTestId('night-suggested')).toHaveText('Valid Information: (0)');
-});
+		await page.reload();
+		for (const [number, name] of [
+			[1, 'Imp'],
+			[2, 'Poisoner'],
+			[3, 'Spy'],
+			[4, 'Empath'],
+			[5, 'Chef'],
+			[6, 'Monk'],
+			[7, 'Soldier']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const demonInfo = await openStep(page, 'Demon info');
+		await expect(demonInfo.getByTestId('evil-info-card').nth(0)).toContainText(
+			'These are your Minions'
+		);
+		await expect(demonInfo.getByRole('button', { name: 'Choose bluffs' })).toHaveCount(0);
+		await closePane(page);
+		// The pane's Game has no Bluffs view.
+		const pane = await openPane(page, 'Day');
+		await expect(
+			pane.getByRole('tablist', { name: 'Game views' }).getByRole('tab', { name: 'Bluffs' })
+		).toHaveCount(0);
+	}
+);
+
+test(
+	'an information step suggests every valid number, and the roles it could show',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const give = async (seat: number, name: string) => {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		};
+		await give(1, 'Washerwoman');
+		await give(2, 'Chef');
+		await give(3, 'Empath');
+		await give(4, 'Imp');
+		// A "learn a role" step names the Townsfolk it could show (Trevor, 2026-10-25), read from
+		// the walk-through's one line (https://wiki.bloodontheclocktower.com/Washerwoman).
+		const washerwoman = await walkTo(page, 'Washerwoman');
+		// The strip's one line, on a phone; beside the board the pane has the step whole.
+		if (await paneIsSheet(page))
+			await expect(washerwoman.getByTestId('night-suggested')).toHaveText(
+				/^Valid Information:\s*Chef\s*,\s*Empath\s*$/
+			);
+		// No evil pair sits together: the Chef's 0 (https://wiki.bloodontheclocktower.com/Chef).
+		const chef = await openStep(page, 'Chef');
+		const rows = chef.getByRole('list', { name: 'Valid information' }).getByRole('listitem');
+		await expect(rows).toHaveCount(1);
+		await expect(rows.first().locator('.main')).toHaveText('0');
+		await closeStep(page, chef);
+		// The walk-through's one line names them in brackets, not a count that reads as the number
+		// to give (Trevor, 2026-10-22).
+		const strip = await walkTo(page, 'Chef');
+		if (await paneIsSheet(page))
+			await expect(strip.getByTestId('night-suggested')).toHaveText('Valid Information: (0)');
+	}
+);
 
 // Trevor (2026-10-25): the Investigator's step shows which Minion it could see, and a Recluse
 // as a choice of Minion (https://wiki.bloodontheclocktower.com/Investigator, /Recluse).
-test('the Investigator step lists each Minion, and the Recluse as a Minion you pick', async ({
-	page
-}) => {
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Investigator'],
-		[2, 'Recluse'],
-		[3, 'Poisoner'],
-		[4, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
+test(
+	'the Investigator step lists each Minion, and the Recluse as a Minion you pick',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Investigator'],
+			[2, 'Recluse'],
+			[3, 'Poisoner'],
+			[4, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const step = await openStep(page, 'Investigator');
+		const rows = step.getByTestId('learned-roles').getByRole('listitem');
+		await expect(rows).toHaveCount(2);
+		await expect(rows.first()).toContainText('Poisoner');
+		await expect(rows.first()).toContainText('Seat 3');
+		await expect(rows.first()).toContainText('any other player');
+		const recluse = rows.nth(1);
+		await expect(recluse).toContainText('Registers');
+		// Nothing is shown until the Storyteller picks which Minion the Recluse is shown as: the
+		// list is ringed, and Show to player opens it (Trevor, 2026-10-28: with the player drunk it
+		// wasn't clear a character had to be picked first).
+		const show = recluse.getByRole('button', { name: 'Show to player' });
+		const shownAs = recluse.getByRole('combobox', { name: 'Shown as' });
+		await expect(shownAs).toHaveAttribute('data-attention');
+		// Tapping first scrolls the row into view, and a scroll closes an open list (Select).
+		await show.scrollIntoViewIfNeeded();
+		const baron = page.getByRole('option', { name: 'Baron' });
+		await expect(async () => {
+			if (!(await baron.isVisible())) await show.tap();
+			await expect(baron).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await expect(page.locator('[data-testid="show-to-player"][open]')).toHaveCount(0);
+		await baron.tap();
+		await expect(shownAs).not.toHaveAttribute('data-attention');
+		await show.tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown).toContainText('Baron');
 	}
-	const step = await openStep(page, 'Investigator');
-	const rows = step.getByTestId('learned-roles').getByRole('listitem');
-	await expect(rows).toHaveCount(2);
-	await expect(rows.first()).toContainText('Poisoner');
-	await expect(rows.first()).toContainText('Seat 3');
-	await expect(rows.first()).toContainText('any other player');
-	const recluse = rows.nth(1);
-	await expect(recluse).toContainText('Registers');
-	// Nothing is shown until the Storyteller picks which Minion the Recluse is shown as: the
-	// list is ringed, and Show to player opens it (Trevor, 2026-10-28: with the player drunk it
-	// wasn't clear a character had to be picked first).
-	const show = recluse.getByRole('button', { name: 'Show to player' });
-	const shownAs = recluse.getByRole('combobox', { name: 'Shown as' });
-	await expect(shownAs).toHaveAttribute('data-attention');
-	// Tapping first scrolls the row into view, and a scroll closes an open list (Select).
-	await show.scrollIntoViewIfNeeded();
-	const baron = page.getByRole('option', { name: 'Baron' });
-	await expect(async () => {
-		if (!(await baron.isVisible())) await show.tap();
-		await expect(baron).toBeVisible({ timeout: 1000 });
-	}).toPass();
-	await expect(page.locator('[data-testid="show-to-player"][open]')).toHaveCount(0);
-	await baron.tap();
-	await expect(shownAs).not.toHaveAttribute('data-attention');
-	await show.tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown).toContainText('Baron');
-});
+);
 
 // Trevor (2026-10-28): characters with no info generator get one, starting with one player's
 // character. The Grandmother learns a good Townsfolk or Outsider on the first night
 // (https://wiki.bloodontheclocktower.com/Grandmother), one player, so no "any other player".
-test("the Grandmother's first night step lists each good player's character", async ({ page }) => {
-	await startGame(page, 'Bad Moon Rising');
-	for (const [seat, name] of [
-		[1, 'Grandmother'],
-		[2, 'Professor'],
-		[3, 'Godfather'],
-		[4, 'Po']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
+test(
+	"the Grandmother's first night step lists each good player's character",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 'Bad Moon Rising');
+		for (const [seat, name] of [
+			[1, 'Grandmother'],
+			[2, 'Professor'],
+			[3, 'Godfather'],
+			[4, 'Po']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const step = await openStep(page, 'Grandmother');
+		const rows = step.getByTestId('learned-roles').getByRole('listitem');
+		await expect(rows).toHaveCount(1);
+		await expect(rows.first()).toContainText('Professor');
+		await expect(rows.first()).toContainText('Seat 2');
+		await expect(rows.first()).not.toContainText('any other player');
 	}
-	const step = await openStep(page, 'Grandmother');
-	const rows = step.getByTestId('learned-roles').getByRole('listitem');
-	await expect(rows).toHaveCount(1);
-	await expect(rows.first()).toContainText('Professor');
-	await expect(rows.first()).toContainText('Seat 2');
-	await expect(rows.first()).not.toContainText('any other player');
-});
+);
 
 // Trevor (2026-10-28): the yes or no characters' answers, once the two players chosen are
 // picked. Yes when either is the Demon (https://wiki.bloodontheclocktower.com/Fortune_Teller).
-test("the Fortune Teller's step answers for the two players picked", async ({ page }) => {
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Fortune Teller'],
-		[2, 'Chef'],
-		[3, 'Imp'],
-		[4, 'Monk']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	// The step's text names the Fortune Teller as a badge that opens its sheet, under the
-	// middle of the step on a phone: tap the step's name instead.
-	await walkTo(page, 'Fortune Teller');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Fortune Teller');
-	const section = step.getByTestId('night-yes-no');
-	const answers = section.getByRole('list', { name: 'Valid information' }).getByRole('listitem');
-	await expect(answers).toHaveCount(0);
-	// Tapping first scrolls the control into view, and a scroll closes an open list (Select).
-	async function pick(label: string, seat: string) {
-		const select = section.getByRole('combobox', { name: label });
-		await select.scrollIntoViewIfNeeded();
-		const option = page.getByRole('option', { name: new RegExp(`${seat}$`) });
+test(
+	"the Fortune Teller's step answers for the two players picked",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Fortune Teller'],
+			[2, 'Chef'],
+			[3, 'Imp'],
+			[4, 'Monk']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		// The step's text names the Fortune Teller as a badge that opens its sheet, under the
+		// middle of the step on a phone: tap the step's name instead.
+		await walkTo(page, 'Fortune Teller');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Fortune Teller');
+		const section = step.getByTestId('night-yes-no');
+		const answers = section.getByRole('list', { name: 'Valid information' }).getByRole('listitem');
+		await expect(answers).toHaveCount(0);
+		// Tapping first scrolls the control into view, and a scroll closes an open list (Select).
+		async function pick(label: string, seat: string) {
+			const select = section.getByRole('combobox', { name: label });
+			await select.scrollIntoViewIfNeeded();
+			const option = page.getByRole('option', { name: new RegExp(`${seat}$`) });
+			await expect(async () => {
+				if (!(await option.isVisible())) await select.tap();
+				await expect(option).toBeVisible({ timeout: 1000 });
+			}).toPass();
+			// The list is as wide as its seats, never cutting a name to "Se…" (Trevor, 2026-10-28).
+			const badge = option.getByTestId('player-badge');
+			await expect(badge).toHaveText(seat);
+			expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+			await option.tap();
+		}
+		await expect(section.getByRole('combobox', { name: 'First player chosen' })).toHaveAttribute(
+			'data-attention'
+		);
+		// Each drop-down on a line of its own, never side by side (Trevor, 2026-11-19).
+		const firstBox = await section
+			.getByRole('combobox', { name: 'First player chosen' })
+			.boundingBox();
+		const secondBox = await section
+			.getByRole('combobox', { name: 'Second player chosen' })
+			.boundingBox();
+		expect(secondBox!.y).toBeGreaterThanOrEqual(firstBox!.y + firstBox!.height);
+		await pick('First player chosen', 'Seat 2');
+		await pick('Second player chosen', 'Seat 3');
+		await expect(answers).toHaveCount(1);
+		await expect(answers.first().locator('strong')).toHaveText('Yes');
+		await pick('Second player chosen', 'Seat 4');
+		await expect(answers.first().locator('strong')).toHaveText('No');
+		// "None" at the top of the list puts the choice back to nothing chosen (Trevor, 2026-10-31).
+		const second = section.getByRole('combobox', { name: 'Second player chosen' });
+		const none = page.getByRole('option', { name: 'None', exact: true });
 		await expect(async () => {
-			if (!(await option.isVisible())) await select.tap();
-			await expect(option).toBeVisible({ timeout: 1000 });
+			if (!(await none.isVisible())) await second.tap();
+			await expect(none).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		// The list is as wide as its seats, never cutting a name to "Se…" (Trevor, 2026-10-28).
-		const badge = option.getByTestId('player-badge');
-		await expect(badge).toHaveText(seat);
-		expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-		await option.tap();
+		await none.tap();
+		await expect(answers).toHaveCount(0);
+		await expect(second).toHaveAttribute('data-attention');
+		await pick('Second player chosen', 'Seat 4');
+		// The answer shows as the Yes/No info token (Trevor, 2026-10-28).
+		await answers.first().getByRole('button', { name: 'Show to player' }).tap();
+		await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText('No');
 	}
-	await expect(section.getByRole('combobox', { name: 'First player chosen' })).toHaveAttribute(
-		'data-attention'
-	);
-	// Each drop-down on a line of its own, never side by side (Trevor, 2026-11-19).
-	const firstBox = await section
-		.getByRole('combobox', { name: 'First player chosen' })
-		.boundingBox();
-	const secondBox = await section
-		.getByRole('combobox', { name: 'Second player chosen' })
-		.boundingBox();
-	expect(secondBox!.y).toBeGreaterThanOrEqual(firstBox!.y + firstBox!.height);
-	await pick('First player chosen', 'Seat 2');
-	await pick('Second player chosen', 'Seat 3');
-	await expect(answers).toHaveCount(1);
-	await expect(answers.first().locator('strong')).toHaveText('Yes');
-	await pick('Second player chosen', 'Seat 4');
-	await expect(answers.first().locator('strong')).toHaveText('No');
-	// "None" at the top of the list puts the choice back to nothing chosen (Trevor, 2026-10-31).
-	const second = section.getByRole('combobox', { name: 'Second player chosen' });
-	const none = page.getByRole('option', { name: 'None', exact: true });
-	await expect(async () => {
-		if (!(await none.isVisible())) await second.tap();
-		await expect(none).toBeVisible({ timeout: 1000 });
-	}).toPass();
-	await none.tap();
-	await expect(answers).toHaveCount(0);
-	await expect(second).toHaveAttribute('data-attention');
-	await pick('Second player chosen', 'Seat 4');
-	// The answer shows as the Yes/No info token (Trevor, 2026-10-28).
-	await answers.first().getByRole('button', { name: 'Show to player' }).tap();
-	await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText('No');
-});
+);
 
 // Trevor (2026-10-27): on the first night the Godfather's step names every Outsider in
 // play, ready to show on one card (https://wiki.bloodontheclocktower.com/Godfather).
-test("the Godfather's first night step shows every Outsider in play", async ({ page }) => {
-	await startGame(page, 'Bad Moon Rising');
-	for (const [seat, name] of [
-		[1, 'Godfather'],
-		[2, 'Tinker'],
-		[3, 'Moonchild'],
-		[4, 'Zombuul']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
+test(
+	"the Godfather's first night step shows every Outsider in play",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 'Bad Moon Rising');
+		for (const [seat, name] of [
+			[1, 'Godfather'],
+			[2, 'Tinker'],
+			[3, 'Moonchild'],
+			[4, 'Zombuul']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const strip = await walkTo(page, 'Godfather');
+		// The phone's strip has the short line; beside the board the pane shows the whole step.
+		if (await paneIsSheet(page))
+			await expect(strip.getByTestId('night-suggested')).toHaveText(
+				/^Valid Information:\s*Tinker\s*,\s*Moonchild\s*$/
+			);
+		// Tapping the strip's text could open a glossary word's popover on phones.
+		await openWalkStep(page);
+		const step = nightStep(page, 'Godfather');
+		const suggested = step.getByTestId('night-suggested');
+		await expect(suggested.locator('.main > [data-character-id="tinker"]')).toBeVisible();
+		await expect(suggested.locator('.main > [data-character-id="moonchild"]')).toBeVisible();
+		await page.screenshot({ path: `test-results/godfather-${test.info().project.name}.png` });
+		await suggested.getByRole('button', { name: 'Show to player' }).tap();
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await expect(shown).toContainText('Tinker');
+		await expect(shown).toContainText('Moonchild');
 	}
-	const strip = await walkTo(page, 'Godfather');
-	// The phone's strip has the short line; beside the board the pane shows the whole step.
-	if (await paneIsSheet(page))
-		await expect(strip.getByTestId('night-suggested')).toHaveText(
-			/^Valid Information:\s*Tinker\s*,\s*Moonchild\s*$/
-		);
-	// Tapping the strip's text could open a glossary word's popover on phones.
-	await openWalkStep(page);
-	const step = nightStep(page, 'Godfather');
-	const suggested = step.getByTestId('night-suggested');
-	await expect(suggested.locator('.main > [data-character-id="tinker"]')).toBeVisible();
-	await expect(suggested.locator('.main > [data-character-id="moonchild"]')).toBeVisible();
-	await page.screenshot({ path: `test-results/godfather-${test.info().project.name}.png` });
-	await suggested.getByRole('button', { name: 'Show to player' }).tap();
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown).toContainText('Tinker');
-	await expect(shown).toContainText('Moonchild');
-});
+);
 
 // Trevor (2026-10-28): with no Outsiders in play, Show to player says "No Outsiders".
-test('the Godfather with no Outsiders in play is shown No Outsiders', async ({ page }) => {
-	await startGame(page, 'Bad Moon Rising');
-	for (const [seat, name] of [
-		[1, 'Godfather'],
-		[2, 'Gambler'],
-		[3, 'Zombuul']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
+test(
+	'the Godfather with no Outsiders in play is shown No Outsiders',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 'Bad Moon Rising');
+		for (const [seat, name] of [
+			[1, 'Godfather'],
+			[2, 'Gambler'],
+			[3, 'Zombuul']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const strip = await walkTo(page, 'Godfather');
+		if (await paneIsSheet(page))
+			await expect(strip.getByTestId('night-suggested')).toHaveText(
+				/^Valid Information:\s*None\s*$/
+			);
+		await openWalkStep(page);
+		const suggested = nightStep(page, 'Godfather').getByTestId('night-suggested');
+		await suggested.getByRole('button', { name: 'Show to player' }).tap();
+		await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText(
+			'No Outsiders'
+		);
 	}
-	const strip = await walkTo(page, 'Godfather');
-	if (await paneIsSheet(page))
-		await expect(strip.getByTestId('night-suggested')).toHaveText(/^Valid Information:\s*None\s*$/);
-	await openWalkStep(page);
-	const suggested = nightStep(page, 'Godfather').getByTestId('night-suggested');
-	await suggested.getByRole('button', { name: 'Show to player' }).tap();
-	await expect(page.locator('[data-testid="show-to-player"][open]')).toContainText('No Outsiders');
-});
+);
 
 // Trevor (2026-10-26): with a Recluse and a Butler in play and the Librarian's Outsider
 // reminder on the Recluse, the Recluse row comes first and stands out; the Butler stays as an
@@ -5690,7 +5813,7 @@ test('a number step offers the "Your number is" info token; a step icon opens it
 	// The step's row opens the Chef's details from its ring, as every character row does.
 	const details = page
 		.getByRole('dialog', { name: 'Chef', exact: true })
-		.filter({ has: page.getByRole('link', { name: 'Open wiki' }) });
+		.filter({ has: page.getByTestId('own-summary') });
 	await chef.getByRole('button', { name: 'About the Chef' }).tap();
 	await expect(details).toBeVisible();
 	await details.getByRole('button', { name: 'Close' }).tap();
@@ -5721,7 +5844,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	]);
 	await expect(tabs('Game views')).toHaveText(['Day', 'Night', 'Bluffs', 'History']);
 	await openPane(page, 'Notes');
-	await expect(tabs('Players views')).toHaveText([/^Players/, 'Notes']);
+	await expect(tabs('Players views')).toHaveText([/^Players/, /^Chat/, 'Notes']);
 	await openPane(page, 'Seats');
 	// More's views fit across the pane, with no "More tabs" ⋯.
 	await expect(tabs('More views')).toHaveText(['Seats', 'Sounds', 'Theme', 'Session']);
@@ -5771,66 +5894,70 @@ test('a Demon bluff in play can still be chosen, after a confirm', async ({ page
 	await expect(set).toContainText('In play: replace');
 });
 
-test('Run Night Order skips dead players, except an ability set off by dying tonight', async ({
-	page
-}) => {
-	await startGame(page);
-	const seats = [
-		[1, 'Washerwoman', false],
-		[2, 'Empath', true],
-		[3, 'Ravenkeeper', true]
-	] as const;
-	for (const [seat, name] of seats) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${seat}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	// The first night ends; the Empath is executed on Day 1 and the Demon kills the
-	// Ravenkeeper tonight. An execution would not wake them: the Ravenkeeper wakes only on
-	// dying at night (https://wiki.bloodontheclocktower.com/Ravenkeeper).
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await endNight(page);
-	await page.keyboard.press('Escape');
-	for (const [seat, , dies] of seats) {
-		const sheet = await openSeat(page, seat);
-		if (dies) {
-			await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+test(
+	'Run Night Order skips dead players, except an ability set off by dying tonight',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const seats = [
+			[1, 'Washerwoman', false],
+			[2, 'Empath', true],
+			[3, 'Ravenkeeper', true]
+		] as const;
+		for (const [seat, name] of seats) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 			await page
-				.getByRole('listbox')
-				.getByRole('option', { name: seat === 2 ? 'Executed' : 'The Demon' })
+				.getByRole('dialog', { name: `Character for Seat ${seat}` })
+				.getByRole('button', { name, exact: true })
 				.tap();
-			// During the day, Executed asks as the day's Execution does (Trevor, 2026-10-23),
-			// and its Confirm ends the day.
-			const ask = page.getByRole('alertdialog', { name: 'End the day?' });
-			if (seat === 2) {
-				await expect(ask.getByRole('combobox', { name: 'Execution' })).toContainText('Seat 2');
-				await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-				continue;
-			}
-			await expect(sheet.getByRole('combobox', { name: 'Status: Dead: The Demon' })).toBeVisible();
+			await closeSheet(page);
 		}
-		await closeSheet(page);
+		// The first night ends; the Empath is executed on Day 1 and the Demon kills the
+		// Ravenkeeper tonight. An execution would not wake them: the Ravenkeeper wakes only on
+		// dying at night (https://wiki.bloodontheclocktower.com/Ravenkeeper).
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await endNight(page);
+		await page.keyboard.press('Escape');
+		for (const [seat, , dies] of seats) {
+			const sheet = await openSeat(page, seat);
+			if (dies) {
+				await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+				await page
+					.getByRole('listbox')
+					.getByRole('option', { name: seat === 2 ? 'Executed' : 'The Demon' })
+					.tap();
+				// During the day, Executed asks as the day's Execution does (Trevor, 2026-10-23),
+				// and its Confirm ends the day.
+				const ask = page.getByRole('alertdialog', { name: 'End the day?' });
+				if (seat === 2) {
+					await expect(ask.getByRole('combobox', { name: 'Execution' })).toContainText('Seat 2');
+					await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+					continue;
+				}
+				await expect(
+					sheet.getByRole('combobox', { name: 'Status: Dead: The Demon' })
+				).toBeVisible();
+			}
+			await closeSheet(page);
+		}
+		// Trevor (2026-10-18): "If character is dead do not show them in assisted night order."
+		// The Ravenkeeper still wakes on the night they die
+		// (https://wiki.bloodontheclocktower.com/Ravenkeeper).
+		const strip = walkThrough(page);
+		const names: string[] = [];
+		for (let i = 0; i < 12; i++) {
+			names.push((await strip.locator('[data-walk-name]').textContent()) ?? '');
+			const next = strip.getByRole('button', { name: 'Next step' });
+			// The last step; End night ends the night (Trevor, 2026-10-18).
+			if (await lastStep(strip)) break;
+			await next.tap();
+		}
+		expect(names).toContain('Ravenkeeper');
+		expect(names).not.toContain('Empath');
 	}
-	// Trevor (2026-10-18): "If character is dead do not show them in assisted night order."
-	// The Ravenkeeper still wakes on the night they die
-	// (https://wiki.bloodontheclocktower.com/Ravenkeeper).
-	const strip = walkThrough(page);
-	const names: string[] = [];
-	for (let i = 0; i < 12; i++) {
-		names.push((await strip.locator('[data-walk-name]').textContent()) ?? '');
-		const next = strip.getByRole('button', { name: 'Next step' });
-		// The last step; End night ends the night (Trevor, 2026-10-18).
-		if (await lastStep(strip)) break;
-		await next.tap();
-	}
-	expect(names).toContain('Ravenkeeper');
-	expect(names).not.toContain('Empath');
-});
+);
 
 test("a game mode is named where the script's name is, apart from it", async ({ page }) => {
 	await startGame(page);
@@ -5873,7 +6000,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 5 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -6055,42 +6182,46 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 
 // https://wiki.bloodontheclocktower.com/Devil%27s_Advocate: a living player, different to last
 // night (Trevor, 2026-10-23: last night's player is not suggested again, but can be chosen).
-test("the Devil's Advocate's token is not suggested on last night's player", async ({ page }) => {
-	await startGame(page, 'Bad Moon Rising');
-	const first = await openSeat(page, 1);
-	await first.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: "Devil's Advocate", exact: true })
-		.tap();
-	await closeSheet(page);
-	await walkTo(page, 'Dusk');
+test(
+	"the Devil's Advocate's token is not suggested on last night's player",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 'Bad Moon Rising');
+		const first = await openSeat(page, 1);
+		await first.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 1' })
+			.getByRole('button', { name: "Devil's Advocate", exact: true })
+			.tap();
+		await closeSheet(page);
+		await walkTo(page, 'Dusk');
 
-	// Night 1: the Devil's Advocate chooses Seat 2. A tap holds the bank's token, fading the
-	// seats it doesn't usually go on.
-	const row = (seat: number) => boardSeat(page, seat);
-	const choose = async () => (await binToken(page, 'Survives Execution')).tap();
-	await choose();
-	await expect(row(2)).not.toHaveAttribute('data-misfit');
-	await row(2).tap();
-	await closeBin(page);
-	await endNight(page);
-	await expect(page.getByTestId('pane-day')).toBeVisible();
-	await page.keyboard.press('Escape');
+		// Night 1: the Devil's Advocate chooses Seat 2. A tap holds the bank's token, fading the
+		// seats it doesn't usually go on.
+		const row = (seat: number) => boardSeat(page, seat);
+		const choose = async () => (await binToken(page, 'Survives Execution')).tap();
+		await choose();
+		await expect(row(2)).not.toHaveAttribute('data-misfit');
+		await row(2).tap();
+		await closeBin(page);
+		await endNight(page);
+		await expect(page.getByTestId('pane-day')).toBeVisible();
+		await page.keyboard.press('Escape');
 
-	// Night 2: the token comes off Seat 2, which is then marked as not a usual place for it.
-	await page
-		.locator('.chip-slot[data-seat="2"]')
-		.getByRole('button', { name: 'Survives Execution reminder' })
-		.tap();
-	await heldAction(page, 'Remove reminder');
-	await choose();
-	await expect(row(2)).toHaveAttribute('data-misfit');
-	await expect(row(3)).not.toHaveAttribute('data-misfit');
-	// Warn, never lock: placed on Seat 2 anyway, with a note saying why.
-	await row(2).tap();
-	await expect(page.getByText(/the ability says different to last night/)).toBeVisible();
-});
+		// Night 2: the token comes off Seat 2, which is then marked as not a usual place for it.
+		await page
+			.locator('.chip-slot[data-seat="2"]')
+			.getByRole('button', { name: 'Survives Execution reminder' })
+			.tap();
+		await heldAction(page, 'Remove reminder');
+		await choose();
+		await expect(row(2)).toHaveAttribute('data-misfit');
+		await expect(row(3)).not.toHaveAttribute('data-misfit');
+		// Warn, never lock: placed on Seat 2 anyway, with a note saying why.
+		await row(2).tap();
+		await expect(page.getByText(/the ability says different to last night/)).toBeVisible();
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Investigator: the Minion shown is another player; the
 // other player shown may be the Investigator (Trevor, 2026-10-18).
@@ -6526,35 +6657,37 @@ test('a step opened from the walk-through closes cleanly', async ({ page }) => {
 	expect(errors).toEqual([]);
 });
 
-test('placing the Scarlet Woman\'s "Is The Demon" offers to change her into the Demon', async ({
-	page
-}) => {
-	// She becomes the Demon who died (https://wiki.bloodontheclocktower.com/Scarlet_Woman).
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Scarlet Woman'],
-		[2, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
+test(
+	'placing the Scarlet Woman\'s "Is The Demon" offers to change her into the Demon',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// She becomes the Demon who died (https://wiki.bloodontheclocktower.com/Scarlet_Woman).
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Scarlet Woman'],
+			[2, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		await putReminder(page, 'Is The Demon', 1);
+		const ask = page.getByRole('alertdialog', { name: 'Change into the Demon?' });
+		await expect(ask).toContainText(/Current character\s*Scarlet Woman/);
+		await expect(ask).toContainText(/New character\s*Imp/);
+		await ask.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(ask).toBeHidden();
+		await closeBin(page);
+		const sheet = await openSeat(page, 1);
+		await expect(sheet).toContainText(/Demon · Evil · Seat 1[\s\S]*Imp/);
 		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 1: no name, Imp, 1 reminder')).toBeAttached();
 	}
-	await putReminder(page, 'Is The Demon', 1);
-	const ask = page.getByRole('alertdialog', { name: 'Change into the Demon?' });
-	await expect(ask).toContainText(/Current character\s*Scarlet Woman/);
-	await expect(ask).toContainText(/New character\s*Imp/);
-	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(ask).toBeHidden();
-	await closeBin(page);
-	const sheet = await openSeat(page, 1);
-	await expect(sheet).toContainText(/Demon · Evil · Seat 1[\s\S]*Imp/);
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Imp, 1 reminder')).toBeAttached();
-});
+);
 
 test('the night walk-through rises into place, and appears at once with animations off', async ({
 	page
@@ -6850,117 +6983,125 @@ test('Dawn is the last night step, and ends the night only by asking', async ({ 
 
 // Trevor, 2026-10-19: each special rule helps run the game. I See Dead People: poisoned
 // players don't wake (https://beardytas.com/garden-of-djinn/i-see-dead-people/).
-test('with I See Dead People, the walk-through says a poisoned player doesn’t wake', async ({
-	page
-}) => {
-	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'I See Dead People');
-	await toBoard(page);
-	for (const [number, name] of [
-		[1, 'Poisoner'],
-		[2, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	const guide = await openStep(page, 'Poisoner');
-	await placeFromStep(page, guide, 2);
-	await closeStep(page, guide);
+test(
+	'with I See Dead People, the walk-through says a poisoned player doesn’t wake',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		await pickScript(page, 'Trouble Brewing');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'I See Dead People');
+		await toBoard(page);
+		for (const [number, name] of [
+			[1, 'Poisoner'],
+			[2, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const guide = await openStep(page, 'Poisoner');
+		await placeFromStep(page, guide, 2);
+		await closeStep(page, guide);
 
-	const strip = await walkTo(page, 'Poisoner');
-	await expect(strip.getByTestId('step-asleep')).toHaveCount(0);
-	await walkTo(page, 'Empath');
-	await expect(strip.getByTestId('step-asleep')).toHaveText(
-		'Poisoned: doesn’t wake (I See Dead People)'
-	);
-});
+		const strip = await walkTo(page, 'Poisoner');
+		await expect(strip.getByTestId('step-asleep')).toHaveCount(0);
+		await walkTo(page, 'Empath');
+		await expect(strip.getByTestId('step-asleep')).toHaveText(
+			'Poisoned: doesn’t wake (I See Dead People)'
+		);
+	}
+);
 
 // https://beardytas.com/garden-of-djinn/the-ballad-of-seat-7/: seat 7 is dealt a character
 // but no one plays it; its choices are arbitrary.
-test('with The Ballad of Seat 7, the walk-through says seat 7 has no player', async ({ page }) => {
-	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
-	await toBoard(page);
-	for (const [number, name] of [
-		[6, 'Washerwoman'],
-		[7, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
+test(
+	'with The Ballad of Seat 7, the walk-through says seat 7 has no player',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		await pickScript(page, 'Trouble Brewing');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
+		await toBoard(page);
+		for (const [number, name] of [
+			[6, 'Washerwoman'],
+			[7, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
 
-	// The Storyteller marks which seat no one plays (Trevor, 2026-11-12: any seat).
-	await seatMenu(page, await openSeat(page, 7), 'No player for this seat');
-	await closeSheet(page);
-	const strip = await walkTo(page, 'Washerwoman');
-	await expect(strip.getByTestId('step-empty-seat')).toHaveCount(0);
-	await walkTo(page, 'Empath');
-	await expect(strip.getByTestId('step-empty-seat')).toHaveText(
-		'No player: make its choices (The Ballad of Seat 7)'
-	);
-});
+		// The Storyteller marks which seat no one plays (Trevor, 2026-11-12: any seat).
+		await seatMenu(page, await openSeat(page, 7), 'No player for this seat');
+		await closeSheet(page);
+		const strip = await walkTo(page, 'Washerwoman');
+		await expect(strip.getByTestId('step-empty-seat')).toHaveCount(0);
+		await walkTo(page, 'Empath');
+		await expect(strip.getByTestId('step-empty-seat')).toHaveText(
+			'No player: make its choices (The Ballad of Seat 7)'
+		);
+	}
+);
 
 // Trevor (2026-11-12): "Can be any seat. Ballad of seat 7 could be used in any player count."
 // The author's page: "Once per game the storyteller may speak on its behalf."
-test('with The Ballad of Seat 7, any seat can be the one no one plays, spoken for once', async ({
-	page
-}) => {
-	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
-	await toBoard(page);
-	for (const [number, name] of [
-		[2, 'Washerwoman'],
-		[7, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
+test(
+	'with The Ballad of Seat 7, any seat can be the one no one plays, spoken for once',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		await pickScript(page, 'Trouble Brewing');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
+		await toBoard(page);
+		for (const [number, name] of [
+			[2, 'Washerwoman'],
+			[7, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const two = await openSeat(page, 2);
+		await two.getByRole('button', { name: 'Seat actions' }).tap();
+		const menu = page.getByRole('dialog');
+		// Not that seat yet, so it can't be spoken for.
+		await expect(menu.getByRole('button', { name: 'Spoke for this seat' })).toBeDisabled();
+		await menu.getByRole('button', { name: 'No player for this seat' }).tap();
 		await closeSheet(page);
+
+		const strip = await walkTo(page, 'Washerwoman');
+		await expect(strip.getByTestId('step-empty-seat')).toHaveText(
+			'No player: make its choices (The Ballad of Seat 7)'
+		);
+		await walkTo(page, 'Empath');
+		await expect(strip.getByTestId('step-empty-seat')).toHaveCount(0);
+
+		const again = await openSeat(page, 2);
+		await seatMenu(page, again, 'Spoke for this seat');
+		await again.getByRole('button', { name: 'Seat actions' }).tap();
+		await expect(
+			page.getByRole('dialog').getByRole('button', { name: 'Spoke for this seat' })
+		).toBeDisabled();
+		await expect(
+			page.getByRole('dialog').getByRole('button', { name: 'Give this seat a player' })
+		).toBeVisible();
 	}
-	const two = await openSeat(page, 2);
-	await two.getByRole('button', { name: 'Seat actions' }).tap();
-	const menu = page.getByRole('dialog');
-	// Not that seat yet, so it can't be spoken for.
-	await expect(menu.getByRole('button', { name: 'Spoke for this seat' })).toBeDisabled();
-	await menu.getByRole('button', { name: 'No player for this seat' }).tap();
-	await closeSheet(page);
-
-	const strip = await walkTo(page, 'Washerwoman');
-	await expect(strip.getByTestId('step-empty-seat')).toHaveText(
-		'No player: make its choices (The Ballad of Seat 7)'
-	);
-	await walkTo(page, 'Empath');
-	await expect(strip.getByTestId('step-empty-seat')).toHaveCount(0);
-
-	const again = await openSeat(page, 2);
-	await seatMenu(page, again, 'Spoke for this seat');
-	await again.getByRole('button', { name: 'Seat actions' }).tap();
-	await expect(
-		page.getByRole('dialog').getByRole('button', { name: 'Spoke for this seat' })
-	).toBeDisabled();
-	await expect(
-		page.getByRole('dialog').getByRole('button', { name: 'Give this seat a player' })
-	).toBeVisible();
-});
+);
 
 // The author's optional rules (https://beardytas.com/garden-of-djinn/the-ballad-of-seat-7/),
 // switches on the rule. A Terrifying Whisper: "The Seat may speak twice per game. Once privately
@@ -6968,56 +7109,60 @@ test('with The Ballad of Seat 7, any seat can be the one no one plays, spoken fo
 // may choose one nomination and a vote to it's total." Amnesiac at Home: whoever sits there is
 // "not told the role". The Grandmother Principle: "At the start of night 1, one player is woken
 // to learn that they have been chose to protect the seat."
-test('Seat 7’s optional rules: speaking twice, voting once a day, never shown its character', async ({
-	page
-}) => {
-	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
-	await page.getByTestId('setup-special-rules').tap();
-	const rules = page.getByRole('dialog', { name: 'Special rules' });
-	const seven = rules
-		.getByTestId('special-rules')
-		.locator(':scope > li')
-		.filter({ hasText: 'The Ballad of Seat 7' })
-		.first();
-	for (const name of [
-		'A Terrifying Whisper',
-		'Seats Rise Up',
-		'Amnesiac at Home',
-		'The Grandmother Principle'
-	]) {
-		await seven.getByText(name, { exact: true }).tap();
-		await expect(seven.getByRole('checkbox', { name, includeHidden: true })).toBeChecked();
+test(
+	'Seat 7’s optional rules: speaking twice, voting once a day, never shown its character',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		await pickScript(page, 'Trouble Brewing');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
+		await page.getByTestId('setup-special-rules').tap();
+		const rules = page.getByRole('dialog', { name: 'Special rules' });
+		const seven = rules
+			.getByTestId('special-rules')
+			.locator(':scope > li')
+			.filter({ hasText: 'The Ballad of Seat 7' })
+			.first();
+		for (const name of [
+			'A Terrifying Whisper',
+			'Seats Rise Up',
+			'Amnesiac at Home',
+			'The Grandmother Principle'
+		]) {
+			await seven.getByText(name, { exact: true }).tap();
+			await expect(seven.getByRole('checkbox', { name, includeHidden: true })).toBeChecked();
+		}
+		await rules.getByRole('button', { name: 'Close' }).tap();
+		await toBoard(page);
+		const sheet = await openSeat(page, 7);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 7' })
+			.getByRole('button', { name: 'Empath', exact: true })
+			.tap();
+		await seatMenu(page, sheet, 'No player for this seat');
+		await expect(sheet.getByRole('button', { name: 'Show to player' })).toBeDisabled();
+		await seatMenu(page, sheet, 'Spoke privately for this seat');
+		await seatMenu(page, sheet, 'Voted with this seat today');
+		await sheet.getByRole('button', { name: 'Seat actions' }).tap();
+		const menu = page.getByRole('dialog');
+		await expect(
+			menu.getByRole('button', { name: 'Spoke privately for this seat' })
+		).toBeDisabled();
+		await expect(menu.getByRole('button', { name: 'Spoke publicly for this seat' })).toBeEnabled();
+		await expect(menu.getByRole('button', { name: 'Voted with this seat today' })).toBeDisabled();
+		await expect(menu.getByRole('button', { name: 'Spoke for this seat' })).toHaveCount(0);
+		await menu.getByRole('button', { name: 'Close' }).tap();
+		await closeSheet(page);
+		// The protector wakes on the first night, in a step of the rule's own after Dusk.
+		await walkTo(page, 'Dusk');
+		const strip = walkThrough(page);
+		await strip.getByRole('button', { name: 'Next step' }).tap();
+		await expect(strip.locator('[data-walk-name]')).toHaveText('The Ballad of Seat 7');
+		await expect(strip).toContainText('chosen to protect the seat no one plays');
 	}
-	await rules.getByRole('button', { name: 'Close' }).tap();
-	await toBoard(page);
-	const sheet = await openSeat(page, 7);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 7' })
-		.getByRole('button', { name: 'Empath', exact: true })
-		.tap();
-	await seatMenu(page, sheet, 'No player for this seat');
-	await expect(sheet.getByRole('button', { name: 'Show to player' })).toBeDisabled();
-	await seatMenu(page, sheet, 'Spoke privately for this seat');
-	await seatMenu(page, sheet, 'Voted with this seat today');
-	await sheet.getByRole('button', { name: 'Seat actions' }).tap();
-	const menu = page.getByRole('dialog');
-	await expect(menu.getByRole('button', { name: 'Spoke privately for this seat' })).toBeDisabled();
-	await expect(menu.getByRole('button', { name: 'Spoke publicly for this seat' })).toBeEnabled();
-	await expect(menu.getByRole('button', { name: 'Voted with this seat today' })).toBeDisabled();
-	await expect(menu.getByRole('button', { name: 'Spoke for this seat' })).toHaveCount(0);
-	await menu.getByRole('button', { name: 'Close' }).tap();
-	await closeSheet(page);
-	// The protector wakes on the first night, in a step of the rule's own after Dusk.
-	await walkTo(page, 'Dusk');
-	const strip = walkThrough(page);
-	await strip.getByRole('button', { name: 'Next step' }).tap();
-	await expect(strip.locator('[data-walk-name]')).toHaveText('The Ballad of Seat 7');
-	await expect(strip).toContainText('chosen to protect the seat no one plays');
-});
+);
 
 test('a Dead reminder put on a living player asks whether to mark them dead', async ({ page }) => {
 	// Trevor (2026-10-19): placing a death reminder offers to mark the player dead; a help
@@ -7078,164 +7223,176 @@ test('a Dead reminder put on a living player asks whether to mark them dead', as
 	await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
-test('when the Imp kills itself, a living Minion is chosen to become the Imp', async ({ page }) => {
-	// Trevor (2026-10-19): the Imp's star pass (https://wiki.bloodontheclocktower.com/Imp).
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Chef'],
-		[3, 'Imp'],
-		[4, 'Poisoner']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+test(
+	'when the Imp kills itself, a living Minion is chosen to become the Imp',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-19): the Imp's star pass (https://wiki.bloodontheclocktower.com/Imp).
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Chef'],
+			[3, 'Imp'],
+			[4, 'Poisoner']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const sheet = await openSeat(page, 3);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
+		await expect(ask.getByRole('radio', { name: /Seat 4/, includeHidden: true })).toBeChecked();
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(ask).toBeHidden();
+		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 4: no name, Imp')).toBeAttached();
+		await expect(seatLabelled(page, 'Seat 3: no name, Imp')).toHaveAttribute('aria-label', /dead/);
+		await expect(page.getByRole('alertdialog')).toHaveCount(0);
+	}
+);
+
+test(
+	'with several living Minions, the Scarlet Woman stands out as the new Imp',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-11-02): her ability makes her the Imp with 5 or more alive
+		// (https://wiki.bloodontheclocktower.com/Scarlet_Woman); warn, never lock.
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Chef'],
+			[2, 'Monk'],
+			[3, 'Imp'],
+			[4, 'Poisoner'],
+			[5, 'Scarlet Woman'],
+			[6, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const sheet = await openSeat(page, 3);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
+		const scarlet = ask.locator('[data-part="item"][data-emphasized]');
+		await expect(scarlet).toHaveAttribute('data-emphasized', 'chosen');
+		await expect(scarlet.getByRole('radio', { includeHidden: true })).toBeChecked();
+		await expect(scarlet).toContainText('Seat 5');
+		// Her ability says why, under the Imp's.
+		await expect(ask.locator('.ring-row[data-character-id="scarletwoman"]')).toBeVisible();
+		if (process.env.SHOT_DIR) await ask.screenshot({ path: `${process.env.SHOT_DIR}/chosen.png` });
+		// Choosing another Minion is allowed, with a warning on her.
+		// Tapping the badge itself picks the player, never opens the character (Trevor,
+		// 2026-11-08: "impossible to select a different minion, it opens the glossary").
+		const poisoner = ask.locator('[data-part="item"]', { hasText: 'Seat 4' });
+		await poisoner.locator('.ring-row, [data-character-id]').first().tap();
+		await expect(page.getByRole('dialog', { name: /Poisoner/ })).toHaveCount(0);
+		await expect(scarlet).toHaveAttribute('data-emphasized', 'passed-over');
+		await expect(scarlet.getByRole('img', { name: 'Warning' })).toBeVisible();
+		if (process.env.SHOT_DIR)
+			await ask.screenshot({ path: `${process.env.SHOT_DIR}/passed-over.png` });
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(ask).toBeHidden();
+		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 4: no name, Imp')).toBeAttached();
+	}
+);
+
+test(
+	'the star pass is asked again when a revived Imp kills itself again',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-31): Cancel once, bring the Imp back, kill it by its own kill again.
+		await startGame(page);
+		for (const [number, name] of [
+			[3, 'Imp'],
+			[4, 'Poisoner']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
+		const status = page.getByRole('listbox');
+		const sheet = await openSeat(page, 3);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await status.getByRole('option', { name: 'The Demon' }).tap();
+		await ask.getByRole('button', { name: 'Cancel', exact: true }).tap();
+		await expect(ask).toBeHidden();
+		await sheet.getByRole('combobox', { name: /^Status: / }).tap();
+		await status.getByRole('option', { name: 'Alive', exact: true }).tap();
 		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
+			.getByRole('alertdialog', { name: 'Bring Seat 3 back to life?' })
+			.getByRole('button', { name: 'Confirm', exact: true })
+			.tap();
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await status.getByRole('option', { name: 'The Demon' }).tap();
+		await expect(ask).toBeVisible();
+	}
+);
+
+test(
+	'a player whose character changed since dawn is woken that night to learn it',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Poisoner'],
+			[2, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			if (number === 1) await nameSeat(sheet, 'Sam');
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for ${number === 1 ? 'Sam' : 'Seat 2'}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await endNight(page);
+		await closePane(page);
+
+		// The Poisoner becomes the Imp (https://wiki.bloodontheclocktower.com/Imp: the new Imp is
+		// woken and shown the Imp token).
+		const sheet = await openSeat(page, 1);
+		await seatMenu(page, sheet, 'Change character');
+		await page
+			.getByRole('dialog', { name: 'Character for Sam' })
+			.getByRole('button', { name: 'Imp', exact: true })
+			.tap();
+		await page
+			.getByRole('alertdialog', { name: 'Change character?' })
+			.getByRole('button', { name: 'Confirm', exact: true })
 			.tap();
 		await closeSheet(page);
+
+		const strip = await walkTo(page, 'Dusk');
+		for (let i = 0; i < 30 && !(await lastStep(strip)); i++)
+			await strip.getByRole('button', { name: 'Next step' }).tap();
+		// Just before Dawn, the last step.
+		await expect(strip.locator('[data-walk-name]')).toHaveText('Dawn');
+		await strip.getByRole('button', { name: 'Previous step' }).tap();
+		await expect(strip.locator('[data-walk-name]')).toHaveText('Imp');
+		await expect(strip).toContainText('Sam');
+		await expect(strip).toContainText('Wake this player.');
+		await expect(strip).toContainText('You are');
 	}
-	const sheet = await openSeat(page, 3);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
-	await expect(ask.getByRole('radio', { name: /Seat 4/, includeHidden: true })).toBeChecked();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 4: no name, Imp')).toBeAttached();
-	await expect(seatLabelled(page, 'Seat 3: no name, Imp')).toHaveAttribute('aria-label', /dead/);
-	await expect(page.getByRole('alertdialog')).toHaveCount(0);
-});
-
-test('with several living Minions, the Scarlet Woman stands out as the new Imp', async ({
-	page
-}) => {
-	// Trevor (2026-11-02): her ability makes her the Imp with 5 or more alive
-	// (https://wiki.bloodontheclocktower.com/Scarlet_Woman); warn, never lock.
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Chef'],
-		[2, 'Monk'],
-		[3, 'Imp'],
-		[4, 'Poisoner'],
-		[5, 'Scarlet Woman'],
-		[6, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	const sheet = await openSeat(page, 3);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
-	const scarlet = ask.locator('[data-part="item"][data-emphasized]');
-	await expect(scarlet).toHaveAttribute('data-emphasized', 'chosen');
-	await expect(scarlet.getByRole('radio', { includeHidden: true })).toBeChecked();
-	await expect(scarlet).toContainText('Seat 5');
-	// Her ability says why, under the Imp's.
-	await expect(ask.locator('.ring-row[data-character-id="scarletwoman"]')).toBeVisible();
-	if (process.env.SHOT_DIR) await ask.screenshot({ path: `${process.env.SHOT_DIR}/chosen.png` });
-	// Choosing another Minion is allowed, with a warning on her.
-	// Tapping the badge itself picks the player, never opens the character (Trevor,
-	// 2026-11-08: "impossible to select a different minion, it opens the glossary").
-	const poisoner = ask.locator('[data-part="item"]', { hasText: 'Seat 4' });
-	await poisoner.locator('.ring-row, [data-character-id]').first().tap();
-	await expect(page.getByRole('dialog', { name: /Poisoner/ })).toHaveCount(0);
-	await expect(scarlet).toHaveAttribute('data-emphasized', 'passed-over');
-	await expect(scarlet.getByRole('img', { name: 'Warning' })).toBeVisible();
-	if (process.env.SHOT_DIR)
-		await ask.screenshot({ path: `${process.env.SHOT_DIR}/passed-over.png` });
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 4: no name, Imp')).toBeAttached();
-});
-
-test('the star pass is asked again when a revived Imp kills itself again', async ({ page }) => {
-	// Trevor (2026-10-31): Cancel once, bring the Imp back, kill it by its own kill again.
-	await startGame(page);
-	for (const [number, name] of [
-		[3, 'Imp'],
-		[4, 'Poisoner']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
-	const status = page.getByRole('listbox');
-	const sheet = await openSeat(page, 3);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await status.getByRole('option', { name: 'The Demon' }).tap();
-	await ask.getByRole('button', { name: 'Cancel', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	await sheet.getByRole('combobox', { name: /^Status: / }).tap();
-	await status.getByRole('option', { name: 'Alive', exact: true }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Bring Seat 3 back to life?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await status.getByRole('option', { name: 'The Demon' }).tap();
-	await expect(ask).toBeVisible();
-});
-
-test('a player whose character changed since dawn is woken that night to learn it', async ({
-	page
-}) => {
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Poisoner'],
-		[2, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		if (number === 1) await nameSeat(sheet, 'Sam');
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for ${number === 1 ? 'Sam' : 'Seat 2'}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await endNight(page);
-	await closePane(page);
-
-	// The Poisoner becomes the Imp (https://wiki.bloodontheclocktower.com/Imp: the new Imp is
-	// woken and shown the Imp token).
-	const sheet = await openSeat(page, 1);
-	await seatMenu(page, sheet, 'Change character');
-	await page
-		.getByRole('dialog', { name: 'Character for Sam' })
-		.getByRole('button', { name: 'Imp', exact: true })
-		.tap();
-	await page
-		.getByRole('alertdialog', { name: 'Change character?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
-	await closeSheet(page);
-
-	const strip = await walkTo(page, 'Dusk');
-	for (let i = 0; i < 30 && !(await lastStep(strip)); i++)
-		await strip.getByRole('button', { name: 'Next step' }).tap();
-	// Just before Dawn, the last step.
-	await expect(strip.locator('[data-walk-name]')).toHaveText('Dawn');
-	await strip.getByRole('button', { name: 'Previous step' }).tap();
-	await expect(strip.locator('[data-walk-name]')).toHaveText('Imp');
-	await expect(strip).toContainText('Sam');
-	await expect(strip).toContainText('Wake this player.');
-	await expect(strip).toContainText('You are');
-});
+);
 
 test('an Alive reminder put on a dead player asks whether to revive them', async ({ page }) => {
 	// Trevor (2026-10-19): the same question as a Dead reminder, the other way round. The
@@ -7584,236 +7741,258 @@ test('Start game with players without a character asks first, listing them', asy
 	await expect(walkThrough(page)).toBeVisible();
 });
 
-test('a Fool marked dead is offered to survive their first death', async ({ page }) => {
-	// Trevor (2026-10-22): the Fool's first death (https://wiki.bloodontheclocktower.com/Fool),
-	// never against the Assassin (https://wiki.bloodontheclocktower.com/Assassin).
-	await startGame(page, 'Bad Moon Rising');
-	for (const [number, name] of [
-		[1, 'Fool'],
-		[2, 'Assassin'],
-		[3, 'Zombuul']
-	] as const) {
-		const sheet = await openSeat(page, number);
+test(
+	'a Fool marked dead is offered to survive their first death',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-22): the Fool's first death (https://wiki.bloodontheclocktower.com/Fool),
+		// never against the Assassin (https://wiki.bloodontheclocktower.com/Assassin).
+		await startGame(page, 'Bad Moon Rising');
+		for (const [number, name] of [
+			[1, 'Fool'],
+			[2, 'Assassin'],
+			[3, 'Zombuul']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		const ask = page.getByRole('alertdialog', { name: 'Use the Fool’s ability?' });
+		await expect(ask).toContainText('No Ability');
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(ask).toBeHidden();
+		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 1: no name, Fool, 1 reminder')).toBeAttached();
+		await expect(seatLabelled(page, 'Seat 1: no name, Fool, 1 reminder')).not.toHaveAttribute(
+			'aria-label',
+			/dead/
+		);
+	}
+);
+
+test(
+	'a Barber marked dead is offered Haircuts Tonight, staying dead',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-11-06): "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder"
+		// (https://wiki.bloodontheclocktower.com/Barber), by any death.
+		await startGame(page, 'Sects & Violets');
+		for (const [number, name] of [
+			[1, 'Barber'],
+			[2, 'Vortox']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		const ask = page.getByRole('alertdialog', { name: 'Use the Barber’s ability?' });
+		await expect(ask).toContainText('Haircuts Tonight');
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(ask).toBeHidden();
+		await closeSheet(page);
+		const barber = seatLabelled(page, 'Seat 1: no name, Barber');
+		await expect(barber).toHaveAttribute('aria-label', /dead/);
+		await expect(barber).toHaveAttribute('aria-label', /1 reminder/);
+	}
+);
+
+test(
+	'a Sweetheart marked dead asks whom to make drunk',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-11-10): "If the Sweetheart dies, you choose any one player to become drunk"
+		// (https://wiki.bloodontheclocktower.com/Sweetheart), when it dies, not at its night step.
+		await startGame(page, 'Sects & Violets');
+		for (const [number, name] of [
+			[1, 'Sweetheart'],
+			[2, 'Vortox'],
+			[3, 'Clockmaker']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		const choose = page
+			.getByRole('dialog')
+			.filter({ has: page.getByRole('heading', { name: /^Put\b.*\bDrunk\b.*\bon$/ }) });
+		await choose.getByRole('button', { name: /Seat 3$/ }).tap();
+		await expect(choose).toBeHidden();
+		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 1: no name, Sweetheart')).toHaveAttribute(
+			'aria-label',
+			/dead/
+		);
+		await expect(seatLabelled(page, 'Seat 3: no name, Clockmaker')).toHaveAttribute(
+			'aria-label',
+			/1 reminder/
+		);
+	}
+);
+
+test(
+	'with the Hindu, a player who dies is reincarnated as a Traveller',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// The first four to die come back as Travellers the Storyteller picks, same alignment
+		// (https://wiki.bloodontheclocktower.com/Hindu).
+		await startGame(page, 'Trouble Brewing');
+		const sheet = await openSeat(page, 1);
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
+			.getByRole('dialog', { name: 'Character for Seat 1' })
+			.getByRole('button', { name: 'Chef', exact: true })
 			.tap();
 		await closeSheet(page);
-	}
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	const ask = page.getByRole('alertdialog', { name: 'Use the Fool’s ability?' });
-	await expect(ask).toContainText('No Ability');
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Fool, 1 reminder')).toBeAttached();
-	await expect(seatLabelled(page, 'Seat 1: no name, Fool, 1 reminder')).not.toHaveAttribute(
-		'aria-label',
-		/dead/
-	);
-});
+		await menu(page, 'Add Fabled or Loric');
+		const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+		await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
+		await expect(adding).toBeHidden();
 
-test('a Barber marked dead is offered Haircuts Tonight, staying dead', async ({ page }) => {
-	// Trevor (2026-11-06): "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder"
-	// (https://wiki.bloodontheclocktower.com/Barber), by any death.
-	await startGame(page, 'Sects & Violets');
-	for (const [number, name] of [
-		[1, 'Barber'],
-		[2, 'Vortox']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
+		await (await openSeat(page, 1)).getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		const picker = page.getByRole('dialog', { name: 'Reincarnate Seat 1 as' });
+		// Each Traveller shows in the player's alignment, good here, not the Travellers' own colours.
+		const gunslinger = picker.getByRole('button', { name: 'Gunslinger, Recommended' });
+		await expect(picker.locator('[data-team="good"]').first()).toBeVisible();
+		await expect(picker.locator('[data-team="traveller"]')).toHaveCount(0);
+		await gunslinger.tap();
+		await expect(picker).toBeHidden();
 		await closeSheet(page);
+		const seat = seatLabelled(page, 'Seat 1: no name, Gunslinger');
+		await expect(seat).toBeAttached();
+		await expect(seat).not.toHaveAttribute('aria-label', /dead/);
 	}
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	const ask = page.getByRole('alertdialog', { name: 'Use the Barber’s ability?' });
-	await expect(ask).toContainText('Haircuts Tonight');
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	await closeSheet(page);
-	const barber = seatLabelled(page, 'Seat 1: no name, Barber');
-	await expect(barber).toHaveAttribute('aria-label', /dead/);
-	await expect(barber).toHaveAttribute('aria-label', /1 reminder/);
-});
+);
 
-test('a Sweetheart marked dead asks whom to make drunk', async ({ page }) => {
-	// Trevor (2026-11-10): "If the Sweetheart dies, you choose any one player to become drunk"
-	// (https://wiki.bloodontheclocktower.com/Sweetheart), when it dies, not at its night step.
-	await startGame(page, 'Sects & Violets');
-	for (const [number, name] of [
-		[1, 'Sweetheart'],
-		[2, 'Vortox'],
-		[3, 'Clockmaker']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
+test(
+	'with the Hindu, the Demon among the first four to die ends the game for good',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// If the Demon is one of the first four to die, it is not reborn and the game ends with good
+		// winning (https://wiki.bloodontheclocktower.com/Hindu); a Scarlet Woman would still keep it
+		// going, as for any Demon's death (Trevor, 2026-10-31).
+		await startGame(page, 'Trouble Brewing');
+		for (const [number, name] of [
+			[1, 'Imp'],
+			[2, 'Poisoner']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		await menu(page, 'Add Fabled or Loric');
+		const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+		await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
+		await expect(adding).toBeHidden();
+
+		await (await openSeat(page, 1)).getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		const prompt = page.getByRole('alertdialog', { name: 'End game?' });
+		const line = prompt.locator('[data-rule="demon-dead"]');
+		// The line shows the Hindu's ability, so the Storyteller sees why.
+		await expect(line).toContainText('reincarnated as Travellers');
+		await expect(line).toContainText('Good wins');
+		await expect(page.getByRole('dialog', { name: 'Reincarnate Seat 1 as' })).toHaveCount(0);
+	}
+);
+
+test(
+	"with the Hindu's optional rule chosen at the start, a reborn Demon passes to a Minion",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// The optional rule: if the Demon becomes a Traveller, a Minion becomes the Demon
+		// (https://wiki.bloodontheclocktower.com/Hindu). It is chosen with the special rules.
+		await page.goto('/new');
+		await pickScript(page, 'Trouble Brewing');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await page.getByRole('button', { name: 'Add a Loric' }).tap();
+		const loric = page.getByRole('dialog', { name: 'All Loric' });
+		await loric.getByRole('searchbox').fill('Hindu');
+		await loric.getByRole('button', { name: /^Hindu/ }).tap();
+		await page.keyboard.press('Escape');
+		await expect(loric).toBeHidden();
+		await page.getByTestId('setup-special-rules').tap();
+		const rules = page.getByRole('dialog', { name: 'Special rules' });
+		const optional = rules.getByTestId('optional-rules');
+		const hinduRule = optional.getByRole('checkbox', {
+			name: 'Optional rule of Hindu',
+			includeHidden: true
+		});
+		await expect(hinduRule).not.toBeChecked();
+		// The character's standard row with its ability, then the rule and its switch beneath
+		// (Trevor, 2026-10-31): the rule in the ruleset's own words.
+		await expect(optional.getByText(/first 4 players to die/i)).toBeVisible();
+		await expect(optional.getByRole('paragraph')).toHaveText(
+			/^If the Demon is one of the first players to die/
+		);
+		await optional.locator('[data-scope="switch"][data-part="control"]').tap();
+		await expect(hinduRule).toBeChecked();
+		await rules.getByRole('button', { name: 'Close' }).tap();
+		await expect(rules).toBeHidden();
+		await expect(page.getByTestId('setup-special-rules')).toHaveText('Special rules 1');
+		await toBoard(page);
+
+		for (const [number, name] of [
+			[1, 'Imp'],
+			[2, 'Poisoner']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		await (await openSeat(page, 1)).getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		await expect(page.getByRole('alertdialog', { name: 'End game?' })).toHaveCount(0);
+		const picker = page.getByRole('dialog', { name: 'Reincarnate Seat 1 as' });
+		await picker.getByRole('button', { name: 'Gunslinger, Recommended' }).tap();
+		const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
+		await expect(ask.getByRole('radio', { name: /Seat 2/, includeHidden: true })).toBeChecked();
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(ask).toBeHidden();
 		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 1: no name, Gunslinger')).not.toHaveAttribute(
+			'aria-label',
+			/dead/
+		);
+		await expect(seatLabelled(page, 'Seat 2: no name, Imp')).toBeAttached();
+		await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+		// Game info says the optional rule is in play.
+		await openGameInfo(page);
+		await expect(
+			page.getByTestId('game-info').locator('[data-field="optional-rules"]')
+		).toContainText('Hindu');
 	}
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	const choose = page
-		.getByRole('dialog')
-		.filter({ has: page.getByRole('heading', { name: /^Put\b.*\bDrunk\b.*\bon$/ }) });
-	await choose.getByRole('button', { name: /Seat 3$/ }).tap();
-	await expect(choose).toBeHidden();
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Sweetheart')).toHaveAttribute(
-		'aria-label',
-		/dead/
-	);
-	await expect(seatLabelled(page, 'Seat 3: no name, Clockmaker')).toHaveAttribute(
-		'aria-label',
-		/1 reminder/
-	);
-});
-
-test('with the Hindu, a player who dies is reincarnated as a Traveller', async ({ page }) => {
-	// The first four to die come back as Travellers the Storyteller picks, same alignment
-	// (https://wiki.bloodontheclocktower.com/Hindu).
-	await startGame(page, 'Trouble Brewing');
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Chef', exact: true })
-		.tap();
-	await closeSheet(page);
-	await menu(page, 'Add Fabled or Loric');
-	const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
-	await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
-	await expect(adding).toBeHidden();
-
-	await (await openSeat(page, 1)).getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	const picker = page.getByRole('dialog', { name: 'Reincarnate Seat 1 as' });
-	// Each Traveller shows in the player's alignment, good here, not the Travellers' own colours.
-	const gunslinger = picker.getByRole('button', { name: 'Gunslinger, Recommended' });
-	await expect(picker.locator('[data-team="good"]').first()).toBeVisible();
-	await expect(picker.locator('[data-team="traveller"]')).toHaveCount(0);
-	await gunslinger.tap();
-	await expect(picker).toBeHidden();
-	await closeSheet(page);
-	const seat = seatLabelled(page, 'Seat 1: no name, Gunslinger');
-	await expect(seat).toBeAttached();
-	await expect(seat).not.toHaveAttribute('aria-label', /dead/);
-});
-
-test('with the Hindu, the Demon among the first four to die ends the game for good', async ({
-	page
-}) => {
-	// If the Demon is one of the first four to die, it is not reborn and the game ends with good
-	// winning (https://wiki.bloodontheclocktower.com/Hindu); a Scarlet Woman would still keep it
-	// going, as for any Demon's death (Trevor, 2026-10-31).
-	await startGame(page, 'Trouble Brewing');
-	for (const [number, name] of [
-		[1, 'Imp'],
-		[2, 'Poisoner']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	await menu(page, 'Add Fabled or Loric');
-	const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
-	await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
-	await expect(adding).toBeHidden();
-
-	await (await openSeat(page, 1)).getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	const prompt = page.getByRole('alertdialog', { name: 'End game?' });
-	const line = prompt.locator('[data-rule="demon-dead"]');
-	// The line shows the Hindu's ability, so the Storyteller sees why.
-	await expect(line).toContainText('reincarnated as Travellers');
-	await expect(line).toContainText('Good wins');
-	await expect(page.getByRole('dialog', { name: 'Reincarnate Seat 1 as' })).toHaveCount(0);
-});
-
-test("with the Hindu's optional rule chosen at the start, a reborn Demon passes to a Minion", async ({
-	page
-}) => {
-	// The optional rule: if the Demon becomes a Traveller, a Minion becomes the Demon
-	// (https://wiki.bloodontheclocktower.com/Hindu). It is chosen with the special rules.
-	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await page.getByRole('button', { name: 'Add a Loric' }).tap();
-	const loric = page.getByRole('dialog', { name: 'All Loric' });
-	await loric.getByRole('searchbox').fill('Hindu');
-	await loric.getByRole('button', { name: /^Hindu/ }).tap();
-	await page.keyboard.press('Escape');
-	await expect(loric).toBeHidden();
-	await page.getByTestId('setup-special-rules').tap();
-	const rules = page.getByRole('dialog', { name: 'Special rules' });
-	const optional = rules.getByTestId('optional-rules');
-	const hinduRule = optional.getByRole('checkbox', {
-		name: 'Optional rule of Hindu',
-		includeHidden: true
-	});
-	await expect(hinduRule).not.toBeChecked();
-	// The character's standard row with its ability, then the rule and its switch beneath
-	// (Trevor, 2026-10-31): the wiki's own line once fetched, else a plain label.
-	await expect(optional.getByText(/first 4 players to die/i)).toBeVisible();
-	await expect(optional.getByRole('paragraph')).toHaveText(/^Optional rule/);
-	await optional.locator('[data-scope="switch"][data-part="control"]').tap();
-	await expect(hinduRule).toBeChecked();
-	await rules.getByRole('button', { name: 'Close' }).tap();
-	await expect(rules).toBeHidden();
-	await expect(page.getByTestId('setup-special-rules')).toHaveText('Special rules 1');
-	await toBoard(page);
-
-	for (const [number, name] of [
-		[1, 'Imp'],
-		[2, 'Poisoner']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	await (await openSeat(page, 1)).getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	await expect(page.getByRole('alertdialog', { name: 'End game?' })).toHaveCount(0);
-	const picker = page.getByRole('dialog', { name: 'Reincarnate Seat 1 as' });
-	await picker.getByRole('button', { name: 'Gunslinger, Recommended' }).tap();
-	const ask = page.getByRole('alertdialog', { name: 'Choose the new Imp' });
-	await expect(ask.getByRole('radio', { name: /Seat 2/, includeHidden: true })).toBeChecked();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(ask).toBeHidden();
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Gunslinger')).not.toHaveAttribute(
-		'aria-label',
-		/dead/
-	);
-	await expect(seatLabelled(page, 'Seat 2: no name, Imp')).toBeAttached();
-	await expect(page.getByRole('alertdialog')).toHaveCount(0);
-
-	// Game info says the optional rule is in play.
-	await openGameInfo(page);
-	await expect(
-		page.getByTestId('game-info').locator('[data-field="optional-rules"]')
-	).toContainText('Hindu');
-});
+);
 
 /** A Trouble Brewing game with one special rule, these seats given these characters. */
 async function startWithRule(
@@ -7863,126 +8042,138 @@ async function stepNames(page: Page): Promise<string[]> {
 
 // One Day More's Signal Failure (https://beardytas.com/garden-of-djinn/one-day-more/): "There
 // is a 24 hour delay impacting all characters with abilities that know or learn information."
-test('with One Day More, the Chef’s first-night number is kept and given the next night', async ({
-	page
-}) => {
-	await startWithRule(page, 'One Day More', [
-		[1, 'Chef'],
-		[2, 'Imp']
-	]);
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	const chef = await openStep(page, 'Chef');
-	const held = chef.getByTestId('held-info');
-	await expect(held).toContainText('Held from last night');
-	await expect(held).toContainText('None');
-	await expect(held.getByTestId('held-note')).toHaveText(
-		'Tonight’s information is kept for tomorrow night.'
-	);
-	await chef
-		.getByRole('list', { name: 'Valid information' })
-		.getByRole('button', { name: 'Show to player' })
-		.tap();
-	await expect(shown.locator('.detail')).toHaveText('0');
-	await shown.locator('.close button').tap();
-	await expect(shown).toHaveCount(0);
-	await closeStep(page, chef);
-	await nextNight(page);
-	// The Chef doesn't wake on other nights, but does tonight, to receive last night's number.
-	const again = await openStep(page, 'Chef');
-	const kept = again.getByTestId('held-info');
-	await expect(kept.locator('li')).toHaveCount(1);
-	await expect(kept.locator('li')).toContainText('Shown 0');
-	await kept.getByRole('button', { name: 'Show to player' }).tap();
-	await expect(shown.locator('.detail')).toHaveText('0');
-});
+test(
+	'with One Day More, the Chef’s first-night number is kept and given the next night',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startWithRule(page, 'One Day More', [
+			[1, 'Chef'],
+			[2, 'Imp']
+		]);
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		const chef = await openStep(page, 'Chef');
+		const held = chef.getByTestId('held-info');
+		await expect(held).toContainText('Held from last night');
+		await expect(held).toContainText('None');
+		await expect(held.getByTestId('held-note')).toHaveText(
+			'Tonight’s information is kept for tomorrow night.'
+		);
+		await chef
+			.getByRole('list', { name: 'Valid information' })
+			.getByRole('button', { name: 'Show to player' })
+			.tap();
+		await expect(shown.locator('.detail')).toHaveText('0');
+		await shown.locator('.close button').tap();
+		await expect(shown).toHaveCount(0);
+		await closeStep(page, chef);
+		await nextNight(page);
+		// The Chef doesn't wake on other nights, but does tonight, to receive last night's number.
+		const again = await openStep(page, 'Chef');
+		const kept = again.getByTestId('held-info');
+		await expect(kept.locator('li')).toHaveCount(1);
+		await expect(kept.locator('li')).toContainText('Shown 0');
+		await kept.getByRole('button', { name: 'Show to player' }).tap();
+		await expect(shown.locator('.detail')).toHaveText('0');
+	}
+);
 
-test('with The Phantom Detectives, living Townsfolk sleep and the dead keep waking', async ({
-	page
-}) => {
-	// https://schnauzerclub.neocities.org/scripts/thephantomdetectives (Trevor, 2026-10-22).
-	await startWithRule(page, 'The Phantom Detectives', [
-		[1, 'Washerwoman'],
-		[2, 'Poisoner'],
-		[3, 'Imp']
-	]);
-	await walkTo(page, 'Dusk');
-	const first = await stepNames(page);
-	expect(first).toContain('Poisoner');
-	expect(first).not.toContain('Washerwoman');
-	// Dead, the Poisoner keeps its ability and still wakes.
-	await nextNight(page);
-	const sheet = await openSeat(page, 2);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	await closeSheet(page);
-	await walkTo(page, 'Poisoner');
-});
+test(
+	'with The Phantom Detectives, living Townsfolk sleep and the dead keep waking',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://schnauzerclub.neocities.org/scripts/thephantomdetectives (Trevor, 2026-10-22).
+		await startWithRule(page, 'The Phantom Detectives', [
+			[1, 'Washerwoman'],
+			[2, 'Poisoner'],
+			[3, 'Imp']
+		]);
+		await walkTo(page, 'Dusk');
+		const first = await stepNames(page);
+		expect(first).toContain('Poisoner');
+		expect(first).not.toContain('Washerwoman');
+		// Dead, the Poisoner keeps its ability and still wakes.
+		await nextNight(page);
+		const sheet = await openSeat(page, 2);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		await closeSheet(page);
+		await walkTo(page, 'Poisoner');
+	}
+);
 
-test('with Trained Killer, the Demon’s step names the next character in script order', async ({
-	page
-}) => {
-	// https://beardytas.com/garden-of-djinn/trained-killer/ (Trevor, 2026-10-22).
-	await startWithRule(page, 'Trained Killer', [
-		[1, 'Imp'],
-		[2, 'Chef'],
-		[3, 'Washerwoman']
-	]);
-	await walkTo(page, 'Dusk');
-	await nextNight(page);
-	// The Chef is above the Washerwoman on Trouble Brewing's script (TPI's order).
-	const strip = await walkTo(page, 'Imp');
-	await expect(strip.getByTestId('step-attack')).toHaveText('Attacks Seat 2 (Trained Killer)');
-});
+test(
+	'with Trained Killer, the Demon’s step names the next character in script order',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://beardytas.com/garden-of-djinn/trained-killer/ (Trevor, 2026-10-22).
+		await startWithRule(page, 'Trained Killer', [
+			[1, 'Imp'],
+			[2, 'Chef'],
+			[3, 'Washerwoman']
+		]);
+		await walkTo(page, 'Dusk');
+		await nextNight(page);
+		// The Chef is above the Washerwoman on Trouble Brewing's script (TPI's order).
+		const strip = await walkTo(page, 'Imp');
+		await expect(strip.getByTestId('step-attack')).toHaveText('Attacks Seat 2 (Trained Killer)');
+	}
+);
 
-test('with Council of the Dead, night 4 starts with the dead waking together', async ({ page }) => {
-	// https://beardytas.com/garden-of-djinn/council-of-the-dead/ (Trevor, 2026-10-22).
-	await startWithRule(page, 'Council of the Dead', [[1, 'Imp']]);
-	await walkTo(page, 'Dusk');
-	expect(await stepNames(page)).not.toContain('Council of the Dead');
-	for (let night = 2; night <= 4; night++) await nextNight(page);
-	await walkThrough(page).getByRole('button', { name: 'Next step' }).tap();
-	await expect(walkThrough(page).locator('[data-walk-name]')).toHaveText('Council of the Dead');
-});
+test(
+	'with Council of the Dead, night 4 starts with the dead waking together',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://beardytas.com/garden-of-djinn/council-of-the-dead/ (Trevor, 2026-10-22).
+		await startWithRule(page, 'Council of the Dead', [[1, 'Imp']]);
+		await walkTo(page, 'Dusk');
+		expect(await stepNames(page)).not.toContain('Council of the Dead');
+		for (let night = 2; night <= 4; night++) await nextNight(page);
+		await walkThrough(page).getByRole('button', { name: 'Next step' }).tap();
+		await expect(walkThrough(page).locator('[data-walk-name]')).toHaveText('Council of the Dead');
+	}
+);
 
 // One format for game modes and special rules (Trevor, 2026-11-01): a game mode may set a
 // rule's parts (M61e: its rules block), and the night plays its step as it plays Council of
 // the Dead's.
-test('a game mode that sets a night step adds it to the night, headed by the mode', async ({
-	page
-}) => {
-	const mode = {
-		format: 2,
-		id: 'dead-wake',
-		name: 'Dead Wake',
-		games: [{ id: 'botc', version: 1 }],
-		sources: [],
-		setup: { assignment: { kind: 'bag' } },
-		rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }
-	};
-	await page.goto('/new');
-	await page.evaluate((m) => {
-		localStorage.setItem('grim-games:custom-modes:v1', JSON.stringify([m]));
-	}, mode);
-	await page.reload();
-	await pickScript(page, 'Trouble Brewing');
-	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
-	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
-	await page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true }).tap();
-	await expect(modes).toContainText('Dead Wake (Beta)');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await toBoard(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
-		.tap();
-	await closeSheet(page);
-	await walkTo(page, 'Dusk');
-	await walkThrough(page).getByRole('button', { name: 'Next step' }).tap();
-	await expect(walkThrough(page).locator('[data-walk-name]')).toHaveText('Dead Wake');
-});
+test(
+	'a game mode that sets a night step adds it to the night, headed by the mode',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		const mode = {
+			format: 2,
+			id: 'dead-wake',
+			name: 'Dead Wake',
+			games: [{ id: 'botc', version: 5 }],
+			sources: [],
+			setup: { assignment: { kind: 'bag' } },
+			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }
+		};
+		await page.goto('/new');
+		await page.evaluate((m) => {
+			localStorage.setItem('grim-games:custom-modes:v1', JSON.stringify([m]));
+		}, mode);
+		await page.reload();
+		await pickScript(page, 'Trouble Brewing');
+		const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
+		await modes.tap();
+		// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
+		await page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true }).tap();
+		await expect(modes).toContainText('Dead Wake (Beta)');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await toBoard(page);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 1' })
+			.getByRole('button', { name: 'Imp', exact: true })
+			.tap();
+		await closeSheet(page);
+		await walkTo(page, 'Dusk');
+		await walkThrough(page).getByRole('button', { name: 'Next step' }).tap();
+		await expect(walkThrough(page).locator('[data-walk-name]')).toHaveText('Dead Wake');
+	}
+);
 
 test('with Track nominations on, a seat sheet records who nominated whom under the ghost vote', async ({
 	page
@@ -8044,189 +8235,199 @@ test('with Track nominations on, a seat sheet records who nominated whom under t
 // tracking feeds nomination abilities: a Townsfolk who nominates the Virgin is executed
 // straight away (https://wiki.bloodontheclocktower.com/Virgin). The dead keep only the gavel,
 // unless they nominated today before dying.
-test('tapping the nomination marks records a nomination, and the Virgin executes a Townsfolk', async ({
-	page
-}) => {
-	await startGame(page);
-	for (const [number, name] of [
-		[1, 'Virgin'],
-		[2, 'Chef'],
-		[4, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+test(
+	'tapping the nomination marks records a nomination, and the Virgin executes a Townsfolk',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [number, name] of [
+			[1, 'Virgin'],
+			[2, 'Chef'],
+			[4, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		await trackNominations(page);
+		const seats = page.getByTestId('seat');
+		await seats.nth(1).getByTestId('nomination-marks').tap();
 		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
+			.getByRole('dialog', { name: 'Who did Seat 2 nominate?' })
+			.getByText('Seat 1', { exact: true })
 			.tap();
+		const ask = page.getByRole('alertdialog', { name: /^Virgin: execute .*Seat 2\s?\?$/ });
+		await ask.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(ask).toBeHidden();
+		await expect(seatLabelled(page, 'Seat 2: no name, Chef, dead')).toBeAttached();
+		// The Virgin is the cause of death (Trevor, 2026-10-27).
+		const chef = await openSeat(page, 2);
+		await expect(chef.getByRole('combobox', { name: 'Status: Dead: Virgin' })).toBeVisible();
 		await closeSheet(page);
+		// The Virgin's ability is used: her "No Ability" reminder is placed.
+		await expect(seatLabelled(page, 'Seat 1: no name, Virgin, 1 reminder')).toBeAttached();
+		// Dead, but nominated today: the marks stay, the finger lit.
+		await expect(
+			seats.nth(1).getByTestId('nominator-mark').and(page.locator('[data-on]'))
+		).toHaveCount(1);
+		// A player who died without nominating may still be nominated, but not nominate
+		// (Trevor, 2026-10-24): only the gavel.
+		const empath = await openSeat(page, 4);
+		await empath.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		await closeSheet(page);
+		await expect(seats.nth(3).getByTestId('nominated-mark')).toHaveCount(1);
+		await expect(seats.nth(3).getByTestId('nominator-mark')).toHaveCount(0);
+		await expect(page.getByTestId('nomination-marks')).toHaveCount(8);
 	}
-	await trackNominations(page);
-	const seats = page.getByTestId('seat');
-	await seats.nth(1).getByTestId('nomination-marks').tap();
-	await page
-		.getByRole('dialog', { name: 'Who did Seat 2 nominate?' })
-		.getByText('Seat 1', { exact: true })
-		.tap();
-	const ask = page.getByRole('alertdialog', { name: /^Virgin: execute .*Seat 2\s?\?$/ });
-	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(ask).toBeHidden();
-	await expect(seatLabelled(page, 'Seat 2: no name, Chef, dead')).toBeAttached();
-	// The Virgin is the cause of death (Trevor, 2026-10-27).
-	const chef = await openSeat(page, 2);
-	await expect(chef.getByRole('combobox', { name: 'Status: Dead: Virgin' })).toBeVisible();
-	await closeSheet(page);
-	// The Virgin's ability is used: her "No Ability" reminder is placed.
-	await expect(seatLabelled(page, 'Seat 1: no name, Virgin, 1 reminder')).toBeAttached();
-	// Dead, but nominated today: the marks stay, the finger lit.
-	await expect(
-		seats.nth(1).getByTestId('nominator-mark').and(page.locator('[data-on]'))
-	).toHaveCount(1);
-	// A player who died without nominating may still be nominated, but not nominate
-	// (Trevor, 2026-10-24): only the gavel.
-	const empath = await openSeat(page, 4);
-	await empath.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	await closeSheet(page);
-	await expect(seats.nth(3).getByTestId('nominated-mark')).toHaveCount(1);
-	await expect(seats.nth(3).getByTestId('nominator-mark')).toHaveCount(0);
-	await expect(page.getByTestId('nomination-marks')).toHaveCount(8);
-});
+);
 
 // Trevor (2026-10-23): "town crier is giving valid info no when we haven't implemented
 // nomination tracking". The Town Crier's answer comes from the nominations recorded today
 // (https://wiki.bloodontheclocktower.com/Town_Crier): a Minion's recorded nomination marks
 // Minion nominated and swaps his tokens (Trevor, 2026-10-24).
-test("the Town Crier's step reads today's recorded nominations", async ({ page }) => {
-	await startGame(page, 'Sects & Violets');
-	// Dawn's token changes follow the Storyteller setting, off by default (Trevor, 2026-11-03).
-	await removeReminders(page);
-	for (const [number, name] of [
-		[1, 'Town Crier'],
-		[2, 'Witch'],
-		[3, 'Fang Gu']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await endNight(page);
-	await closePane(page);
-	// Dawn puts his "not nominated" token on (wiki How to Run).
-	const token = (label: string) =>
-		// Placed on the board, not waiting in the reminder bank.
-		page.locator(
-			`[data-testid="board-reminder"][aria-label="${label} reminder"]:not([aria-label="Reminder bank"] *)`
-		);
-	await expect(token('Minions Not Nominated')).toHaveCount(1);
+test(
+	"the Town Crier's step reads today's recorded nominations",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 'Sects & Violets');
+		// Dawn's token changes follow the Storyteller setting, off by default (Trevor, 2026-11-03).
+		await removeReminders(page);
+		for (const [number, name] of [
+			[1, 'Town Crier'],
+			[2, 'Witch'],
+			[3, 'Fang Gu']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await endNight(page);
+		await closePane(page);
+		// Dawn puts his "not nominated" token on (wiki How to Run).
+		const token = (label: string) =>
+			// Placed on the board, not waiting in the reminder bank.
+			page.locator(
+				`[data-testid="board-reminder"][aria-label="${label} reminder"]:not([aria-label="Reminder bank"] *)`
+			);
+		await expect(token('Minions Not Nominated')).toHaveCount(1);
 
-	// The Witch (a Minion) nominates the Fang Gu.
-	await trackNominations(page);
-	const sheet = await openSeat(page, 2);
-	await sheet.getByTestId('sheet-nominated').tap();
-	await page.getByRole('dialog', { name: 'Who did Seat 2 nominate?' }).getByText('Seat 3').tap();
-	await closeSheet(page);
-	await expect(token('Minion Nominated')).toHaveCount(1);
-	await expect(token('Minions Not Nominated')).toHaveCount(0);
-	const suggested = (await openStep(page, 'Town Crier')).getByTestId('night-suggested');
-	await expect(suggested).not.toContainText('No nominations recorded today');
-	await expect(suggested).toContainText('Yes');
-	await expect(suggested.locator('.because')).toContainText('Seat 2');
-});
+		// The Witch (a Minion) nominates the Fang Gu.
+		await trackNominations(page);
+		const sheet = await openSeat(page, 2);
+		await sheet.getByTestId('sheet-nominated').tap();
+		await page.getByRole('dialog', { name: 'Who did Seat 2 nominate?' }).getByText('Seat 3').tap();
+		await closeSheet(page);
+		await expect(token('Minion Nominated')).toHaveCount(1);
+		await expect(token('Minions Not Nominated')).toHaveCount(0);
+		const suggested = (await openStep(page, 'Town Crier')).getByTestId('night-suggested');
+		await expect(suggested).not.toContainText('No nominations recorded today');
+		await expect(suggested).toContainText('Yes');
+		await expect(suggested.locator('.because')).toContainText('Seat 2');
+	}
+);
 
 // Trevor (2026-11-02): "flowergirl, is not populating the yes/no info token". Each answer the
 // day's marks give is shown as the Yes/No card, only its answer
 // (https://wiki.bloodontheclocktower.com/Flowergirl, https://wiki.bloodontheclocktower.com/Town_Crier).
-test('the Flowergirl and Town Crier steps show their answer as the Yes/No card', async ({
-	page
-}) => {
-	test.slow();
-	await startGame(page, 'Sects & Violets');
-	for (const [number, name] of [
-		[1, 'Flowergirl'],
-		[2, 'Town Crier'],
-		[3, 'Fang Gu']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await closeSheet(page);
-	}
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await endNight(page);
-	await closePane(page);
-	// Each step asks its day's fact (Trevor, 2026-11-03: not at Execution); No answers it.
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	for (const title of ['Flowergirl', 'Town Crier']) {
-		const step = await openStep(page, title);
-		const suggested = step.getByTestId('night-suggested');
-		await suggested.getByTestId('day-mark-answer').getByRole('button', { name: 'No' }).tap();
-		await expect(suggested).toContainText('No');
-		await suggested.getByRole('button', { name: 'Show to player' }).tap();
-		await expect(shown).toContainText('No');
-		await shown.getByRole('button', { name: 'Close' }).tap();
+test(
+	'the Flowergirl and Town Crier steps show their answer as the Yes/No card',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page, 'Sects & Violets');
+		for (const [number, name] of [
+			[1, 'Flowergirl'],
+			[2, 'Town Crier'],
+			[3, 'Fang Gu']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await closeSheet(page);
+		}
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await endNight(page);
 		await closePane(page);
-		// Beside the board the step stays in the pane until the walk moves on.
-		if (await paneIsSheet(page)) await expect(step).toBeHidden();
+		// Each step asks its day's fact (Trevor, 2026-11-03: not at Execution); No answers it.
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		for (const title of ['Flowergirl', 'Town Crier']) {
+			const step = await openStep(page, title);
+			const suggested = step.getByTestId('night-suggested');
+			await suggested.getByTestId('day-mark-answer').getByRole('button', { name: 'No' }).tap();
+			await expect(suggested).toContainText('No');
+			await suggested.getByRole('button', { name: 'Show to player' }).tap();
+			await expect(shown).toContainText('No');
+			await shown.getByRole('button', { name: 'Close' }).tap();
+			await closePane(page);
+			// Beside the board the step stays in the pane until the walk moves on.
+			if (await paneIsSheet(page)) await expect(step).toBeHidden();
+		}
 	}
-});
+);
 
 // Trevor (2026-11-02): the Harlot's chosen player is asked "Sleep with the Harlot?"; with a
 // yes, the Harlot is shown "This player is" with their character
 // (https://wiki.bloodontheclocktower.com/Harlot).
-test('the Harlot step asks the chosen player, then shows the Harlot their character', async ({
-	page
-}) => {
-	test.slow();
-	await startGame(page, 'Sects & Violets');
-	for (const [number, name] of [
-		[1, 'Harlot'],
-		[2, 'Clockmaker']
-	] as const) {
-		const sheet = await openSeat(page, number);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name: new RegExp(`^${name}(, Recommended)?$`) })
-			.tap();
-		// The Harlot is a Traveller: its alignment first.
-		if (name === 'Harlot')
+test(
+	'the Harlot step asks the chosen player, then shows the Harlot their character',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page, 'Sects & Violets');
+		for (const [number, name] of [
+			[1, 'Harlot'],
+			[2, 'Clockmaker']
+		] as const) {
+			const sheet = await openSeat(page, number);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 			await page
-				.getByRole('dialog', { name: 'Alignment' })
-				.getByRole('button', { name: 'Good' })
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name: new RegExp(`^${name}(, Recommended)?$`) })
 				.tap();
-		await closeSheet(page);
+			// The Harlot is a Traveller: its alignment first.
+			if (name === 'Harlot')
+				await page
+					.getByRole('dialog', { name: 'Alignment' })
+					.getByRole('button', { name: 'Good' })
+					.tap();
+			await closeSheet(page);
+		}
+		const first = await walkTo(page, 'Dusk');
+		await first.getByRole('button', { name: 'Next step' }).tap();
+		await endNight(page);
+		await closePane(page);
+		await walkTo(page, 'Harlot');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Harlot');
+		// Every card the step offers has its eye on the step's lines (Trevor, 2026-11-09).
+		const lines = step.getByTestId('night-lines');
+		const shown = page.locator('[data-testid="show-to-player"][open]');
+		await lines.getByRole('button', { name: /^Show to player: Sleep with the Harlot\?/ }).tap();
+		await expect(shown).toHaveAccessibleName('Sleep with the Harlot?');
+		await shown.getByRole('button', { name: 'Close' }).tap();
+		await lines.getByRole('button', { name: /^Show to player: This player is/ }).tap();
+		await page
+			.getByRole('dialog', { name: 'Harlot chose' })
+			.getByRole('button', { name: /Clockmaker Seat 2/ })
+			.tap();
+		await expect(shown).toHaveAccessibleName('This player is: Clockmaker');
 	}
-	const first = await walkTo(page, 'Dusk');
-	await first.getByRole('button', { name: 'Next step' }).tap();
-	await endNight(page);
-	await closePane(page);
-	await walkTo(page, 'Harlot');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Harlot');
-	// Every card the step offers has its eye on the step's lines (Trevor, 2026-11-09).
-	const lines = step.getByTestId('night-lines');
-	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await lines.getByRole('button', { name: /^Show to player: Sleep with the Harlot\?/ }).tap();
-	await expect(shown).toHaveAccessibleName('Sleep with the Harlot?');
-	await shown.getByRole('button', { name: 'Close' }).tap();
-	await lines.getByRole('button', { name: /^Show to player: This player is/ }).tap();
-	await page
-		.getByRole('dialog', { name: 'Harlot chose' })
-		.getByRole('button', { name: /Clockmaker Seat 2/ })
-		.tap();
-	await expect(shown).toHaveAccessibleName('This player is: Clockmaker');
-});
+);
 
 /** Turns on Settings > Storyteller > Track nominations. */
 async function trackNominations(page: Page) {
@@ -8257,45 +8458,49 @@ async function nominate(page: Page, nominator: number, nominee: number) {
 
 // https://beardytas.com/garden-of-djinn/the-warrens/: while 5 or more live, an evil player who
 // nominates a living evil player swaps characters with them (Trevor, 2026-10-23).
-test('with The Warrens, an evil nomination of an evil player offers to swap their characters', async ({
-	page
-}) => {
-	await startWithRule(page, 'The Warrens', [
-		[1, 'Imp'],
-		[2, 'Poisoner'],
-		[3, 'Chef']
-	]);
-	await trackNominations(page);
-	// A good nominee: nothing to swap.
-	await nominate(page, 2, 3);
-	await expect(page.getByRole('alertdialog')).toHaveCount(0);
-	await closeSheet(page);
-	await nominate(page, 2, 1);
-	const ask = page.getByRole('alertdialog', { name: 'The Warrens: swap characters?' });
-	// The rule asking sits at the top (Trevor, 2026-10-23).
-	await expect(ask.getByTestId('rule-header')).toContainText('The Warrens');
-	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(ask).toBeHidden();
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Poisoner')).toBeAttached();
-	await expect(seatLabelled(page, 'Seat 2: no name, Imp')).toBeAttached();
-});
+test(
+	'with The Warrens, an evil nomination of an evil player offers to swap their characters',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startWithRule(page, 'The Warrens', [
+			[1, 'Imp'],
+			[2, 'Poisoner'],
+			[3, 'Chef']
+		]);
+		await trackNominations(page);
+		// A good nominee: nothing to swap.
+		await nominate(page, 2, 3);
+		await expect(page.getByRole('alertdialog')).toHaveCount(0);
+		await closeSheet(page);
+		await nominate(page, 2, 1);
+		const ask = page.getByRole('alertdialog', { name: 'The Warrens: swap characters?' });
+		// The rule asking sits at the top (Trevor, 2026-10-23).
+		await expect(ask.getByTestId('rule-header')).toContainText('The Warrens');
+		await ask.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(ask).toBeHidden();
+		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 1: no name, Poisoner')).toBeAttached();
+		await expect(seatLabelled(page, 'Seat 2: no name, Imp')).toBeAttached();
+	}
+);
 
 // https://beardytas.com/garden-of-djinn/the-djinns-bargain/: a nominator may choose to die.
-test("with The Djinn's Bargain, a nomination asks whether the nominator chose to die", async ({
-	page
-}) => {
-	await startWithRule(page, 'The Djinn’s Bargain', [[1, 'Chef']]);
-	await trackNominations(page);
-	await nominate(page, 1, 2);
-	const ask = page.getByRole('alertdialog', {
-		name: /^The Djinn’s Bargain: did .*Seat 1\s?choose to die\?$/
-	});
-	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(ask).toBeHidden();
-	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Chef, dead')).toBeAttached();
-});
+test(
+	"with The Djinn's Bargain, a nomination asks whether the nominator chose to die",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startWithRule(page, 'The Djinn’s Bargain', [[1, 'Chef']]);
+		await trackNominations(page);
+		await nominate(page, 1, 2);
+		const ask = page.getByRole('alertdialog', {
+			name: /^The Djinn’s Bargain: did .*Seat 1\s?choose to die\?$/
+		});
+		await ask.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(ask).toBeHidden();
+		await closeSheet(page);
+		await expect(seatLabelled(page, 'Seat 1: no name, Chef, dead')).toBeAttached();
+	}
+);
 
 // Trevor (2026-10-29): the bank pulls up to show every token, without scrolling; 2026-10-30: by
 // a handle bar, the bank itself growing, not a caret and a second sheet. A token dragged out of
@@ -8472,406 +8677,438 @@ test('reminders keep a line back to their seat, and all of them stay on the boar
 // https://wiki.bloodontheclocktower.com/Huntsman: once per game it chooses a living player; the
 // Damsel, if chosen, becomes a not-in-play Townsfolk. Only the Damsel is offered, and only
 // Townsfolk no one plays.
-test("the Huntsman's step turns the Damsel into a not-in-play Townsfolk", async ({ page }) => {
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Huntsman'],
-		[2, 'Damsel'],
-		[3, 'Chef']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		// The picker keeps its "not on the script" switch between seats.
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
-		await closeSheet(page);
-	}
+test(
+	"the Huntsman's step turns the Damsel into a not-in-play Townsfolk",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Huntsman'],
+			[2, 'Damsel'],
+			[3, 'Chef']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			// The picker keeps its "not on the script" switch between seats.
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			await closeSheet(page);
+		}
 
-	// The step's middle is a character badge in its night text on a phone, which opens that
-	// character instead; its name opens the step.
-	const strip = await walkTo(page, 'Huntsman');
-	// https://wiki.bloodontheclocktower.com/Damsel: the Minions learn of the Damsel at Minion
-	// info, so the Damsel's own step doesn't follow (it wakes only for a Damsel made mid-game).
-	const name = strip.locator('[data-walk-name]');
-	await strip.getByRole('button', { name: 'Next step' }).tap();
-	await expect(name).not.toHaveText('Huntsman');
-	await expect(name).not.toHaveText('Damsel');
-	await strip.getByRole('button', { name: 'Previous step' }).tap();
-	await expect(name).toHaveText('Huntsman');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Huntsman');
-	await expect(step).toBeVisible();
-	await expect(step.getByTestId('change-character')).toContainText('None');
-	await step.getByTestId('change-character').getByRole('button', { name: 'Choose' }).tap();
-	const seats = page.getByRole('dialog', { name: 'Changes character' });
-	await expect(seats.getByRole('button', { name: /Seat 1/ })).toHaveCount(0);
-	await seats.getByRole('button', { name: /Seat 2/ }).tap();
-	const townsfolk = page.getByRole('dialog', { name: 'Choose a character' });
-	await expect(townsfolk.getByRole('button', { name: 'Chef', exact: true })).toHaveCount(0);
-	await townsfolk.getByRole('button', { name: 'Empath', exact: true }).tap();
-	await expect(step.getByTestId('change-character')).toContainText('Empath');
-	await closePane(page);
-	const seat = await openSeat(page, 2);
-	await expect(seat).toContainText(/Townsfolk · Good · Seat 2[\s\S]*Empath/);
-});
+		// The step's middle is a character badge in its night text on a phone, which opens that
+		// character instead; its name opens the step.
+		const strip = await walkTo(page, 'Huntsman');
+		// https://wiki.bloodontheclocktower.com/Damsel: the Minions learn of the Damsel at Minion
+		// info, so the Damsel's own step doesn't follow (it wakes only for a Damsel made mid-game).
+		const name = strip.locator('[data-walk-name]');
+		await strip.getByRole('button', { name: 'Next step' }).tap();
+		await expect(name).not.toHaveText('Huntsman');
+		await expect(name).not.toHaveText('Damsel');
+		await strip.getByRole('button', { name: 'Previous step' }).tap();
+		await expect(name).toHaveText('Huntsman');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Huntsman');
+		await expect(step).toBeVisible();
+		await expect(step.getByTestId('change-character')).toContainText('None');
+		await step.getByTestId('change-character').getByRole('button', { name: 'Choose' }).tap();
+		const seats = page.getByRole('dialog', { name: 'Changes character' });
+		await expect(seats.getByRole('button', { name: /Seat 1/ })).toHaveCount(0);
+		await seats.getByRole('button', { name: /Seat 2/ }).tap();
+		const townsfolk = page.getByRole('dialog', { name: 'Choose a character' });
+		await expect(townsfolk.getByRole('button', { name: 'Chef', exact: true })).toHaveCount(0);
+		await townsfolk.getByRole('button', { name: 'Empath', exact: true }).tap();
+		await expect(step.getByTestId('change-character')).toContainText('Empath');
+		await closePane(page);
+		const seat = await openSeat(page, 2);
+		await expect(seat).toContainText(/Townsfolk · Good · Seat 2[\s\S]*Empath/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Cacklejack: each night but the first, the Storyteller
 // changes any player's character, but never the player the Cacklejack marked Not Me by day.
-test("the Cacklejack's step changes any player's character but the one marked Not Me", async ({
-	page
-}) => {
-	test.slow();
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Cacklejack'],
-		[2, 'Chef'],
-		[3, 'Empath'],
-		[4, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		// The picker keeps its "not on the script" switch between seats.
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
-		// A Traveller's alignment is asked as it is chosen.
-		if (name === 'Cacklejack')
-			await page
-				.getByRole('dialog', { name: 'Alignment' })
-				.getByRole('button', { name: 'Good' })
-				.tap();
-		await closeSheet(page);
-	}
-	await walkTo(page, 'Dusk');
-	await nextNight(page);
-	await putReminder(page, 'Not Me', 2);
+test(
+	"the Cacklejack's step changes any player's character but the one marked Not Me",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Cacklejack'],
+			[2, 'Chef'],
+			[3, 'Empath'],
+			[4, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			// The picker keeps its "not on the script" switch between seats.
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			// A Traveller's alignment is asked as it is chosen.
+			if (name === 'Cacklejack')
+				await page
+					.getByRole('dialog', { name: 'Alignment' })
+					.getByRole('button', { name: 'Good' })
+					.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Dusk');
+		await nextNight(page);
+		await putReminder(page, 'Not Me', 2);
 
-	await walkTo(page, 'Cacklejack');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Cacklejack');
-	await step.getByTestId('change-character').getByRole('button', { name: 'Choose' }).tap();
-	const seats = page.getByRole('dialog', { name: 'Changes character' });
-	await expect(seats.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
-	await seats.getByRole('button', { name: /Seat 3/ }).tap();
-	await page
-		.getByRole('dialog', { name: 'Choose a character' })
-		.getByRole('button', { name: 'Washerwoman', exact: true })
-		.tap();
-	await expect(step.getByTestId('change-character')).toContainText('Washerwoman');
-	await closePane(page);
-	const seat = await openSeat(page, 3);
-	await expect(seat).toContainText(/Townsfolk · Good · Seat 3[\s\S]*Washerwoman/);
-});
+		await walkTo(page, 'Cacklejack');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Cacklejack');
+		await step.getByTestId('change-character').getByRole('button', { name: 'Choose' }).tap();
+		const seats = page.getByRole('dialog', { name: 'Changes character' });
+		await expect(seats.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
+		await seats.getByRole('button', { name: /Seat 3/ }).tap();
+		await page
+			.getByRole('dialog', { name: 'Choose a character' })
+			.getByRole('button', { name: 'Washerwoman', exact: true })
+			.tap();
+		await expect(step.getByTestId('change-character')).toContainText('Washerwoman');
+		await closePane(page);
+		const seat = await openSeat(page, 3);
+		await expect(seat).toContainText(/Townsfolk · Good · Seat 3[\s\S]*Washerwoman/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Farmer: when the Farmer dies at night, an alive good
 // player becomes a Farmer. Its step offers only the alive good players.
-test("the Farmer's step makes an alive good player the new Farmer", async ({ page }) => {
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Farmer'],
-		[2, 'Chef'],
-		[3, 'Poisoner'],
-		[4, 'Imp'],
-		[5, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		// The picker keeps its "not on the script" switch between seats.
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
-		await closeSheet(page);
-	}
-	await walkTo(page, 'Dusk');
-	await nextNight(page);
-	// The Demon kills the Farmer tonight; the Empath is already dead.
-	for (const seat of [1, 5]) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-		await closeSheet(page);
-	}
+test(
+	"the Farmer's step makes an alive good player the new Farmer",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Farmer'],
+			[2, 'Chef'],
+			[3, 'Poisoner'],
+			[4, 'Imp'],
+			[5, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			// The picker keeps its "not on the script" switch between seats.
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Dusk');
+		await nextNight(page);
+		// The Demon kills the Farmer tonight; the Empath is already dead.
+		for (const seat of [1, 5]) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+			await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+			await closeSheet(page);
+		}
 
-	await walkTo(page, 'Farmer');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Farmer');
-	const row = step.getByTestId('pass-on');
-	await expect(row).toContainText('None');
-	await row.getByRole('button', { name: 'Choose' }).tap();
-	const seats = page.getByRole('dialog', { name: 'New character' });
-	await expect(seats.locator('li button')).toHaveCount(1);
-	await seats.getByRole('button', { name: /Seat 2/ }).tap();
-	await expect(row).toContainText('Farmer');
-	await expect(row.getByRole('button', { name: 'Choose' })).toHaveCount(0);
-	await closePane(page);
-	const seat = await openSeat(page, 2);
-	await expect(seat).toContainText(/Townsfolk · Good · Seat 2[\s\S]*Farmer/);
-});
+		await walkTo(page, 'Farmer');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Farmer');
+		const row = step.getByTestId('pass-on');
+		await expect(row).toContainText('None');
+		await row.getByRole('button', { name: 'Choose' }).tap();
+		const seats = page.getByRole('dialog', { name: 'New character' });
+		await expect(seats.locator('li button')).toHaveCount(1);
+		await seats.getByRole('button', { name: /Seat 2/ }).tap();
+		await expect(row).toContainText('Farmer');
+		await expect(row.getByRole('button', { name: 'Choose' })).toHaveCount(0);
+		await closePane(page);
+		const seat = await openSeat(page, 2);
+		await expect(seat).toContainText(/Townsfolk · Good · Seat 2[\s\S]*Farmer/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Barber: if the Barber died today or tonight, the Demon
 // may choose 2 players (not another Demon) to swap characters. Alignments stay; the Demon is
 // faded, still choosable as an override.
-test("the Barber's step swaps two players' characters, keeping alignments", async ({ page }) => {
-	// Two nights and four seats to cast.
-	test.slow();
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Barber'],
-		[2, 'Chef'],
-		[3, 'Poisoner'],
-		[4, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		// The picker keeps its "not on the script" switch between seats.
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
+test(
+	"the Barber's step swaps two players' characters, keeping alignments",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Two nights and four seats to cast.
+		test.slow();
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Barber'],
+			[2, 'Chef'],
+			[3, 'Poisoner'],
+			[4, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			// The picker keeps its "not on the script" switch between seats.
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Dusk');
+		await nextNight(page);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		// Its death asks to place Haircuts Tonight (https://wiki.bloodontheclocktower.com/Barber).
+		await page
+			.getByRole('alertdialog', { name: 'Use the Barber’s ability?' })
+			.getByRole('button', { name: 'Confirm', exact: true })
+			.tap();
 		await closeSheet(page);
-	}
-	await walkTo(page, 'Dusk');
-	await nextNight(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	// Its death asks to place Haircuts Tonight (https://wiki.bloodontheclocktower.com/Barber).
-	await page
-		.getByRole('alertdialog', { name: 'Use the Barber’s ability?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
-	await closeSheet(page);
 
-	await walkTo(page, 'Barber');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Barber');
-	await expect(step).toBeVisible();
-	const swap = step.getByTestId('swap-characters');
-	await expect(swap).toContainText('None');
-	await swap.getByRole('button', { name: 'Choose' }).tap();
-	const first = page.getByRole('dialog', { name: 'Swaps character' });
-	await expect(first.getByRole('button', { name: /Seat 4/ })).toBeVisible();
-	await first.getByRole('button', { name: /Seat 2/ }).tap();
-	const second = page.getByRole('dialog', { name: 'Swaps with' });
-	await expect(second.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
-	await second.getByRole('button', { name: /Seat 3/ }).tap();
-	await expect(swap).toContainText('Poisoner');
-	await expect(swap).toContainText('Chef');
-	await closePane(page);
-	await expect(await openSeat(page, 2)).toContainText(/Minion · Good · Seat 2[\s\S]*Poisoner/);
-	await closeSheet(page);
-	await expect(await openSeat(page, 3)).toContainText(/Townsfolk · Evil · Seat 3[\s\S]*Chef/);
-});
+		await walkTo(page, 'Barber');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Barber');
+		await expect(step).toBeVisible();
+		const swap = step.getByTestId('swap-characters');
+		await expect(swap).toContainText('None');
+		await swap.getByRole('button', { name: 'Choose' }).tap();
+		const first = page.getByRole('dialog', { name: 'Swaps character' });
+		await expect(first.getByRole('button', { name: /Seat 4/ })).toBeVisible();
+		await first.getByRole('button', { name: /Seat 2/ }).tap();
+		const second = page.getByRole('dialog', { name: 'Swaps with' });
+		await expect(second.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
+		await second.getByRole('button', { name: /Seat 3/ }).tap();
+		await expect(swap).toContainText('Poisoner');
+		await expect(swap).toContainText('Chef');
+		await closePane(page);
+		await expect(await openSeat(page, 2)).toContainText(/Minion · Good · Seat 2[\s\S]*Poisoner/);
+		await closeSheet(page);
+		await expect(await openSeat(page, 3)).toContainText(/Townsfolk · Evil · Seat 3[\s\S]*Chef/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Hatter: if it died today or tonight, each Minion and
 // Demon player may choose another character of their own type to become.
-test("the Hatter's step lets each Minion and Demon become another of their type", async ({
-	page
-}) => {
-	// Two nights and four seats to cast.
-	test.slow();
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Hatter'],
-		[2, 'Chef'],
-		[3, 'Poisoner'],
-		[4, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		// The picker keeps its "not on the script" switch between seats.
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
+test(
+	"the Hatter's step lets each Minion and Demon become another of their type",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Two nights and four seats to cast.
+		test.slow();
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Hatter'],
+			[2, 'Chef'],
+			[3, 'Poisoner'],
+			[4, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			// The picker keeps its "not on the script" switch between seats.
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Dusk');
+		await nextNight(page);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		// Its death asks to place Tea Party Tonight (https://wiki.bloodontheclocktower.com/Hatter).
+		await page
+			.getByRole('alertdialog', { name: 'Use the Hatter’s ability?' })
+			.getByRole('button', { name: 'Confirm', exact: true })
+			.tap();
 		await closeSheet(page);
-	}
-	await walkTo(page, 'Dusk');
-	await nextNight(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	// Its death asks to place Tea Party Tonight (https://wiki.bloodontheclocktower.com/Hatter).
-	await page
-		.getByRole('alertdialog', { name: 'Use the Hatter’s ability?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
-	await closeSheet(page);
 
-	await walkTo(page, 'Hatter');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Hatter');
-	await expect(step).toBeVisible();
-	const change = step.getByTestId('change-character');
-	await expect(change).toContainText('None');
-	await change.getByRole('button', { name: 'Choose' }).tap();
-	const seats = page.getByRole('dialog', { name: 'Changes character' });
-	await expect(seats.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
-	await expect(seats.getByRole('button', { name: /Seat 4/ })).toBeVisible();
-	await seats.getByRole('button', { name: /Seat 3/ }).tap();
-	const minions = page.getByRole('dialog', { name: 'Choose a character' });
-	await expect(minions.getByRole('button', { name: 'Poisoner', exact: true })).toHaveCount(0);
-	await expect(minions.getByRole('button', { name: 'Chef', exact: true })).toHaveCount(0);
-	await minions.getByRole('button', { name: 'Spy', exact: true }).tap();
-	await expect(change).toContainText('Spy');
-	// The Demon may still change.
-	await expect(change.getByRole('button', { name: 'Choose' })).toBeVisible();
-	await closePane(page);
-	await expect(await openSeat(page, 3)).toContainText(/Minion · Evil · Seat 3[\s\S]*Spy/);
-});
+		await walkTo(page, 'Hatter');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Hatter');
+		await expect(step).toBeVisible();
+		const change = step.getByTestId('change-character');
+		await expect(change).toContainText('None');
+		await change.getByRole('button', { name: 'Choose' }).tap();
+		const seats = page.getByRole('dialog', { name: 'Changes character' });
+		await expect(seats.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
+		await expect(seats.getByRole('button', { name: /Seat 4/ })).toBeVisible();
+		await seats.getByRole('button', { name: /Seat 3/ }).tap();
+		const minions = page.getByRole('dialog', { name: 'Choose a character' });
+		await expect(minions.getByRole('button', { name: 'Poisoner', exact: true })).toHaveCount(0);
+		await expect(minions.getByRole('button', { name: 'Chef', exact: true })).toHaveCount(0);
+		await minions.getByRole('button', { name: 'Spy', exact: true }).tap();
+		await expect(change).toContainText('Spy');
+		// The Demon may still change.
+		await expect(change.getByRole('button', { name: 'Choose' })).toBeVisible();
+		await closePane(page);
+		await expect(await openSeat(page, 3)).toContainText(/Minion · Evil · Seat 3[\s\S]*Spy/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Engineer: once per game it chooses which Minions or which
 // Demon are in play; the evil players keep their type.
-test("the Engineer's step changes a Minion into another Minion", async ({ page }) => {
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Engineer'],
-		[2, 'Chef'],
-		[3, 'Poisoner'],
-		[4, 'Imp']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		// The picker keeps its "not on the script" switch between seats.
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
-		await closeSheet(page);
+test(
+	"the Engineer's step changes a Minion into another Minion",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Engineer'],
+			[2, 'Chef'],
+			[3, 'Poisoner'],
+			[4, 'Imp']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			// The picker keeps its "not on the script" switch between seats.
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Engineer');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Engineer');
+		const change = step.getByTestId('change-character');
+		await change.getByRole('button', { name: 'Choose' }).tap();
+		const seats = page.getByRole('dialog', { name: 'Changes character' });
+		await expect(seats.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
+		await seats.getByRole('button', { name: /Seat 3/ }).tap();
+		await page
+			.getByRole('dialog', { name: 'Choose a character' })
+			.getByRole('button', { name: 'Scarlet Woman', exact: true })
+			.tap();
+		await expect(change).toContainText('Scarlet Woman');
+		await closePane(page);
+		await expect(await openSeat(page, 3)).toContainText(
+			/Minion · Evil · Seat 3[\s\S]*Scarlet Woman/
+		);
 	}
-	await walkTo(page, 'Engineer');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Engineer');
-	const change = step.getByTestId('change-character');
-	await change.getByRole('button', { name: 'Choose' }).tap();
-	const seats = page.getByRole('dialog', { name: 'Changes character' });
-	await expect(seats.getByRole('button', { name: /Seat 2/ })).toHaveCount(0);
-	await seats.getByRole('button', { name: /Seat 3/ }).tap();
-	await page
-		.getByRole('dialog', { name: 'Choose a character' })
-		.getByRole('button', { name: 'Scarlet Woman', exact: true })
-		.tap();
-	await expect(change).toContainText('Scarlet Woman');
-	await closePane(page);
-	await expect(await openSeat(page, 3)).toContainText(/Minion · Evil · Seat 3[\s\S]*Scarlet Woman/);
-});
+);
 
 // https://wiki.bloodontheclocktower.com/Cult_Leader: each night it becomes the alignment of an
 // alive neighbour. Its step shows its alignment and offers a neighbour's that differs.
-test("the Cult Leader's step offers a living neighbour's alignment", async ({ page }) => {
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Imp'],
-		[2, 'Cult Leader'],
-		[3, 'Chef']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		// The picker keeps its "not on the script" switch between seats.
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
-		await closeSheet(page);
+test(
+	"the Cult Leader's step offers a living neighbour's alignment",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Imp'],
+			[2, 'Cult Leader'],
+			[3, 'Chef']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			// The picker keeps its "not on the script" switch between seats.
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Cult Leader');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Cult Leader');
+		const row = step.getByTestId('neighbour-alignment');
+		await expect(row).toContainText('Good');
+		await row.getByRole('button', { name: 'Make evil' }).tap();
+		await expect(row.getByRole('button', { name: 'Make good' })).toBeVisible();
+		await closePane(page);
+		await expect(await openSeat(page, 2)).toContainText(
+			/Townsfolk · Evil · Seat 2[\s\S]*Cult Leader/
+		);
 	}
-	await walkTo(page, 'Cult Leader');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Cult Leader');
-	const row = step.getByTestId('neighbour-alignment');
-	await expect(row).toContainText('Good');
-	await row.getByRole('button', { name: 'Make evil' }).tap();
-	await expect(row.getByRole('button', { name: 'Make good' })).toBeVisible();
-	await closePane(page);
-	await expect(await openSeat(page, 2)).toContainText(
-		/Townsfolk · Evil · Seat 2[\s\S]*Cult Leader/
-	);
-});
+);
 
 // https://wiki.bloodontheclocktower.com/Summoner: on the 3rd night it points at a player and at
 // a Demon on the character sheet; that player becomes the evil Demon.
-test("the Summoner's Night 3 step makes the chosen player the Demon it points at", async ({
-	page
-}) => {
-	await startGame(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Summoner', exact: true }).tap();
-	await closeSheet(page);
-	await putRunReminder(page, 'Night 3', 1);
+test(
+	"the Summoner's Night 3 step makes the chosen player the Demon it points at",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Summoner', exact: true }).tap();
+		await closeSheet(page);
+		await putRunReminder(page, 'Night 3', 1);
 
-	const step = await openStep(page, 'Summoner');
-	await expect(step.getByTestId('change-character')).toContainText('None');
-	await step.getByTestId('change-character').getByRole('button', { name: 'Choose' }).tap();
-	await page
-		.getByRole('dialog', { name: 'Becomes the Demon' })
-		.getByRole('button', { name: /Seat 2/ })
-		.tap();
-	// The Demon list can be handed to the Summoner: only Demons, nothing of the grimoire.
-	const demons = page.getByRole('dialog', { name: 'Choose a Demon' });
-	await expect(demons.getByRole('button', { name: 'Imp', exact: true })).toBeVisible();
-	await expect(demons).not.toContainText('Seat');
-	await expect(demons.getByRole('button', { name: 'Summoner', exact: true })).toHaveCount(0);
-	await demons.getByRole('button', { name: 'Imp', exact: true }).tap();
-	await expect(step.getByTestId('change-character')).toContainText('Imp');
-	await expect(
-		step.getByTestId('change-character').getByRole('button', { name: 'Show to player' })
-	).toBeVisible();
-	await closePane(page);
-	const seat = await openSeat(page, 2);
-	await expect(seat).toContainText(/Demon · Evil · Seat 2[\s\S]*Imp/);
-});
+		const step = await openStep(page, 'Summoner');
+		await expect(step.getByTestId('change-character')).toContainText('None');
+		await step.getByTestId('change-character').getByRole('button', { name: 'Choose' }).tap();
+		await page
+			.getByRole('dialog', { name: 'Becomes the Demon' })
+			.getByRole('button', { name: /Seat 2/ })
+			.tap();
+		// The Demon list can be handed to the Summoner: only Demons, nothing of the grimoire.
+		const demons = page.getByRole('dialog', { name: 'Choose a Demon' });
+		await expect(demons.getByRole('button', { name: 'Imp', exact: true })).toBeVisible();
+		await expect(demons).not.toContainText('Seat');
+		await expect(demons.getByRole('button', { name: 'Summoner', exact: true })).toHaveCount(0);
+		await demons.getByRole('button', { name: 'Imp', exact: true }).tap();
+		await expect(step.getByTestId('change-character')).toContainText('Imp');
+		await expect(
+			step.getByTestId('change-character').getByRole('button', { name: 'Show to player' })
+		).toBeVisible();
+		await closePane(page);
+		const seat = await openSeat(page, 2);
+		await expect(seat).toContainText(/Demon · Evil · Seat 2[\s\S]*Imp/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Kazali: no Minions are dealt; on the first night the
 // Kazali makes players into evil Minions, one at a time, up to the usual number (one at 8).
-test("the Kazali's first night step makes the usual number of Minions", async ({ page }) => {
-	test.slow();
-	await startGame(page);
-	for (const [seat, name] of [
-		[1, 'Kazali'],
-		[2, 'Chef'],
-		[3, 'Empath']
-	] as const) {
-		const sheet = await openSeat(page, seat);
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
-		const button = picker.getByRole('button', { name, exact: true });
-		if (!(await button.count()))
-			await picker.getByText('Include characters not on the script').tap();
-		await button.tap();
-		await closeSheet(page);
+test(
+	"the Kazali's first night step makes the usual number of Minions",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		for (const [seat, name] of [
+			[1, 'Kazali'],
+			[2, 'Chef'],
+			[3, 'Empath']
+		] as const) {
+			const sheet = await openSeat(page, seat);
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${seat}` });
+			const button = picker.getByRole('button', { name, exact: true });
+			if (!(await button.count()))
+				await picker.getByText('Include characters not on the script').tap();
+			await button.tap();
+			await closeSheet(page);
+		}
+		await walkTo(page, 'Kazali');
+		await openWalkStep(page);
+		const step = nightStep(page, 'Kazali');
+		const change = step.getByTestId('change-character');
+		await expect(change).toContainText('None');
+		await change.getByRole('button', { name: 'Choose' }).tap();
+		const seats = page.getByRole('dialog', { name: 'Changes character' });
+		await expect(seats.getByRole('button', { name: /Seat 1/ })).toHaveCount(0);
+		await seats.getByRole('button', { name: /Seat 2/ }).tap();
+		await page
+			.getByRole('dialog', { name: 'Choose a character' })
+			.getByRole('button', { name: 'Poisoner', exact: true })
+			.tap();
+		await expect(change).toContainText('Poisoner');
+		// One Minion is the usual number for 8 players, so no more are made.
+		await expect(change.getByRole('button', { name: 'Choose' })).toHaveCount(0);
+		await closePane(page);
+		await expect(await openSeat(page, 2)).toContainText(/Minion · Evil · Seat 2[\s\S]*Poisoner/);
 	}
-	await walkTo(page, 'Kazali');
-	await openWalkStep(page);
-	const step = nightStep(page, 'Kazali');
-	const change = step.getByTestId('change-character');
-	await expect(change).toContainText('None');
-	await change.getByRole('button', { name: 'Choose' }).tap();
-	const seats = page.getByRole('dialog', { name: 'Changes character' });
-	await expect(seats.getByRole('button', { name: /Seat 1/ })).toHaveCount(0);
-	await seats.getByRole('button', { name: /Seat 2/ }).tap();
-	await page
-		.getByRole('dialog', { name: 'Choose a character' })
-		.getByRole('button', { name: 'Poisoner', exact: true })
-		.tap();
-	await expect(change).toContainText('Poisoner');
-	// One Minion is the usual number for 8 players, so no more are made.
-	await expect(change.getByRole('button', { name: 'Choose' })).toHaveCount(0);
-	await closePane(page);
-	await expect(await openSeat(page, 2)).toContainText(/Minion · Evil · Seat 2[\s\S]*Poisoner/);
-});
+);
 
 test("the night strip's text scrolls below the step's row, never behind it", async ({ page }) => {
 	phoneStrip();

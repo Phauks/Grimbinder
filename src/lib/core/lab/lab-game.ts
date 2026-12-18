@@ -27,6 +27,7 @@ import { jinxRulesBetween } from '#lib/core/rules/jinxes/jinx-pairs.ts';
 import { reservedHidden } from '#lib/core/modes/draft-seats.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 /**
  * The lab's characters: the official data, plus any custom characters made on this device
@@ -107,6 +108,11 @@ export interface LabSetup {
 	 * setup reminders when the game loads. Default on; off seats every character as it is.
 	 */
 	setupTokens?: boolean;
+	/**
+	 * The game the lab plays (Trevor, 2026-12-18: the Character analyzer chooses its game): its
+	 * setup table deals the seats. Blood on the Clocktower when not given.
+	 */
+	ruleset?: Ruleset;
 }
 
 export interface LabGame {
@@ -208,7 +214,8 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 		players: setup.playerCount,
 		travellers,
 		inPlay,
-		findById: character
+		findById: character,
+		...(setup.ruleset ? { ruleset: setup.ruleset } : {})
 	});
 	const seatedOf = (type: SeatedType) => fixed.filter((id) => typeOf(id) === type).length;
 	const counts = {} as Record<SeatedType, number>;
@@ -256,6 +263,15 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 		take(pool);
 		// The filler is short of this type: any official one.
 		take(officials);
+		// Still short: a character that may be dealt more than once (a Werewolf game's Villagers
+		// and Werewolves) fills the rest of its type with copies.
+		const copied = [...pool, ...officials].find(
+			(c) => c.type === type && changesNothing(c) && canDuplicate(c, inPlay)
+		);
+		while (copied && counts[type] > 0 && filled.length < open) {
+			filled.push(copied.id);
+			counts[type]--;
+		}
 	}
 	// Seats over the counts (more locked than the counts allow): Townsfolk.
 	while (filled.length < open) {
@@ -368,6 +384,20 @@ export function stepCharacter(
 		return c.id;
 	}
 	return undefined;
+}
+
+/**
+ * The lab's characters for another game than Blood on the Clocktower (Trevor, 2026-12-18): that
+ * game's own characters in place of TPI's, playing as its own, so they fill the seats, with no
+ * jinxes. The rest of the data (the night sheet) is kept.
+ */
+export function gameLabData(data: GameData, characters: readonly Character[]): LabData {
+	return {
+		...data,
+		characters,
+		byId: new Map(characters.map((c) => [c.id, c])),
+		jinxes: indexJinxes([])
+	};
 }
 
 /**

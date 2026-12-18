@@ -107,6 +107,7 @@ describe('a whole game written before revision 24', () => {
 		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
 		expect(read.game.game.death.vote).toBe('once');
 		expect(read.game.game.setup.kind).toBe('table');
+		expect(read.game.game.nominations).toEqual(botc.nominations);
 	});
 
 	it('keeps the parts it set', () => {
@@ -118,9 +119,26 @@ describe('a whole game written before revision 24', () => {
 		expect(read.ok && read.game.game.day).toEqual(werewolf.day);
 	});
 
+	it('keeps Travellers joining and Fabled and Loric as rules, from before types had roles', () => {
+		const types = botc.types.map(({ id, one, many, alignment }) => ({ id, one, many, alignment }));
+		const read = readGameFile({ ...game, game: { ...game.game, types }, revision: 25 });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		const roles = Object.fromEntries(read.game.game.types.map((t) => [t.id, t.role]));
+		expect(roles).toEqual({
+			townsfolk: undefined,
+			outsider: undefined,
+			minion: undefined,
+			demon: undefined,
+			traveller: 'joins',
+			fabled: 'rule',
+			loric: 'rule'
+		});
+	});
+
 	it('plays them as nothing from revision 24 on', () => {
 		const read = readGameFile(stampRevision(game));
 		expect(read.ok && read.game.game.day).toEqual({ kind: 'none' });
+		expect(read.ok && read.game.game.nominations).toEqual({});
 	});
 });
 

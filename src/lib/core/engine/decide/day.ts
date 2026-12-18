@@ -14,6 +14,7 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { DAY_MARKS, type DayMark } from '#lib/core/data/parts/day-mark.ts';
 import { actsTwice, dayUsesAllowed } from '#lib/core/rules/abilities/acts-twice.ts';
@@ -76,11 +77,17 @@ function answerNote(
 		note.customAnswer = command.customAnswer.trim();
 }
 
-/** Whether today already has an execution: a player's or the Storyteller's. */
+/**
+ * Whether today already has the executions the game allows a day (its `nominations` part: one
+ * in Blood on the Clocktower), a player's or the Storyteller's. Never, in a game with no limit.
+ */
 function executedToday(game: Game): boolean {
-	return game.today.entries.some(
+	const limit = rulesetOf(game.script).nominations.executionsPerDay;
+	if (limit === undefined) return false;
+	const executions = game.today.entries.filter(
 		(e) => e.kind === 'execution' || e.kind === 'storyteller-execution'
 	);
+	return executions.length >= limit;
 }
 
 /**

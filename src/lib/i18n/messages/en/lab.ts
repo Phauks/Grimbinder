@@ -16,6 +16,7 @@ export const lab = {
 	'lab.next': 'Next jinx partner',
 	'lab.position': '{at} of {total}',
 	'lab.filler': 'Other seats from',
+	'lab.game': 'Game',
 	'lab.filler.all': 'Every character',
 	'lab.setupTokens': 'Apply setup tokens',
 	'lab.startOn': 'Start on',

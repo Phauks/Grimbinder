@@ -18,6 +18,8 @@ export const player = {
 	'player.tab.script': 'Script',
 	'player.tab.night': 'Night',
 	'player.tab.grim': 'Grim',
+	'player.toolbar': 'Your grim',
+	'player.leaveGame': 'Leave game',
 	'player.tab.notes': 'Notes',
 	'player.leaveTitle': 'Leave the script?',
 	'player.leaveBody': 'Your notes, scratch pads and guesses stay on this device.',
@@ -30,6 +32,7 @@ export const player = {
 		other: '{count} votes per nomination'
 	},
 	'player.grim.traveller': 'Traveller: {name}',
+	'player.grim.revealed': 'Was the {name}',
 	'player.grim.guess': 'your guess: {name}',
 	'player.grim.guesses': 'Guesses',
 	'player.grim.offScript': 'Off-script characters',

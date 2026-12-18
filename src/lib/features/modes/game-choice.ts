@@ -5,14 +5,43 @@
  */
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
+import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 
 /** The secret word games, each played on its own screen with no script. */
-export const WORD_GAMES = ['imposter', 'undercover', 'spyfall', 'insider', 'werewords'] as const;
+export const WORD_GAMES = [
+	'imposter',
+	'undercover',
+	'spyfall',
+	'insider',
+	'werewords',
+	'fake-artist'
+] as const;
 export type WordGame = (typeof WORD_GAMES)[number];
 export const isWordGame = (game: string): game is WordGame =>
 	(WORD_GAMES as readonly string[]).includes(game);
+
+/**
+ * One Night and Cheese Thief: hidden-card games of one night and one vote (Trevor, 2026-12-18).
+ * New game only picks one; its own screen sets it up (Trevor: "The point on the new game screen
+ * is to select what game to play, not the details yet").
+ */
+export const TABLE_GAMES = ['one-night', 'cheese-thief'] as const;
+export type TableGame = (typeof TABLE_GAMES)[number];
+export const isTableGame = (game: string): game is TableGame =>
+	(TABLE_GAMES as readonly string[]).includes(game);
+const TABLE_GAME_NAMES = {
+	'one-night': 'one-night.oneNight',
+	'cheese-thief': 'one-night.cheeseThief'
+} as const satisfies Record<TableGame, string>;
+
+/** The election games (Secret Hitler), each played on its own screen with no script. */
+export const isElectionGame = (game: string): boolean => ELECTION_GAMES.some((g) => g.id === game);
+
+/** A game with no script, game mode or special rules: a word, election or table game. */
+export const isScriptless = (game: string): boolean =>
+	isWordGame(game) || isElectionGame(game) || isTableGame(game);
 
 export function gameOptions(): { value: string; label: string }[] {
 	return [
@@ -20,6 +49,14 @@ export function gameOptions(): { value: string; label: string }[] {
 		...WORD_GAMES.map((game) => ({
 			value: game,
 			label: t('modes.beta', { name: t(`word-games.${game}`) })
+		})),
+		...ELECTION_GAMES.map((game) => ({
+			value: game.id,
+			label: t('modes.beta', { name: game.name })
+		})),
+		...TABLE_GAMES.map((game) => ({
+			value: game,
+			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) })
 		}))
 	];
 }

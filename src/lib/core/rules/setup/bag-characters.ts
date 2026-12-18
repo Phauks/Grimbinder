@@ -18,6 +18,11 @@ export function isBagDisabled(character: Character): boolean {
 	return hasSpecial(character, 'selection', 'bag-disabled');
 }
 
+/** Whether TPI's data lets the character itself go in the bag more than once (`bag-duplicate`). */
+export function isBagDuplicate(character: Character): boolean {
+	return hasSpecial(character, 'selection', 'bag-duplicate');
+}
+
 /**
  * The "Is The …" reminder a replace-character character leaves on its seat. Homebrew ones
  * may leave out "The" ("Is Imposter").
@@ -100,7 +105,7 @@ export function canDuplicate(
 	anyCharacter?: AnyDuplicates
 ): boolean {
 	if (anyCharacter && !anyCharacter.notTypes?.includes(character.type)) return true;
-	if (hasSpecial(character, 'selection', 'bag-duplicate')) return true;
+	if (isBagDuplicate(character)) return true;
 	if (setupModifierFor(character)?.copies?.some((n) => n > 0)) return true;
 	return duplicatedByInPlay(character, inPlay);
 }

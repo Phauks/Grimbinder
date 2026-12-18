@@ -10,14 +10,16 @@
 		/** The reason, in words, or none. */
 		problem: string | undefined;
 		onstart: () => void;
+		/** The button's words, when it does more than create the game (One Night deals the cards). */
+		label?: string;
 	}
 
-	let { problem, onstart }: Props = $props();
+	let { problem, onstart, label }: Props = $props();
 </script>
 
 <p class="problem" data-testid="word-game-problem">{problem ?? ''}</p>
 <Button variant="accent" icon="grimoire" disabled={!!problem} onclick={onstart}
-	>{t('modes.start')}</Button
+	>{label ?? t('modes.start')}</Button
 >
 
 <style>

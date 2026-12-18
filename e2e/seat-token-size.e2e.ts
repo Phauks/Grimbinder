@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { toBoard, chooseScript } from './new-game.ts';
@@ -92,7 +93,7 @@ test('a laurel and an avatar never make a seat token smaller, on the board or a 
 	}
 
 	// On the phone's Grim: the player's own seat, with its laurel, against seat 4's.
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const mine = phone.getByTestId('grim-seat').nth(2);
 	const other = phone.getByTestId('grim-seat').nth(3);
 	await expect(mine.locator('svg[data-frame="laurel-olive-demon"]')).toBeAttached();

@@ -56,4 +56,17 @@ describe('checking a shared file', () => {
 		expect(checkSharedFile('collection', collection, data).ok).toBe(true);
 		expect(checkSharedFile('collection', { ...collection, characters: [] }, data).ok).toBe(false);
 	});
+
+	it('reads an art pack as the app reads one, links and image data only', () => {
+		const pack = {
+			kind: 'art-pack',
+			format: 1,
+			id: 'inked',
+			name: 'Inked',
+			pictures: { imp: { evil: 'https://art.test/imp.png' } }
+		};
+		expect(checkSharedFile('art-pack', pack, data)).toEqual({ ok: true, file: pack });
+		const script = { imp: { evil: 'javascript:alert(1)' } };
+		expect(checkSharedFile('art-pack', { ...pack, pictures: script }, data).ok).toBe(false);
+	});
 });

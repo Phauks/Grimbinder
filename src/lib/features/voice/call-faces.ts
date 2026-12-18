@@ -1,0 +1,120 @@
+/**
+ * The faces a device shows in its call (online play, Trevor 2026-12-17: tiles beside the board
+ * as mocked): everyone whose voice or camera the room sends it, and its own. The room decides
+ * who arrives (core/sync/room-voice.ts), so this only puts them in order.
+ */
+import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import type { RemoteMedia } from './voice-call.svelte.ts';
+
+export interface CallFace {
+	/** Speaker id; `you` for this device's own face. */
+	id: string;
+	/** Their name in the room, as everyone else sees it on their face. */
+	name: string;
+	/** Their camera, while it is on and arriving. */
+	video?: MediaStream;
+	/** Their own picture, shown while there is no camera (Trevor, 2026-12-17: not a black screen). */
+	picture?: string;
+	/** The seat they sit in, when they have one: where the board puts their face. */
+	seatId?: string;
+	you?: true;
+}
+
+/** This device's own face's id: never a speaker id, which are member ids or `storyteller`. */
+export const YOU = 'you';
+
+/** What of the call the faces come from (VoiceCall's own state). */
+export interface FacesOf {
+	remote: readonly RemoteMedia[];
+	names: Readonly<Record<string, string>>;
+	pictures: Readonly<Record<string, string>>;
+	/** Each seated speaker's seat. */
+	seats?: Readonly<Record<string, string>>;
+	/** This device's own speaker id, when the room has said. */
+	you?: string;
+	local?: MediaStream;
+	/** This device's camera is off. */
+	cameraOff?: boolean;
+}
+
+/**
+ * The Storyteller first, then everyone else by name, then this device last, as the mockup
+ * (Trevor's pick) has them: a face stays where it is as others join. Your own face only once
+ * you have joined.
+ */
+export function callFaces(call: FacesOf, joined: boolean): CallFace[] {
+	const faces = new Map<string, CallFace>();
+	for (const media of call.remote) {
+		const one = faces.get(media.speaker) ?? faceOf(call, media.speaker);
+		if (media.kind === 'video') one.video = media.stream;
+		faces.set(media.speaker, one);
+	}
+	const others = [...faces.values()].sort(
+		(a, b) =>
+			Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
+	);
+	return joined ? [...others, ownFace(call)] : others;
+}
+
+function faceOf(call: FacesOf, id: string): CallFace {
+	const picture = call.pictures[id];
+	const seatId = call.seats?.[id];
+	return {
+		id,
+		name: call.names[id] ?? '',
+		...(picture ? { picture } : {}),
+		...(seatId ? { seatId } : {})
+	};
+}
+
+/**
+ * This device's own face, by its name and picture in the room: always there, joined or not,
+ * as it carries this device's microphone and camera (OwnFace).
+ */
+export function ownFace(call: FacesOf): CallFace {
+	const own: CallFace = {
+		...(call.you ? faceOf(call, call.you) : { name: '' }),
+		id: YOU,
+		you: true
+	};
+	if (call.local?.getVideoTracks().length && !call.cameraOff) own.video = call.local;
+	return own;
+}
+
+/**
+ * The faces on the board's seats (the On the seats view, Trevor's pick 2026-12-17: "A"), by
+ * seat id: everyone else seated. Your own face, with your microphone and camera on it, and the
+ * Storyteller's, who has no seat, sit in the middle of the board instead (BoardCentreCall).
+ */
+export function seatFaces(faces: readonly CallFace[]): ReadonlyMap<string, CallFace> {
+	return new Map(
+		faces.flatMap((face) => (face.seatId && !face.you ? [[face.seatId, face] as const] : []))
+	);
+}
+
+/**
+ * The faces in the order this device shows them (the Beside the board view): pinned first, in
+ * the order pinned, then the rest in the order dragged (faces never dragged after, in the
+ * room's order), and the enlarged one left out, as it shows big (Trevor, 2026-12-17: "we
+ * don't need to duplicate", "allow pinning multiples", "allow dragging to rearrange").
+ */
+export function arrangeFaces(
+	faces: readonly CallFace[],
+	pinned: readonly string[],
+	order: readonly string[],
+	spotlit?: string
+): CallFace[] {
+	const shown = faces.filter((face) => face.id !== spotlit);
+	const rank = (id: string) => {
+		const at = order.indexOf(id);
+		return at === -1 ? order.length : at;
+	};
+	return [
+		...pinned.flatMap((id) => shown.filter((face) => face.id === id)),
+		...shown
+			.filter((face) => !pinned.includes(face.id))
+			.map((face, at) => ({ face, at }))
+			.sort((a, b) => rank(a.face.id) - rank(b.face.id) || a.at - b.at)
+			.map(({ face }) => face)
+	];
+}

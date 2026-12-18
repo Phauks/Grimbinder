@@ -31,6 +31,8 @@ export type Communication = GameParts['communication'];
 /** What a room plays with until the Storyteller's app says what its game allows. */
 export const DEFAULT_COMMUNICATION: Communication = COMMUNICATION.fallback!;
 export type MediaKind = 'audio' | 'video';
+/** What the Storyteller switches on and off apart: the call's voice, its video, and typed chat. */
+export type CallPart = MediaKind | 'chat';
 
 /** A room players can go to by day, made by the Storyteller. */
 export interface VoiceRoom {
@@ -57,6 +59,16 @@ export interface VoiceState {
 	spectatorsSpeak?: true;
 	/** Only the Storyteller moves people between rooms (Trevor, 2026-12-17: "control movement"). */
 	movementLocked?: true;
+	/** The Storyteller turned voice off: nobody hears anyone (Trevor, 2026-12-17: "a game can
+	 * have one but not the other", such as charades). */
+	noVoice?: true;
+	/** The Storyteller turned video off: nobody sees anyone (an audio only game). */
+	noVideo?: true;
+	/**
+	 * The Storyteller turned typed chat off (Trevor, 2026-12-17: "even if voice and video is on,
+	 * having chat on is still a storyteller decision"); chat works with voice and video off too.
+	 */
+	noChat?: true;
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
 }
@@ -82,6 +94,41 @@ export function communicationOf(voice: VoiceState): Communication {
 
 export function newVoiceState(): VoiceState {
 	return { phase: 'day', rooms: [], at: {} };
+}
+
+/** Whether the room's call carries `kind` now. */
+export function carries(voice: VoiceState, kind: MediaKind): boolean {
+	return kind === 'audio' ? !voice.noVoice : !voice.noVideo;
+}
+
+/** Whether phones connect for voice or video now: not when only chat is on. */
+export function hasMedia(voice: VoiceState | undefined): voice is VoiceState {
+	return !!voice && (carries(voice, 'audio') || carries(voice, 'video'));
+}
+
+/** Whether typed chat is on now. */
+export function chatOn(voice: VoiceState | undefined): boolean {
+	return !!voice && !voice.noChat;
+}
+
+const FLAGS = { audio: 'noVoice', video: 'noVideo', chat: 'noChat' } as const;
+
+/**
+ * The room's online table after the Storyteller turns voice, video or chat (`part`) on or off,
+ * or all of them with no `part`. It is on while any one is; `undefined` is none.
+ */
+export function switchCall(
+	voice: VoiceState | undefined,
+	on: boolean,
+	part?: CallPart
+): VoiceState | undefined {
+	if (!part) return on ? (voice ?? newVoiceState()) : undefined;
+	const next: VoiceState = voice
+		? { ...voice }
+		: { ...newVoiceState(), noVoice: true, noVideo: true, noChat: true };
+	if (on) delete next[FLAGS[part]];
+	else next[FLAGS[part]] = true;
+	return next.noVoice && next.noVideo && next.noChat ? undefined : next;
 }
 
 /** Where `who` is: a room id, or Town. */
@@ -157,6 +204,8 @@ export function receives(
 	speaker: string,
 	kind: MediaKind
 ): boolean {
+	// The Storyteller's own switch comes first: voice or video turned off reaches nobody.
+	if (!carries(voice, kind)) return false;
 	const mode = modeOf(voice, kind === 'audio' ? 'voice' : 'video');
 	return reaches(voice, members, listener, speaker, mode, kind === 'video');
 }

@@ -444,8 +444,7 @@
 						"winner": "good"
 					}
 				}
-			],
-			"waits": "Open alignments: a third team wins only when every listed team is dead (game-end eliminatedWins, engine thread)"
+			]
 		},
 		{
 			"name": "the Vampires win once the Villagers and the Werewolves are all dead",
@@ -477,8 +476,206 @@
 						"winner": "vampires"
 					}
 				}
+			]
+		},
+		{
+			"name": "the Drunk never goes in the bag: a Villager goes in instead, and who is the Drunk is marked after the draw",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Drunk",
+			"quote": "The Drunk believes they're an ordinary Villager until the third night.",
+			"steps": [
+				{
+					"probe": "isReplacedAfterDraw",
+					"character": "uwdrunk",
+					"is": true
+				},
+				{
+					"probe": "planBag",
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"uwdrunk": 1,
+						"villager": 4
+					},
+					"scriptCharacters": ["werewolf", "seer", "uwdrunk", "villager"],
+					"matches": {
+						"tiles": [
+							{
+								"shows": "werewolf"
+							},
+							{
+								"shows": "seer"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							}
+						],
+						"unseated": [
+							{
+								"characterId": "uwdrunk",
+								"label": "Is The Drunk"
+							}
+						]
+					}
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 6,
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"uwdrunk": 1,
+						"villager": 4
+					},
+					"matches": {
+						"expected": {
+							"townsfolk": [6],
+							"outsider": [0],
+							"minion": [0],
+							"demon": [1]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Cupid wakes on the first night only, before the Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: Cupid chooses the two Lovers on the first night.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "cupid", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "when one Lover dies, the board offers the other Lover's death",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: if one of the Lovers is eliminated, the other is eliminated too.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "cupid", "Lover"]
+				},
+				{
+					"reminder": [4, "cupid", "Lover"]
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [4], [], [], []]
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "Random fills 13 players by the table, with copies of the Werewolf",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Game Setup: 3 Werewolves for 12 to 15 players.",
+			"steps": [
+				{
+					"probe": "randomSelection",
+					"players": 13,
+					"selection": {},
+					"random": 0,
+					"matches": {
+						"werewolf": 2,
+						"wolfcub": 1,
+						"villager": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "each Vampire takes one Werewolf's place",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Other Teams: Vampires can replace some Werewolves, keeping the combined count.",
+			"cast": [
+				"werewolf",
+				"vampire",
+				"vampire",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
 			],
-			"waits": "Open alignments: a third team wins only when every listed team is dead (game-end eliminatedWins, engine thread)"
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [10],
+							"minion": [0],
+							"demon": [1],
+							"outsider": [2]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the day view guesses nothing from a Villager's wording",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Villager: no special ability.",
+			"cast": ["werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "villager",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "a player without a Lover token takes nobody with them",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: only the Lovers are linked.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "cupid", "Lover"]
+				},
+				{
+					"reminder": [4, "cupid", "Lover"]
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
 		}
 	]
 }

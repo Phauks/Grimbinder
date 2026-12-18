@@ -67,6 +67,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'players' }
 			},
 			{
+				id: 'chat',
+				icon: 'messages',
+				title: 'showcase.chat',
+				line: 'showcase.chatLine',
+				target: { demo: 'day', view: 'chat' }
+			},
+			{
 				id: 'notes',
 				icon: 'notes',
 				title: 'showcase.notes',
@@ -171,18 +178,39 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/werewords' }
 			},
 			{
+				id: 'secret-hitler',
+				icon: 'players',
+				title: 'showcase.secretHitler',
+				line: 'showcase.secretHitlerLine',
+				target: { page: '/secret-hitler' }
+			},
+			{
+				id: 'fake-artist',
+				icon: 'players',
+				title: 'showcase.fakeArtist',
+				line: 'showcase.fakeArtistLine',
+				target: { page: '/fake-artist' }
+			},
+			{
+				id: 'one-night',
+				icon: 'players',
+				title: 'showcase.oneNight',
+				line: 'showcase.oneNightLine',
+				target: { page: '/one-night' }
+			},
+			{
+				id: 'cheese-thief',
+				icon: 'players',
+				title: 'showcase.cheeseThief',
+				line: 'showcase.cheeseThiefLine',
+				target: { page: '/cheese-thief' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',
 				line: 'showcase.joinLine',
 				target: { page: '/join' }
-			},
-			{
-				id: 'public-games',
-				icon: 'players',
-				title: 'showcase.publicGames',
-				line: 'showcase.publicGamesLine',
-				target: { page: '/public-games' }
 			},
 			{
 				id: 'scripts',

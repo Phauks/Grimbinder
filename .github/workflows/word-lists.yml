@@ -1,0 +1,67 @@
+# Monthly rebuild of the generated word lists for the secret word games (Trevor, 2026-12-18):
+# `npm run words:generate` reads Wikidata, WordNet and last month's English Wikipedia page views
+# (Wikimedia's public dump) by the recipe in scripts/word-lists/recipe.json. When the lists
+# changed, opens or updates one pull request on the `word-lists/generated` branch for review.
+#
+# Uses DATA_SYNC_TOKEN when present, as Data sync does, so CI runs on the pull request.
+name: Word lists
+
+on:
+  schedule:
+    - cron: '41 7 3 * *' # the 3rd of each month, 07:41 UTC, once last month's dump is out
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: word-lists
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: beta
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get install -y lbzip2
+      - name: Last month's English Wikipedia page views
+        run: |
+          MONTH=$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m)
+          echo "MONTH=$MONTH" >> "$GITHUB_ENV"
+          scripts/word-lists/views.sh "$MONTH" > "$RUNNER_TEMP/views.tsv"
+          wc -l "$RUNNER_TEMP/views.tsv"
+      - name: Generate the word lists
+        run: |
+          {
+            echo "Word lists rebuilt by \`npm run words:generate\` from Wikidata, WordNet and English Wikipedia page views for $MONTH."
+            echo
+            echo '```'
+            npm run -s words:generate -- --views "$RUNNER_TEMP/views.tsv" --month "$MONTH" --write
+            echo '```'
+            echo
+            echo 'Read the changed words in `src/lib/core/word-games/generated-lists.json` before merging. Add any unfit word to `scripts/word-lists/blocklist.txt`.'
+          } | tee "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Open or update pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.DATA_SYNC_TOKEN || github.token }}
+          base: beta
+          branch: word-lists/generated
+          delete-branch: true
+          add-paths: |
+            src/lib/core/word-games/generated-lists.json
+            scripts/word-lists/sources.json
+          commit-message: 'Rebuild the generated word lists'
+          title: 'Word games: word lists rebuilt for ${{ env.MONTH }}'
+          body-path: ${{ runner.temp }}/summary.md

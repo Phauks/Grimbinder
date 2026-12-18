@@ -16,6 +16,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
+	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
@@ -105,10 +107,7 @@
 		fullScreen?: boolean;
 		/** More of that corner, before Full screen; told whether the town fills the screen. */
 		corner?: Snippet<[boolean]>;
-		/**
-		 * The player screen's notebook key: with no room and no Storyteller's town, the player
-		 * keeps their own town under it (plan M55, a players-only game).
-		 */
+		/** The notebook key: with no room or Storyteller's town, the player's own town (plan M55). */
 		localKey?: string;
 	}
 
@@ -168,10 +167,8 @@
 		reminders.load(kept);
 		book = kept ? seatNotes(kept) : undefined;
 	});
-	/**
-	 * The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
-	 * on, the town shows only what the table knows, with none of this player's guesses or notes.
-	 */
+	// The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
+	// on, the town shows only what the table knows, with none of this player's guesses or notes.
 	const hiding = $derived(playerSettings.current.hideGuesses);
 	const notes = $derived(hiding ? {} : (book?.notes ?? {}));
 	/** The player's own reminders, hidden by the eye with their guesses. */
@@ -420,14 +417,14 @@
 			name: nameOf(seat),
 			mine: seat.seatId === mine,
 			traveller: characterOf(seat.traveller)?.name,
+			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
 			note: !!notes[seat.seatId]
 		});
 </script>
 
-<!-- Loaded only once a final grimoire arrives: it brings the Storyteller's whole board, which
-     every joining phone would otherwise download before Join game shows. -->
+<!-- Loaded only with a final grimoire, so joining phones don't download the whole board first. -->
 {#if final}{#await import('./FinalGrimoireDialog.svelte') then { default: FinalGrimoireDialog }}<FinalGrimoireDialog
 			bind:open={showFinal}
 			grimoire={final.grimoire}
@@ -474,10 +471,11 @@
 					onfail={() => (logoFailed = true)}
 				/>
 			{/if}
+			{#if !display}<BoardCentreCall />{/if}
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
-				{@const known = characterOf(seat.traveller)}
+				{@const known = characterOf(seat.traveller ?? seat.revealed)}
 				<!-- A Traveller's seat takes only an alignment, shown in its icon's colour. -->
 				{@const team = known && !hiding ? travellerTeam(guesses, seat.seatId)?.team : undefined}
 				<!-- Every guess on the token at once, split when there are two or three (Trevor,
@@ -519,7 +517,9 @@
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						marks={notes[seat.seatId] ? marks : undefined}
+						{camera}
 					/>
+					{#snippet camera(covers: boolean)}<SeatCamera seatId={seat.seatId} {covers} />{/snippet}
 					{#snippet marks()}
 						<!-- The board's own mark (SeatNoteMark): tapping it opens the note, as on the board. -->
 						<SeatNoteMark />
@@ -722,14 +722,14 @@
 		width: 100%;
 		/* No taller than the room above the tab bar, so ring and tray (--foot-room) show
 		   unscrolled (fitAboveBar, Trevor 2026-11-16: B), or with Notes beside, the room above
-		   them (--panel-room). An upright screen keeps 60dvh of ring: a short phone scrolls. */
+		   them (--panel-room). Upright, a 60dvh floor (short phones scroll); beside a pane, none. */
 		height: max(var(--floor), min(var(--tall), var(--fit-height, var(--tall))));
 		--tall: var(--panel-room, calc(75dvh + var(--foot-room, 0rem)));
-		--floor: 40dvh;
+		--floor: var(--board-floor, 40dvh);
 	}
 	@media (orientation: portrait) {
 		.town {
-			--floor: calc(60dvh + var(--foot-room, 0rem));
+			--floor: var(--board-floor, calc(60dvh + var(--foot-room, 0rem)));
 		}
 	}
 	/* On a themed screen the town keeps the board's own surface, as on the Storyteller's. */

@@ -1669,6 +1669,31 @@
 						"reminders": ["Dead"]
 					},
 					{
+						"id": "cupid",
+						"name": "Cupid",
+						"team": "townsfolk",
+						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup"
+								}
+							},
+							"linkedDeath": {
+								"token": "Lover"
+							},
+							"reminderTargets": {
+								"Lover": {
+									"seat": "any",
+									"note": "One of the two Lovers Cupid chose."
+								}
+							},
+							"marksChoice": ["Lover"]
+						},
+						"firstNightReminder": "Cupid points to two players. Place a Lover token beside each. Wake the two Lovers so they see each other.",
+						"reminders": ["Lover", "Lover"]
+					},
+					{
 						"id": "uwmayor",
 						"name": "Mayor",
 						"team": "townsfolk",
@@ -1859,10 +1884,8 @@
 						"id": "uwdrunk",
 						"name": "Drunk",
 						"team": "townsfolk",
-						"ability": "You believe you are a Villager. On the third night, you are shown your real role.",
+						"ability": "You believe you are an ordinary Villager until the third night, when the Moderator shows you your real role.",
 						"rules": {
-							"believesOtherCharacter": true,
-							"believesType": "townsfolk",
 							"wakesWhen": {
 								"nightAfterDay": 2
 							},
@@ -1870,9 +1893,45 @@
 								"other": {
 									"stage": "changes"
 								}
+							},
+							"reminderTargets": {
+								"Is The Drunk": {
+									"seat": "any",
+									"shown": ["townsfolk"],
+									"note": "Beside the Villager token of the player who is really the Drunk."
+								}
+							},
+							"setupPrep": {
+								"reminders": [
+									{
+										"label": "Is The Drunk",
+										"text": "Put [Is The Drunk] on the Drunk. Mix a Werewolf, a Villager and all the roles not otherwise in play, and draw one without revealing it: it becomes the Drunk's role",
+										"target": {
+											"self": true
+										},
+										"reason": "The Drunk is dealt a Villager; this marks who really is the Drunk",
+										"first": true
+									}
+								]
+							},
+							"setupModifier": {
+								"summary": "Dealt a Villager",
+								"ops": [],
+								"notes": ["Put a Villager in the bag instead of the Drunk."]
 							}
 						},
-						"otherNightReminder": "On the third night, wake the Drunk and show them their real role."
+						"otherNightReminder": "On the third night, wake the Drunk and show them their real role.",
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-disabled"
+							},
+							{
+								"type": "reveal",
+								"name": "replace-character"
+							}
+						],
+						"remindersGlobal": ["Is The Drunk"]
 					},
 					{
 						"id": "minion",
@@ -1978,7 +2037,8 @@
 										"type": "demon",
 										"values": [-1]
 									}
-								]
+								],
+								"perCopy": true
 							},
 							"reminderTargets": {
 								"Bitten": {

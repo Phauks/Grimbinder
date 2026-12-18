@@ -8,6 +8,7 @@
  * recommendation, as at a real table).
  */
 import {
+	chatOn,
 	communicationOf,
 	modeOf,
 	reaches,
@@ -62,6 +63,8 @@ export interface ChatMessage {
 	to?: string;
 	/** The line it answers, by id: phones show it from their own chat, when they have it. */
 	replyTo?: string;
+	/** A player asks the Storyteller for a word in private (the Storyteller chat only). */
+	consult?: true;
 }
 
 /** A message's text, trimmed and cut to length; `null` when empty. */
@@ -109,7 +112,7 @@ export function chatRecipients(
  */
 export function canChat(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
 	const mode = modeOf(voice, 'chat');
-	if (mode === 'off') return false;
+	if (mode === 'off' || !chatOn(voice)) return false;
 	if (who === STORYTELLER) return mode === 'open' || inCall(voice, who);
 	const member = members.find((m) => m.memberId === who);
 	if (!member) return false;
@@ -134,9 +137,9 @@ export function neighboursOf(members: readonly VoiceMember[], who: string): stri
 }
 
 /**
- * Whether `from` may send a private message to `to` now. Anyone may message the Storyteller and
- * the Storyteller anyone; between players, as the game's `private` says for this phase; a
- * spectator messages only the Storyteller.
+ * Whether `from` may send a private message through the call to `to` now: between players, as
+ * the game's `private` says for this phase. Never with the Storyteller: the room keeps that chat
+ * for the game (storyteller-chat.ts), with or without the call.
  */
 export function canMessage(
 	voice: VoiceState,
@@ -144,10 +147,10 @@ export function canMessage(
 	from: string,
 	to: string
 ): boolean {
-	if (from === to) return false;
+	if (from === to || !chatOn(voice)) return false;
 	const known = (who: string) => who === STORYTELLER || members.some((m) => m.memberId === who);
 	if (!known(from) || !known(to)) return false;
-	if (from === STORYTELLER || to === STORYTELLER) return true;
+	if (from === STORYTELLER || to === STORYTELLER) return false;
 	const seated = (who: string) => members.some((m) => m.memberId === who && m.seated);
 	if (!seated(from) || !seated(to)) return false;
 	const rule = communicationOf(voice)[voice.phase].private;
@@ -178,7 +181,7 @@ export function canSpectatorChat(
 	members: readonly VoiceMember[],
 	who: string
 ): boolean {
-	if (!communicationOf(voice).spectatorChat) return false;
+	if (!communicationOf(voice).spectatorChat || !chatOn(voice)) return false;
 	return who === STORYTELLER || isSpectator(members, who);
 }
 

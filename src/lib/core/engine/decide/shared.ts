@@ -1,5 +1,7 @@
 /** What the engine's deciders share: limits, refusing a command, and the checks they use. */
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import {
 	defaultAlignment,
 	isSeatable,
@@ -137,7 +139,8 @@ function inPlay(game: Game, ctx: EngineContext): Set<CharacterId> {
 
 /**
  * Characters the game holds that `script` lacks: seat tokens and true characters, reminder
- * tokens, bluffs and bag tiles. Travellers, Fabled and Loric need not be on a script.
+ * tokens, bluffs and bag tiles. Types that join or are rules (Travellers, Fabled, Loric) need not
+ * be on a script.
  */
 export function offScript(game: Game, script: Script, ctx: EngineContext): CharacterId[] {
 	const ids = inPlay(game, ctx);
@@ -154,8 +157,8 @@ export function offScript(game: Game, script: Script, ctx: EngineContext): Chara
 		// A generic reminder belongs to no character, so no script lists it (Trevor,
 		// 2026-10-24: "generic is not on the script").
 		if (id === GENERIC_REMINDER_ID) return false;
-		const type = ctx.characters.get(id)?.type;
-		const exempt = type === 'traveller' || type === 'fabled' || type === 'loric';
+		const role = typeRole(rulesetOf(script), ctx.characters.get(id)?.type);
+		const exempt = role === 'joins' || role === 'rule';
 		return !exempt && !isOnScript(script, id);
 	});
 }
@@ -594,7 +597,7 @@ export function checkNomination(
 		warn('already-nominated', 'this player has already nominated today');
 	}
 	const nominees = others.map((e) => (e.kind === 'nomination' ? e.nominee : STORYTELLER));
-	if (nominees.includes(nominee)) {
+	if (rulesetOf(game.script).nominations.nominatedOnce && nominees.includes(nominee)) {
 		warn('already-nominee', 'this player has already been nominated today');
 	}
 }

@@ -1,3 +1,4 @@
+import { frameNames, openTab, playerFrame } from './tabs.ts';
 import { paneDay, closePane, paneIsSheet } from './players.ts';
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Locator } from '@playwright/test';
@@ -18,23 +19,25 @@ test("the Storyteller's player view has the players' status row and day timer", 
 
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
 	const status = script.getByTestId('players-status');
-	// Setup, over the tabs as on /play.
+	// Setup, over the game screen as on /play.
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	await expect(status).toHaveText('Setup');
 	const statusBox = (await status.boundingBox())!;
-	const tabsBox = (await script.getByRole('tablist').boundingBox())!;
+	const tabsBox = (await script.getByRole('tablist').first().boundingBox())!;
 	expect(statusBox.y + statusBox.height).toBeLessThanOrEqual(tabsBox.y + 1);
 	// On a wide, short window the whole town fits under the tabs, with no scrolling to reach
 	// its bottom seats (Trevor, 2026-10-27: cut off on a desktop window).
 	const device = page.viewportSize()!;
 	await page.setViewportSize({ width: 1600, height: 820 });
-	await script.getByRole('tab', { name: 'Grim' }).tap();
+	// The pane beside the grim, so no bar along the bottom.
+	await expect(script.getByTestId('player-screen-bar')).toHaveCount(0);
+	await openTab(script, 'Grim');
 	await expect(async () => {
 		const town = (await script.getByTestId('player-grim').boundingBox())!;
 		const scroll = (await script.getByTestId('script-scroll').boundingBox())!;
 		expect(town.y + town.height).toBeLessThanOrEqual(scroll.y + scroll.height + 1);
 	}).toPass();
-	await script.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(script, 'Script');
 	await page.setViewportSize(device);
 	await page.keyboard.press('Escape');
 	await expect(script).toBeHidden();
@@ -136,28 +139,41 @@ test("the Storyteller's player view has the players' status row and day timer", 
 	await expect(view.getByTestId('players-timer').getByRole('img')).toBeVisible();
 });
 
-/** Every button on the player screen's title line and in its Grim tab's corner, by name. */
-async function playerScreenButtons(screen: Locator, titleLine: Locator) {
+/** The game screen's toolbar over the player's grim (PlayerPane). */
+const toolbar = (screen: Locator) => screen.getByRole('toolbar', { name: 'Your grim' });
+
+/**
+ * Every button in the player screen's toolbar, past ☰ and where the game is up to (which say
+ * what each side may do), and in its Grim tab's corner, by name.
+ */
+async function playerScreenButtons(screen: Locator) {
 	const names = (buttons: Locator) =>
 		buttons.evaluateAll((all) =>
 			all
+				.filter((b) => {
+					// Past the toolbar's own ☰ and status; the grim cover, a dialog beside the
+					// Storyteller's ☰, holds a whole player screen.
+					const bar = b.closest('[role="toolbar"][aria-label="Your grim"]');
+					const own = b.closest('.game-lead, [data-testid="player-status-row"]');
+					return !(bar && own && bar.contains(own));
+				})
 				.map((b) => b.getAttribute('data-testid') ?? b.getAttribute('aria-label') ?? b.textContent)
 				.map((n) => (n ?? '').trim())
 				.sort()
 		);
-	const title = await names(titleLine.getByRole('button'));
-	await screen.getByRole('tab', { name: 'Grim' }).tap();
+	const title = await names(toolbar(screen).getByRole('button'));
+	await openTab(screen, 'Grim');
 	const corner = screen.getByTestId('full-screen-corner');
 	await expect(corner.getByRole('button', { name: 'Full screen' })).toBeVisible();
 	const grim = await names(corner.getByRole('button'));
-	const tabs = await names(screen.getByRole('tab'));
-	await screen.getByRole('tab', { name: 'Script' }).tap();
+	const tabs = await frameNames(screen);
+	await openTab(screen, 'Script');
 	return { title, grim, tabs };
 }
 
 // The two sides are one screen (Trevor, 2026-10-28: "It should be the same feature!!!!"): a
 // button a phone in the room has on its title line or its Grim tab, the Storyteller's view has
-// too (Messages and Full screen were missing).
+// too (Full screen was missing).
 test("the Storyteller's player view has every button a phone in the room has", async ({
 	page,
 	browser
@@ -176,40 +192,21 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
-	await expect(phone.getByTestId('message-button')).toBeEnabled();
-	await expect(phone.getByRole('tab', { name: 'Grim' })).toBeVisible();
-	const phoneButtons = await playerScreenButtons(
-		phone.locator('main'),
-		phone.getByTestId('page-actions')
-	);
+	await expect(playerFrame(phone).first()).toBeVisible();
+	const phoneButtons = await playerScreenButtons(phone.locator('main'));
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
-	const boardButtons = await playerScreenButtons(script, script.getByTestId('dialog-head-actions'));
+	const boardButtons = await playerScreenButtons(script);
 	expect(boardButtons).toEqual(phoneButtons);
 
-	// The status row sits as far under the byline as the screen's side margin, on both
-	// (Trevor, 2026-10-28: "Increase space after author name to status bar").
-	for (const [screen, side] of [
-		[phone.locator('main'), phone.locator('main')],
-		[script, script]
-	] as const) {
-		const row = (await screen.getByTestId('player-status-row').boundingBox())!;
-		const byline = (await screen.getByTestId('script-byline').first().boundingBox())!;
-		const edge = (await side.boundingBox())!;
-		expect(Math.abs(row.y - (byline.y + byline.height) - (row.x - edge.x))).toBeLessThan(3);
+	// Where the game is up to is in the toolbar on both, as the Storyteller's day and timer.
+	for (const screen of [phone.locator('main'), script]) {
+		await expect(toolbar(screen).getByTestId('player-status-row')).toBeVisible();
 	}
 
-	// The Storyteller's copy of the message sheet sends nothing: no player of the room is behind it.
-	await script.getByTestId('message-button').tap();
-	const sheet = page.getByRole('dialog', { name: 'Message the Storyteller' });
-	await sheet.getByRole('textbox', { name: 'Message' }).fill('Hello');
-	await expect(sheet.getByRole('button', { name: 'Send' })).toBeDisabled();
-	await page.keyboard.press('Escape');
-	await expect(sheet).toBeHidden();
-
 	// Full screen fills the screen from the Storyteller's view as it does on the phone.
-	await script.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(script, 'Grim');
 	await script.getByRole('button', { name: 'Full screen' }).tap();
 	const stage = script.locator('[data-filled]');
 	await expect(stage).toBeVisible();
@@ -222,7 +219,7 @@ test("the Storyteller's player view has every button a phone in the room has", a
 
 /** The Grim tab as drawn: its corner's buttons (and whether each is on) and its seats' places. */
 async function grimLayout(screen: Locator) {
-	await screen.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(screen, 'Grim');
 	const town = screen.getByTestId('player-grim');
 	await expect(town.getByTestId('grim-seat')).toHaveCount(8);
 	const buttons = await screen
@@ -274,7 +271,7 @@ async function grimLayout(screen: Locator) {
 			].join(' ');
 		})
 	);
-	await screen.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(screen, 'Script');
 	return { buttons, places, styles };
 }
 
@@ -298,7 +295,7 @@ test("the grim cover's Player view is the board's Script, seat for seat", async 
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
-	const fromBoard = await playerScreenButtons(script, script.getByTestId('dialog-head-actions'));
+	const fromBoard = await playerScreenButtons(script);
 	const boardGrim = await grimLayout(script);
 	await page.keyboard.press('Escape');
 	await expect(script).toBeHidden();
@@ -308,8 +305,6 @@ test("the grim cover's Player view is the board's Script, seat for seat", async 
 	await cover.getByRole('button', { name: 'Player view' }).tap();
 	const view = page.getByRole('dialog', { name: 'Trouble Brewing' });
 	await expect(view.getByTestId('cover-player-view')).toBeVisible();
-	expect(await playerScreenButtons(view, view.getByTestId('dialog-head-actions'))).toEqual(
-		fromBoard
-	);
+	expect(await playerScreenButtons(view)).toEqual(fromBoard);
 	expect(await grimLayout(view)).toEqual(boardGrim);
 });

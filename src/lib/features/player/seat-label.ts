@@ -12,6 +12,8 @@ export interface SeatLabelParts {
 	mine: boolean;
 	/** The Traveller the town was told about, by name. */
 	traveller?: string;
+	/** A dead player's character, by name, where the game reveals it (Werewolf). */
+	revealed?: string;
 	/** The player's guesses, by name, front first; none while they are hidden. */
 	guesses: readonly string[];
 	/** The player's reminders on the seat, in words. */
@@ -29,6 +31,7 @@ export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
 	// No ghost vote to spend (the Banshee killed by the Demon), as the board says.
 	if (seat.votes !== undefined) words.push(t('player.grim.votes', { count: seat.votes }));
 	if (parts.traveller) words.push(t('player.grim.traveller', { name: parts.traveller }));
+	if (parts.revealed) words.push(t('player.grim.revealed', { name: parts.revealed }));
 	if (parts.guesses.length) words.push(t('player.grim.guess', { name: parts.guesses.join(', ') }));
 	if (parts.reminders.length)
 		words.push(t('player.grim.hasReminders', { labels: parts.reminders.join(', ') }));

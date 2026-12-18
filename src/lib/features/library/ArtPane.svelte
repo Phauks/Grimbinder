@@ -2,6 +2,7 @@
 	import { artFor, artPackText, type ArtPack } from '#lib/core/art/art-pack.ts';
 	import type { CharacterName, GameData } from '#lib/core/data/index.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -14,7 +15,8 @@
 
 	/**
 	 * A character art pack in the Library's pane (Trevor, 2026-12-17): its author and about, each
-	 * character's picture as a token, and Download and Delete. Settings' Character art chooses it.
+	 * character's picture as a token, and Download, Publish to the Workshop (2026-12-18) and
+	 * Delete. Settings' Character art chooses it.
 	 */
 	interface Props {
 		open?: boolean;
@@ -25,6 +27,7 @@
 
 	let { open = $bindable(false), pack, data, inline }: Props = $props();
 	let deleting = $state(false);
+	let publishing = $state(false);
 
 	/**
 	 * Each character it pictures, by name where the app knows the character, else by the id the
@@ -39,7 +42,7 @@
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name))
 	);
-	const NO_LEAVES = { firstNight: false, otherNight: false, reminders: 0 };
+	const NO_MARKS = { firstNight: false, otherNight: false, reminders: 0 };
 </script>
 
 <ItemPane bind:open title={pack.name} {inline}>
@@ -48,6 +51,11 @@
 			icon="download"
 			label={t('library.download')}
 			onclick={() => downloadFile(fileNameFor(pack.name, pack.id), artPackText(pack))}
+		/>
+		<IconButton
+			icon="publish"
+			label={t('workshop.publish.button')}
+			onclick={() => (publishing = true)}
 		/>
 		<DeleteButton label={t('art.delete', { name: pack.name })} onclick={() => (deleting = true)} />
 	{/snippet}
@@ -64,12 +72,25 @@
 			{#each pictured as p (p.id)}
 				<li>
 					<!-- eslint-disable-next-line grim/names-as-badges -- the pack's own picture, named on it -->
-					<TokenFace src={p.src} label={p.name} name={p.name} leaves={NO_LEAVES} size={72} />
+					<TokenFace src={p.src} label={p.name} name={p.name} marks={NO_MARKS} size={72} />
 				</li>
 			{/each}
 		</ul>
 	</div>
 </ItemPane>
+
+{#if publishing}
+	<!-- Its pictures are named by Blood on the Clocktower's character ids, as Settings uses them. -->
+	<PublishDialog
+		bind:open={publishing}
+		kind="art-pack"
+		itemKey={artKey(pack.id)}
+		file={pack}
+		name={pack.name}
+		about={pack.about}
+		game="botc"
+	/>
+{/if}
 
 <ConfirmDialog
 	bind:open={deleting}

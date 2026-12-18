@@ -2,6 +2,7 @@
  * How a seat is named. One helper for the board's alerts, confirmations and seat sheet
  * (component review, 2026-10-18: three copies, all in English).
  */
+import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 import { seatNumber, type Game, type SeatId } from '#lib/core/model/index.ts';
 import type { Alignment, CharacterType, PlayerName } from '#lib/core/data/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -40,7 +41,7 @@ export function seatCharacterLine(
 ): string {
 	const seat = t('common.seat', { number });
 	if (!type) return seat;
-	const typeText = type[0].toUpperCase() + type.slice(1);
+	const typeText = typeLabel(type);
 	const alignmentText = t(
 		alignment === 'good'
 			? 'characters.good'

@@ -8,8 +8,10 @@ import { sidePane } from './side-pane.svelte.ts';
 class PlayersDialog {
 	/** A seat whose notes should come into view on Notes, from its note mark. */
 	seat = $state<SeatId>();
-	/** A seat whose row should open on Players, from its mark while messages wait. */
+	/** A seat whose row should open on Players. */
 	player = $state<SeatId>();
+	/** A player whose Storyteller chat should open on Chat, by member id. */
+	chatWith = $state<string>();
 	/** Count off (plan J40), from the board's ⋯. */
 	countOff = $state(false);
 	/** Travellers choose on their phones, from an arriving or choosing seat's sheet. */
@@ -42,10 +44,19 @@ class PlayersDialog {
 		sidePane.show('notes');
 	}
 
-	/** Opens Players on one player's row, with their messages (Trevor, 2026-10-29). */
+	/** Opens Players on one player's row (Trevor, 2026-10-29). */
 	showPlayer(seatId: SeatId): void {
 		this.player = seatId;
 		sidePane.show('players');
+	}
+
+	/**
+	 * Opens Chat on one player's chat with the Storyteller, which took over their messages
+	 * (Trevor, 2026-12-17: "Yes, as a two-way chat").
+	 */
+	showChat(memberId: string): void {
+		this.chatWith = memberId;
+		sidePane.show('chat');
 	}
 }
 

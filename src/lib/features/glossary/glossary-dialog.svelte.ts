@@ -4,7 +4,7 @@
  */
 class GlossaryDialogState {
 	open = $state(false);
-	/** The shown entry, by `glossaryKey`. */
+	/** The shown entry, by its term id. */
 	key = $state<string>();
 
 	show(key: string | undefined): void {

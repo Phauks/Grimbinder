@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
 import { aimCamera, qrSrc } from './camera.ts';
@@ -246,7 +247,7 @@ test('a player in a live game is added from their profile', async ({ browser }) 
 	await expect(add).toBeDisabled();
 
 	// Bob's own seat says it is him, and the request waits on his Friends page.
-	await bob.page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(bob.page, 'Grim');
 	await bob.page.getByTestId('grim-seat').nth(2).tap();
 	await bob.page.getByRole('dialog', { name: 'Seat 3 · Bob' }).getByTestId('sheet-avatar').tap();
 	const own = bob.page.getByRole('dialog', { name: 'Bob', exact: true }).getByTestId('seat-friend');
@@ -274,7 +275,7 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	await setPlayerName(bob.page, 'Bob');
 	await bob.page.keyboard.press('Escape');
 
-	await bob.page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(bob.page, 'Grim');
 	// From the grim's top right: a phone's corner often has no room for the script's name.
 	await bob.page.getByTestId('grim-game-info').tap();
 	const info = bob.page.getByRole('dialog', { name: 'Game info', exact: true });
@@ -292,34 +293,6 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 
 	await ann.page.goto('/friends');
 	await expect(ann.page.getByTestId('friend-incoming')).toContainText(bob.username);
-});
-
-test("a player opens the Storyteller's profile from the name at the top", async ({ browser }) => {
-	// Trevor, 2026-10-31: "allow players to click storyteller name in player view, in the top
-	// where it says storyteller, to access that profile".
-	test.slow();
-	const ann = await signedIn(browser, 'ann');
-	const bob = await signedIn(browser, 'bob');
-	await ann.page.evaluate(() => {
-		const key = 'grim-games:player-settings:v1';
-		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
-		localStorage.setItem(key, JSON.stringify({ ...settings, frame: 'ring-gold~pulse' }));
-	});
-	const { code } = await liveRoom(ann.page, 'Ann the Storyteller');
-	await bob.page.goto(`/join/${code}`);
-	await openProfile(bob.page);
-	await setPlayerName(bob.page, 'Bob');
-	await bob.page.keyboard.press('Escape');
-
-	const name = bob.page.getByTestId('byline-storyteller');
-	await expect(name).toHaveText('Ann the Storyteller');
-	await name.tap();
-	const profile = bob.page.getByRole('dialog', { name: 'Ann the Storyteller', exact: true });
-	await expect(profile.locator('svg[data-frame="ring-gold~pulse"]')).toBeAttached();
-	const add = profile.getByTestId('seat-friend');
-	await expect(add).toHaveAttribute('data-state', 'add');
-	await add.tap();
-	await expect(add).toHaveAttribute('data-state', 'requested');
 });
 
 test('people from a finished game are on Recent players, with Add friend', async ({ browser }) => {

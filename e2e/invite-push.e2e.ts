@@ -11,6 +11,17 @@ import { openSettingsDialog } from './shell.ts';
 
 const LABEL = 'Notify me of game invites';
 
+/**
+ * Waits for the service worker, which a push subscription needs (device-push's claim awaits
+ * `serviceWorker.ready`). A fresh browser installs it by precaching the whole build, which can
+ * outlast a poll's 5 seconds while other tests run.
+ */
+async function serviceWorkerReady(page: Page) {
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+	});
+}
+
 /** What the account says about this device's invite notifications. */
 async function pushState(page: Page): Promise<{ on: boolean; pushedAt?: number }> {
 	return page.evaluate(async (endpoint) => {
@@ -35,6 +46,7 @@ test('invite notifications start off, and turning them on keeps this device on t
 	await expect(toggle).toBeEnabled();
 	expect(await pushState(bob.page)).toEqual({ on: false });
 
+	await serviceWorkerReady(bob.page);
 	await bob.page.getByText(LABEL, { exact: true }).tap();
 	await expect(toggle).toBeChecked();
 	await expect.poll(() => pushState(bob.page)).toEqual({ on: true });
@@ -69,6 +81,7 @@ test("a friend's invite is pushed to a device with invite notifications on", asy
 	await fakePush(bob.page);
 	await befriend(ann, bob);
 	await bob.page.goto('/friends');
+	await serviceWorkerReady(bob.page);
 	await bob.page.getByText(LABEL, { exact: true }).tap();
 	await expect(bob.page.getByRole('checkbox', { name: LABEL })).toBeChecked();
 	await expect.poll(() => pushState(bob.page)).toEqual({ on: true });

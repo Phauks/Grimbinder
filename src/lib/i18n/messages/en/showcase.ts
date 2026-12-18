@@ -20,6 +20,8 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
+	'showcase.chat': 'Chat',
+	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',
@@ -52,13 +54,24 @@ export const showcase = {
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
+	'showcase.secretHitler': 'Secret Hitler',
+	'showcase.secretHitlerLine':
+		'Elect a government and pass its cards in secret, with the tracks on the board, on one device passed round.',
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
+	'showcase.oneNight': 'One Night',
+	'showcase.oneNightLine':
+		'One night, one vote: cards swap in the dark, then the table has to find a Werewolf.',
+	'showcase.cheeseThief': 'Cheese Thief',
+	'showcase.cheeseThiefLine':
+		'Each player’s die says when they wake. Someone took the cheese, and the table has one vote to find them.',
+	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
+	'showcase.fakeArtistLine':
+		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.join': 'Join game',
-	'showcase.joinLine': 'Players join on their phones with the room code.',
-	'showcase.publicGames': 'Public games',
-	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
+	'showcase.joinLine':
+		'Players join on their phones with the room code, or find a public game to join.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',

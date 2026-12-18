@@ -39,9 +39,29 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 		fileKind(file) === 'game' && isObject(file.game)
 			? { ...file, game: { ...CLOCKTOWER_PARTS_BEFORE_24, ...file.game } }
 			: file,
-	// 25 let a mode change parts of its game (`game` in a mode file): older files read unchanged.
-	24: (file) => file
+	// 25 added the `nominations` part, whose limits a game that leaves it out doesn't have; a
+	// whole game written before it played with Blood on the Clocktower's, so it keeps them.
+	24: (file) =>
+		fileKind(file) === 'game' && isObject(file.game)
+			? { ...file, game: { nominations: botc.nominations, ...file.game } }
+			: file,
+	// 26 added a type's `role`, dealt when left out. Before it, the Traveller type joined beyond
+	// the table and the Fabled and Loric types were rules, so a whole game keeps them that way.
+	25: (file) =>
+		fileKind(file) === 'game' && isObject(file.game) && Array.isArray(file.game.types)
+			? { ...file, game: { ...file.game, types: file.game.types.map(roleBefore26) } }
+			: file,
+	// 27 let a mode change parts of its game (`game` in a mode file): older files read unchanged.
+	26: (file) => file
 };
+
+/** The role a type had, by its id, until revision 26 gave each type its own. */
+function roleBefore26(type: unknown): unknown {
+	if (!isObject(type) || type.role !== undefined) return type;
+	if (type.id === 'traveller') return { ...type, role: 'joins' };
+	if (type.id === 'fabled' || type.id === 'loric') return { ...type, role: 'rule' };
+	return type;
+}
 
 /** What a whole game that left these parts out played with until revision 24. */
 const CLOCKTOWER_PARTS_BEFORE_24 = {

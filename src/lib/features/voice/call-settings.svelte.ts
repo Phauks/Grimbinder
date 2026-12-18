@@ -1,0 +1,76 @@
+/**
+ * How this device takes part in a game's call, kept in this browser only: where the faces
+ * show, how big and in what frame, and whether its microphone and camera start on.
+ */
+import { readParsed, writeStored } from '#lib/ui/stored.ts';
+
+const KEY = 'grim-games:call-settings:v1';
+
+/**
+ * Where the faces show (Trevor, 2026-12-17: "We need options, alternative views ... build it
+ * in a way that we can design others in the future"). Each is its own layout fed the same
+ * faces (CameraView): on the seats of the board, or in a column beside it.
+ */
+export const CAMERA_VIEWS = ['seats', 'beside'] as const;
+export type CameraView = (typeof CAMERA_VIEWS)[number];
+
+/**
+ * How big a face is on its seat (Trevor, 2026-12-17: "change the videos so it takes up the
+ * space of the token, and the token they are is small"): small at the token's edge, or filling
+ * the seat with the token small on it.
+ */
+export const FACE_SIZES = ['small', 'big'] as const;
+export type FaceSize = (typeof FACE_SIZES)[number];
+
+/**
+ * The shape of every face's frame (Trevor, 2026-12-17: "circles or squares/rectangles of the
+ * original video"): a circle, a square, or the camera's own rectangle.
+ */
+export const FACE_SHAPES = ['circle', 'square', 'video'] as const;
+export type FaceShape = (typeof FACE_SHAPES)[number];
+
+export interface CallSettings {
+	/** Faces on the seats unless picked otherwise (Trevor's pick, 2026-12-17: "A"). */
+	view: CameraView;
+	size: FaceSize;
+	shape: FaceShape;
+	/** The microphone starts on: a table where people talk, as they would sitting round it. */
+	mic: boolean;
+	/** The camera starts off until this device turns it on once, then as it was last left. */
+	camera: boolean;
+}
+
+const DEFAULTS: CallSettings = {
+	view: 'seats',
+	size: 'small',
+	shape: 'circle',
+	mic: true,
+	camera: false
+};
+
+function parse(raw: unknown): CallSettings {
+	const stored = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+	return {
+		view: CAMERA_VIEWS.find((view) => view === stored.view) ?? DEFAULTS.view,
+		size: FACE_SIZES.find((size) => size === stored.size) ?? DEFAULTS.size,
+		shape: FACE_SHAPES.find((shape) => shape === stored.shape) ?? DEFAULTS.shape,
+		mic: stored.mic !== false,
+		camera: stored.camera === true
+	};
+}
+
+class CallSettingsState {
+	#current = $state<CallSettings>(readParsed(KEY, parse));
+
+	get current(): CallSettings {
+		return this.#current;
+	}
+
+	update(patch: Partial<CallSettings>): void {
+		this.#current = { ...this.#current, ...patch };
+		// Private browsing or full storage: it lasts until the page closes.
+		writeStored(KEY, this.#current);
+	}
+}
+
+export const callSettings = new CallSettingsState();

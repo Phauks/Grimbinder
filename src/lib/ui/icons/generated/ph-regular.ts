@@ -3,6 +3,7 @@ import type { IconMap } from '../types.ts';
 import ph_armchair from '~icons/ph/armchair';
 import ph_arrow_arc_left from '~icons/ph/arrow-arc-left';
 import ph_arrow_arc_right from '~icons/ph/arrow-arc-right';
+import ph_arrow_bend_up_left from '~icons/ph/arrow-bend-up-left';
 import ph_arrow_bend_up_right from '~icons/ph/arrow-bend-up-right';
 import ph_arrow_clockwise from '~icons/ph/arrow-clockwise';
 import ph_arrow_counter_clockwise from '~icons/ph/arrow-counter-clockwise';
@@ -56,6 +57,7 @@ import ph_eraser from '~icons/ph/eraser';
 import ph_export from '~icons/ph/export';
 import ph_eye from '~icons/ph/eye';
 import ph_eye_slash from '~icons/ph/eye-slash';
+import ph_flag from '~icons/ph/flag';
 import ph_flask from '~icons/ph/flask';
 import ph_folder from '~icons/ph/folder';
 import ph_folder_open from '~icons/ph/folder-open';
@@ -93,6 +95,8 @@ import ph_map_trifold from '~icons/ph/map-trifold';
 import ph_mask_happy from '~icons/ph/mask-happy';
 import ph_mask_sad from '~icons/ph/mask-sad';
 import ph_megaphone from '~icons/ph/megaphone';
+import ph_microphone from '~icons/ph/microphone';
+import ph_microphone_slash from '~icons/ph/microphone-slash';
 import ph_minus from '~icons/ph/minus';
 import ph_minus_circle from '~icons/ph/minus-circle';
 import ph_moon from '~icons/ph/moon';
@@ -105,6 +109,7 @@ import ph_pause from '~icons/ph/pause';
 import ph_pen_nib from '~icons/ph/pen-nib';
 import ph_pencil_simple from '~icons/ph/pencil-simple';
 import ph_person_simple_walk from '~icons/ph/person-simple-walk';
+import ph_phone_x from '~icons/ph/phone-x';
 import ph_play from '~icons/ph/play';
 import ph_play_circle from '~icons/ph/play-circle';
 import ph_plus from '~icons/ph/plus';
@@ -114,6 +119,7 @@ import ph_printer from '~icons/ph/printer';
 import ph_prohibit from '~icons/ph/prohibit';
 import ph_projector_screen from '~icons/ph/projector-screen';
 import ph_push_pin from '~icons/ph/push-pin';
+import ph_push_pin_slash from '~icons/ph/push-pin-slash';
 import ph_puzzle_piece from '~icons/ph/puzzle-piece';
 import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
@@ -124,8 +130,10 @@ import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
 import ph_skull from '~icons/ph/skull';
 import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
+import ph_smiley from '~icons/ph/smiley';
 import ph_sparkle from '~icons/ph/sparkle';
 import ph_speaker_high from '~icons/ph/speaker-high';
+import ph_squares_four from '~icons/ph/squares-four';
 import ph_stamp from '~icons/ph/stamp';
 import ph_star from '~icons/ph/star';
 import ph_star_half from '~icons/ph/star-half';
@@ -146,6 +154,8 @@ import ph_user_list from '~icons/ph/user-list';
 import ph_user_plus from '~icons/ph/user-plus';
 import ph_users_four from '~icons/ph/users-four';
 import ph_users_three from '~icons/ph/users-three';
+import ph_video_camera from '~icons/ph/video-camera';
+import ph_video_camera_slash from '~icons/ph/video-camera-slash';
 import ph_warning from '~icons/ph/warning';
 import ph_x from '~icons/ph/x';
 import ph_yin_yang from '~icons/ph/yin-yang';
@@ -154,6 +164,7 @@ const icons: IconMap = {
 	'ph:armchair': ph_armchair,
 	'ph:arrow-arc-left': ph_arrow_arc_left,
 	'ph:arrow-arc-right': ph_arrow_arc_right,
+	'ph:arrow-bend-up-left': ph_arrow_bend_up_left,
 	'ph:arrow-bend-up-right': ph_arrow_bend_up_right,
 	'ph:arrow-clockwise': ph_arrow_clockwise,
 	'ph:arrow-counter-clockwise': ph_arrow_counter_clockwise,
@@ -207,6 +218,7 @@ const icons: IconMap = {
 	'ph:export': ph_export,
 	'ph:eye': ph_eye,
 	'ph:eye-slash': ph_eye_slash,
+	'ph:flag': ph_flag,
 	'ph:flask': ph_flask,
 	'ph:folder': ph_folder,
 	'ph:folder-open': ph_folder_open,
@@ -244,6 +256,8 @@ const icons: IconMap = {
 	'ph:mask-happy': ph_mask_happy,
 	'ph:mask-sad': ph_mask_sad,
 	'ph:megaphone': ph_megaphone,
+	'ph:microphone': ph_microphone,
+	'ph:microphone-slash': ph_microphone_slash,
 	'ph:minus': ph_minus,
 	'ph:minus-circle': ph_minus_circle,
 	'ph:moon': ph_moon,
@@ -256,6 +270,7 @@ const icons: IconMap = {
 	'ph:pen-nib': ph_pen_nib,
 	'ph:pencil-simple': ph_pencil_simple,
 	'ph:person-simple-walk': ph_person_simple_walk,
+	'ph:phone-x': ph_phone_x,
 	'ph:play': ph_play,
 	'ph:play-circle': ph_play_circle,
 	'ph:plus': ph_plus,
@@ -265,6 +280,7 @@ const icons: IconMap = {
 	'ph:prohibit': ph_prohibit,
 	'ph:projector-screen': ph_projector_screen,
 	'ph:push-pin': ph_push_pin,
+	'ph:push-pin-slash': ph_push_pin_slash,
 	'ph:puzzle-piece': ph_puzzle_piece,
 	'ph:scroll': ph_scroll,
 	'ph:shapes': ph_shapes,
@@ -275,8 +291,10 @@ const icons: IconMap = {
 	'ph:sign-in': ph_sign_in,
 	'ph:skull': ph_skull,
 	'ph:sliders-horizontal': ph_sliders_horizontal,
+	'ph:smiley': ph_smiley,
 	'ph:sparkle': ph_sparkle,
 	'ph:speaker-high': ph_speaker_high,
+	'ph:squares-four': ph_squares_four,
 	'ph:stamp': ph_stamp,
 	'ph:star': ph_star,
 	'ph:star-half': ph_star_half,
@@ -297,6 +315,8 @@ const icons: IconMap = {
 	'ph:user-plus': ph_user_plus,
 	'ph:users-four': ph_users_four,
 	'ph:users-three': ph_users_three,
+	'ph:video-camera': ph_video_camera,
+	'ph:video-camera-slash': ph_video_camera_slash,
 	'ph:warning': ph_warning,
 	'ph:x': ph_x,
 	'ph:yin-yang': ph_yin_yang
