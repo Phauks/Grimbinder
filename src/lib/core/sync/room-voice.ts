@@ -31,6 +31,8 @@ export type Communication = GameParts['communication'];
 /** What a room plays with until the Storyteller's app says what its game allows. */
 export const DEFAULT_COMMUNICATION: Communication = COMMUNICATION.fallback!;
 export type MediaKind = 'audio' | 'video';
+/** What the Storyteller switches on and off apart: the call's voice, its video, and typed chat. */
+export type CallPart = MediaKind | 'chat';
 
 /** A room players can go to by day, made by the Storyteller. */
 export interface VoiceRoom {
@@ -62,6 +64,11 @@ export interface VoiceState {
 	noVoice?: true;
 	/** The Storyteller turned video off: nobody sees anyone (an audio only game). */
 	noVideo?: true;
+	/**
+	 * The Storyteller turned typed chat off (Trevor, 2026-12-17: "even if voice and video is on,
+	 * having chat on is still a storyteller decision"); chat works with voice and video off too.
+	 */
+	noChat?: true;
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
 }
@@ -94,23 +101,34 @@ export function carries(voice: VoiceState, kind: MediaKind): boolean {
 	return kind === 'audio' ? !voice.noVoice : !voice.noVideo;
 }
 
+/** Whether phones connect for voice or video now: not when only chat is on. */
+export function hasMedia(voice: VoiceState | undefined): voice is VoiceState {
+	return !!voice && (carries(voice, 'audio') || carries(voice, 'video'));
+}
+
+/** Whether typed chat is on now. */
+export function chatOn(voice: VoiceState | undefined): boolean {
+	return !!voice && !voice.noChat;
+}
+
+const FLAGS = { audio: 'noVoice', video: 'noVideo', chat: 'noChat' } as const;
+
 /**
- * The room's call after the Storyteller turns voice or video (`kind`) on or off, or the whole
- * call with no `kind`. The call is on while either is; `undefined` is no call.
+ * The room's online table after the Storyteller turns voice, video or chat (`part`) on or off,
+ * or all of them with no `part`. It is on while any one is; `undefined` is none.
  */
 export function switchCall(
 	voice: VoiceState | undefined,
 	on: boolean,
-	kind?: MediaKind
+	part?: CallPart
 ): VoiceState | undefined {
-	if (!kind) return on ? (voice ?? newVoiceState()) : undefined;
+	if (!part) return on ? (voice ?? newVoiceState()) : undefined;
 	const next: VoiceState = voice
 		? { ...voice }
-		: { ...newVoiceState(), noVoice: true, noVideo: true };
-	const flag = kind === 'audio' ? 'noVoice' : 'noVideo';
-	if (on) delete next[flag];
-	else next[flag] = true;
-	return next.noVoice && next.noVideo ? undefined : next;
+		: { ...newVoiceState(), noVoice: true, noVideo: true, noChat: true };
+	if (on) delete next[FLAGS[part]];
+	else next[FLAGS[part]] = true;
+	return next.noVoice && next.noVideo && next.noChat ? undefined : next;
 }
 
 /** Where `who` is: a room id, or Town. */

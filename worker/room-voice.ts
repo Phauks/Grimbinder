@@ -9,6 +9,7 @@ import {
 	allToTown,
 	communicationOf,
 	hasCall,
+	hasMedia,
 	setMovementLocked,
 	STORYTELLER,
 	switchCall,
@@ -198,6 +199,7 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),
+			...(voice.noChat && { noChat: true as const }),
 			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
 			...(privateTo.length > 0 && { privateTo })
 		});
@@ -487,14 +489,16 @@ export function voiceMessage(
 				else if (voice) {
 					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY, MODERATION_KEY]);
 				}
+				// Only chat left on: phones close their connections, and the room forgets them.
+				if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
 				tellViews(ctx, next, room);
 				tellModeration(await loadModeration(ctx), rosterOf(room), voiceSockets(ctx));
 				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
-				if (next && voice && sfu) await syncAll(host, sfu, room);
+				if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
 				return;
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
-			if (!voice) return send(ws, { type: 'voice-unavailable', reason: 'off' });
+			if (!hasMedia(voice)) return send(ws, { type: 'voice-unavailable', reason: 'off' });
 			if (message.type === 'voice-join') {
 				// Taken out of the call by the Storyteller: no joining until let back.
 				if (isRemoved(await loadModeration(ctx), speaker)) {

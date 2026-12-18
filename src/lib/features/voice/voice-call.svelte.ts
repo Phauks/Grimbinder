@@ -97,7 +97,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
 	/** Why voice can't be used here, when `status` is `unavailable` or `failed`. */
 	problem = $state<string>();
-	/** The room's voice state as this device may know it; `on` false until the Storyteller starts it. */
+	/** The call (its voice or video) is on; false until the Storyteller starts it, and while only chat is. */
 	on = $state(false);
 	view = $state<VoiceView>();
 	/**
@@ -649,9 +649,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 				// Sent after every (re)connect of the room socket: the room forgot this device's session.
 				this.keeper.signal({ type: 'socket-back' });
 				return;
-			case 'voice-view':
+			case 'voice-view': {
+				// The call is voice or video: with only chat on, phones don't connect.
+				const media = message.on && !(message.noVoice && message.noVideo);
 				// The Storyteller ended the call: out of it, ready to be in it again when it restarts.
-				if (!message.on && this.on && (this.#pc || this.local)) {
+				if (!media && this.on && (this.#pc || this.local)) {
 					this.#want = undefined;
 					this.#offByRoom = [];
 					this.keeper.left();
@@ -659,11 +661,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.status = 'ready';
 				}
 				// Started again after the room turned this device down while it was off: in again.
-				if (message.on && this.status === 'unavailable' && this.#ice.length) {
+				if (media && this.status === 'unavailable' && this.#ice.length) {
 					this.status = 'ready';
 					this.problem = undefined;
 				}
-				this.on = message.on;
+				this.on = media;
 				this.view = message.view;
 				this.names = message.names;
 				this.you = message.you;
@@ -674,11 +676,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 					])
 				);
 				this.seats = message.seats ?? {};
-				this.#carry('audio', message.on && !message.noVoice);
-				this.#carry('video', message.on && !message.noVideo);
+				this.#carry('audio', media && !message.noVoice);
+				this.#carry('video', media && !message.noVideo);
 				this.chatAllowed(message);
 				this.#rescope(message.view);
 				return;
+			}
 			case 'voice-joined':
 				this.#queue(async () => {
 					if (message.sdp)

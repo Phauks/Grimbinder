@@ -9,6 +9,7 @@ export const voice = {
 	'voice.call.title': 'Call',
 	'voice.call.voice': 'Voice',
 	'voice.call.video': 'Video',
+	'voice.call.chat': 'Chat',
 	'voice.call.town': 'Town',
 	'voice.call.storyteller': 'Storyteller',
 	'voice.call.withStoryteller': 'With the Storyteller',
