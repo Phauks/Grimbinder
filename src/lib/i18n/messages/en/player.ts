@@ -62,10 +62,10 @@ export const player = {
 	'player.local.noneDead': 'None dead',
 	'player.local.host': 'Host',
 	'player.local.storyteller': '{Host}',
-	'player.local.localGrim': 'Local Grim',
+	'player.local.local': 'Local',
 	'player.local.storytellerHint':
 		'You run the game on this device. Players can join on their phones.',
-	'player.local.localGrimHint':
+	'player.local.localHint':
 		'The {Host} runs the game outside the app. Keep your own town on this phone.',
 	'player.local.newGame': 'New game',
 	'player.local.newGameTitle': 'Start a new game?',

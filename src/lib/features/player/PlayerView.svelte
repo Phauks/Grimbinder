@@ -340,12 +340,12 @@
 		};
 	}
 
-	/** A Local Grim game this phone keeps: the header offers New game (Trevor, 2026-11-10). */
+	/** A Local game this phone keeps: the header offers New game (Trevor, 2026-11-10). */
 	const localGame = $derived(
 		!!script && !inRoom && !join && !!key && !!keptLocalTown(key)?.seats.length
 	);
 	/**
-	 * The Local Grim games shown as the game screen (PlayerPane). A town begun on the script
+	 * The Local games shown as the game screen (PlayerPane). A town begun on the script
 	 * page's Grim tab moves there once the player turns from that tab, not while a seat is being
 	 * named on it; one opened as a game, or kept from before, is there from the start.
 	 */
@@ -368,7 +368,7 @@
 	}
 
 	/**
-	 * The game screen (PlayerPane), in a room or a Local Grim game: one toolbar row over the
+	 * The game screen (PlayerPane), in a room or a Local game: one toolbar row over the
 	 * grim in place of the page's header (Trevor, 2026-12-17: the Storyteller's screen for
 	 * players). A room vote's ballot is a page of its own, so not while one is open.
 	 */
@@ -519,7 +519,7 @@
 {/snippet}
 
 <!-- The same screen the Storyteller's player view shows (PlayerScreen): the game screen in a
-     room or a Local Grim game, the script's page of tabs otherwise. In a room, the table's own
+     room or a Local game, the script's page of tabs otherwise. In a room, the table's own
      column of the Players breakdown is picked for the player (Trevor, 2026-10-26: "so players
      don't have to think"). -->
 {#snippet screen(game: boolean)}
@@ -559,7 +559,7 @@
 	/>
 {/snippet}
 
-<!-- More's Session: a Local Grim's New game, and leaving the game, which asks first
+<!-- More's Session: a Local game's New game, and leaving the game, which asks first
      (LeaveGuard), as leaving from the drawer does. -->
 {#snippet gameSession()}
 	<div class="session">

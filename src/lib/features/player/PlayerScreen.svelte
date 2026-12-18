@@ -36,7 +36,7 @@
 		town?: PlayerGrimTown & { guessKey: string };
 		/** Where the notes are kept (`scriptKey`, `saved:<id>`, `game:<key>` or the cover's). */
 		notesKey: string | undefined;
-		/** In a game (a room, or a Local Grim game): the game screen. With a town, always. */
+		/** In a game (a room, or a Local game): the game screen. With a town, always. */
 		game?: boolean;
 		tab?: string;
 		/** The game screen's toolbar: where the game is up to, then its buttons (PlayerPane). */

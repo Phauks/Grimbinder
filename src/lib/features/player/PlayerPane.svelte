@@ -66,7 +66,7 @@
 		status?: Snippet;
 		/** The toolbar's buttons, at its right (Print, Share). */
 		actions?: Snippet;
-		/** More's Session: leaving the game, a Local Grim's New game. None, no Session. */
+		/** More's Session: leaving the game, a Local game's New game. None, no Session. */
 		session?: Snippet;
 		/**
 		 * The screen's tab as the script page names them (`script`, `night`, `grim`, `notes`):
