@@ -85,10 +85,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'which earned achievements this device shows on the profile'
 	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
-	'grim-games:backgrounds:library:v1': {
-		home: 'device',
-		why: 'backgrounds added to the Library from the Workshop or a file'
-	},
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:character-art:v1': {
