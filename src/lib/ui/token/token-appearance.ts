@@ -112,11 +112,11 @@ export interface TokenAppearance {
 	/** The character's name curved along the bottom of grimoire tokens (Trevor, 2026-10-16). */
 	boardNames: boolean;
 	/**
-	 * The side leaves that mark a character who acts on the first night (left) and other
-	 * nights (right), and whether night order numbers sit on them in badges (Trevor,
-	 * 2026-10-17; 2026-10-22: one setting with the leaves).
+	 * Night order numbers in badges on the sides of a character who acts on the first night
+	 * (left) and other nights (right) (Trevor, 2026-10-17). They replace the night leaves
+	 * (Trevor, 2026-12-17: "remove leaves, just turn to numbers").
 	 */
-	nightLeaves: NightLeaves;
+	nightBadges: boolean;
 	/** Size of those badges, on the same 50% to 200% range. */
 	nightBadgeScale: number;
 	/** The widest a reminder's words run, on REMINDER_LABEL_WIDTH. */
@@ -141,10 +141,6 @@ export interface TokenAppearance {
 	inlineNameBadgeScale: number;
 	/** The top leaves that count a character's reminder tokens (Trevor, 2026-10-18). */
 	reminderLeaves: boolean;
-	/** The setup flower at the bottom right of a character that changes setup; off by default. */
-	setupFlower: boolean;
-	/** Whether the setup flower shortens the name on the token to stay clear of it (off, Trevor 2026-10-19). */
-	setupMovesName: boolean;
 	/**
 	 * The highlight on reminders that belong to a held seat or the night's step (Trevor,
 	 * 2026-10-20: "reminder glow effects, on/off and how they look").
@@ -154,9 +150,6 @@ export interface TokenAppearance {
 }
 
 /** A ring round the reminder, a glow, or both, as a picked seat (SeatToken). */
-/** Off, the leaves alone, or the leaves with night order numbers on them. */
-export const NIGHT_LEAVES = ['off', 'leaves', 'numbers'] as const;
-export type NightLeaves = (typeof NIGHT_LEAVES)[number];
 export const REMINDER_HIGHLIGHT_LOOKS = ['ring', 'glow', 'both'] as const;
 export type ReminderHighlightLook = (typeof REMINDER_HIGHLIGHT_LOOKS)[number];
 /**
@@ -174,7 +167,7 @@ export const DEFAULT_TOKEN_APPEARANCE: TokenAppearance = {
 	tokenIconScale: 1,
 	reminderIconScale: 1,
 	boardNames: false,
-	nightLeaves: 'leaves',
+	nightBadges: true,
 	nightBadgeScale: 1,
 	reminderLabelWidth: 1.5,
 	reminderLabelWrap: false,
@@ -185,8 +178,6 @@ export const DEFAULT_TOKEN_APPEARANCE: TokenAppearance = {
 	inlineNameIconScale: 1,
 	inlineNameBadgeScale: 1,
 	reminderLeaves: true,
-	setupFlower: false,
-	setupMovesName: false,
 	reminderHighlight: true,
 	reminderHighlightLook: 'ring'
 };
@@ -218,12 +209,7 @@ export function parseTokenAppearance(raw: unknown): TokenAppearance {
 		// Earlier builds' `namePlacement` and `playerNamePlacement` are dropped: the character
 		// name always curves along the edge and the player name is always a badge.
 		boardNames: input.boardNames === true,
-		// Earlier builds' `nightNumbers` switch: on became Leaves and numbers.
-		nightLeaves: oneOf(
-			NIGHT_LEAVES,
-			input.nightLeaves,
-			input.nightNumbers === true ? 'numbers' : 'leaves'
-		),
+		nightBadges: input.nightBadges !== false,
 		nightBadgeScale: parseScale(input.nightBadgeScale),
 		reminderLabelWidth: parseLabelWidth(input.reminderLabelWidth),
 		reminderLabelWrap: input.reminderLabelWrap === true,
@@ -236,8 +222,6 @@ export function parseTokenAppearance(raw: unknown): TokenAppearance {
 		// Earlier builds' `inlineReminderIcons` is dropped: chips in text always show the
 		// owner's icon (Trevor, 2026-10-18).
 		reminderLeaves: input.reminderLeaves !== false,
-		setupFlower: input.setupFlower === true,
-		setupMovesName: input.setupMovesName === true,
 		reminderHighlight: input.reminderHighlight !== false,
 		reminderHighlightLook: oneOf(REMINDER_HIGHLIGHT_LOOKS, input.reminderHighlightLook, 'ring')
 		// Earlier builds' `reminderIcon` switch is dropped: the owner's icon always shows, and

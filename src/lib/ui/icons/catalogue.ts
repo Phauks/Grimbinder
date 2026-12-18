@@ -249,6 +249,13 @@ export const ICON_SLOTS = {
 	rotateAnticlockwise: { label: 'Rotate anticlockwise', choices: ['ph:arrow-arc-left'] },
 	rotateClockwise: { label: 'Rotate clockwise', choices: ['ph:arrow-arc-right'] },
 	spread: { label: 'Distribute', choices: ['ph:circle-dashed', 'ph:dots-three-circle'] },
+	/** The room map (plan M105) and the furniture it can hold. */
+	roomMap: { label: 'Room map', choices: ['ph:map-trifold', 'ph:armchair'] },
+	couch: { label: 'Couch', choices: ['ph:couch'] },
+	armchair: { label: 'Armchair', choices: ['ph:armchair'] },
+	chair: { label: 'Chair', choices: ['ph:chair', 'ph:office-chair'] },
+	cushion: { label: 'Floor cushion', choices: ['ph:cylinder', 'ph:circle'] },
+	furnitureTable: { label: 'Table', choices: ['ph:desk', 'ph:picnic-table'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

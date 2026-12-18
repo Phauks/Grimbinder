@@ -55,6 +55,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'note-lists.e2e.ts',
 			'number-token.e2e.ts',
 			'reminder-tray-parity.e2e.ts',
+			'room-map.e2e.ts',
 			'scratch-pad.e2e.ts',
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
@@ -260,6 +261,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 1,
 		files: [
+			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
 			'character-lab.e2e.ts',
 			'glossary.e2e.ts',
@@ -280,6 +282,7 @@ export const E2E_AREAS: E2eArea[] = [
 		features: [
 			'scripts',
 			'library',
+			'art',
 			'script-builder',
 			'character-builder',
 			'character-lab',

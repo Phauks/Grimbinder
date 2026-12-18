@@ -11,7 +11,7 @@ import { reminderPrompt } from '#lib/core/rules/reminders/reminder-prompts.ts';
 import { OFFICIAL_RULES, rulesOf } from './index.ts';
 
 const dir = new URL('./', import.meta.url);
-const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+const files = readdirSync(dir).filter((f) => f.endsWith('.json') && !f.endsWith('.tests.json'));
 const data = committedGameData();
 
 describe('official rules files (data/rules/<id>.json)', () => {

@@ -732,9 +732,10 @@
 		flex-wrap: wrap;
 		gap: var(--space-1);
 	}
-	/* Small enough that the four seated types fit one line on a phone. */
+	/* Small enough that the four seated types fit one line on a phone (an iPhone 13, with a
+	   little room to spare in Atkinson Hyperlegible Next). */
 	.types {
-		font-size: 0.75rem;
+		font-size: 0.7rem;
 	}
 	/* Search, then Show only selected right beside it, as in setup. */
 	.find {
