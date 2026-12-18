@@ -31,8 +31,7 @@
 		overflow: hidden;
 	}
 	.medallion.earned {
-		border-color: var(--heading);
-		box-shadow: 0 0 0 0.12rem color-mix(in oklch, var(--heading) 35%, transparent);
+		border: 0.15rem solid var(--heading);
 	}
 	.medallion:not(.earned) {
 		filter: grayscale(1);
