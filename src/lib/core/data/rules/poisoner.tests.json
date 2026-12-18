@@ -1,0 +1,335 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Poisoned Slayer's shot at Imp fails",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#Examples",
+			"quote": "During the night, the Poisoner poisons the Slayer. The next day, the Slayer tries to slay the Imp. Nothing happens. The Slayer now has no ability.",
+			"cast": ["slayer", "imp", "poisoner", "chef", "monk"],
+			"steps": [
+				{
+					"poisoned": "slayer"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "slayer",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "slayer",
+					"target": "imp",
+					"is": "maybe"
+				},
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "imp",
+					"day": true,
+					"includes": {
+						"cause": "slayer",
+						"flags": [
+							{
+								"code": "impaired",
+								"seatIds": ["@slayer"]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned Empath gets wrong count, then correct",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#Examples",
+			"quote": "The poisoned Empath, who neighbours two evil players, learns a \"0.” The next night, the Empath, no longer poisoned, learns the correct information: a \"2.”",
+			"cast": ["empath", "imp", "chef", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": false
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 2
+					},
+					"is": true
+				},
+				{
+					"poisoned": "empath"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"matches": {
+						"unreliable": "poisoned",
+						"range": {
+							"truth": 2
+						}
+					}
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Poisoned Investigator gets misleading Baron info",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#Examples",
+			"quote": "The Investigator is poisoned. They learn that one of two players is the Baron, even though neither is a Minion. (Or even the right players, but the wrong Minion type.)",
+			"cast": ["investigator", "chef", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "investigator"
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@chef", "@monk"],
+						"characterId": "baron"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 4: Poisoned Undertaker names the wrong dead character (the Undertaker)",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#Examples",
+			"quote": "The Undertaker is poisoned. Even though the Imp died today, they learn that the Virgin died. A few days later, a poisoned Saint dies, and the game continues.",
+			"cast": ["undertaker", "virgin", "imp", "saint", "poisoner", "chef"],
+			"steps": [
+				{
+					"poisoned": "undertaker"
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"matches": {
+						"value": "imp",
+						"unreliable": "poisoned"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 4: Poisoned Undertaker names the wrong dead character (the poisoned Saint)",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#Examples",
+			"quote": "The Undertaker is poisoned. Even though the Imp died today, they learn that the Virgin died. A few days later, a poisoned Saint dies, and the game continues.",
+			"cast": ["undertaker", "virgin", "imp", "saint", "poisoner", "chef"],
+			"steps": [
+				{
+					"poisoned": "undertaker"
+				},
+				{
+					"poisoned": "saint"
+				},
+				{
+					"execute": "saint"
+				},
+				{
+					"probe": "gameEnds",
+					"not": true,
+					"includes": {
+						"holds": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 5: Mayor is cured once Poisoner becomes Imp",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#Examples",
+			"quote": "The Poisoner poisons the Mayor, then becomes the Imp. The Mayor is no longer poisoned because there is no Poisoner in play.",
+			"cast": ["mayor", "poisoner", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"poisoned": "mayor"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "mayor",
+					"at": "works",
+					"is": false
+				},
+				{
+					"dies": ["imp", "imp"]
+				},
+				{
+					"becomes": ["poisoner", "imp"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "mayor",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "places the Poisoned reminder at the Poisoner step every night",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#How_to_Run",
+			"quote": "Each night, wake the Poisoner. They point at any player. The chosen player becomes poisoned—put the POISONED reminder token by the chosen player's character token.",
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "poisoner",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "poisoner",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "lets the Poisoned reminder go on any player, the Poisoner and the dead included",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#How_to_Run",
+			"quote": "They point at any player.",
+			"cast": ["poisoner", "chef", "imp", "monk", "empath"],
+			"steps": [
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "poisoner",
+						"label": "Poisoned"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "still wakes the poisoned player, flagged as having no ability",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#How_to_Run",
+			"quote": "(This poisoned player wakes and acts normally. They have no ability, but they think they do. If their ability would give them information, you can give false information to them if you wish. See “Drunkenness and Poisoning” in the rulebook.)",
+			"cast": ["washerwoman", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "washerwoman"
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "washerwoman",
+						"impaired": [
+							{
+								"seatId": "@washerwoman",
+								"works": false,
+								"impairments": [
+									{
+										"reason": "poisoned"
+									}
+								]
+							}
+						],
+						"info": {
+							"pickers": [
+								{
+									"unreliable": "poisoned"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "makes the poisoned player healthy again at dusk",
+			"source": "https://wiki.bloodontheclocktower.com/Poisoner#How_to_Run",
+			"quote": "Each dusk, the poisoned player becomes healthy—remove their POISONED reminder.",
+			"cast": ["empath", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "empath"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "empath",
+					"at": "works",
+					"is": false
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "empath",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "poisoner"
+					}
+				}
+			]
+		}
+	]
+}

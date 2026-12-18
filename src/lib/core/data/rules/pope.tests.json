@@ -1,0 +1,220 @@
+{
+	"tests": [
+		{
+			"name": "lets good characters repeat, but not evil ones",
+			"source": "https://wiki.bloodontheclocktower.com/Pope",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["empath", "empath", "chef", "monk", "saint", "imp", "poisoner", "pope"],
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "duplicate"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": [
+						"empath",
+						"chef",
+						"monk",
+						"saint",
+						"butler",
+						"poisoner",
+						"poisoner",
+						"imp",
+						"pope"
+					],
+					"at": "warnings",
+					"includes": {
+						"code": "duplicate",
+						"characters": ["poisoner"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 1: Three Empaths get different neighbour counts",
+			"source": "https://wiki.bloodontheclocktower.com/Pope#Examples",
+			"quote": "Doug, Ben, and Sarah are all Empaths. Doug learns a “1”. Ben learns a “0”. Sarah learns a “2”.",
+			"cast": ["empath", "imp", "chef", "empath", "monk", "poisoner", "empath", "baron", "soldier"],
+			"steps": [
+				{
+					"rule": "pope"
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 9,
+					"inPlay": [
+						"empath",
+						"imp",
+						"chef",
+						"empath",
+						"monk",
+						"poisoner",
+						"empath",
+						"baron",
+						"soldier",
+						"pope"
+					],
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "duplicate"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 9,
+					"inPlay": [
+						"empath",
+						"imp",
+						"chef",
+						"empath",
+						"monk",
+						"poisoner",
+						"empath",
+						"baron",
+						"soldier"
+					],
+					"at": "warnings",
+					"includes": {
+						"code": "duplicate"
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": 0,
+					"character": "empath",
+					"at": "range.truth",
+					"is": 1
+				},
+				{
+					"probe": "infoPicker",
+					"seat": 3,
+					"character": "empath",
+					"at": "range.truth",
+					"is": 0
+				},
+				{
+					"probe": "infoPicker",
+					"seat": 6,
+					"character": "empath",
+					"at": "range.truth",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk thinks they're General while Xaan bluffs",
+			"source": "https://wiki.bloodontheclocktower.com/Pope#Examples",
+			"quote": "Lewis and Abdallah are Generals. Evin is the Drunk who thinks he is a General. Alex and Julian are Zealots, and Marianna is the Xaan bluffing as a Zealot.",
+			"cast": ["general", "general", "general", "zealot", "zealot", "xaan", "imp"],
+			"steps": [
+				{
+					"rule": "pope"
+				},
+				{
+					"drunk": 2
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["general", "general", "drunk", "zealot", "zealot", "xaan", "imp", "pope"],
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "duplicate"
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["general", "general", "drunk", "zealot", "zealot", "xaan", "imp"],
+					"at": "warnings",
+					"includes": {
+						"code": "duplicate"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.characterId",
+					"is": "general"
+				}
+			]
+		},
+		{
+			"name": "allows a duplicated Outsider as well as a duplicated Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/Pope#How_to_Run",
+			"quote": "During setup, swap any Townsfolk tokens for duplicates of an in-play Townsfolk or Outsider character token. You may do this more than once.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 8,
+					"inPlay": ["empath", "empath", "chef", "saint", "saint", "saint", "poisoner", "imp"],
+					"at": "warnings",
+					"includes": {
+						"code": "duplicate",
+						"characters": ["empath"]
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 8,
+					"inPlay": ["empath", "empath", "chef", "saint", "saint", "saint", "poisoner", "imp"],
+					"at": "warnings",
+					"includes": {
+						"code": "duplicate",
+						"characters": ["saint"]
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 8,
+					"inPlay": [
+						"empath",
+						"empath",
+						"chef",
+						"saint",
+						"saint",
+						"saint",
+						"poisoner",
+						"imp",
+						"pope"
+					],
+					"at": "warnings",
+					"not": true,
+					"includes": {
+						"code": "duplicate"
+					}
+				}
+			]
+		},
+		{
+			"name": "lets the Demon be given duplicated in-play good characters as bluffs",
+			"source": "https://wiki.bloodontheclocktower.com/Pope#How_to_Run",
+			"quote": "During the DEMON INFO step, you may give the Demon one, two, or three of these duplicate character tokens as bluffs.",
+			"cast": ["empath", "empath", "chef", "saint", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "pope"
+				},
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 0,
+						"characterIds": ["empath", "chef", "saint"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"not": true,
+					"contains": "bluff-in-play"
+				}
+			]
+		}
+	]
+}

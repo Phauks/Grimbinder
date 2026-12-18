@@ -1,0 +1,393 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Sober Sailor targeted, so they survive",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath#Examples",
+			"quote": "The Psychopath chooses to kill the Sailor. The Sailor is sober, so does not die. The Psychopath may not use their ability again today.",
+			"cast": ["psychopath", "sailor", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "dayUseOf",
+					"characterId": "psychopath",
+					"matches": {
+						"who": "chosen",
+						"kills": true
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "sailor",
+					"by": "day",
+					"matches": {
+						"characterId": "sailor"
+					}
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "psychopath",
+					"target": "sailor",
+					"is": "maybe"
+				},
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "sailor",
+					"day": true,
+					"includes": {
+						"cause": "psychopath",
+						"flags": [
+							{
+								"code": "protected-by-day",
+								"source": {
+									"characterId": "sailor",
+									"seatId": "@sailor"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Psychopath survives twice, then dies to roshambo",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath#Examples",
+			"quote": "The Psychopath has been nominated by the Barber, and is executed. In Roshambo, the Barber has rock and the Psychopath has rock, so the Psychopath lives. The next day, the Saint nominates and executes the Psychopath. The Saint has paper and the Psychopath has scissors, so the Psychopath lives. The next day, the Barber nominates and executes the Psychopath again. The Barber has rock and the Psychopath has scissors, so the Psychopath dies.",
+			"cast": ["psychopath", "barber", "saint", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "executionSavers",
+					"seatId": "psychopath",
+					"at": "0",
+					"is": {
+						"source": {
+							"characterId": "psychopath",
+							"seatId": "@psychopath"
+						}
+					}
+				},
+				{
+					"nominate": ["barber", "psychopath"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@psychopath",
+						"savedBy": "psychopath"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@psychopath.dead",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["saint", "psychopath"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@psychopath",
+						"savedBy": "psychopath"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@psychopath.dead",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["barber", "psychopath"]
+				},
+				{
+					"execute": "psychopath"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@psychopath.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "kills the chosen player straight away, by the Psychopath",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath#How_to_Run",
+			"quote": "Once per day, before you have called for nominations, the Psychopath may publicly choose a player. That player dies.",
+			"cast": ["psychopath", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "dayUseDeath",
+					"characterId": "psychopath",
+					"target": "monk",
+					"is": "dies"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "monk",
+					"day": true,
+					"contains": "psychopath"
+				}
+			]
+		},
+		{
+			"name": "may use the ability once each day, again the next day (again today warns)",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath#How_to_Run",
+			"quote": "Once per day, before you have called for nominations, the Psychopath may publicly choose a player.",
+			"cast": ["psychopath", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@psychopath",
+						"characterId": "psychopath",
+						"on": "@monk"
+					}
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@psychopath",
+						"characterId": "psychopath",
+						"on": "@monk"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-used"
+				}
+			]
+		},
+		{
+			"name": "may use the ability once each day, again the next day (the next day it does not)",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath#How_to_Run",
+			"quote": "Once per day, before you have called for nominations, the Psychopath may publicly choose a player.",
+			"cast": ["psychopath", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@psychopath",
+						"characterId": "psychopath",
+						"on": "@monk"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@psychopath",
+						"characterId": "psychopath",
+						"on": "@monk"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "warns when the Psychopath kills after nominations were called",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath#How_to_Run",
+			"quote": "Once per day, before you have called for nominations, the Psychopath may publicly choose a player.",
+			"cast": ["psychopath", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"nominate": ["chef", "empath"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@psychopath",
+						"characterId": "psychopath",
+						"on": "@monk"
+					}
+				},
+				{
+					"probe": "warnings",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "ends the day once the Psychopath is executed, whether they die or not",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath#How_to_Run",
+			"quote": "If the Psychopath draws or wins, they live. Either way, the day ends, since there is only one execution per day.",
+			"cast": ["psychopath", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"nominate": ["chef", "psychopath"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@psychopath",
+						"savedBy": "psychopath"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@psychopath.dead",
+					"is": false
+				},
+				{
+					"probe": "nominatorsAfterExecution",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: is data in the Psychopath's rules",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath (Related Jinxes)",
+			"script": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "psychopath",
+					"b": "lilmonsta",
+					"is": {
+						"diesWhenExecuted": {
+							"when": [
+								{
+									"marked": "Is The Demon"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: offers the roshambo as a saver only while they do not babysit",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath (Related Jinxes)",
+			"quote": "If the Psychopath is babysitting Lil' Monsta, they die when executed.",
+			"script": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"cast": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"probe": "executionSavers",
+					"seatId": "psychopath",
+					"at": "0.source.characterId",
+					"is": "psychopath"
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "psychopath",
+					"at": "0.problem",
+					"is": null
+				},
+				{
+					"reminder": ["psychopath", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "psychopath",
+					"includes": {
+						"source": {
+							"characterId": "psychopath"
+						},
+						"problem": "jinxed"
+					}
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: warns on saving them anyway, and records it",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath (Related Jinxes)",
+			"quote": "If the Psychopath is babysitting Lil' Monsta, they die when executed.",
+			"script": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"cast": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"reminder": ["psychopath", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"nominate": ["chef", "psychopath"]
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@psychopath",
+						"savedBy": "psychopath"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "save-may-not-apply"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@psychopath.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: they die when executed otherwise, so good wins",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath (Related Jinxes)",
+			"quote": "If the Psychopath is babysitting Lil' Monsta, they die when executed.",
+			"script": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"cast": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"reminder": ["psychopath", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"nominate": ["chef", "psychopath"]
+				},
+				{
+					"execute": "psychopath"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@psychopath.dead",
+					"is": true
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: does not apply with no Lil' Monsta on the script",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Psychopath (Related Jinxes)",
+			"script": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor"],
+			"cast": ["psychopath", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"reminder": ["psychopath", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "psychopath",
+					"at": "0.source.characterId",
+					"is": "psychopath"
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "psychopath",
+					"at": "0.problem",
+					"is": null
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,598 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Poisoned Chambermaid misinformed, then dies next night",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#Examples",
+			"quote": "The Pukka poisons the Chambermaid. The Chambermaid gets false information. The next night, the Chambermaid dies.",
+			"cast": ["pukka", "chambermaid", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["chambermaid", "pukka", "Poisoned"]
+				},
+				{
+					"probe": "reliability",
+					"seatId": "chambermaid",
+					"characterId": "chambermaid",
+					"at": "unreliable",
+					"is": "poisoned"
+				},
+				{
+					"probe": "reliability",
+					"seatId": "chambermaid",
+					"characterId": "chambermaid",
+					"at": "impairments.0.source.characterId",
+					"is": "pukka"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"not": true,
+					"includes": {
+						"kind": "protected"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Pukka's miss delays Gossip's death (the Fool)",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#Examples",
+			"quote": "The Pukka poisons the Fool. The next day, the Fool is executed and dies because they have no ability. The next night, nobody dies and the Pukka poisons the Gossip. The next night, the Pukka is drunk and tries to poison the Tinker, but does not. The next night, the Gossip dies because the Pukka is sober.",
+			"cast": ["pukka", "fool", "gossip", "tinker", "goon", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["fool", "pukka", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "fool",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					}
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seatId": "fool",
+					"cause": "execution",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "fool"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@fool.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Pukka's miss delays Gossip's death (the drunk Pukka)",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#Examples",
+			"quote": "The Pukka poisons the Fool. The next day, the Fool is executed and dies because they have no ability. The next night, nobody dies and the Pukka poisons the Gossip. The next night, the Pukka is drunk and tries to poison the Tinker, but does not. The next night, the Gossip dies because the Pukka is sober.",
+			"cast": ["pukka", "fool", "gossip", "tinker", "goon", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["gossip", "pukka", "Poisoned"]
+				},
+				{
+					"reminder": ["tinker", "pukka", "Poisoned"]
+				},
+				{
+					"reminder": ["pukka", "goon", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "tinker",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Pukka's miss delays Gossip's death (the sober Pukka)",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#Examples",
+			"quote": "The Pukka poisons the Fool. The next day, the Fool is executed and dies because they have no ability. The next night, nobody dies and the Pukka poisons the Gossip. The next night, the Pukka is drunk and tries to poison the Tinker, but does not. The next night, the Gossip dies because the Pukka is sober.",
+			"cast": ["pukka", "fool", "gossip", "tinker", "goon", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["gossip", "pukka", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "gossip",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Exorcist blocks Pukka while poisoned Pacifist dies",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#Examples",
+			"quote": "The Pukka poisons the Pacifist. The next night, the Exorcist chooses the Pukka to not wake tonight. The Pacifist dies, but the Pukka does not wake to attack tonight.",
+			"cast": ["pukka", "pacifist", "exorcist", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["pacifist", "pukka", "Poisoned"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["pukka", "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "blocked",
+						"seatId": "@pukka",
+						"works": true
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "pacifist",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 4: Poisoned Moonchild's curse target is spared",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#Examples",
+			"quote": "The Moonchild is executed, dies, and chooses the Courtier. That night, the Pukka chooses the Moonchild. The Courtier does not die because the Moonchild is poisoned.",
+			"cast": ["moonchild", "courtier", "pukka", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "moonchild"
+				},
+				{
+					"reminder": ["courtier", "moonchild", "Dead"]
+				},
+				{
+					"reminder": ["moonchild", "pukka", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "moonchild",
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					}
+				},
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "courtier",
+					"includes": {
+						"cause": "moonchild",
+						"flags": [
+							{
+								"code": "impaired"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "marks the chosen player Poisoned, any player, on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#How_to_Run",
+			"quote": "Each night, wake the Pukka. They point at any player. Put the Pukka to sleep. The chosen player is poisoned—mark them with a POISONED reminder.",
+			"cast": ["pukka", "chambermaid", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pukka",
+						"label": "Poisoned"
+					},
+					"seat": "pukka",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pukka",
+						"label": "Poisoned"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pukka",
+						"label": "Poisoned"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "pukka",
+					"night": "first",
+					"at": "0",
+					"is": {
+						"tokens": [
+							{
+								"label": "Poisoned",
+								"action": "place"
+							}
+						]
+					}
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "pukka",
+					"night": "other",
+					"at": "0",
+					"is": {
+						"tokens": [
+							{
+								"label": "Poisoned",
+								"action": "place"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "kills last night's Poisoned player each night but the first, marking them Dead",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka#How_to_Run",
+			"quote": "Each night except the first, the other player marked POISONED dies—mark them with a DEAD reminder, then remove their POISONED reminder.",
+			"cast": ["pukka", "chambermaid", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["chef", "pukka", "Poisoned"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "pukka",
+					"character": "pukka",
+					"is": {
+						"max": 1,
+						"delayed": ["@chef"]
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pukka",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pukka",
+						"label": "Dead"
+					},
+					"seat": "empath",
+					"is": ["with-label"]
+				}
+			]
+		},
+		{
+			"name": "night flowchart: chosen by the Exorcist, the Pukka step says it does not wake to choose",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [0, "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "blocked",
+						"seatId": "@0",
+						"source": {
+							"characterId": "exorcist",
+							"seatId": "@1"
+						},
+						"works": true
+					}
+				}
+			]
+		},
+		{
+			"name": "night flowchart: chosen by a poisoned Exorcist, the block shows as not working",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [0, "exorcist", "Chosen"]
+				},
+				{
+					"reminder": [1, "poisoner", "Poisoned"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "blocked",
+						"works": false
+					}
+				}
+			]
+		},
+		{
+			"name": "night flowchart: the Exorcist on someone else, no block",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [3, "exorcist", "Chosen"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"not": true,
+					"includes": {
+						"kind": "blocked"
+					}
+				}
+			]
+		},
+		{
+			"name": "night flowchart: a poisoned Pukka is flagged at its step, so its choice poisons nobody",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [0, "poisoner", "Poisoned"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "impaired",
+						"seatId": "@0"
+					}
+				}
+			]
+		},
+		{
+			"name": "night flowchart: a Pukka made drunk by the Goon is flagged at its step",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [0, "goon", "Drunk"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "impaired",
+						"seatId": "@0",
+						"impairments": [
+							{
+								"reason": "drunk"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "night flowchart: a sober, healthy Pukka choice is poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [3, "pukka", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 3,
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "night flowchart: while the Pukka is poisoned, its marked player is not affected",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [3, "pukka", "Poisoned"]
+				},
+				{
+					"reminder": [0, "poisoner", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 3,
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "night flowchart: while the Pukka is drunk, its marked player is not affected",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [3, "pukka", "Poisoned"]
+				},
+				{
+					"reminder": [0, "goon", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 3,
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "night flowchart: the attack, the marked player's protection and death triggers are flagged",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [3, "pukka", "Poisoned"]
+				},
+				{
+					"reminder": [3, "innkeeper", "Safe"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@3"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "pukka",
+					"includes": {
+						"kind": "on-death",
+						"seatId": "@3",
+						"works": false
+					}
+				}
+			]
+		},
+		{
+			"name": "night flowchart: the poison comes off the marked player whether or not they died",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "pukka",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								},
+								{
+									"label": "Poisoned",
+									"action": "remove"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "night flowchart: once the Pukka dies, its markers poison nobody",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [3, "pukka", "Poisoned"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "abilityState",
+					"seat": 3,
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "night flowchart: once the Pukka changes character, its markers poison nobody",
+			"source": "https://wiki.bloodontheclocktower.com/Pukka",
+			"cast": ["pukka", "exorcist", "goon", "ravenkeeper", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": [3, "pukka", "Poisoned"]
+				},
+				{
+					"becomes": [0, "imp"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 3,
+					"at": "impairments",
+					"includes": {
+						"reason": "poisoned",
+						"source": {
+							"characterId": "pukka"
+						}
+					},
+					"not": true
+				}
+			]
+		}
+	]
+}
