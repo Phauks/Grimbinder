@@ -1,0 +1,166 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Imp kills Ravenkeeper, who learns the Empath",
+			"source": "https://wiki.bloodontheclocktower.com/Ravenkeeper#Examples",
+			"quote": "The Ravenkeeper is killed by the Imp, and then wakes to choose a player. After some deliberation, they choose Benjamin. Benjamin is the Empath, and the Ravenkeeper learns this.",
+			"cast": ["ravenkeeper", "empath", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"dies": "ravenkeeper"
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@empath"],
+						"characterId": "empath"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@empath"],
+						"characterId": "monk"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Mayor bounce kills Ravenkeeper; Recluse shows Scarlet Woman",
+			"source": "https://wiki.bloodontheclocktower.com/Ravenkeeper#Examples",
+			"quote": "The Imp attacks the Mayor. The Mayor doesn't die, but the Ravenkeeper dies instead, due to the Mayor's ability. The Ravenkeeper is woken and chooses Douglas, who is a dead Recluse. The Ravenkeeper learns that Douglas is the Scarlet Woman, since the Recluse registered as a Minion.",
+			"cast": ["ravenkeeper", "recluse", "imp", "mayor", "scarletwoman"],
+			"steps": [
+				{
+					"dies": "ravenkeeper"
+				},
+				{
+					"dies": "recluse"
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@recluse"],
+						"characterId": "scarletwoman"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@recluse"],
+						"characterId": "scarletwoman"
+					},
+					"is": false
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@recluse"],
+						"characterId": "recluse"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "flags the Ravenkeeper's death trigger on the Demon's night step",
+			"source": "https://wiki.bloodontheclocktower.com/Ravenkeeper#How_to_Run",
+			"quote": "If the Ravenkeeper died tonight, wake them.",
+			"cast": ["ravenkeeper", "empath", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "on-death",
+						"seatId": "@ravenkeeper"
+					}
+				}
+			]
+		},
+		{
+			"name": "wakes after any death at night, but not after an execution",
+			"source": "https://wiki.bloodontheclocktower.com/Ravenkeeper#How_to_Run",
+			"quote": "If the Ravenkeeper died tonight, wake them.",
+			"cast": ["ravenkeeper", "empath", "imp", "monk", "godfather"],
+			"steps": [
+				{
+					"probe": "onDeathTrigger",
+					"character": "ravenkeeper",
+					"is": {
+						"by": "any",
+						"night": true
+					}
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": {
+						"by": "any",
+						"night": true
+					},
+					"cause": "demon",
+					"is": true
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": {
+						"by": "any",
+						"night": true
+					},
+					"cause": "godfather",
+					"is": true
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": {
+						"by": "any",
+						"night": true
+					},
+					"cause": "execution",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "may choose any player, themselves included",
+			"source": "https://wiki.bloodontheclocktower.com/Ravenkeeper#How_to_Run",
+			"quote": "They point at any player. Show the chosen player's character token to the Ravenkeeper.",
+			"cast": ["ravenkeeper", "empath", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@ravenkeeper"],
+						"characterId": "ravenkeeper"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@imp"],
+						"characterId": "imp"
+					},
+					"is": true
+				}
+			]
+		}
+	]
+}

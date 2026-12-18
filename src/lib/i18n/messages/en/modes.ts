@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /**
  * Game modes (src/lib/features/modes): the mode picker on New game, Inspect and restricted

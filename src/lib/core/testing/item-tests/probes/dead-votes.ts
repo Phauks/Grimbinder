@@ -6,7 +6,8 @@ import { gameOf, type Probe } from './probe.ts';
  * votes as usual (alive, or dead with its one ghost vote). A game whose dead never vote gives
  * the dead 0.
  */
-export const deadVotes: Probe = {
+export const probe: Probe = {
+	id: 'day.deadVotes',
 	about: 'Each seat in order: votes needing no ghost vote, or null where the seat votes as usual.',
 	game: true,
 	args: {},

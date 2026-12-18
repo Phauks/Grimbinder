@@ -19,8 +19,6 @@
 		margin: var(--space-5) 0 var(--space-1);
 		font-family: var(--font-control);
 		font-size: 0.75rem;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 		color: var(--on-surface-muted);
 	}
 	.setting-heading[data-first] {

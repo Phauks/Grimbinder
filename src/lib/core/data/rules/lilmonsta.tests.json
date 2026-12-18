@@ -1,0 +1,816 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Minions pass the baby from Widow to Poisoner (the babysitter is the Demon: executing the Poisoner now ends the game)",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Examples",
+			"quote": "The Poisoner and the Widow wake. They point at each other, then point at themselves, then eventually both point at the Widow, who receives Lil’ Monsta’s token. The next night, they both choose that the Poisoner babysits Lil’ Monsta instead.",
+			"cast": ["poisoner", "widow", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"reminder": ["widow", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"probe": "carriesDemonToken",
+					"seat": "widow",
+					"is": true
+				},
+				{
+					"probe": "carriesDemonToken",
+					"seat": "poisoner",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"moves": ["lilmonsta", "Is The Demon", "poisoner"]
+				},
+				{
+					"probe": "carriesDemonToken",
+					"seat": "poisoner",
+					"is": true
+				},
+				{
+					"probe": "carriesDemonToken",
+					"seat": "widow",
+					"is": false
+				},
+				{
+					"execute": "poisoner"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"seats": ["@poisoner"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "deals an extra Minion instead of the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#How_to_Run",
+			"quote": "During setup, remove Lil’ Monsta and add a Minion token.",
+			"cast": ["poisoner", "widow", "chef", "empath", "monk", "mayor", "soldier", "lilmonsta"],
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "expected.demon",
+					"is": [0]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "expected.minion",
+					"is": [2]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "skips the Minion Info and Demon Info steps on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#How_to_Run",
+			"quote": "On the first night, skip the MINION INFO and DEMON INFO steps.",
+			"cast": ["poisoner", "widow", "chef", "empath", "monk", "mayor", "soldier", "lilmonsta"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "minioninfo"
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "demoninfo"
+				}
+			]
+		},
+		{
+			"name": "puts Is The Demon on the living player the Minions choose",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#How_to_Run",
+			"quote": "Each night, wake all Minions. The majority will (eventually) point to one player. If they can’t decide, choose a player. (Give this player the Lil’ Monsta token and wait for them to hide it, if you want!) Mark them with the IS THE DEMON reminder token.",
+			"cast": ["poisoner", "widow", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "lilmonsta",
+					"night": "first",
+					"includes": {
+						"kind": "reminder",
+						"label": "Is The Demon",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "lilmonsta",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "Is The Demon",
+						"action": "place"
+					}
+				},
+				{
+					"dies": "soldier"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "widow",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "soldier",
+					"is": ["life"]
+				}
+			]
+		},
+		{
+			"name": "may kill a player on nights after the first only",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#How_to_Run",
+			"quote": "Then, if it is not the first night, a player might die – mark them with a DEAD reminder and a shroud.",
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "lilmonsta",
+					"night": "first",
+					"not": true,
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "lilmonsta",
+					"night": "other",
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				}
+			]
+		},
+		{
+			"name": "gives good the win when the player marked Is The Demon dies at night",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#How_to_Run",
+			"quote": "The player marked IS THE DEMON registers as the Demon. If they die, declare that the game is over and good has won.",
+			"cast": ["poisoner", "widow", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"reminder": ["widow", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"dies": ["widow", "lilmonsta"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"seats": ["@widow"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: while the Magician lives, a Minion babysits Lil’ Monsta: is data in Lil' Monsta's rules",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"script": ["magician", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "lilmonsta",
+					"b": "magician",
+					"is": {
+						"carriedBy": {
+							"type": "minion",
+							"when": ["partner-alive"]
+						},
+						"storytellerChooses": {
+							"what": "player",
+							"via": "carrierIsDemon",
+							"when": ["partner-alive"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: while the Magician lives, a Minion babysits Lil’ Monsta: fits only the Minions while the Magician is alive",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If the Magician is alive, the Storyteller chooses which Minion babysits Lil' Monsta. ",
+			"script": ["magician", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["magician", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "widow",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": ["jinx"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "magician",
+					"is": ["jinx"]
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: while the Magician lives, a Minion babysits Lil’ Monsta: fits anyone again once the Magician is dead",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If the Magician is alive, the Storyteller chooses which Minion babysits Lil' Monsta. ",
+			"script": ["magician", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["magician", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "magician"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: while the Magician lives, a Minion babysits Lil’ Monsta: does not apply with no Magician on the script",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"script": ["poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: while the Magician lives, the Storyteller picks the babysitter: is a storyteller-chooses alert at Lil' Monsta's step",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If the Magician is alive, the Storyteller chooses which Minion babysits Lil' Monsta. ",
+			"script": ["magician", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["magician", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"includes": {
+						"kind": "storyteller-chooses",
+						"seatId": "@magician",
+						"source": {
+							"characterId": "lilmonsta"
+						},
+						"partner": "magician",
+						"type": "minion"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"matches": [
+						{
+							"kind": "storyteller-chooses",
+							"seatId": "@magician",
+							"source": {
+								"characterId": "lilmonsta"
+							},
+							"partner": "magician",
+							"type": "minion"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: while the Magician lives, the Storyteller picks the babysitter: is gone once the Magician is dead, so the Minions choose again",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If the Magician is alive, the Storyteller chooses which Minion babysits Lil' Monsta. ",
+			"script": ["magician", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["magician", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "magician"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-chooses"
+					}
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: while the Magician lives, the Storyteller picks the babysitter: does not apply with no Magician on the script",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"script": ["poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"not": true,
+					"includes": {
+						"kind": "storyteller-chooses"
+					}
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: asks for no Marionette until someone babysits Lil’ Monsta (the draw left the Marionette's token to place, as it had no tile in the bag; it enters play as a babysitting Minion's neighbour)",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"cast": ["poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "BuildBag",
+						"tiles": [],
+						"includeTravellers": false,
+						"unseated": [
+							{
+								"characterId": "marionette",
+								"label": "Is The Marionette"
+							}
+						]
+					}
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"is": []
+				},
+				{
+					"reminder": ["poisoner", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"at": "0.candidates",
+					"contains": "@chef"
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"at": "0.candidates",
+					"contains": "@saint"
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"at": "0.candidates",
+					"not": true,
+					"contains": "@poisoner"
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"at": "0.candidates",
+					"not": true,
+					"contains": "@empath"
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"at": "0.candidates",
+					"not": true,
+					"contains": "@monk"
+				},
+				{
+					"probe": "setupReminders",
+					"character": "marionette",
+					"matches": [{}]
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: while the Poppy Grower lives, a Minion takes the Lil’ Monsta token: is data in Lil' Monsta's rules",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"script": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "lilmonsta",
+					"b": "poppygrower",
+					"is": {
+						"carriedBy": {
+							"type": "minion",
+							"when": ["partner-alive"]
+						},
+						"wakes": {
+							"how": "one-by-one",
+							"when": ["partner-alive"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: while the Poppy Grower lives, a Minion takes the Lil’ Monsta token: fits only the Minions while the Poppy Grower is alive",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If Lil' Monsta & the Poppy Grower are alive, Minions wake one by one, until one of them chooses to take the Lil' Monsta token.",
+			"script": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "widow",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": ["jinx"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "poppygrower",
+					"is": ["jinx"]
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: while the Poppy Grower lives, a Minion takes the Lil’ Monsta token: fits anyone again once the Poppy Grower is dead",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If Lil' Monsta & the Poppy Grower are alive, Minions wake one by one, until one of them chooses to take the Lil' Monsta token.",
+			"script": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "poppygrower"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: while the Poppy Grower lives, a Minion takes the Lil’ Monsta token: does not apply with no Poppy Grower on the script",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"script": ["poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: while the Poppy Grower lives, the Minions wake one at a time: is a wakes-one-by-one alert at Lil' Monsta's step",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If Lil' Monsta & the Poppy Grower are alive, Minions wake one by one, until one of them chooses to take the Lil' Monsta token.",
+			"script": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"includes": {
+						"kind": "wakes-one-by-one",
+						"seatId": "@poppygrower",
+						"source": {
+							"characterId": "lilmonsta"
+						},
+						"partner": "poppygrower",
+						"type": "minion"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"matches": [
+						{
+							"kind": "wakes-one-by-one",
+							"seatId": "@poppygrower",
+							"source": {
+								"characterId": "lilmonsta"
+							},
+							"partner": "poppygrower",
+							"type": "minion"
+						},
+						{
+							"kind": "on-death"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: while the Poppy Grower lives, the Minions wake one at a time: is gone once the Poppy Grower is dead, so the Minions wake together",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If Lil' Monsta & the Poppy Grower are alive, Minions wake one by one, until one of them chooses to take the Lil' Monsta token.",
+			"script": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poppygrower", "poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "poppygrower"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"not": true,
+					"includes": {
+						"kind": "wakes-one-by-one"
+					}
+				}
+			]
+		},
+		{
+			"name": "Poppy Grower jinx: while the Poppy Grower lives, the Minions wake one at a time: does not apply with no Poppy Grower on the script",
+			"jinx": "poppygrower",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"script": ["poisoner", "widow", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["poisoner", "widow", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lilmonsta",
+					"not": true,
+					"includes": {
+						"kind": "wakes-one-by-one"
+					}
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: the Scarlet Woman babysits Lil’ Monsta for the rest of the game: is data in Lil' Monsta's rules",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"script": [
+				"scarletwoman",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"soldier",
+				"lilmonsta"
+			],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "lilmonsta",
+					"b": "scarletwoman",
+					"is": {
+						"carriedBy": {
+							"marked": "Is The Demon"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: the Scarlet Woman babysits Lil’ Monsta for the rest of the game: holds the game when the babysitter dies with 5 or more alive; she takes no Demon character, and the Minions may still pass the baby to anyone",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If Lil' Monsta dies with 5 or more players alive, the Scarlet Woman babysits Lil' Monsta for the rest of the game.",
+			"script": [
+				"scarletwoman",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"soldier",
+				"lilmonsta"
+			],
+			"cast": ["scarletwoman", "poisoner", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"reminder": ["poisoner", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "poisoner"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": [
+								{
+									"rule": "becomes-demon",
+									"seats": ["@scarletwoman"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "scarletwoman",
+					"reminder": {
+						"characterId": "scarletwoman",
+						"label": "Is The Demon"
+					},
+					"is": null
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: the Scarlet Woman babysits Lil’ Monsta for the rest of the game: once she is marked, Lil’ Monsta stays with her and nobody else, and executing her later ends the game",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Lil%27_Monsta#Related_Jinxes",
+			"quote": "If Lil' Monsta dies with 5 or more players alive, the Scarlet Woman babysits Lil' Monsta for the rest of the game.",
+			"script": [
+				"scarletwoman",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"soldier",
+				"lilmonsta"
+			],
+			"cast": ["scarletwoman", "poisoner", "chef", "empath", "monk", "mayor", "soldier"],
+			"steps": [
+				{
+					"reminder": ["poisoner", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "poisoner"
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "scarletwoman",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "chef",
+					"is": ["jinx"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lilmonsta",
+						"label": "Is The Demon"
+					},
+					"seat": "mayor",
+					"is": ["jinx"]
+				},
+				{
+					"moves": ["lilmonsta", "Is The Demon", "scarletwoman"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "scarletwoman"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		}
+	]
+}

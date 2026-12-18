@@ -4,7 +4,7 @@ import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
 import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
