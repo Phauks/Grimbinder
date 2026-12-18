@@ -300,15 +300,20 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 			await host.ctx.storage.put(LEVEL_KEY, level);
 			tellLevel(host.ctx, state, level);
 		}
-		for (const speaker of Object.keys(state.pubs)) {
-			try {
-				await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
-			} catch (error) {
-				// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
-				if (!(error instanceof SfuError && error.status === 425))
-					console.error('voice sync', speaker, String(error));
-			}
-		}
+		// Every phone's session at once: the SFU lets different sessions change side by side, and
+		// adding tracks to one can take seconds (measured Dec 17: 8 s each), so one after another
+		// held up every phone, and every message the room had queued, for the sum of them.
+		await Promise.all(
+			Object.keys(state.pubs).map(async (speaker) => {
+				try {
+					await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
+				} catch (error) {
+					// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
+					if (!(error instanceof SfuError && error.status === 425))
+						console.error('voice sync', speaker, String(error));
+				}
+			})
+		);
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
 }
