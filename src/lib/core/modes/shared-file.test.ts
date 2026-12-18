@@ -1,0 +1,59 @@
+/**
+ * Shared files are read with the app's own readers before they are published or downloaded
+ * (Trevor, 2026-12-17).
+ */
+import { describe, expect, it } from 'vitest';
+import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { GAME_MODE_REVISION } from './guide-fields.ts';
+import { SPECIAL_RULES } from './rules/index.ts';
+import { fileKind } from './file-kind.ts';
+import { GAME_MODES, STANDARD } from './registry.ts';
+import { checkSharedFile } from './shared-file.ts';
+
+const data = committedGameData();
+const WHOLE = GAME_MODES.find((m) => fileKind(m) === 'game-mode');
+
+describe('checking a shared file', () => {
+	it('reads a game mode and a special rule, upgraded to this revision', () => {
+		const mode = { ...WHOLE, id: 'mine', revision: GAME_MODE_REVISION };
+		expect(checkSharedFile('game-mode', mode, data).ok).toBe(true);
+		expect(checkSharedFile('special-rule', SPECIAL_RULES[0], data).ok).toBe(true);
+	});
+
+	it('refuses a file whose parts make it another kind', () => {
+		const check = checkSharedFile('special-rule', WHOLE, data);
+		expect(checkSharedFile('game-mode', STANDARD, data).ok).toBe(true);
+		expect(check.ok).toBe(false);
+	});
+
+	it('refuses a file from a newer build until the app is refreshed', () => {
+		const mode = { ...WHOLE, id: 'mine', revision: GAME_MODE_REVISION + 1 };
+		const check = checkSharedFile('game-mode', mode, data);
+		expect(check.ok ? [] : check.issues.join()).toContain('Refresh the app');
+	});
+
+	it('reads a game by its game parts', () => {
+		const game = {
+			id: 'mine',
+			name: 'Mine',
+			game: { day: { kind: 'majority', votes: 'together' } }
+		};
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const bad = { ...game, game: { day: { kind: 'shout' } } };
+		expect(checkSharedFile('game', bad, data).ok).toBe(false);
+		expect(checkSharedFile('game', { ...game, game: { scripts: 'run me' } }, data).ok).toBe(false);
+	});
+
+	it('reads scripts, characters and collections as the script loader does', () => {
+		expect(checkSharedFile('script', [{ id: '_meta', name: 'S' }, 'washerwoman'], data).ok).toBe(
+			true
+		);
+		expect(checkSharedFile('script', { id: 'x' }, data).ok).toBe(false);
+		const character = { id: 'mychar', name: 'My Char', team: 'townsfolk', ability: 'Something.' };
+		expect(checkSharedFile('character', character, data).ok).toBe(true);
+		expect(checkSharedFile('character', 'washerwoman', data).ok).toBe(false);
+		const collection = { id: 'c', name: 'C', characters: ['washerwoman', character] };
+		expect(checkSharedFile('collection', collection, data).ok).toBe(true);
+		expect(checkSharedFile('collection', { ...collection, characters: [] }, data).ok).toBe(false);
+	});
+});
