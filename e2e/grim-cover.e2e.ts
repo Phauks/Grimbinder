@@ -123,7 +123,7 @@ test('the Storyteller covers the screen from the board, beside ☰', async ({ pa
 	const view = page.getByTestId('cover-player-view');
 	const viewDialog = page.getByRole('dialog', { name: 'Trouble Brewing' });
 	await expect(viewDialog.getByRole('button', { name: 'Share script' })).toBeVisible();
-	await expect.poll(() => frameNames(view)).toEqual(['Grim', 'Game', 'Players']);
+	await expect.poll(() => frameNames(view)).toEqual(['Grim', 'Game', 'Players', 'More']);
 	await openTab(view, 'Grim');
 	await expect(view.getByTestId('grim-seat')).toHaveCount(8);
 	// A player's note, kept apart from the Storyteller's and gone when the view closes.

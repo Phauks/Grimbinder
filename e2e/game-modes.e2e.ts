@@ -13,8 +13,6 @@ import {
 	pickScript,
 	toBoard
 } from './new-game.ts';
-import { expectMatchingIconRow } from './icon-row.ts';
-import { expectTitleBesideOrUnder } from './title-row.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
 import { savesSettled, trackSaves } from './saves.ts';
@@ -2475,7 +2473,7 @@ test('the script preview’s background is a choice of neutral colours, also in 
 	await expect(copy).toHaveCSS('background-color', 'rgb(44, 51, 59)');
 });
 
-test('the Script sheet’s background choice sits beside Print and Share, and covers the night order too', async ({
+test('the Script sheet’s background choice sits beside Settings in Theme, and covers the night order too', async ({
 	page
 }) => {
 	await page.goto('/new');
@@ -2484,25 +2482,21 @@ test('the Script sheet’s background choice sits beside Print and Share, and co
 	await toBoard(page);
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const sheet = page.getByRole('dialog', { name: 'Trouble Brewing' });
-	// One choice in the header; none in the copy itself.
+	// One choice, in More's Theme as on a player's game screen (Trevor, 2026-12-17); none in
+	// the copy itself.
+	await openTab(sheet, 'Theme');
 	const choice = sheet.getByTestId('sheet-background');
 	await expect(choice).toHaveCount(1);
 	await expect(sheet.getByTestId('script-copy').getByTestId('sheet-background')).toHaveCount(0);
-	// The same button as Print and Share beside it (Trevor, 2026-10-26).
+	// A drop-down with its colours named, Settings beside it.
 	const trigger = choice.getByRole('combobox', { name: 'Sheet background' });
-	await expect(trigger.locator('[data-icon="ph:paint-bucket"]')).toBeVisible();
-	await expectMatchingIconRow(choice.locator('xpath=..'), [
-		'Sheet background',
-		'Print script',
-		'Share script',
-		'Settings'
-	]);
-	// As on /play: the name beside the buttons when it fits, else under them (Trevor, 2026-11-01).
-	const cog = (await sheet.getByTestId('you-button').boundingBox())!;
-	const name = (await sheet.getByRole('heading', { name: 'Trouble Brewing' }).boundingBox())!;
-	await expectTitleBesideOrUnder(sheet, name, cog);
+	await expect(trigger).toBeVisible();
+	await expect(
+		choice.locator('xpath=..').getByRole('button', { name: 'Settings', exact: true })
+	).toBeVisible();
 	await trigger.tap();
 	await page.getByRole('option', { name: 'Grey' }).tap();
+	await openTab(sheet, 'Script');
 	await expect(sheet.getByTestId('script-copy')).toHaveCSS(
 		'background-color',
 		'rgb(218, 218, 218)'

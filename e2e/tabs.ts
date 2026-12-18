@@ -9,7 +9,9 @@ const PANE_SUBJECT: Record<string, string> = {
 	Script: 'Game',
 	Night: 'Game',
 	Chat: 'Players',
-	Notes: 'Players'
+	Notes: 'Players',
+	Theme: 'More',
+	Session: 'More'
 };
 
 /** The player's game screen, the grim with the pane, rather than the script's page of tabs. */

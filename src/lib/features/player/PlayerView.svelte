@@ -80,6 +80,7 @@
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
+	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
@@ -366,6 +367,17 @@
 		tab = 'grim';
 	}
 
+	/**
+	 * The game screen (PlayerPane), in a room or a Local Grim game: one toolbar row over the
+	 * grim in place of the page's header (Trevor, 2026-12-17: the Storyteller's screen for
+	 * players). A room vote's ballot is a page of its own, so not while one is open.
+	 */
+	const gameScreen = $derived(
+		!!script && !error && !voting && (!!inRoom || (localGame && !!key && framed.has(key)))
+	);
+	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
+	holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
+
 	/** The script came from an offline code and no room sent it: the game is offline. */
 	const offline = $derived(!!script && !inRoom && !join && offlineScript.key === scriptKey(script));
 
@@ -377,119 +389,141 @@
 <!-- A shared link opened while /play is already showing changes only the hash. -->
 <svelte:window onhashchange={() => data && void openSharedLink()} />
 
-<!-- Print and Share stay on the title's line at every width (Trevor, 2026-10-19). -->
-<Page
-	title={script?.name ?? (join ? t('room.joinTitle') : t('player.title'))}
-	iconActions
-	titleBelow
-	actionSlots={5}
-	wide
-	gameMenu
->
-	<!-- A game's own screen, as the Storyteller's board is (Trevor, 2026-12-16): no sidebar, the
-	     whole window's width, and the hamburger before the title opens the drawer. -->
-	<!-- The script's logo before its name, when it has one; nothing in its place otherwise
-	     (Trevor, 2026-10-23). -->
-	{#snippet lead()}
-		<ScriptName name={script?.name} {logo} size="lead" />
-	{/snippet}
-	<!-- Players are already in a script: no Change script and no Code (Trevor, 2026-10-16).
-	     Another script loads only from a share link or QR code. Before a game is joined or a
-	     script loaded, there is nothing to print or share, so neither shows (Trevor, 2026-10-23);
-	     the settings cog does (plan E2), except on Join game until this phone is in a room
-	     (Trevor, 2026-10-29). -->
-	{#snippet actions()}
-		<PlayerScriptActions
-			{script}
-			{version}
-			share={shareable}
-			room={inRoom}
-			joined={joinedRoom}
-			rules={roomTable.rules}
-			cog={!join || !!joinedRoom}
-			newGame={localGame ? () => (newGameOpen = true) : undefined}
-		/>
-	{/snippet}
-	<!-- Author and version under the title, or a blank line so nothing moves (Trevor). The
-	     Storyteller only for the room this script came from: Join game's code form shows none
-	     (Trevor, 2026-10-26: "even before i have joined a game, it say a storyteller"). -->
-	{#snippet subtitle()}
-		<ScriptByline
-			author={script?.meta.author}
-			{version}
-			storyteller={inRoom && inRoom === lastRoom() ? roomTable.storyteller : undefined}
-			profile={inRoom && inRoom === lastRoom()
-				? { roomCode: inRoom, look: roomTable.storytellerLook }
-				: undefined}
-			inline
-		/>&nbsp;
-	{/snippet}
-
-	{#if error}
-		<p role="alert">{t('player.loadFailed', { error })}</p>
-	{:else}
-		<!-- One row for the room, over the tabs (plan J12, no Room tab): Join game's code form
-		     until the phone is in a room; on /play, the room it last joined while it is in it.
-		     Kept in place as the script arrives, so the room stays open. -->
-		{#snippet roomRowPart()}
-			{#key roomRow}
-				<PlayerRoom
-					initialCode={join ? (join.code ?? null) : undefined}
-					onCode={join ? openRoom : undefined}
-					onVoting={(v) => (voting = v)}
-					onRoom={(room) => (joinedRoom = room)}
-					onSeatToPick={seatToPick}
-					selectSeat={tab === 'grim' ? undefined : () => (tab = 'grim')}
-				/>
-			{/key}
+{#if gameScreen}
+	<!-- A game's own screen, as the Storyteller's board is: the whole window, the toolbar's ☰
+	     opening the drawer (GameLead). -->
+	<main class="game-screen">
+		<h1 class="visually-hidden">{script?.name}</h1>
+		{@render screen(true)}
+	</main>
+{:else}
+	<!-- Print and Share stay on the title's line at every width (Trevor, 2026-10-19). -->
+	<Page
+		title={script?.name ?? (join ? t('room.joinTitle') : t('player.title'))}
+		iconActions
+		titleBelow
+		actionSlots={5}
+		wide
+		gameMenu
+	>
+		<!-- A script's own page, as the Storyteller's board is (Trevor, 2026-12-16): no sidebar, the
+		     whole window's width, and the hamburger before the title opens the drawer. -->
+		<!-- The script's logo before its name, when it has one; nothing in its place otherwise
+		     (Trevor, 2026-10-23). -->
+		{#snippet lead()}
+			<ScriptName name={script?.name} {logo} size="lead" />
 		{/snippet}
-		<!-- Join game's code form is its Private tab, beside Public games (Trevor, 2026-12-18). -->
-		{#if join && !joining}
-			<JoinTabs>
-				{#snippet privateTab()}
-					{@render roomRowPart()}
-					<GroupGames onJoin={openRoom} />
-				{/snippet}
-			</JoinTabs>
-		{:else}{@render roomRowPart()}{/if}
-		{#if offline}<OfflineGame room={offlineScript.room} />{/if}
-	{/if}
-	{#if voting}
-		<!-- A room vote is open: its ballot, under the room row, is the screen (Trevor,
-		     2026-10-26: "voting should be its own screen. Not a popup"). -->
-	{:else if error || (join && choosing)}
-		<!-- No script yet: the room sends its own once the phone is in, and the tabs follow. -->
-	{:else if choosing}
-		<!-- Only when no script is loaded; no Change script once there is one (Trevor). -->
-		<PageSection title={t('player.chooseScript')}>
-			<ul class="choose">
-				{#each OFFICIAL_EDITIONS as edition (edition.id)}
+		<!-- Players are already in a script: no Change script and no Code (Trevor, 2026-10-16).
+		     Another script loads only from a share link or QR code. Before a game is joined or a
+		     script loaded, there is nothing to print or share, so neither shows (Trevor,
+		     2026-10-23); the settings cog does (plan E2), except on Join game until this phone is
+		     in a room (Trevor, 2026-10-29). -->
+		{#snippet actions()}
+			<PlayerScriptActions
+				{script}
+				{version}
+				share={shareable}
+				room={inRoom}
+				joined={joinedRoom}
+				rules={roomTable.rules}
+				cog={!join || !!joinedRoom}
+				newGame={localGame ? () => (newGameOpen = true) : undefined}
+			/>
+		{/snippet}
+		<!-- Author and version under the title, or a blank line so nothing moves (Trevor). The
+		     Storyteller only for the room this script came from: Join game's code form shows none
+		     (Trevor, 2026-10-26: "even before i have joined a game, it say a storyteller"). -->
+		{#snippet subtitle()}
+			<ScriptByline
+				author={script?.meta.author}
+				{version}
+				storyteller={inRoom && inRoom === lastRoom() ? roomTable.storyteller : undefined}
+				profile={inRoom && inRoom === lastRoom()
+					? { roomCode: inRoom, look: roomTable.storytellerLook }
+					: undefined}
+				inline
+			/>&nbsp;
+		{/snippet}
+
+		{#if error}
+			<p role="alert">{t('player.loadFailed', { error })}</p>
+		{:else}
+			<!-- Join game's code form is its Private tab, beside Public games (Trevor, 2026-12-18). -->
+			{#if join && !joining}
+				<JoinTabs>
+					{#snippet privateTab()}
+						{@render roomPart()}
+						<GroupGames onJoin={openRoom} />
+					{/snippet}
+				</JoinTabs>
+			{:else}{@render roomPart()}{/if}
+			{#if offline}<OfflineGame room={offlineScript.room} />{/if}
+		{/if}
+		{#if voting}
+			<!-- A room vote is open: its ballot, under the room row, is the screen (Trevor,
+			     2026-10-26: "voting should be its own screen. Not a popup"). -->
+		{:else if error || (join && choosing)}
+			<!-- No script yet: the room sends its own once the phone is in, and the tabs follow. -->
+		{:else if choosing}
+			<!-- Only when no script is loaded; no Change script once there is one (Trevor). -->
+			<PageSection title={t('player.chooseScript')}>
+				<ul class="choose">
+					{#each OFFICIAL_EDITIONS as edition (edition.id)}
+						<li>
+							<Button onclick={() => chooseEdition(edition.id)}>{edition.name}</Button>
+						</li>
+					{/each}
+					<!-- A players-only game can start from a photo of the printed sheet (Trevor,
+					     2026-11-05: Take a Photo easy to see here, plan M54). -->
 					<li>
-						<Button onclick={() => chooseEdition(edition.id)}>{edition.name}</Button>
+						<TakePhotoButton onconfirm={(loaded, source) => void useScript(loaded, source)} />
 					</li>
-				{/each}
-				<!-- A players-only game can start from a photo of the printed sheet (Trevor,
-				     2026-11-05: Take a Photo easy to see here, plan M54). -->
-				<li>
-					<TakePhotoButton onconfirm={(loaded, source) => void useScript(loaded, source)} />
-				</li>
-				<!-- Every other script from the same sheet as New game's Custom (Trevor, 2026-11-06). -->
-				<li>
-					<Button variant="quiet" icon="search" onclick={() => (sheetOpen = true)}
-						>{t('modes.scriptSearch.custom')}</Button
-					>
-				</li>
-			</ul>
-		</PageSection>
-		<!-- Only while choosing: it goes once a script plays. -->
-		<ScriptChooser bind:open={sheetOpen} onpick={chooseFromSheet} />
-	{:else if !script}
-		<p class="muted">{t('player.loading')}</p>
-	{:else}
-		<!-- The same screen the Storyteller's player view shows (PlayerScreen): the game screen in
-		     a room or a Local Grim game, the script's page of tabs otherwise. -->
-		<!-- In a room, the table's own column of the Players breakdown is picked for the player
-		     (Trevor, 2026-10-26: "so players don't have to think"). -->
+					<!-- Every other script from the same sheet as New game's Custom (Trevor, 2026-11-06). -->
+					<li>
+						<Button variant="quiet" icon="search" onclick={() => (sheetOpen = true)}
+							>{t('modes.scriptSearch.custom')}</Button
+						>
+					</li>
+				</ul>
+			</PageSection>
+			<!-- Only while choosing: it goes once a script plays. -->
+			<ScriptChooser bind:open={sheetOpen} onpick={chooseFromSheet} />
+		{:else if !script}
+			<p class="muted">{t('player.loading')}</p>
+		{:else}
+			{@render screen(false)}
+		{/if}
+	</Page>
+{/if}
+
+<!-- One row for the room (plan J12, no Room tab): Join game's code form until the phone is in a
+     room; on /play, the room it last joined while it is in it. In the game screen it is the
+     toolbar's status. Kept in place as the script arrives, so the room stays open. -->
+{#snippet room()}
+	{@render roomPart()}
+	{#if offline}<OfflineGame room={offlineScript.room} />{/if}
+{/snippet}
+
+<!-- The room's row alone: Join game's code form, or the room this phone is in. -->
+{#snippet roomPart()}
+	{#key roomRow}
+		<PlayerRoom
+			initialCode={join ? (join.code ?? null) : undefined}
+			onCode={join ? openRoom : undefined}
+			onVoting={(v) => (voting = v)}
+			onRoom={(room) => (joinedRoom = room)}
+			onSeatToPick={seatToPick}
+			selectSeat={tab === 'grim' ? undefined : () => (tab = 'grim')}
+		/>
+	{/key}
+{/snippet}
+
+<!-- The same screen the Storyteller's player view shows (PlayerScreen): the game screen in a
+     room or a Local Grim game, the script's page of tabs otherwise. In a room, the table's own
+     column of the Players breakdown is picked for the player (Trevor, 2026-10-26: "so players
+     don't have to think"). -->
+{#snippet screen(game: boolean)}
+	{#if script}
 		{#key localGeneration}{#await playerScreen}<p class="muted">
 					{t('player.loading')}
 				</p>{:then { default: PlayerScreen }}<PlayerScreen
@@ -503,11 +537,42 @@
 					rules={roomTable.rules}
 					ruleCharacters={roomTable.ruleCharacters}
 					notesKey={key}
-					game={!!inRoom || (localGame && !!key && framed.has(key))}
+					{game}
+					status={game ? room : undefined}
+					actions={game ? gameActions : undefined}
+					session={game ? gameSession : undefined}
 					bind:tab
 				/>{/await}{/key}
 	{/if}
-</Page>
+{/snippet}
+
+<!-- The game screen's toolbar buttons: Message, Print and Share (PlayerScriptActions). -->
+{#snippet gameActions()}
+	<PlayerScriptActions
+		{script}
+		{version}
+		share={shareable}
+		room={inRoom}
+		joined={joinedRoom}
+		rules={roomTable.rules}
+		game
+	/>
+{/snippet}
+
+<!-- More's Session: a Local Grim's New game, and leaving the game, which asks first
+     (LeaveGuard), as leaving from the drawer does. -->
+{#snippet gameSession()}
+	<div class="session">
+		{#if localGame}<Button
+				icon="reset"
+				data-testid="local-new-game"
+				onclick={() => (newGameOpen = true)}>{t('player.local.newGame')}</Button
+			>{/if}
+		<Button data-testid="leave-game" onclick={() => void goto(resolve('/'))}
+			>{t('player.leaveGame')}</Button
+		>
+	</div>
+{/snippet}
 <StorytellerSoundsAsk />
 {#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
 
@@ -561,5 +626,17 @@
 	.muted {
 		color: var(--on-surface-muted);
 		font-size: 0.9rem;
+	}
+	/* The game screen fills the window, as the Storyteller's board does. */
+	.game-screen {
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
+	}
+	.session {
+		display: grid;
+		gap: var(--space-2);
+		max-width: var(--measure);
+		padding-block: var(--space-2);
 	}
 </style>

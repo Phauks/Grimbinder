@@ -1,4 +1,4 @@
-import { openNotes, openTab, expectOnGrim } from './tabs.ts';
+import { openNotes, openTab, expectOnGrim, playerFrame } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
 import { leaveNote, newNoteRow, noteSummaries, noteTitle } from './notes.ts';
@@ -150,8 +150,9 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	await expect(page.getByTestId('players-only-games').getByRole('button')).toContainText('7 seats');
 });
 
-test('New game in the header clears a Local Grim board and its notes', async ({ page }) => {
-	// Trevor, 2026-11-10: in the header, "because it affects notes and grim".
+test('New game in More clears a Local Grim board and its notes', async ({ page }) => {
+	// Trevor, 2026-11-10: not on the Grim tab, "because it affects notes and grim"; in the game
+	// screen, More > Session (one game screen, Dec 17 2026).
 	await page.goto('/play#e=tb');
 	// Only a script being read: no game yet, so no New game.
 	await expect(page.getByTestId('local-new-game')).toHaveCount(0);
@@ -161,15 +162,19 @@ test('New game in the header clears a Local Grim board and its notes', async ({ 
 	await sheet.getByRole('textbox', { name: 'Name' }).fill('Sam');
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-	const notes = await openNotes(page);
+	let notes = await openNotes(page);
 	await notes.getByTestId('new-note').first().tap();
 	await noteTitle(newNoteRow(notes)).fill('Sam claims Chef');
 	await leaveNote(page);
 	await expect.poll(storedNotes(page)).toContain('Sam claims Chef');
 
-	// The header's New game asks first, then opens the new game's town: everyone kept in their
+	// More's New game asks first, then opens the new game's town: everyone kept in their
 	// seat while Keep seats is on (Trevor, 2026-12-13: "retain user seats in case ppl don't
-	// move"), the notes gone.
+	// move"), the notes gone. The town turns into the game screen once the player turns from
+	// its Grim tab, where a tablet shows Notes beside it.
+	await openTab(page, 'Script');
+	await expect(playerFrame(page).first()).toBeVisible();
+	await openTab(page, 'Session');
 	await page.getByTestId('local-new-game').tap();
 	const ask = page.getByRole('alertdialog', { name: 'Start a new game?' });
 	const keep = ask.getByRole('checkbox', { name: 'Keep seats' });
@@ -179,12 +184,13 @@ test('New game in the header clears a Local Grim board and its notes', async ({ 
 	const seats = page.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(7);
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', /Sam/);
-	await openNotes(page);
+	notes = await openNotes(page);
 	await expect(notes.getByTestId('new-note').first()).toBeVisible();
 	await expect.poll(noteSummaries(notes)).not.toContain('Sam claims Chef');
 	expect(await storedNotes(page)()).not.toContain('Sam claims Chef');
 
 	// Keep seats off: an empty town.
+	await openTab(page, 'Session');
 	await page.getByTestId('local-new-game').tap();
 	await ask.getByText('Keep seats', { exact: true }).tap();
 	await expect(keep).not.toBeChecked();
@@ -193,6 +199,7 @@ test('New game in the header clears a Local Grim board and its notes', async ({ 
 	await expect(seats).toHaveCount(7);
 	await expect(seats.nth(1)).not.toHaveAttribute('aria-label', /Sam/);
 	// With no name to keep, Keep seats is off and can't be turned on.
+	await openTab(page, 'Session');
 	await page.getByTestId('local-new-game').tap();
 	await expect(keep).not.toBeChecked();
 	await expect(keep).toBeDisabled();

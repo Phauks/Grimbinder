@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
@@ -38,6 +39,11 @@
 		/** In a game (a room, or a Local Grim game): the game screen. With a town, always. */
 		game?: boolean;
 		tab?: string;
+		/** The game screen's toolbar: where the game is up to, then its buttons (PlayerPane). */
+		status?: Snippet;
+		actions?: Snippet;
+		/** More's Session in the game screen (PlayerPane). */
+		session?: Snippet;
 	}
 
 	let {
@@ -50,7 +56,10 @@
 		town,
 		notesKey,
 		game = !!town,
-		tab = $bindable('script')
+		tab = $bindable('script'),
+		status,
+		actions,
+		session
 	}: Props = $props();
 
 	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
@@ -78,6 +87,9 @@
 		{notes}
 		chat={call ? chatView : undefined}
 		{chatUnread}
+		{status}
+		{actions}
+		{session}
 		bind:tab
 	/>
 {:else}

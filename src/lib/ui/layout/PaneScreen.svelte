@@ -41,6 +41,12 @@
 		 * pane over the board stay put.
 		 */
 		scroll?: boolean;
+		/**
+		 * On a phone, the board's own row over it (a CSS length) that stays in view and in use
+		 * while the pane is over the board, which then starts under it: the host keeps the rest
+		 * of its board out of reach (a player's toolbar, with where the game is up to).
+		 */
+		overTop?: string;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
 		testid?: string;
 		pane: Snippet;
@@ -57,6 +63,7 @@
 		edge = true,
 		locked = false,
 		scroll = false,
+		overTop,
 		testid = 'pane',
 		pane,
 		children
@@ -93,8 +100,9 @@
 	style:--screen-room={room}
 	style:--bar-height={placement ? undefined : `${barHeight}px`}
 	style:--beside-bottom={placement ? undefined : `${barHeight}px`}
+	style:--over-top={overTop}
 >
-	<div class="content" inert={over} data-scroll={(!placement && scroll) || undefined}>
+	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
 		<BesidePane {placement} {label} {room} solid pane={placement ? pane : undefined}
 			>{@render children()}</BesidePane
 		>
@@ -135,12 +143,12 @@
 	/* Over the board, edge to edge, in the board's own room above the bar. */
 	.over {
 		position: absolute;
-		inset: 0 0 auto;
+		inset: var(--over-top, 0rem) 0 auto;
 		z-index: var(--z-raised);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		height: var(--room-above);
+		height: calc(var(--room-above) - var(--over-top, 0rem));
 		/* The pane keeps its own inset inside each scroll box, so scroll bars meet the edge. */
 		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 		--pin-top: 0rem;
