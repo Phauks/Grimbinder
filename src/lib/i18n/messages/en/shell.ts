@@ -63,10 +63,6 @@ export const shell = {
 	'shell.supportKofi': 'Support on Ko-fi',
 	'shell.submitFeedback': 'Submit feedback',
 	'shell.fullScreen': 'Full screen',
-	'shell.switchToBeta': 'Switch to beta',
-	'shell.switchToProduction': 'Switch to production',
-	'shell.switchBuildTitle':
-		'Opens this page on the other build. Each build keeps its own saved games, Library and settings on this device.',
 	'shell.aboutIntro': BRAND.tagline,
 	'shell.aboutVersion': 'Version',
 	'shell.aboutCommit': 'Commit',
