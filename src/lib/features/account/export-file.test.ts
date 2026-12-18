@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { BRAND } from '#lib/core/brand.ts';
 import { exportFileName } from './export-file.ts';
 
 describe('account data file name', () => {
 	const at = new Date(2026, 9, 18, 8, 5);
-	const app = APP_NAME.toLowerCase();
+	const app = BRAND.fileSlug;
 
 	it('names the app, the username and the local date and time', () => {
 		expect(exportFileName({ id: 'amber-lantern-quiet-harbor-fox', username: 'Trevor_G' }, at)).toBe(

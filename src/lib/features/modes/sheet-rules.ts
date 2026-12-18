@@ -1,8 +1,7 @@
 import { STANDARD, type GameMode, type SpecialRule } from '#lib/core/modes/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { PublicRule } from '#lib/core/sync/public-projection.ts';
-import { findMode } from './custom-modes.svelte.ts';
-import { readGameMode } from './game-mode-store.ts';
+import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 import { shownAbout } from './own-wording.svelte.ts';
 
 /**
@@ -21,5 +20,5 @@ export function sheetRules(mode: GameMode, rules: readonly SpecialRule[]): Publi
 export function gameSheetRules(gameId: GameId): PublicRule[] {
 	const record = readGameMode(gameId);
 	if (!record) return [];
-	return sheetRules(findMode(record.modeId) ?? STANDARD, record.rules);
+	return sheetRules(modeOfRecord(record), record.rules);
 }
