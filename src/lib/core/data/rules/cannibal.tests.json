@@ -1,0 +1,1273 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Ate Clockmaker: gets a distance number",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Examples",
+			"quote": "The Clockmaker is executed and dies. That night, the Cannibal learns a “2” because the Demon and Minion are two steps apart.",
+			"cast": ["cannibal", "clockmaker", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "clockmaker"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "cannibal",
+					"character": "clockmaker",
+					"at": "range.truth",
+					"is": 2
+				},
+				{
+					"probe": "gainedAbilities",
+					"includes": {
+						"seatId": "@cannibal",
+						"characterId": "clockmaker"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned Cannibal misled after eating Widow",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Examples",
+			"quote": "It is the third night and the Widow was executed today. Because the Widow was bluffing as the Fortune Teller, the Cannibal is prompted to choose 2 players, but they learn a “no” after choosing the Demon because they don’t actually have the Fortune Teller's (or Widow’s) ability, because they are poisoned.",
+			"cast": ["cannibal", "widow", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "widow"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cannibal",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "cannibal",
+					"character": "fortuneteller",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "cannibal",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@imp", "@chef"],
+						"yes": false
+					},
+					"is": false
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "cannibal",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@imp", "@chef"],
+						"yes": false
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Eating Mutant brings no night information",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Examples",
+			"quote": "It is the fourth night and the Mutant was executed today. The Cannibal doesn’t learn anything tonight, because a real Mutant would not wake.",
+			"cast": ["cannibal", "mutant", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "mutant"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "mutant"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "cannibal",
+					"character": "mutant",
+					"is": null
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Lunch reminder goes on a dead player other than the Cannibal",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If a good player dies by execution, mark them with the LUNCH reminder, and remove the Cannibal’s POISONED reminder if necessary.",
+			"cast": ["cannibal", "empath", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "cannibal",
+						"label": "Lunch"
+					},
+					"seat": "empath",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "cannibal",
+						"label": "Lunch"
+					},
+					"seat": "chef",
+					"is": ["life"]
+				}
+			]
+		},
+		{
+			"name": "holds the executed good player's ability, and wakes when that character would",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "The Cannibal now has this good player’s ability (do not say which), and will wake at night when this good character would normally wake.",
+			"cast": ["cannibal", "empath", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "empath"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"matches": [
+						{
+							"gained": {
+								"seatId": "@cannibal",
+								"characterId": "empath"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Poisoned reminder goes on the Cannibal only, and poisons them",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If an evil player dies by execution, mark them with the LUNCH reminder and mark the Cannibal with the POISONED reminder. The Cannibal is poisoned.",
+			"cast": ["cannibal", "widow", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "widow"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "cannibal",
+						"label": "Poisoned"
+					},
+					"seat": "cannibal",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "cannibal",
+						"label": "Poisoned"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cannibal",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "poisoned",
+							"source": {
+								"characterId": "cannibal"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "after an evil lunch, the step reminds the Storyteller the Cannibal is poisoned (widow)",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If an evil player dies by execution, mark them with the LUNCH reminder and mark the Cannibal with the POISONED reminder. The Cannibal is poisoned.",
+			"cast": ["cannibal", "widow", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "widow"
+				},
+				{
+					"reminder": ["cannibal", "cannibal", "Poisoned"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"matches": [
+						{
+							"reminder": "The Cannibal is poisoned: the player whose ability they have is evil.",
+							"gained": {
+								"ifEvil": "Poisoned"
+							}
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"not": true,
+					"includes": {
+						"kind": "missing-token"
+					}
+				}
+			]
+		},
+		{
+			"name": "after an evil lunch, the step reminds the Storyteller the Cannibal is poisoned (baron)",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If an evil player dies by execution, mark them with the LUNCH reminder and mark the Cannibal with the POISONED reminder. The Cannibal is poisoned.",
+			"cast": ["cannibal", "baron", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "baron"
+				},
+				{
+					"reminder": ["cannibal", "cannibal", "Poisoned"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"matches": [
+						{
+							"reminder": "The Cannibal is poisoned: the player whose ability they have is evil.",
+							"gained": {
+								"ifEvil": "Poisoned"
+							}
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"not": true,
+					"includes": {
+						"kind": "missing-token"
+					}
+				}
+			]
+		},
+		{
+			"name": "warns at their step when the Cannibal is missing Poisoned after an evil lunch",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If an evil player dies by execution, mark them with the LUNCH reminder and mark the Cannibal with the POISONED reminder. The Cannibal is poisoned.",
+			"cast": ["cannibal", "widow", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "widow"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@cannibal.reminders",
+					"matches": [
+						{
+							"label": "Poisoned",
+							"reminderId": "id-9"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"includes": {
+						"kind": "missing-token",
+						"seatId": "@cannibal",
+						"token": "Poisoned"
+					}
+				}
+			]
+		},
+		{
+			"name": "does not warn at their step after a good lunch",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If a good player dies by execution, mark them with the LUNCH reminder, and remove the Cannibal’s POISONED reminder if necessary.",
+			"cast": ["cannibal", "empath", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"execute": "empath"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"not": true,
+					"includes": {
+						"kind": "missing-token"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Cannibal who ate the Recluse might register as evil, as the Recluse's ability does",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Summary",
+			"quote": "If a good player dies by execution, the Cannibal gains that player’s ability.",
+			"cast": ["cannibal", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "recluse"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "registrations",
+					"includes": {
+						"seatId": "@cannibal",
+						"alignments": ["good", "evil"],
+						"source": {
+							"characterId": "recluse",
+							"seatId": "@cannibal"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "a dead Cannibal keeps the Recluse ability, but not their Cannibal ability",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Summary",
+			"quote": "If the Cannibal has an “even if dead” ability, such as the Recluse, or an ability that implies it works while dead, such as the Ravenkeeper or Sweetheart, the Cannibal keeps that ability when they die, but loses their Cannibal ability.",
+			"cast": ["cannibal", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "recluse"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": "cannibal"
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": "cannibal",
+					"character": "recluse",
+					"is": true
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": "cannibal",
+					"character": "cannibal",
+					"is": false
+				},
+				{
+					"probe": "registrations",
+					"includes": {
+						"seatId": "@cannibal"
+					}
+				}
+			]
+		},
+		{
+			"name": "a dead Cannibal loses an ability that does not work while dead",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Summary",
+			"quote": "If the Cannibal has an “even if dead” ability, such as the Recluse, or an ability that implies it works while dead, such as the Ravenkeeper or Sweetheart, the Cannibal keeps that ability when they die, but loses their Cannibal ability.",
+			"cast": ["cannibal", "empath", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "empath"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": "cannibal"
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": "cannibal",
+					"character": "empath",
+					"is": false
+				},
+				{
+					"probe": "gainedAbilities",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Demon attacking the Cannibal who ate the Ravenkeeper sets off the Ravenkeeper ability",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Summary",
+			"quote": "If the Cannibal has an “even if dead” ability, such as the Recluse, or an ability that implies it works while dead, such as the Ravenkeeper or Sweetheart, the Cannibal keeps that ability when they die, but loses their Cannibal ability.",
+			"cast": ["cannibal", "ravenkeeper", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "ravenkeeper"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "on-death",
+						"seatId": "@cannibal",
+						"source": {
+							"characterId": "ravenkeeper",
+							"seatId": "@cannibal"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "the Cannibal killed at night with the Ravenkeeper ability still wakes for it",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#Summary",
+			"quote": "If the Cannibal has an “even if dead” ability, such as the Recluse, or an ability that implies it works while dead, such as the Ravenkeeper or Sweetheart, the Cannibal keeps that ability when they die, but loses their Cannibal ability.",
+			"cast": ["cannibal", "ravenkeeper", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "ravenkeeper"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"dies": ["cannibal", "imp"]
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"matches": [
+						{
+							"gained": {
+								"seatId": "@cannibal",
+								"characterId": "ravenkeeper"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the execution marks the Lunch: marks an executed good player Lunch, and the Cannibal stays healthy",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If a good player dies by execution, mark them with the LUNCH reminder, and remove the Cannibal’s POISONED reminder if necessary.",
+			"cast": ["cannibal", "empath", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"matches": [
+						{
+							"characterId": "cannibal",
+							"label": "Lunch"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@cannibal.reminders",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the execution marks the Lunch: marks an executed evil player Lunch and the Cannibal Poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If an evil player dies by execution, mark them with the LUNCH reminder and mark the Cannibal with the POISONED reminder.",
+			"cast": ["cannibal", "empath", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "poisoner"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.reminders",
+					"matches": [
+						{
+							"characterId": "cannibal",
+							"label": "Lunch"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@cannibal.reminders",
+					"matches": [
+						{
+							"characterId": "cannibal",
+							"label": "Poisoned"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the execution marks the Lunch: moves the Lunch to the next executed player and takes the Poisoned off for a good one",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal#How_to_Run",
+			"quote": "If a good player dies by execution, mark them with the LUNCH reminder, and remove the Cannibal’s POISONED reminder if necessary.",
+			"cast": ["cannibal", "empath", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "poisoner"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.reminders",
+					"is": []
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"matches": [
+						{
+							"characterId": "cannibal",
+							"label": "Lunch"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@cannibal.reminders",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Butler jinx: is data in the Cannibal's rules",
+			"jinx": "butler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"script": ["cannibal", "butler", "imp", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "cannibal",
+					"b": "butler",
+					"is": {
+						"learns": {
+							"what": "ability"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Butler jinx: the night after the Butler is executed, the Cannibal step says they learn it",
+			"jinx": "butler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Cannibal gains the Butler ability, the Cannibal learns this.",
+			"script": ["cannibal", "butler", "imp", "chef", "empath", "monk", "poisoner"],
+			"cast": ["cannibal", "butler", "imp", "poisoner", "empath"],
+			"steps": [
+				{
+					"execute": "butler"
+				},
+				{
+					"reminder": ["butler", "cannibal", "Lunch"]
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"at": "0.gained",
+					"matches": {
+						"seatId": "@cannibal",
+						"characterId": "butler",
+						"learns": "ability"
+					}
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"at": "0.reminder",
+					"is": "The Butler chooses a player. :reminder:"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"matches": [
+						{
+							"kind": "learns-gained",
+							"seatId": "@cannibal",
+							"source": {
+								"characterId": "butler",
+								"seatId": "@cannibal"
+							},
+							"works": true,
+							"learns": "ability"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Butler jinx: only on that night: by the next night the Cannibal already knows",
+			"jinx": "butler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Cannibal gains the Butler ability, the Cannibal learns this.",
+			"script": ["cannibal", "butler", "imp", "chef", "empath", "monk", "poisoner"],
+			"cast": ["cannibal", "butler", "imp", "poisoner", "empath"],
+			"steps": [
+				{
+					"execute": "butler"
+				},
+				{
+					"reminder": ["butler", "cannibal", "Lunch"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "gainedAbilities",
+					"matches": [
+						{
+							"characterId": "butler"
+						}
+					]
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"at": "0.gained.learns",
+					"is": null
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"not": true,
+					"includes": {
+						"kind": "learns-gained"
+					}
+				}
+			]
+		},
+		{
+			"name": "Butler jinx: without the jinx the Cannibal is not told which ability they gained",
+			"jinx": "butler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "The Cannibal is not told which ability they have gained. They must figure that out for themselves.",
+			"script": ["cannibal", "butler", "imp", "chef", "empath", "monk", "poisoner"],
+			"cast": ["cannibal", "monk", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"execute": "monk"
+				},
+				{
+					"reminder": ["monk", "cannibal", "Lunch"]
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"at": "0.gained",
+					"matches": {
+						"characterId": "monk"
+					}
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"at": "0.gained.learns",
+					"is": null
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"not": true,
+					"includes": {
+						"kind": "learns-gained"
+					}
+				}
+			]
+		},
+		{
+			"name": "Butler jinx: a poisoned Cannibal is still shown it, as not working: the Storyteller decides",
+			"jinx": "butler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Cannibal gains the Butler ability, the Cannibal learns this.",
+			"script": ["cannibal", "butler", "imp", "chef", "empath", "monk", "poisoner"],
+			"cast": ["cannibal", "butler", "imp", "poisoner", "empath"],
+			"steps": [
+				{
+					"execute": "butler"
+				},
+				{
+					"reminder": ["butler", "cannibal", "Lunch"]
+				},
+				{
+					"poisoned": "cannibal"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"includes": {
+						"kind": "learns-gained",
+						"works": false,
+						"learns": "ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "Juggler jinx: is data in the Cannibal's rules",
+			"jinx": "juggler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"script": ["cannibal", "juggler", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "cannibal",
+					"b": "juggler",
+					"is": {
+						"learns": {
+							"what": "answer"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Juggler jinx: tonight the Cannibal's Juggler step answers with the Juggler's own guesses",
+			"jinx": "juggler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Juggler guesses on their first day and dies by execution, tonight the living Cannibal learns how many guesses the Juggler got correct.",
+			"script": ["cannibal", "juggler", "imp", "chef", "empath", "monk"],
+			"cast": ["cannibal", "juggler", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							},
+							{
+								"seatId": "@empath",
+								"characterId": "monk"
+							}
+						]
+					}
+				},
+				{
+					"execute": "juggler"
+				},
+				{
+					"reminder": ["juggler", "cannibal", "Lunch"]
+				},
+				{
+					"probe": "withNightInfo",
+					"night": "other",
+					"includes": {
+						"gained": {
+							"characterId": "juggler",
+							"learns": "answer"
+						},
+						"info": {
+							"kind": "answer",
+							"answers": [
+								{
+									"seatId": "@cannibal",
+									"kind": "number",
+									"value": 1
+								}
+							]
+						}
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"matches": [
+						{
+							"kind": "learns-gained",
+							"seatId": "@cannibal",
+							"learns": "answer"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Juggler jinx: the Correct reminders placed for the Juggler count as they would for the Juggler",
+			"jinx": "juggler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Juggler guesses on their first day and dies by execution, tonight the living Cannibal learns how many guesses the Juggler got correct.",
+			"script": ["cannibal", "juggler", "imp", "chef", "empath", "monk"],
+			"cast": ["cannibal", "juggler", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							},
+							{
+								"seatId": "@empath",
+								"characterId": "monk"
+							}
+						]
+					}
+				},
+				{
+					"execute": "juggler"
+				},
+				{
+					"reminder": ["juggler", "cannibal", "Lunch"]
+				},
+				{
+					"reminder": ["chef", "juggler", "Correct"]
+				},
+				{
+					"reminder": ["juggler", "juggler", "Correct"]
+				},
+				{
+					"probe": "withNightInfo",
+					"night": "other",
+					"includes": {
+						"gained": {},
+						"info": {
+							"answers": [
+								{
+									"kind": "number",
+									"value": 2
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Juggler jinx: a dead Cannibal learns nothing",
+			"jinx": "juggler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Juggler guesses on their first day and dies by execution, tonight the living Cannibal learns how many guesses the Juggler got correct.",
+			"script": ["cannibal", "juggler", "imp", "chef", "empath", "monk"],
+			"cast": ["cannibal", "juggler", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							},
+							{
+								"seatId": "@empath",
+								"characterId": "monk"
+							}
+						]
+					}
+				},
+				{
+					"execute": "juggler"
+				},
+				{
+					"reminder": ["juggler", "cannibal", "Lunch"]
+				},
+				{
+					"dies": "cannibal"
+				},
+				{
+					"probe": "withNightInfo",
+					"night": "other",
+					"not": true,
+					"includes": {
+						"gained": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Juggler jinx: not on a later night",
+			"jinx": "juggler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Juggler guesses on their first day and dies by execution, tonight the living Cannibal learns how many guesses the Juggler got correct.",
+			"script": ["cannibal", "juggler", "imp", "chef", "empath", "monk"],
+			"cast": ["cannibal", "juggler", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							},
+							{
+								"seatId": "@empath",
+								"characterId": "monk"
+							}
+						]
+					}
+				},
+				{
+					"execute": "juggler"
+				},
+				{
+					"reminder": ["juggler", "cannibal", "Lunch"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "withNightInfo",
+					"night": "other",
+					"at": "0.gained.characterId",
+					"is": "juggler"
+				},
+				{
+					"probe": "withNightInfo",
+					"night": "other",
+					"at": "0.gained.learns",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Juggler jinx: not when the Juggler survives the execution",
+			"jinx": "juggler",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Juggler guesses on their first day and dies by execution, tonight the living Cannibal learns how many guesses the Juggler got correct.",
+			"script": ["cannibal", "juggler", "imp", "chef", "empath", "monk"],
+			"cast": ["cannibal", "juggler", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "",
+						"guesses": [
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							},
+							{
+								"seatId": "@empath",
+								"characterId": "monk"
+							}
+						]
+					}
+				},
+				{
+					"do": {
+						"type": "SetOverride",
+						"seatId": "@juggler",
+						"override": {
+							"field": "canDie",
+							"value": false
+						}
+					}
+				},
+				{
+					"execute": "juggler"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"not": true,
+					"includes": {
+						"kind": "learns-gained"
+					}
+				}
+			]
+		},
+		{
+			"name": "Princess jinx: is data in the Cannibal's rules",
+			"jinx": "princess",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"script": ["imp", "cannibal", "princess", "chef", "empath", "ravenkeeper"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "cannibal",
+					"b": "princess",
+					"is": {
+						"noKill": {
+							"killer": "demon",
+							"when": ["nominated-partner", "partner-executed", "partner-dead"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Princess jinx: shows no kill at the Demon step when the Cannibal nominated her and she died",
+			"jinx": "princess",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"script": ["imp", "cannibal", "princess", "chef", "empath", "ravenkeeper"],
+			"cast": ["imp", "cannibal", "princess", "chef", "ravenkeeper"],
+			"steps": [
+				{
+					"nominate": ["cannibal", "princess"]
+				},
+				{
+					"execute": "princess"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "no-kill",
+						"seatId": "@imp",
+						"source": {
+							"characterId": "cannibal",
+							"seatId": "@cannibal"
+						}
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "on-death"
+					}
+				}
+			]
+		},
+		{
+			"name": "Princess jinx: does not when someone else nominated her",
+			"jinx": "princess",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"script": ["imp", "cannibal", "princess", "chef", "empath", "ravenkeeper"],
+			"cast": ["imp", "cannibal", "princess", "chef", "ravenkeeper"],
+			"steps": [
+				{
+					"nominate": ["chef", "princess"]
+				},
+				{
+					"execute": "princess"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "no-kill"
+					}
+				}
+			]
+		},
+		{
+			"name": "Princess jinx: does not when she survived",
+			"jinx": "princess",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"script": ["imp", "cannibal", "princess", "chef", "empath", "ravenkeeper"],
+			"cast": ["imp", "cannibal", "princess", "chef", "ravenkeeper"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetOverride",
+						"seatId": "@princess",
+						"override": {
+							"field": "canDie",
+							"value": false
+						}
+					}
+				},
+				{
+					"nominate": ["cannibal", "princess"]
+				},
+				{
+					"execute": "princess"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "no-kill"
+					}
+				}
+			]
+		},
+		{
+			"name": "Zealot jinx: is data in the Cannibal's rules",
+			"jinx": "zealot",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"script": ["cannibal", "zealot", "saint", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "cannibal",
+					"b": "zealot",
+					"is": {
+						"learns": {
+							"what": "ability"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Zealot jinx: the Zealot has no night text, so a step of its own wakes the Cannibal to learn it",
+			"jinx": "zealot",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Cannibal gains the Zealot ability, the Cannibal learns this.",
+			"script": ["cannibal", "zealot", "saint", "imp", "chef", "empath"],
+			"cast": ["cannibal", "zealot", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"execute": "zealot"
+				},
+				{
+					"reminder": ["zealot", "cannibal", "Lunch"]
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "zealot",
+					"night": "other",
+					"is": null
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "cannibal@id-1:zealot",
+							"reminder": "Wake the Cannibal: they learn they have the Zealot ability.",
+							"gained": {
+								"characterId": "zealot",
+								"learns": "ability"
+							}
+						}
+					]
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"at": "0.gained.firstNightText",
+					"is": null
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "cannibal",
+					"matches": [
+						{
+							"kind": "learns-gained",
+							"seatId": "@cannibal",
+							"source": {
+								"characterId": "zealot"
+							},
+							"learns": "ability"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Zealot jinx: no step on a later night: the Zealot ability still never wakes them",
+			"jinx": "zealot",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "If the Cannibal gains the Zealot ability, the Cannibal learns this.",
+			"script": ["cannibal", "zealot", "saint", "imp", "chef", "empath"],
+			"cast": ["cannibal", "zealot", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"execute": "zealot"
+				},
+				{
+					"reminder": ["zealot", "cannibal", "Lunch"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Zealot jinx: without the jinx, an ability with no night text adds no step (the Saint)",
+			"jinx": "zealot",
+			"source": "https://wiki.bloodontheclocktower.com/Cannibal (Related Jinxes)",
+			"quote": "The Cannibal is not told which ability they have gained. They must figure that out for themselves.",
+			"script": ["cannibal", "zealot", "saint", "imp", "chef", "empath"],
+			"cast": ["cannibal", "saint", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"execute": "saint"
+				},
+				{
+					"reminder": ["saint", "cannibal", "Lunch"]
+				},
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"is": []
+				}
+			]
+		}
+	]
+}

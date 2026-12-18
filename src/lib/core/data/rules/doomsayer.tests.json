@@ -1,0 +1,255 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Good and evil each sacrifice an ally",
+			"source": "https://wiki.bloodontheclocktower.com/Doomsayer#Examples",
+			"quote": "The Monk uses the Doomsayer ability, and the Washerwoman dies. Later that day, the Poisoner uses the Doomsayer ability, and the Baron dies.",
+			"cast": ["monk", "washerwoman", "poisoner", "baron", "imp", "chef"],
+			"steps": [
+				{
+					"rule": "doomsayer"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "doomsayer",
+					"matches": [{}]
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "washerwoman",
+					"contains": "doomsayer"
+				},
+				{
+					"dies": ["washerwoman", "doomsayer"]
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "baron",
+					"contains": "doomsayer"
+				},
+				{
+					"dies": ["baron", "doomsayer"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@washerwoman.deathCause",
+					"is": "doomsayer"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@baron.deathCause",
+					"is": "doomsayer"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Evil sacrifices continue until the Spy dies",
+			"source": "https://wiki.bloodontheclocktower.com/Doomsayer#Examples",
+			"quote": "An evil Thief uses the Doomsayer ability, and the Scarlet Woman dies. Later, the Spy uses the Doomsayer ability, and the good Gunslinger dies. Later, the Demon uses the Doomsayer ability, and the Spy dies.",
+			"cast": ["thief", "scarletwoman", "spy", "gunslinger", "imp", "chef"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@thief",
+						"alignment": "evil"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"rule": "doomsayer"
+				},
+				{
+					"probe": "isDayUseAlly",
+					"seat": "thief",
+					"target": "scarletwoman",
+					"is": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@thief",
+						"characterId": "doomsayer",
+						"on": "@scarletwoman"
+					}
+				},
+				{
+					"dies": ["scarletwoman", "doomsayer"]
+				},
+				{
+					"probe": "isDayUseAlly",
+					"seat": "spy",
+					"target": "gunslinger",
+					"is": false
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@spy",
+						"characterId": "doomsayer",
+						"on": "@gunslinger"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "not-ally"
+				},
+				{
+					"dies": ["gunslinger", "doomsayer"]
+				},
+				{
+					"probe": "isDayUseAlly",
+					"seat": "imp",
+					"target": "spy",
+					"is": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@imp",
+						"characterId": "doomsayer",
+						"on": "@spy"
+					}
+				},
+				{
+					"dies": ["spy", "doomsayer"]
+				},
+				{
+					"probe": "dayUseUsers",
+					"character": "doomsayer",
+					"is": ["@thief", "@spy", "@imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@scarletwoman.deathCause",
+					"is": "doomsayer"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@gunslinger.deathCause",
+					"is": "doomsayer"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@spy.deathCause",
+					"is": "doomsayer"
+				}
+			]
+		},
+		{
+			"name": "can be added during the game, and the day panel then shows it",
+			"source": "https://wiki.bloodontheclocktower.com/Doomsayer#How_to_Run",
+			"quote": "At any time, declare that the Doomsayer is in play. Add the Doomsayer token to the Grimoire.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "doomsayer",
+					"is": []
+				},
+				{
+					"rule": "doomsayer"
+				},
+				{
+					"probe": "game.at",
+					"path": "ruleCharacters",
+					"contains": "doomsayer"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "doomsayer",
+					"matches": [
+						{
+							"group": "day-ability",
+							"text": "[doomsayer] is in play"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "lets any living player use it while four or more players are alive",
+			"source": "https://wiki.bloodontheclocktower.com/Doomsayer#How_to_Run",
+			"quote": "At any time during the day, if four or more players are alive, a player can declare that they wish to use the Doomsayer ability.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "doomsayer"
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "dayUseCandidates",
+					"character": "doomsayer",
+					"is": ["@empath", "@monk", "@poisoner", "@imp"]
+				},
+				{
+					"dies": "empath"
+				},
+				{
+					"probe": "dayUseOpen",
+					"character": "doomsayer",
+					"is": false
+				},
+				{
+					"probe": "dayUseCandidates",
+					"character": "doomsayer",
+					"is": []
+				},
+				{
+					"probe": "dayReminders",
+					"character": "doomsayer",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "chooses a living player of the same alignment, who dies",
+			"source": "https://wiki.bloodontheclocktower.com/Doomsayer#How_to_Run",
+			"quote": "When this happens, choose one player of the same alignment. The chosen player dies.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "doomsayer"
+				},
+				{
+					"probe": "isDayUseAlly",
+					"seat": "poisoner",
+					"target": "imp",
+					"is": true
+				},
+				{
+					"probe": "isDayUseAlly",
+					"seat": "poisoner",
+					"target": "chef",
+					"is": false
+				},
+				{
+					"probe": "dayUseDeath",
+					"characterId": "doomsayer",
+					"target": "imp",
+					"is": "dies"
+				},
+				{
+					"dies": "empath"
+				},
+				{
+					"probe": "isDayUseAlly",
+					"seat": "chef",
+					"target": "empath",
+					"is": false
+				}
+			]
+		}
+	]
+}

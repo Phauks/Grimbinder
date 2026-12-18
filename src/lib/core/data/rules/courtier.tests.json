@@ -1,0 +1,432 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Courtier drunks Shabaloth, which then cannot kill",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#Examples",
+			"quote": "For four nights, the Courtier wakes but does not use their ability. During the fifth night, they make the Shabaloth drunk. For the next three nights, the Shabaloth acts but cannot kill anybody.",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 1"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@shabaloth.reminders",
+					"matches": [
+						{
+							"label": "Drunk 1",
+							"reminderId": "id-7"
+						}
+					]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"matches": [
+						{
+							"reminderId": "id-7",
+							"to": "Drunk 2"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-7"
+					}
+				},
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 2"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@shabaloth.reminders",
+					"matches": [
+						{
+							"label": "Drunk 2",
+							"reminderId": "id-8"
+						}
+					]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"matches": [
+						{
+							"reminderId": "id-8",
+							"to": "Drunk 3"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-8"
+					}
+				},
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 3"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@shabaloth.reminders",
+					"matches": [
+						{
+							"label": "Drunk 3",
+							"reminderId": "id-9"
+						}
+					]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"matches": [
+						{
+							"reminderId": "id-9"
+						}
+					]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"at": "0.to",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@shabaloth.reminders",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Courtier's ability does nothing (drunk when choosing)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#Examples",
+			"quote": "The Courtier uses their ability while drunk. Nothing happens, but they are not woken again.",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"drunk": "courtier"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "courtier",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Courtier's ability does nothing (poisoned after choosing)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#Examples",
+			"quote": "The Courtier uses their ability while drunk. Nothing happens, but they are not woken again.",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 1"]
+				},
+				{
+					"poisoned": "courtier"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Mastermind fails, so good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#Examples",
+			"quote": "The Courtier makes the Mastermind drunk. The Po is executed while the Mastermind still lives. The game ends and good wins.",
+			"cast": ["courtier", "chef", "empath", "mastermind", "po"],
+			"steps": [
+				{
+					"reminder": ["mastermind", "courtier", "Drunk 2"]
+				},
+				{
+					"execute": "po"
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "may choose a character, or no one, on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "Each night, wake the Courtier. They either shake their head no or point at any character icon on their character sheet. Put the Courtier to sleep.",
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "courtier",
+					"night": "first",
+					"contains": "might choose a character"
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "courtier",
+					"night": "other",
+					"contains": "might choose a character"
+				}
+			]
+		},
+		{
+			"name": "makes the chosen character's player drunk while any of the three tokens is on them (Drunk 1)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "If the Courtier chose a character icon and that character is in play, the player of the chosen character becomes drunk for three nights and three days. Tonight, mark them with the Courtier’s DRUNK 1 reminder.",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 1"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "courtier",
+						"label": "Drunk 1"
+					},
+					"seat": "shabaloth",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk",
+							"source": {
+								"characterId": "courtier"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "makes the chosen character's player drunk while any of the three tokens is on them (Drunk 2)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "If the Courtier chose a character icon and that character is in play, the player of the chosen character becomes drunk for three nights and three days. Tonight, mark them with the Courtier’s DRUNK 1 reminder.",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 2"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "courtier",
+						"label": "Drunk 2"
+					},
+					"seat": "shabaloth",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk",
+							"source": {
+								"characterId": "courtier"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "makes the chosen character's player drunk while any of the three tokens is on them (Drunk 3)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "If the Courtier chose a character icon and that character is in play, the player of the chosen character becomes drunk for three nights and three days. Tonight, mark them with the Courtier’s DRUNK 1 reminder.",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 3"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "courtier",
+						"label": "Drunk 3"
+					},
+					"seat": "shabaloth",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "shabaloth",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk",
+							"source": {
+								"characterId": "courtier"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "counts the drunk tokens up from Drunk 1 to Drunk 3, then takes Drunk 3 off (Drunk 1)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "The next night, replace the DRUNK 1 reminder with the DRUNK 2 reminder. The next night, replace the DRUNK 2 reminder with the DRUNK 3 reminder. At dusk on the next night, remove the DRUNK 3 reminder",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 1"]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"matches": [
+						{
+							"to": "Drunk 2"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "counts the drunk tokens up from Drunk 1 to Drunk 3, then takes Drunk 3 off (Drunk 2)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "The next night, replace the DRUNK 1 reminder with the DRUNK 2 reminder. The next night, replace the DRUNK 2 reminder with the DRUNK 3 reminder. At dusk on the next night, remove the DRUNK 3 reminder",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 2"]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"matches": [
+						{
+							"to": "Drunk 3"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "counts the drunk tokens up from Drunk 1 to Drunk 3, then takes Drunk 3 off (Drunk 3)",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "The next night, replace the DRUNK 1 reminder with the DRUNK 2 reminder. The next night, replace the DRUNK 2 reminder with the DRUNK 3 reminder. At dusk on the next night, remove the DRUNK 3 reminder",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["shabaloth", "courtier", "Drunk 3"]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"matches": [{}]
+				},
+				{
+					"probe": "countdownMoves",
+					"character": "courtier",
+					"at": "0.to",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "marks the Courtier No Ability once the drunkenness is placed",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "and the Courtier loses their ability—mark them with the NO ABILITY reminder",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "courtier",
+						"label": "No Ability"
+					},
+					"seat": "courtier",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "courtier",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "courtier",
+					"night": "first",
+					"contains": "[+No Ability]"
+				}
+			]
+		},
+		{
+			"name": "stops waking the Courtier once they have chosen a character",
+			"source": "https://wiki.bloodontheclocktower.com/Courtier#How_to_Run",
+			"quote": "and remove their night token from the night sheet. After the Courtier chooses a character to make drunk, do not wake the Courtier for the rest of the game.",
+			"cast": ["courtier", "chef", "shabaloth", "monk", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "courtier",
+					"night": "other",
+					"is": true
+				},
+				{
+					"reminder": ["courtier", "courtier", "No Ability"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "courtier",
+					"night": "other",
+					"is": false
+				}
+			]
+		}
+	]
+}

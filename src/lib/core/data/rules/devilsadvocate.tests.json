@@ -1,0 +1,315 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Devil's Advocate protects themself, survives execution",
+			"source": "https://wiki.bloodontheclocktower.com/Devil%27s_Advocate#Examples",
+			"quote": "At night, the Devil's Advocate protects themself. The next day, the Devil's Advocate is executed but remains alive.",
+			"cast": ["devilsadvocate", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"reminder": ["devilsadvocate", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "devilsadvocate"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@devilsadvocate.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "execution",
+							"died": false,
+							"savedBy": {
+								"characterId": "devilsadvocate"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Protected Zombuul survives one execution, then dies",
+			"source": "https://wiki.bloodontheclocktower.com/Devil%27s_Advocate#Examples",
+			"quote": "The Devil's Advocate protects the Zombuul. The Zombuul is executed but remains alive, so their life token is not flipped. The next day, the Zombuul is executed again and registers as dead.",
+			"cast": ["devilsadvocate", "chef", "empath", "monk", "zombuul"],
+			"steps": [
+				{
+					"reminder": ["zombuul", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@zombuul.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "execution",
+							"died": false
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@zombuul.reminders.0.reminderId",
+					"is": "id-7"
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-7"
+					}
+				},
+				{
+					"reminder": ["chef", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "zombuul"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@zombuul.dead",
+					"is": true
+				},
+				{
+					"probe": "livesWhileDead",
+					"seat": "zombuul",
+					"is": true
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: Protects several players with mixed outcomes",
+			"source": "https://wiki.bloodontheclocktower.com/Devil%27s_Advocate#Examples",
+			"quote": "The Devil's Advocate protects the Grandmother. The Grandmother is executed but remains alive. Later, the Devil's Advocate protects the Tinker. The Tinker is executed, but the Storyteller kills the Tinker anyway, due to the Tinker ability. Later, the Devil's Advocate protects the Moonchild, and the Judge forces the execution to succeed—the execution succeeds, but the Moonchild remains alive.",
+			"cast": ["devilsadvocate", "grandmother", "tinker", "moonchild", "judge", "chef", "imp"],
+			"steps": [
+				{
+					"reminder": ["grandmother", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "grandmother"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@grandmother.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@grandmother.reminders.0.reminderId",
+					"is": "id-9"
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"reminder": ["tinker", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "tinker"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@tinker.dead",
+					"is": false
+				},
+				{
+					"dies": ["tinker", "tinker"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@tinker",
+					"matches": {
+						"dead": true,
+						"deathCause": "tinker"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@tinker.reminders.0.reminderId",
+					"is": "id-11"
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-11"
+					}
+				},
+				{
+					"reminder": ["moonchild", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@judge",
+						"characterId": "judge"
+					}
+				},
+				{
+					"execute": "moonchild"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@moonchild.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "ability",
+							"characterId": "judge"
+						},
+						{
+							"kind": "execution",
+							"seatId": "@moonchild",
+							"died": false
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "marks the chosen player Survives Execution on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Devil%27s_Advocate#How_to_Run",
+			"quote": "Each night, wake the Devil’s Advocate. They point at any player. Put the Devil’s Advocate to sleep. Mark the chosen player with the SURVIVES EXECUTION reminder.",
+			"cast": ["devilsadvocate", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "devilsadvocate",
+						"label": "Survives Execution"
+					},
+					"seat": "devilsadvocate",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "devilsadvocate",
+						"label": "Survives Execution"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "devilsadvocate",
+						"label": "Survives Execution"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "devilsadvocate",
+					"night": "first",
+					"contains": "[+Survives Execution]"
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "devilsadvocate",
+					"night": "other",
+					"contains": "[+Survives Execution]"
+				}
+			]
+		},
+		{
+			"name": "keeps an executed marked player alive, and only the marked player (the marked player)",
+			"source": "https://wiki.bloodontheclocktower.com/Devil%27s_Advocate#How_to_Run",
+			"quote": "If a player marked SURVIVES EXECUTION is executed, declare that the player was executed but remains alive. (Do not say why.)",
+			"cast": ["devilsadvocate", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"reminder": ["chef", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "execution",
+							"seatId": "@chef",
+							"died": false,
+							"savedBy": {
+								"characterId": "devilsadvocate"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "keeps an executed marked player alive, and only the marked player (another player)",
+			"source": "https://wiki.bloodontheclocktower.com/Devil%27s_Advocate#How_to_Run",
+			"quote": "If a player marked SURVIVES EXECUTION is executed, declare that the player was executed but remains alive. (Do not say why.)",
+			"cast": ["devilsadvocate", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"reminder": ["chef", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.dead",
+					"is": true
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,95 @@
+{
+	"tests": [
+		{
+			"name": "tonight's character change offers every player but the one marked Not Me",
+			"source": "https://wiki.bloodontheclocktower.com/Cacklejack#How_to_Run",
+			"quote": "Each night, except the first, replace any player’s character token with a different character token.",
+			"cast": ["cacklejack", "acrobat", "chef", "imp", "poisoner"],
+			"steps": [
+				{ "reminder": ["chef", "cacklejack", "Not Me"] },
+				{ "probe": "characterChanger", "character": "cacklejack", "is": "@cacklejack" },
+				{
+					"probe": "changeableSeats",
+					"character": "cacklejack",
+					"is": ["@cacklejack", "@acrobat", "@imp", "@poisoner"]
+				}
+			]
+		},
+		{
+			"name": "Example 1: the Acrobat becomes the Clockmaker",
+			"source": "https://wiki.bloodontheclocktower.com/Cacklejack#Examples",
+			"quote": "During the day, the Cacklejack chooses Evin. That night, Amy changes from the Acrobat into the Clockmaker. Amy learns a 2.",
+			"cast": ["cacklejack", "acrobat", "chef", "imp", "poisoner"],
+			"steps": [
+				{ "reminder": ["chef", "cacklejack", "Not Me"] },
+				{ "becomes": ["acrobat", "clockmaker"] },
+				{ "probe": "game.at", "path": "seats.@acrobat.characterId", "is": "clockmaker" },
+				{ "probe": "alignmentOf", "seat": "acrobat", "is": "good" }
+			]
+		},
+		{
+			"name": "Example 2: Drunk player becomes Flowergirl unknowingly",
+			"source": "https://wiki.bloodontheclocktower.com/Cacklejack#Examples",
+			"quote": "During the day, the Cacklejack chooses Abdallah. That night, Julian changes from the Drunk into the Flowergirl. Julian does not learn that he is now sober.",
+			"cast": ["cacklejack", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{ "drunk": "chef" },
+				{ "reminder": ["empath", "cacklejack", "Not Me"] },
+				{ "probe": "abilityState", "seat": "chef", "at": "works", "is": false },
+				{ "probe": "changeableSeats", "character": "cacklejack", "contains": "@chef" },
+				{ "becomes": ["chef", "flowergirl"] },
+				{ "probe": "game.at", "path": "seats.@chef.characterId", "is": "flowergirl" },
+				{ "probe": "alignmentOf", "seat": "chef", "is": "good" },
+				{ "probe": "abilityState", "seat": "chef", "at": "works", "is": true }
+			]
+		},
+		{
+			"name": "Example 3: the Leviathan becomes the Shabaloth",
+			"source": "https://wiki.bloodontheclocktower.com/Cacklejack#Examples",
+			"quote": "During the day, the Cacklejack chooses Alex. That night, Lachlan changes from the Leviathan into the Shabaloth. Lachlan has fun.",
+			"cast": ["cacklejack", "acrobat", "chef", "leviathan", "poisoner"],
+			"steps": [
+				{ "reminder": ["acrobat", "cacklejack", "Not Me"] },
+				{ "probe": "changeableSeats", "character": "cacklejack", "contains": "@leviathan" },
+				{ "becomes": ["leviathan", "shabaloth"] },
+				{ "probe": "game.at", "path": "seats.@leviathan.characterId", "is": "shabaloth" },
+				{ "probe": "alignmentOf", "seat": "leviathan", "is": "evil" }
+			]
+		},
+		{
+			"name": "logs a day choice of any player, marked Not Me",
+			"source": "https://wiki.bloodontheclocktower.com/Cacklejack#How_to_Run",
+			"quote": "Each day, the Cacklejack chooses a player. Mark them with the NOT ME reminder.",
+			"cast": ["cacklejack", "acrobat", "chef", "imp", "poisoner"],
+			"steps": [
+				{ "probe": "dayUseOf", "character": "cacklejack", "matches": { "who": "chosen" } },
+				{ "newDay": true },
+				{
+					"probe": "reminderTargets",
+					"reminder": { "characterId": "cacklejack", "label": "Not Me" },
+					"matches": [
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] }
+					]
+				}
+			]
+		},
+		{
+			"name": "shows the changed player You Are with their new character",
+			"source": "https://wiki.bloodontheclocktower.com/Cacklejack#How_to_Run",
+			"quote": "Wake that player. Show the YOU ARE info token, and their new character token, then put them to sleep.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "cacklejack",
+					"night": "other",
+					"changed": ["clockmaker"],
+					"includes": { "token": { "id": "you-are" }, "filled": { "characterIds": ["clockmaker"] } }
+				}
+			]
+		}
+	]
+}
