@@ -422,10 +422,10 @@ test("the Vizier isn't declared with the Investigator, and the Magician is out o
 	const ask = page.getByRole('alertdialog', { name: 'End the day?' });
 	const now = ask.getByTestId('outcome-execute-now');
 	await expect(now).toBeVisible();
-	await expect(now).toContainText('A jinx keeps it from this player');
+	await expect(now).toContainText('Jinx: kept from this player');
 	await ask.getByRole('combobox', { name: 'Execution' }).tap();
 	await page.getByRole('option', { name: /\bSeat 4\b/ }).tap();
-	await expect(now).not.toContainText('A jinx keeps it from this player');
+	await expect(now).not.toContainText('Jinx: kept from this player');
 });
 
 // The Vizier wakes with the Fearmonger, and a Vizier the Courtier makes drunk learns it and
@@ -507,7 +507,7 @@ test('a Vizier babysitting Lil’ Monsta is no longer saved from execution', asy
 });
 
 // With the Magician alive, the Storyteller picks a Minion to babysit Lil' Monsta: Is The
-// Demon on anyone else is still placed, with a toast that a jinx says who carries it (L116).
+// Demon on anyone else is still placed, with a toast that its jinx says who carries it (L116).
 test('with the Magician alive, Lil’ Monsta’s Is The Demon on a non-Minion warns', async ({
 	page
 }) => {
@@ -524,7 +524,7 @@ test('with the Magician alive, Lil’ Monsta’s Is The Demon on a non-Minion wa
 	await choose(page, 2, 'Poisoner');
 	await choose(page, 3, 'Chef');
 	await putReminder(page, 'Is The Demon', 3);
-	await expect(page.getByText(/a jinx says who carries it/)).toBeVisible();
+	await expect(page.getByText(/its jinx says who carries it/)).toBeVisible();
 	await expect(await openSeat(page, 3)).toContainText('Is The Demon');
 });
 
