@@ -55,6 +55,15 @@ export function followGameCall(
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
 		void call.join(untrack(() => callSettings.current));
 	});
+	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
+	$effect(() => {
+		const call = held.call;
+		if (!call) return;
+		const follow = () => call.away(document.visibilityState === 'hidden');
+		follow();
+		document.addEventListener('visibilitychange', follow);
+		return () => document.removeEventListener('visibilitychange', follow);
+	});
 	return held;
 }
 

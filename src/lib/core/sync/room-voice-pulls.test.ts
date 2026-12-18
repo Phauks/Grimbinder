@@ -40,6 +40,29 @@ describe('camera pictures: small tiles and one spotlight face', () => {
 		expect(want.map((t) => `${t.speaker}/${t.track}`)).toEqual(['ann/mic', 'bob/mic', 'ann/cam']);
 	});
 
+	// Trevor, 2026-12-18: "I wanna reduce that" (each phone's data in a call).
+	it('sends no camera a phone cannot see, but still the voice', () => {
+		const scrolled = wantedTracks(newVoiceState(), members, publications, STORYTELLER, undefined, {
+			speakers: ['ann']
+		});
+		expect(scrolled.map((t) => `${t.speaker}/${t.track}`)).toEqual([
+			'ann/mic',
+			'bob/mic',
+			'bob/cam'
+		]);
+		const away = wantedTracks(newVoiceState(), members, publications, STORYTELLER, 'bob', {
+			all: true
+		});
+		expect(away.map((t) => `${t.speaker}/${t.track}`)).toEqual(['ann/mic', 'bob/mic']);
+	});
+
+	it('still sends the spotlit face when its tile is scrolled away', () => {
+		const want = wantedTracks(newVoiceState(), members, publications, STORYTELLER, 'bob', {
+			speakers: ['bob']
+		});
+		expect(want.filter((t) => t.track === 'cam').map((t) => t.speaker)).toEqual(['ann', 'bob']);
+	});
+
 	it('sends the spotlit face large and the rest small', () => {
 		const want = wantedTracks(newVoiceState(), members, publications, STORYTELLER, 'bob');
 		const cams = want.filter((t) => t.track === 'cam');

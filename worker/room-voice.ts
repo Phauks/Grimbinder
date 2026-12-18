@@ -29,7 +29,8 @@ import {
 	pullChanges,
 	wantedTracks,
 	type Publication,
-	type Pull
+	type Pull,
+	type Unseen
 } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
 	parseVoiceMessage,
@@ -69,6 +70,8 @@ interface SfuState {
 	dirty: Record<string, true>;
 	/** The one face each device shows big, by speaker id. */
 	spotlight?: Record<string, string>;
+	/** Faces each device can't see now, by speaker id (`voice-unseen`). */
+	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
 }
@@ -217,7 +220,14 @@ async function syncOne(
 		state.pubs,
 		speaker,
 		affordable(
-			wantedTracks(voice, roster, state.pubs, speaker, state.spotlight?.[speaker]),
+			wantedTracks(
+				voice,
+				roster,
+				state.pubs,
+				speaker,
+				state.spotlight?.[speaker],
+				state.unseen?.[speaker]
+			),
 			state,
 			level
 		)
@@ -334,6 +344,7 @@ async function drop(
 	delete state.pending[speaker];
 	delete state.dirty[speaker];
 	delete state.spotlight?.[speaker];
+	delete state.unseen?.[speaker];
 	const wasMirrored = state.mirrored?.[speaker];
 	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -537,6 +548,18 @@ export function voiceMessage(
 				if (message.speaker) spotlight[speaker] = message.speaker;
 				else delete spotlight[speaker];
 				state.spotlight = spotlight;
+				await ctx.storage.put(SFU_KEY, state);
+				await syncAll(host, sfu, room);
+				return;
+			}
+			if (message.type === 'voice-unseen') {
+				const state = await loadSfu(ctx);
+				if (!state.pubs[speaker]) return;
+				const unseen = { ...state.unseen };
+				if (message.all) unseen[speaker] = { all: true };
+				else if (message.speakers?.length) unseen[speaker] = { speakers: message.speakers };
+				else delete unseen[speaker];
+				state.unseen = unseen;
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
 				return;

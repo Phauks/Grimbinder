@@ -30,6 +30,19 @@
 
 	const all = $derived(callFaces(facesOf(call), false));
 	const faces = $derived(arrangeFaces(all, call.pinned, call.order, call.spotlit));
+	// A tile scrolled out of the column gets no camera (Trevor, 2026-12-18: saving data).
+	function watched(speaker: string) {
+		return (node: HTMLElement) => {
+			const observer = new IntersectionObserver(([entry]) =>
+				call.seen(speaker, entry.isIntersecting)
+			);
+			observer.observe(node);
+			return () => {
+				observer.disconnect();
+				call.seen(speaker, true);
+			};
+		};
+	}
 	const reorder = (id: string, onto: string) =>
 		call.arrange(
 			id,
@@ -83,6 +96,7 @@
 						data-reorder-id={face.id}
 						data-testid="call-tile"
 						{@attach dragReorder({ id: face.id, onmove: reorder })}
+						{@attach watched(face.id)}
 					>
 						<button
 							type="button"

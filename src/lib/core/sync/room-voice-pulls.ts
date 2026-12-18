@@ -15,6 +15,18 @@ import { heardBy, type MediaKind, type VoiceMember, type VoiceState } from './ro
 export const LAYERS = { large: 'f', small: 'q' } as const;
 export type Layer = (typeof LAYERS)[keyof typeof LAYERS];
 
+/** Faces a phone can't see now, so gets no camera of: `all` while the app is in the background. */
+export interface Unseen {
+	all?: true;
+	speakers?: string[];
+}
+
+function hidden(unseen: Unseen | undefined, speaker: string, spotlight?: string): boolean {
+	if (!unseen) return false;
+	if (unseen.all) return true;
+	return speaker !== spotlight && (unseen.speakers?.includes(speaker) ?? false);
+}
+
 /** One track a phone publishes, by the name the SFU knows it by. */
 export interface PublishedTrack {
 	name: string;
@@ -55,14 +67,18 @@ export interface WantedTrack {
 
 /**
  * Every track `listener` should receive now, speakers in `publications`' order. Cameras come
- * small, except the large picture of `spotlight`, the one face `listener` shows big.
+ * small, except the large picture of `spotlight`, the one face `listener` shows big. No camera
+ * comes that `listener` can't see now (`unseen`, Trevor 2026-12-18: "I wanna reduce that"):
+ * faces scrolled out of view, or every face while the app is in the background; their voices
+ * still come.
  */
 export function wantedTracks(
 	voice: VoiceState,
 	members: readonly VoiceMember[],
 	publications: Readonly<Record<string, Publication>>,
 	listener: string,
-	spotlight?: string
+	spotlight?: string,
+	unseen?: Unseen
 ): WantedTrack[] {
 	const speakers = Object.keys(publications);
 	const wanted: WantedTrack[] = [];
@@ -73,7 +89,8 @@ export function wantedTracks(
 			if (!heard.has(speaker) || !publication.connected) continue;
 			for (const track of publication.tracks) {
 				if (track.kind !== kind) continue;
-				if (kind === 'video' && publication.cameraOff) continue;
+				if (kind === 'video' && (publication.cameraOff || hidden(unseen, speaker, spotlight)))
+					continue;
 				const want: WantedTrack = { speaker, track: track.name, sessionId: publication.sessionId };
 				if (kind === 'video') want.layer = speaker === spotlight ? LAYERS.large : LAYERS.small;
 				wanted.push(want);

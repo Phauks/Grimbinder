@@ -21,6 +21,7 @@ import type {
 	ModerationView
 } from '#lib/core/sync/room-voice-moderation.ts';
 import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
+import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
@@ -53,16 +54,22 @@ export interface RemoteMedia {
 }
 
 /**
- * Each camera sends two pictures at 15 frames a second (room-voice-pulls.ts LAYERS): a small one,
- * 320 by 240, for every tile, so each phone decodes about a quarter of what 640 by 480 costs
- * (Trevor, 2026-12-17: low memory); and a large one, 640 by 480, sent on only to a phone that
- * spotlights that face. A camera that gives more is scaled down before sending.
+ * Each camera sends two pictures (room-voice-pulls.ts LAYERS): a small one for every tile and
+ * seat, 240 by 180 at 12 frames a second and at most 100 kbps, the size of the faces it fills
+ * (Trevor, 2026-12-18: "I wanna reduce that"; Meet sends its small tiles at 80 to 200 kbps,
+ * support.google.com/a/answer/1279090); and a large one, 640 by 480 at 15, sent on only to a
+ * phone that shows that face big. Two, not three: browsers send at most two pictures of a
+ * 640 by 480 camera (libwebrtc simulcast.cc, kSimulcastFormats). A camera that gives more is
+ * scaled down before sending.
  */
-const CAMERA_FPS = 15;
 const PICTURES = [
-	{ rid: LAYERS.large, width: 640, height: 480, maxBitrate: 500_000 },
-	{ rid: LAYERS.small, width: 320, height: 240, maxBitrate: 250_000 }
+	{ rid: LAYERS.large, width: 640, height: 480, maxBitrate: 500_000, fps: 15 },
+	{ rid: LAYERS.small, width: 240, height: 180, maxBitrate: 100_000, fps: 12 }
 ] as const;
+/** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
+const VOICE_BITRATE = 24_000;
+/** How long the faces a phone can't see must stay so before the room is told. */
+const UNSEEN_MS = 600;
 
 /** How much to shrink a camera picture of `width` to `target`; 1 when it is small enough. */
 function scaleTo(width: number | undefined, target: number): number {
@@ -233,6 +240,42 @@ export class VoiceCall implements KeptCall {
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
 	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
+	}
+
+	// Faces this device can't see now (Trevor, 2026-12-18: "I wanna reduce that"): the room
+	// sends no camera of theirs (room-voice-pulls.ts `Unseen`), only their voice.
+	#away = false;
+	#offScreen: string[] = [];
+	#unseenTimer: ReturnType<typeof setTimeout> | undefined;
+	#unseenSent = '';
+
+	/** The app went to the background, or came back: no cameras at all while away. */
+	away(away: boolean): void {
+		if (this.#away === away) return;
+		this.#away = away;
+		// Away at once; back after a moment, so a quick look elsewhere doesn't churn.
+		this.#tellUnseen(away ? 0 : UNSEEN_MS);
+	}
+
+	/** `speaker`'s face scrolled into view here, or out of it. */
+	seen(speaker: string, visible: boolean): void {
+		const others = this.#offScreen.filter((id) => id !== speaker);
+		this.#offScreen = visible ? others : [...others, speaker];
+		this.#tellUnseen(UNSEEN_MS);
+	}
+
+	#tellUnseen(after: number): void {
+		clearTimeout(this.#unseenTimer);
+		this.#unseenTimer = setTimeout(() => {
+			if (this.status !== 'in') return;
+			const message: VoiceClientMessage = this.#away
+				? { type: 'voice-unseen', all: true }
+				: { type: 'voice-unseen', speakers: [...this.#offScreen].sort() };
+			const said = JSON.stringify(message);
+			if (said === this.#unseenSent) return;
+			this.#unseenSent = said;
+			this.#send(message);
+		}, after);
 	}
 
 	/** Storyteller and player controls that change the voice room, sent as they are. */
@@ -420,7 +463,13 @@ export class VoiceCall implements KeptCall {
 		if (audio) audio.enabled = !this.muted.audio;
 		const width = sentVideo?.getSettings().width;
 		const sent = [
-			{ kind: 'audio' as const, t: pc.addTransceiver(audio ?? 'audio', { direction: 'sendonly' }) },
+			{
+				kind: 'audio' as const,
+				t: pc.addTransceiver(audio ?? 'audio', {
+					direction: 'sendonly',
+					sendEncodings: [{ maxBitrate: VOICE_BITRATE }]
+				})
+			},
 			{
 				kind: 'video' as const,
 				t: pc.addTransceiver(sentVideo ?? 'video', {
@@ -428,7 +477,7 @@ export class VoiceCall implements KeptCall {
 					sendEncodings: PICTURES.map((picture) => ({
 						rid: picture.rid,
 						maxBitrate: picture.maxBitrate,
-						maxFramerate: CAMERA_FPS,
+						maxFramerate: picture.fps,
 						scaleResolutionDownBy: scaleTo(width ?? picture.width, picture.width)
 					}))
 				})
@@ -665,11 +714,16 @@ export class VoiceCall implements KeptCall {
 			case 'voice-joined':
 				this.#queue(async () => {
 					if (message.sdp)
-						await this.#pc?.setRemoteDescription({ type: 'answer', sdp: message.sdp });
+						await this.#pc?.setRemoteDescription({
+							type: 'answer',
+							sdp: withOpusDtx(message.sdp)
+						});
 					this.status = 'in';
 					this.keeper.joined();
-					// After a rejoin: the face this phone showed big stays big.
+					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
+					this.#unseenSent = '';
+					this.#tellUnseen(0);
 				});
 				return;
 			case 'voice-offer':
@@ -677,7 +731,7 @@ export class VoiceCall implements KeptCall {
 					const pc = this.#pc;
 					if (!pc) return;
 					for (const track of message.tracks) this.#incoming[track.mid] = track;
-					await pc.setRemoteDescription({ type: 'offer', sdp: message.sdp });
+					await pc.setRemoteDescription({ type: 'offer', sdp: withOpusDtx(message.sdp) });
 					await pc.setLocalDescription(await pc.createAnswer());
 					await gathered(pc);
 					this.#send({ type: 'voice-answer', sdp: pc.localDescription?.sdp ?? '' });
