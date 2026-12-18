@@ -1,0 +1,404 @@
+{
+	"script": [
+		"hermit",
+		"klutz",
+		"butler",
+		"recluse",
+		"ravenkeeper",
+		"washerwoman",
+		"empath",
+		"monk",
+		"poisoner",
+		"imp"
+	],
+	"tests": [
+		{
+			"name": "holds every other Outsider on the script, with nothing to pick",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#How_to_Run",
+			"quote": "Whenever appropriate, treat the Hermit as if they are the other Outsiders, including waking them at night, and using other Outsiders’ reminder tokens.",
+			"cast": ["hermit", "ravenkeeper", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "rulesOf",
+					"character": "hermit",
+					"at": "givesAbility",
+					"is": {
+						"to": "self",
+						"types": ["outsider"],
+						"onScript": true,
+						"standIns": ["1", "2", "3"]
+					}
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "hermit",
+					"is": [
+						{
+							"characterId": "klutz",
+							"via": "hermit",
+							"works": true
+						},
+						{
+							"characterId": "butler",
+							"via": "hermit",
+							"works": true
+						},
+						{
+							"characterId": "recluse",
+							"via": "hermit",
+							"works": true
+						}
+					]
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "ravenkeeper",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "has none while poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#How_to_Run",
+			"quote": "Whenever appropriate, treat the Hermit as if they are the other Outsiders, including waking them at night, and using other Outsiders’ reminder tokens.",
+			"cast": ["hermit", "ravenkeeper", "imp", "empath", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "hermit"
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "hermit",
+					"matches": [
+						{
+							"works": false
+						},
+						{
+							"works": false
+						},
+						{
+							"works": false
+						}
+					]
+				},
+				{
+					"probe": "gainedAbilities",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "keeps only the abilities that work even if dead once it dies",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#How_to_Run",
+			"quote": "Whenever appropriate, treat the Hermit as if they are the other Outsiders, including waking them at night, and using other Outsiders’ reminder tokens.",
+			"cast": ["hermit", "ravenkeeper", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["hermit", "execution"]
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "hermit",
+					"matches": [
+						{
+							"characterId": "klutz",
+							"works": false
+						},
+						{
+							"characterId": "butler",
+							"works": false
+						},
+						{
+							"characterId": "recluse",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 1: the Hermit wakes each night to choose a master, as the Butler would; the Klutz and Recluse have no night text, so add no step",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#Examples",
+			"quote": "Marianna is the Hermit, and has the Klutz, Butler, and Recluse abilities. Each night, she chooses a player as her master due to the Butler ability. The Ravenkeeper dies and learns that she is the Lord of Typhon, due to the Recluse ability. Marianna is executed, and chooses a player due to the Klutz ability. She chooses the Wizard. Good loses.",
+			"cast": ["hermit", "ravenkeeper", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "withGainedSteps",
+					"night": "other",
+					"matches": [
+						{
+							"character": {
+								"id": "hermit"
+							},
+							"gained": {
+								"characterId": "butler",
+								"via": "hermit",
+								"seatId": "@hermit"
+							},
+							"reminder": "The Butler chooses a player. :reminder:"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 1 (rest): the Klutz choice after execution: good loses",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#Examples",
+			"quote": "Marianna is the Hermit, and has the Klutz, Butler, and Recluse abilities. Each night, she chooses a player as her master due to the Butler ability. The Ravenkeeper dies and learns that she is the Lord of Typhon, due to the Recluse ability. Marianna is executed, and chooses a player due to the Klutz ability. She chooses the Wizard. Good loses.",
+			"script": [
+				"hermit",
+				"klutz",
+				"butler",
+				"recluse",
+				"ravenkeeper",
+				"washerwoman",
+				"empath",
+				"monk",
+				"lordoftyphon",
+				"wizard"
+			],
+			"cast": ["hermit", "ravenkeeper", "wizard", "lordoftyphon", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["ravenkeeper", "lordoftyphon"]
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@hermit"],
+						"characterId": "lordoftyphon"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "ravenkeeper",
+					"character": "ravenkeeper",
+					"choice": {
+						"seats": ["@hermit"],
+						"characterId": "lordoftyphon"
+					},
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "hermit"
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@hermit",
+						"characterId": "klutz",
+						"on": "@wizard"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "used-on-loses",
+							"winner": "evil",
+							"characterId": "klutz"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Hermit as mistaken Exorcist executed; Alchemist drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#Examples",
+			"quote": "Lewis is the Hermit and has the Drunk, Mutant, and Sweetheart abilities. Thinking that he is the Exorcist, he chooses a player each night. Lewis says that he thinks he might be the Drunk, so the Storyteller executes him due to the Mutant ability. Due to the Sweetheart ability, the Alchemist is now drunk.",
+			"script": [
+				"hermit",
+				"drunk",
+				"mutant",
+				"sweetheart",
+				"exorcist",
+				"alchemist",
+				"empath",
+				"monk",
+				"poisoner",
+				"imp"
+			],
+			"cast": ["hermit", "alchemist", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "hermit",
+					"matches": [
+						{
+							"characterId": "drunk"
+						},
+						{
+							"characterId": "mutant"
+						},
+						{
+							"characterId": "sweetheart"
+						}
+					]
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "hermit",
+					"matches": {
+						"breaking": "execution"
+					}
+				},
+				{
+					"execute": "hermit"
+				},
+				{
+					"reminder": ["alchemist", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "alchemist",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "lets setup have one Outsider fewer and one Townsfolk more (eight players usually have one Outsider)",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#How_to_Run",
+			"quote": "During setup, you may remove an Outsider token and add a Townsfolk token.",
+			"cast": ["hermit", "washerwoman", "empath", "monk", "ravenkeeper", "klutz", "imp", "butler"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"at": "expected.outsider",
+					"is": [0, 1]
+				},
+				{
+					"probe": "setup.check",
+					"at": "expected.townsfolk",
+					"is": [5, 6]
+				}
+			]
+		},
+		{
+			"name": "uses the Butler's own Master reminder for the Hermit's master",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#How_to_Run",
+			"quote": "Whenever appropriate, treat the Hermit as if they are the other Outsiders, including waking them at night, and using other Outsiders’ reminder tokens.",
+			"cast": ["hermit", "ravenkeeper", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "butler",
+						"label": "Master"
+					},
+					"seat": "empath",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "butler",
+						"label": "Master"
+					},
+					"seat": "hermit",
+					"is": ["self"]
+				}
+			]
+		},
+		{
+			"name": "still has an Outsider ability that is in play, and has its own copy of its reminders, so the 1, 2 and 3 are never offered",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#How_to_Run",
+			"quote": "If the Hermit duplicates an in-play Outsider, use the Hermit’s 1, 2 and 3 reminders instead.",
+			"cast": ["hermit", "butler", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "hermit",
+					"matches": [
+						{
+							"characterId": "klutz"
+						},
+						{
+							"characterId": "butler"
+						},
+						{
+							"characterId": "recluse"
+						}
+					]
+				},
+				{
+					"probe": "reminderOffered",
+					"reminder": {
+						"characterId": "hermit",
+						"label": "1"
+					},
+					"is": false
+				},
+				{
+					"probe": "reminderOffered",
+					"reminder": {
+						"characterId": "hermit",
+						"label": "2"
+					},
+					"is": false
+				},
+				{
+					"probe": "reminderOffered",
+					"reminder": {
+						"characterId": "hermit",
+						"label": "3"
+					},
+					"is": false
+				},
+				{
+					"probe": "reminderHolders",
+					"at": "butler",
+					"is": ["@butler", "@hermit"]
+				},
+				{
+					"probe": "borrowedCopyHolder",
+					"reminder": {
+						"characterId": "butler",
+						"ownerSeatId": "@hermit"
+					},
+					"is": "hermit"
+				},
+				{
+					"probe": "borrowedCopyHolder",
+					"reminder": {
+						"characterId": "butler",
+						"ownerSeatId": "@butler"
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "never lists its 1, 2 and 3: its own copies of the real tokens stand in",
+			"source": "https://wiki.bloodontheclocktower.com/Hermit#How_to_Run",
+			"quote": "If the Hermit duplicates an in-play Outsider, use the Hermits \"1\", \"2\" and \"3\" reminders instead.",
+			"steps": [
+				{
+					"probe": "ownReminders",
+					"character": "hermit",
+					"is": {
+						"reminders": [],
+						"remindersGlobal": []
+					}
+				},
+				{
+					"probe": "ownReminders",
+					"character": "butler",
+					"at": "reminders",
+					"is": ["Master"]
+				}
+			]
+		}
+	]
+}

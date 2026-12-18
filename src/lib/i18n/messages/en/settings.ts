@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Settings dialog and its built-in sections. */
 export const settings = {

@@ -11,10 +11,11 @@
 		type ScriptLoadResult
 	} from '#lib/core/data/index.ts';
 	import { addAsCharacters, addAsCollection } from '#lib/features/library/add-as-kind.ts';
-	import { modeKey, ruleKey } from '#lib/features/library/library-items.ts';
+	import { artKey, modeKey, ruleKey } from '#lib/features/library/library-items.ts';
+	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
+	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
-	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -128,6 +129,7 @@
 			const json = parsed(fetched.text);
 			const modeKind = modeFileKind(json);
 			if (modeKind) return addMode(json, modeKind);
+			if (isArtPackFile(json)) return addArt(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -145,11 +147,11 @@
 	 * and opens in the Library (Trevor, 2026-11-01). Problems are listed like a link's.
 	 */
 	async function addMode(json: unknown, kind: BuildKind) {
-		const known = new Set((await loadOfficialData()).characters.map((c) => c.id));
-		const result =
-			kind === 'special-rule'
-				? customRules.add(json, known)
-				: customModes.add(JSON.stringify(json), known);
+		const result = addSharedModeFile(
+			json,
+			kind === 'special-rule' ? 'special-rule' : 'game-mode',
+			await loadOfficialData()
+		);
 		if (!result.ok) {
 			error = t('library.addMode.failed', {
 				count: result.issues.length,
@@ -161,6 +163,19 @@
 		addOpen = false;
 		const id = 'rule' in result ? result.rule.id : result.mode.id;
 		onadded?.(kind === 'special-rule' ? ruleKey(id) : modeKey(id));
+	}
+
+	/** A character art pack goes into this device's packs and opens in the Library (2026-12-17). */
+	async function addArt(json: unknown) {
+		const read = readArtPack(json);
+		if (!read.ok) {
+			error = t(`art.problem.${read.problem}`, { where: read.where ?? '' });
+			if (!addOpen) toast(t('scripts.add.failed'), error);
+			return;
+		}
+		await characterArt.add(read.pack);
+		addOpen = false;
+		onadded?.(artKey(read.pack.id));
 	}
 
 	/** Adds what the kind confirmation settled on. */

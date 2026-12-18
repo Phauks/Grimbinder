@@ -1,0 +1,170 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Living Innkeeper targets Moonchild; three dead vote",
+			"source": "https://wiki.bloodontheclocktower.com/Voudon#Examples",
+			"quote": "There are 12 players alive, and three dead. An alive Innkeeper nominates the Moonchild. Of the four players that can vote, three do. All other nominations today get fewer than three votes, so the Moonchild dies.",
+			"cast": [
+				"voudon",
+				"innkeeper",
+				"moonchild",
+				"chambermaid",
+				"exorcist",
+				"gossip",
+				"professor",
+				"minstrel",
+				"tealady",
+				"pacifist",
+				"zombuul",
+				"mastermind",
+				"fool",
+				"gambler",
+				"courtier"
+			],
+			"steps": [
+				{ "dies": "fool" },
+				{ "dies": "gambler" },
+				{ "dies": "courtier" },
+				{ "nominate": ["innkeeper", "moonchild"] },
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-17",
+						"voters": ["@voudon", "@fool", "@gambler"]
+					}
+				},
+				{ "probe": "warnings", "is": [] },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@voudon", "@fool", "@gambler"] } },
+					"at": "total",
+					"is": 3
+				},
+				{ "probe": "blockThreshold", "is": { "alive": 12, "needed": 1, "mostVotes": "voudon" } },
+				{ "probe": "game.at", "path": "seats.@fool.ghostVoteUsed", "is": false },
+				{ "nominate": ["gossip", "tealady"] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-18", "voters": ["@courtier"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@courtier"] } },
+					"at": "total",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "Example 2: Day-one attempt to exile the Voudon fails",
+			"source": "https://wiki.bloodontheclocktower.com/Voudon#Examples",
+			"quote": "It is the first day. Only the Voudon can vote, but does not. The players call for the Voudon to be exiled. Five players support the exile, and seven oppose. The Voudon lives.",
+			"cast": [
+				"voudon",
+				"innkeeper",
+				"moonchild",
+				"imp",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"washerwoman",
+				"librarian",
+				"investigator"
+			],
+			"steps": [{ "newDay": true }, { "probe": "exileThreshold", "is": 6 }]
+		},
+		{
+			"name": "Example 3: Dead bloc overrides earlier vote, executes Gossip",
+			"source": "https://wiki.bloodontheclocktower.com/Voudon#Examples",
+			"quote": "Two dead players vote for the Mastermind to be executed. Then, the Voudon, the dead Fool and the apparently dead Zombuul all vote for the Gossip. The Gossip is executed.",
+			"cast": [
+				"voudon",
+				"innkeeper",
+				"moonchild",
+				"chambermaid",
+				"exorcist",
+				"gossip",
+				"professor",
+				"minstrel",
+				"tealady",
+				"pacifist",
+				"zombuul",
+				"mastermind",
+				"fool",
+				"gambler",
+				"courtier"
+			],
+			"steps": [
+				{ "dies": "fool" },
+				{ "dies": "gambler" },
+				{ "dies": "courtier" },
+				{ "reminder": ["zombuul", "zombuul", "Dead"] },
+				{ "nominate": ["innkeeper", "mastermind"] },
+				{
+					"do": { "type": "RecordVotes", "entryId": "id-18", "voters": ["@gambler", "@courtier"] }
+				},
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@gambler", "@courtier"] } },
+					"at": "total",
+					"is": 2
+				},
+				{ "nominate": ["moonchild", "gossip"] },
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-19",
+						"voters": ["@voudon", "@fool", "@zombuul"]
+					}
+				},
+				{ "probe": "warnings", "is": [] },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@voudon", "@fool", "@zombuul"] } },
+					"at": "total",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "lets only the dead and the Voudon vote",
+			"source": "https://wiki.bloodontheclocktower.com/Voudon#How_to_Run",
+			"quote": "During votes for execution, only dead players and the Voudon may raise their hand to vote.",
+			"cast": ["voudon", "chef", "empath", "monk", "fool", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{ "dies": ["fool", "imp"] },
+				{ "nominate": ["chef", "imp"] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-9", "voters": ["@voudon", "@fool"] } },
+				{ "probe": "warnings", "is": [] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-9", "voters": ["@empath"] } },
+				{ "probe": "warnings", "not": true, "is": [] }
+			]
+		},
+		{
+			"name": "lets a dead player with no vote token vote, and spends no token",
+			"source": "https://wiki.bloodontheclocktower.com/Voudon#How_to_Run",
+			"quote": "The dead may vote even if they have no vote token, and voting does not use a vote token.",
+			"cast": ["voudon", "chef", "empath", "monk", "fool", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{ "dies": ["fool", "imp"] },
+				{ "dies": ["monk", "imp"] },
+				{ "nominate": ["chef", "imp"] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-9", "voters": ["@monk"] } },
+				{ "nominate": ["empath", "poisoner"] },
+				{ "probe": "game.at", "path": "seats.@monk.ghostVoteUsed", "is": false },
+				{ "do": { "type": "SpendGhostVote", "seatId": "@fool" } },
+				{ "probe": "game.at", "path": "seats.@fool.ghostVoteUsed", "is": true },
+				{ "do": { "type": "RecordVotes", "entryId": "id-10", "voters": ["@fool"] } },
+				{ "probe": "warnings", "is": [] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-10", "voters": ["@fool", "@monk"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@fool", "@monk"] } },
+					"at": "total",
+					"is": 2
+				}
+			]
+		}
+	]
+}

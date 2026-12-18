@@ -1,0 +1,174 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Advice: distrust a misled Empath",
+			"source": "https://wiki.bloodontheclocktower.com/Fisherman#Examples",
+			"quote": "The Fisherman visits the Storyteller and learns that “You shouldn’t trust Ben”. Ben is the poisoned Empath, and is unknowingly spreading false information.",
+			"cast": ["fisherman", "empath", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"poisoned": "empath"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "fisherman",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "fisherman",
+					"matches": [
+						{
+							"text": "[fisherman · Ana] may ask for advice"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@fisherman",
+						"characterId": "fisherman"
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "fisherman",
+					"matches": [
+						{
+							"text": "[fisherman · Ana] has asked for advice"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Advice: protect players claiming Outsider",
+			"source": "https://wiki.bloodontheclocktower.com/Fisherman#Examples",
+			"quote": "The Fisherman learns “Keep the players claiming to be Outsiders alive”. These players are secretly the Klutz and the Fearmonger. The Storyteller believes that keeping these players alive is more likely to end up with good executing the Demon.",
+			"cast": ["fisherman", "klutz", "fearmonger", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "fisherman",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "fisherman",
+					"matches": [{}]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Fisherman told to execute a Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/Fisherman#Examples",
+			"quote": "On the final day, the Fisherman learns to “kill Lewis”. The Fisherman is drunk, and Lewis is a Townsfolk. The Storyteller gave bad (“false”) advice to the Fisherman.",
+			"cast": ["fisherman", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"drunk": "fisherman"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "fisherman",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "dayReminders",
+					"character": "fisherman",
+					"matches": [
+						{
+							"text": "[fisherman · Ana] is really the [drunk · Ana]"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "places No Ability on the Fisherman once they have had their advice",
+			"source": "https://wiki.bloodontheclocktower.com/Fisherman#How_to_Run",
+			"quote": "Once per game, the Fisherman will ask to use their ability. In private, give them once piece of advice to help them win. Then, put the No Ability reminder by the Fisherman token.",
+			"cast": ["fisherman", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fisherman",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@fisherman",
+						"characterId": "fisherman"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@fisherman.reminders",
+					"includes": {
+						"characterId": "fisherman",
+						"label": "No Ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "warns of a second request on a later day",
+			"source": "https://wiki.bloodontheclocktower.com/Fisherman#How_to_Run",
+			"quote": "Once per game, the Fisherman will ask to use their ability.",
+			"cast": ["fisherman", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@fisherman",
+						"characterId": "fisherman"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@fisherman",
+						"characterId": "fisherman"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-used"
+				}
+			]
+		}
+	]
+}

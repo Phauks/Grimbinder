@@ -15,7 +15,7 @@ import { openCogSettings, openPlayerSettings, openProfile, setPlayerName } from 
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
 import { toBoard, chooseScript } from './new-game.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
 /** The words in a rich text box, a line break as "\n" (notes share the cards' box, 2026-10-31). */

@@ -32,6 +32,7 @@
 	import SeatMarksSheet from '#lib/features/grimoire/seats/SeatMarksSheet.svelte';
 	import SeatIssuesSheet from '#lib/features/grimoire/seats/SeatIssuesSheet.svelte';
 	import SeatToken from '#lib/features/grimoire/seats/SeatToken.svelte';
+	import RoomMapLayer from '#lib/features/board/RoomMapLayer.svelte';
 	import {
 		remindersBeside,
 		trueCharacterMarks
@@ -217,6 +218,14 @@
 <!-- Each seat's line to its reminders, by the Storyteller's "Reminder lines" choice (Trevor,
      2026-10-29); none for loose reminders. While one is dragged, every other line stays
      (Trevor, 2026-11-18). -->
+<!-- The room map's furniture, under everything else on the ring (plan M105). -->
+<RoomMapLayer
+	map={seatArr.pieces.shown(grimoire.layout).map}
+	board={boardSize}
+	pieces={seatArr.arranging && !watching ? seatArr.pieces : undefined}
+	target={seatArr.placeTarget}
+	{size}
+/>
 <ReminderTethers
 	seats={seats.map((seat, i) => ({
 		at: shown[i],

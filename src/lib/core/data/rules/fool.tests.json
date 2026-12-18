@@ -1,0 +1,325 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: survives the first execution, then dies to the second",
+			"source": "https://wiki.bloodontheclocktower.com/Fool#Examples",
+			"quote": "On the first day, the Fool is executed but remains alive. On the fourth day, the Fool is executed again. This time, they die.",
+			"cast": ["fool", "chef", "poisoner", "assassin", "imp"],
+			"steps": [
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "execution",
+					"matches": {
+						"spentToken": "No Ability"
+					}
+				},
+				{
+					"reminder": ["fool", "fool", "No Ability"]
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "execution",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: survives a night kill, so a later execution kills them",
+			"source": "https://wiki.bloodontheclocktower.com/Fool#Examples",
+			"quote": "The Demon attacks the Fool, who remains alive. Nobody dies that night. The next day, the Fool is executed by the Judge, and dies.",
+			"cast": ["fool", "chef", "poisoner", "assassin", "imp"],
+			"steps": [
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "demon",
+					"matches": {
+						"spentToken": "No Ability"
+					}
+				},
+				{
+					"reminder": ["fool", "fool", "No Ability"]
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "execution",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 3: Protected twice; ability saves once",
+			"source": "https://wiki.bloodontheclocktower.com/Fool#Examples",
+			"quote": "The Demon attacks the Fool, who is protected by the Tea Lady. The Fool remains alive and keeps their ability. Later, after the Tea Lady has died, the Demon attacks the Fool, who is now protected by the Innkeeper. The Fool remains alive and keeps their ability. Later, after the Innkeeper has died, the Demon attacks the Fool, who remains alive again but uses their ability, so next time they will die.",
+			"cast": ["chef", "tealady", "fool", "innkeeper", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["chef", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["fool", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["fool", "imp", "Dead"]
+				},
+				{
+					"probe": "protection",
+					"seat": "fool",
+					"by": "demon",
+					"matches": {
+						"characterId": "tealady"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "may-bounce",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "survives-first-death",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"dies": ["tealady", "demon"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["fool", "innkeeper", "Safe"]
+				},
+				{
+					"probe": "protection",
+					"seat": "fool",
+					"by": "demon",
+					"matches": {
+						"characterId": "innkeeper"
+					}
+				},
+				{
+					"dies": ["innkeeper", "demon"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "protection",
+					"seat": "fool",
+					"by": "demon",
+					"is": null
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "demon",
+					"matches": {
+						"spentToken": "No Ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "lists a Fool the Demon chose as surviving, unless the Fool is drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Fool#How_to_Run",
+			"quote": "If the Fool would die, they remain alive. (But they die if they are drunk or poisoned.)",
+			"cast": ["fool", "chef", "innkeeper", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["fool", "imp", "Dead"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "protected",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "may-bounce",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "survives-first-death",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"reminder": ["fool", "innkeeper", "Drunk"]
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "offers to keep an executed Fool alive, once the execution is logged",
+			"source": "https://wiki.bloodontheclocktower.com/Fool#How_to_Run",
+			"quote": "If the Fool was executed, declare that the player was executed but remains alive. (Do not say why.)",
+			"cast": ["fool", "chef", "innkeeper", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "fool"
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"includes": {
+						"kind": "execution",
+						"seatId": "@fool"
+					}
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "execution",
+					"matches": {
+						"source": {
+							"characterId": "fool",
+							"seatId": "@fool"
+						},
+						"spentToken": "No Ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "marks the Fool No Ability, after which a kill is no longer stopped",
+			"source": "https://wiki.bloodontheclocktower.com/Fool#How_to_Run",
+			"quote": "Either way, the Fool loses their ability—mark them with the NO ABILITY reminder.",
+			"cast": ["fool", "chef", "innkeeper", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fool",
+						"label": "No Ability"
+					},
+					"seat": "fool",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fool",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"reminder": ["fool", "fool", "No Ability"]
+				},
+				{
+					"reminder": ["fool", "imp", "Dead"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "protected",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "may-bounce",
+						"seatId": "@fool",
+						"works": true
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"kind": "survives-first-death",
+						"seatId": "@fool",
+						"works": true
+					}
+				}
+			]
+		},
+		{
+			"name": "dies to the Assassin, and when poisoned; only the Fool survives this way",
+			"source": "https://wiki.bloodontheclocktower.com/Assassin",
+			"cast": ["fool", "chef", "poisoner", "assassin", "imp"],
+			"steps": [
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "assassin",
+					"is": null
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "chef",
+					"cause": "demon",
+					"is": null
+				},
+				{
+					"poisoned": "fool"
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "demon",
+					"is": null
+				}
+			]
+		}
+	]
+}
