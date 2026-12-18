@@ -43,6 +43,7 @@ export const shell = {
 	'shell.navBuildMode': 'Mode builder',
 	'shell.navReference': 'Character Analyzer',
 	'shell.navInfoTokens': 'Info tokens',
+	'shell.navRoomMap': 'Room map',
 	'shell.navAccount': 'Account',
 	'shell.navFriends': 'Friends',
 	'shell.navSectionAdmin': 'Admin',

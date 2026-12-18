@@ -29,7 +29,7 @@ export const showcase = {
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Room map',
-	'showcase.roomMapLine': 'Couches, chairs and tables under the seats, from Seating.',
+	'showcase.roomMapLine': 'Couches, chairs and tables where your group plays, and who sits where.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
