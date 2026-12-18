@@ -1,10 +1,11 @@
 import { defaultAlignment, type Script } from '#lib/core/data/index.ts';
+import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import { labGame, type LabData, type LabSetup } from '#lib/core/lab/lab-game.ts';
 import { placeLabSetup } from '#lib/core/lab/lab-setup.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { replacementReminder } from '#lib/core/rules/setup/bag-characters.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
-import { gameStarts, nightViews, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { gameStarts, nightViews } from '#lib/features/board/device-notes.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 
@@ -37,16 +38,27 @@ export async function loadLabGame(
 		({ characters: [a, b] }) =>
 			(custom.has(a) || custom.has(b)) && onScript.has(a) && onScript.has(b)
 	);
+	// Another game's characters go on its script whole too, and the script plays that game.
+	const game = setup.ruleset && setup.ruleset.id !== DEFAULT_GAME ? setup.ruleset.id : undefined;
 	const script: Script = {
-		meta: { name: LAB_SCRIPT_NAME },
+		meta: { name: LAB_SCRIPT_NAME, ...(game ? { ruleset: game } : {}) },
 		entries: built.script.map((id) => {
-			const character = custom.has(id) ? data.byId.get(id) : undefined;
+			const character = custom.has(id) || game ? data.byId.get(id) : undefined;
 			return character ? { kind: 'custom', character } : { kind: 'official', id };
 		}),
 		...(jinxes.length ? { jinxes } : {})
 	};
-	const open = await OpenGame.create(data, script, built.seats.length);
-	seatLayouts.forget(open.game.gameId);
+	const open = await OpenGame.create(
+		data,
+		script,
+		built.seats.length,
+		undefined,
+		undefined,
+		undefined,
+		{
+			map: false
+		}
+	);
 	open.game.seating.forEach((seatId, i) => {
 		const characterId = built.seats[i];
 		const character = data.byId.get(characterId);

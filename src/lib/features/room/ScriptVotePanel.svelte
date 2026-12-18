@@ -17,11 +17,11 @@
 	} from '#lib/core/sync/script-vote.ts';
 	import {
 		choiceId,
-		choiceLabel,
 		isRulesOnly,
 		parseChoiceId,
 		type VoteChoice
 	} from '#lib/core/sync/vote-choice.ts';
+	import { choiceName, mixesGames } from './choice-name.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { readEntries } from '#lib/features/scripts/botcscripts-api.ts';
 	import { voteShareHash } from '#lib/features/scripts/share-codes.ts';
@@ -97,12 +97,7 @@
 
 	/** A choice's name on the ballot, from its parts' names. */
 	function labelOf(choice: VoteChoice): string {
-		return choiceLabel({
-			script:
-				choice.script && (choices.find((c) => c.value === choice.script)?.label ?? choice.script),
-			mode: choice.mode && modes.find((m) => m.value === choice.mode)?.label,
-			rules: choice.rules.map((id) => rules.find((r) => r.value === id)?.label ?? id)
-		});
+		return choiceName(choice, { scripts: choices, modes, rules }, mixesGames(picked));
 	}
 
 	/** The choice dialog: open on a choice's place, or on the next one for "+ New choice". */
@@ -115,16 +110,20 @@
 	function save(choice: VoteChoice) {
 		picked = editAt < picked.length ? picked.with(editAt, choice) : [...picked, choice];
 	}
-	const taken = $derived(picked.filter((_, i) => i !== editAt).map(choiceId));
+	const others = $derived(picked.filter((_, i) => i !== editAt));
 
 	/**
 	 * What the room says the vote is on, for the phones' title: one kind when every choice is
-	 * only that (a rules-only vote keeps its keep switches), else the next game.
+	 * only that, for one game (a rules-only vote keeps its keep switches), else the next game.
 	 */
 	function subjectOf(list: VoteChoice[]): StoredVoteSubject | undefined {
-		if (list.every(isRulesOnly)) return 'rules';
-		if (list.every((c) => c.script && !c.mode && !c.rules.length)) return undefined;
-		if (list.every((c) => c.mode && !c.script && !c.rules.length)) return 'mode';
+		const games = new Set(list.map((c) => c.game ?? 'botc'));
+		if (games.size === 1 && list.every(isRulesOnly)) return 'rules';
+		const only = (part: 'script' | 'mode') =>
+			games.size === 1 &&
+			list.every((c) => c[part] && !c[part === 'script' ? 'mode' : 'script'] && !c.rules.length);
+		if (only('script')) return undefined;
+		if (only('mode')) return 'mode';
 		return 'game';
 	}
 
@@ -257,8 +256,9 @@
 	/** Every rule of each rules-only choice kept, each once, in the ballot's order. */
 	function playRules() {
 		const ids = [...new Set(keeping.flatMap((id) => choiceOf(id).rules))];
+		const game = tally?.options.map((o) => choiceOf(o.id).game).find(Boolean);
 		host.closeScriptVote();
-		onPlay({ subject: 'rules', ids });
+		onPlay({ subject: 'rules', ids, ...(game ? { game } : {}) });
 	}
 </script>
 
@@ -407,9 +407,7 @@
 	number={editAt + 1}
 	choice={picked[editAt]}
 	scripts={choices}
-	{modes}
-	{rules}
-	{taken}
+	{others}
 	onSave={save}
 />
 

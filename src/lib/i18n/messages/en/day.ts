@@ -1,8 +1,6 @@
 /** The day screen (src/lib/features/day). */
 export const day = {
 	'day.title': 'Day',
-	'day.titleNumber': 'Day {number}',
-	'day.nightNumber': 'Night {number}',
 	'day.setup': 'Setup',
 	/** Players' status line once the Storyteller calls Back to town (Trevor, 2026-10-26). */
 	'day.town': 'Town',
@@ -24,22 +22,22 @@ export const day = {
 	'day.outcomeProblem.own-nomination': 'Only their own nomination',
 	'day.outcomeProblem.used': 'Already used',
 	'day.outcomeProblem.jinxed': 'A jinx keeps it from this player',
-	'day.execution': 'Execution',
+	'day.execution': '{Elimination}',
 	'day.startDay': 'Start the day?',
 	'day.executionChoose': 'Choose',
 	/** Start game with seats still empty (Trevor, 2026-11-01): a warning, never a lock. */
 	'day.startNoCharacter': 'Players without a character:',
 	/** The day's Execution before Start game (Trevor, 2026-11-01): a warning, never a lock. */
 	'day.executionNotStarted': 'The game has not started yet.',
-	'day.noExecution': 'No execution',
+	'day.noExecution': 'No {elimination}',
 	/** The board's Execution bar (Trevor, 2026-11-06, option B): a seat is tapped, then Confirm. */
 	'day.executePickAsk': 'Tap the executed player',
 	'day.executePick': 'Execute {name}?',
 	'day.executePickNone': 'No execution today?',
-	'day.executePickStoryteller': 'Execute the Storyteller?',
+	'day.executePickStoryteller': 'Execute the {Host}?',
 	'day.savedBy': 'Saved by',
 	'day.savedByNone': 'None',
-	'day.savedByOverride': 'Storyteller override',
+	'day.savedByOverride': '{Host} override',
 	'day.saveProblem.not-in-play': 'Not in play',
 	'day.saveProblem.not-this-player': 'Does not cover this player',
 	'day.saveProblem.jinxed': 'A jinx says they die when executed',
@@ -189,6 +187,9 @@ export const day = {
 	'day.quiet.veterans': 'Veterans quiet {clock}',
 	'day.quietLabel.veterans': 'Veterans may not talk for {clock} more',
 	'day.setupForPlayers': 'Setup on players’ phones',
+	'day.dayForPlayers': 'Day on players’ phones',
+	'day.dayForPlayersHelp':
+		'Today’s nominations and executions in players’ Day. Off, phones are sent neither.',
 	'day.setupForPlayers.candles': 'Candles for the seats',
 	'day.setupForPlayers.town': 'Town at dusk',
 	'day.setupForPlayers.dusk': 'Dusk',
@@ -243,6 +244,7 @@ export const day = {
 	'day.voteNotes.secret': 'Votes are secret',
 	'day.announce.died': '{name}, in seat {seat}, died in the night.',
 	'day.announce.diedUnnamed': 'The player in seat {seat} died in the night.',
+	'day.announce.revealed': 'They were the {character}.',
 	'day.announce.custom': 'Custom characters: not every announcement may be listed here.',
 	'day.announce.revived': '{name}, in seat {seat}, is alive.',
 	'day.announce.revivedUnnamed': 'The player in seat {seat} is alive.',
@@ -254,7 +256,7 @@ export const day = {
 	'day.announce.noCause': 'no cause recorded',
 	'day.announce.executed': 'executed',
 	'day.announce.exiled': 'exiled',
-	'day.announce.demon': 'killed by the Demon',
+	'day.announce.demon': 'killed by the {demon}',
 	'day.announce.other': 'something else',
 	'day.announce.killedBy': 'killed by {killer}',
 	'day.logNomination': '{nominator} nominated {nominee}',
@@ -266,9 +268,9 @@ export const day = {
 	'day.logExecutedForced': '{name} executed, whatever the vote ({character})',
 	'day.logExecutionFailed': '{name} was not executed: the execution failed ({character})',
 	// Trevor approved these three, 2026-11-02 (the Atheist).
-	'day.storyteller': 'Storyteller',
-	'day.logStorytellerNominated': '{nominator} nominated the Storyteller',
-	'day.logStorytellerExecuted': 'The Storyteller was executed',
+	'day.storyteller': '{Host}',
+	'day.logStorytellerNominated': '{nominator} nominated the {Host}',
+	'day.logStorytellerExecuted': 'The {Host} was executed',
 	'day.logExiled': '{name} exiled',
 	'day.logExiledDead': '{name} exiled (already dead)',
 	'day.logExiledSurvived': '{name} exiled and does not die',
@@ -288,9 +290,9 @@ export const day = {
 	'day.logAnswer': '{line} · {answer}',
 	'day.logGuesses': { one: '{line} · {count} guess', other: '{line} · {count} guesses' },
 	'day.logInfo': '{character} ({seat}): {text}',
-	'day.logSpoke': 'The Storyteller spoke for {seat}',
-	'day.logSpoke.private': 'The Storyteller spoke privately for {seat}',
-	'day.logSpoke.public': 'The Storyteller spoke publicly for {seat}',
+	'day.logSpoke': 'The {Host} spoke for {seat}',
+	'day.logSpoke.private': 'The {Host} spoke privately for {seat}',
+	'day.logSpoke.public': 'The {Host} spoke publicly for {seat}',
 	'day.logSeatVote': '{seat} voted',
 	'day.logWishGranted': '{character} ({seat}) wished: {text} · granted',
 	'day.logWishDeclined': '{character} ({seat}) wished: {text} · declined',
@@ -310,5 +312,10 @@ export const day = {
 	'day.wishEffect.good-drunk': 'Every good player is drunk',
 	'day.wishSave': 'Save',
 	'day.wishDeclinedNote': 'A declined wish lets them wish again.',
-	'day.wishAgain': 'A wish of theirs was already granted.'
+	'day.wishAgain': 'A wish of theirs was already granted.',
+	// A death that takes other players with it (Cupid's Lovers, `linkedDeath`).
+	'day.linkedDeath.title': 'Mark them dead too?',
+	'day.linkedDeath.died': 'Died',
+	'day.linkedDeath.also': 'Also dies',
+	'day.linkedDeath.reminder': 'Linked by'
 } as const;

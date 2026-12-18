@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { splitSetupNote } from '#lib/core/text/setup-note.ts';
+	import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 	import SetupNote from './SetupNote.svelte';
 	import type { Snippet } from 'svelte';
 	import {
@@ -15,7 +16,6 @@
 	import CharacterDialog from './CharacterDialog.svelte';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
-	import { prefetchWikiPage } from './wiki-page.svelte.ts';
 
 	/**
 	 * One character as every list shows it: its icon in a ring of its alignment's colour, a
@@ -169,7 +169,7 @@
 	<span class="band">
 		<!-- eslint-disable-next-line grim/names-as-badges -- the band is the character's badge; its icon is in the ring -->
 		<span class="band-name">{name}</span>
-		{#if character && !character.edition}<span class="custom" data-testid="custom-tag"
+		{#if character && isCustomCharacter(character)}<span class="custom" data-testid="custom-tag"
 				>{t('characters.custom')}</span
 			>{/if}
 		{#if afterName}{@render afterName()}{/if}
@@ -211,7 +211,6 @@
 			class="ring info"
 			aria-haspopup="dialog"
 			aria-label={marker?.infoLabel ?? t('picker.characterInfo', { name })}
-			onpointerdown={() => character && prefetchWikiPage(character)}
 			onclick={openInfo}>{@render ringIcon()}</button
 		>
 	{:else}

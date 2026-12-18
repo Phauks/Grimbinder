@@ -5,8 +5,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
+import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
+import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import {
 	KEPT_FROM_REVISION,
+	readGameFile,
 	readGameModeFile,
 	readSpecialRuleFile,
 	stampRevision,
@@ -80,6 +83,62 @@ describe('files kept readable across revisions', () => {
 
 	it('stamps the current revision on a file being saved or shared', () => {
 		expect(stampRevision({ id: 'x', revision: 3 }).revision).toBe(GAME_MODE_REVISION);
+	});
+});
+
+describe('a whole game written before revision 24', () => {
+	const game = {
+		format: 2,
+		id: 'old-game',
+		name: 'Old game',
+		version: 1,
+		sources: [],
+		setup: {},
+		game: {
+			terms: botc.terms,
+			types: botc.types,
+			alignments: botc.alignments
+		}
+	};
+
+	it('keeps the Clocktower parts it played with when it left them out', () => {
+		const read = readGameFile({ ...game, revision: 23 });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
+		expect(read.game.game.death.vote).toBe('once');
+		expect(read.game.game.setup.kind).toBe('table');
+		expect(read.game.game.nominations).toEqual(botc.nominations);
+	});
+
+	it('keeps the parts it set', () => {
+		const read = readGameFile({
+			...game,
+			game: { ...game.game, day: werewolf.day },
+			revision: 23
+		});
+		expect(read.ok && read.game.game.day).toEqual(werewolf.day);
+	});
+
+	it('keeps Travellers joining and Fabled and Loric as rules, from before types had roles', () => {
+		const types = botc.types.map(({ id, one, many, alignment }) => ({ id, one, many, alignment }));
+		const read = readGameFile({ ...game, game: { ...game.game, types }, revision: 25 });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		const roles = Object.fromEntries(read.game.game.types.map((t) => [t.id, t.role]));
+		expect(roles).toEqual({
+			townsfolk: undefined,
+			outsider: undefined,
+			minion: undefined,
+			demon: undefined,
+			traveller: 'joins',
+			fabled: 'rule',
+			loric: 'rule'
+		});
+	});
+
+	it('plays them as nothing from revision 24 on', () => {
+		const read = readGameFile(stampRevision(game));
+		expect(read.ok && read.game.game.day).toEqual({ kind: 'none' });
+		expect(read.ok && read.game.game.nominations).toEqual({});
 	});
 });
 

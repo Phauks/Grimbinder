@@ -1,15 +1,21 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * The Storyteller's pane, "Game": the Day, the Night, Notes and Players (plan M86; the grim as
  * the home screen, Trevor 2026-11-16). Always beside the board where the screen has room (under
- * it on an upright tablet), over the screen on a phone, opened from its button.
+ * it on an upright tablet), over the board on a phone, opened from the bar along the bottom
+ * (Trevor, 2026-12-17, "B Bottom tabs").
  */
 export function storytellerPane(page: Page): Locator {
-	const name = 'Game';
+	// Over the board, by its part name: a card titled "Game" (New game's) is a region too.
 	return page
-		.getByRole('complementary', { name, exact: true })
-		.or(page.getByRole('dialog', { name, exact: true }));
+		.getByRole('complementary', { name: 'Game', exact: true })
+		.or(page.getByTestId('pane-over'));
+}
+
+/** A phone's bar along the bottom: Grim, then the pane's subjects. */
+export function paneBar(page: Page): Locator {
+	return page.getByTestId('pane-bar');
 }
 
 /** A tap on a touch screen, a click where the page has only a mouse. */
@@ -24,6 +30,7 @@ const SUBJECTS = {
 	Night: 'Game',
 	Bluffs: 'Game',
 	Players: 'Players',
+	Chat: 'Players',
 	Notes: 'Players',
 	Seats: 'More',
 	Sounds: 'More',
@@ -51,36 +58,31 @@ async function choose(pane: Locator, rail: string, name: string) {
 }
 
 /**
- * Opens the pane at a view: its subject in the top rail, then the view in the subject's own
- * rail. Its button on a phone; beside the board it always shows.
+ * Opens the pane at a view: its subject in the subjects' rail (on a phone, the bar along the
+ * bottom), then the view in the subject's own rail. Beside the board the pane always shows.
  */
 export async function openPane(page: Page, tab?: PaneTab) {
 	const pane = storytellerPane(page);
-	const button = page.getByTestId('game-pane-button');
-	// Beside the board the pane shows, on a phone its button: whichever, once the board is up.
-	await expect(pane.or(button).first()).toBeVisible();
-	if (!(await pane.isVisible())) await press(button);
+	const bar = paneBar(page);
+	// Beside the board the pane shows, on a phone the bar: whichever, once the board is up.
+	await expect(pane.or(bar).first()).toBeVisible();
+	const subject = tab ? SUBJECTS[tab] : undefined;
+	if (await bar.isVisible()) {
+		if (subject) await choose(bar, 'Game', subject);
+		else if (!(await pane.isVisible())) await choose(bar, 'Game', 'Game');
+	} else if (subject) await choose(pane, 'Game', subject);
 	await expect(pane).toBeVisible();
-	if (tab) {
-		const subject = SUBJECTS[tab];
-		await choose(pane, 'Game', subject);
-		await choose(pane, `${subject} views`, tab);
-	}
+	if (tab && subject) await choose(pane, `${subject} views`, tab);
 	return pane;
 }
 
-/**
- * Back to the board: a phone's sheet closes by its Close, as a phone user does (Escape runs
- * zag's own close, whose flushSync can crash Svelte 5.57 in a sheet over Grim view's dialog);
- * beside the board the pane stays.
- */
+/** Back to the board: a phone's Grim tab, as a phone user does; beside the board the pane stays. */
 export async function closePane(page: Page) {
-	const sheet = page.getByRole('dialog', { name: 'Game', exact: true });
-	if (!(await sheet.isVisible())) return;
-	// Already on its way out (closed a moment ago): only wait for it to go.
-	if ((await sheet.getAttribute('data-state')) !== 'closed')
-		await press(sheet.getByRole('button', { name: 'Close', exact: true }));
-	await expect(sheet).toBeHidden();
+	const bar = paneBar(page);
+	if (!(await bar.isVisible())) return;
+	const grim = bar.getByRole('tab', { name: 'Grim', exact: true });
+	if ((await grim.getAttribute('aria-selected')) !== 'true') await press(grim);
+	await expect(storytellerPane(page)).toBeHidden();
 }
 
 /** The pane's Day tab (Trevor, 2026-11-16: the Day sheet's place). */
@@ -91,11 +93,11 @@ export async function paneDay(page: Page): Promise<Locator> {
 	return day;
 }
 
-/** Whether the pane is a phone's sheet over the board, rather than beside it. */
+/** Whether the pane is a phone's, over the board from the bar, rather than beside it. */
 export async function paneIsSheet(page: Page): Promise<boolean> {
 	const beside = page.getByRole('complementary', { name: 'Game', exact: true });
-	const button = page.getByTestId('game-pane-button');
-	await expect(beside.or(button).first()).toBeVisible();
+	const bar = paneBar(page);
+	await expect(beside.or(bar).first()).toBeVisible();
 	return !(await beside.isVisible());
 }
 
@@ -181,11 +183,17 @@ export async function paneButton(page: Page, view: PaneTab, name: string | RegEx
 	const sheet = await paneIsSheet(page);
 	const pane = await openPane(page, view);
 	await press(pane.getByRole('button', { name, exact: typeof name === 'string' }));
-	// Each of these closes a phone's sheet first; the board takes taps once it has gone.
-	if (sheet) {
-		await expect(page.getByRole('dialog', { name: 'Game', exact: true })).toBeHidden();
-		await expect(
-			page.locator('[data-scope="dialog"][data-part="backdrop"][data-state="closed"]')
-		).toHaveCount(0);
-	}
+	// Each of these goes back to the board on a phone first.
+	if (sheet) await expect(storytellerPane(page)).toBeHidden();
+}
+
+/**
+ * A phone's board as tall as it was before the bar along the bottom took its room (Trevor,
+ * 2026-12-17, "B Bottom tabs"), for tests that measure how the board lays out a crowded seat's
+ * reminders or the corner's lines: on the shorter board they run out of room sooner.
+ */
+export async function roomAboveBar(page: Page) {
+	if (test.info().project.name !== 'phone') return;
+	const size = page.viewportSize()!;
+	await page.setViewportSize({ width: size.width, height: size.height + 72 });
 }

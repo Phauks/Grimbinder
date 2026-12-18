@@ -1,4 +1,4 @@
-import { openNotes } from './tabs.ts';
+import { openNotes, openTab, expectOnGrim, playerFrame } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
 import { leaveNote, newNoteRow, noteSummaries, noteTitle } from './notes.ts';
@@ -30,7 +30,7 @@ const storedNotes = (page: Page) => () =>
 
 test('a player sets up and marks their own town with no room', async ({ page }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const grim = page.getByRole('tabpanel');
 
 	// Seven seats to start, never None (Trevor, 2026-11-06: "Seats should start at 7").
@@ -57,11 +57,11 @@ test('a player sets up and marks their own town with no room', async ({ page }) 
 	const rows = page.locator('[data-seat-note]');
 	await expect(rows).toHaveCount(7);
 	await expect(rows.nth(2)).toContainText('Jo Ann');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 
 	// Kept on the phone: a reload brings the same town back.
 	await page.reload();
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await expect(seats).toHaveCount(7);
 	await expect(seats.nth(2)).toHaveAttribute('aria-label', /Jo Ann, dead, ghost vote used/);
 
@@ -97,8 +97,8 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 
 	// Straight to the player screen's Grim tab, where the town is set up.
 	await expect(page).toHaveURL(/\/play$/);
-	await expect(page.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
-	await pickNumber(page.getByRole('tabpanel'), 'Seats', '6 seats');
+	await expectOnGrim(page);
+	await pickNumber(page.getByTestId('grim-tools'), 'Seats', '6 seats');
 	await page.getByTestId('grim-seat').nth(0).tap();
 	const sheet = page.getByRole('dialog', { name: /Seat 1/ });
 	await sheet.getByText('Dead', { exact: true }).tap();
@@ -120,7 +120,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// A tap goes back to its town, on Grim.
 	await row.tap();
 	await expect(page).toHaveURL(/\/play$/);
-	await expect(page.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(page);
 	await expect(page.getByTestId('grim-seat')).toHaveCount(6);
 
 	// A note written in this game, kept on the phone.
@@ -150,49 +150,56 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	await expect(page.getByTestId('players-only-games').getByRole('button')).toContainText('7 seats');
 });
 
-test('New game in the header clears a Local Grim board and its notes', async ({ page }) => {
-	// Trevor, 2026-11-10: in the header, "because it affects notes and grim".
+test('New game in More clears a Local Grim board and its notes', async ({ page }) => {
+	// Trevor, 2026-11-10: not on the Grim tab, "because it affects notes and grim"; in the game
+	// screen, More > Session (one game screen, Dec 17 2026).
 	await page.goto('/play#e=tb');
 	// Only a script being read: no game yet, so no New game.
 	await expect(page.getByTestId('local-new-game')).toHaveCount(0);
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await page.getByTestId('grim-seat').nth(1).tap();
 	const sheet = page.getByRole('dialog', { name: /Seat 2/ });
 	await sheet.getByRole('textbox', { name: 'Name' }).fill('Sam');
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-	const notes = await openNotes(page);
+	let notes = await openNotes(page);
 	await notes.getByTestId('new-note').first().tap();
 	await noteTitle(newNoteRow(notes)).fill('Sam claims Chef');
 	await leaveNote(page);
 	await expect.poll(storedNotes(page)).toContain('Sam claims Chef');
 
-	// The header's New game asks first, then opens the new game's town: everyone kept in their
+	// More's New game asks first, then opens the new game's town: everyone kept in their
 	// seat while Keep seats is on (Trevor, 2026-12-13: "retain user seats in case ppl don't
-	// move"), the notes gone.
+	// move"), the notes gone. The town turns into the game screen once the player turns from
+	// its Grim tab, where a tablet shows Notes beside it.
+	await openTab(page, 'Script');
+	await expect(playerFrame(page).first()).toBeVisible();
+	await openTab(page, 'Session');
 	await page.getByTestId('local-new-game').tap();
 	const ask = page.getByRole('alertdialog', { name: 'Start a new game?' });
 	const keep = ask.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(keep).toBeChecked();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(page);
 	const seats = page.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(7);
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', /Sam/);
-	await openNotes(page);
+	notes = await openNotes(page);
 	await expect(notes.getByTestId('new-note').first()).toBeVisible();
 	await expect.poll(noteSummaries(notes)).not.toContain('Sam claims Chef');
 	expect(await storedNotes(page)()).not.toContain('Sam claims Chef');
 
 	// Keep seats off: an empty town.
+	await openTab(page, 'Session');
 	await page.getByTestId('local-new-game').tap();
 	await ask.getByText('Keep seats', { exact: true }).tap();
 	await expect(keep).not.toBeChecked();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await expect(seats).toHaveCount(7);
 	await expect(seats.nth(1)).not.toHaveAttribute('aria-label', /Sam/);
 	// With no name to keep, Keep seats is off and can't be turned on.
+	await openTab(page, 'Session');
 	await page.getByTestId('local-new-game').tap();
 	await expect(keep).not.toBeChecked();
 	await expect(keep).toBeDisabled();
@@ -205,7 +212,7 @@ test('a Local Grim seat takes a Traveller from the character list, and gives it 
 	// Trevor, 2026-11-10: a Traveller "should show up as a character type, not above", and
 	// must come off again once set.
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	// No Storyteller's board to fit (Trevor, 2026-11-10): the shape button isn't there at all.
 	await expect(page.getByTestId('grim-tools')).toBeVisible();
 	await expect(page.getByTestId('match-shape')).toHaveCount(0);
@@ -241,7 +248,7 @@ test('a Local Grim seat takes a Traveller from the character list, and gives it 
 // swap the two players).
 test('a players-only town arranges its seats as the board does', async ({ page }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(7);
 	const centre = async (i: number) => {
@@ -270,6 +277,10 @@ test('a players-only town arranges its seats as the board does', async ({ page }
 	expect(Math.abs(moved.y - to.y)).toBeLessThan(4);
 	expect(await centre(1)).toEqual(seat2);
 	await expect(page.getByRole('dialog')).toBeHidden();
+	/** How far down seat 1 sits, against seat 4 on the ring, both from the town's top. */
+	const depth = async (box: { y: number }) =>
+		((await centre(0)).y - box.y) / ((await centre(3)).y - box.y);
+	const placed = await depth(town);
 
 	// A tap still opens the seat: name seat 2.
 	await seats.nth(1).tap();
@@ -283,12 +294,14 @@ test('a players-only town arranges its seats as the board does', async ({ page }
 	await expect(seats.nth(2)).toHaveAttribute('aria-label', /Ana/);
 	await expect(seats.nth(1)).not.toHaveAttribute('aria-label', /Ana/);
 
-	// Kept on the phone: a reload draws seat 1 where it was put.
+	// Kept on the phone: a reload draws seat 1 where it was put, now in the game screen, whose
+	// grim keeps to its room (shorter beside the pane), so at the same place in the ring.
 	await page.reload();
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
+	const again = (await page.getByTestId('player-grim').boundingBox())!;
 	const after = await centre(0);
-	expect(Math.abs(after.x - to.x)).toBeLessThan(4);
-	expect(Math.abs(after.y - to.y)).toBeLessThan(4);
+	expect(Math.abs(after.x - (again.x + again.width / 2))).toBeLessThan(4);
+	expect(Math.abs((await depth(again)) - placed)).toBeLessThan(0.02);
 	await expect(seats.nth(2)).toHaveAttribute('aria-label', /Ana/);
 });
 
@@ -297,7 +310,7 @@ test('a players-only town arranges its seats as the board does', async ({ page }
 // the ghost vote as on the board, and the Script tab lists the town's Travellers as a room's.
 test("a players-only town's Travellers and ghost votes work as the board's", async ({ page }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');
 	await seats.nth(0).tap();
 	const sheet = page.getByRole('dialog', { name: /Seat 1/ });
@@ -317,12 +330,12 @@ test("a players-only town's Travellers and ghost votes work as the board's", asy
 	await expect(seats.nth(0)).toHaveAttribute('aria-label', /ghost vote not used/);
 
 	// The Script tab lists the Traveller in play, not the recommended ones.
-	await page.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(page, 'Script');
 	await expect(page.locator('[data-character="barista"]')).toBeVisible();
 	await expect(page.locator('[data-character="scapegoat"]')).toHaveCount(0);
 
 	// A tap on the Traveller in Guesses takes it off the seat.
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await seats.nth(0).tap();
 	await guesses.getByRole('button', { name: /Barista/ }).tap();
 	await expect(guesses.getByRole('button', { name: /Barista/ })).toHaveCount(0);
@@ -335,7 +348,7 @@ test('a Local Grim seat guesses an off-script character once the toggle is on', 
 	page
 }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');
 	await seats.nth(1).tap();
 	const sheet = page.getByRole('dialog', { name: /Seat 2/ });
@@ -355,7 +368,7 @@ test('a Local Grim seat guesses an off-script character once the toggle is on', 
 
 	// Remembered for the game: another seat's sheet, after a reload, still shows it on.
 	await page.reload();
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await seats.nth(2).tap();
 	const next = page.getByRole('dialog', { name: /Seat 3/ });
 	await expect(next.getByRole('checkbox', { name: 'Off-script characters' })).toBeChecked();

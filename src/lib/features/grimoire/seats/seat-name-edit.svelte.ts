@@ -59,7 +59,7 @@ export class SeatNameEdit {
 		this.editing = false;
 	}
 
-	/** Escape leaves the name as it was, and does not also close the sheet. */
+	/** Escape leaves the name as it was. The field's `data-own-escape` keeps the sheet open. */
 	cancel(event: KeyboardEvent): void {
 		if (event.key !== 'Escape') return;
 		event.preventDefault();

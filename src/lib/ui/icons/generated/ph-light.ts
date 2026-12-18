@@ -6,6 +6,7 @@ import ph_archive_light from '~icons/ph/archive-light';
 import ph_armchair_light from '~icons/ph/armchair-light';
 import ph_arrow_arc_left_light from '~icons/ph/arrow-arc-left-light';
 import ph_arrow_arc_right_light from '~icons/ph/arrow-arc-right-light';
+import ph_arrow_bend_up_left_light from '~icons/ph/arrow-bend-up-left-light';
 import ph_arrow_bend_up_right_light from '~icons/ph/arrow-bend-up-right-light';
 import ph_arrow_clockwise_light from '~icons/ph/arrow-clockwise-light';
 import ph_arrow_counter_clockwise_light from '~icons/ph/arrow-counter-clockwise-light';
@@ -79,6 +80,7 @@ import ph_cylinder_light from '~icons/ph/cylinder-light';
 import ph_database_light from '~icons/ph/database-light';
 import ph_desk_light from '~icons/ph/desk-light';
 import ph_device_mobile_light from '~icons/ph/device-mobile-light';
+import ph_device_tablet_light from '~icons/ph/device-tablet-light';
 import ph_diamond_light from '~icons/ph/diamond-light';
 import ph_dice_five_light from '~icons/ph/dice-five-light';
 import ph_door_light from '~icons/ph/door-light';
@@ -162,6 +164,7 @@ import ph_mask_happy_light from '~icons/ph/mask-happy-light';
 import ph_mask_sad_light from '~icons/ph/mask-sad-light';
 import ph_megaphone_light from '~icons/ph/megaphone-light';
 import ph_megaphone_simple_light from '~icons/ph/megaphone-simple-light';
+import ph_microphone_light from '~icons/ph/microphone-light';
 import ph_microphone_slash_light from '~icons/ph/microphone-slash-light';
 import ph_minus_light from '~icons/ph/minus-light';
 import ph_minus_circle_light from '~icons/ph/minus-circle-light';
@@ -195,6 +198,7 @@ import ph_prohibit_light from '~icons/ph/prohibit-light';
 import ph_prohibit_inset_light from '~icons/ph/prohibit-inset-light';
 import ph_projector_screen_light from '~icons/ph/projector-screen-light';
 import ph_push_pin_light from '~icons/ph/push-pin-light';
+import ph_push_pin_slash_light from '~icons/ph/push-pin-slash-light';
 import ph_puzzle_piece_light from '~icons/ph/puzzle-piece-light';
 import ph_qr_code_light from '~icons/ph/qr-code-light';
 import ph_question_light from '~icons/ph/question-light';
@@ -226,11 +230,13 @@ import ph_speaker_high_light from '~icons/ph/speaker-high-light';
 import ph_spinner_light from '~icons/ph/spinner-light';
 import ph_square_light from '~icons/ph/square-light';
 import ph_square_split_horizontal_light from '~icons/ph/square-split-horizontal-light';
+import ph_squares_four_light from '~icons/ph/squares-four-light';
 import ph_stamp_light from '~icons/ph/stamp-light';
 import ph_star_light from '~icons/ph/star-light';
 import ph_star_half_light from '~icons/ph/star-half-light';
 import ph_stop_light from '~icons/ph/stop-light';
 import ph_stop_circle_light from '~icons/ph/stop-circle-light';
+import ph_storefront_light from '~icons/ph/storefront-light';
 import ph_sun_light from '~icons/ph/sun-light';
 import ph_sun_horizon_light from '~icons/ph/sun-horizon-light';
 import ph_swap_light from '~icons/ph/swap-light';
@@ -260,6 +266,7 @@ import ph_user_switch_light from '~icons/ph/user-switch-light';
 import ph_users_light from '~icons/ph/users-light';
 import ph_users_four_light from '~icons/ph/users-four-light';
 import ph_users_three_light from '~icons/ph/users-three-light';
+import ph_video_camera_light from '~icons/ph/video-camera-light';
 import ph_video_camera_slash_light from '~icons/ph/video-camera-slash-light';
 import ph_warning_light from '~icons/ph/warning-light';
 import ph_warning_circle_light from '~icons/ph/warning-circle-light';
@@ -276,6 +283,7 @@ const icons: IconMap = {
 	'ph:armchair-light': ph_armchair_light,
 	'ph:arrow-arc-left-light': ph_arrow_arc_left_light,
 	'ph:arrow-arc-right-light': ph_arrow_arc_right_light,
+	'ph:arrow-bend-up-left-light': ph_arrow_bend_up_left_light,
 	'ph:arrow-bend-up-right-light': ph_arrow_bend_up_right_light,
 	'ph:arrow-clockwise-light': ph_arrow_clockwise_light,
 	'ph:arrow-counter-clockwise-light': ph_arrow_counter_clockwise_light,
@@ -349,6 +357,7 @@ const icons: IconMap = {
 	'ph:database-light': ph_database_light,
 	'ph:desk-light': ph_desk_light,
 	'ph:device-mobile-light': ph_device_mobile_light,
+	'ph:device-tablet-light': ph_device_tablet_light,
 	'ph:diamond-light': ph_diamond_light,
 	'ph:dice-five-light': ph_dice_five_light,
 	'ph:door-light': ph_door_light,
@@ -432,6 +441,7 @@ const icons: IconMap = {
 	'ph:mask-sad-light': ph_mask_sad_light,
 	'ph:megaphone-light': ph_megaphone_light,
 	'ph:megaphone-simple-light': ph_megaphone_simple_light,
+	'ph:microphone-light': ph_microphone_light,
 	'ph:microphone-slash-light': ph_microphone_slash_light,
 	'ph:minus-light': ph_minus_light,
 	'ph:minus-circle-light': ph_minus_circle_light,
@@ -465,6 +475,7 @@ const icons: IconMap = {
 	'ph:prohibit-inset-light': ph_prohibit_inset_light,
 	'ph:projector-screen-light': ph_projector_screen_light,
 	'ph:push-pin-light': ph_push_pin_light,
+	'ph:push-pin-slash-light': ph_push_pin_slash_light,
 	'ph:puzzle-piece-light': ph_puzzle_piece_light,
 	'ph:qr-code-light': ph_qr_code_light,
 	'ph:question-light': ph_question_light,
@@ -496,11 +507,13 @@ const icons: IconMap = {
 	'ph:spinner-light': ph_spinner_light,
 	'ph:square-light': ph_square_light,
 	'ph:square-split-horizontal-light': ph_square_split_horizontal_light,
+	'ph:squares-four-light': ph_squares_four_light,
 	'ph:stamp-light': ph_stamp_light,
 	'ph:star-light': ph_star_light,
 	'ph:star-half-light': ph_star_half_light,
 	'ph:stop-light': ph_stop_light,
 	'ph:stop-circle-light': ph_stop_circle_light,
+	'ph:storefront-light': ph_storefront_light,
 	'ph:sun-light': ph_sun_light,
 	'ph:sun-horizon-light': ph_sun_horizon_light,
 	'ph:swap-light': ph_swap_light,
@@ -530,6 +543,7 @@ const icons: IconMap = {
 	'ph:users-light': ph_users_light,
 	'ph:users-four-light': ph_users_four_light,
 	'ph:users-three-light': ph_users_three_light,
+	'ph:video-camera-light': ph_video_camera_light,
 	'ph:video-camera-slash-light': ph_video_camera_slash_light,
 	'ph:warning-light': ph_warning_light,
 	'ph:warning-circle-light': ph_warning_circle_light,

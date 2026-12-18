@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
+	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -67,6 +68,8 @@
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import { openedByBack, readDraft, saveDraft } from './new-game-draft.ts';
 	import { sheetRules } from './sheet-rules.ts';
+	import HowToWin from './HowToWin.svelte';
+	import { modeWins } from './how-to-win.ts';
 
 	/**
 	 * New game's Game modes area (Trevor, 2026-10-17: modes are their own area because they
@@ -103,6 +106,8 @@
 		 * Public games listing, until the Storyteller signs in or names it).
 		 */
 		beforeStart?: (players: number) => boolean;
+		/** False starts the game with no room map (New game's Room map, off). */
+		roomKept?: boolean;
 	}
 
 	let {
@@ -113,7 +118,8 @@
 		ruleIds = $bindable([]),
 		top,
 		local,
-		beforeStart
+		beforeStart,
+		roomKept = true
 	}: Props = $props();
 	/**
 	 * Starts the game. The special rules are chosen on Character selection since 2026-10-29
@@ -256,9 +262,11 @@
 	// Separate towns each need a full game's players (5 to 15). One game goes up to 20, and
 	// towns sharing their players up to the game's seat limit (Trevor, 2026-10-26).
 	const split = $derived(towns && !towns.samePlayers ? towns.count : 1);
-	const minPlayers = $derived(MIN_PLAYERS * split);
+	// A game with no Travellers (Werewolf) starts within its own table (`ruleset` is below).
+	const range = $derived.by(() => playerRange(ruleset, NEW_GAME_MAX_PLAYERS));
+	const minPlayers = $derived(range.min * split);
 	const maxPlayers = $derived(
-		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : NEW_GAME_MAX_PLAYERS
+		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : range.max
 	);
 	const total = $derived(Math.min(maxPlayers, Math.max(minPlayers, players)));
 	/**
@@ -328,6 +336,7 @@
 				);
 		return scripts.map((s) => fromScript(s, data).script);
 	});
+	const wins = $derived(modeWins(mode, rules));
 	const previewPlayers = $derived(isStandard ? standardPlayers : (sizes?.[0] ?? total));
 
 	async function loadScripts(data: GameData): Promise<LoadedScript[]> {
@@ -359,6 +368,8 @@
 		starting = true;
 		try {
 			const data = await loadOfficialData();
+			const create = (s: Script, n: number) =>
+				OpenGame.create(data, s, n, undefined, undefined, storyteller, { map: roomKept });
 			const script = continuing?.games[Number(versionValue)]?.script;
 			if (continuing && script) {
 				const latest = continuing.games.at(-1);
@@ -368,15 +379,7 @@
 						campaign: continuing,
 						script,
 						...(previous ? { latest: previous } : {}),
-						create: (s) =>
-							OpenGame.create(
-								data,
-								s,
-								previous?.game.seating.length ?? total,
-								undefined,
-								undefined,
-								storyteller
-							)
+						create: (s) => create(s, previous?.game.seating.length ?? total)
 					},
 					(name, number) => t('modes.campaign.scriptName', { name, number })
 				);
@@ -392,7 +395,7 @@
 					data,
 					scripts: loaded,
 					sizes: sizes ?? Array.from({ length: towns.count }, () => total),
-					create: (s, n) => OpenGame.create(data, s, n, undefined, undefined, storyteller)
+					create
 				});
 				// Straight into town 1's setup; each bag built opens the next (Trevor, 2026-10-18).
 				const group = townGroup(groupId);
@@ -416,7 +419,7 @@
 							dealsRequired
 						}
 					: {}),
-				create: (s) => OpenGame.create(data, s, total, undefined, undefined, storyteller)
+				create: (s) => create(s, total)
 			});
 			saveDraft({ gameId: open.game.gameId });
 			await goto(setupHref(open.game.gameId));
@@ -660,7 +663,9 @@
 					showBreakdown={false}
 					title
 					rules={sheetRules(mode, rules)}
-				/>
+				>
+					{#snippet lead()}<HowToWin script={loaded} {ruleset} modeWins={wins} />{/snippet}
+				</ScriptCopy>
 			{:else}
 				<p class="muted" aria-busy="true">{t('scripts.details.loading')}</p>
 			{/each}

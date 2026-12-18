@@ -16,7 +16,6 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import CharacterDialog from '#lib/features/characters/CharacterDialog.svelte';
-	import { prefetchWikiPage } from '#lib/features/characters/wiki-page.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
 	import { slot } from '#lib/features/characters/slots.ts';
@@ -30,7 +29,8 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CharacterDataDialog from './CharacterDataDialog.svelte';
 	import type { FieldId } from './fields.ts';
-	import { EDITION_LABELS, TYPE_LABELS } from './labels.ts';
+	import { EDITION_LABELS } from './labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import NightText from './NightText.svelte';
 	import { reminderTargetLabel } from './reminder-target-label.ts';
 	import ReminderSentence from './ReminderSentence.svelte';
@@ -118,20 +118,10 @@
 	</span>
 {/snippet}
 
-<!-- Wiki and Report as icon links under the name (Trevor, 2026-10-16). -->
+<!-- Report and data as icon links under the name (Trevor, 2026-10-16). -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -- external links, not app routes -->
 {#snippet links()}
 	<span class="links">
-		{#if entry.wiki}
-			<!-- External wiki page (the rules authority), not an app route. -->
-			<a
-				href={entry.wiki}
-				target="_blank"
-				rel="noopener"
-				aria-label={t('reference.wiki')}
-				title={t('reference.wiki')}><Icon name="wiki" /></a
-			>
-		{/if}
 		<!-- The in-app Report form, as a rules report about this character. -->
 		<button
 			type="button"
@@ -163,8 +153,6 @@
 			class="token-button"
 			aria-label={t('reference.aboutCharacter', { name: character.name })}
 			aria-haspopup="dialog"
-			onpointerdown={() => prefetchWikiPage(character)}
-			onfocus={() => prefetchWikiPage(character)}
 			onclick={() => {
 				detailsUsed = true;
 				detailsOpen = true;
@@ -183,7 +171,7 @@
 		<!-- eslint-disable-next-line grim/names-as-badges -- Reference table cells are plain information (Trevor, 2026-10-16) -->
 		<span class="block">{character.name}</span>{@render links()}
 	{:else if field === 'type'}
-		{TYPE_LABELS[character.type]}
+		{typeLabel(character.type)}
 	{:else if field === 'edition'}
 		{character.edition
 			? (EDITION_LABELS[character.edition] ?? character.edition)
@@ -436,7 +424,6 @@
 		/* The icons' tap areas reach past them, so they line up with the text beside. */
 		margin-inline: calc((var(--tap-target) - 1.1 * var(--u)) / -2);
 	}
-	.links a,
 	.links button {
 		display: inline-grid;
 		place-items: center;

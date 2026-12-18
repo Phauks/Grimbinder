@@ -18,9 +18,17 @@ export type MessageKey = keyof SourceCatalog;
 /** A translation of the source catalog; keys it leaves out fall back to English. */
 export type Translation = { readonly [K in MessageKey]?: MessageValue };
 
-type Placeholders<S> = S extends `${string}{${infer Name}}${infer Rest}`
-	? Name | Placeholders<Rest>
+type AnyPlaceholders<S> = S extends `${string}{${infer Name}}${infer Rest}`
+	? Name | AnyPlaceholders<Rest>
 	: never;
+/**
+ * The game's own words (its ruleset's `terms`), which any message may name: `{Host}` as the game
+ * writes it ("Storyteller", "Moderator"), `{board}` starting lower case for mid-sentence. Filled
+ * from the game on screen (`locale.terms`), never passed by the caller. `host` and `role` are
+ * left to messages' own values (a browser's host, a seat's role).
+ */
+export type GameTermName = 'Host' | 'Elimination' | 'elimination' | 'Role' | 'Board' | 'board';
+type Placeholders<S> = Exclude<AnyPlaceholders<S>, GameTermName>;
 
 type ValueOf<V> = V extends string ? V : V extends PluralForms ? V[keyof V] : never;
 
@@ -64,11 +72,15 @@ function cached<T>(cache: Map<string, T>, locale: string, make: () => T): T {
 	return value;
 }
 
-/** Fills a message for a locale. Numbers are formatted for the locale; unknown names stay. */
+/**
+ * Fills a message for a locale. Numbers are formatted for the locale; a name the params lack
+ * comes from `terms` (the game's words), and an unknown name stays.
+ */
 export function formatMessage(
 	value: MessageValue,
 	params: Readonly<Record<string, string | number>>,
-	locale: string
+	locale: string,
+	terms: Readonly<Partial<Record<GameTermName, string>>> = {}
 ): string {
 	let text: string;
 	if (typeof value === 'string') {
@@ -81,7 +93,7 @@ export function formatMessage(
 	// Most messages have nothing to fill in.
 	if (!text.includes('{')) return text;
 	return text.replace(PLACEHOLDER, (whole, name: string) => {
-		const param = params[name];
+		const param = params[name] ?? terms[name as GameTermName];
 		if (param === undefined) return whole;
 		if (typeof param !== 'number') return param;
 		return cached(numberFormats, locale, () => new Intl.NumberFormat(locale)).format(param);
@@ -94,12 +106,13 @@ export type Translate = <K extends MessageKey>(key: K, ...args: ParamsArg<K>) =>
 export function createTranslator(
 	locale: string,
 	translation: Translation,
-	source: SourceCatalog
+	source: SourceCatalog,
+	terms: Readonly<Partial<Record<GameTermName, string>>> = {}
 ): Translate {
 	return (key, ...args) => {
 		const value = translation[key] ?? source[key];
 		// A key from outside the type system (old saved data, a stale build): show the key.
 		if (value === undefined) return key;
-		return formatMessage(value, (args[0] ?? {}) as Record<string, string | number>, locale);
+		return formatMessage(value, (args[0] ?? {}) as Record<string, string | number>, locale, terms);
 	};
 }

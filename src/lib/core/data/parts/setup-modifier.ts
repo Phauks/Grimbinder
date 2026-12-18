@@ -71,6 +71,11 @@ export interface SetupModifierRules {
 	 */
 	copies?: readonly number[];
 	/**
+	 * The change applies once for each copy dealt, not once for the character: each Vampire
+	 * replaces one Werewolf (Ultimate Werewolf, https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook).
+	 */
+	perCopy?: true;
+	/**
 	 * Which characters may repeat while this one is in play, in place of TPI's
 	 * `good-duplicate`/`evil-duplicate` data: `good` (Townsfolk and Outsiders), `evil` (Minions
 	 * and Demons) or both. The Pope's says only good ones (https://wiki.bloodontheclocktower.com/Pope),
@@ -182,6 +187,15 @@ export const setupModifier = specPart(
 					about: 'How many more of this character may be dealt, such as 0, 1, 2.'
 				},
 				NUMS
+			)
+		),
+		perCopy: opt(
+			worded(
+				{
+					label: 'For each copy',
+					about: 'The change applies once for each copy dealt, not once for the character.'
+				},
+				T
 			)
 		),
 		duplicates: opt(

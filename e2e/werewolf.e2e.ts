@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.ts';
+import { choose } from './night-two.ts';
+import { boardSeat, putReminder } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 
 /**
@@ -31,4 +33,71 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
 		).toBeVisible();
+	// In the game's own words, with only its own types, and its characters are not custom
+	// (Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base game").
+	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
+	await expect(page.getByTestId('count-traveller')).toHaveCount(0);
+	for (const type of ['Travellers', 'Fabled', 'Loric'])
+		await expect(page.getByRole('button', { name: type, exact: true })).toHaveCount(0);
+	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
+	await expect(page.getByText('Bootlegger')).toHaveCount(0);
+});
+
+/**
+ * Ultimate Werewolf as its own game (Trevor, 2026-12-18: every role, in stages), dealt by its
+ * rulebook's table: one Werewolf for 6 to 8 players
+ * (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Game Setup).
+ */
+test('Ultimate Werewolf starts from New game with its own roles and one Werewolf for 7', async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await pickNumber(page, 'Players', 7);
+	const table = page.getByTestId('setup-table');
+	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
+	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '1']);
+	for (const name of ['Bodyguard', 'Witch', 'Lycan', 'Apprentice Seer', 'Wolf Cub', 'Minion'])
+		await expect(
+			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
+		).toBeVisible();
+	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
+	// The Werewolf team is one group with the Werewolves (Trevor, 2026-12-18), in the counts and
+	// in the character list.
+	await expect(page.getByTestId('count-minion')).toHaveCount(0);
+	for (const name of ['Wolf Cub', 'Minion'])
+		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
+	await expect(page.getByTestId('count-demon')).toHaveText('2');
+	await expect(page.getByText('Werewolf team', { exact: true })).toHaveCount(0);
+});
+
+/**
+ * Cupid's Lovers die together (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook,
+ * Cupid): marking one Lover dead offers the other's death, and Confirm marks them dead too.
+ */
+test("Cupid's Lovers die together: one Lover's death offers the other's", async ({ page }) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await choose(page, 1, 'Cupid');
+	await choose(page, 2, 'Werewolf');
+	await putReminder(page, 'Lover', 3);
+	await putReminder(page, 'Lover', 4);
+	await boardSeat(page, 3).tap();
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+	await page.getByRole('listbox').getByRole('option').nth(1).tap();
+	const ask = page.getByRole('alertdialog', { name: 'Mark them dead too?' });
+	await expect(ask).toContainText('Seat 4');
+	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(ask).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(boardSeat(page, 4)).toHaveAttribute('aria-label', /dead/);
 });

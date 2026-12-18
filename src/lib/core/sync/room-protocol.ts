@@ -21,14 +21,17 @@ import type { SeatRole } from './room-roles.ts';
 import type { SeatPresence } from './seat-presence.ts';
 import type { PictureReportView } from './room-pictures.ts';
 import type { PlayerMessage } from './room-messages.ts';
+import type { Reaction } from './room-chat.ts';
 import type { GameOver, RoomMember } from './room.ts';
 import type { TransferDetails, TransferStatus } from './room-transfer.ts';
 import type { PushAddress } from './web-push.ts';
+import type { TownsView } from './room-towns.ts';
 import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { CountOffView } from './room-count-off.ts';
+import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
@@ -40,7 +43,8 @@ export type ClientMessage =
 	| {
 			type: 'hello';
 			/**
-			 * `town`: a Public Town display (`TownView`); its key is ignored, as it sends nothing.
+			 * `town`: a Public Town display (`TownView`); its key names it in the Storyteller's
+			 * Players (room-towns.ts), and it sends nothing but how it draws the board.
 			 * `claim`: a device taking the room over (room-transfer.ts); its key is its new host key.
 			 */
 			role: 'host' | 'player' | 'town' | 'claim';
@@ -53,7 +57,11 @@ export type ClientMessage =
 			builtAt?: string;
 			/** From the Storyteller: its app shows players' messages (room-messages.ts). */
 			inbox?: boolean;
+			/** From a Public Town: it draws the board in the Storyteller's shape (`town-shape`). */
+			shape?: boolean;
 	  }
+	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
+	| { type: 'town-shape'; on: boolean }
 	/**
 	 * From the Storyteller: their game in Public games (public-games.ts), or off the list with
 	 * `null`. Only a signed-in Storyteller can list a game.
@@ -76,8 +84,12 @@ export type ClientMessage =
 	  }
 	/** Reports the picture on another player's seat to the Storyteller (2026-10-27). */
 	| { type: 'report-picture'; seatId: SeatId }
-	/** To the Storyteller (2026-10-27). */
-	| { type: 'message'; text: string; consult?: boolean }
+	/** To the Storyteller (2026-10-27); `replyTo` answers a line of their chat (two-way). */
+	| { type: 'message'; text: string; consult?: boolean; replyTo?: string }
+	/** Changes this side's own line `id` of the Storyteller chat (storyteller-chat.ts). */
+	| { type: 'message-edit'; id: string; text: string }
+	/** Adds (`on`) or takes back a reaction to line `id` of the Storyteller chat (two-way). */
+	| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
 	/** A spectator's choice in the open vote; a new choice replaces the last. */
 	| { type: 'vote'; voteId: string; choice: SeatId }
 	/** Feedback on the ended game `gameId`; a new one replaces the member's last. */
@@ -105,6 +117,8 @@ export type ClientMessage =
 	 * `free`: only if no one holds it yet, as this phone saw it.
 	 */
 	| { type: 'count'; number: number | null; free?: true }
+	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
+	| PartyMessage
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
 	| { type: 'hold-traveller'; pickId: string; characterId: CharacterId | null }
 	| { type: 'confirm-traveller'; pickId: string }
@@ -201,6 +215,10 @@ export type ClientMessage =
 	 * Storyteller's pick (Trevor, 2026-11-06); without one each phone plays its own.
 	 */
 	| { type: 'call-town'; sound?: string }
+	/** Names a Public Town display, or gives it back its number with a blank name (room-towns.ts). */
+	| { type: 'rename-town'; id: string; name: string }
+	/** Closes a Public Town display and forgets it; its link joins it again as a new one. */
+	| { type: 'remove-town'; id: string }
 	/**
 	 * Soundboard sounds for the room's devices to play (plan U10): `to` names them, and older
 	 * apps, which send none, reach the Public Town alone.
@@ -209,6 +227,10 @@ export type ClientMessage =
 	/** Lets a reported picture stand, or takes that player's picture away for this game. */
 	| { type: 'judge-picture'; hash: string; allow: boolean }
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
+	/** The Storyteller writes in `memberId`'s chat (two-way only). */
+	| { type: 'storyteller-message'; memberId: string; text: string; replyTo?: string }
+	/** Whether the Storyteller chat goes both ways now, as the game says (storyteller-chat.ts). */
+	| { type: 'storyteller-two-way'; on: boolean }
 	/** Lets spectators message the Storyteller, or stops them (Trevor, 2026-11-03). */
 	| { type: 'spectator-messages'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
@@ -235,7 +257,6 @@ export type ClientMessage =
 	 * code: takes the room handed to this account, which the Storyteller already chose.
 	 */
 	| { type: 'take-room'; code?: string; offer?: true; name?: string }
-	| { type: 'unread-messages'; ids: string[] } // The Storyteller marked them unread again.
 	| { type: 'close' };
 
 /** What the Storyteller's device sees. */
@@ -271,6 +292,7 @@ export interface HostView {
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
+	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
 	grimViewers?: string[]; // Members with Grim view.
 	/** The newest build a phone joined with: a Storyteller app built earlier looks for it. */
@@ -342,8 +364,12 @@ export interface PlayerView {
 	pictures?: Partial<Record<SeatId, string>>; // Each seat's player's picture (room-pictures.ts).
 	profiles?: Partial<Record<SeatId, ProfileWords>>; // Each seat's player's tag-line and details.
 	inbox?: true; // The Storyteller's app takes messages, so this phone may send one.
+	/** The Storyteller chat goes both ways now (storyteller-chat.ts): this phone's own chat. */
+	messages?: PlayerMessage[];
+	twoWay?: true;
 	seatingOpen?: true; // This phone may drag its own disc (plan J38).
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
+	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 }
@@ -393,6 +419,8 @@ export type ServerMessage =
 	| GrimoireView
 	/** To the Storyteller: how many phones with Grim view are connected right now. */
 	| { type: 'watchers'; count: number }
+	/** To the Storyteller: the room's Public Town displays (room-towns.ts); older apps ignore it. */
+	| TownsView
 	/**
 	 * To the players: the Storyteller calls everyone back to town (plan U2). Sent once, never
 	 * kept, so a phone that joins later doesn't sound; older apps ignore it. `sound`, when the
@@ -440,7 +468,8 @@ export type ServerMessage =
 
 /**
  * `too-old`: the app must update before it can use the room; the room itself is fine.
- * `removed`: the Storyteller removed this phone for the current game (plan J37).
+ * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
+ * this Public Town display.
  * `sign-in`: the game is in Public games, which only signed-in people can join.
  */
 export type RefusedReason =

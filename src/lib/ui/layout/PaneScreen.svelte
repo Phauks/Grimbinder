@@ -1,0 +1,176 @@
+<script lang="ts" generics="T extends string">
+	import type { Snippet } from 'svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import BesidePane from './BesidePane.svelte';
+	import type { BesidePlacement } from './beside.ts';
+
+	/**
+	 * A game's screen: its board, and a pane of what goes with it (the day, the night, the
+	 * players, the rest). Where there is room the pane is beside the board or under it
+	 * (BesidePane), always shown. On a phone a bar along the bottom picks what fills the screen
+	 * above it: the board, its first tab, or one of the pane's subjects over the board (Trevor,
+	 * 2026-12-17, picked "B Bottom tabs" for players and Storytellers alike). The board stays laid
+	 * out under the pane, so it keeps its size and scroll, and can't be reached while covered.
+	 */
+	interface Props {
+		/** Where the pane shows beside the board; none on a phone, which gets the bar. */
+		placement: BesidePlacement | undefined;
+		/** The pane's name, read out for its landmark and the bar. */
+		label: string;
+		/**
+		 * The height the screen has within its safe areas (a CSS length). On a phone the bar
+		 * reaches down into the bottom one, clear of the gesture bar by its own padding.
+		 */
+		room: string;
+		/** The bar's tabs: the board first, then the pane's subjects. */
+		tabs: { value: T; label: string; icon: IconSlot; count?: number; warn?: boolean }[];
+		/** The tab chosen on a phone: the board's, or the subject the pane shows over it. */
+		value: T;
+		onChoose: (value: T) => void;
+		/**
+		 * Its foot is the screen's bottom edge, so on a phone the bar reaches down into the safe
+		 * area there; false inside a dialog, which keeps clear of it itself.
+		 */
+		edge?: boolean;
+		/** Showing the board to someone: the bar can't be used, so the pane stays shut. */
+		locked?: boolean;
+		/**
+		 * On a phone, a board taller than the room above the bar scrolls in that room (a
+		 * player's grim keeps its size on a short phone, Trevor 2026-11-16), so the bar and the
+		 * pane over the board stay put.
+		 */
+		scroll?: boolean;
+		/**
+		 * On a phone, the board's own row over it (a CSS length) that stays in view and in use
+		 * while the pane is over the board, which then starts under it: the host keeps the rest
+		 * of its board out of reach (a player's toolbar, with where the game is up to).
+		 */
+		overTop?: string;
+		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
+		testid?: string;
+		pane: Snippet;
+		children: Snippet;
+	}
+
+	let {
+		placement,
+		label,
+		room,
+		tabs,
+		value,
+		onChoose,
+		edge = true,
+		locked = false,
+		scroll = false,
+		overTop,
+		testid = 'pane',
+		pane,
+		children
+	}: Props = $props();
+
+	const board = $derived(tabs[0]?.value);
+	const over = $derived(!placement && value !== board);
+	let barHeight = $state(0);
+	let screen = $state<HTMLElement>();
+
+	/**
+	 * Escape goes back to the board, as it closed the sheet the pane replaced: from the pane or
+	 * its bar, or with nothing open over them; a dialog or menu open over them closes alone.
+	 */
+	function onkeydown(event: KeyboardEvent) {
+		if (!over || event.key !== 'Escape' || event.defaultPrevented) return;
+		const target = event.target;
+		const inside = target instanceof Node && !!screen?.contains(target);
+		const layer = target instanceof Element && !!target.closest('[data-state="open"]');
+		if (inside || !layer) onChoose(board);
+	}
+</script>
+
+<svelte:window {onkeydown} />
+
+<!-- One structure whatever the screen, so turning a tablet never mounts the board again. On a
+     phone the board gets the room above the bar (--panel-room), and a backdrop fixed to the
+     screen stops at the bar too (--beside-bottom). -->
+<div
+	class="pane-screen"
+	bind:this={screen}
+	data-phone={!placement || undefined}
+	data-edge={edge || undefined}
+	style:--screen-room={room}
+	style:--bar-height={placement ? undefined : `${barHeight}px`}
+	style:--beside-bottom={placement ? undefined : `${barHeight}px`}
+	style:--over-top={overTop}
+>
+	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
+		<BesidePane {placement} {label} {room} solid pane={placement ? pane : undefined}
+			>{@render children()}</BesidePane
+		>
+	</div>
+	{#if over}
+		<section class="over" aria-label={label} data-testid="{testid}-over">
+			{@render pane()}
+		</section>
+	{/if}
+	{#if !placement}
+		<div class="bar" data-testid="{testid}-bar" bind:offsetHeight={barHeight} inert={locked}>
+			<Tabs
+				bind:value={() => value, (chosen) => onChoose(chosen)}
+				{tabs}
+				{label}
+				placement="bottom"
+			/>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.pane-screen {
+		position: relative;
+		--room-above: max(
+			0rem,
+			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))
+		);
+	}
+	.pane-screen[data-phone] > .content {
+		--panel-room: var(--room-above);
+	}
+	.content[data-scroll] {
+		height: var(--room-above);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	/* Over the board, edge to edge, in the board's own room above the bar. */
+	.over {
+		position: absolute;
+		inset: var(--over-top, 0rem) 0 auto;
+		z-index: var(--z-raised);
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		height: calc(var(--room-above) - var(--over-top, 0rem));
+		/* The pane keeps its own inset inside each scroll box, so scroll bars meet the edge. */
+		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+		--pin-top: 0rem;
+		--pin-background: var(--dialog-background, var(--surface));
+		background: var(--dialog-background, var(--surface));
+	}
+	.bar {
+		position: relative;
+		z-index: var(--z-raised);
+		--page-gutter: 0rem;
+	}
+	/* Held to the bottom of whatever scrolls, should what is above it run taller than the room. */
+	.pane-screen[data-phone] > .bar {
+		position: sticky;
+		bottom: 0;
+	}
+	/* At the screen's foot the bar takes the safe area below the room given, clear of the
+	   gesture bar by its own padding; inside a dialog it has none to take. */
+	.pane-screen[data-edge] {
+		--edge-inset: env(safe-area-inset-bottom);
+	}
+	.pane-screen:not([data-edge]) > .bar :global([data-bottom-bar]) {
+		padding-bottom: 0;
+	}
+</style>

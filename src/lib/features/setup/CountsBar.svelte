@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { type SeatedType } from '#lib/core/data/types.ts';
-	import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
+	import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+	import { shownGroups } from '#lib/core/data/ruleset/ports.ts';
 	import { type SetupAnalysis } from '#lib/core/rules/setup/setup.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { gameHasType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { typeTone } from '#lib/core/data/character-type.ts';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
@@ -62,6 +62,42 @@
 		infoOpen = true;
 	}
 
+	/**
+	 * One cell for each group the game shows, in its order, always in place: one a setup change
+	 * may add too (Ultimate Werewolf's Vampires). A type shown with another counts in that
+	 * group's cell (its Minion and Sorceress with the Werewolves; Trevor, 2026-12-18).
+	 */
+	const cells = $derived.by(() => {
+		const seated = (type: string): type is SeatedType =>
+			(SEATED_TYPES as readonly string[]).includes(type);
+		return shownGroups(analysis.ruleset)
+			.filter((g): g is { type: SeatedType; members: string[] } => seated(g.type))
+			.map(({ type, members }) => {
+				const counted = members.filter(seated);
+				return {
+					type,
+					chosen: counted.reduce((sum, m) => sum + analysis.chosen[m], 0),
+					expected: sums(counted.map((m) => analysis.expected[m])),
+					ok: counted.every((m) => analysis.expected[m].includes(analysis.chosen[m]))
+				};
+			});
+	});
+
+	/** The types a cell counts: its own and any shown with it. */
+	function cellMembers(type: SeatedType): SeatedType[] {
+		const group = shownGroups(analysis.ruleset).find((g) => g.type === type);
+		return (group?.members ?? [type]).filter((m): m is SeatedType =>
+			(SEATED_TYPES as readonly string[]).includes(m)
+		);
+	}
+
+	/** Every total of one value from each list, in order. */
+	function sums(lists: readonly (readonly number[])[]): number[] {
+		let out = [0];
+		for (const list of lists) out = [...new Set(out.flatMap((a) => list.map((b) => a + b)))];
+		return out.sort((a, b) => a - b);
+	}
+
 	function range(values: readonly number[]): string {
 		if (values.length === 1) return String(values[0]);
 		const contiguous = values.every((v, i) => i === 0 || v === values[i - 1] + 1);
@@ -91,8 +127,9 @@
 			>
 		</button>
 	{/if}
-	{#each dealtTypes(analysis.ruleset) as type (type)}
-		{@const ok = game || analysis.expected[type].includes(analysis.chosen[type])}
+	{#each cells as cell (cell.type)}
+		{@const type = cell.type}
+		{@const ok = game || cell.ok}
 		<button
 			type="button"
 			class="cell"
@@ -100,43 +137,44 @@
 			data-type-band={typeTone(type)}
 			data-ok={ok ? '' : undefined}
 			aria-haspopup="dialog"
-			title={t('setup.countInfo', { type: TYPE_PLURALS[type] })}
+			title={t('setup.countInfo', { type: typePlural(type) })}
 			data-testid="count-info-{type}"
 			onclick={(event) => showInfo(type, event.currentTarget)}
 		>
-			<span class="label">{TYPE_PLURALS[type]}</span>
+			<span class="label">{typePlural(type)}</span>
 			{#if game}
 				<span class="value"
-					><span class="chosen" data-testid="count-{type}">{range(analysis.expected[type])}</span
-					></span
+					><span class="chosen" data-testid="count-{type}">{range(cell.expected)}</span></span
 				>
 			{:else}
 				<span class="value"
-					><span class="chosen" data-testid="count-{type}">{analysis.chosen[type]}</span><span
-						class="of">/ {range(analysis.expected[type])}</span
+					><span class="chosen" data-testid="count-{type}">{cell.chosen}</span><span class="of"
+						>/ {range(cell.expected)}</span
 					></span
 				>
 			{/if}
 		</button>
 	{/each}
-	<div
-		class="cell"
-		data-type="traveller"
-		data-type-band="traveller"
-		data-ok={game || travellersOk ? '' : undefined}
-	>
-		<span class="label">{TYPE_PLURALS.traveller}</span>
-		<span class="value"
-			><span class="chosen" data-testid="count-traveller">{travellers}</span>{#if !game}<span
-					class="of">/ {travellersExpected}</span
-				>{/if}</span
+	{#if gameHasType('traveller')}
+		<div
+			class="cell"
+			data-type="traveller"
+			data-type-band="traveller"
+			data-ok={game || travellersOk ? '' : undefined}
 		>
-	</div>
+			<span class="label">{typePlural('traveller')}</span>
+			<span class="value"
+				><span class="chosen" data-testid="count-traveller">{travellers}</span>{#if !game}<span
+						class="of">/ {travellersExpected}</span
+					>{/if}</span
+			>
+		</div>
+	{/if}
 </div>
 
 <Popover
 	bind:open={infoOpen}
-	title={infoType === 'players' ? t('setup.sheet') : TYPE_PLURALS[infoType]}
+	title={infoType === 'players' ? t('setup.sheet') : typePlural(infoType)}
 	anchor={infoAnchor}
 >
 	{#if infoType === 'players'}
@@ -146,26 +184,31 @@
 		</div>
 	{:else}
 		{@const type = infoType}
+		{@const cell = cells.find((c) => c.type === type)}
+		{@const members = cellMembers(type)}
+		{@const reasons = members.flatMap((m) => analysis.reasons[m])}
 		<div class="why" data-testid="count-info">
 			<p class="row">
 				<span>{t('setup.countInfo.sheet', { players: analysis.dealt })}</span><span class="n"
-					>{analysis.base[type]}</span
+					>{members.reduce((sum, m) => sum + analysis.base[m], 0)}</span
 				>
 			</p>
-			{#if analysis.reasons[type].length}
+			{#if reasons.length}
 				<ul class="reasons">
-					{#each analysis.reasons[type] as reason (reason)}<li>
+					{#each reasons as reason (reason)}<li>
 							<GlossaryText text={reason} />
 						</li>{/each}
 				</ul>
 			{/if}
 			<p class="row">
 				<span>{t('setup.countInfo.expected')}</span><span class="n"
-					>{range(analysis.expected[type])}</span
+					>{range(cell?.expected ?? analysis.expected[type])}</span
 				>
 			</p>
 			{#if !game}<p class="row">
-					<span>{t('setup.countInfo.chosen')}</span><span class="n">{analysis.chosen[type]}</span>
+					<span>{t('setup.countInfo.chosen')}</span><span class="n"
+						>{cell?.chosen ?? analysis.chosen[type]}</span
+					>
 				</p>{/if}
 		</div>
 	{/if}

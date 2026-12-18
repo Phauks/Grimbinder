@@ -37,12 +37,25 @@ describe('reading a game file', () => {
 		).toEqual(['extra: unknown part', 'terms: missing', 'day.votes: unknown value "shouted"']);
 	});
 
-	it('plays an optional part the file leaves out as the engine default', () => {
-		const read = readGame(without(werewolf, 'day', 'death', 'night'));
+	it('plays an optional part the file leaves out as the engine default, which does nothing', () => {
+		const read = readGame(without(werewolf, 'setup', 'day', 'death', 'night'));
 		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.ruleset.setup).toEqual({ kind: 'free', min: 3, max: 20 });
 		expect(read.ruleset.day).toEqual(GAME_PARTS.day.fallback);
-		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'once' });
+		expect(read.ruleset.day).toEqual({ kind: 'none' });
+		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'none' });
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
+	});
+
+	it("reads a game's summary when it has one, and only as text", () => {
+		// Trevor, 2026-12-18: New game shows the chosen game's description, "summary of game".
+		const read = readGame(werewolf);
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.ruleset.about).toBe(werewolf.about);
+		const none = readGame(without(werewolf, 'about'));
+		if (!none.ok) throw new Error(none.issues.join('\n'));
+		expect('about' in none.ruleset).toBe(false);
+		expect(problems({ ...werewolf, about: 3 })).toEqual(['about: expected text']);
 	});
 
 	it('reads how people talk online from the game, playing as Blood on the Clocktower when it says nothing', () => {
@@ -53,13 +66,15 @@ describe('reading a game file', () => {
 			day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
 			night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
 			chatOnMove: 'forget',
-			spectatorChat: true
+			spectatorChat: true,
+			storyteller: { inPerson: 'one-way', online: 'two-way' }
 		});
 		const quiet = {
 			day: { voice: 'open', video: 'off', chat: 'open', private: 'anyone' },
 			night: { voice: 'off', video: 'off', chat: 'off', private: 'none' },
 			chatOnMove: 'keep',
-			spectatorChat: false
+			spectatorChat: false,
+			storyteller: { inPerson: 'two-way', online: 'two-way' }
 		};
 		const read = readGame({ ...werewolf, communication: quiet });
 		if (!read.ok) throw new Error(read.issues.join('\n'));

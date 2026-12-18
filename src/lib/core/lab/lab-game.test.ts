@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { BASE_DISTRIBUTION } from '#lib/core/rules/setup/distribution.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { gameCharacters } from '#lib/core/data/game-characters.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import {
+	gameLabData,
 	labGame,
 	labOpponents,
 	stepCharacter,
@@ -267,6 +270,35 @@ describe('labGame follows the setup rules', () => {
 		expect(g.seats).toHaveLength(12);
 		expect(g.script).toHaveLength(12 + g.bluffs.length);
 		for (const id of g.bluffs) expect(g.seats).not.toContain(id);
+	});
+});
+
+// Trevor, 2026-12-18: the Character analyzer chooses the game it tests in.
+describe('a lab game of another game', () => {
+	const werewolf = gameLabData(data, gameCharacters('werewolf', data));
+
+	it("lists that game's characters only, with no jinxes", () => {
+		expect(werewolf.characters.map((c) => c.id)).toEqual(['villager', 'seer', 'werewolf']);
+		expect(werewolf.jinxes.all).toEqual([]);
+	});
+
+	it("deals by that game's table, filling with copies of the characters that repeat", () => {
+		const game = labGame(
+			werewolf,
+			{
+				playerCount: 8,
+				locked: ['seer'],
+				place: 'in-play',
+				filler: 'all',
+				ruleset: rulesetById('werewolf')
+			},
+			seeded()
+		);
+		expect(game.seats).toHaveLength(8);
+		expect(game.seats[0]).toBe('seer');
+		// Werewolf's table for 8: 6 Villagers and 2 Werewolves (ruleset/werewolf.json).
+		const count = (id: string) => game.seats.filter((s) => s === id).length;
+		expect([count('seer') + count('villager'), count('werewolf')]).toEqual([6, 2]);
 	});
 });
 

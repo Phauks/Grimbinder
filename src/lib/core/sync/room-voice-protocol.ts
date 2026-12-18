@@ -14,7 +14,8 @@ import {
 } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
-import type { Communication, VoicePhase, VoiceView } from './room-voice.ts';
+import type { CallPart, Communication, VoicePhase, VoiceView } from './room-voice.ts';
+import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name and kind. */
 export interface LocalTrack extends PublishedTrack {
@@ -39,6 +40,14 @@ export type VoiceClientMessage =
 	| { type: 'voice-move'; room: string; member?: string }
 	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
 	| { type: 'voice-spotlight'; speaker?: string }
+	/** Faces this device can't see now (scrolled away, or the app in the background): no camera of theirs. */
+	| { type: 'voice-unseen'; all?: true; speakers?: string[] }
+	/**
+	 * This device turned its camera off or back on: the room stops sending it to anyone while
+	 * off, so the others see their picture in its place (Trevor, 2026-12-17: "replace black
+	 * screen with their profile picture").
+	 */
+	| { type: 'voice-camera'; on: boolean }
 	/**
 	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
 	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
@@ -55,8 +64,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
+	/** Transcribe this device's own voice, while the Storyteller has transcription on (spike). */
+	| { type: 'voice-transcribe-me'; on: boolean }
 	// The Storyteller's only:
-	| { type: 'voice-on'; on: boolean }
+	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
+	| { type: 'voice-on'; on: boolean; kind?: CallPart }
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
@@ -75,7 +87,9 @@ export type VoiceClientMessage =
 	| { type: 'voice-listen'; on: boolean }
 	| { type: 'voice-spectators'; on: boolean }
 	/** How the game lets people talk: its communication part. */
-	| { type: 'voice-communication'; rules: Communication };
+	| { type: 'voice-communication'; rules: Communication }
+	/** Transcription for the game, with names a model should spell right (spike). */
+	| { type: 'voice-transcribe'; on: boolean; words?: string[] };
 
 /** Another person's track arriving on this device's connection. */
 export interface IncomingTrack {
@@ -110,10 +124,18 @@ export type VoiceServerMessage =
 			on: boolean;
 			view?: VoiceView;
 			names: Record<string, string>;
-			/** This device's own speaker id. */
-			me: string;
+			/** Each speaker's own picture in the room, by its hash (room-images.ts), when they have one. */
+			pictures?: Record<string, string>;
+			/** Each seated speaker's seat id, so their face can sit on their seat. */
+			seats?: Record<string, string>;
+			/** This device's own speaker id, for its own face. */
+			you?: string;
 			/** This device may type in room chat now. */
 			chat?: true;
+			/** The Storyteller turned the call's voice off, its video, or typed chat (VoiceState). */
+			noVoice?: true;
+			noVideo?: true;
+			noChat?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */
@@ -127,6 +149,19 @@ export type VoiceServerMessage =
 	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
+	/**
+	 * Transcription (spike): whether this server can (`available`), whether the Storyteller
+	 * turned it on, whether this device opted in, and whose voices are transcribed now.
+	 */
+	| {
+			type: 'voice-transcribing';
+			available: boolean;
+			on: boolean;
+			me: boolean;
+			speakers: string[];
+	  }
+	/** A transcript line this device heard live. */
+	| { type: 'voice-transcript'; line: TranscriptLine }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -140,6 +175,8 @@ const CLIENT_TYPES = new Set([
 	'voice-chat-edit',
 	'voice-chat-react',
 	'voice-spotlight',
+	'voice-unseen',
+	'voice-camera',
 	'voice-mirror',
 	'voice-on',
 	'voice-phase',
@@ -154,7 +191,9 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-spectators',
-	'voice-communication'
+	'voice-communication',
+	'voice-transcribe',
+	'voice-transcribe-me'
 ]);
 
 const MAX_SDP = 64 * 1024;
@@ -189,7 +228,14 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	if (!day || !night) return null;
 	if (r.chatOnMove !== 'forget' && r.chatOnMove !== 'keep') return null;
 	if (typeof r.spectatorChat !== 'boolean') return null;
-	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat };
+	const side = r.storyteller as Record<string, unknown> | null | undefined;
+	const way = (v: unknown) => v === 'one-way' || v === 'two-way';
+	if (typeof side !== 'object' || !side || !way(side.inPerson) || !way(side.online)) return null;
+	const storyteller = {
+		inPerson: side.inPerson,
+		online: side.online
+	} as Communication['storyteller'];
+	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat, storyteller };
 }
 
 function cleanTracks(raw: unknown): LocalTrack[] | null {
@@ -266,6 +312,16 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return typeof m.speaker === 'string' && m.speaker.length <= 64
 				? { type: 'voice-spotlight', speaker: m.speaker }
 				: null;
+		case 'voice-camera':
+			return typeof m.on === 'boolean' ? { type: 'voice-camera', on: m.on } : null;
+		case 'voice-unseen': {
+			if (m.all === true) return { type: 'voice-unseen', all: true };
+			const speakers = m.speakers ?? [];
+			return Array.isArray(speakers) &&
+				speakers.every((s) => typeof s === 'string' && s.length <= 64)
+				? { type: 'voice-unseen', speakers: (speakers as string[]).slice(0, 40) }
+				: null;
+		}
 		case 'voice-mirror':
 			return typeof m.mirrored === 'boolean'
 				? { type: 'voice-mirror', mirrored: m.mirrored }
@@ -295,6 +351,17 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				: null;
 		case 'voice-movement':
 			return typeof m.free === 'boolean' ? { type: 'voice-movement', free: m.free } : null;
+		case 'voice-on':
+			if (typeof m.on !== 'boolean') return null;
+			if (m.kind === undefined) return { type: 'voice-on', on: m.on };
+			return m.kind === 'audio' || m.kind === 'video' || m.kind === 'chat'
+				? { type: 'voice-on', on: m.on, kind: m.kind }
+				: null;
+		case 'voice-transcribe':
+			if (typeof m.on !== 'boolean') return null;
+			return m.words === undefined
+				? { type: 'voice-transcribe', on: m.on }
+				: { type: 'voice-transcribe', on: m.on, words: cleanVocabulary(m.words) };
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -317,6 +384,8 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat-edit',
 		'voice-chat-react',
 		'voice-spotlight',
+		'voice-unseen',
+		'voice-transcribe-me',
 		'voice-mirror'
 	].includes(message.type);
 }

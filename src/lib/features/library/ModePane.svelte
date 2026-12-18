@@ -9,10 +9,12 @@
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
+	import { modeJson } from './mode-items.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import { modeKey, ruleKey } from './library-items.ts';
@@ -36,6 +38,7 @@
 	let inspecting = $state(false);
 	let sharing = $state(false);
 	let deleting = $state(false);
+	let publishing = $state(false);
 
 	/** The Mode builder opens one of this device's own from its id in the hash. */
 	function edit() {
@@ -62,6 +65,11 @@
 			onclick={() => (sharing = true)}
 		/>
 		<IconButton icon="download" label={t('library.download')} onclick={download} />
+		<IconButton
+			icon="publish"
+			label={t('workshop.publish.button')}
+			onclick={() => (publishing = true)}
+		/>
 		<DeleteButton
 			label={t('modes.add.delete', { name: mode.name })}
 			onclick={() => (deleting = true)}
@@ -77,6 +85,17 @@
 
 <ModeInspectDialog bind:open={inspecting} {mode} />
 <ShareModeDialog bind:open={sharing} {mode} />
+{#if publishing}
+	<PublishDialog
+		bind:open={publishing}
+		kind={isRule ? 'special-rule' : 'game-mode'}
+		{itemKey}
+		file={modeJson(mode)}
+		name={mode.name}
+		about={mode.about}
+		game={mode.games[0]?.id ?? 'botc'}
+	/>
+{/if}
 <ConfirmDialog
 	bind:open={deleting}
 	title={t('modes.add.deleteConfirm', { name: mode.name })}

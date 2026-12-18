@@ -74,6 +74,14 @@ export const ICON_SLOTS = {
 	cameraOff: { label: 'Camera off', choices: ['ph:video-camera-slash'] },
 	callRemove: { label: 'Out of the call', choices: ['ph:phone-x', 'ph:user-minus'] },
 	reportCamera: { label: 'Report camera', choices: ['ph:flag', 'ph:warning'] },
+	/** The call bar in a game (online play, Trevor 2026-12-17: "i meant actual in-game"). */
+	mic: { label: 'Microphone on', choices: ['ph:microphone'] },
+	camera: { label: 'Camera', choices: ['ph:video-camera'] },
+	/** Pins a face first among the call's faces, several at once (Trevor, 2026-12-17). */
+	pinFace: { label: 'Pin', choices: ['ph:push-pin'] },
+	unpinFace: { label: 'Unpin', choices: ['ph:push-pin-slash'] },
+	/** Where this device shows the call's faces (Trevor, 2026-12-17: "We need options, alternative views"). */
+	cameraView: { label: 'Where faces show', choices: ['ph:squares-four', 'ph:sidebar-simple'] },
 	/**
 	 * Back to town (plan U2): the Storyteller calls the players back, on the day timer (Trevor,
 	 * 2026-11-01). Its own icon, not the timer's sound.
@@ -155,6 +163,8 @@ export const ICON_SLOTS = {
 	assistance: { label: 'Storyteller', choices: ['ph:lifebuoy', 'ph:hand-heart'] },
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
+	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
+	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },
 	/**
@@ -212,6 +222,8 @@ export const ICON_SLOTS = {
 	 * pulled down over the board (Trevor, 2026-10-27: "I do like projector screen. Feels like a
 	 * cover"). */
 	cover: { label: 'Cover the screen', choices: ['ph:projector-screen', 'ph:monitor'] },
+	/** A Public Town display, the screen in the middle of the table (Trevor, 2026-12-18). */
+	publicTown: { label: 'Public Town', choices: ['ph:device-tablet', 'ph:monitor'] },
 	/** A shared grim drawn in the Storyteller's board's shape (Trevor, 2026-10-27). */
 	boardShape: { label: "Storyteller's board shape", choices: ['ph:crop', 'ph:selection'] },
 	/** Someone is watching the view-only grimoire (Trevor, 2026-10-20). */
@@ -220,6 +232,10 @@ export const ICON_SLOTS = {
 	feedback: { label: 'Player feedback', choices: ['ph:star-half', 'ph:chat-centered-text'] },
 	/** Players' messages to the Storyteller, and the Storyteller's Messages (Trevor, 2026-10-27). */
 	messages: { label: 'Messages', choices: ['ph:chat-text', 'ph:envelope-simple'] },
+	/** Answer one chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines"). */
+	reply: { label: 'Reply', choices: ['ph:arrow-bend-up-left'] },
+	/** React to one chat line. */
+	react: { label: 'React', choices: ['ph:smiley'] },
 	/** A player's phone on Players (Trevor, 2026-10-30: "a checkmark, x or none or some other symbols"). */
 	phoneHere: { label: 'Phone here', choices: ['ph:check-circle', 'ph:device-mobile'] },
 	phoneAway: { label: 'Phone away', choices: ['ph:moon', 'ph:clock'] },

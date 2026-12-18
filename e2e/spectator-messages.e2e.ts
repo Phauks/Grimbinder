@@ -1,22 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
-import { closePane, openPlayers, openPlayerSheet, paneButton } from './players.ts';
+import { expect, test } from '@playwright/test';
+import { closePane, openPlayers, openPlayerSheet, paneButton, storytellerPane } from './players.ts';
+import { messageStoryteller, words } from './storyteller-chat.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 
 // Trevor (2026-11-03): "allow storyteller to enable or disable spectators from messaging the
 // storyteller. messages would come in under player tab, in a separate Spectator section";
 // "spectators would end up being ppl who joined the game but do not have seats". Grim view is
-// now given to a phone in the room (2026-11-16), so it writes as that phone does.
-
-/** Writes to the Storyteller from the message button, and waits to hear it arrived. */
-async function message(phone: Page, text: string) {
-	await phone.getByTestId('message-button').tap();
-	const sheet = phone.getByRole('dialog', { name: 'Message the Storyteller' });
-	await sheet.getByRole('textbox', { name: 'Message' }).fill(text);
-	await sheet.getByRole('button', { name: 'Send' }).tap();
-	await expect(sheet).toBeHidden();
-	await expect(phone.getByText('Message delivered to the Storyteller')).toBeVisible();
-}
+// now given to a phone in the room (2026-11-16), so it writes as that phone does. Since
+// 2026-12-17 the messages are the Storyteller chat ("Yes, as a two-way chat").
 
 test('spectators message the Storyteller, under Spectators, until it is turned off', async ({
 	page,
@@ -38,7 +30,8 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	await openProfile(phone);
 	await setPlayerName(phone, 'Alex');
 	await phone.keyboard.press('Escape');
-	await message(phone, 'Can I watch from here?');
+	const chat = await messageStoryteller(phone, 'Can I watch from here?');
+	await expect(phone.getByText('Message delivered to the Storyteller')).toBeVisible();
 
 	// Players: the spectators have their own section, apart from the seats.
 	await page.goto(board);
@@ -55,10 +48,10 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 			.getByTestId('room-player-waiting')
 	).toHaveText('1');
 	await closePane(page);
-	const alex = await openPlayerSheet(page, 'Alex');
-	await expect(alex.getByTestId('inbox-item')).toContainText('Can I watch from here?');
-	// Every message says whether a consult was asked for (Trevor, 2026-11-06).
-	await expect(alex.getByTestId('inbox-no-consult')).toHaveText('No consult');
+	// Their sheet opens their chat with the Storyteller, which has it.
+	await (await openPlayerSheet(page, 'Alex')).getByTestId('player-chat').tap();
+	const thread = storytellerPane(page).getByTestId('chat-thread');
+	await expect(words(thread, 'Can I watch from here?')).toBeVisible();
 
 	// The Storyteller turns them off in Game settings (Trevor, 2026-11-16): the spectator may not send now.
 	await closePane(page);
@@ -71,16 +64,16 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	await expect(allow).toBeChecked();
 	await settings.getByText('Spectators can message', { exact: true }).tap();
 	await expect(allow).not.toBeChecked();
-	await expect(phone.getByTestId('message-button')).toBeDisabled();
+	await expect(chat.getByRole('textbox')).toBeDisabled();
 
 	// And back on.
 	await settings.getByText('Spectators can message', { exact: true }).tap();
 	await expect(allow).toBeChecked();
-	await expect(phone.getByTestId('message-button')).toBeEnabled();
+	await expect(chat.getByRole('textbox')).toBeEnabled();
 	await settings.getByRole('button', { name: 'Close' }).tap();
 	// What they sent stays.
-	const again = await openPlayerSheet(page, 'Alex');
-	await expect(again.getByTestId('inbox-item')).toHaveCount(1);
+	await (await openPlayerSheet(page, 'Alex')).getByTestId('player-chat').tap();
+	await expect(words(thread, 'Can I watch from here?')).toHaveCount(1);
 	await closePane(page);
 	await phone.context().close();
 });

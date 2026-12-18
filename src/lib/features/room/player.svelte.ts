@@ -19,6 +19,7 @@ import {
 	type SharedGrimoire
 } from '#lib/core/sync/room.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
+import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
 import { forgetRecentRoom, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
@@ -202,6 +203,11 @@ export class RoomPlayer {
 	/** The Storyteller's sounds, when Play on includes players' phones (Trevor, 2026-10-30). */
 	readonly #sounds = new RoomSounds('phones');
 
+	/** The room's socket, for online play's call to ride (features/voice). */
+	get voiceSocket(): Pick<RoomSocket, 'send' | 'listenForVoice'> {
+		return this.#socket;
+	}
+
 	constructor(code: string) {
 		this.code = code;
 		writeStoredText(LAST_ROOM_KEY, code);
@@ -269,8 +275,10 @@ export class RoomPlayer {
 				} else if (m.type === 'transfer-offer') {
 					this.transferOffers++;
 				} else if (m.type === 'message-delivered') {
-					// The only trace a sent message leaves on the phone (Trevor, 2026-10-28).
-					toast(t(m.delivered ? 'room.message.delivered' : 'room.message.notDelivered'));
+					// One-way, the only trace a sent message leaves on the phone (Trevor, 2026-10-28);
+					// two-way, the message itself shows in the chat.
+					if (!m.delivered || !this.view?.twoWay)
+						toast(t(m.delivered ? 'room.message.delivered' : 'room.message.notDelivered'));
 				}
 			},
 			() => {
@@ -416,6 +424,11 @@ export class RoomPlayer {
 		return this.#socket.send({ type: 'count', number, ...(free ? { free } : {}) });
 	}
 
+	/** One move in the room's party game (core/party); the room checks it is this phone's to make. */
+	partyAct(action: unknown): boolean {
+		return this.#socket.send({ type: 'party-act', action });
+	}
+
 	/** Travellers choose (room-traveller-pick.ts): holds one, or `null` lets this phone's go. */
 	holdTraveller(characterId: CharacterId | null): boolean {
 		const pickId = this.view?.travellerPick?.pickId;
@@ -440,12 +453,28 @@ export class RoomPlayer {
 	}
 
 	/**
-	 * A message to the Storyteller (Trevor, 2026-10-27), only while their app takes them. It
-	 * is not kept anywhere on this phone: once sent, the player can't see it again.
+	 * A message to the Storyteller (Trevor, 2026-10-27), only while their app takes them.
+	 * One-way, it is not kept anywhere on this phone: once sent, the player can't see it again;
+	 * two-way, it comes back in this phone's own chat (`view.messages`), and `replyTo` answers a
+	 * line of it.
 	 */
-	sendMessage(text: string, consult = false): boolean {
+	sendMessage(text: string, consult = false, replyTo?: string): boolean {
 		if (!this.view?.inbox || (!text.trim() && !consult)) return false;
-		return this.#socket.send({ type: 'message', text, ...(consult ? { consult } : {}) });
+		return this.#socket.send({
+			type: 'message',
+			text,
+			...(consult ? { consult } : {}),
+			...(replyTo && this.view.twoWay ? { replyTo } : {})
+		});
+	}
+
+	/** Changes this phone's own line of its Storyteller chat, or reacts to one (two-way). */
+	changeMessage(
+		change:
+			| { type: 'message-edit'; id: string; text: string }
+			| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
+	): boolean {
+		return !!this.view?.twoWay && this.#socket.send(change);
 	}
 
 	stop(): void {

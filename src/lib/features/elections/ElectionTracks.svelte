@@ -1,0 +1,176 @@
+<script lang="ts">
+	import type { TableView } from '#lib/core/elections/game.ts';
+	import { roleOf, trackPowers, type ElectionRules } from '#lib/core/elections/rules.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { cardName, powerName, sideOfCard, teamName } from './election-words.ts';
+
+	/**
+	 * The board's tracks, as on the table (Trevor, 2026-12-18, picked "A: on the board"): each
+	 * card's track with its spaces filled, the power each empty space gives at this table size,
+	 * the fail track's pips and the deck. Everyone sees it, so it holds only what the table does.
+	 */
+	interface Props {
+		rules: ElectionRules;
+		table: TableView;
+	}
+
+	let { rules, table }: Props = $props();
+
+	const players = $derived(table.names.length);
+	const veto = $derived(rules.policies.veto);
+	const elected = $derived(rules.policies.electedWin);
+	const failLimit = $derived(rules.election.failLimit);
+	const electedWarn = $derived(
+		elected && (table.enacted[elected.card] ?? 0) >= elected.from
+			? t('elections.electedWarn', {
+					role: roleOf(rules, elected.role)?.name ?? elected.role,
+					partner: rules.words.partner
+				})
+			: ''
+	);
+</script>
+
+<div class="tracks" data-testid="election-tracks">
+	{#each rules.policies.tracks as track (track.card)}
+		{@const filled = table.enacted[track.card] ?? 0}
+		{@const powers = trackPowers(rules, track.card, players)}
+		{@const team = rules.policies.cards.find((c) => c.id === track.card)?.team ?? ''}
+		<div
+			class="track"
+			data-side={sideOfCard(rules, track.card)}
+			data-testid="election-track-{track.card}"
+		>
+			<span class="name">{cardName(rules, track.card)}</span>
+			<div class="slots" style:--slots={track.length}>
+				{#each powers as power, i (i)}
+					<span
+						class="slot"
+						data-filled={i < filled || undefined}
+						data-next={i === filled || undefined}
+					>
+						{#if i < filled}
+							<span class="face">{cardName(rules, track.card)}</span>
+						{:else if i === track.length - 1}
+							{t('elections.wins', { team: teamName(rules, team) })}
+						{:else}
+							{power ? powerName(power) : ''}
+							{#if veto && veto.card === track.card && i === veto.from - 1}
+								<small>{t('elections.vetoOpens')}</small>
+							{/if}
+						{/if}
+					</span>
+				{/each}
+			</div>
+		</div>
+	{/each}
+	<div class="foot">
+		<span class="fails" data-testid="election-fails">
+			{rules.words.failTrack}
+			{#each Array.from({ length: failLimit }, (_, i) => i) as i (i)}
+				<span class="pip" data-on={i < table.failed || undefined}></span>
+			{/each}
+		</span>
+		<!-- Kept in place while it has no effect, so nothing moves when it shows. -->
+		<span class="warn">{electedWarn}</span>
+		<span class="muted">{t('elections.deck', { draw: table.deck, discard: table.discard })}</span>
+	</div>
+</div>
+
+<style>
+	.tracks {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+	.track {
+		border: 0.08rem solid var(--on-surface-muted);
+		border-radius: var(--radius-md);
+		padding: var(--space-1) var(--space-2) var(--space-2);
+		background: var(--surface);
+	}
+	.name {
+		display: block;
+		text-align: center;
+		font-size: 0.85rem;
+		font-weight: 600;
+		margin-bottom: var(--space-1);
+	}
+	.track[data-side='good'] .name {
+		color: var(--good-text);
+	}
+	.track[data-side='evil'] .name {
+		color: var(--evil-text);
+	}
+	.slots {
+		container-type: inline-size;
+		display: grid;
+		grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
+		gap: 0.3rem;
+	}
+	.slot {
+		aspect-ratio: 3 / 4;
+		border: 0.08rem dashed var(--on-surface-muted);
+		border-radius: var(--radius-sm);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		font-size: min(0.8rem, 2.4cqi);
+		line-height: 1.15;
+		padding: 0.15rem;
+		color: var(--on-surface-muted);
+		overflow: hidden;
+		hyphens: auto;
+	}
+	.slot small {
+		font-size: 0.85em;
+	}
+	.slot[data-next] {
+		border-style: solid;
+		border-color: var(--accent);
+		color: var(--on-surface);
+	}
+	.track[data-side='good'] .slot[data-filled] {
+		background: var(--good);
+		border-color: var(--good);
+		color: var(--on-good);
+	}
+	.track[data-side='evil'] .slot[data-filled] {
+		background: var(--evil);
+		border-color: var(--evil);
+		color: var(--on-evil);
+	}
+	.face {
+		font-weight: 600;
+	}
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		justify-content: space-between;
+		font-size: 0.8rem;
+	}
+	.fails {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.pip {
+		width: 0.7rem;
+		height: 0.7rem;
+		border-radius: 50%;
+		border: 0.08rem solid var(--on-surface-muted);
+	}
+	.pip[data-on] {
+		background: var(--evil);
+		border-color: var(--evil);
+	}
+	.warn {
+		color: var(--evil-text);
+		min-height: 1lh;
+	}
+	.muted {
+		color: var(--on-surface-muted);
+	}
+</style>

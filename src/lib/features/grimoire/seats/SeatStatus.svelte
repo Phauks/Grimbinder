@@ -305,14 +305,6 @@
 		</ul>
 	{/if}
 	{#snippet actions()}
-		{@const registers = flagged?.flags.find((f) => f.code === 'registers')}
-		{#if registers?.code === 'registers'}
-			<!-- External wiki page (the rules authority), not an app route. -->
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<a class="wiki" href={registers.wiki} target="_blank" rel="noopener">
-				<Icon name="wiki" /><span>Open wiki entry</span>
-			</a>
-		{/if}
 		<Button variant="quiet" onclick={() => (flagOpen = false)}>Close</Button>
 	{/snippet}
 </Dialog>
@@ -386,18 +378,6 @@
 	.status-icon {
 		border-radius: 50%;
 		--icon-size: calc(1.1 * var(--u));
-	}
-	.wiki {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--tap-target);
-		padding: 0 var(--space-4);
-		border-radius: var(--radius-md);
-		background: var(--accent);
-		color: var(--on-accent, var(--on-surface));
-		text-decoration: none;
-		font-weight: 600;
 	}
 	.flags {
 		margin: var(--space-2) 0 0;

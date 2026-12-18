@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AidMenu from '#lib/features/settings/AidMenu.svelte';
 	import { untrack } from 'svelte';
@@ -35,7 +36,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { noteText, savedStatements, statementText } from './statement-text.ts';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { ruleSources } from '#lib/core/rules/rule-sources.ts';
 	import { delaysDayInfo, infoDelayOf } from '#lib/core/rules/night/info/held-info.ts';
 	import { playedRules } from '#lib/features/modes/game-mode.ts';
@@ -301,7 +302,7 @@
 		{ value: NONE, label: t('savant.aboutNone') },
 		...ABOUT_TYPES.map((type) => ({
 			value: `type:${type}`,
-			label: TYPE_LABELS[type],
+			label: typeLabel(type),
 			group: t('savant.aboutType')
 		})),
 		...game.seating.map((s) => ({
@@ -413,9 +414,7 @@
 						{@const giveToday = delayed && given.day === yesterday}
 						<li data-testid={giveToday ? 'savant-held' : undefined}>
 							<h4>
-								{given.day === 0
-									? t('day.nightNumber', { number: 1 })
-									: t('day.titleNumber', { number: given.day })}
+								{given.day === 0 ? nightLabel(1) : dayLabel(given.day)}
 								{#if giveToday}<span class="give">{t('savant.giveToday')}</span>{/if}
 							</h4>
 							{#each given.statements as statement, j (j)}
@@ -583,7 +582,7 @@
 				template="badge"
 				characterId={part.character}
 				character={characters.get(part.character)}
-			/>{:else if 'type' in part}{TYPE_LABELS[part.type]}{:else}{part.number}{/if}{/each}{/snippet}
+			/>{:else if 'type' in part}{typeLabel(part.type)}{:else}{part.number}{/if}{/each}{/snippet}
 
 <style>
 	.savant {

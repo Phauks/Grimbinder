@@ -15,7 +15,7 @@ import type { Character, CharacterId, CharacterName } from '#lib/core/data/types
 import { splitPlayers, type TypeCounts } from './distribution.ts';
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import { freeSetup, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { setupModifierFor, type SetupModifier } from './setup-modifiers.ts';
 import { type CountOp } from '#lib/core/data/parts/setup-modifier.ts';
@@ -144,14 +144,16 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	}));
 	const notes: string[] = [];
 
-	// Modifiers: one per distinct character (a second Village Idiot does not add more).
+	// Modifiers: one per distinct character (a second Village Idiot does not add more), or
+	// one per copy for a change that says so (each Vampire replaces a Werewolf).
 	const modifiers: AppliedModifier[] = [];
 	const seenIds = new Set<CharacterId>();
 	const inPlayIds = new Set(input.inPlay.map((c) => c.id));
-	for (const character of [...input.inPlay, ...(input.abilities ?? [])]) {
-		if (seenIds.has(character.id)) continue;
-		seenIds.add(character.id);
+	for (const [i, character] of [...input.inPlay, ...(input.abilities ?? [])].entries()) {
 		const modifier = setupModifierFor(character, input.findByName);
+		const anotherCopy = modifier?.perCopy && i < input.inPlay.length;
+		if (seenIds.has(character.id) && !anotherCopy) continue;
+		seenIds.add(character.id);
 		if (!modifier) continue;
 		const applied: AppliedModifier = {
 			...modifier,
@@ -183,7 +185,8 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		demon: []
 	};
 	const sets: Partial<Record<SeatedType, Set<number>>> = {};
-	const free = new Set<SeatedType>();
+	// A game with no setup sheet: the host picks every count.
+	const free = new Set<SeatedType>(freeSetup(ruleset) ? SEATED_TYPES : []);
 	const also: Partial<Record<SeatedType, number[]>> = {};
 	const applyOp = (op: CountOp) => {
 		if (op.kind === 'delta') {
@@ -264,7 +267,8 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 			extraFor.push(character);
 	}
 	for (const character of extraFor) {
-		if (character.type !== 'outsider') {
+		// The Marionette's extra may be an Outsider; a Drunk's is always one of its own type.
+		if (character.type === 'minion') {
 			applyOp({ kind: 'delta', type: 'outsider', values: [0, 1] });
 		}
 	}

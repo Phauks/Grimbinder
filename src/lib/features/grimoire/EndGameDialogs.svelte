@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { tick } from 'svelte';
@@ -40,7 +41,7 @@
 		onChange
 	}: Props = $props();
 
-	let winner = $state<'good' | 'evil' | undefined>();
+	let winner = $state<Alignment | undefined>();
 	let endReason = $state<EndReason | undefined>();
 	let alsoWon = $state<SeatId[]>([]);
 	/**

@@ -9,11 +9,17 @@
  * character is shown something else, with no tile to say what, is left out, so the phone
  * never shows the truth (https://wiki.bloodontheclocktower.com/Lunatic).
  */
-import { defaultAlignment, type Alignment, type CharacterId } from '#lib/core/data/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import {
+	defaultAlignment,
+	isAlignmentId,
+	type Alignment,
+	type CharacterId
+} from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
 import { scriptCharacterIds } from '#lib/core/model/characters.ts';
-import { trueCharacter } from '#lib/core/model/selectors.ts';
+import { trueCharacter, typeJoins } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { standInKind } from '#lib/core/rules/setup/bag-plan.ts';
 
@@ -56,7 +62,7 @@ export function seatRoles(game: Game, characters: CharacterLookup): Record<SeatI
 		// No one plays it (The Ballad of Seat 7), so whoever sits there is never shown it.
 		if (seat.noPlayer) continue;
 		if (hidden && !seat.dead) continue;
-		if (truth.type === 'traveller') {
+		if (typeJoins(game, truth.type)) {
 			// Nothing to tell until the Storyteller has chosen it.
 			if (seat.alignment) roles[seatId] = { alignment: seat.alignment };
 			continue;
@@ -69,7 +75,7 @@ export function seatRoles(game: Game, characters: CharacterLookup): Record<SeatI
 		// (https://wiki.bloodontheclocktower.com/Marionette). The Bounty Hunter's evil
 		// Townsfolk is told (https://wiki.bloodontheclocktower.com/Bounty_Hunter).
 		const real = characters.get(trueCharacter(game, seatId, characters) ?? '') ?? truth;
-		if (seat.alignment && seat.alignment !== defaultAlignment(real.type))
+		if (seat.alignment && seat.alignment !== defaultAlignment(real.type, rulesetOf(game.script)))
 			role.alignment = seat.alignment;
 		roles[seatId] = role;
 	}
@@ -88,7 +94,7 @@ export function parseSeatRole(raw: unknown): SeatRole | undefined {
 	const role: SeatRole = {};
 	if (typeof characterId === 'string' && characterId && characterId.length <= MAX_ROLE_ID)
 		role.characterId = characterId;
-	if (alignment === 'good' || alignment === 'evil') role.alignment = alignment;
+	if (isAlignmentId(alignment)) role.alignment = alignment;
 	return role.characterId || role.alignment ? role : undefined;
 }
 
@@ -113,7 +119,7 @@ export function roleGaps(
 		const gaps: RoleGap[] = [];
 		if (!characterId) gaps.push('no-character');
 		else if (!roles[seatId])
-			gaps.push(characters.get(characterId)?.type === 'traveller' ? 'no-alignment' : 'withheld');
+			gaps.push(typeJoins(game, characters.get(characterId)?.type) ? 'no-alignment' : 'withheld');
 		if (!phoneSeats.has(seatId)) gaps.push('no-phone');
 		return gaps.length ? [{ seatId, gaps }] : [];
 	});

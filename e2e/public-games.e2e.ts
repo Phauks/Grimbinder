@@ -3,9 +3,9 @@ import { liveRoom, signedIn } from './friends.ts';
 import { openPane } from './players.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
-// their game from the game's Session, and anyone finds it in Public games and on its own page
-// (option B), with the seats as the game has them (Trevor: "seats should be able to change
-// whenever from within the app"). Joining needs an account.
+// their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
+// 2026-12-18: one screen) and on its own page, with the seats as the game has them (Trevor:
+// "seats should be able to change whenever from within the app"). Joining needs an account.
 
 test('a listed game shows in Public games and on its own page', async ({ browser, page }) => {
 	test.slow();
@@ -25,7 +25,10 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(dialog).toBeHidden();
 
 	// A stranger, not signed in, finds it.
-	await page.goto('/public-games');
+	await page.goto('/join');
+	// Private, the room code, until Public is picked; then Public is the tab Join game opens on.
+	await expect(page.getByRole('tab', { name: 'Private' })).toHaveAttribute('aria-selected', 'true');
+	await page.getByRole('tab', { name: 'Public' }).tap();
 	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
 	await expect(row).toBeVisible();
 	await expect(row).toContainText('0 of 8');
@@ -42,6 +45,9 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
 	await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
+	await page.goto('/join');
+	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
+	await expect(row).toBeVisible();
 
 	// Taken off the list, its page says so.
 	await (
@@ -55,4 +61,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(dialog).toBeHidden();
 	await page.goto(`/public-games/${code}`);
 	await expect(page.getByText('This game is no longer listed.')).toBeVisible();
+	// Its way back is Join game's Public tab.
+	await page.getByRole('link', { name: 'Public games' }).tap();
+	await expect(page).toHaveURL(/\/join#public$/);
+	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 });

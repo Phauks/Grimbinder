@@ -3,8 +3,11 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import ViewerShare from './ViewerShare.svelte';
@@ -66,6 +69,7 @@
 		lead,
 		timer
 	}: Props = $props();
+	const gameCall = gameCallOf();
 	let viewerShareOpen = $state(false);
 	/** The room map's tools, in a sheet from Seating's bar (beside the board they are in the pane). */
 	let mapOpen = $state(false);
@@ -76,14 +80,8 @@
 	const arranging = $derived(seatArr.arranging && !seatingInPane());
 </script>
 
-<!-- Left out of the board's picture (screenshot.ts): it is the app's, not the game's. -->
-<div
-	class="toolbar"
-	class:seating={arranging && !placing}
-	role="toolbar"
-	aria-label="Grimoire"
-	data-screenshot="skip"
->
+<!-- The one row over a game's board, shared with a player's (GameToolbar). -->
+<GameToolbar label="Grimoire" seating={arranging && !placing}>
 	{#if placing}
 		<!-- Before Seating's controls, so Add seat from Seating comes back to them. -->
 		<span class="title">Add a seat</span>
@@ -143,6 +141,8 @@
 		     shows, isn't theirs (Trevor, 2026-11-15). -->
 		<!-- Info tokens on every phone, in the room More left (Trevor, 2026-11-18). Not a
 		     spectator's. -->
+		<!-- Where the call's faces show (online play), while this board hosts a room. -->
+		{#if !watching && gameCall?.call}<CameraViewMenu />{/if}
 		{#if !watching}<Button
 				variant="quiet"
 				icon="info"
@@ -171,7 +171,7 @@
 		{#if watching}<ViewerShare bind:open={viewerShareOpen} {grimoire} />{/if}
 		{@render timer?.()}
 	{/if}
-</div>
+</GameToolbar>
 
 <BottomSheet bind:open={mapOpen} title={t('room.map.title')}>
 	<Button
@@ -187,33 +187,6 @@
 </BottomSheet>
 
 <style>
-	.toolbar {
-		/* A fixed height, so swapping in the arranging controls never moves the board. */
-		flex: none;
-		box-sizing: border-box;
-		height: calc(var(--tap-target) + var(--space-2));
-		display: flex;
-		align-items: center;
-		/* One spacing step everywhere (Trevor, 2026-10-16): the same inset from the screen's
-	   top and sides as the board's margin, and between buttons, narrowing only on the
-	   smallest phones so six buttons still fit at 320px. No dividing line: the dashed
-	   outline shows the board's edge while arranging. */
-		gap: var(--menu-gap);
-		padding: var(--menu-inset) var(--menu-inset) 0;
-	}
-	/* Over a background, the toolbar's buttons get the reminder bank's backing, so they read
-   on any image (Trevor, 2026-10-18). Only the toolbar's own: the grim cover is a <dialog>
-   inside the toolbar, and its Player view's seats and buttons took this backing too (Trevor,
-   2026-10-31: dark boxes over every seat). */
-	:global(.grimoire:has(> .backdrop))
-		.toolbar
-		:global(
-			button:not([data-variant='accent']):not([data-variant='danger']):not(
-					[aria-pressed='true']
-				):not(dialog *)
-		) {
-		background: var(--board-bar-background);
-	}
 	.title {
 		flex: 1;
 		min-width: 0;
@@ -236,15 +209,8 @@
 		}
 	}
 	/* Seating's tools keep their size, all the same square on a phone. */
-	.seating :global(.button),
-	.seating :global(.icon-button) {
+	:global(.game-toolbar.toolbar.seating) :global(:is(.button, .icon-button)) {
 		flex: none;
-	}
-	/* A count on a button's corner, so the button keeps its size. It sits inside the button,
-	   since ⋯ is at the screen's edge and a count over its corner was cut off (Trevor,
-	   2026-10-28). */
-	.toolbar :global(.button:has(> .count)) {
-		position: relative;
 	}
 	.count {
 		position: absolute;
@@ -253,51 +219,29 @@
 		font-size: 0.75rem;
 		pointer-events: none;
 	}
-	/* Solid, so the board's background never shows through; the day timer on the board has
-	   the same fill and edge (Trevor, 2026-10-23). A hover still shows its wash. */
-	.toolbar :global(.button[data-variant='quiet']:not(:hover):not([aria-pressed='true'])),
-	.toolbar :global(.icon-button[data-outlined]:not([aria-pressed='true'])) {
-		background: var(--surface);
-	}
-	/* Phones show the toolbar's icons only; wider screens add the words. */
-	.toolbar :global(.tool-label) {
-		display: none;
-	}
-	@container beside (max-width: 719.98px) {
-		.toolbar:not(.seating) :global(.button:has(.tool-label)) {
-			min-width: var(--tap-target);
-			padding: 0;
-			gap: 0;
-		}
-	}
-	@container beside (min-width: 720px) {
-		.toolbar :global(.tool-label) {
-			display: inline;
-		}
-	}
 	/* Seating's tools have their words from a tablet up, icons only on a phone (Trevor,
 	   2026-11-01), tighter so all seven fit across a tablet. */
 	@container beside (max-width: 699.98px) {
-		.seating :global(.button:has(.tool-label)) {
+		:global(.game-toolbar.toolbar.seating) :global(.button:has(.tool-label)) {
 			min-width: var(--tap-target);
 			padding: 0;
 			gap: 0;
 		}
 	}
 	@container beside (min-width: 700px) {
-		.seating :global(.tool-label) {
+		:global(.game-toolbar.toolbar.seating) :global(.tool-label) {
 			display: inline;
 		}
 	}
 	@container beside (min-width: 700px) and (max-width: 999.98px) {
-		.seating {
+		:global(.game-toolbar.toolbar.seating) {
 			gap: var(--space-1);
 		}
-		.seating :global(.button:has(.tool-label)) {
+		:global(.game-toolbar.toolbar.seating) :global(.button:has(.tool-label)) {
 			padding: 0 var(--space-2);
 			gap: var(--space-1);
 		}
-		.seating :global(.tool-label) {
+		:global(.game-toolbar.toolbar.seating) :global(.tool-label) {
 			font-size: 0.75em;
 			letter-spacing: 0;
 		}

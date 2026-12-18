@@ -7,7 +7,7 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
-import type { Alignment, Script } from '#lib/core/data/index.ts';
+import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { ProfileDetail } from '#lib/core/profile/index.ts';
@@ -26,6 +26,7 @@ import {
 	type RoomPictures
 } from './room-pictures.ts';
 import { mayMessage, withoutMessages, type PlayerMessage } from './room-messages.ts';
+import { ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
@@ -35,6 +36,7 @@ import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
+import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import {
 	closeTravellerPick,
 	travellerPickHostView,
@@ -115,6 +117,11 @@ export interface RoomState {
 	messages?: PlayerMessage[];
 	/** The Storyteller's app shows messages, so phones may send them. */
 	inbox?: true;
+	/**
+	 * The Storyteller chat goes both ways now, as the game says for how it is played
+	 * (storyteller-chat.ts); one-way when absent.
+	 */
+	storytellerTwoWay?: true;
 	/** The Storyteller stopped spectators (members with no seat) messaging (room-messages.ts). */
 	spectatorsMuted?: true;
 	/** A room transfer the Storyteller has open (room-transfer.ts). */
@@ -129,6 +136,8 @@ export interface RoomState {
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
 	art?: RoomArt;
+	/** A game with no Storyteller the room runs itself (room-party.ts), or its lobby. */
+	party?: RoomParty;
 }
 
 /**
@@ -181,7 +190,6 @@ export * from './room-push.ts';
 export { setLook } from './room-look.ts';
 export { judgePicture, reportPicture } from './room-pictures.ts';
 export {
-	readMessages,
 	sendMessage,
 	setInbox,
 	setSpectatorMessages,
@@ -197,8 +205,16 @@ export {
 export type * from './room-protocol.ts';
 export * from './room-transfer.ts';
 export * from './room-removed.ts';
+export * from './room-towns.ts';
 export * from './room-seating-open.ts';
 export * from './room-count-off.ts';
+export {
+	partyAct,
+	partyHostMessage,
+	type PartyHostView,
+	type PartyMessage,
+	type PartyPlayerView
+} from './room-party.ts';
 export * from './room-traveller-pick.ts';
 
 /**
@@ -258,6 +274,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const grimViewers = grimViewersOf(room);
 	if (grimViewers.length) view.grimViewers = grimViewers;
 	if (room.countOff) view.countOff = countOffView(room, present);
+	const party = partyHostView(room, Date.now(), present);
+	if (party) view.party = party;
 	const travellers = travellerPickHostView(room);
 	if (travellers) view.travellerPick = travellers;
 	if (room.transfer) {
@@ -342,6 +360,8 @@ export function playerView(
 	if (room.art) view.art = room.art;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
+	const party = partyPlayerView(room, memberId, Date.now(), present);
+	if (party) view.party = party;
 	const travellers = travellerPickPlayerView(room, memberId, present);
 	if (travellers) view.travellerPick = travellers;
 	const role = memberRole(room, memberId);
@@ -374,6 +394,11 @@ export function playerView(
 	const profiles = seatWords(room.members);
 	if (Object.keys(profiles).length) view.profiles = profiles;
 	if (mayMessage(room, me)) view.inbox = true;
+	if (room.storytellerTwoWay) {
+		view.twoWay = true;
+		const chat = ownChat(room, memberId);
+		if (chat.length) view.messages = chat;
+	}
 	if (room.vote && isSpectator(me)) {
 		const choice = room.vote.votes[memberId];
 		view.vote = { voteId: room.vote.voteId, options: room.vote.options };
@@ -552,7 +577,7 @@ export function castVote(
 
 /**
  * The current game is over. A game-over for another game (one the room has moved on from)
- * is ignored, and so are a winner other than good or evil, a reason too long to be one and a
+ * is ignored, and so are a winner that can't be an alignment, a reason too long to be one and a
  * result that isn't a recap id. The Storyteller's device sends it again once the result is
  * shared, and again after a reconnect.
  */
@@ -565,7 +590,7 @@ export function gameOver(
 ): RoomState {
 	if (typeof gameId !== 'string' || gameId !== room.gameId) return room;
 	const ended: GameOver = { gameId };
-	if (winner === 'good' || winner === 'evil') {
+	if (isAlignmentId(winner)) {
 		ended.winner = winner;
 		if (typeof reason === 'string' && reason && reason.length <= MAX_END_REASON) {
 			ended.reason = reason;

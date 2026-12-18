@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { charactersInPlay, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
 	import type {
@@ -41,6 +42,8 @@
 		notebook?: string;
 		/** Someone else's board: the table and its end as that room's phones have them. */
 		watched?: WatchedTable;
+		/** The toolbar's buttons, as a phone in the room has them (PlayerScriptActions). */
+		actions?: Snippet;
 	}
 
 	let {
@@ -53,7 +56,8 @@
 		picture,
 		pictureRoom,
 		notebook,
-		watched
+		watched,
+		actions
 	}: Props = $props();
 
 	// The very state a phone in the room gets (Trevor, 2026-10-27: "Design it so that these
@@ -99,17 +103,6 @@
 	});
 </script>
 
-<!-- The row over the tabs, as on /play: where the game is up to and the day timer. -->
-<PlayerStatusRow
-	table={town}
-	over={ended}
-	{presence}
-	unseatedNames={roomHost().unseatedInGame.flatMap((m) => (m.name ? [m.name] : []))}
-	character={roleSeats.some((s) => s.role) ? () => yourCharacter?.show() : undefined}
-	characterUntil={roomHost().rolesShown.gameId === game.gameId
-		? roomHost().rolesShown.until
-		: undefined}
-/>
 <!-- Opened from the status line, as on /play. -->
 <YourCharacter bind:this={yourCharacter} characters={script.characters} seats={roleSeats} />
 <PlayerScreen
@@ -121,6 +114,7 @@
 	ruleCharacters={town.ruleCharacters}
 	town={{
 		seats: town.seats,
+		today: town.today,
 		layout: town.layout,
 		storytellerName: town.storytellerName,
 		storyteller: town.storyteller,
@@ -132,4 +126,20 @@
 		final
 	}}
 	notesKey={notebook ?? scriptKey(script)}
+	{status}
+	{actions}
 />
+
+<!-- The toolbar's status, as on /play: where the game is up to and the day timer. -->
+{#snippet status()}
+	<PlayerStatusRow
+		table={town}
+		over={ended}
+		{presence}
+		unseatedNames={roomHost().unseatedInGame.flatMap((m) => (m.name ? [m.name] : []))}
+		character={roleSeats.some((s) => s.role) ? () => yourCharacter?.show() : undefined}
+		characterUntil={roomHost().rolesShown.gameId === game.gameId
+			? roomHost().rolesShown.until
+			: undefined}
+	/>
+{/snippet}

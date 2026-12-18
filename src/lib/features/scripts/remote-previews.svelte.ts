@@ -11,10 +11,14 @@ import {
 	fetchLinkTarget,
 	type FetchedScript
 } from './fetch-script.ts';
+import { fetchItemFile } from '#lib/features/workshop/workshop-api.ts';
 import type { LoadTarget } from './script-providers.ts';
 
 /** The rows whose script is fetched when shown. */
-export type RemoteTarget = Extract<LoadTarget, { kind: 'botcscripts' | 'homebrew' | 'bloodstar' }>;
+export type RemoteTarget = Extract<
+	LoadTarget,
+	{ kind: 'botcscripts' | 'homebrew' | 'bloodstar' | 'workshop' }
+>;
 
 const fetches = new SvelteMap<string, Promise<FetchedScript>>();
 const fetched = new SvelteMap<string, FetchedScript>();
@@ -29,6 +33,8 @@ function keyOf(target: RemoteTarget): string {
 			return `homebrew:${target.slug}`;
 		case 'bloodstar':
 			return `bloodstar:${target.script.user}/${target.script.edition}`;
+		case 'workshop':
+			return `workshop:${target.id}`;
 	}
 }
 
@@ -37,12 +43,7 @@ export function fetchRemote(target: RemoteTarget): Promise<FetchedScript> {
 	let fetching = fetches.get(key);
 	if (!fetching) {
 		failed.delete(key);
-		fetching =
-			target.kind === 'botcscripts'
-				? fetchLinkTarget({ kind: 'botcscripts', ref: target.ref }, '')
-				: target.kind === 'homebrew'
-					? fetchHomebrewScript(target.slug)
-					: fetchBloodstarScript(target.script);
+		fetching = fetchTarget(target);
 		fetches.set(key, fetching);
 		fetching.then(
 			(result) => fetched.set(key, result),
@@ -55,9 +56,31 @@ export function fetchRemote(target: RemoteTarget): Promise<FetchedScript> {
 	return fetching;
 }
 
+/** A Workshop script as the Script check reads it, with where it came from. */
+async function fetchWorkshopScript(id: string): Promise<FetchedScript> {
+	const { file, version } = await fetchItemFile(id);
+	return { text: JSON.stringify(file), source: { kind: 'workshop', id, workshopVersion: version } };
+}
+
+function fetchTarget(target: RemoteTarget): Promise<FetchedScript> {
+	switch (target.kind) {
+		case 'botcscripts':
+			return fetchLinkTarget({ kind: 'botcscripts', ref: target.ref }, '');
+		case 'homebrew':
+			return fetchHomebrewScript(target.slug);
+		case 'bloodstar':
+			return fetchBloodstarScript(target.script);
+		case 'workshop':
+			return fetchWorkshopScript(target.id);
+	}
+}
+
 export function isRemote(target: LoadTarget | undefined): target is RemoteTarget {
 	return (
-		target?.kind === 'botcscripts' || target?.kind === 'homebrew' || target?.kind === 'bloodstar'
+		target?.kind === 'botcscripts' ||
+		target?.kind === 'homebrew' ||
+		target?.kind === 'bloodstar' ||
+		target?.kind === 'workshop'
 	);
 }
 

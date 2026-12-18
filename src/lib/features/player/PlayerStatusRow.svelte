@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
@@ -34,7 +35,7 @@
 		/** The Storyteller is choosing the next script. */
 		choosing?: boolean;
 		/** The game is over, with who won where the Storyteller said. */
-		over?: { winner?: 'good' | 'evil' };
+		over?: { winner?: Alignment };
 		/**
 		 * Opens the Game over sheet, where a phone rates the game (Trevor, 2026-11-15: rating
 		 * lives in the status box, no separate button), from Game over and from the Storyteller

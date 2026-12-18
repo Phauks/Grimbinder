@@ -33,7 +33,7 @@ export const DEVICE_TOKEN_APPEARANCE = [
 	'reminderScale',
 	'tokenIconScale',
 	'reminderIconScale',
-	'nightBadgeScale',
+	'badgeScale',
 	'reminderLabelWidth',
 	'reminderLabelWrap',
 	'inlineReminderScale',

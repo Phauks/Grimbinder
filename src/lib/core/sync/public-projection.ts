@@ -14,7 +14,8 @@ import {
 } from '#lib/core/model/index.ts';
 import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
+import { deadVote, publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
 	parsePlayersPhase,
 	parseSetupLook,
@@ -59,6 +60,11 @@ export interface PublicSeat {
 	 * mode keeps Travellers secret (Stowed Away).
 	 */
 	traveller?: CharacterId;
+	/**
+	 * A dead player's character, when the game shows it to the town on death (the ruleset's
+	 * `death.reveal` is `character`, as in Werewolf and Mafia; Trevor, 2026-12-17).
+	 */
+	revealed?: CharacterId;
 	/** At the table but not in play yet (`Seat.notInPlay`): everyone sees it. */
 	notInPlay?: true;
 	/** The avatar and frame the seat's player picked on their phone (plan R6): theirs to show. */
@@ -207,7 +213,8 @@ export interface PublicGameState {
 	storyteller?: PublicStoryteller;
 	/** In clockwise seating order. */
 	seats: PublicSeat[];
-	today: PublicDay;
+	/** None while the Storyteller keeps the day off players' phones (Game settings). */
+	today?: PublicDay;
 	/** Left out while the board draws its seats on the plain ring. */
 	layout?: PublicSeatLayout;
 	/** Left out until the Storyteller's board is open. */
@@ -324,6 +331,7 @@ export function publicProjection(
 	sound?: PublicSound
 ): PublicGameState {
 	const drawn = layout && boardLayout(layout);
+	const reveals = rulesetOf(game.script).death.reveal === 'character';
 	// Field by field, so nothing else rides along with it.
 	const clock = parsePublicTimer(timer);
 	const phase = parsePlayersPhase(now);
@@ -355,10 +363,14 @@ export function publicProjection(
 				view.dead && characters
 					? publicVotesWithoutToken(game, seat.seatId, characters)
 					: undefined;
-			if (votes !== undefined) view.votes = votes;
-			else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
+			// A game whose dead don't vote (Werewolf) shows neither.
+			if (deadVote(game)) {
+				if (votes !== undefined) view.votes = votes;
+				else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
+			}
 			if (seat.characterId && publicTraveller?.(seat.characterId))
 				view.traveller = seat.characterId;
+			else if (view.dead && seat.characterId && reveals) view.revealed = seat.characterId;
 			return view;
 		}),
 		today: {

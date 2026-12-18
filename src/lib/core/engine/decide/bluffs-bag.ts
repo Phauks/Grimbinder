@@ -1,3 +1,4 @@
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { defaultAlignment, type CharacterId } from '#lib/core/data/index.ts';
 import {
 	isKnownReminder,
@@ -230,7 +231,9 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 		if (seat.characterId !== undefined) {
 			warn('replaces-character', 'the seat already had a character');
 		}
-		const alignment = command.alignment ?? alignmentFromCharacters(grimoire, tile.reminders, ctx);
+		const alignment =
+			command.alignment ??
+			alignmentFromCharacters(grimoire, tile.reminders, ctx, rulesetOf(game.script));
 		return [
 			{ type: 'DrawConfirmed', tileId: tile.tileId },
 			{

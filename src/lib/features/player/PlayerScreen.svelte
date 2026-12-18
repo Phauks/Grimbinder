@@ -1,17 +1,28 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
-	import type { PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
+	import type { PublicDay, PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import PlayerDay from './PlayerDay.svelte';
 	import PlayerNotes from './PlayerNotes.svelte';
+	import PlayerPane from './PlayerPane.svelte';
 	import PlayerScriptTabs from './PlayerScriptTabs.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 
 	/**
-	 * The player screen's tabs, Script, Night, Grim and Notes, set up once: /play renders it, and
-	 * so does the Storyteller's player view (the board's Script, the grim cover's Player view).
-	 * Every choice about how a tab looks is made here, never by either host (Trevor, 2026-10-28:
-	 * "It should be the same feature!!!!"), so a new player feature shows on both sides.
+	 * The player screen, set up once: /play renders it, and so does the Storyteller's player view
+	 * (the board's Script, the grim cover's Player view). Every choice about how it looks is made
+	 * here, never by either host (Trevor, 2026-10-28: "It should be the same feature!!!!"), so a
+	 * new player feature shows on both sides. In a game it is the game screen, the grim with the
+	 * pane (PlayerPane); a script read with no game is a page of tabs, Script, Night, Grim and
+	 * Notes (Trevor, 2026-12-17: "Players should still be able to just have a script page").
 	 */
 	interface Props {
 		script: LoadedScript;
@@ -26,7 +37,16 @@
 		town?: PlayerGrimTown & { guessKey: string };
 		/** Where the notes are kept (`scriptKey`, `saved:<id>`, `game:<key>` or the cover's). */
 		notesKey: string | undefined;
+		/** In a game (a room, or a Local Grim game): the game screen. With a town, always. */
+		game?: boolean;
 		tab?: string;
+		/** The game screen's toolbar: where the game is up to, then its buttons (PlayerPane). */
+		status?: Snippet;
+		actions?: Snippet;
+		/** More's Session in the game screen (PlayerPane). */
+		session?: Snippet;
+		/** The day as the town saw it, from a phone's room; the Storyteller's comes with `town`. */
+		day?: { seats: readonly PublicSeat[]; today: PublicDay };
 	}
 
 	let {
@@ -38,15 +58,67 @@
 		ruleCharacters,
 		town,
 		notesKey,
-		tab = $bindable('script')
+		game = !!town,
+		tab = $bindable('script'),
+		status,
+		actions,
+		session,
+		day
 	}: Props = $props();
+
+	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
+	// foundational), on a phone and in the Storyteller's player view alike.
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+	const chatUnread = $derived(call ? unreadCount(call, call.chatRead) : 0);
 
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
 		town && { seats: town.seats, guessKey: town.guessKey }
 	);
+	const townDay = $derived(town?.today ? { seats: town.seats, today: town.today } : day);
+	// Players' phones say the game's own words too.
+	useGameWords(() => rulesetOf(script));
 </script>
 
-<PlayerScriptTabs {script} {players} {inPlay} {travellers} {rules} {ruleCharacters} bind:tab>
-	{#snippet grim()}<PlayerGrim {script} {town} localKey={notesKey} fullScreen />{/snippet}
-	{#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
-</PlayerScriptTabs>
+{#if game}
+	<PlayerPane
+		{script}
+		{players}
+		{inPlay}
+		{travellers}
+		{rules}
+		{ruleCharacters}
+		{grim}
+		{notes}
+		day={townDay ? dayView : undefined}
+		chat={call ? chatView : undefined}
+		{chatUnread}
+		{status}
+		{actions}
+		{session}
+		bind:tab
+	/>
+{:else}
+	<PlayerScriptTabs
+		{script}
+		{players}
+		{inPlay}
+		{travellers}
+		{rules}
+		{ruleCharacters}
+		{grim}
+		{notes}
+		bind:tab
+	/>
+{/if}
+
+{#snippet grim()}
+	<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
+	<CallBeside><PlayerGrim {script} {town} localKey={notesKey} fullScreen /></CallBeside>
+{/snippet}
+{#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
+{#snippet chatView()}<ChatHere />{/snippet}
+{#snippet dayView()}{#if townDay}<PlayerDay
+			seats={townDay.seats}
+			today={townDay.today}
+		/>{/if}{/snippet}

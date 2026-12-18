@@ -6,6 +6,7 @@ import ph_archive_bold from '~icons/ph/archive-bold';
 import ph_armchair_bold from '~icons/ph/armchair-bold';
 import ph_arrow_arc_left_bold from '~icons/ph/arrow-arc-left-bold';
 import ph_arrow_arc_right_bold from '~icons/ph/arrow-arc-right-bold';
+import ph_arrow_bend_up_left_bold from '~icons/ph/arrow-bend-up-left-bold';
 import ph_arrow_bend_up_right_bold from '~icons/ph/arrow-bend-up-right-bold';
 import ph_arrow_clockwise_bold from '~icons/ph/arrow-clockwise-bold';
 import ph_arrow_counter_clockwise_bold from '~icons/ph/arrow-counter-clockwise-bold';
@@ -79,6 +80,7 @@ import ph_cylinder_bold from '~icons/ph/cylinder-bold';
 import ph_database_bold from '~icons/ph/database-bold';
 import ph_desk_bold from '~icons/ph/desk-bold';
 import ph_device_mobile_bold from '~icons/ph/device-mobile-bold';
+import ph_device_tablet_bold from '~icons/ph/device-tablet-bold';
 import ph_diamond_bold from '~icons/ph/diamond-bold';
 import ph_dice_five_bold from '~icons/ph/dice-five-bold';
 import ph_door_bold from '~icons/ph/door-bold';
@@ -162,6 +164,7 @@ import ph_mask_happy_bold from '~icons/ph/mask-happy-bold';
 import ph_mask_sad_bold from '~icons/ph/mask-sad-bold';
 import ph_megaphone_bold from '~icons/ph/megaphone-bold';
 import ph_megaphone_simple_bold from '~icons/ph/megaphone-simple-bold';
+import ph_microphone_bold from '~icons/ph/microphone-bold';
 import ph_microphone_slash_bold from '~icons/ph/microphone-slash-bold';
 import ph_minus_bold from '~icons/ph/minus-bold';
 import ph_minus_circle_bold from '~icons/ph/minus-circle-bold';
@@ -195,6 +198,7 @@ import ph_prohibit_bold from '~icons/ph/prohibit-bold';
 import ph_prohibit_inset_bold from '~icons/ph/prohibit-inset-bold';
 import ph_projector_screen_bold from '~icons/ph/projector-screen-bold';
 import ph_push_pin_bold from '~icons/ph/push-pin-bold';
+import ph_push_pin_slash_bold from '~icons/ph/push-pin-slash-bold';
 import ph_puzzle_piece_bold from '~icons/ph/puzzle-piece-bold';
 import ph_qr_code_bold from '~icons/ph/qr-code-bold';
 import ph_question_bold from '~icons/ph/question-bold';
@@ -226,11 +230,13 @@ import ph_speaker_high_bold from '~icons/ph/speaker-high-bold';
 import ph_spinner_bold from '~icons/ph/spinner-bold';
 import ph_square_bold from '~icons/ph/square-bold';
 import ph_square_split_horizontal_bold from '~icons/ph/square-split-horizontal-bold';
+import ph_squares_four_bold from '~icons/ph/squares-four-bold';
 import ph_stamp_bold from '~icons/ph/stamp-bold';
 import ph_star_bold from '~icons/ph/star-bold';
 import ph_star_half_bold from '~icons/ph/star-half-bold';
 import ph_stop_bold from '~icons/ph/stop-bold';
 import ph_stop_circle_bold from '~icons/ph/stop-circle-bold';
+import ph_storefront_bold from '~icons/ph/storefront-bold';
 import ph_sun_bold from '~icons/ph/sun-bold';
 import ph_sun_horizon_bold from '~icons/ph/sun-horizon-bold';
 import ph_swap_bold from '~icons/ph/swap-bold';
@@ -260,6 +266,7 @@ import ph_user_switch_bold from '~icons/ph/user-switch-bold';
 import ph_users_bold from '~icons/ph/users-bold';
 import ph_users_four_bold from '~icons/ph/users-four-bold';
 import ph_users_three_bold from '~icons/ph/users-three-bold';
+import ph_video_camera_bold from '~icons/ph/video-camera-bold';
 import ph_video_camera_slash_bold from '~icons/ph/video-camera-slash-bold';
 import ph_warning_bold from '~icons/ph/warning-bold';
 import ph_warning_circle_bold from '~icons/ph/warning-circle-bold';
@@ -276,6 +283,7 @@ const icons: IconMap = {
 	'ph:armchair-bold': ph_armchair_bold,
 	'ph:arrow-arc-left-bold': ph_arrow_arc_left_bold,
 	'ph:arrow-arc-right-bold': ph_arrow_arc_right_bold,
+	'ph:arrow-bend-up-left-bold': ph_arrow_bend_up_left_bold,
 	'ph:arrow-bend-up-right-bold': ph_arrow_bend_up_right_bold,
 	'ph:arrow-clockwise-bold': ph_arrow_clockwise_bold,
 	'ph:arrow-counter-clockwise-bold': ph_arrow_counter_clockwise_bold,
@@ -349,6 +357,7 @@ const icons: IconMap = {
 	'ph:database-bold': ph_database_bold,
 	'ph:desk-bold': ph_desk_bold,
 	'ph:device-mobile-bold': ph_device_mobile_bold,
+	'ph:device-tablet-bold': ph_device_tablet_bold,
 	'ph:diamond-bold': ph_diamond_bold,
 	'ph:dice-five-bold': ph_dice_five_bold,
 	'ph:door-bold': ph_door_bold,
@@ -432,6 +441,7 @@ const icons: IconMap = {
 	'ph:mask-sad-bold': ph_mask_sad_bold,
 	'ph:megaphone-bold': ph_megaphone_bold,
 	'ph:megaphone-simple-bold': ph_megaphone_simple_bold,
+	'ph:microphone-bold': ph_microphone_bold,
 	'ph:microphone-slash-bold': ph_microphone_slash_bold,
 	'ph:minus-bold': ph_minus_bold,
 	'ph:minus-circle-bold': ph_minus_circle_bold,
@@ -465,6 +475,7 @@ const icons: IconMap = {
 	'ph:prohibit-inset-bold': ph_prohibit_inset_bold,
 	'ph:projector-screen-bold': ph_projector_screen_bold,
 	'ph:push-pin-bold': ph_push_pin_bold,
+	'ph:push-pin-slash-bold': ph_push_pin_slash_bold,
 	'ph:puzzle-piece-bold': ph_puzzle_piece_bold,
 	'ph:qr-code-bold': ph_qr_code_bold,
 	'ph:question-bold': ph_question_bold,
@@ -496,11 +507,13 @@ const icons: IconMap = {
 	'ph:spinner-bold': ph_spinner_bold,
 	'ph:square-bold': ph_square_bold,
 	'ph:square-split-horizontal-bold': ph_square_split_horizontal_bold,
+	'ph:squares-four-bold': ph_squares_four_bold,
 	'ph:stamp-bold': ph_stamp_bold,
 	'ph:star-bold': ph_star_bold,
 	'ph:star-half-bold': ph_star_half_bold,
 	'ph:stop-bold': ph_stop_bold,
 	'ph:stop-circle-bold': ph_stop_circle_bold,
+	'ph:storefront-bold': ph_storefront_bold,
 	'ph:sun-bold': ph_sun_bold,
 	'ph:sun-horizon-bold': ph_sun_horizon_bold,
 	'ph:swap-bold': ph_swap_bold,
@@ -530,6 +543,7 @@ const icons: IconMap = {
 	'ph:users-bold': ph_users_bold,
 	'ph:users-four-bold': ph_users_four_bold,
 	'ph:users-three-bold': ph_users_three_bold,
+	'ph:video-camera-bold': ph_video_camera_bold,
 	'ph:video-camera-slash-bold': ph_video_camera_slash_bold,
 	'ph:warning-bold': ph_warning_bold,
 	'ph:warning-circle-bold': ph_warning_circle_bold,

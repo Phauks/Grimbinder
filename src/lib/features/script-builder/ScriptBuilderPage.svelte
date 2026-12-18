@@ -2,8 +2,6 @@
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { onMount } from 'svelte';
-	import RichTextField from '#lib/ui/primitives/RichTextField.svelte';
-	import { DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX } from '#lib/core/data/types.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		loadScript,
@@ -49,20 +47,28 @@
 	import LibraryBrowser from '#lib/features/library/LibraryBrowser.svelte';
 	import PreviewToggle from '#lib/features/library/PreviewToggle.svelte';
 	import type { ScriptRow } from '#lib/features/library/ScriptPane.svelte';
-	import ScriptNameFields from '#lib/features/scripts/ScriptNameFields.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import {
+		gameHasType,
+		typePlural,
+		useGameWords
+	} from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		builderRuleset,
+		DEFAULT_GAME,
+		gameCharacterEntries,
+		gameCharacters
+	} from '#lib/core/data/game-characters.ts';
 	import CharacterBuilderDialog from '#lib/features/character-builder/CharacterBuilderDialog.svelte';
 	import type { SavedCharacter } from '#lib/features/character-builder/saved-characters.ts';
 	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 	import { scriptBuilderDraft as draft } from './draft.svelte.ts';
 	import ScriptCheck from './ScriptCheck.svelte';
-	import ExpectedCountsDialog from './ExpectedCountsDialog.svelte';
+	import ScriptDetails from './ScriptDetails.svelte';
 	import { chosenHomebrew, isEmptyDraft, isTeensyville } from './draft.ts';
 	import { replaceBuilt } from './replace-saved.svelte.ts';
 	import type { HomebrewCollection } from './homebrew-wiki-api.ts';
@@ -176,8 +182,26 @@
 	});
 
 	const d = $derived(draft.current);
-	/** Every official character, listed in TPI's Sort Order like the saved script. */
-	const official = $derived(data ? sortByStandardOrder(data.characters) : []);
+	/**
+	 * The game the script is built for (Trevor, 2026-12-18: "choose the game it is built for"):
+	 * its characters, types and words are the builder's. Only Blood on the Clocktower has
+	 * editions, Homebrew Wiki characters, Teensyville and usual script counts.
+	 */
+	const game = $derived(d.game ?? DEFAULT_GAME);
+	const ruleset = $derived(builderRuleset(game));
+	const isBotc = $derived(game === DEFAULT_GAME);
+	useGameWords(() => ruleset);
+	/** The game's own characters: TPI's in their Sort Order, or another game's as it lists them. */
+	const official = $derived(
+		data ? (isBotc ? sortByStandardOrder(data.characters) : gameCharacters(game, data)) : []
+	);
+	/** Another game's script: Homebrew Wiki characters and editions are Blood on the Clocktower's. */
+	function gameChosen(next: string) {
+		if (next !== DEFAULT_GAME) {
+			source = source === 'homebrew' ? 'official' : source;
+			officialPart = 'all';
+		}
+	}
 	const json = $derived(
 		data
 			? builtScriptJson(
@@ -186,7 +210,8 @@
 						name: d.name,
 						author: d.author,
 						version: d.scriptVersion,
-						description: d.description
+						description: d.description,
+						game
 					},
 					data,
 					chosenHomebrew(d)
@@ -228,9 +253,10 @@
 
 	/** Characters made in the Character builder on this device (Trevor, 2026-10-17). */
 	const mine = $derived.by(() => {
-		if (!data || savedCharacters.list.length === 0) return { characters: [], entries: {} };
+		const own = savedCharacters.list.filter((c) => (c.game ?? DEFAULT_GAME) === game);
+		if (!data || own.length === 0) return { characters: [], entries: {} };
 		return homebrewFromScript(
-			[{ id: '_meta', name: '' }, ...savedCharacters.list.map((c) => c.entry)],
+			[{ id: '_meta', name: '', ...(isBotc ? {} : { ruleset: game }) }, ...own.map((c) => c.entry)],
 			data
 		);
 	});
@@ -241,7 +267,9 @@
 				? sortByStandardOrder(homebrewSet?.characters ?? [])
 				: source === 'mine'
 					? sortByStandardOrder(mine.characters)
-					: official.filter(inPart)
+					: isBotc
+						? official.filter(inPart)
+						: official
 	);
 
 	function choose(id: CharacterId) {
@@ -250,7 +278,7 @@
 				? homebrewSet?.entries[id]
 				: source === 'mine'
 					? mine.entries[id]
-					: undefined;
+					: gameCharacterEntries(game).get(id);
 		if (entry && !d.ids.includes(id)) {
 			draft.toggle(id, { entry, credit: homebrewSet?.credits[id] });
 		} else draft.toggle(id);
@@ -283,7 +311,6 @@
 	 */
 	const size = $derived(d.teensyville ? 'teensyville' : 'full');
 	const expected = $derived(expectedScriptCounts(size, d.expected));
-	let expectedOpen = $state(false);
 	const savedRecord = $derived(recentScripts.list.find((s) => s.scriptId === d.editing));
 	const isSaved = $derived(
 		!!savedRecord && !!builtJson && sameScript(savedRecord, { json: builtJson })
@@ -381,13 +408,15 @@
 			source.kind === 'built'
 				? source.variationOf
 				: { name: script.name, source: $state.snapshot(source), json };
+		const game = script.meta.ruleset;
 		draft.replace({
 			version: 3,
+			...(game ? { game } : {}),
 			name: script.name,
 			author: script.meta.author ?? '',
 			...(script.meta.version ? { scriptVersion: script.meta.version } : {}),
 			...(script.meta.description ? { description: script.meta.description } : {}),
-			...(isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
+			...(!game && isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
 				? { teensyville: true as const }
 				: {}),
 			ids: script.characters.map((c) => c.id),
@@ -444,50 +473,7 @@
 
 	{#snippet side()}
 		<ErrorBoundary area="script-builder">
-			<section class="details" aria-label={t('script-builder.details')}>
-				<ScriptNameFields
-					name={d.name}
-					author={d.author}
-					version={d.scriptVersion ?? ''}
-					onName={(v) => draft.setName(v)}
-					onAuthor={(v) => draft.setAuthor(v)}
-					onVersion={(v) => draft.setScriptVersion(v)}
-				/>
-				<!-- What the script is about, carried in its JSON (Trevor, 2026-12-13): the same rich
-				     box as notes, with typed lists. -->
-				<RichTextField
-					label={t('script-builder.description')}
-					value={d.description ?? ''}
-					multiline
-					lists
-					rows={3}
-					maxlength={DESCRIPTION_MAX}
-					oninput={(v) => draft.setDescription(v)}
-				/>
-				<!-- Full or Teensyville (Trevor, 2026-10-18): sets the counts the script is measured by. -->
-				<Toggle
-					label={t('script-builder.teensyville')}
-					checked={!!d.teensyville}
-					onChange={(on) => draft.setTeensyville(on)}
-				/>
-				<!-- Each type's count to check against, when this script differs (Trevor, 2026-10-26). -->
-				<div class="expected">
-					<span id="builder-expected-label">{t('script-builder.expected')}</span>
-					<Button
-						variant="field"
-						aria-labelledby="builder-expected-label builder-expected"
-						id="builder-expected"
-						data-testid="builder-expected"
-						onclick={() => (expectedOpen = true)}
-						>{SEATED.map((type) => expected[type]).join(' / ')}</Button
-					>
-				</div>
-				<!-- Always shown, so opening a script never moves the page. -->
-				<p class="variation" data-testid="variation-of">
-					<span>{t('script-builder.variationOf')}</span>
-					{d.variationOf?.name || t('common.none')}
-				</p>
-			</section>
+			<ScriptDetails {expected} onGame={gameChosen} />
 
 			<div class="source">
 				<Select
@@ -496,7 +482,10 @@
 					value={source}
 					options={[
 						{ value: 'official', label: t('script-builder.source.official') },
-						{ value: 'homebrew', label: t('script-builder.source.homebrew') },
+						// The Homebrew Wiki's characters are Blood on the Clocktower's.
+						...(isBotc
+							? [{ value: 'homebrew' as const, label: t('script-builder.source.homebrew') }]
+							: []),
 						{ value: 'mine', label: t('script-builder.source.mine') }
 					]}
 					onChange={(value) => (value === 'homebrew' ? void showHomebrew() : (source = value))}
@@ -507,6 +496,7 @@
 					<Select
 						label={t('script-builder.editions')}
 						hideLabel
+						disabled={!isBotc}
 						value={officialPart}
 						options={[
 							{ value: 'all', label: t('script-builder.editions.all') },
@@ -553,18 +543,18 @@
 					aria-label={t('script-builder.counts')}
 					data-testid="builder-counts"
 				>
-					{#each [SEATED, OTHERS] as group, i (i)}
+					{#each [SEATED.filter(gameHasType), OTHERS.filter(gameHasType)].filter((g) => g.length) as group, i (i)}
 						<div class="group" role="presentation">
 							{#each group as type (type)}
 								{@const n = counts?.[type] ?? 0}
-								{@const target = isSeated(type) ? expected[type] : undefined}
+								{@const target = isBotc && isSeated(type) ? expected[type] : undefined}
 								<span
 									class="type"
 									role="listitem"
 									data-type={type}
 									data-off={target !== undefined && n !== target ? '' : undefined}
 								>
-									<span class="label">{TYPE_PLURALS[type]}</span>
+									<span class="label">{typePlural(type)}</span>
 									<!-- The count and its usual number as one, e.g. "9/13". -->
 									<span class="nums"
 										><span class="n"><CountBadge count={n} testid="count-{type}" /></span
@@ -596,7 +586,7 @@
 				collapsibleKey="script-builder"
 				surface="page"
 				contained={false}
-				types={TYPES}
+				types={TYPES.filter(gameHasType)}
 				counts
 				marker={source === 'official' && !selectedOnly ? undefined : creatorOf}
 				pinTop="calc(var(--app-top) + {Math.max(0, bandHeight - 1)}px)"
@@ -645,8 +635,6 @@
 	</div>
 </Dialog>
 
-<ExpectedCountsDialog bind:open={expectedOpen} {expected} types={SEATED} custom={!!d.expected} />
-
 <ConfirmDialog
 	bind:open={replaceOpen}
 	title={t('script-builder.openReplace', { name: replacing?.name || t('common.none') })}
@@ -665,7 +653,12 @@
 	<p>{t('script-builder.clearBody')}</p>
 </ConfirmDialog>
 
-<CharacterBuilderDialog bind:open={builderOpen} savedId={builderSavedId} onsaved={builtCharacter} />
+<CharacterBuilderDialog
+	bind:open={builderOpen}
+	savedId={builderSavedId}
+	onsaved={builtCharacter}
+	{game}
+/>
 
 <style>
 	/* A max dialog doesn't scroll itself: its content does. */
@@ -673,30 +666,6 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
-	}
-	.details {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-2);
-	}
-	/* A row like the Teensyville switch above it: its name, then the control at the end. */
-	.expected {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		min-height: var(--tap-target);
-		font-family: var(--font-control);
-	}
-	.variation {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-	.variation span {
-		color: var(--on-surface-muted);
 	}
 	.list {
 		display: grid;

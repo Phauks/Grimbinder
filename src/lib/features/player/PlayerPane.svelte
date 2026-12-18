@@ -1,0 +1,358 @@
+<script lang="ts" module>
+	/**
+	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
+	 * room), Players the player's own Notes
+	 * and, in online play, the game's Chat after them, so Players still opens on the notes;
+	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
+	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
+	 */
+	export const PLAYER_PANE = {
+		game: ['script', 'night', 'day'],
+		players: ['notes', 'chat'],
+		more: ['theme', 'session']
+	} as const;
+	type Subject = keyof typeof PLAYER_PANE;
+	type View = (typeof PLAYER_PANE)[Subject][number];
+</script>
+
+<script lang="ts">
+	import { untrack, type Snippet } from 'svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import type { LoadedScript } from '#lib/core/data/index.ts';
+	import type { PublicRule } from '#lib/core/sync/public-projection.ts';
+	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
+	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
+	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
+	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
+	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
+	import { fillToBottom } from '#lib/ui/primitives/tabs-fill.ts';
+	import PlayerSheet from './PlayerSheet.svelte';
+	import SheetBackgroundSelect from './SheetBackgroundSelect.svelte';
+	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
+	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import type { TravellerInPlay } from './travellers-in-play.ts';
+
+	/**
+	 * A player's game screen: their grim, and the pane the Storyteller's board has beside it
+	 * (Trevor, 2026-12-17: "storyteller view seems much better, so we should look into
+	 * consolidation"), from the same frame (PaneScreen, SubjectPane). Beside the grim where the
+	 * screen is wide, always shown; on a phone the bar along the bottom picks the grim or a
+	 * subject over it (Trevor, 2026-12-17, "B Bottom tabs"). A script read with no game keeps
+	 * its own page of tabs (PlayerScriptTabs; Trevor, 2026-12-17: "Players should still be able
+	 * to just have a script page").
+	 */
+	interface Props {
+		script: LoadedScript;
+		players?: number;
+		inPlay?: readonly string[];
+		travellers?: readonly TravellerInPlay[];
+		rules?: readonly PublicRule[];
+		ruleCharacters?: readonly string[];
+		/** The player's grim, the board. */
+		grim: Snippet;
+		/** The player's own notes. */
+		notes: Snippet;
+		/** The day as the town saw it (PlayerDay), in a room or the Storyteller's player view. */
+		day?: Snippet;
+		/** The game's chat, in a room with one; `chatUnread` lines not yet read. */
+		chat?: Snippet;
+		chatUnread?: number;
+		/**
+		 * Where the game is up to, in the toolbar between ☰ and its buttons, as the day and
+		 * timer sit in the Storyteller's (PlayerStatusRow).
+		 */
+		status?: Snippet;
+		/** The toolbar's buttons, at its right (Print, Share). */
+		actions?: Snippet;
+		/** More's Session: leaving the game, a Local Grim's New game. None, no Session. */
+		session?: Snippet;
+		/**
+		 * The screen's tab as the script page names them (`script`, `night`, `grim`, `notes`):
+		 * set from outside, it turns the pane to that view or back to the grim.
+		 */
+		tab?: string;
+	}
+
+	let {
+		script,
+		players,
+		inPlay,
+		travellers,
+		rules,
+		ruleCharacters,
+		grim,
+		notes,
+		day,
+		chat,
+		chatUnread = 0,
+		status,
+		actions,
+		session,
+		tab = $bindable('script')
+	}: Props = $props();
+
+	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
+	const me = $derived(joinedRoom.player?.view?.me.name);
+
+	// Its own choice each time it opens: the grim cover's Player view starts afresh.
+	const choice = new PaneChoice<Subject, View>(PLAYER_PANE);
+
+	let screen = $state<HTMLElement>();
+	let width = $state(0);
+	let height = $state(0);
+	/** Inside a dialog (the Storyteller's player view), which keeps clear of the safe area. */
+	const inDialog = $derived(!!screen?.closest('[role="dialog"]'));
+	// A dialog's room under its header is too short to share between the grim and a pane under
+	// it, so there the grim keeps the whole room, with the bar along the bottom.
+	const placement = $derived.by(() => {
+		const at = besidePlacement(width, height, rootRem());
+		return inDialog && at === 'under' ? undefined : at;
+	});
+	$effect(() => {
+		choice.beside = !!placement;
+	});
+	$effect(() => {
+		if (screen) return fillToBottom(screen);
+	});
+
+	/** The tab as the script page names it: the grim while it shows, else the pane's view. */
+	function current(): string {
+		return choice.open && !choice.beside ? choice.view : 'grim';
+	}
+	// A tab set from outside (joining lands on the script, a seat to pick turns to the grim).
+	$effect.pre(() => {
+		const wanted = tab;
+		untrack(() => {
+			if (wanted === current()) return;
+			if (wanted === 'script' || wanted === 'night' || wanted === 'notes' || wanted === 'chat')
+				choice.show(wanted);
+			else choice.hide();
+		});
+	});
+	function choose(chosen: Subject | 'board') {
+		choice.choose(chosen);
+		tab = current();
+	}
+
+	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
+		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
+		{ value: 'players', label: t('room.players.title'), icon: 'players', count: chatUnread },
+		{ value: 'more', label: t('room.pane.more'), icon: 'more' }
+	]);
+	const bar = $derived<
+		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
+	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
+	const labels: Record<View, string> = {
+		script: t('player.tab.script'),
+		night: t('player.tab.night'),
+		day: t('player.tab.day'),
+		chat: t('voice.chat.title'),
+		notes: t('player.tab.notes'),
+		theme: t('settings.theme.title'),
+		session: t('room.pane.session')
+	};
+	// Chat only in a room with one, Day only where the room tells the day, Session only where
+	// there is a way out of the game.
+	const views = (subject: Subject) =>
+		PLAYER_PANE[subject]
+			.filter(
+				(view) =>
+					(view !== 'chat' || chat) && (view !== 'session' || session) && (view !== 'day' || day)
+			)
+			.map((view) => ({ value: view, label: labels[view] }));
+</script>
+
+<svelte:window bind:innerHeight={height} />
+
+<div
+	class="player-pane"
+	bind:this={screen}
+	bind:clientWidth={width}
+	data-beside={placement || undefined}
+>
+	<PaneScreen
+		{placement}
+		label={t('room.players.pane')}
+		room={inDialog
+			? 'var(--fill-room, 100dvh)'
+			: 'calc(var(--fill-room, 100dvh) - env(safe-area-inset-bottom))'}
+		edge={!inDialog}
+		tabs={bar}
+		value={choice.tab}
+		onChoose={choose}
+		scroll
+		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
+		testid="player-screen"
+		{pane}
+	>
+		<div class="board">
+			{#if status || actions}
+				<GameToolbar label={t('player.toolbar')}>
+					<!-- ☰ as on the Storyteller's board; the Storyteller's player view is a dialog, whose
+					     own X is its way back. -->
+					{#if !inDialog}<GameLead />{/if}
+					<span class="status">{@render status?.()}</span>
+					{@render actions?.()}
+				</GameToolbar>
+			{/if}
+			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use (overTop). -->
+			<div class="grim" inert={choice.open && !choice.beside}>
+				<ErrorBoundary area="play">{@render grim()}</ErrorBoundary>
+			</div>
+		</div>
+	</PaneScreen>
+</div>
+
+{#snippet pane()}
+	<div class="side-pane" data-at={placement ?? 'over'}>
+		<SubjectPane
+			{choice}
+			label={t('room.players.pane')}
+			{subjects}
+			{views}
+			viewsLabel={(subject) => t('room.pane.views', { subject })}
+			testid="player-pane"
+		>
+			{#snippet panel(view)}
+				<!-- A crash in one view replaces only that view. -->
+				<div class="view" class:fills={view === 'chat'} data-testid="player-pane-{view}">
+					<ErrorBoundary area="play">
+						{#if view === 'notes'}
+							{@render notes()}
+						{:else if view === 'theme'}
+							<!-- The board's looks beside the board, their preview, as the Storyteller's. -->
+							<!-- The script's light or dark sheet first, which the page's header had. -->
+							<div class="sheet-switch">
+								<SheetBackgroundSelect />
+								<!-- The one Settings, as the Theme sheet's cog opened it; a phone's pane closes
+								     first, so the grim is under it. -->
+								<IconButton
+									icon="settings"
+									label={me ? t('room.settingsNamed', { name: me }) : t('settings.title')}
+									data-testid="pane-settings"
+									onclick={() => {
+										choice.hide();
+										settingsDialog.show();
+									}}
+								/>
+							</div>
+							<ThemePanel />
+						{:else if view === 'session'}
+							{@render session?.()}
+						{:else if view === 'day'}
+							{@render day?.()}
+						{:else if view === 'chat'}
+							{@render chat?.()}
+						{:else}
+							<PlayerSheet
+								{view}
+								{script}
+								{players}
+								{inPlay}
+								{travellers}
+								{rules}
+								{ruleCharacters}
+							/>
+						{/if}
+					</ErrorBoundary>
+				</div>
+			{/snippet}
+		</SubjectPane>
+	</div>
+{/snippet}
+
+<style>
+	/* Beside the pane the grim keeps to the room it is given, as the Storyteller's board does
+	   (PlayerGrim); on a phone it keeps its size, and scrolls in its room (PaneScreen). */
+	.player-pane[data-beside] {
+		--board-floor: 0rem;
+	}
+	/* The toolbar over the grim, then the grim in the room left under it. */
+	.board {
+		--board-room: var(--panel-room);
+	}
+	.board:has(> :global(.game-toolbar)) > .grim {
+		--panel-room: calc(var(--board-room) - var(--board-toolbar-height));
+	}
+	/* Held at the top while a short phone's grim scrolls under it. */
+	.board > :global(.game-toolbar) {
+		position: sticky;
+		top: 0;
+		z-index: var(--z-raised);
+	}
+	/* Where the game is up to, between ☰ and the buttons (PlayerStatusRow). */
+	.status {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		align-items: center;
+		height: var(--tap-target);
+		--player-status-gap: 0rem;
+		/* The day's sky keeps to the row's height (PlayersDayStatus). */
+		--sky-max: calc(var(--tap-target) - var(--space-2));
+	}
+	.status > :global(*) {
+		flex: 1;
+		min-width: 0;
+	}
+	.sheet-switch {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+		padding-block: var(--space-2);
+	}
+	.status :global([data-testid='player-status-row']) {
+		height: 100%;
+		margin: 0;
+	}
+	/* What covers it keeps to the row's one line (Game over, Your character). */
+	.status :global(.cover) {
+		overflow: hidden;
+	}
+	.status :global(.cover :is(.summary, .action)) {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.status :global(.cover .summary) {
+		font-size: 0.95rem;
+		letter-spacing: 0;
+	}
+	/* The pane's own inset from the screen's edge, as the Storyteller's (BoardPane), inside each
+	   view's scroll box, so its scroll bar sits on the edge. */
+	.side-pane {
+		box-sizing: border-box;
+		height: 100%;
+		padding: var(--menu-inset) 0 0;
+		--pane-gutter: calc(var(--menu-inset) + var(--space-2));
+	}
+	/* Beside the grim its inset is the gutter's, the same on both sides. */
+	.side-pane[data-at='side'] {
+		margin-inline-start: calc(-1 * var(--space-3));
+	}
+	/* Each view scrolls on its own; the sheets reach out into its gutter (PlayerSheet). */
+	.view {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding-inline: var(--pane-gutter, 0rem);
+		padding-bottom: var(--space-3);
+		/* Room kept for the scrollbar, so nothing moves as it comes and goes (Trevor, 2026-11-17). */
+		scrollbar-gutter: stable;
+		overscroll-behavior: contain;
+		--sheet-bleed: var(--space-3);
+	}
+	/* The chat scrolls its own lines, with its box below them, as the Storyteller's does. */
+	.view.fills {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		padding-bottom: 0;
+	}
+</style>

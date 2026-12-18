@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane, storytellerPane } from './players.ts';
+import { messageStoryteller, words } from './storyteller-chat.ts';
 
 // The Storyteller's Game notes and Players beside the board (plan M86, Trevor 2026-11-15: "I
 // really like seeing the notes right next to the game grim"; "we should show on a player icon
@@ -17,7 +18,7 @@ async function nameSeat(page: Page, number: number, name: string) {
 	await expect(sheet).toBeHidden();
 }
 
-test("a seated player's message marks their seat, and the mark opens them in Players", async ({
+test("a seated player's message marks their seat, and the mark opens their chat", async ({
 	page,
 	browser
 }, testInfo) => {
@@ -46,12 +47,7 @@ test("a seated player's message marks their seat, and the mark opens them in Pla
 	await expect(seat.getByTestId('note-mark')).toHaveCount(0);
 
 	// Alex asks to talk.
-	await phone.getByTestId('message-button').tap();
-	const sheet = phone.getByRole('dialog', { name: 'Message the Storyteller' });
-	await sheet.getByRole('textbox', { name: 'Message' }).fill('Can we talk about my info?');
-	await sheet.getByText('Request a Storyteller consult', { exact: true }).tap();
-	await sheet.getByRole('button', { name: 'Send' }).tap();
-	await expect(sheet).toBeHidden();
+	await messageStoryteller(phone, 'Can we talk about my info?', { consult: true });
 
 	// The seat's note mark, lower right (the one free place on the rim), shows the messages
 	// icon in the accent colour for a consult.
@@ -61,27 +57,19 @@ test("a seated player's message marks their seat, and the mark opens them in Pla
 	await expect(page.getByRole('button', { name: /^Seat 3: Alex.*new message/ })).toBeVisible();
 	await page.screenshot({ path: `test-results/board-pane-mark-${testInfo.project.name}.png` });
 
-	// Tapping it opens Alex in Players, in the pane.
+	// Tapping it opens Alex's chat with the Storyteller, in the pane (Trevor, 2026-12-17: chat
+	// takes over messaging).
 	await mark.tap();
 	const pane = storytellerPane(page);
 	await expect(pane).toBeVisible();
 	await expect(
-		pane.getByRole('tablist', { name: 'Game' }).getByRole('tab', { name: /^Players/ })
+		pane.getByRole('tablist', { name: 'Players views' }).getByRole('tab', { name: /^Chat/ })
 	).toHaveAttribute('aria-selected', 'true');
-	const row = pane.getByTestId('room-player').filter({ hasText: 'Alex' });
-	await expect(row.getByRole('button').first()).toHaveAttribute('aria-expanded', 'true');
-	const item = row.getByTestId('room-player-sheet').getByTestId('inbox-item');
-	await expect(item).toContainText('Can we talk about my info?');
-	// Drawn as a note is: a line under it, the words in the notes' lighter well.
-	await expect(item.locator('.preview')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-	await page.screenshot({ path: `test-results/board-pane-players-${testInfo.project.name}.png` });
+	const thread = pane.getByTestId('chat-thread');
+	await expect(words(thread, 'Can we talk about my info?')).toBeVisible();
+	await page.screenshot({ path: `test-results/board-pane-chat-${testInfo.project.name}.png` });
 
 	// Read, the mark goes, as the seat has no notes of its own.
-	await item.tap();
-	const opened = page.getByRole('dialog', { name: 'Message', exact: true });
-	await expect(opened).toBeVisible();
-	await page.keyboard.press('Escape');
-	await expect(opened).toBeHidden();
 	await expect(mark).toHaveCount(0);
 	await closePane(page);
 	await phoneContext.close();

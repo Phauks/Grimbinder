@@ -6,6 +6,7 @@ import ph_archive_thin from '~icons/ph/archive-thin';
 import ph_armchair_thin from '~icons/ph/armchair-thin';
 import ph_arrow_arc_left_thin from '~icons/ph/arrow-arc-left-thin';
 import ph_arrow_arc_right_thin from '~icons/ph/arrow-arc-right-thin';
+import ph_arrow_bend_up_left_thin from '~icons/ph/arrow-bend-up-left-thin';
 import ph_arrow_bend_up_right_thin from '~icons/ph/arrow-bend-up-right-thin';
 import ph_arrow_clockwise_thin from '~icons/ph/arrow-clockwise-thin';
 import ph_arrow_counter_clockwise_thin from '~icons/ph/arrow-counter-clockwise-thin';
@@ -79,6 +80,7 @@ import ph_cylinder_thin from '~icons/ph/cylinder-thin';
 import ph_database_thin from '~icons/ph/database-thin';
 import ph_desk_thin from '~icons/ph/desk-thin';
 import ph_device_mobile_thin from '~icons/ph/device-mobile-thin';
+import ph_device_tablet_thin from '~icons/ph/device-tablet-thin';
 import ph_diamond_thin from '~icons/ph/diamond-thin';
 import ph_dice_five_thin from '~icons/ph/dice-five-thin';
 import ph_door_thin from '~icons/ph/door-thin';
@@ -162,6 +164,7 @@ import ph_mask_happy_thin from '~icons/ph/mask-happy-thin';
 import ph_mask_sad_thin from '~icons/ph/mask-sad-thin';
 import ph_megaphone_thin from '~icons/ph/megaphone-thin';
 import ph_megaphone_simple_thin from '~icons/ph/megaphone-simple-thin';
+import ph_microphone_thin from '~icons/ph/microphone-thin';
 import ph_microphone_slash_thin from '~icons/ph/microphone-slash-thin';
 import ph_minus_thin from '~icons/ph/minus-thin';
 import ph_minus_circle_thin from '~icons/ph/minus-circle-thin';
@@ -195,6 +198,7 @@ import ph_prohibit_thin from '~icons/ph/prohibit-thin';
 import ph_prohibit_inset_thin from '~icons/ph/prohibit-inset-thin';
 import ph_projector_screen_thin from '~icons/ph/projector-screen-thin';
 import ph_push_pin_thin from '~icons/ph/push-pin-thin';
+import ph_push_pin_slash_thin from '~icons/ph/push-pin-slash-thin';
 import ph_puzzle_piece_thin from '~icons/ph/puzzle-piece-thin';
 import ph_qr_code_thin from '~icons/ph/qr-code-thin';
 import ph_question_thin from '~icons/ph/question-thin';
@@ -226,11 +230,13 @@ import ph_speaker_high_thin from '~icons/ph/speaker-high-thin';
 import ph_spinner_thin from '~icons/ph/spinner-thin';
 import ph_square_thin from '~icons/ph/square-thin';
 import ph_square_split_horizontal_thin from '~icons/ph/square-split-horizontal-thin';
+import ph_squares_four_thin from '~icons/ph/squares-four-thin';
 import ph_stamp_thin from '~icons/ph/stamp-thin';
 import ph_star_thin from '~icons/ph/star-thin';
 import ph_star_half_thin from '~icons/ph/star-half-thin';
 import ph_stop_thin from '~icons/ph/stop-thin';
 import ph_stop_circle_thin from '~icons/ph/stop-circle-thin';
+import ph_storefront_thin from '~icons/ph/storefront-thin';
 import ph_sun_thin from '~icons/ph/sun-thin';
 import ph_sun_horizon_thin from '~icons/ph/sun-horizon-thin';
 import ph_swap_thin from '~icons/ph/swap-thin';
@@ -260,6 +266,7 @@ import ph_user_switch_thin from '~icons/ph/user-switch-thin';
 import ph_users_thin from '~icons/ph/users-thin';
 import ph_users_four_thin from '~icons/ph/users-four-thin';
 import ph_users_three_thin from '~icons/ph/users-three-thin';
+import ph_video_camera_thin from '~icons/ph/video-camera-thin';
 import ph_video_camera_slash_thin from '~icons/ph/video-camera-slash-thin';
 import ph_warning_thin from '~icons/ph/warning-thin';
 import ph_warning_circle_thin from '~icons/ph/warning-circle-thin';
@@ -276,6 +283,7 @@ const icons: IconMap = {
 	'ph:armchair-thin': ph_armchair_thin,
 	'ph:arrow-arc-left-thin': ph_arrow_arc_left_thin,
 	'ph:arrow-arc-right-thin': ph_arrow_arc_right_thin,
+	'ph:arrow-bend-up-left-thin': ph_arrow_bend_up_left_thin,
 	'ph:arrow-bend-up-right-thin': ph_arrow_bend_up_right_thin,
 	'ph:arrow-clockwise-thin': ph_arrow_clockwise_thin,
 	'ph:arrow-counter-clockwise-thin': ph_arrow_counter_clockwise_thin,
@@ -349,6 +357,7 @@ const icons: IconMap = {
 	'ph:database-thin': ph_database_thin,
 	'ph:desk-thin': ph_desk_thin,
 	'ph:device-mobile-thin': ph_device_mobile_thin,
+	'ph:device-tablet-thin': ph_device_tablet_thin,
 	'ph:diamond-thin': ph_diamond_thin,
 	'ph:dice-five-thin': ph_dice_five_thin,
 	'ph:door-thin': ph_door_thin,
@@ -432,6 +441,7 @@ const icons: IconMap = {
 	'ph:mask-sad-thin': ph_mask_sad_thin,
 	'ph:megaphone-thin': ph_megaphone_thin,
 	'ph:megaphone-simple-thin': ph_megaphone_simple_thin,
+	'ph:microphone-thin': ph_microphone_thin,
 	'ph:microphone-slash-thin': ph_microphone_slash_thin,
 	'ph:minus-thin': ph_minus_thin,
 	'ph:minus-circle-thin': ph_minus_circle_thin,
@@ -465,6 +475,7 @@ const icons: IconMap = {
 	'ph:prohibit-inset-thin': ph_prohibit_inset_thin,
 	'ph:projector-screen-thin': ph_projector_screen_thin,
 	'ph:push-pin-thin': ph_push_pin_thin,
+	'ph:push-pin-slash-thin': ph_push_pin_slash_thin,
 	'ph:puzzle-piece-thin': ph_puzzle_piece_thin,
 	'ph:qr-code-thin': ph_qr_code_thin,
 	'ph:question-thin': ph_question_thin,
@@ -496,11 +507,13 @@ const icons: IconMap = {
 	'ph:spinner-thin': ph_spinner_thin,
 	'ph:square-thin': ph_square_thin,
 	'ph:square-split-horizontal-thin': ph_square_split_horizontal_thin,
+	'ph:squares-four-thin': ph_squares_four_thin,
 	'ph:stamp-thin': ph_stamp_thin,
 	'ph:star-thin': ph_star_thin,
 	'ph:star-half-thin': ph_star_half_thin,
 	'ph:stop-thin': ph_stop_thin,
 	'ph:stop-circle-thin': ph_stop_circle_thin,
+	'ph:storefront-thin': ph_storefront_thin,
 	'ph:sun-thin': ph_sun_thin,
 	'ph:sun-horizon-thin': ph_sun_horizon_thin,
 	'ph:swap-thin': ph_swap_thin,
@@ -530,6 +543,7 @@ const icons: IconMap = {
 	'ph:users-thin': ph_users_thin,
 	'ph:users-four-thin': ph_users_four_thin,
 	'ph:users-three-thin': ph_users_three_thin,
+	'ph:video-camera-thin': ph_video_camera_thin,
 	'ph:video-camera-slash-thin': ph_video_camera_slash_thin,
 	'ph:warning-thin': ph_warning_thin,
 	'ph:warning-circle-thin': ph_warning_circle_thin,

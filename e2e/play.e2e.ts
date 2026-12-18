@@ -1,5 +1,5 @@
 import { expectInRoom } from './player-status.ts';
-import { notesToggle, openNotes, tabNames } from './tabs.ts';
+import { notesToggle, openNotes, tabNames, openTab, expectOnGrim } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	addNote,
@@ -11,7 +11,13 @@ import {
 	noteTitle,
 	rewriteNote
 } from './notes.ts';
-import { openCogSettings, openPlayerSettings, openProfile, setPlayerName } from './player-name.ts';
+import {
+	openCogSettings,
+	openPlayerSettings,
+	openProfile,
+	setPlayerName,
+	expectSettingsNamed
+} from './player-name.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
 import { toBoard, chooseScript } from './new-game.ts';
@@ -218,7 +224,7 @@ test('the tabs sit in a bar along the bottom, the chosen one filled', async ({ p
 		true
 	);
 	// A long one keeps it there while the page scrolls under it.
-	await page.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(page, 'Script');
 	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
 	await atBottom();
 	// And at the end of the page, where it meets the screen's edge just the same.
@@ -287,7 +293,7 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	await under();
 
 	// Beside the Grim too, the same notes, still written in.
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	await expect(page.getByTestId('grim-seat').first()).toBeVisible();
 	await expectNotes(notes, ['Day 1: Seat 3 claims Chef']);
 
@@ -296,7 +302,7 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	await expect
 		.poll(async () => (await notes.boundingBox())!.x)
 		.toBeGreaterThan((await page.getByRole('tabpanel', { name: 'Grim' }).boundingBox())!.x + 400);
-	await page.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(page, 'Script');
 	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 	const box = (await notes.boundingBox())!;
 	expect(box.y).toBeGreaterThanOrEqual(-1);
@@ -421,12 +427,8 @@ test('the script tab lists characters by type with their abilities', async ({ pa
 	await expect(empath).toContainText('Each night, you learn how many of your 2 alive neighbors');
 	await empath.getByRole('button', { name: /Empath/ }).tap();
 	await expect(page.getByRole('dialog', { name: 'Empath' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Open wiki' })).toHaveAttribute(
-		'href',
-		/wiki\.bloodontheclocktower\.com\/Empath/
-	);
 	await page.keyboard.press('Escape');
-	// Wait for the dialog to go: its wiki section list has a Jinxes button too.
+	// Wait for the dialog to go: its contents list has a Jinxes button too.
 	await expect(page.getByRole('dialog', { name: 'Empath' })).toBeHidden();
 	// No jinxes on the script, no Jinxes section, as with Fabled and Loric (Trevor, 2026-11-03).
 	const panel = page.getByRole('tabpanel', { name: 'Script' });
@@ -500,7 +502,7 @@ test('tapping a player count highlights its column, and it is remembered', async
 
 test('First night and Other nights each close from their header, remembered', async ({ page }) => {
 	// Trevor, 2026-10-19: both nights collapsible.
-	await page.getByRole('tab', { name: 'Night', exact: true }).tap();
+	await openTab(page, 'Night');
 	const first = page.getByRole('button', { name: 'First night' });
 	const other = page.getByRole('button', { name: 'Other nights' });
 	await expect(first).toHaveAttribute('aria-expanded', 'true');
@@ -515,7 +517,7 @@ test('First night and Other nights each close from their header, remembered', as
 	await expect(page.locator('section[data-night="first"] li[data-step="poisoner"]')).toBeHidden();
 	await expect(page.locator('section[data-night="other"] li[data-step="poisoner"]')).toBeVisible();
 	await page.reload();
-	await page.getByRole('tab', { name: 'Night', exact: true }).tap();
+	await openTab(page, 'Night');
 	await expect(first).toHaveAttribute('aria-expanded', 'false');
 	await expect(other).toHaveAttribute('aria-expanded', 'true');
 });
@@ -525,7 +527,7 @@ test('each heading stays pinned at the top while its section scrolls, then hands
 }) => {
 	// Trevor, 2026-10-31: "pin first night and other night while scrolling", "probably just for
 	// everything": every caret section's header (Collapsible) pins within its own section.
-	await page.getByRole('tab', { name: 'Night', exact: true }).tap();
+	await openTab(page, 'Night');
 	const first = page.getByRole('button', { name: 'First night' });
 	const other = page.getByRole('button', { name: 'Other nights' });
 	const top = (l: typeof first) => l.evaluate((el) => el.getBoundingClientRect().top);
@@ -553,7 +555,7 @@ test('each heading stays pinned at the top while its section scrolls, then hands
 });
 
 test("the night order shows who wakes, with TPI's night text", async ({ page }) => {
-	await page.getByRole('tab', { name: 'Night', exact: true }).tap();
+	await openTab(page, 'Night');
 	const first = page.locator('section[data-night="first"]');
 	// Every step is the character row, Dusk, Dawn and the info steps with their own picture
 	// in the ring (Trevor, 2026-11-05); Minion info and Demon info are a red M and D (Trevor,
@@ -818,7 +820,7 @@ test("the Grim tab's board and its reminder tray fit above the tab bar, with no 
 	// the seats under a token in hand.
 	if (test.info().project.name === 'phone') await page.setViewportSize({ width: 448, height: 997 });
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const town = page.getByTestId('player-grim');
 	const bar = page.locator('[data-bottom-bar]');
 	// The tray is the town's foot (tray-ring.ts), so the town's bottom is the tray's.
@@ -1099,7 +1101,7 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	// No "set your name" box at the top, not even before a name (Trevor, 2026-10-27: "I just
 	// want that whole thing gone").
 	await expect(row).toBeHidden();
-	await expect(page.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(page);
 	const sheet = await openProfile(page);
 	// The name has its own modal with Save; Settings' other rows change at once (Trevor,
 	// 2026-10-27).
@@ -1109,14 +1111,14 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await expectInRoom(page);
-	// The cog at the top is named for it (plan E2), and the empty room box leaves the row
+	// The cog is named for it (plan E2), and the empty room box leaves the row
 	// (Trevor, 2026-10-26: "remove the empty space next to the game state tracker").
-	await expect(page.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expectSettingsNamed(page, 'Alex');
 	await expect(row).toBeHidden();
 
-	// The cog stays at the top of every tab.
+	// The toolbar stays in view over every view.
 	await openNotes(page);
-	await expect(page.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Share script' })).toBeVisible();
 
 	// Share script hands on the room's link and code (plan J20).
 	await page.getByRole('button', { name: 'Share script' }).tap();
@@ -1133,6 +1135,6 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	// /play itself shows the same room, while the phone is in it.
 	await page.goto('/play');
 	await expectInRoom(page);
-	await expect(page.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expectSettingsNamed(page, 'Alex');
 	await st.context().close();
 });

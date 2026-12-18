@@ -12,14 +12,13 @@ import {
 	clearDatabases,
 	GAMES_DB,
 	isAppKey,
-	isWikiKey,
 	NOTES_DB,
 	removeKeys,
 	SCRIPTS_DB
 } from './device-data.ts';
 
 export type StorageItemId =
-	'games' | 'notes' | 'scripts' | 'other-databases' | 'settings' | 'wiki' | 'icons' | 'app';
+	'games' | 'notes' | 'scripts' | 'other-databases' | 'settings' | 'icons' | 'app';
 
 export interface StorageItem {
 	id: StorageItemId;
@@ -38,7 +37,6 @@ export const STORAGE_ITEM_IDS: readonly StorageItemId[] = [
 	'scripts',
 	'settings',
 	'other-databases',
-	'wiki',
 	'icons',
 	'app'
 ];
@@ -78,9 +76,6 @@ export function keyBytes(storage: Storage, matches: (key: string) => boolean): n
 	}
 	return sum;
 }
-
-/** Settings and other small app keys; wiki copies are their own row. */
-const isSettingsKey = (key: string) => isAppKey(key) && !isWikiKey(key);
 
 async function appDatabases(): Promise<string[]> {
 	const listed = (await indexedDB.databases?.().catch(() => [])) ?? [];
@@ -172,8 +167,7 @@ export async function measureStorage(): Promise<StorageItem[]> {
 		notes: present(NOTES_DB) ? await databaseBytes(NOTES_DB) : 0,
 		scripts: present(SCRIPTS_DB) ? await databaseBytes(SCRIPTS_DB) : 0,
 		'other-databases': await sizeOf(others),
-		settings: keyBytes(localStorage, isSettingsKey) + keyBytes(sessionStorage, isAppKey),
-		wiki: keyBytes(localStorage, isWikiKey),
+		settings: keyBytes(localStorage, isAppKey) + keyBytes(sessionStorage, isAppKey),
 		icons: await cacheBytes((name) => name === RUNTIME_CACHE),
 		app: await cacheBytes(isBuildCache)
 	};
@@ -196,10 +190,9 @@ export async function clearItems(ids: ReadonlySet<StorageItemId>): Promise<void>
 	}
 	await clearDatabases(databases);
 	if (ids.has('settings')) {
-		removeKeys(localStorage, isSettingsKey);
+		removeKeys(localStorage, isAppKey);
 		removeKeys(sessionStorage, isAppKey);
 	}
-	if (ids.has('wiki')) removeKeys(localStorage, isWikiKey);
 	if (ids.has('icons')) {
 		try {
 			await emptyCache(caches, RUNTIME_CACHE);

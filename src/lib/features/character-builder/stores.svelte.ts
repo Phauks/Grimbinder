@@ -1,7 +1,13 @@
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import type { CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { characterEntry } from '#lib/core/rules/character-builder.ts';
-import { emptyCharacterDraft, parseCharacterDraft, type CharacterDraft } from './draft.ts';
+import {
+	emptyCharacterDraft,
+	parseCharacterDraft,
+	withGameType,
+	type CharacterDraft
+} from './draft.ts';
+import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import {
 	parseSavedCharacters,
 	SAVED_CHARACTERS_VERSION,
@@ -50,6 +56,17 @@ export class CharacterBuilderDraft {
 		this.#set({ ...this.#draft, fields });
 	}
 
+	/** Builds for another game; the type becomes one of its own when the game has no such type. */
+	setGame(game: string): void {
+		const next: CharacterDraft = {
+			...this.#draft,
+			fields: withGameType(this.#draft.fields, game)
+		};
+		if (game === DEFAULT_GAME) delete next.game;
+		else next.game = game;
+		this.#set(next);
+	}
+
 	setEditing(savedId: string | undefined): void {
 		const next = { ...this.#draft, editing: savedId };
 		if (!savedId) delete next.editing;
@@ -60,9 +77,9 @@ export class CharacterBuilderDraft {
 		this.#set(draft);
 	}
 
-	/** Starts a new character, its name not one of `taken`. */
+	/** Starts a new character for the same game, its name not one of `taken`. */
 	clear(taken: Iterable<string> = []): void {
-		this.#set(emptyCharacterDraft(taken));
+		this.#set(emptyCharacterDraft(taken, this.#draft.game));
 	}
 }
 
@@ -101,11 +118,16 @@ class SavedCharacterList {
 		return this.#list.find((c) => c.savedId === savedId);
 	}
 
-	/** Saves over `savedId`, or as a new character; returns the saved id. */
-	save(fields: CharacterFields, savedId?: string): string {
+	/** Saves over `savedId`, or as a new character for `game`; returns the saved id. */
+	save(fields: CharacterFields, savedId?: string, game?: string): string {
 		const entry = characterEntry($state.snapshot(fields) as CharacterFields);
 		const id = savedId && this.get(savedId) ? savedId : newSavedId();
-		const saved: SavedCharacter = { savedId: id, entry, updatedAt: Date.now() };
+		const saved: SavedCharacter = {
+			savedId: id,
+			entry,
+			...(game && game !== DEFAULT_GAME ? { game } : {}),
+			updatedAt: Date.now()
+		};
 		this.#set([saved, ...this.#list.filter((c) => c.savedId !== id)]);
 		return id;
 	}

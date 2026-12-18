@@ -1,8 +1,9 @@
 {
 	"id": "botc",
 	"name": "Blood on the Clocktower",
-	"version": 1,
+	"version": 5,
 	"source": "https://wiki.bloodontheclocktower.com/Rules_Explanation",
+	"about": "A social deduction game run by a Storyteller. Each player has a character with its own ability: the good team hunts the Demon, while the evil team hides it and lies.",
 	"terms": {
 		"host": "Storyteller",
 		"elimination": "Execution",
@@ -14,13 +15,19 @@
 		{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
 		{ "id": "minion", "one": "Minion", "many": "Minions", "alignment": "evil" },
 		{ "id": "demon", "one": "Demon", "many": "Demons", "alignment": "evil" },
-		{ "id": "traveller", "one": "Traveller", "many": "Travellers" },
-		{ "id": "fabled", "one": "Fabled", "many": "Fabled" },
-		{ "id": "loric", "one": "Loric", "many": "Loric" }
+		{ "id": "traveller", "one": "Traveller", "many": "Travellers", "role": "joins" },
+		{ "id": "fabled", "one": "Fabled", "many": "Fabled", "role": "rule" },
+		{ "id": "loric", "one": "Loric", "many": "Loric", "role": "rule" }
 	],
 	"alignments": [
 		{ "id": "good", "name": "Good", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
-		{ "id": "evil", "name": "Evil", "informed": true, "win": [{ "aliveAtMost": 2 }] }
+		{
+			"id": "evil",
+			"name": "Evil",
+			"informed": true,
+			"informedFrom": 7,
+			"win": [{ "aliveAtMost": 2 }]
+		}
 	],
 	"setup": {
 		"kind": "table",
@@ -41,6 +48,368 @@
 		}
 	},
 	"day": { "kind": "block", "votes": "sequence" },
+	"nominations": { "perDay": 1, "livingOnly": true, "nominatedOnce": true, "executionsPerDay": 1 },
 	"death": { "reveal": "none", "speak": true, "vote": "once" },
-	"night": { "kind": "host" }
+	"night": { "kind": "host", "bluffs": true },
+	"rulebook": [
+		{
+			"id": "poisoned",
+			"term": "Poisoned",
+			"variants": ["poison", "poisons", "poisoning"],
+			"text": "The player's ability stops working while they are poisoned, but they are not told. The Storyteller acts as if the ability works, and any information it gives may be false."
+		},
+		{
+			"id": "healthy",
+			"term": "Healthy",
+			"text": "Neither drunk nor poisoned: the player's ability works as written."
+		},
+		{
+			"id": "drunk",
+			"term": "Drunk",
+			"variants": ["drunkenness"],
+			"text": "Like poisoned: the ability does nothing and its information may be false, and the player is not told. A character that is drunk for the whole game thinks it is something else."
+		},
+		{
+			"id": "sober",
+			"term": "Sober",
+			"text": "Not drunk. A sober player whose ability is not otherwise stopped has it working."
+		},
+		{
+			"id": "mad",
+			"term": "Mad",
+			"variants": ["madness"],
+			"text": "Trying to convince the group of something. A player who must be mad about a claim has to act as if it is true, or the Storyteller may punish them as their ability says."
+		},
+		{
+			"id": "might",
+			"term": "Might",
+			"text": "The Storyteller decides whether it happens. It may happen or not, as they think best for the game."
+		},
+		{
+			"id": "register",
+			"term": "Register",
+			"variants": ["registers", "registered", "registering"],
+			"text": "How a player shows up to other abilities. A player can register as a different character, character type or alignment than they are, as the Storyteller chooses, while their ability allows it."
+		},
+		{
+			"id": "alive-neighbors",
+			"term": "Alive neighbours",
+			"variants": [
+				"alive neighbors",
+				"alive neighbor",
+				"alive neighbour",
+				"living neighbors",
+				"living neighbours"
+			],
+			"text": "The two nearest living players, one on each side, skipping anyone dead between."
+		},
+		{
+			"id": "neighbors",
+			"term": "Neighbors",
+			"variants": ["neighbor", "neighbours", "neighbour", "neighboring", "neighbouring"],
+			"text": "The two players seated directly on either side, alive or dead."
+		},
+		{
+			"id": "in-play",
+			"term": "In play",
+			"variants": ["in-play"],
+			"text": "A character is in play if a player has it right now, whether they know it or not."
+		},
+		{
+			"id": "not-in-play",
+			"term": "Not in play",
+			"variants": ["not-in-play"],
+			"text": "No player has that character right now. Characters not in play may be used as bluffs."
+		},
+		{
+			"id": "start-knowing",
+			"term": "Start knowing",
+			"variants": ["starts knowing"],
+			"text": "The ability gives its information on the first night only."
+		},
+		{
+			"id": "each-night-star",
+			"term": "Each night*",
+			"text": "The ability acts every night except the first."
+		},
+		{
+			"id": "once-per-game",
+			"term": "Once per game",
+			"text": "The ability can be used only one time. It is used up even if it had no effect, such as when the player was drunk or poisoned."
+		},
+		{
+			"id": "choose",
+			"term": "Choose",
+			"variants": ["chooses", "chose", "chosen"],
+			"text": "The player picks a player or character with their ability. At night they point; by day they say it aloud unless the ability says otherwise."
+		},
+		{
+			"id": "alive",
+			"term": "Alive",
+			"text": "A player who has not died. Living players may nominate and vote freely, and their abilities work."
+		},
+		{
+			"id": "dead",
+			"term": "Dead",
+			"text": "A dead player has no ability, cannot nominate, and has one vote left for the rest of the game. They are still in the game and win or lose with their team."
+		},
+		{
+			"id": "execution",
+			"term": "Execution",
+			"variants": ["executions", "execute", "executes", "executed", "executee"],
+			"text": "The death the town chooses by day: the player with the most votes, if enough voted, is executed. Only one execution can happen each day."
+		},
+		{
+			"id": "exile",
+			"term": "Exile",
+			"variants": ["exiles", "exiled"],
+			"text": "The removal of a Traveller by group vote. Anyone may call for it, and it needs at least half of all players voting, dead included."
+		},
+		{
+			"id": "nomination",
+			"term": "Nomination",
+			"variants": ["nominations", "nominate", "nominates", "nominated", "nominating", "nominee"],
+			"text": "A living player calls for another player to face a vote. Each player may nominate once a day and be nominated once a day."
+		},
+		{
+			"id": "vote",
+			"term": "Vote",
+			"variants": ["votes", "voted", "voting", "voter", "voters"],
+			"text": "Raising a hand for the nominated player while the count goes round. Living players vote as often as they like; dead players vote once more in the game."
+		},
+		{
+			"id": "public",
+			"term": "Public",
+			"variants": ["publicly"],
+			"text": "Said or done where everyone can see or hear it."
+		},
+		{
+			"id": "private",
+			"term": "Private",
+			"variants": ["privately"],
+			"text": "Between the Storyteller and one player only, unseen by the others."
+		},
+		{
+			"id": "think",
+			"term": "Think",
+			"variants": ["thinks"],
+			"text": "What a player believes, which may be wrong. A player who thinks they are a character may really be another one."
+		},
+		{
+			"id": "dawn",
+			"term": "Dawn",
+			"text": "The end of the night, when the Storyteller wakes everyone and the day begins."
+		},
+		{
+			"id": "dusk",
+			"term": "Dusk",
+			"text": "The start of the night, when everyone closes their eyes."
+		},
+		{
+			"id": "resurrected",
+			"term": "Resurrected",
+			"variants": ["resurrect", "resurrects", "regurgitated", "reborn"],
+			"text": "Brought back to life. The player regains their ability and their votes."
+		},
+		{ "id": "tomorrow", "term": "Tomorrow", "text": "The next day, after the coming night." },
+		{
+			"id": "false-info",
+			"term": "False info",
+			"text": "Information that is not true. A drunk or poisoned player, or certain abilities, may be given false information."
+		},
+		{ "id": "true-info", "term": "True info", "text": "Information that is correct." },
+		{
+			"id": "alignment",
+			"term": "Alignment",
+			"variants": ["alignments"],
+			"text": "Which team a player is on: good or evil."
+		},
+		{
+			"id": "info-token",
+			"term": "Info token",
+			"variants": ["info tokens"],
+			"text": "A card the Storyteller shows a player to tell them something, such as \"You are\" or \"This is the Demon\"."
+		},
+		{
+			"id": "reminder-token",
+			"term": "Reminder token",
+			"variants": ["reminder tokens"],
+			"text": "A small token the Storyteller places in the Grimoire to track an ability's effect, such as who is poisoned."
+		},
+		{
+			"id": "grimoire",
+			"term": "Grimoire",
+			"text": "The Storyteller's record of the game: every player's character, alignment and reminder tokens."
+		},
+		{
+			"id": "townsfolk",
+			"term": "Townsfolk",
+			"text": "Good characters with abilities that help the town find the Demon."
+		},
+		{
+			"id": "outsider",
+			"term": "Outsider",
+			"variants": ["outsiders"],
+			"text": "Good characters whose abilities tend to hurt the good team."
+		},
+		{
+			"id": "minion",
+			"term": "Minion",
+			"variants": ["minions"],
+			"text": "Evil characters who help the Demon, usually by confusing or harming the good team."
+		},
+		{
+			"id": "demon",
+			"term": "Demon",
+			"variants": ["demons"],
+			"text": "The evil character type the good team must kill. If the Demon dies, good usually wins."
+		},
+		{
+			"id": "the-demon",
+			"term": "Demon, The",
+			"variants": ["the demon"],
+			"text": "The player whose character is the Demon in play."
+		},
+		{
+			"id": "traveller",
+			"term": "Traveller",
+			"variants": ["travellers", "traveler", "travelers"],
+			"text": "Characters for players who join late or leave early. Each picks good or evil when given, and can be exiled."
+		},
+		{
+			"id": "fabled",
+			"term": "Fabled",
+			"text": "Characters the Storyteller adds to the game to change its rules, not held by any player."
+		},
+		{
+			"id": "minion-info",
+			"term": "Minion info",
+			"text": "On the first night, the Minions learn who the Demon is and who the other Minions are."
+		},
+		{
+			"id": "demon-info",
+			"term": "Demon info",
+			"text": "On the first night, the Demon learns who its Minions are and three good characters not in play to bluff as."
+		},
+		{
+			"id": "good",
+			"term": "Good",
+			"text": "The team of Townsfolk and Outsiders. Good wins when the Demon dies."
+		},
+		{
+			"id": "evil",
+			"term": "Evil",
+			"text": "The team of the Demon and Minions. Evil wins when only two players are left alive."
+		},
+		{
+			"id": "good-character",
+			"term": "Good character",
+			"variants": ["good characters"],
+			"text": "A Townsfolk or an Outsider."
+		},
+		{
+			"id": "evil-character",
+			"term": "Evil character",
+			"variants": ["evil characters"],
+			"text": "A Minion or a Demon."
+		},
+		{
+			"id": "team",
+			"term": "Team",
+			"variants": ["teams"],
+			"text": "Good or evil: the side a player wins or loses with."
+		},
+		{
+			"id": "type",
+			"term": "Type",
+			"variants": ["types"],
+			"text": "Which group a character belongs to: Townsfolk, Outsider, Minion, Demon, Traveller or Fabled."
+		},
+		{
+			"id": "each-night",
+			"term": "Each night",
+			"text": "The ability acts every night, the first included."
+		},
+		{
+			"id": "win",
+			"term": "Win",
+			"variants": ["wins", "won", "winning"],
+			"text": "The game ends and that team is the winner. Every player on the team wins, alive or dead."
+		},
+		{
+			"id": "ability",
+			"term": "Ability",
+			"variants": ["abilities"],
+			"text": "What a character can do or knows, as written on its token."
+		},
+		{
+			"id": "storyteller",
+			"term": "Storyteller",
+			"text": "The person who runs the game. They know every character and decide whatever the rules leave open."
+		},
+		{
+			"id": "vote-token",
+			"term": "Vote token",
+			"variants": ["vote tokens"],
+			"text": "The token a dead player holds for their last vote, used up when they vote."
+		},
+		{
+			"id": "script",
+			"term": "Script",
+			"text": "The list of characters that may be in this game."
+		},
+		{
+			"id": "player",
+			"term": "Player",
+			"variants": ["players"],
+			"text": "Anyone playing in the game, not the Storyteller."
+		},
+		{
+			"id": "night",
+			"term": "Night",
+			"variants": ["nights"],
+			"text": "The phase when players close their eyes and the Storyteller wakes characters in order to use their abilities."
+		},
+		{
+			"id": "character",
+			"term": "Character",
+			"variants": ["characters"],
+			"text": "The role a player has, with its ability."
+		},
+		{
+			"id": "character-token",
+			"term": "Character token",
+			"variants": ["character tokens"],
+			"text": "The token that shows a character, kept in the Grimoire beside the player's seat."
+		},
+		{
+			"id": "wake",
+			"term": "Wake",
+			"variants": ["wakes", "woken", "waking"],
+			"text": "The Storyteller signals a player to open their eyes at night, so they can use or learn from their ability."
+		},
+		{
+			"id": "day",
+			"term": "Day",
+			"variants": ["days"],
+			"text": "The phase when players talk, nominate and vote, with their eyes open."
+		},
+		{
+			"id": "info",
+			"term": "Info",
+			"text": "Information a character learns from the Storyteller."
+		},
+		{
+			"id": "lose",
+			"term": "Lose",
+			"variants": ["loses", "lost", "losing"],
+			"text": "The game ends and that team did not win."
+		},
+		{
+			"id": "declare",
+			"term": "Declare",
+			"variants": ["declares", "declared"],
+			"text": "Say aloud to the group."
+		}
+	]
 }

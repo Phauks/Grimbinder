@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import RimPill from '#lib/ui/seating/RimPill.svelte';
 	import SeatNoteMark from '#lib/ui/seating/SeatNoteMark.svelte';
@@ -9,7 +11,6 @@
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import HeldAbilityPill from '#lib/features/grimoire/HeldAbilityPill.svelte';
-	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import { swallowNextClick } from '#lib/ui/tap.ts';
@@ -130,6 +131,8 @@
 	/** The seated player's own picture in the room (2026-10-27), in place of their initials. */
 	const pictureOf = seatPictureOf();
 	const picture = $derived(seat.avatar ? pictureOf(seat.seatId) : undefined);
+	/** The call's faces on the seats (online play, the On the seats view). */
+	const gameCall = gameCallOf();
 	/** What the seated player has sent that the Storyteller hasn't read (plan M86). */
 	const messages = $derived.by(() => {
 		const host = roomHost();
@@ -251,13 +254,7 @@
 
 {#snippet face()}
 	{#if character}
-		<CharacterToken
-			{character}
-			alignment={seat.alignment}
-			{size}
-			showName={preferences.current.tokenAppearance.boardNames}
-			{nightNumbers}
-		/>
+		<CharacterToken {character} alignment={seat.alignment} {size} showName {nightNumbers} />
 	{/if}
 {/snippet}
 
@@ -353,7 +350,9 @@
 		{misfit}
 		drop={dropTarget}
 		from={dragFrom}
+		camera={gameCall?.onSeats.has(seat.seatId) ? camera : undefined}
 	/>
+	{#snippet camera(covers: boolean)}<SeatCamera seatId={seat.seatId} {covers} />{/snippet}
 </button>
 
 <style>

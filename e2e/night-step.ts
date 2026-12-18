@@ -24,12 +24,13 @@ export const walkNext = (page: Page) =>
 
 /** Opens tonight's step from the strip on a phone; beside the board the pane already shows it. */
 export async function openWalkStep(page: Page): Promise<void> {
-	// The Game sheet may already be open on it (it follows the walk); a tap would land in it.
-	if (await page.getByRole('dialog', { name: 'Game' }).isVisible()) return;
+	// A phone's pane may already be open on it (it follows the walk); a tap would land in it.
+	const pane = page.getByRole('region', { name: 'Game', exact: true });
+	if (await pane.isVisible()) return;
 	const strip = page.getByTestId('night-strip');
 	if (!(await strip.isVisible())) return;
 	// A click on the button itself: its text names characters, and a tap on a name opens that
 	// character instead.
 	await strip.locator('button.step').dispatchEvent('click');
-	await page.getByRole('dialog', { name: 'Game' }).waitFor();
+	await pane.waitFor();
 }

@@ -16,6 +16,7 @@ export const lab = {
 	'lab.next': 'Next jinx partner',
 	'lab.position': '{at} of {total}',
 	'lab.filler': 'Other seats from',
+	'lab.game': 'Game',
 	'lab.filler.all': 'Every character',
 	'lab.setupTokens': 'Apply setup tokens',
 	'lab.startOn': 'Start on',
@@ -23,6 +24,6 @@ export const lab = {
 	'lab.startOn.day': 'Day {day}',
 	'lab.load': 'Load game',
 	'lab.loading': 'Loading',
-	'lab.screen': 'Storyteller screen',
-	'lab.storyteller': 'Storyteller'
+	'lab.screen': '{Host} screen',
+	'lab.storyteller': '{Host}'
 } as const;

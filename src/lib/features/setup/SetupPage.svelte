@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -52,7 +53,8 @@
 		LUNATIC_SET,
 		randomBelieverBluffs,
 		randomBluffs,
-		toggleDemonBluff
+		toggleDemonBluff,
+		bluffsInGame
 	} from '#lib/features/bluffs/bluffs.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerCountSheet from './PlayerCountSheet.svelte';
@@ -108,8 +110,8 @@
 				)
 			: []
 	);
-	// Travellers past 15 players, with every other Traveller listed when too few (core).
-	const travellersNeeded = $derived(travellerRange(s.players).min);
+	// Travellers past the game's table, with every other Traveller listed when too few (core).
+	const travellersNeeded = $derived(travellerRange(s.players, 0, rulesetOf(game?.script)).min);
 	const otherTravellers = $derived(
 		data ? moreTravellers([...choices, ...editionTravellers], data.characters) : []
 	);
@@ -482,6 +484,8 @@
 	// an invalid draw"); when none fits, the selection stays and the toast says why.
 	function random() {
 		const result = validRandomSelection({
+			// The game's own table and words (Ultimate Werewolf's, not Blood on the Clocktower's).
+			script,
 			players: s.players,
 			// A fresh draw on every tap (Trevor, 2026-10-16), not a top-up of the current one,
 			// except for the characters the Storyteller locked (Trevor, 2026-10-19).
@@ -662,11 +666,9 @@
 					/>
 				{/snippet}
 			</SelectionList>
-			<!--
-			The Demon's bluffs, from the characters chosen here rather than on the Draw screen the
-			players use (Trevor, 2026-10-18). Always there, even before a Demon is chosen.
-		-->
-			{#if game && port.lookup}
+			<!-- The Demon's bluffs, chosen here, not on the players' Draw screen (Trevor, 2026-10-18):
+			     always there, even before a Demon is chosen, in a game that has bluffs. -->
+			{#if game && port.lookup && bluffsInGame(game, port.lookup)}
 				<SetupBluffs
 					{game}
 					characters={port.lookup}

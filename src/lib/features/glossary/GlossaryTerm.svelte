@@ -20,7 +20,7 @@
 </script>
 
 <!--
-	A rules term in game text: dotted underline (not a link); tap for the wiki definition
+	A rules term in game text: dotted underline (not a link); tap for its rulebook definition
 	in the shared GlossaryPopover.
 -->
 <!-- A span with the button role, not a <button>: a button is one unbreakable box, so a

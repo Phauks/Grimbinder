@@ -6,6 +6,7 @@ import ph_archive_duotone from '~icons/ph/archive-duotone';
 import ph_armchair_duotone from '~icons/ph/armchair-duotone';
 import ph_arrow_arc_left_duotone from '~icons/ph/arrow-arc-left-duotone';
 import ph_arrow_arc_right_duotone from '~icons/ph/arrow-arc-right-duotone';
+import ph_arrow_bend_up_left_duotone from '~icons/ph/arrow-bend-up-left-duotone';
 import ph_arrow_bend_up_right_duotone from '~icons/ph/arrow-bend-up-right-duotone';
 import ph_arrow_clockwise_duotone from '~icons/ph/arrow-clockwise-duotone';
 import ph_arrow_counter_clockwise_duotone from '~icons/ph/arrow-counter-clockwise-duotone';
@@ -79,6 +80,7 @@ import ph_cylinder_duotone from '~icons/ph/cylinder-duotone';
 import ph_database_duotone from '~icons/ph/database-duotone';
 import ph_desk_duotone from '~icons/ph/desk-duotone';
 import ph_device_mobile_duotone from '~icons/ph/device-mobile-duotone';
+import ph_device_tablet_duotone from '~icons/ph/device-tablet-duotone';
 import ph_diamond_duotone from '~icons/ph/diamond-duotone';
 import ph_dice_five_duotone from '~icons/ph/dice-five-duotone';
 import ph_door_duotone from '~icons/ph/door-duotone';
@@ -162,6 +164,7 @@ import ph_mask_happy_duotone from '~icons/ph/mask-happy-duotone';
 import ph_mask_sad_duotone from '~icons/ph/mask-sad-duotone';
 import ph_megaphone_duotone from '~icons/ph/megaphone-duotone';
 import ph_megaphone_simple_duotone from '~icons/ph/megaphone-simple-duotone';
+import ph_microphone_duotone from '~icons/ph/microphone-duotone';
 import ph_microphone_slash_duotone from '~icons/ph/microphone-slash-duotone';
 import ph_minus_duotone from '~icons/ph/minus-duotone';
 import ph_minus_circle_duotone from '~icons/ph/minus-circle-duotone';
@@ -195,6 +198,7 @@ import ph_prohibit_duotone from '~icons/ph/prohibit-duotone';
 import ph_prohibit_inset_duotone from '~icons/ph/prohibit-inset-duotone';
 import ph_projector_screen_duotone from '~icons/ph/projector-screen-duotone';
 import ph_push_pin_duotone from '~icons/ph/push-pin-duotone';
+import ph_push_pin_slash_duotone from '~icons/ph/push-pin-slash-duotone';
 import ph_puzzle_piece_duotone from '~icons/ph/puzzle-piece-duotone';
 import ph_qr_code_duotone from '~icons/ph/qr-code-duotone';
 import ph_question_duotone from '~icons/ph/question-duotone';
@@ -226,11 +230,13 @@ import ph_speaker_high_duotone from '~icons/ph/speaker-high-duotone';
 import ph_spinner_duotone from '~icons/ph/spinner-duotone';
 import ph_square_duotone from '~icons/ph/square-duotone';
 import ph_square_split_horizontal_duotone from '~icons/ph/square-split-horizontal-duotone';
+import ph_squares_four_duotone from '~icons/ph/squares-four-duotone';
 import ph_stamp_duotone from '~icons/ph/stamp-duotone';
 import ph_star_duotone from '~icons/ph/star-duotone';
 import ph_star_half_duotone from '~icons/ph/star-half-duotone';
 import ph_stop_duotone from '~icons/ph/stop-duotone';
 import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
+import ph_storefront_duotone from '~icons/ph/storefront-duotone';
 import ph_sun_duotone from '~icons/ph/sun-duotone';
 import ph_sun_horizon_duotone from '~icons/ph/sun-horizon-duotone';
 import ph_swap_duotone from '~icons/ph/swap-duotone';
@@ -260,6 +266,7 @@ import ph_user_switch_duotone from '~icons/ph/user-switch-duotone';
 import ph_users_duotone from '~icons/ph/users-duotone';
 import ph_users_four_duotone from '~icons/ph/users-four-duotone';
 import ph_users_three_duotone from '~icons/ph/users-three-duotone';
+import ph_video_camera_duotone from '~icons/ph/video-camera-duotone';
 import ph_video_camera_slash_duotone from '~icons/ph/video-camera-slash-duotone';
 import ph_warning_duotone from '~icons/ph/warning-duotone';
 import ph_warning_circle_duotone from '~icons/ph/warning-circle-duotone';
@@ -276,6 +283,7 @@ const icons: IconMap = {
 	'ph:armchair-duotone': ph_armchair_duotone,
 	'ph:arrow-arc-left-duotone': ph_arrow_arc_left_duotone,
 	'ph:arrow-arc-right-duotone': ph_arrow_arc_right_duotone,
+	'ph:arrow-bend-up-left-duotone': ph_arrow_bend_up_left_duotone,
 	'ph:arrow-bend-up-right-duotone': ph_arrow_bend_up_right_duotone,
 	'ph:arrow-clockwise-duotone': ph_arrow_clockwise_duotone,
 	'ph:arrow-counter-clockwise-duotone': ph_arrow_counter_clockwise_duotone,
@@ -349,6 +357,7 @@ const icons: IconMap = {
 	'ph:database-duotone': ph_database_duotone,
 	'ph:desk-duotone': ph_desk_duotone,
 	'ph:device-mobile-duotone': ph_device_mobile_duotone,
+	'ph:device-tablet-duotone': ph_device_tablet_duotone,
 	'ph:diamond-duotone': ph_diamond_duotone,
 	'ph:dice-five-duotone': ph_dice_five_duotone,
 	'ph:door-duotone': ph_door_duotone,
@@ -432,6 +441,7 @@ const icons: IconMap = {
 	'ph:mask-sad-duotone': ph_mask_sad_duotone,
 	'ph:megaphone-duotone': ph_megaphone_duotone,
 	'ph:megaphone-simple-duotone': ph_megaphone_simple_duotone,
+	'ph:microphone-duotone': ph_microphone_duotone,
 	'ph:microphone-slash-duotone': ph_microphone_slash_duotone,
 	'ph:minus-duotone': ph_minus_duotone,
 	'ph:minus-circle-duotone': ph_minus_circle_duotone,
@@ -465,6 +475,7 @@ const icons: IconMap = {
 	'ph:prohibit-inset-duotone': ph_prohibit_inset_duotone,
 	'ph:projector-screen-duotone': ph_projector_screen_duotone,
 	'ph:push-pin-duotone': ph_push_pin_duotone,
+	'ph:push-pin-slash-duotone': ph_push_pin_slash_duotone,
 	'ph:puzzle-piece-duotone': ph_puzzle_piece_duotone,
 	'ph:qr-code-duotone': ph_qr_code_duotone,
 	'ph:question-duotone': ph_question_duotone,
@@ -496,11 +507,13 @@ const icons: IconMap = {
 	'ph:spinner-duotone': ph_spinner_duotone,
 	'ph:square-duotone': ph_square_duotone,
 	'ph:square-split-horizontal-duotone': ph_square_split_horizontal_duotone,
+	'ph:squares-four-duotone': ph_squares_four_duotone,
 	'ph:stamp-duotone': ph_stamp_duotone,
 	'ph:star-duotone': ph_star_duotone,
 	'ph:star-half-duotone': ph_star_half_duotone,
 	'ph:stop-duotone': ph_stop_duotone,
 	'ph:stop-circle-duotone': ph_stop_circle_duotone,
+	'ph:storefront-duotone': ph_storefront_duotone,
 	'ph:sun-duotone': ph_sun_duotone,
 	'ph:sun-horizon-duotone': ph_sun_horizon_duotone,
 	'ph:swap-duotone': ph_swap_duotone,
@@ -530,6 +543,7 @@ const icons: IconMap = {
 	'ph:users-duotone': ph_users_duotone,
 	'ph:users-four-duotone': ph_users_four_duotone,
 	'ph:users-three-duotone': ph_users_three_duotone,
+	'ph:video-camera-duotone': ph_video_camera_duotone,
 	'ph:video-camera-slash-duotone': ph_video_camera_slash_duotone,
 	'ph:warning-duotone': ph_warning_duotone,
 	'ph:warning-circle-duotone': ph_warning_circle_duotone,

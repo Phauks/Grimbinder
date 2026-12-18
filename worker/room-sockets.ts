@@ -11,7 +11,8 @@ export type Attachment =
 	| { role: 'host'; voice?: true }
 	/** `showing`: the app is on the phone's screen, so Back to town isn't pushed to it too. */
 	| { role: 'player'; memberId: string; showing?: boolean; voice?: true }
-	| { role: 'town' }
+	/** `townId`: its id in the room's list (room-towns.ts); `shape`: it draws the Storyteller's shape. */
+	| { role: 'town'; townId: string; shape?: boolean }
 	| { role: 'admin' }
 	/** A device typing a transfer code (room-transfer.ts), by its new host key's hash. */
 	| { role: 'claim'; keyHash: string };
@@ -62,4 +63,23 @@ export function openAdmins(ctx: DurableObjectState, going?: WebSocket): number {
 		const who = socket.deserializeAttachment() as Attachment | null;
 		return who?.role === 'admin' && socket !== going && socket.readyState === WebSocket.OPEN;
 	}).length;
+}
+
+/** Whether the Storyteller's device is connected now. */
+export function hostConnected(ctx: DurableObjectState): boolean {
+	return ctx.getWebSockets().some((socket) => {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		return who?.role === 'host' && socket.readyState === WebSocket.OPEN;
+	});
+}
+
+/** The members with a phone connected now, leaving out one that is going. */
+export function presentMembers(ctx: DurableObjectState, going?: WebSocket): Set<string> {
+	const ids = new Set<string>();
+	for (const socket of ctx.getWebSockets()) {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		if (who?.role === 'player' && socket !== going && socket.readyState === WebSocket.OPEN)
+			ids.add(who.memberId);
+	}
+	return ids;
 }

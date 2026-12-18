@@ -8,7 +8,6 @@
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import { finalGrimoireOf, type PlayerGrimTown } from './player-grim-town.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
-	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { gameKey, lastRoom } from '#lib/features/room/player.svelte.ts';
@@ -17,6 +16,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
+	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
@@ -64,13 +65,12 @@
 		type Guesses,
 		type SeatGuess
 	} from './grim-guesses.ts';
-	import GenericGuessToken from './GenericGuessToken.svelte';
-	import SplitGuessFace from './SplitGuessFace.svelte';
+	import PlayerSeatFace from './PlayerSeatFace.svelte';
 	import SeatGuessChips from './SeatGuessChips.svelte';
 	import SeatNotesDialog from '#lib/ui/notes/SeatNotesDialog.svelte';
 	import { deleteSeatNote, saveSeatNote, seatNotes } from './seat-notes.svelte.ts';
 	import SeatNotesRow from './SeatNotesRow.svelte';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { matchesShape } from './MatchShapeButton.svelte';
 	import PlayerGrimTools from './PlayerGrimTools.svelte';
 	import GenericGuessGrid from './GenericGuessGrid.svelte';
@@ -107,10 +107,7 @@
 		fullScreen?: boolean;
 		/** More of that corner, before Full screen; told whether the town fills the screen. */
 		corner?: Snippet<[boolean]>;
-		/**
-		 * The player screen's notebook key: with no room and no Storyteller's town, the player
-		 * keeps their own town under it (plan M55, a players-only game).
-		 */
+		/** The notebook key: with no room or Storyteller's town, the player's own town (plan M55). */
 		localKey?: string;
 	}
 
@@ -170,10 +167,8 @@
 		reminders.load(kept);
 		book = kept ? seatNotes(kept) : undefined;
 	});
-	/**
-	 * The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
-	 * on, the town shows only what the table knows, with none of this player's guesses or notes.
-	 */
+	// The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
+	// on, the town shows only what the table knows, with none of this player's guesses or notes.
 	const hiding = $derived(playerSettings.current.hideGuesses);
 	const notes = $derived(hiding ? {} : (book?.notes ?? {}));
 	/** The player's own reminders, hidden by the eye with their guesses. */
@@ -332,7 +327,7 @@
 	}
 	/** A generic guess's word: its character type, or Good or Evil. */
 	const genericLabel = (g: GenericGuess) =>
-		g.type ? TYPE_LABELS[g.type] : g.team === 'good' ? 'Good' : 'Evil';
+		g.type ? typeLabel(g.type) : g.team === 'good' ? 'Good' : 'Evil';
 	const guessName = (value: string | undefined) => {
 		const generic = genericGuess(value);
 		return generic ? genericLabel(generic) : characterOf(value)?.name;
@@ -422,14 +417,14 @@
 			name: nameOf(seat),
 			mine: seat.seatId === mine,
 			traveller: characterOf(seat.traveller)?.name,
+			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
 			note: !!notes[seat.seatId]
 		});
 </script>
 
-<!-- Loaded only once a final grimoire arrives: it brings the Storyteller's whole board, which
-     every joining phone would otherwise download before Join game shows. -->
+<!-- Loaded only with a final grimoire, so joining phones don't download the whole board first. -->
 {#if final}{#await import('./FinalGrimoireDialog.svelte') then { default: FinalGrimoireDialog }}<FinalGrimoireDialog
 			bind:open={showFinal}
 			grimoire={final.grimoire}
@@ -476,10 +471,11 @@
 					onfail={() => (logoFailed = true)}
 				/>
 			{/if}
+			{#if !display}<BoardCentreCall />{/if}
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
-				{@const known = characterOf(seat.traveller)}
+				{@const known = characterOf(seat.traveller ?? seat.revealed)}
 				<!-- A Traveller's seat takes only an alignment, shown in its icon's colour. -->
 				{@const team = known && !hiding ? travellerTeam(guesses, seat.seatId)?.team : undefined}
 				<!-- Every guess on the token at once, split when there are two or three (Trevor,
@@ -521,24 +517,15 @@
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						marks={notes[seat.seatId] ? marks : undefined}
+						{camera}
 					/>
+					{#snippet camera(covers: boolean)}<SeatCamera seatId={seat.seatId} {covers} />{/snippet}
 					{#snippet marks()}
 						<!-- The board's own mark (SeatNoteMark): tapping it opens the note, as on the board. -->
 						<SeatNoteMark />
 					{/snippet}
 					{#snippet face()}
-						{#if !known && all.length > 1}<SplitGuessFace
-								entries={all}
-								{size}
-							/>{:else if shown && 'key' in shown}<GenericGuessToken
-								guess={shown}
-								label={genericLabel(shown)}
-								{size}
-							/>{:else if shown}<CharacterToken
-								character={shown}
-								alignment={shown === known ? team : undefined}
-								{size}
-							/>{/if}
+						<PlayerSeatFace {known} {all} {team} {size} label={genericLabel} />
 					{/snippet}
 				</svelte:element>
 			{/each}
@@ -735,14 +722,14 @@
 		width: 100%;
 		/* No taller than the room above the tab bar, so ring and tray (--foot-room) show
 		   unscrolled (fitAboveBar, Trevor 2026-11-16: B), or with Notes beside, the room above
-		   them (--panel-room). An upright screen keeps 60dvh of ring: a short phone scrolls. */
+		   them (--panel-room). Upright, a 60dvh floor (short phones scroll); beside a pane, none. */
 		height: max(var(--floor), min(var(--tall), var(--fit-height, var(--tall))));
 		--tall: var(--panel-room, calc(75dvh + var(--foot-room, 0rem)));
-		--floor: 40dvh;
+		--floor: var(--board-floor, 40dvh);
 	}
 	@media (orientation: portrait) {
 		.town {
-			--floor: calc(60dvh + var(--foot-room, 0rem));
+			--floor: var(--board-floor, calc(60dvh + var(--foot-room, 0rem)));
 		}
 	}
 	/* On a themed screen the town keeps the board's own surface, as on the Storyteller's. */

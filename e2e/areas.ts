@@ -86,6 +86,14 @@ export const E2E_AREAS: E2eArea[] = [
 			'homebrew-icon-fallback.e2e.ts',
 			'if-chosen.e2e.ts',
 			'imposter.e2e.ts',
+			'undercover.e2e.ts',
+			'spyfall.e2e.ts',
+			'insider.e2e.ts',
+			'werewords.e2e.ts',
+			'one-night.e2e.ts',
+			'cheese-thief.e2e.ts',
+			'secret-hitler.e2e.ts',
+			'fake-artist.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',
@@ -123,8 +131,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'badges.e2e.ts',
 			'call-health.e2e.ts',
 			'call-moderation.e2e.ts',
+			'chat-screen.e2e.ts',
 			'feedback-account.e2e.ts',
 			'friends.e2e.ts',
+			'game-call.e2e.ts',
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
 			'offline-share.e2e.ts',
@@ -137,6 +147,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
@@ -147,8 +158,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'show-to-player.e2e.ts',
 			'soundboard.e2e.ts',
 			'spectator-messages.e2e.ts',
+			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
-			'test-room.e2e.ts'
+			'test-room.e2e.ts',
+			'two-rooms.e2e.ts'
 		],
 		features: [
 			'room',
@@ -160,7 +173,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'sound',
 			'test-room',
 			'voice',
-			'public-games'
+			'public-games',
+			'two-rooms'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.
@@ -190,7 +204,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'players-status.e2e.ts',
 			'start-flow.e2e.ts',
 			'timer-wake-lock.e2e.ts',
-			'traveller-pick.e2e.ts'
+			'traveller-pick.e2e.ts',
+			'werewolf-reveal.e2e.ts'
 		],
 		features: ['day', 'game', 'late-player', 'history']
 	},
@@ -275,7 +290,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-rating.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',
-			'scripts.e2e.ts'
+			'scripts.e2e.ts',
+			'workshop.e2e.ts'
 		],
 		features: [
 			'scripts',
@@ -286,7 +302,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-lab',
 			'mode-builder',
 			'reference',
-			'glossary'
+			'glossary',
+			'workshop'
 		]
 	}
 ];

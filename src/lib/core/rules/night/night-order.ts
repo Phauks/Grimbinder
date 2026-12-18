@@ -46,9 +46,13 @@ import type { HeldAbility } from '#lib/core/model/types.ts';
 import type { Night, NightStepOverride } from '#lib/core/model/overrides.ts';
 import type { NightStepInfo } from '#lib/core/rules/night/info/steps.ts';
 import type { JinxChoiceStep } from '#lib/core/rules/jinxes/jinx-choices.ts';
-import { evilTeamInfoRemovedBy, hasEvilTeamInfo } from '#lib/core/rules/setup/teensyville.ts';
+import {
+	EVIL_INFO_MIN_PLAYERS,
+	evilTeamInfoRemovedBy,
+	hasEvilTeamInfo
+} from '#lib/core/rules/setup/teensyville.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { teamLearnsItself } from '#lib/core/data/ruleset/ports.ts';
+import { teamInfoFrom, teamLearnsItself } from '#lib/core/data/ruleset/ports.ts';
 
 export interface NightOrderInput {
 	night: Night;
@@ -80,6 +84,11 @@ export interface NightOrderInput {
 	 * `informed`): no Minion info or Demon info, whatever the player count.
 	 */
 	noTeamInfo?: { game: string };
+	/**
+	 * The fewest players at which the evil team learns each other (`teamInfoFrom`); Blood on the
+	 * Clocktower's 7 when not given.
+	 */
+	teamInfoFrom?: number;
 }
 
 /** Why a step is where it is. */
@@ -253,8 +262,14 @@ export function sheetWithOwnPlaces(
 		const stuck = left.length === waiting.length;
 		waiting = left;
 		if (!stuck) continue;
-		// Nothing more places by its neighbour: the first one with a stage goes at its end.
-		const next = waiting.find((w) => w.stage !== undefined);
+		// Nothing more places by its neighbour: the first one with a stage goes at its end, one
+		// not waiting on another still to be placed first (Ultimate Werewolf's Sorceress after
+		// its Seer, both custom).
+		const pending = (w: (typeof waiting)[number]) =>
+			w.after !== undefined && waiting.some((o) => o.id === w.after);
+		const next =
+			waiting.find((w) => w.stage !== undefined && !pending(w)) ??
+			waiting.find((w) => w.stage !== undefined);
 		if (!next) break;
 		const bands = BANDS[night === 'first' ? 'firstNight' : 'otherNight'];
 		const rank = bands.indexOf(next.stage!);
@@ -443,13 +458,16 @@ export function actsTonight(character: Character, night: Night): boolean {
 
 /**
  * `noTeamInfo` for a script's game: set when none of its alignments learns its own players at
- * the start (`informed`), so the first night has no Minion or Demon info.
+ * the start (`informed`), so the first night has no Minion or Demon info. Otherwise the fewest
+ * players at which they do (`teamInfoFrom`).
  */
 export function noTeamInfo(
 	script: { meta?: { ruleset?: string } } | undefined
-): Pick<NightOrderInput, 'noTeamInfo'> {
+): Pick<NightOrderInput, 'noTeamInfo' | 'teamInfoFrom'> {
 	const ruleset = rulesetOf(script);
-	return teamLearnsItself(ruleset) ? {} : { noTeamInfo: { game: ruleset.name } };
+	return teamLearnsItself(ruleset)
+		? { teamInfoFrom: teamInfoFrom(ruleset) }
+		: { noTeamInfo: { game: ruleset.name } };
 }
 
 export function nightOrder(input: NightOrderInput): NightOrder {
@@ -468,10 +486,11 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 		} else if (removedBy) {
 			const reason = `${removedBy.name}: no Minion or Demon info.`;
 			omitted.push({ id: 'minioninfo', reason }, { id: 'demoninfo', reason });
-		} else if (hasEvilTeamInfo(input.players, input.inPlay))
+		} else if (hasEvilTeamInfo(input.players, input.inPlay, input.teamInfoFrom))
 			markers.push('minioninfo', 'demoninfo');
 		else {
-			const reason = `Fewer than 7 players (${input.players}): no Minion or Demon info.`;
+			const from = input.teamInfoFrom ?? EVIL_INFO_MIN_PLAYERS;
+			const reason = `Fewer than ${from} players (${input.players}): no Minion or Demon info.`;
 			omitted.push({ id: 'minioninfo', reason }, { id: 'demoninfo', reason });
 		}
 	}

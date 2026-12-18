@@ -1,3 +1,4 @@
+import { expectOnGrim, openTab } from './tabs.ts';
 import { seatingTools } from './seating.ts';
 import { expectInRoom } from './player-status.ts';
 import {
@@ -62,7 +63,7 @@ async function joinAs(browser: Browser, testInfo: TestInfo, code: string, name: 
 	await openProfile(phone);
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	return phone;
 }
 
@@ -362,8 +363,7 @@ test('a phone with no seat lands on its Grim with the open seats ringed, and Sel
 	await nameSeat(page, 2, 'Eve');
 	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await phone.goto(`/join/${code}`);
-	const grimTab = phone.getByRole('tab', { name: 'Grim' });
-	await expect(grimTab).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(phone);
 	await expectInRoom(phone);
 	// With no name it can't sit, so the middle asks for one (Trevor, 2026-11-16: "make it so
 	// they are notified to create a name if they don't have one").
@@ -379,18 +379,21 @@ test('a phone with no seat lands on its Grim with the open seats ringed, and Sel
 	await expect(offered).toHaveCount(seats - 2);
 	await expect(phone.getByTestId('seating-line')).toHaveText('Tap an open seat');
 
-	// On the Script tab, Select seat in the game status's place turns back to the Grim, and
-	// the row keeps its one box, so nothing moves.
+	// On a phone's Script, over the grim, Select seat in the game status's place turns back to
+	// the Grim, and the row keeps its one box, so nothing moves. Beside the pane the grim is
+	// always in view, so it is never asked.
 	const ask = phone.getByTestId('select-seat');
 	await expect(ask).toHaveCount(0);
-	await phone.getByRole('tab', { name: 'Script' }).tap();
-	await expect(ask).toHaveText('Select seat');
-	await expectInRoom(phone);
-	const game = (await phone.getByTestId('players-status').boundingBox())!;
-	const box = (await ask.boundingBox())!;
-	expect(Math.abs(box.width - game.width)).toBeLessThan(2);
-	await ask.tap();
-	await expect(grimTab).toHaveAttribute('aria-selected', 'true');
+	await openTab(phone, 'Script');
+	if (await phone.getByTestId('player-screen-bar').count()) {
+		await expect(ask).toHaveText('Select seat');
+		await expectInRoom(phone);
+		const game = (await phone.getByTestId('players-status').boundingBox())!;
+		const box = (await ask.boundingBox())!;
+		expect(Math.abs(box.width - game.width)).toBeLessThan(2);
+		await ask.tap();
+		await expectOnGrim(phone);
+	}
 	await expect(ask).toHaveCount(0);
 
 	// Sitting ends it: no rings, and the Script tab's status box is empty again.
@@ -402,13 +405,13 @@ test('a phone with no seat lands on its Grim with the open seats ringed, and Sel
 	await expect(phone.getByTestId('grim-seat').nth(2)).toHaveAttribute('aria-label', /^Seat 3: Ana/);
 	await expect(offered).toHaveCount(0);
 	await expect(phone.getByTestId('seating-line')).toHaveCount(0);
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 	await expect(phone.getByTestId('players-status')).toBeVisible();
 	await expect(ask).toHaveCount(0);
 
 	// The seat's ⋯ gives it up again (Trevor, 2026-12-03: "Once picked a seat, cannot leave a
 	// seat?"): the seat is open, and the phone, still in the room, may pick one again.
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await phone.getByTestId('grim-seat').nth(2).tap();
 	const sheet = phone.getByRole('dialog', { name: 'Seat 3 · Ana' });
 	await sheet.getByRole('button', { name: 'More for this seat' }).tap();

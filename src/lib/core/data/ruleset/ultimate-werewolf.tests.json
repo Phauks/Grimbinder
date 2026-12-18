@@ -1,0 +1,681 @@
+{
+	"script": "ultimate-werewolf",
+	"tests": [
+		{
+			"name": "loads as an Ultimate Werewolf script, its own roles not Blood on the Clocktower homebrew",
+			"steps": [
+				{
+					"probe": "script.game",
+					"is": "ultimate-werewolf"
+				},
+				{
+					"probe": "script.problems",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "its roles are the game's own, not custom",
+			"source": "Trevor, 2026-12-17: custom characters are simply those who are not bundled with the base game.",
+			"steps": [
+				{
+					"probe": "script.custom",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "deals one Werewolf for 6 to 8 players, two for 9 to 11 and three for 12 to 15",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Game Setup: \"Werewolf cards (1 for 6–8 players; 2 for 9–11; 3 for 12–15)\".",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [5],
+							"demon": [1],
+							"minion": [0],
+							"outsider": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "nine players get two Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Game Setup: \"Werewolf cards (1 for 6–8 players; 2 for 9–11; 3 for 12–15)\".",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [7],
+							"demon": [2],
+							"minion": [0],
+							"outsider": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the night follows the rulebook's call order: Priest, Bodyguard, Werewolves, Witch, Seer",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Night Call Order; the Apprentice Seer wakes in the Seer's place once the Seer is gone.",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"seer",
+				"apprenticeseer",
+				"priest",
+				"bodyguard",
+				"uwwitch",
+				"villager",
+				"villager",
+				"hunter",
+				"uwmayor"
+			],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "priest", "bodyguard", "werewolf", "uwwitch", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"priest",
+						"bodyguard",
+						"werewolf",
+						"uwwitch",
+						"seer",
+						"apprenticeseer",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "the Masons wake only on the first night",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): Masons wake on the first night to meet.",
+			"cast": ["werewolf", "mason", "mason", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Mayor's vote counts twice",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): the Mayor's vote counts as two.",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"probe": "voteWorth",
+					"seat": "uwmayor",
+					"is": 2
+				},
+				{
+					"probe": "voteWorth",
+					"seat": 0,
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "an execution needs more than half of the living",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "the Villagers win once every Werewolf is dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), End of the Game: the Villagers win by executing all the Werewolves.",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Werewolves win once they are as many as the Villagers",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), End of the Game: \"the Moderator may declare a Werewolf victory the moment that equality is reached\".",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"rule": "matches-others"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the dead have no vote",
+			"source": "Trevor, 2026-12-17: ghost votes are specific to Clocktower; the game's death part says the dead don't vote.",
+			"cast": ["werewolf", "seer", "bodyguard", "villager", "villager", "villager", "uwmayor"],
+			"steps": [
+				{
+					"dies": 3
+				},
+				{
+					"probe": "day.deadVotes",
+					"is": [null, null, null, 0, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Wolf Cub is a Werewolf, dealt as one, and its step comes before the Werewolves choose",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): \"The Wolf Cub is a Werewolf\".",
+			"cast": [
+				"werewolf",
+				"wolfcub",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [7],
+							"demon": [2],
+							"minion": [0],
+							"outsider": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "bodyguard", "wolfcub", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Drunk is shown their role before the Werewolves wake, and the Stalwart and Elder after",
+			"cast": ["werewolf", "stalwart", "elder", "uwdrunk", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "stalwart", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "uwdrunk", "werewolf", "stalwart", "elder", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "after the Wolf Cub dies, the Werewolves choose two players",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): if the Wolf Cub dies, the Werewolves eat two players the following night.",
+			"cast": [
+				"werewolf",
+				"wolfcub",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "night.killMax",
+					"is": [1, null, null, null, null, null, null, null, null]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "werewolf", "Two Kills"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [2, null, null, null, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "after the Werewolves eat the Diseased, they kill no one the next night",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): if the Diseased is eaten by Werewolves, they do not hunt the following night.",
+			"cast": ["werewolf", "diseased", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "diseased", "No Kill"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [0, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Minion takes a Villager's place on the Werewolf team, and is shown the Werewolves on the first night",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook): the Minion joins the Werewolf team and knows the Werewolves.",
+			"cast": ["werewolf", "minion", "seer", "bodyguard", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [5],
+							"minion": [1],
+							"demon": [1],
+							"outsider": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "bodyguard", "minion", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Sorceress looks for the Seer each night, after the Seer",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Night Call Order: the Seer, then the Sorceress.",
+			"cast": ["werewolf", "sorceress", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [5],
+							"minion": [1],
+							"demon": [1],
+							"outsider": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "sorceress", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "sorceress", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "a Vampire takes a Werewolf's place, and wakes after the Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Other Teams: Vampires can replace some Werewolves, keeping the combined count; Night Call Order: Werewolves, then Vampires.",
+			"cast": [
+				"werewolf",
+				"vampire",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [7],
+							"minion": [0],
+							"demon": [1],
+							"outsider": [1]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "bodyguard", "werewolf", "vampire", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "with Vampires in play, the Villagers win only once the Werewolves and the Vampires are all dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Other Teams: Vampires or Werewolves must wipe out both other teams to win.",
+			"cast": [
+				"werewolf",
+				"vampire",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Vampires win once the Villagers and the Werewolves are all dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Other Teams: Vampires or Werewolves must wipe out both other teams to win.",
+			"cast": ["werewolf", "vampire", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 0
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "vampires"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Drunk never goes in the bag: a Villager goes in instead, and who is the Drunk is marked after the draw",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Drunk",
+			"quote": "The Drunk believes they're an ordinary Villager until the third night.",
+			"steps": [
+				{
+					"probe": "isReplacedAfterDraw",
+					"character": "uwdrunk",
+					"is": true
+				},
+				{
+					"probe": "planBag",
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"uwdrunk": 1,
+						"villager": 4
+					},
+					"scriptCharacters": ["werewolf", "seer", "uwdrunk", "villager"],
+					"matches": {
+						"tiles": [
+							{
+								"shows": "werewolf"
+							},
+							{
+								"shows": "seer"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							}
+						],
+						"unseated": [
+							{
+								"characterId": "uwdrunk",
+								"label": "Is The Drunk"
+							}
+						]
+					}
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 6,
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"uwdrunk": 1,
+						"villager": 4
+					},
+					"matches": {
+						"expected": {
+							"townsfolk": [6],
+							"outsider": [0],
+							"minion": [0],
+							"demon": [1]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Cupid wakes on the first night only, before the Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: Cupid chooses the two Lovers on the first night.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "cupid", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "when one Lover dies, the board offers the other Lover's death",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: if one of the Lovers is eliminated, the other is eliminated too.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "cupid", "Lover"]
+				},
+				{
+					"reminder": [4, "cupid", "Lover"]
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [4], [], [], []]
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "Random fills 13 players by the table, with copies of the Werewolf",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Game Setup: 3 Werewolves for 12 to 15 players.",
+			"steps": [
+				{
+					"probe": "randomSelection",
+					"players": 13,
+					"selection": {},
+					"random": 0,
+					"matches": {
+						"werewolf": 2,
+						"wolfcub": 1,
+						"villager": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "each Vampire takes one Werewolf's place",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Other Teams: Vampires can replace some Werewolves, keeping the combined count.",
+			"cast": [
+				"werewolf",
+				"vampire",
+				"vampire",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"townsfolk": [10],
+							"minion": [0],
+							"demon": [1],
+							"outsider": [2]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the day view guesses nothing from a Villager's wording",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Villager: no special ability.",
+			"cast": ["werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "villager",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "a player without a Lover token takes nobody with them",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cupid: only the Lovers are linked.",
+			"cast": ["cupid", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "cupid", "Lover"]
+				},
+				{
+					"reminder": [4, "cupid", "Lover"]
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		}
+	]
+}

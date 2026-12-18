@@ -20,6 +20,8 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
+	'showcase.chat': 'Chat',
+	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',
@@ -36,16 +38,45 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
-		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a Storyteller, or the app reading the night aloud.',
+		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a {Host}, or the app reading the night aloud.',
+	'showcase.howToWin': 'How to win',
+	'showcase.howToWinLine':
+		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
 		'A secret word game on one phone passed round the table: everyone but the Imposter sees the word.',
+	'showcase.undercover': 'Undercover',
+	'showcase.undercoverLine':
+		'A secret word game of near words: one player holds a different word, and nobody knows who.',
+	'showcase.spyfall': 'Spyfall',
+	'showcase.spyfallLine':
+		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
+	'showcase.twoRooms': 'Two Rooms and a Boom',
+	'showcase.twoRoomsLine':
+		'Two rooms, one Bomber, one President: everyone holds their card on their own phone, and leaders trade hostages between rounds.',
+	'showcase.insider': 'Insider',
+	'showcase.insiderLine':
+		'Twenty questions against the clock, with one player secretly knowing the word all along.',
+	'showcase.secretHitler': 'Secret Hitler',
+	'showcase.secretHitlerLine':
+		'Elect a government and pass its cards in secret, with the tracks on the board, on one device passed round.',
+	'showcase.werewords': 'Werewords',
+	'showcase.werewordsLine':
+		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
+	'showcase.oneNight': 'One Night',
+	'showcase.oneNightLine':
+		'One night, one vote: cards swap in the dark, then the table has to find a Werewolf.',
+	'showcase.cheeseThief': 'Cheese Thief',
+	'showcase.cheeseThiefLine':
+		'Each player’s die says when they wake. Someone took the cheese, and the table has one vote to find them.',
+	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
+	'showcase.fakeArtistLine':
+		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.join': 'Join game',
-	'showcase.joinLine': 'Players join on their phones with the room code.',
-	'showcase.publicGames': 'Public games',
-	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
+	'showcase.joinLine':
+		'Players join on their phones with the room code, or find a public game to join.',
 	'showcase.scripts': 'Search',
-	'showcase.scriptsLine': 'Find official and community scripts.',
+	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.art': 'Character art',
