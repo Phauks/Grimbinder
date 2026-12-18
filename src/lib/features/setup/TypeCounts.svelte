@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { CHARACTER_TYPES, type CharacterType } from '#lib/core/data/types.ts';
-	import { TYPE_LABELS, TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 
 	/**
 	 * How many characters of each type, on one line that wraps: "13 Townsfolk · 4 Outsiders ·
@@ -20,7 +20,7 @@
 		{#if i > 0}<span aria-hidden="true">·</span>{/if}
 		<span class="item"
 			><span data-type={type}>{counts[type]}</span>
-			{counts[type] === 1 ? TYPE_LABELS[type] : TYPE_PLURALS[type]}</span
+			{counts[type] === 1 ? typeLabel(type) : typePlural(type)}</span
 		>
 	{/each}
 </span>

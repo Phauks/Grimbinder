@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import { untrack } from 'svelte';
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
 	import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
@@ -79,10 +81,10 @@
 		phase.kind === 'setup'
 			? t('day.setup')
 			: phase.kind === 'night'
-				? t('day.nightNumber', { number: phase.number })
+				? nightLabel(phase.number)
 				: phase.kind === 'town'
 					? t('day.town')
-					: t('day.titleNumber', { number: phase.number })
+					: dayLabel(phase.number)
 	);
 
 	let countsOpen = $state(false);
@@ -213,9 +215,7 @@
 	<span class="words">
 		<span class="title">{title}</span>
 		<!-- Town says which day it is too. -->
-		{#if phase.kind === 'town'}<span class="day"
-				>{t('day.titleNumber', { number: phase.number })}</span
-			>{/if}
+		{#if phase.kind === 'town'}<span class="day">{dayLabel(phase.number)}</span>{/if}
 	</span>
 	{#if wide}
 		<!-- Kept in every phase, so the row never changes height. -->
@@ -370,11 +370,13 @@
 					><span>{exileLabel}</span>
 				</li>
 			{/if}
-			<li>
-				<CountBadge kind="ghost" label={ghostLabel!} testid="players-ghost-votes"
-					><Icon name="ghostVote" weight="fill" />{counts.ghostVotes}</CountBadge
-				><span>{ghostLabel}</span>
-			</li>
+			<!-- None in a game whose dead don't vote (Werewolf). -->
+			{#if gameRuleset().death.vote !== 'none'}
+				<li>
+					<CountBadge kind="ghost" label={ghostLabel!} testid="players-ghost-votes"
+						><Icon name="ghostVote" weight="fill" />{counts.ghostVotes}</CountBadge
+					><span>{ghostLabel}</span>
+				</li>{/if}
 		</ul>
 	</Dialog>
 {/if}

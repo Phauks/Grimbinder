@@ -2,7 +2,7 @@ import type { CharacterType } from '#lib/core/data/types.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 import { SEATED_TYPES } from '#lib/core/data/types.ts';
-import { TYPE_LABELS, TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 
 /**
  * Game info's Players row (Trevor, 2026-10-19): the player count, then how the characters
@@ -81,5 +81,5 @@ export function ruleCharactersLine(game: Game, characters: CharacterLookup | und
 }
 
 function count(type: CharacterType, n: number): string {
-	return `${n} ${n === 1 ? TYPE_LABELS[type] : TYPE_PLURALS[type]}`;
+	return `${n} ${n === 1 ? typeLabel(type) : typePlural(type)}`;
 }

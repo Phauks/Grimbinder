@@ -72,7 +72,8 @@
 		{/if}
 	</section>
 {:else}
-	<Dialog bind:open {title} size="full" {heading} {headActions}>
+	<!-- Buttons on the first row and the title under them when both don't fit (a phone). -->
+	<Dialog bind:open {title} size="full" {heading} {headActions} titleBelow>
 		<!-- A full dialog doesn't scroll itself: its content does (Trevor, 2026-10-18). -->
 		<div class="body screen" data-testid="library-pane">{@render children()}</div>
 	</Dialog>

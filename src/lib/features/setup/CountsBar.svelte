@@ -3,7 +3,7 @@
 	import { type SeatedType } from '#lib/core/data/types.ts';
 	import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
 	import { type SetupAnalysis } from '#lib/core/rules/setup/setup.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { gameHasType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { typeTone } from '#lib/core/data/character-type.ts';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
@@ -100,11 +100,11 @@
 			data-type-band={typeTone(type)}
 			data-ok={ok ? '' : undefined}
 			aria-haspopup="dialog"
-			title={t('setup.countInfo', { type: TYPE_PLURALS[type] })}
+			title={t('setup.countInfo', { type: typePlural(type) })}
 			data-testid="count-info-{type}"
 			onclick={(event) => showInfo(type, event.currentTarget)}
 		>
-			<span class="label">{TYPE_PLURALS[type]}</span>
+			<span class="label">{typePlural(type)}</span>
 			{#if game}
 				<span class="value"
 					><span class="chosen" data-testid="count-{type}">{range(analysis.expected[type])}</span
@@ -119,24 +119,26 @@
 			{/if}
 		</button>
 	{/each}
-	<div
-		class="cell"
-		data-type="traveller"
-		data-type-band="traveller"
-		data-ok={game || travellersOk ? '' : undefined}
-	>
-		<span class="label">{TYPE_PLURALS.traveller}</span>
-		<span class="value"
-			><span class="chosen" data-testid="count-traveller">{travellers}</span>{#if !game}<span
-					class="of">/ {travellersExpected}</span
-				>{/if}</span
+	{#if gameHasType('traveller')}
+		<div
+			class="cell"
+			data-type="traveller"
+			data-type-band="traveller"
+			data-ok={game || travellersOk ? '' : undefined}
 		>
-	</div>
+			<span class="label">{typePlural('traveller')}</span>
+			<span class="value"
+				><span class="chosen" data-testid="count-traveller">{travellers}</span>{#if !game}<span
+						class="of">/ {travellersExpected}</span
+					>{/if}</span
+			>
+		</div>
+	{/if}
 </div>
 
 <Popover
 	bind:open={infoOpen}
-	title={infoType === 'players' ? t('setup.sheet') : TYPE_PLURALS[infoType]}
+	title={infoType === 'players' ? t('setup.sheet') : typePlural(infoType)}
 	anchor={infoAnchor}
 >
 	{#if infoType === 'players'}

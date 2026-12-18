@@ -5,11 +5,13 @@
 import { BOTC } from './botc.ts';
 import { MAFIA } from './mafia.ts';
 import type { Ruleset } from './types.ts';
+import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
 import { WEREWOLF } from './werewolf.ts';
 
 const RULESETS: Readonly<Record<string, Ruleset>> = {
 	botc: BOTC,
 	werewolf: WEREWOLF,
+	'ultimate-werewolf': ULTIMATE_WEREWOLF,
 	mafia: MAFIA
 };
 

@@ -11,7 +11,7 @@ export const characters = {
 	'characters.reminderPlaced': 'already placed',
 	/** What a reminder whose effect the Storyteller picks does (`pickedEffect`: the Angel's Something Bad, M17f). */
 	'characters.effectLabel': 'What happens',
-	'characters.effectNone': 'Storyteller’s choice',
+	'characters.effectNone': '{Host}’s choice',
 	'characters.effect.no-kill': 'Kills no one next night',
 	'characters.effect.poisoned': 'Poisoned',
 	'characters.effect.mad': 'Mad',
@@ -61,9 +61,6 @@ export const characters = {
 	'characters.tokenIconSizeHelp': "The character's picture inside character tokens.",
 	'characters.reminderIconSize': 'Character icon size',
 	'characters.reminderIconSizeHelp': "The character's picture inside reminder tokens.",
-	'characters.boardNames': 'Show character names on tokens',
-	'characters.boardNamesHelp':
-		'Writes each character’s name on its token: on the grimoire board, the player Grim tab, in Show to player and in the seat sheet. Small icons in lists stay plain.',
 	'characters.nightBadges': 'Night order numbers',
 	'characters.nightBadgesHelp':
 		'A number on the left for a character who acts on the first night, on the right for other nights, giving the night order: on the grimoire, among the characters in this game; on Reference, among every character.',

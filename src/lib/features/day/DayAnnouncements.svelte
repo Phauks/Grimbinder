@@ -1,6 +1,7 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
+	import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 	import { appliedEntries, recentDeaths, recentRevivals } from '#lib/core/engine/index.ts';
 	import type { DeathCause, SeatId } from '#lib/core/model/index.ts';
 	import { afterDawn, dayNumber } from '#lib/core/rules/night/night-order.ts';
@@ -69,7 +70,9 @@
 	const customInPlay = $derived(
 		g.seating.some((s) => {
 			const id = g.seats[s].characterId;
-			return g.script.entries.some((e) => e.kind === 'custom' && e.character.id === id);
+			return g.script.entries.some(
+				(e) => e.kind === 'custom' && e.character.id === id && isCustomCharacter(e.character)
+			);
 		})
 	);
 	/** A dawn has come (End night), so "Nobody died in the night" means something. */

@@ -266,7 +266,7 @@
 	 * none (Sushi Buffet, Whale Buffet).
 	 */
 	const allRows = $derived<Row[]>(
-		step === 'demoninfo' && bluffSets.length === 0 && gameHasDemonBluffs(game.gameId)
+		step === 'demoninfo' && bluffSets.length === 0 && gameHasDemonBluffs(game, characters)
 			? [
 					...rows,
 					{

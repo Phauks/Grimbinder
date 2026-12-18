@@ -5,7 +5,7 @@
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import type { SavantPart, SavantStatement } from '#lib/core/rules/savant/savant.ts';
 import { seatLabel } from '#lib/features/game/seat-label.ts';
-import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 
 export function statementText(s: SavantStatement, game: Game, characters: CharacterLookup): string {
 	return partsText(s.parts, game, characters);
@@ -22,7 +22,7 @@ function partsText(parts: readonly SavantPart[], game: Game, characters: Charact
 					: 'character' in p
 						? (characters.get(p.character)?.name ?? p.character)
 						: 'type' in p
-							? TYPE_LABELS[p.type]
+							? typeLabel(p.type)
 							: String(p.number)
 		)
 		.join('');

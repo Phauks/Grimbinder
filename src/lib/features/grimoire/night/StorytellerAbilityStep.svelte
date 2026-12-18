@@ -9,7 +9,7 @@
 	import { givenInstead } from '#lib/core/rules/jinxes/jinxes.ts';
 	import { type NightStep } from '#lib/core/rules/night/night-order.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { TYPE_LABELS, TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import ShowToPlayerButton from '#lib/features/show/ShowToPlayerButton.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -172,7 +172,7 @@
 	}
 
 	// The chooser's plain title; its heading shows the character as a badge.
-	const typeName = $derived(madeType ? TYPE_LABELS[madeType] : '');
+	const typeName = $derived(madeType ? typeLabel(madeType) : '');
 	const article = $derived(/^[AEIOU]/.test(typeName) ? 'an' : 'a');
 	const insteadTitle = $derived(
 		kind === 'a-minion'
@@ -217,7 +217,7 @@
 		<p class="warn" role="note" data-testid="given-instead-note">
 			{#if kind === 'a-minion'}A Minion gains the {@render badge(instead.characterId)} ability instead,
 				and learns this.{:else if kind === 'type' && upTo > 1}Up to {upToWords} players become
-				{madeType ? TYPE_PLURALS[madeType] : ''} instead.{:else if kind === 'type'}A player becomes {article}
+				{madeType ? typePlural(madeType) : ''} instead.{:else if kind === 'type'}A player becomes {article}
 				{typeName} instead.{:else if neighbourOnly}One of the Demon's good neighbours becomes the {@render badge(
 					instead.characterId
 				)} instead.{:else}A player becomes the {@render badge(instead.characterId)} instead.{/if}
