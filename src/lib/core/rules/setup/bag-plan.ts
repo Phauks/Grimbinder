@@ -27,6 +27,7 @@ import { jinxSetupWarnings, type ScriptJinx } from '#lib/core/rules/jinxes/jinxe
 import { abilityJinxSetup } from '#lib/core/rules/jinxes/jinx-setup.ts';
 import {
 	isBagDisabled,
+	isBagDuplicate,
 	isNotDealt,
 	isReplacedAfterDraw,
 	replacementReminder,
@@ -34,7 +35,7 @@ import {
 } from './bag-characters.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { dealtRange, joinsBeyondTable } from '#lib/core/data/ruleset/ports.ts';
+import { dealtRange, joinsBeyondTable, joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 /** Copies of each selected character (a missing id or 0 is not selected). */
@@ -267,7 +268,7 @@ export function analyseSelection(input: SelectionAnalysisInput): SetupAnalysis {
 		.map((id) => input.lookup(id))
 		.filter((c): c is Character => c !== undefined);
 	const ruleset = rulesetOf(input.script);
-	const selected = characters.filter((c) => c.type === 'traveller').length;
+	const selected = characters.filter((c) => joinsGame(ruleset, c.type)).length;
 	const beyond = travellerRange(input.players, 0, ruleset).min;
 	const travellers = Math.max(selected, beyond);
 	const players = input.travellersInBag ? input.players : input.players + travellers - beyond;
@@ -378,20 +379,26 @@ export interface RandomSelectionInput extends Omit<SelectionAnalysisInput, 'sele
  */
 export function randomSelection(input: RandomSelectionInput): Record<CharacterId, number> {
 	const selection: Record<CharacterId, number> = { ...input.selection };
-	const take = (type: CharacterType, n: number) => {
-		const pool = input.scriptCharacters.filter((c) => c.type === type && !(selection[c.id] > 0));
-		for (let i = 0; i < n && pool.length > 0; i++) {
+	const ruleset = rulesetOf(input.script);
+	const joins = (type: CharacterType | undefined) => joinsGame(ruleset, type);
+	const take = (fits: (type: CharacterType) => boolean, n: number) => {
+		const pool = input.scriptCharacters.filter((c) => fits(c.type) && !(selection[c.id] > 0));
+		let i = 0;
+		for (; i < n && pool.length > 0; i++) {
 			const [character] = pool.splice(Math.floor(input.random() * pool.length), 1);
 			selection[character.id] = 1;
 		}
+		// Past the script's own characters, one that may repeat fills the rest with copies
+		// (Werewolf's Villagers and Werewolves are dealt many times).
+		const copies = input.scriptCharacters.find((c) => fits(c.type) && isBagDuplicate(c));
+		if (copies) for (; i < n; i++) selection[copies.id] = (selection[copies.id] ?? 0) + 1;
 	};
 	const travellersSelected = () =>
-		Object.keys(selection).filter(
-			(id) => selection[id] > 0 && input.lookup(id)?.type === 'traveller'
-		).length;
+		Object.keys(selection).filter((id) => selection[id] > 0 && joins(input.lookup(id)?.type))
+			.length;
 	if (input.travellersInBag) {
 		const n = Math.floor(input.random() * (input.travellersInBag + 1));
-		take('traveller', n - travellersSelected());
+		take(joins, n - travellersSelected());
 	}
 	const order: SeatedType[] = ['demon', 'minion', 'outsider', 'townsfolk'];
 	for (const type of order) {
@@ -408,13 +415,13 @@ export function randomSelection(input: RandomSelectionInput): Record<CharacterId
 			const fits = analysis.expected[type].filter((n) => n >= have);
 			target = fits.length ? fits[Math.floor(input.random() * fits.length)] : have;
 		}
-		take(type, target - have);
+		take((t) => t === type, target - have);
 	}
 	const analysis = analyseSelection({ ...input, selection, usualCountsOnly: true });
 	const needed = () => Math.max(0, input.players - analysis.dealt - travellersSelected());
-	take('traveller', needed());
+	take(joins, needed());
 	for (const group of input.fallbackTravellers ?? []) {
-		const pool = group.filter((c) => c.type === 'traveller' && !(selection[c.id] > 0));
+		const pool = group.filter((c) => joins(c.type) && !(selection[c.id] > 0));
 		for (let n = needed(); n > 0 && pool.length > 0; n--) {
 			const [character] = pool.splice(Math.floor(input.random() * pool.length), 1);
 			selection[character.id] = 1;
@@ -452,7 +459,8 @@ export function selectionProblems(input: SelectionCheckInput): string[] {
 		lookup: input.lookup
 	});
 	const ids = selectedIds(input.selection, input.scriptOrder);
-	const travellers = ids.filter((id) => input.lookup(id)?.type === 'traveller').length;
+	const ruleset = rulesetOf(input.script);
+	const travellers = ids.filter((id) => joinsGame(ruleset, input.lookup(id)?.type)).length;
 	return [
 		...analysis.warnings.filter((w) => INVALID.has(w.code)).map((w) => w.message),
 		...plan.issues

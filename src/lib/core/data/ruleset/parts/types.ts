@@ -1,16 +1,21 @@
-/**
- * The game's character types, in its own words, each with the alignment its characters start
- * with (Trevor, 2026-12-17: each type is its own group, and alignment sets the win condition).
- * No alignment: the host chooses one when it is dealt (Travellers), or it is no player's
- * character (Fabled, Loric). Listed in the order the app shows them. Required.
- * `shownWith`: another type whose group lists its characters too, in lists, pickers and counts,
- * while the rules still tell them apart (Ultimate Werewolf's Minion and Sorceress are on the
- * Werewolf team but are no Werewolves; Trevor, 2026-12-18: one group).
- */
 import { about, list, obj, oneOf, opt, STR } from '#lib/core/data/field-spec.ts';
 import { CHARACTER_TYPES } from '#lib/core/data/types.ts';
 import { gamePart } from './part.ts';
 
+/** How a type's characters come into the game (`TYPE_ROLES`). */
+export const TYPE_ROLES = ['dealt', 'joins', 'rule'] as const;
+export type TypeRole = (typeof TYPE_ROLES)[number];
+
+/**
+ * The game's character types, in its own words, each with the alignment its characters start
+ * with (Trevor, 2026-12-17: each type is its own group, and alignment sets the win condition).
+ * No alignment: the host chooses one (a type that joins), or it is no player's character (a
+ * rule type). `role` says how the type comes into the game; left out, it is dealt. Listed in
+ * the order the app shows them. Required.
+ * `shownWith`: another type whose group lists its characters too, in lists, pickers and counts,
+ * while the rules still tell them apart (Ultimate Werewolf's Minion and Sorceress are on the
+ * Werewolf team but are no Werewolves; Trevor, 2026-12-18: one group).
+ */
 export const TYPES = gamePart(
 	about(
 		'The character types, in the game’s own words.',
@@ -20,6 +25,12 @@ export const TYPES = gamePart(
 				one: about('Its name for one (“1 Outsider”).', STR),
 				many: about('Its name for more than one (“3 Outsiders”).', STR),
 				alignment: opt(about('The alignment its characters start with.', STR)),
+				role: opt(
+					about(
+						'How its characters come in: dealt from the bag, joins beyond the table (the host picks its alignment, and it is exiled rather than executed), or a rule beside the game that no player has.',
+						oneOf(TYPE_ROLES)
+					)
+				),
 				shownWith: opt(
 					about(
 						'Another type whose group lists its characters too; the rules still tell them apart.',

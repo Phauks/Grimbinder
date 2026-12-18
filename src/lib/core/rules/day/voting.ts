@@ -12,7 +12,7 @@ import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { alignmentOf, inPlay, registersAsDead } from '#lib/core/model/selectors.ts';
+import { alignmentOf, inPlay, registersAsDead, typeJoins } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { afterDeath } from './nominations.ts';
 import { deadVoteFree, mostVotesWins, type TownVoting } from './voting-table.ts';
@@ -62,7 +62,7 @@ export function exileThreshold(full: Game, characters: CharacterLookup): number 
 	const traveller = game.seating.some((s) => {
 		const seat = game.seats[s];
 		return (
-			!seat.dead && !!seat.characterId && characters.get(seat.characterId)?.type === 'traveller'
+			!seat.dead && !!seat.characterId && typeJoins(full, characters.get(seat.characterId)?.type)
 		);
 	});
 	return traveller ? neededToExile(game.seating.length) : undefined;

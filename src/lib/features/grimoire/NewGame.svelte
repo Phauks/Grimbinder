@@ -53,6 +53,7 @@
 		gameOfChoice,
 		gameOptions,
 		isElectionGame,
+		isPartyGame,
 		isScriptless,
 		isPartyGame,
 		isTableGame,
@@ -348,7 +349,6 @@
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		<ElectionCreate {game} />
 	{:else if isPartyGame(game)}
-		<!-- New game only picks the game (Trevor, 2026-12-18); its own screen sets it up. -->
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
 	{:else if isWordGame(game)}

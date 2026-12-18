@@ -145,6 +145,9 @@
 				>
 			{/if}
 			{#if mentionsYou}<span class="muted">{t('voice.chat.mentionsYou')}</span>{/if}
+			{#if line.consult}<span class="consult" data-testid="chat-consult"
+					>{t('room.inbox.consult')}</span
+				>{/if}
 			{#each reactions as { emoji, who, mine } (emoji)}
 				<button
 					class="reaction"
@@ -312,6 +315,12 @@
 	.muted {
 		color: var(--on-surface-muted);
 		font-size: 0.85em;
+	}
+	/* Asks for the Storyteller: as urgent as the count that warns (CountBadge). */
+	.consult {
+		color: var(--accent);
+		font-size: 0.85em;
+		font-weight: 600;
 	}
 	.edited {
 		all: unset;

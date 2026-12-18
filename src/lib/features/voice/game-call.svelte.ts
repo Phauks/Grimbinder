@@ -9,6 +9,7 @@ import { callSettings } from './call-settings.svelte.ts';
 import { facesOf } from './faces-of.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
 
@@ -31,7 +32,8 @@ const KEY = Symbol('game-call');
  * once it goes. Call from a component's setup; its descendants find it with `gameCallOf`.
  */
 export function followGameCall(
-	socket: () => { socket: VoiceSocket; code: string; player?: RoomPlayer } | undefined,
+	socket: () =>
+		{ socket: VoiceSocket; code: string; player?: RoomPlayer; desk?: StorytellerDesk } | undefined,
 	role: 'host' | 'player'
 ): GameCall {
 	const held = new GameCall();
@@ -40,6 +42,8 @@ export function followGameCall(
 		const current = socket();
 		if (!current) return;
 		const call = new VoiceCall(current.socket, role, current.code);
+		// The Storyteller chat, which the room keeps, in the same chat screen.
+		call.desk = current.desk;
 		held.call = call;
 		held.player = current.player;
 		return () => {

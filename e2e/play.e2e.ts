@@ -11,7 +11,13 @@ import {
 	noteTitle,
 	rewriteNote
 } from './notes.ts';
-import { openCogSettings, openPlayerSettings, openProfile, setPlayerName } from './player-name.ts';
+import {
+	openCogSettings,
+	openPlayerSettings,
+	openProfile,
+	setPlayerName,
+	expectSettingsNamed
+} from './player-name.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
 import { toBoard, chooseScript } from './new-game.ts';
@@ -1105,14 +1111,14 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await expectInRoom(page);
-	// The cog at the top is named for it (plan E2), and the empty room box leaves the row
+	// The cog is named for it (plan E2), and the empty room box leaves the row
 	// (Trevor, 2026-10-26: "remove the empty space next to the game state tracker").
-	await expect(page.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expectSettingsNamed(page, 'Alex');
 	await expect(row).toBeHidden();
 
-	// The cog stays at the top of every tab.
+	// The toolbar stays in view over every view.
 	await openNotes(page);
-	await expect(page.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Share script' })).toBeVisible();
 
 	// Share script hands on the room's link and code (plan J20).
 	await page.getByRole('button', { name: 'Share script' }).tap();
@@ -1129,6 +1135,6 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	// /play itself shows the same room, while the phone is in it.
 	await page.goto('/play');
 	await expectInRoom(page);
-	await expect(page.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expectSettingsNamed(page, 'Alex');
 	await st.context().close();
 });

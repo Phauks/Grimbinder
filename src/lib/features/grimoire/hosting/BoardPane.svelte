@@ -9,7 +9,7 @@
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import StorytellerPane from './StorytellerPane.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
-	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
@@ -74,12 +74,7 @@
 	const gameCall = gameCallOf();
 	const tabs = $derived<{ value: PaneTab; label: string; icon: IconSlot }[]>([
 		{ value: 'board', label: t('room.pane.board'), icon: 'grimoire' },
-		...paneSubjects(watching, {
-			unread:
-				(host.code ? host.inbox.unread : 0) +
-				(gameCall?.call ? unreadCount(gameCall.call, gameCall.call.chatRead) : 0),
-			urgent: host.inbox.urgent
-		})
+		...paneSubjects(watching, playersWaiting(host, gameCall?.call))
 	]);
 	// A spectator's bar has no Players: the pane shows Game in its place (StorytellerPane).
 	const tab = $derived(tabs.some((own) => own.value === sidePane.tab) ? sidePane.tab : 'game');

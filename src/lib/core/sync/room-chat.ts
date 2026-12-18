@@ -63,6 +63,8 @@ export interface ChatMessage {
 	to?: string;
 	/** The line it answers, by id: phones show it from their own chat, when they have it. */
 	replyTo?: string;
+	/** A player asks the Storyteller for a word in private (the Storyteller chat only). */
+	consult?: true;
 }
 
 /** A message's text, trimmed and cut to length; `null` when empty. */
@@ -135,9 +137,9 @@ export function neighboursOf(members: readonly VoiceMember[], who: string): stri
 }
 
 /**
- * Whether `from` may send a private message to `to` now. Anyone may message the Storyteller and
- * the Storyteller anyone; between players, as the game's `private` says for this phase; a
- * spectator messages only the Storyteller.
+ * Whether `from` may send a private message through the call to `to` now: between players, as
+ * the game's `private` says for this phase. Never with the Storyteller: the room keeps that chat
+ * for the game (storyteller-chat.ts), with or without the call.
  */
 export function canMessage(
 	voice: VoiceState,
@@ -148,7 +150,7 @@ export function canMessage(
 	if (from === to || !chatOn(voice)) return false;
 	const known = (who: string) => who === STORYTELLER || members.some((m) => m.memberId === who);
 	if (!known(from) || !known(to)) return false;
-	if (from === STORYTELLER || to === STORYTELLER) return true;
+	if (from === STORYTELLER || to === STORYTELLER) return false;
 	const seated = (who: string) => members.some((m) => m.memberId === who && m.seated);
 	if (!seated(from) || !seated(to)) return false;
 	const rule = communicationOf(voice)[voice.phase].private;

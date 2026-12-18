@@ -3897,10 +3897,10 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	// The same component as /play's Script tab (Trevor, 2026-10-16): 22 characters. In a game
 	// the Travellers are the ones in play, none yet (Trevor, 2026-11-02).
 	await expect(sheet.locator('[data-character]')).toHaveCount(22);
-	// Like /play's title line (Trevor, 2026-10-19): who wrote it, Print and Share.
-	await expect(sheet.getByTestId('script-byline')).toHaveText('by The Pandemonium Institute');
+	// Print and Share on the players' toolbar, as in their game screen (Trevor, 2026-12-17).
+	const toolbar = sheet.getByRole('toolbar', { name: 'Your grim' });
 	for (const name of ['Print script', 'Share script'])
-		await expect(sheet.getByRole('button', { name })).toBeEnabled();
+		await expect(toolbar.getByRole('button', { name })).toBeEnabled();
 	await expect(sheet.locator('[data-character="empath"]')).toContainText(
 		'Each night, you learn how many of your 2 alive neighbors'
 	);
@@ -3921,7 +3921,7 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	await expect(last).toBeInViewport();
 	expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 	// The players' game screen, Grim and Notes too (Trevor, 2026-10-23: "feature parity").
-	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players']);
+	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players', 'More']);
 	await openTab(sheet, 'Night');
 	await expect(sheet.locator('section[data-night="first"] li[data-step="empath"]')).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -4561,6 +4561,11 @@ test('Back closes an open sheet first, then asks before leaving the game', async
 	await expect(page.locator('[data-scope="drawer"][data-part="content"]')).toBeHidden();
 	await expect(leave).toBeHidden();
 	expect(page.url()).toBe(board);
+	// The board puts its own history entry back a few frames after the sheet has gone
+	// (LeaveGuard), about 35 ms; a Back sooner than a person could press it lands before that.
+	await expect
+		.poll(() => page.evaluate(() => JSON.stringify(history.state ?? null).includes('inGame')))
+		.toBe(true);
 
 	await page.goBack();
 	await expect(leave).toBeVisible();
@@ -5995,7 +6000,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 3 }],
+		games: [{ id: 'botc', version: 5 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -8139,7 +8144,7 @@ test(
 			format: 2,
 			id: 'dead-wake',
 			name: 'Dead Wake',
-			games: [{ id: 'botc', version: 3 }],
+			games: [{ id: 'botc', version: 5 }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } },
 			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }
