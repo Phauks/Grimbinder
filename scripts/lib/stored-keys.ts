@@ -99,6 +99,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'Workshop backgrounds added on this device (library-backgrounds)'
 	},
+	'grim-games:*-played-on:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:imposter-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:imposter-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:insider-game:v1': { home: 'device', why: 'a game being played' },
@@ -170,7 +171,7 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games:ended-games:v1': 'history',
 	'grim-games:game-results:v1': 'history',
 	'grim-games:player-names:v1': 'history',
-	'grim-games:room-map:v1': 'history',
+	'grim-games:room-map:v2': 'history',
 	'grim-games:recap-shares:v1': 'history',
 	'grim-games:player-settings:v1': 'profile',
 	'grim-games:storyteller-sounds:v1': 'profile',
