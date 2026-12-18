@@ -12,7 +12,8 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import { loadMine, myPublished } from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
@@ -45,49 +46,12 @@
 		deletePhrase !== '' && typed.trim().toLowerCase() === deletePhrase.toLowerCase()
 	);
 
-	type DeviceColumn = 'device' | 'location' | 'signedIn' | 'lastUsed' | 'signOut';
 	const deviceName = (session: DeviceSession) =>
 		session.current ? t('account.devices.thisDevice', { device: session.device }) : session.device;
 	/** "City, Country", roughly, from where the device was last used; None when unknown. */
 	const placeName = (session: DeviceSession) =>
 		[session.city, session.country && intl.region(session.country)].filter(Boolean).join(', ') ||
 		t('common.none');
-	const deviceColumns = $derived<DataColumn<DeviceColumn, DeviceSession>[]>([
-		{
-			id: 'device',
-			label: t('account.devices.device'),
-			rowHeader: true,
-			value: deviceName
-		},
-		{
-			id: 'location',
-			label: t('account.devices.location'),
-			value: placeName
-		},
-		{
-			id: 'signedIn',
-			label: t('account.devices.signedIn'),
-			width: 'calc(8 * var(--u))',
-			value: (session) => date(session.createdAt)
-		},
-		{
-			id: 'lastUsed',
-			label: t('account.devices.lastUsedColumn'),
-			width: 'calc(8 * var(--u))',
-			value: (session) => date(session.lastSeenAt)
-		},
-		{
-			id: 'signOut',
-			label: t('account.signOut'),
-			hideLabel: true,
-			flush: true,
-			fixed: true,
-			alwaysShown: true,
-			// Room for the words "Sign out" (no longer an icon, Trevor 2026-10-18).
-			width: 'calc(7 * var(--u))',
-			noFilter: "Each row's sign-out button."
-		}
-	]);
 	let editUsername = $state(false);
 	let editEmail = $state(false);
 	let editPassword = $state(false);
@@ -229,7 +193,9 @@
 	function askDelete(): void {
 		typed = '';
 		confirmDelete = true;
+		void loadMine();
 	}
+	const published = $derived(myPublished() ?? []);
 
 	const deleteAccount = () =>
 		act(async () => {
@@ -244,138 +210,181 @@
 <div class="account-settings" data-testid="account-settings">
 	<ErrorBoundary area="account">
 		{#if account.status === 'signed-in' && account.user}
-			<section class="card" aria-labelledby="you">
-				<h2 id="you">{t('account.you.title')}</h2>
-				<!-- The account is its own id: the username and email can change at any time. -->
-				<dl>
-					<dt>{t('account.you.username')}</dt>
-					<dd data-testid="account-username">{account.user.username ?? t('common.none')}</dd>
-					<IconButton
-						icon="edit"
-						label={t('account.username.title')}
-						onclick={() => (editUsername = true)}
-						disabled={busy}
-					/>
-					<dt>{t('account.you.email')}</dt>
-					<dd data-testid="account-email">{account.user.email}</dd>
-					<IconButton
-						icon="edit"
-						label={t('account.changeEmail.title')}
-						onclick={() => (editEmail = true)}
-						disabled={busy || account.delivery === 'unavailable'}
-					/>
-					<dt>{t('account.you.password')}</dt>
-					<dd data-testid="account-password">
-						{account.user.hasPassword ? t('account.you.passwordSet') : t('common.none')}
-					</dd>
-					<IconButton
-						icon="edit"
-						label={t('account.password.title')}
-						onclick={() => (editPassword = true)}
-						disabled={busy}
-					/>
-					<!-- Set by admins in the reports inbox, not here. Every account reads reports from here
-					     (Trevor, 2026-10-19); admins also have them in the menu. -->
-					<dt>{t('account.you.type')}</dt>
-					<dd data-testid="account-type">
-						{account.admin ? t('account.you.typeAdmin') : t('account.you.typeUser')}
-					</dd>
-					<IconButton
-						icon="report"
-						label={t('shell.navReports')}
-						onclick={() => goto(resolve('/reports'))}
-					/>
-					<!-- The account's own id: never changes, so it can't be edited. -->
-					<dt>{t('account.you.id')}</dt>
-					<dd data-testid="account-id">{account.user.id}</dd>
-					<IconButton
-						icon="copy"
-						label={t('account.you.copyId')}
-						onclick={() =>
-							account.user &&
-							copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
-					/>
-					<dt>{t('account.you.since')}</dt>
-					<dd>{date(account.user.createdAt)}</dd>
-				</dl>
-			</section>
-
-			<PageSection title={t('account.devices.title')}>
-				{#snippet aside()}
-					<Button
-						variant="quiet"
-						onclick={endOthers}
-						disabled={busy || !sessions || sessions.length < 2}
-						>{t('account.devices.signOutOthers')}</Button
-					>
-				{/snippet}
-				{#if sessionsError}
-					<p class="muted">{sessionsError}</p>
-				{:else if sessions}
-					<DataTable
-						label={t('account.devices.title')}
-						columns={deviceColumns}
-						rows={sessions}
-						key={(session) => session.id}
-						narrow="stack"
-						fit="container"
-						hideKey="account-devices"
-						rowSelected={(session) => session.current}
-						testid="devices-table"
-					>
-						{#snippet cell(session, column)}
-							{#if column.id === 'device'}
-								{deviceName(session)}
-							{:else if column.id === 'location'}
-								{placeName(session)}
-							{:else if column.id === 'signedIn'}
-								{date(session.createdAt)}
-							{:else if column.id === 'lastUsed'}
-								{date(session.lastSeenAt)}
-							{:else}
-								<!-- Signing out is not a delete: a text button (Trevor, 2026-10-18). -->
-								<Button
-									variant="quiet"
-									aria-label={t('account.devices.signOutDevice', { device: deviceName(session) })}
-									onclick={() => (session.current ? signOutHere() : endSession(session.id))}
-									disabled={busy}>{t('account.devices.signOut')}</Button
-								>
-							{/if}
+			<!-- Approved Dec 18 (A, with Trevor's edits): who is signed in with Sign out, then cards of
+			     rows like Settings, a pencil to change each, and Delete account on its own. -->
+			<div class="identity">
+				<div class="who">
+					<p class="name">{account.user.username ?? account.user.email}</p>
+					{#if account.user.username}<p class="muted">{account.user.email}</p>{/if}
+					<p class="muted small">
+						{t('account.you.sinceDate', { date: date(account.user.createdAt) })}
+					</p>
+				</div>
+				<Button variant="quiet" icon="signOut" onclick={signOutHere} disabled={busy}
+					>{t('account.signOut')}</Button
+				>
+			</div>
+			<div class="columns">
+				<div class="column">
+					<PageSection title={t('account.you.signingIn')} card>
+						<div class="rows">
+							<SettingRow
+								label={t('account.you.username')}
+								description={account.user.username ?? t('common.none')}
+								descriptionTestid="account-username"
+							>
+								{#snippet control()}<IconButton
+										icon="edit"
+										label={t('account.username.title')}
+										onclick={() => (editUsername = true)}
+										disabled={busy}
+									/>{/snippet}
+							</SettingRow>
+							<SettingRow
+								label={t('account.you.email')}
+								description={account.user.email}
+								descriptionTestid="account-email"
+							>
+								{#snippet control()}<IconButton
+										icon="edit"
+										label={t('account.changeEmail.title')}
+										onclick={() => (editEmail = true)}
+										disabled={busy || account.delivery === 'unavailable'}
+									/>{/snippet}
+							</SettingRow>
+							<SettingRow
+								label={t('account.you.password')}
+								description={account.user.hasPassword
+									? t('account.you.passwordSet')
+									: t('common.none')}
+								descriptionTestid="account-password"
+							>
+								{#snippet control()}<IconButton
+										icon="edit"
+										label={t('account.password.title')}
+										onclick={() => (editPassword = true)}
+										disabled={busy}
+									/>{/snippet}
+							</SettingRow>
+							<SettingRow
+								label={t('account.you.id')}
+								description={account.user.id}
+								descriptionTestid="account-id"
+							>
+								{#snippet control()}<IconButton
+										icon="copy"
+										label={t('account.you.copyId')}
+										onclick={() =>
+											account.user &&
+											copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
+									/>{/snippet}
+							</SettingRow>
+							<!-- Set by admins in the reports inbox, not here. Every account reads reports from
+							     here (Trevor, 2026-10-19); admins also have them in the menu. -->
+							<SettingRow
+								label={t('account.you.type')}
+								description={account.admin ? t('account.you.typeAdmin') : t('account.you.typeUser')}
+								descriptionTestid="account-type"
+							>
+								{#snippet control()}<IconButton
+										icon="report"
+										label={t('shell.navReports')}
+										onclick={() => goto(resolve('/reports'))}
+									/>{/snippet}
+							</SettingRow>
+						</div>
+					</PageSection>
+				</div>
+				<div class="column">
+					<PageSection title={t('account.devices.title')} card>
+						{#snippet aside()}
+							<Button
+								variant="quiet"
+								onclick={endOthers}
+								disabled={busy || !sessions || sessions.length < 2}
+								>{t('account.devices.signOutOthers')}</Button
+							>
 						{/snippet}
-					</DataTable>
-				{:else}
-					<p class="muted">{t('account.loading')}</p>
-				{/if}
-			</PageSection>
+						{#if sessionsError}
+							<p class="muted">{sessionsError}</p>
+						{:else if sessions}
+							<div class="rows" data-testid="devices-table">
+								{#each sessions as session (session.id)}
+									<SettingRow
+										label={deviceName(session)}
+										description={t('account.devices.where', {
+											place: placeName(session),
+											date: date(session.lastSeenAt)
+										})}
+									>
+										{#snippet control()}
+											<!-- Signing out is not a delete: a text button (Trevor, 2026-10-18). -->
+											<Button
+												variant="quiet"
+												icon="signOut"
+												aria-label={t('account.devices.signOutDevice', {
+													device: deviceName(session)
+												})}
+												onclick={() => (session.current ? signOutHere() : endSession(session.id))}
+												disabled={busy}>{t('account.devices.signOut')}</Button
+											>
+										{/snippet}
+									</SettingRow>
+								{/each}
+							</div>
+						{:else}
+							<p class="muted">{t('account.loading')}</p>
+						{/if}
+					</PageSection>
 
-			<PageSection title={t('account.data.title')}>
-				<div class="buttons">
-					<Button variant="quiet" onclick={() => importInput?.click()} disabled={busy}
-						>{t('account.data.import')}</Button
-					>
-					<Button variant="quiet" onclick={download} disabled={busy}
-						>{t('account.data.download')}</Button
-					>
-					<input
-						bind:this={importInput}
-						class="file"
-						type="file"
-						accept=".json,application/json"
-						aria-label={t('account.data.import')}
-						onchange={onImportFile}
-					/>
-				</div>
-			</PageSection>
+					<PageSection title={t('account.data.title')} card>
+						<div class="rows">
+							<SettingRow
+								label={t('account.data.download')}
+								description={t('account.data.downloadLine')}
+							>
+								{#snippet control()}<Button
+										variant="quiet"
+										icon="download"
+										aria-label={t('account.data.download')}
+										onclick={download}
+										disabled={busy}>{t('account.data.downloadButton')}</Button
+									>{/snippet}
+							</SettingRow>
+							<SettingRow
+								label={t('account.data.import')}
+								description={t('account.data.importLine')}
+							>
+								{#snippet control()}<Button
+										variant="quiet"
+										icon="uploadFile"
+										aria-label={t('account.data.import')}
+										onclick={() => importInput?.click()}
+										disabled={busy}>{t('account.data.importButton')}</Button
+									>{/snippet}
+							</SettingRow>
+							<input
+								bind:this={importInput}
+								class="file"
+								type="file"
+								accept=".json,application/json"
+								aria-label={t('account.data.import')}
+								onchange={onImportFile}
+							/>
+						</div>
+					</PageSection>
 
-			<!-- Its own section, apart from everything else (Trevor, 2026-10-18). -->
-			<!-- The button sits beneath its heading, not beside it (Trevor, 2026-10-18). -->
-			<PageSection title={t('account.data.delete')}>
-				<div class="buttons">
-					<Button variant="danger" icon="remove" onclick={askDelete} disabled={busy}
-						>{t('account.data.delete')}</Button
-					>
+					<!-- Its own section, apart from everything else (Trevor, 2026-10-18 and 2026-12-18). -->
+					<PageSection title={t('account.data.delete')} card>
+						<p class="delete-line">{t('account.data.deleteLine')}</p>
+						<div class="buttons">
+							<Button variant="danger" icon="remove" onclick={askDelete} disabled={busy}
+								>{t('account.data.delete')}</Button
+							>
+						</div>
+					</PageSection>
 				</div>
-			</PageSection>
+			</div>
 		{:else}
 			<section class="card" aria-labelledby="sign-in">
 				<h2 id="sign-in">{t('account.signIn.title')}</h2>
@@ -419,6 +428,14 @@
 	onConfirm={deleteAccount}
 >
 	<p>{t('account.data.confirmText')}</p>
+	<!-- Their Workshop items are taken down with the account (Trevor, 2026-12-18); copies people
+	     downloaded stay on their devices. -->
+	{#if published.length}
+		<p>{t('account.data.workshopGoes', { count: published.length })}</p>
+		<ul class="published" data-testid="delete-workshop-items">
+			{#each published as item (item.id)}<li>{item.name}</li>{/each}
+		</ul>
+	{/if}
 	<!-- The phrase on its own line, in plain text: field labels are set in capitals. -->
 	<p class="phrase-intro">{t('account.data.typeBelow')}</p>
 	<p class="phrase">{deletePhrase}</p>
@@ -443,6 +460,63 @@
 		display: grid;
 		gap: var(--space-4);
 		min-inline-size: 0;
+		container-type: inline-size;
+	}
+	.identity {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--space-4);
+		border: var(--card-border);
+		border-radius: var(--card-radius);
+		background: var(--card-background);
+	}
+	.identity :global(.button) {
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+	.who {
+		min-inline-size: 0;
+	}
+	.who p {
+		margin: 0;
+	}
+	.name {
+		color: var(--heading);
+		font-size: 1.35rem;
+		overflow-wrap: anywhere;
+	}
+	.small {
+		font-size: 0.9em;
+	}
+	/* Side by side once there is room for two cards (the /account page on a computer); one
+	   column in the Profile's sheet. */
+	.columns,
+	.column {
+		display: grid;
+		gap: var(--space-4);
+		align-items: start;
+		min-inline-size: 0;
+	}
+	@container (min-width: 60rem) {
+		.columns {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	.rows {
+		display: grid;
+	}
+	.rows :global(.description),
+	.muted {
+		font-family: var(--font-account);
+		overflow-wrap: anywhere;
+	}
+	.delete-line {
+		margin: 0 0 var(--space-3);
+	}
+	.published {
+		margin: 0 0 var(--space-3);
 	}
 	/* The file picker opens from the Import data button. */
 	.file {
@@ -481,28 +555,8 @@
 		margin: 0;
 	}
 	/* Label, value, and the value's edit button (or nothing). */
-	dl {
-		margin: 0;
-		display: grid;
-		grid-template-columns: auto 1fr auto;
-		align-items: center;
-		gap: var(--space-1) var(--space-3);
-	}
 	/* A value with no button after it. */
-	dd:last-child,
-	dt,
-	.muted {
-		color: var(--on-surface-muted);
-	}
 	/* What people read and type exactly, in the plain account font (Trevor, 2026-10-18). */
-	dd,
-	.phrase {
-		font-family: var(--font-account);
-	}
-	dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
 	.muted {
 		margin: 0;
 	}

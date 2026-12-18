@@ -34,13 +34,14 @@ export const account = {
 	'account.signIn.linkFailed': "This sign-in link didn't work: {reason}",
 	'account.signIn.done': 'Signed in as {email}',
 
-	'account.you.title': 'Account settings',
 	'account.you.username': 'Username',
 	'account.you.email': 'Email',
 	'account.you.id': 'Account ID',
 	'account.you.copyId': 'Copy account ID',
 	'account.you.copyIdFailed': 'The account ID could not be copied',
 	'account.you.since': 'Since',
+	'account.you.sinceDate': 'Since {date}',
+	'account.you.signingIn': 'Signing in',
 	'account.you.password': 'Password',
 	'account.you.type': 'Account type',
 	'account.you.typeUser': 'User',
@@ -91,17 +92,18 @@ export const account = {
 
 	'account.devices.title': 'Signed-in devices',
 	'account.devices.thisDevice': '{device} (this device)',
-	'account.devices.device': 'Device',
-	'account.devices.location': 'Location',
-	'account.devices.signedIn': 'Signed in',
-	'account.devices.lastUsedColumn': 'Last used',
 	'account.devices.signOut': 'Sign out',
 	'account.devices.signOutDevice': 'Sign out {device}',
 	'account.devices.signOutOthers': 'Sign out other devices',
+	'account.devices.where': '{place}, last used {date}',
 
 	'account.data.title': 'Your data',
 	'account.data.download': 'Download my data',
 	'account.data.import': 'Import data',
+	'account.data.downloadLine': 'Everything your account holds, as one file.',
+	'account.data.downloadButton': 'Download',
+	'account.data.importLine': 'Adds a Download my data file. Nothing is replaced.',
+	'account.data.importButton': 'Import',
 	'account.import.title': 'Import data',
 	'account.import.text': 'From {file}. Nothing in your account is replaced.',
 	'account.import.add': 'Items to add',
@@ -112,6 +114,13 @@ export const account = {
 		'This file is from a newer version of the app. Refresh the app, then try again.',
 	'account.import.done': { one: '{count} item imported', other: '{count} items imported' },
 	'account.data.delete': 'Delete account',
+	'account.data.deleteLine':
+		'Deletes your account, your profile scripts, friends and Workshop items, and signs out every device. Games and scripts saved on this device stay.',
+	'account.data.workshopGoes': {
+		one: 'Your {count} Workshop item is taken down. Copies people downloaded stay on their devices.',
+		other:
+			'Your {count} Workshop items are taken down. Copies people downloaded stay on their devices.'
+	},
 	'account.data.confirmTitle': 'Delete your account?',
 	'account.data.confirmText':
 		"This deletes your account and every script saved to your profile, and signs out all your devices. Scripts and games saved on this device stay here. This can't be undone.",
