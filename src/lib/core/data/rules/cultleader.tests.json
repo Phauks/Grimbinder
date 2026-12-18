@@ -1,0 +1,213 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Good wins after unanimous day-three cult vote",
+			"source": "https://wiki.bloodontheclocktower.com/Cult_Leader#Examples",
+			"quote": "On day 3, the good Cult Leader’s living neighbors are the good Town Crier and the evil Goblin. The Cult Leader requests to form a cult, and all good players vote to join the cult. The game ends and the good team wins!",
+			"cast": ["cultleader", "towncrier", "imp", "chef", "goblin"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "neighbourAlignments",
+					"character": "cultleader",
+					"is": {
+						"seatId": "@cultleader",
+						"alignments": ["evil", "good"]
+					}
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "cultleader",
+					"is": "good"
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "cultleader"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@cultleader",
+						"characterId": "cultleader",
+						"passed": true
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "cult-joined",
+							"winner": "good",
+							"characterId": "cultleader"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned Cult Leader's full vote changes nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Cult_Leader#Examples",
+			"quote": "The Cult Leader neighbors the No Dashii. On day 2, the Cult Leader attempts to form a cult. All players vote to join the cult, but a cult is not formed, because the Cult Leader is poisoned.",
+			"cast": ["cultleader", "nodashii", "chef", "monk", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"poisoned": "cultleader"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cultleader",
+					"at": "works",
+					"is": false
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@cultleader",
+						"characterId": "cultleader",
+						"passed": true
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "cult-joined",
+							"holds": [
+								{
+									"rule": "impaired"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Poisoned Cult Leader stays good despite evil neighbours",
+			"source": "https://wiki.bloodontheclocktower.com/Cult_Leader#Examples",
+			"quote": "The Cult Leader’s living neighbors are the evil Poisoner and the good Fortune Teller. The Poisoner chooses the Cult Leader, and the Kazali kills the Fortune Teller. The Cult Leader’s living neighbors are now the evil Poisoner and the evil Wizard. While the Cult Leader’s living neighbors are both evil, the Cult Leader doesn’t turn evil, because they cannot change alignment while poisoned.",
+			"cast": ["cultleader", "poisoner", "kazali", "wizard", "fortuneteller"],
+			"steps": [
+				{
+					"poisoned": "cultleader"
+				},
+				{
+					"dies": ["fortuneteller", "kazali"]
+				},
+				{
+					"probe": "neighbourAlignments",
+					"character": "cultleader",
+					"at": "alignments",
+					"is": ["evil"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cultleader",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": "cultleader",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "takes the alignment of its living neighbours, skipping the dead",
+			"source": "https://wiki.bloodontheclocktower.com/Cult_Leader#How_to_Run",
+			"quote": "Each night, turn the Cult Leader character token right side up (if both alive neighbors are good) or upside down (if both alive neighbors are evil) or either (if one alive neighbor is good and the other alive neighbor is evil).",
+			"cast": ["cultleader", "chef", "monk", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "neighbourAlignments",
+					"character": "cultleader",
+					"at": "alignments",
+					"is": ["evil", "good"]
+				},
+				{
+					"dies": ["imp", "execution"]
+				},
+				{
+					"probe": "neighbourAlignments",
+					"character": "cultleader",
+					"at": "alignments",
+					"is": ["good"]
+				}
+			]
+		},
+		{
+			"name": "a passed cult vote wins for the Cult Leader's team, evil too",
+			"source": "https://wiki.bloodontheclocktower.com/Cult_Leader#How_to_Run",
+			"quote": "During the day, the Cult Leader may declare that they wish to use their ability. If so, enter the circle and run a vote in the same way that you would for an Exile. If all good players raise their hand, declare which team has won.",
+			"cast": ["cultleader", "chef", "imp", "poisoner", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@cultleader",
+						"alignment": "evil"
+					}
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@cultleader",
+						"characterId": "cultleader",
+						"passed": true
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "cult-joined",
+							"winner": "evil",
+							"characterId": "cultleader"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "a cult vote that not every good player joins ends nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Cult_Leader#How_to_Run",
+			"quote": "If not all good players raise their hand, nothing happens.",
+			"cast": ["cultleader", "chef", "imp", "poisoner", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@cultleader",
+						"characterId": "cultleader",
+						"passed": false
+					}
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		}
+	]
+}

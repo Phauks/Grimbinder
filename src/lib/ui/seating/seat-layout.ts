@@ -4,10 +4,23 @@
  * true circle), adds empty gaps between neighbours, and lets any seat be placed by hand,
  * which is how seats are pulled into small groups.
  *
+ * A seat can also sit in a place on the room map's furniture (room-map.ts, plan M105), and
+ * then moves with its piece.
+ *
  * Seating order (who neighbours whom) is game data and never changes here: a layout only
  * says where each seat is drawn. Pure TypeScript with no game imports, so the Storyteller's
  * grimoire and the player's view share it. Seats are plain string ids.
  */
+import {
+	EMPTY_ROOM_MAP,
+	hasPlace,
+	parseRoomMap,
+	parseSit,
+	placePitch,
+	sitPoint,
+	type RoomMap,
+	type Sit
+} from './room-map.ts';
 
 export type SeatShape = 'oval' | 'circle';
 
@@ -23,6 +36,10 @@ export interface SeatLayout {
 	gaps: Readonly<Record<string, number>>;
 	/** Seats placed by hand, by seat id. Other seats stay on the ring. */
 	placed: Readonly<Record<string, SeatPoint>>;
+	/** The room's furniture, drawn under the seats. */
+	map: RoomMap;
+	/** Seats sitting in a place on the map, by seat id: never also placed by hand. */
+	sits: Readonly<Record<string, Sit>>;
 }
 
 /** The board's size in pixels, needed to draw a true circle and to size tokens. */
@@ -31,7 +48,23 @@ export interface BoardSize {
 	height: number;
 }
 
-export const DEFAULT_SEAT_LAYOUT: SeatLayout = { shape: 'oval', gaps: {}, placed: {} };
+export const DEFAULT_SEAT_LAYOUT: SeatLayout = {
+	shape: 'oval',
+	gaps: {},
+	placed: {},
+	map: EMPTY_ROOM_MAP,
+	sits: {}
+};
+
+/** Whether a seat is drawn on the ring: not placed by hand, not sitting on the map. */
+export function onRing(layout: SeatLayout, seatId: string): boolean {
+	return !layout.placed[seatId] && !layout.sits[seatId];
+}
+
+/** The layout with every seat on the ring, the map still drawn. */
+export function ringOnly(layout: SeatLayout): SeatLayout {
+	return { ...layout, placed: {}, sits: {} };
+}
 
 /** The most empty places allowed after one seat. */
 const MAX_GAP = 3;
@@ -137,6 +170,9 @@ export function seatPoints(
 	// Place 0 at the top, clockwise.
 	return seatIds.map((id, i) => {
 		if (layout.placed[id]) return layout.placed[id];
+		const sit = layout.sits[id];
+		const seated = sit && sitPoint(layout.map, sit, board);
+		if (seated) return seated;
 		const t = angleAt(starts[i] / total);
 		return { x: 50 + rx * Math.sin(t), y: 50 - ry * Math.cos(t) };
 	});
@@ -214,9 +250,9 @@ export function sharedSeats(
 		centredIn(keepInside(seatPoints(seatIds, l, box, aspect), box, size / 2 + unit), box, board);
 	const points = onBoard(layout);
 	if (!corner) return { size, points };
-	const onRing = seatIds.map((id) => !layout.placed[id]);
-	const ring = onBoard({ ...layout, placed: {} });
-	return { size, points: clearOfCorner(points, onRing, ring, board, corner, size / 2) };
+	const ring = onBoard(ringOnly(layout));
+	const rung = seatIds.map((id) => onRing(layout, id));
+	return { size, points: clearOfCorner(points, rung, ring, board, corner, size / 2) };
 }
 
 /**
@@ -292,8 +328,10 @@ export function seatTokenSize(
 	const perimeter = Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
 	const bySpacing = (perimeter / Math.max(total, 1)) * 0.72;
 	const byBoard = Math.min(width, height) * 0.2;
-	const fit = Math.max(44, Math.min(96, bySpacing, byBoard));
-	return Math.round(Math.max(44, Math.min(fit * scale, Math.max(fit, bySpacing))));
+	// Seats on the map fit its places (room-map.ts), leaving a little between neighbours.
+	const byMap = Object.keys(layout.sits).length ? placePitch(board) * 0.85 : Infinity;
+	const fit = Math.max(44, Math.min(96, bySpacing, byBoard, byMap));
+	return Math.round(Math.max(44, Math.min(fit * scale, Math.max(fit, Math.min(bySpacing, byMap)))));
 }
 
 /**
@@ -313,10 +351,13 @@ export function withGap(layout: SeatLayout, seatId: string, gap: number): SeatLa
 	return { ...layout, gaps };
 }
 
-/** Places a seat by hand, kept inside the board. */
+/** Places a seat by hand, kept inside the board; it no longer sits on the map. */
 export function withPlaced(layout: SeatLayout, seatId: string, point: SeatPoint): SeatLayout {
+	const sits = { ...layout.sits };
+	delete sits[seatId];
 	return {
 		...layout,
+		sits,
 		placed: {
 			...layout.placed,
 			[seatId]: {
@@ -340,7 +381,98 @@ export function swapPlaces(layout: SeatLayout, a: string, b: string): SeatLayout
 		if (entries[a] !== undefined) out[b] = entries[a];
 		return out;
 	};
-	return { ...layout, placed: swap(layout.placed), gaps: swap(layout.gaps) };
+	return {
+		...layout,
+		placed: swap(layout.placed),
+		gaps: swap(layout.gaps),
+		sits: swap(layout.sits)
+	};
+}
+
+/**
+ * A seat sits in a place on the map (dropped onto it): no longer placed by hand, and whoever
+ * sat there before goes back to the ring.
+ */
+export function withSit(layout: SeatLayout, seatId: string, sit: Sit): SeatLayout {
+	if (!hasPlace(layout.map, sit)) return layout;
+	const sits: Record<string, Sit> = {};
+	for (const [id, s] of Object.entries(layout.sits))
+		if (id !== seatId && !(s.piece === sit.piece && s.place === sit.place)) sits[id] = s;
+	sits[seatId] = { piece: sit.piece, place: sit.place };
+	const placed = { ...layout.placed };
+	delete placed[seatId];
+	return { ...layout, placed, sits };
+}
+
+/**
+ * A changed map (a piece moved, turned, given fewer places or taken away): a seat whose place
+ * is gone stays where it was drawn, placed by hand there, so the table keeps its shape.
+ */
+export function withMap(layout: SeatLayout, map: RoomMap, board: BoardSize): SeatLayout {
+	const sits: Record<string, Sit> = {};
+	let placed = { ...layout.placed };
+	for (const [id, sit] of Object.entries(layout.sits)) {
+		if (hasPlace(map, sit)) sits[id] = sit;
+		else {
+			const was = sitPoint(layout.map, sit, board);
+			if (was) placed = { ...placed, [id]: { x: tidy(was.x), y: tidy(was.y) } };
+		}
+	}
+	return { ...layout, map, sits, placed };
+}
+
+/**
+ * The layout with each seat on the map placed by hand where its place is, on a board of
+ * `aspect` (width ÷ height): for a screen that draws no furniture (a player's phone).
+ */
+export function sitsPlaced(layout: SeatLayout, aspect: number | undefined): SeatLayout {
+	const ids = Object.keys(layout.sits);
+	if (!ids.length || !aspect) return layout;
+	const board = { width: aspect * 1000, height: 1000 };
+	const placed = { ...layout.placed };
+	for (const id of ids) {
+		const p = sitPoint(layout.map, layout.sits[id], board);
+		if (p) placed[id] = { x: tidy(p.x), y: tidy(p.y) };
+	}
+	return { ...layout, placed, sits: {} };
+}
+
+/**
+ * The room as a next game starts from it: the map, and where each seat sat on it by its
+ * place in the seating order (seats are carried to a new game in that order).
+ */
+export interface RoomCarry {
+	map: RoomMap;
+	sitting: readonly (Sit | null)[];
+}
+
+/** What `layout` carries to the next game, with the seats in `seating` order. */
+export function roomCarry(layout: SeatLayout, seating: readonly string[]): RoomCarry {
+	return { map: layout.map, sitting: seating.map((id) => layout.sits[id] ?? null) };
+}
+
+/** A new game's layout from the room it carries: the map, each seat back in its place. */
+export function fromRoomCarry(carry: RoomCarry, seating: readonly string[]): SeatLayout {
+	let layout: SeatLayout = { ...DEFAULT_SEAT_LAYOUT, map: carry.map };
+	seating.forEach((id, i) => {
+		const sit = carry.sitting[i];
+		if (sit) layout = withSit(layout, id, sit);
+	});
+	return layout;
+}
+
+/** A stored `RoomCarry`; anything unreadable leaves out what it can't read. */
+export function parseRoomCarry(value: unknown): RoomCarry {
+	const raw = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+	const map = parseRoomMap(raw.map);
+	const sitting = Array.isArray(raw.sitting) ? raw.sitting : [];
+	return {
+		map,
+		sitting: sitting.map((s) => {
+			const sit = parseSit(s);
+			return sit && hasPlace(map, sit) ? sit : null;
+		})
+	};
 }
 
 /**
@@ -368,11 +500,13 @@ export function followSeating(
 	if (before.length !== after.length) return layout;
 	const placed: Record<string, SeatPoint> = {};
 	const gaps: Record<string, number> = {};
+	const sits: Record<string, Sit> = {};
 	before.forEach((id, i) => {
 		if (layout.placed[id]) placed[after[i]] = layout.placed[id];
 		if (layout.gaps[id]) gaps[after[i]] = layout.gaps[id];
+		if (layout.sits[id]) sits[after[i]] = layout.sits[id];
 	});
-	return { ...layout, placed, gaps };
+	return { ...layout, placed, gaps, sits };
 }
 
 /**
@@ -403,17 +537,21 @@ export function orderAround(
 	return around.map((_, k) => around[(best + k) % n].id);
 }
 
-/** Everyone back on the ring, evenly spaced in seating order: no gaps, nobody hand-placed. */
+/**
+ * Everyone back on the ring, evenly spaced in seating order: no gaps, nobody hand-placed or
+ * on the map. The map's furniture stays.
+ */
 export function spreadEvenly(layout: SeatLayout): SeatLayout {
-	return { ...layout, gaps: {}, placed: {} };
+	return { ...layout, gaps: {}, placed: {}, sits: {} };
+}
+
+/** Whether Distribute has anything to do: a gap, or a seat off the ring. */
+export function canSpread(layout: SeatLayout): boolean {
+	return [layout.gaps, layout.placed, layout.sits].some((part) => Object.keys(part).length > 0);
 }
 
 export function isDefaultLayout(layout: SeatLayout): boolean {
-	return (
-		layout.shape === 'oval' &&
-		Object.keys(layout.gaps).length === 0 &&
-		Object.keys(layout.placed).length === 0
-	);
+	return layout.shape === 'oval' && !canSpread(layout) && layout.map.pieces.length === 0;
 }
 
 const isNumber = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -438,6 +576,13 @@ export function parseSeatLayout(value: unknown): SeatLayout {
 		for (const [id, point] of Object.entries(raw.placed)) {
 			const p = point as Record<string, unknown> | null;
 			if (p && isNumber(p.x) && isNumber(p.y)) layout = withPlaced(layout, id, { x: p.x, y: p.y });
+		}
+	}
+	layout = { ...layout, map: parseRoomMap(raw.map) };
+	if (typeof raw.sits === 'object' && raw.sits !== null) {
+		for (const [id, value] of Object.entries(raw.sits)) {
+			const sit = parseSit(value);
+			if (sit) layout = withSit(layout, id, sit);
 		}
 	}
 	return layout;

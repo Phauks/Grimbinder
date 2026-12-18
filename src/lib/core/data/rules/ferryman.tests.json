@@ -1,0 +1,375 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Forgetful dead players get votes back",
+			"source": "https://wiki.bloodontheclocktower.com/Ferryman#Examples",
+			"quote": "Most of the group is new. Two players, Amy and Doug, forgot they were dead in the excitement of voting. The Storyteller puts the Ferryman in play. Later in the game, when there are three players left alive, the Storyteller declares that it is the final day. Amy and Doug regain their vote tokens.",
+			"cast": ["chef", "empath", "monk", "soldier", "mayor", "imp"],
+			"steps": [
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@chef"
+					}
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@empath"
+					}
+				},
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@monk"
+					}
+				},
+				{
+					"do": {
+						"type": "RestoreGhostVote",
+						"seatId": "@monk"
+					}
+				},
+				{
+					"rule": "ferryman"
+				},
+				{
+					"probe": "blockThreshold",
+					"at": "alive",
+					"is": 3
+				},
+				{
+					"probe": "ghostVotesRestored",
+					"finalDay": true,
+					"is": ["@chef", "@empath"]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Ten used ghost votes restored for the finale",
+			"source": "https://wiki.bloodontheclocktower.com/Ferryman#Examples",
+			"quote": "It is the start of the final day. 17 players are dead and three players are alive. 10 dead players have used their vote tokens. In order to create a more fun and engaging final day, the Storyteller adds the Ferryman and those dead players regain their vote tokens. After a riotously entertaining final day, the Storyteller is celebrated for maximizing the players’ enjoyment.",
+			"cast": [
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"slayer",
+				"virgin",
+				"ravenkeeper",
+				"undertaker",
+				"fortuneteller",
+				"investigator",
+				"librarian",
+				"washerwoman",
+				"butler",
+				"recluse",
+				"saint",
+				"drunk",
+				"poisoner",
+				"spy",
+				"imp"
+			],
+			"steps": [
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@chef"
+					}
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@empath"
+					}
+				},
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@monk"
+					}
+				},
+				{
+					"dies": ["soldier", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@soldier"
+					}
+				},
+				{
+					"dies": ["mayor", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@mayor"
+					}
+				},
+				{
+					"dies": ["slayer", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@slayer"
+					}
+				},
+				{
+					"dies": ["virgin", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@virgin"
+					}
+				},
+				{
+					"dies": ["ravenkeeper", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@ravenkeeper"
+					}
+				},
+				{
+					"dies": ["undertaker", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@undertaker"
+					}
+				},
+				{
+					"dies": ["fortuneteller", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@fortuneteller"
+					}
+				},
+				{
+					"dies": ["investigator", "imp"]
+				},
+				{
+					"dies": ["librarian", "imp"]
+				},
+				{
+					"dies": ["washerwoman", "imp"]
+				},
+				{
+					"dies": ["butler", "imp"]
+				},
+				{
+					"dies": ["recluse", "imp"]
+				},
+				{
+					"dies": ["saint", "imp"]
+				},
+				{
+					"dies": ["drunk", "imp"]
+				},
+				{
+					"rule": "ferryman"
+				},
+				{
+					"probe": "ghostVotesRestored",
+					"finalDay": true,
+					"is": [
+						"@chef",
+						"@empath",
+						"@monk",
+						"@soldier",
+						"@mayor",
+						"@slayer",
+						"@virgin",
+						"@ravenkeeper",
+						"@undertaker",
+						"@fortuneteller"
+					]
+				},
+				{
+					"do": {
+						"type": "RegainGhostVotes"
+					}
+				},
+				{
+					"probe": "ghostVotesRestored",
+					"finalDay": true,
+					"is": []
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@chef.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@empath.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@monk.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@soldier.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@mayor.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@slayer.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@virgin.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@ravenkeeper.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@undertaker.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "undo",
+					"path": "seats.@fortuneteller.ghostVoteUsed",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "can be put in play partway through the game",
+			"source": "https://wiki.bloodontheclocktower.com/Ferryman#How_to_Run",
+			"quote": "During the game, when you notice that it would be a good idea to add it, declare that the Ferryman is in play. Add the Ferryman token to the Grimoire.",
+			"cast": ["chef", "empath", "monk", "soldier", "mayor", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@chef"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"rule": "ferryman"
+				},
+				{
+					"probe": "game.at",
+					"path": "ruleCharacters",
+					"contains": "ferryman"
+				},
+				{
+					"probe": "ghostVotesRestored",
+					"finalDay": true,
+					"is": ["@chef"]
+				}
+			]
+		},
+		{
+			"name": "gives vote tokens back only on the final day, and only to dead players without one",
+			"source": "https://wiki.bloodontheclocktower.com/Ferryman#How_to_Run",
+			"quote": "At the start of the final day, ask the players to return vote tokens to any dead players that do not have one in the Town Square.",
+			"cast": ["chef", "empath", "monk", "soldier", "mayor", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@chef"
+					}
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"do": {
+						"type": "SpendGhostVote",
+						"seatId": "@empath"
+					}
+				},
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"rule": "ferryman"
+				},
+				{
+					"probe": "ghostVotesRestored",
+					"finalDay": false,
+					"is": []
+				},
+				{
+					"probe": "ghostVotesRestored",
+					"finalDay": true,
+					"is": ["@chef", "@empath"]
+				},
+				{
+					"do": {
+						"type": "RegainGhostVotes"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.ghostVoteUsed",
+					"not": true,
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.ghostVoteUsed",
+					"not": true,
+					"is": true
+				}
+			]
+		}
+	]
+}

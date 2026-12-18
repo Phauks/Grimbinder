@@ -1,0 +1,174 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Evil Matron seats themself beside Tea Lady",
+			"source": "https://wiki.bloodontheclocktower.com/Matron#Examples",
+			"quote": "The evil Matron rearranges the seating order so that she is sitting next to the Tea Lady. This way, the two of them can whisper to each other, and the Tea Lady's ability does not work.",
+			"cast": ["matron", "chef", "tealady", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"becomes": ["matron", "matron", "evil"]
+				},
+				{
+					"reminder": ["chef", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["empath", "tealady", "Cannot Die"]
+				},
+				{
+					"probe": "protection",
+					"seat": "empath",
+					"by": "demon",
+					"matches": {
+						"characterId": "tealady"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SwapSeats",
+						"seatA": "@matron",
+						"seatB": "@chef"
+					}
+				},
+				{
+					"probe": "aliveNeighbours",
+					"seat": "tealady",
+					"contains": "@matron"
+				},
+				{
+					"probe": "protection",
+					"seat": "empath",
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Good Matron separates suspected Demon and Minion",
+			"source": "https://wiki.bloodontheclocktower.com/Matron#Examples",
+			"quote": "The good Matron swaps the seating position of the player they think is the Demon, so that player is far away from the player they think is the Minion. They may not whisper to each other now.",
+			"cast": ["matron", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"becomes": ["matron", "matron", "good"]
+				},
+				{
+					"probe": "aliveNeighbours",
+					"seat": "imp",
+					"contains": "@poisoner"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SwapSeats",
+						"seatA": "@imp",
+						"seatB": "@empath"
+					}
+				},
+				{
+					"probe": "aliveNeighbours",
+					"seat": "imp",
+					"not": true,
+					"contains": "@poisoner"
+				}
+			]
+		},
+		{
+			"name": "swaps two players with their character tokens and reminders",
+			"source": "https://wiki.bloodontheclocktower.com/Matron#How_to_Run",
+			"quote": "Each day, the Matron may choose two players and declare that they swap seating positions. Ask them to do so. Swap their character tokens and any reminders they have in the Grimoire.",
+			"cast": ["matron", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"poisoned": "chef"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seating.3",
+					"is": "@monk"
+				},
+				{
+					"do": {
+						"type": "SwapSeats",
+						"seatA": "@chef",
+						"seatB": "@monk"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seating.3",
+					"is": "@chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef",
+					"matches": {
+						"characterId": "chef",
+						"reminders": [
+							{
+								"characterId": "poisoner",
+								"label": "Poisoned"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "warns at a fourth swap in one day",
+			"source": "https://wiki.bloodontheclocktower.com/Matron#How_to_Run",
+			"quote": "The Matron may do this up to three times, but all swaps happen one after the other.",
+			"cast": ["matron", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SwapSeats",
+						"seatA": "@chef",
+						"seatB": "@monk"
+					}
+				},
+				{
+					"do": {
+						"type": "SwapSeats",
+						"seatA": "@empath",
+						"seatB": "@imp"
+					}
+				},
+				{
+					"do": {
+						"type": "SwapSeats",
+						"seatA": "@chef",
+						"seatB": "@poisoner"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SwapSeats",
+						"seatA": "@monk",
+						"seatB": "@empath"
+					}
+				},
+				{
+					"probe": "warnings",
+					"not": true,
+					"is": []
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,519 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Vortox kills Sage; Sage sees non-Demons",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Examples",
+			"quote": "The Vortox kills the Sage. The Sage learns two players, both of which are not Demons.",
+			"cast": ["sage", "chef", "vortox", "witch", "empath"],
+			"steps": [
+				{
+					"dies": ["sage", "vortox"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "sage",
+					"character": "sage",
+					"at": "mustBeFalse",
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "sage",
+					"character": "sage",
+					"choice": {
+						"seats": ["@chef", "@empath"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "sage",
+					"character": "sage",
+					"choice": {
+						"seats": ["@vortox", "@chef"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Mutant's execution: two Townsfolk say yes",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Examples",
+			"quote": "Nobody voted or nominated today, but the Mutant is executed. That night, both the Flowergirl and the Town Crier learn a \"yes.”",
+			"cast": ["flowergirl", "towncrier", "mutant", "vortox", "witch", "chef"],
+			"steps": [
+				{
+					"execute": "mutant"
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": false
+					}
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "minion-nominated",
+						"value": false
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "yes-no",
+						"value": false,
+						"mustBeFalse": true
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"is": [
+						{
+							"reason": "invalid",
+							"value": {
+								"kind": "yes-no",
+								"value": false
+							}
+						},
+						{
+							"reason": "false-info",
+							"value": {
+								"kind": "yes-no",
+								"value": true
+							}
+						}
+					]
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "towncrier",
+					"character": "towncrier",
+					"matches": {
+						"kind": "yes-no",
+						"value": false,
+						"mustBeFalse": true
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "towncrier",
+					"character": "towncrier",
+					"is": [
+						{
+							"reason": "invalid",
+							"value": {
+								"kind": "yes-no",
+								"value": false
+							}
+						},
+						{
+							"reason": "false-info",
+							"value": {
+								"kind": "yes-no",
+								"value": true
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Dreamer narrows Savant to two characters",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Examples",
+			"quote": "The Savant is in play, and learns two pieces of information each day. Both are false. That night, the Dreamer chooses a player who is the Savant, and learns that player is either the Philosopher or the No Dashii.",
+			"cast": ["savant", "dreamer", "chef", "vortox", "witch"],
+			"steps": [
+				{
+					"probe": "savantSituation",
+					"seat": "savant",
+					"matches": {
+						"mode": "both-false",
+						"falseSeat": "@vortox"
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"at": "mustBeFalse",
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"choice": {
+						"seats": ["@savant"],
+						"characterId": "savant"
+					},
+					"is": false
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"choice": {
+						"seats": ["@savant"],
+						"characterId": "philosopher"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "dreamer",
+					"character": "dreamer",
+					"choice": {
+						"seats": ["@savant"],
+						"characterId": "nodashii"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 4: Pit-Hag's change gives Juggler true info",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Examples",
+			"quote": "The Pit-Hag turns the Juggler into the Witch. The Juggler learns that they are now the good Witch, because this information comes from the Pit-Hag's ability, not a Townsfolk's ability.",
+			"cast": ["juggler", "pithag", "vortox", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "reliability",
+					"seat": "juggler",
+					"character": "juggler",
+					"at": "mustBeFalse",
+					"is": true
+				},
+				{
+					"becomes": ["juggler", "witch"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@juggler.alignment",
+					"is": "good"
+				},
+				{
+					"probe": "reliability",
+					"seat": "juggler",
+					"character": "pithag",
+					"at": "mustBeFalse",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 5: Nobody executed, so evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Examples",
+			"quote": "Today, a player died from the Witch, two Travellers were exiled, 5 nominations happened, but nobody was executed. Evil wins.",
+			"cast": ["chef", "empath", "monk", "witch", "vortox"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEnds",
+					"dayEnded": true,
+					"matches": [
+						{
+							"rule": "day-without-execution",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Townsfolk information is false: a Townsfolk must be given false information; an Outsider need not",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox",
+			"cast": ["chef", "recluse", "vortox", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"matches": {
+						"mustBeFalse": true,
+						"falseSeat": "@vortox",
+						"falseBy": "vortox"
+					}
+				},
+				{
+					"probe": "reliability",
+					"seat": "recluse",
+					"character": "recluse",
+					"at": "mustBeFalse",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Townsfolk information is false: a poisoned Vortox makes nothing false",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox",
+			"cast": ["chef", "empath", "vortox", "poisoner", "monk"],
+			"steps": [
+				{
+					"poisoned": "vortox"
+				},
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"at": "mustBeFalse",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "a dead Vortox no longer makes Townsfolk information false",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#How_to_Run",
+			"quote": "While the Vortox is alive, you must give false information whenever a Townsfolk ability prompts you to give information.",
+			"cast": ["chef", "empath", "vortox", "witch", "monk"],
+			"steps": [
+				{
+					"probe": "reliability",
+					"seat": "empath",
+					"character": "empath",
+					"at": "mustBeFalse",
+					"is": true
+				},
+				{
+					"execute": "vortox"
+				},
+				{
+					"probe": "reliability",
+					"seat": "empath",
+					"character": "empath",
+					"at": "mustBeFalse",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "kills one player each night after the first, marked Dead",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#How_to_Run",
+			"quote": "Each night except the first, wake the Vortox. They point at any player. That player dies - mark them with the DEAD reminder.",
+			"cast": ["chef", "empath", "vortox", "witch", "monk"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "vortox",
+					"night": "first",
+					"is": null
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "vortox",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "vortox",
+					"character": "vortox",
+					"at": "max",
+					"is": 1
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "vortox",
+						"label": "Dead"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "a day with an execution does not end the game at dusk",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#How_to_Run",
+			"quote": "Each dusk, if no player was executed today, the game ends and the evil team wins.",
+			"cast": ["chef", "empath", "monk", "soldier", "witch", "vortox"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "monk"]
+				},
+				{
+					"execute": "monk"
+				},
+				{
+					"probe": "gameEnds",
+					"dayEnded": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: is data in the Vortox's rules",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Related_Jinxes",
+			"script": ["banshee", "vortox", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "vortox",
+					"b": "banshee",
+					"is": {
+						"trueInfo": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Vortox doesn't make the Banshee's announcement false, only other Townsfolk's",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Related_Jinxes",
+			"script": ["banshee", "vortox", "chef", "empath", "poisoner"],
+			"quote": "If the Vortox kills the Banshee, all players learn that the Banshee has died.",
+			"cast": ["banshee", "vortox", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "vortox"]
+				},
+				{
+					"probe": "reliability",
+					"seat": "banshee",
+					"character": "banshee",
+					"at": "mustBeFalse",
+					"is": null
+				},
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"matches": {
+						"mustBeFalse": true,
+						"falseBy": "vortox"
+					}
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: the Banshee's step says it is given truly, naming the Vortox",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Related_Jinxes",
+			"script": ["banshee", "vortox", "chef", "empath", "poisoner"],
+			"quote": "If the Vortox kills the Banshee, all players learn that the Banshee has died.",
+			"cast": ["banshee", "vortox", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "vortox"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "banshee",
+					"matches": [
+						{
+							"kind": "true-info",
+							"seatId": "@banshee",
+							"source": {
+								"characterId": "vortox",
+								"seatId": "@vortox"
+							},
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: nothing to say while the Vortox has no working ability",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Related_Jinxes",
+			"script": ["banshee", "vortox", "chef", "empath", "poisoner"],
+			"quote": "If the Vortox kills the Banshee, all players learn that the Banshee has died.",
+			"cast": ["banshee", "vortox", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "vortox"]
+				},
+				{
+					"poisoned": "vortox"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "banshee",
+					"not": true,
+					"includes": {
+						"kind": "true-info"
+					}
+				}
+			]
+		},
+		{
+			"name": "a custom character with the same rule makes its types false",
+			"source": "https://wiki.bloodontheclocktower.com/Vortox#Examples",
+			"script": [
+				"chef",
+				"recluse",
+				"imp",
+				"monk",
+				{
+					"id": "fogbank",
+					"name": "Fogbank",
+					"team": "minion",
+					"ability": "Outsider abilities yield false info.",
+					"rules": {
+						"falseInfo": {
+							"types": ["outsider"]
+						}
+					}
+				}
+			],
+			"cast": ["chef", "recluse", "imp", "fogbank", "monk"],
+			"steps": [
+				{
+					"probe": "reliability",
+					"seat": "recluse",
+					"character": "recluse",
+					"matches": {
+						"mustBeFalse": true,
+						"falseBy": "fogbank"
+					}
+				},
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"at": "mustBeFalse",
+					"is": null
+				}
+			]
+		}
+	]
+}

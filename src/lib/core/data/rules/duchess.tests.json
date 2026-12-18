@@ -1,0 +1,422 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Two learn zero, the Sage learns one",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#Examples",
+			"quote": "The Soldier, Pacifist, and Sage visit the Duchess. The Soldier and Pacifist learn a \"0.” The Sage learns a \"1.”",
+			"cast": ["soldier", "pacifist", "sage", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "duchess"
+				},
+				{
+					"reminder": ["soldier", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["pacifist", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["sage", "duchess", "False Info"]
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@soldier",
+						"kind": "number",
+						"value": 0
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@pacifist",
+						"kind": "number",
+						"value": 0
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@sage",
+						"value": 0,
+						"mustBeFalse": true
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "sage",
+					"character": "duchess",
+					"includes": {
+						"reason": "false-info",
+						"value": {
+							"kind": "number",
+							"value": 1
+						}
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "sage",
+					"character": "duchess",
+					"includes": {
+						"reason": "invalid",
+						"value": {
+							"kind": "number",
+							"value": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Butler gets two, Mutant and Po one",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#Examples",
+			"quote": "The Mutant, Butler, and Po visit the Duchess. The Mutant learns a \"1,” the Butler learns a \"2,\" and the Po learns a \"1.”",
+			"cast": ["mutant", "butler", "po", "poisoner", "chef"],
+			"steps": [
+				{
+					"rule": "duchess"
+				},
+				{
+					"reminder": ["mutant", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["po", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["butler", "duchess", "False Info"]
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@mutant",
+						"kind": "number",
+						"value": 1
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@po",
+						"kind": "number",
+						"value": 1
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@butler",
+						"value": 1,
+						"mustBeFalse": true
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "butler",
+					"character": "duchess",
+					"includes": {
+						"reason": "false-info",
+						"value": {
+							"kind": "number",
+							"value": 2
+						}
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "butler",
+					"character": "duchess",
+					"includes": {
+						"reason": "invalid",
+						"value": {
+							"kind": "number",
+							"value": 1
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Mastermind and Minstrel see two, Imp one",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#Examples",
+			"quote": "The Mastermind, Imp, and Minstrel visit the Duchess. The Mastermind learns a \"2,” the Imp learns a \"1,\" and the Minstrel learns a \"2.”",
+			"cast": ["mastermind", "imp", "minstrel", "chef", "empath"],
+			"steps": [
+				{
+					"rule": "duchess"
+				},
+				{
+					"reminder": ["mastermind", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["minstrel", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["imp", "duchess", "False Info"]
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@mastermind",
+						"kind": "number",
+						"value": 2
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@minstrel",
+						"kind": "number",
+						"value": 2
+					}
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"at": "answers",
+					"includes": {
+						"seatId": "@imp",
+						"value": 2,
+						"mustBeFalse": true
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "imp",
+					"character": "duchess",
+					"includes": {
+						"reason": "false-info",
+						"value": {
+							"kind": "number",
+							"value": 1
+						}
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "imp",
+					"character": "duchess",
+					"includes": {
+						"reason": "invalid",
+						"value": {
+							"kind": "number",
+							"value": 2
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "says on the day panel that the Duchess is taking visitors",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#How_to_Run",
+			"quote": "Each day, any player may volunteer to visit the Duchess tonight.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "duchess"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "duchess",
+					"matches": [
+						{
+							"group": "day-ability",
+							"text": "[duchess] is taking visitors"
+						}
+					]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "duchess",
+					"matches": [{}]
+				}
+			]
+		},
+		{
+			"name": "puts False Info on a third visitor, never on a player marked Visitor",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#How_to_Run",
+			"quote": "If exactly three players volunteer to visit the Duchess tonight, then mark two of them with a VISITOR reminder and one of them with a FALSE INFO reminder.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "duchess"
+				},
+				{
+					"reminder": ["chef", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["empath", "duchess", "Visitor"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "duchess",
+						"label": "False Info"
+					},
+					"seat": "chef",
+					"is": ["not-with-label"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "duchess",
+						"label": "False Info"
+					},
+					"seat": "imp",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "wakes only the players marked Visitor or False Info, and shows them the Duchess",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#How_to_Run",
+			"quote": "At night, wake each player marked VISITOR or FALSE INFO one at a time. Show the woken player the Duchess token.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "duchess"
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"is": null
+				},
+				{
+					"reminder": ["chef", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["monk", "duchess", "Visitor"]
+				},
+				{
+					"reminder": ["imp", "duchess", "False Info"]
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "duchess",
+					"night": "other",
+					"matches": {
+						"kind": "answer",
+						"answers": [
+							{
+								"seatId": "@chef"
+							},
+							{
+								"seatId": "@monk"
+							},
+							{
+								"seatId": "@imp"
+							}
+						]
+					}
+				},
+				{
+					"probe": "stepInfoCards",
+					"character": "duchess",
+					"night": "other",
+					"matches": [
+						{
+							"token": {
+								"id": "selected-you"
+							},
+							"filled": {
+								"characterIds": ["duchess"]
+							}
+						},
+						{
+							"token": {
+								"id": "evil-visitors"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "shows each visitor their number, 0 to 3, on the Duchess’s own card",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#How_to_Run",
+			"quote": "If the woken player is marked VISITOR, show them fingers (0, 1, 2, or 3) equaling the number of evil players who are marked either VISITOR or FALSE INFO.",
+			"steps": [
+				{
+					"probe": "stepNumberCard",
+					"character": "duchess",
+					"night": "other",
+					"matches": {
+						"id": "evil-visitors",
+						"characterId": "duchess",
+						"asks": {
+							"value": {
+								"kind": "number",
+								"min": 0,
+								"max": 3
+							}
+						}
+					}
+				},
+				{
+					"probe": "stepNumberCard",
+					"character": "chef",
+					"night": "first",
+					"at": "id",
+					"is": "number"
+				}
+			]
+		},
+		{
+			"name": "takes the Duchess and its day reminder out of play when it is removed",
+			"source": "https://wiki.bloodontheclocktower.com/Duchess#How_to_Run",
+			"quote": "Remove the Duchess at any time, declaring when you do so.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "duchess"
+				},
+				{
+					"do": {
+						"type": "RemoveRuleCharacter",
+						"characterId": "duchess"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "ruleCharacters",
+					"not": true,
+					"contains": "duchess"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "duchess",
+					"is": []
+				}
+			]
+		}
+	]
+}

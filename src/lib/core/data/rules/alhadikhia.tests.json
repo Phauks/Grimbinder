@@ -1,0 +1,481 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Two chosen players die; the third lives",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#Examples",
+			"quote": "The Al-Hadikhia chooses Evin, Lachlan, and Sarah. Evin chooses to die. Lachlan chooses to die. Sarah chooses to live. In the morning, Evin and Lachlan are dead, and Sarah is alive.",
+			"cast": ["alhadikhia", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["chef", "alhadikhia", "1"]
+				},
+				{
+					"reminder": ["empath", "alhadikhia", "2"]
+				},
+				{
+					"reminder": ["monk", "alhadikhia", "3"]
+				},
+				{
+					"probe": "killChoice",
+					"character": "alhadikhia",
+					"is": "live-or-die"
+				},
+				{
+					"probe": "liveOrDieChosen",
+					"character": "alhadikhia",
+					"is": ["@chef", "@empath", "@monk"]
+				},
+				{
+					"probe": "resolveLiveOrDie",
+					"choices": [
+						{
+							"seatId": "@chef",
+							"lives": false
+						},
+						{
+							"seatId": "@empath",
+							"lives": false
+						},
+						{
+							"seatId": "@monk",
+							"lives": true
+						}
+					],
+					"at": "allDie",
+					"is": false
+				},
+				{
+					"probe": "resolveLiveOrDie",
+					"choices": [
+						{
+							"seatId": "@chef",
+							"lives": false
+						},
+						{
+							"seatId": "@empath",
+							"lives": false
+						},
+						{
+							"seatId": "@monk",
+							"lives": true
+						}
+					],
+					"at": "results",
+					"matches": [
+						{
+							"dead": true
+						},
+						{
+							"dead": true
+						},
+						{
+							"dead": false
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: All three choose to live, so all die (Doug came back, then died with the others: a new death tonight)",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#Examples",
+			"quote": "The Al-Hadikhia chooses Alex, Lewis, and Doug, who is dead. Alex chooses life. Lewis chooses life. Doug chooses life, so is now alive. Since all players are now alive, all three players die.",
+			"cast": ["alhadikhia", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"reminder": ["chef", "alhadikhia", "1"]
+				},
+				{
+					"reminder": ["empath", "alhadikhia", "2"]
+				},
+				{
+					"reminder": ["monk", "alhadikhia", "3"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.dead",
+					"is": true
+				},
+				{
+					"probe": "liveOrDieChosen",
+					"character": "alhadikhia",
+					"is": ["@chef", "@empath", "@monk"]
+				},
+				{
+					"probe": "resolveLiveOrDie",
+					"choices": [
+						{
+							"seatId": "@chef",
+							"lives": true
+						},
+						{
+							"seatId": "@empath",
+							"lives": true
+						},
+						{
+							"seatId": "@monk",
+							"lives": true
+						}
+					],
+					"at": "allDie",
+					"is": true
+				},
+				{
+					"probe": "resolveLiveOrDie",
+					"choices": [
+						{
+							"seatId": "@chef",
+							"lives": true
+						},
+						{
+							"seatId": "@empath",
+							"lives": true
+						},
+						{
+							"seatId": "@monk",
+							"lives": true
+						}
+					],
+					"at": "results",
+					"matches": [
+						{
+							"dead": true,
+							"died": true,
+							"revived": false
+						},
+						{
+							"dead": true,
+							"died": true,
+							"revived": false
+						},
+						{
+							"dead": true,
+							"died": true,
+							"revived": false
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the 1, 2 and 3 reminders may go on any player, alive or dead",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#How_to_Run",
+			"quote": "Each night except the first, wake the Al-Hadikhia. They may point at three players. If they do, mark these players with the 1, 2 and 3 reminders, in the order the Al-Hadikhia chose.",
+			"cast": ["alhadikhia", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"dies": ["monk", "alhadikhia"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "1"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "1"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "1"
+					},
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "1"
+					},
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "1"
+					},
+					"seat": 4,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "2"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "2"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "2"
+					},
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "2"
+					},
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "2"
+					},
+					"seat": 4,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "3"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "3"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "3"
+					},
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "3"
+					},
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alhadikhia",
+						"label": "3"
+					},
+					"seat": 4,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "asks the chosen players in the order of their reminders",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#How_to_Run",
+			"quote": "Wake the player marked 1 and say “The Al-Hadikhia has chosen” then the name of the player, then “Do you choose to live?” They either nod or shake their head. Put them to sleep. Repeat for players marked 2 then 3.",
+			"cast": ["alhadikhia", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["empath", "alhadikhia", "1"]
+				},
+				{
+					"reminder": ["monk", "alhadikhia", "2"]
+				},
+				{
+					"reminder": ["chef", "alhadikhia", "3"]
+				},
+				{
+					"probe": "liveOrDieChosen",
+					"character": "alhadikhia",
+					"is": ["@empath", "@monk", "@chef"]
+				}
+			]
+		},
+		{
+			"name": "a dead player who chooses to live comes back, and a living one who chooses to die dies",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#How_to_Run",
+			"quote": "If they chose to live, remove their shroud (if any), and if they choose to die, add a shroud.",
+			"cast": ["alhadikhia", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"dies": ["monk", "alhadikhia"]
+				},
+				{
+					"reminder": ["chef", "alhadikhia", "1"]
+				},
+				{
+					"reminder": ["empath", "alhadikhia", "2"]
+				},
+				{
+					"reminder": ["monk", "alhadikhia", "3"]
+				},
+				{
+					"probe": "resolveLiveOrDie",
+					"choices": [
+						{
+							"seatId": "@chef",
+							"lives": false
+						},
+						{
+							"seatId": "@empath",
+							"lives": true
+						},
+						{
+							"seatId": "@monk",
+							"lives": true
+						}
+					],
+					"at": "allDie",
+					"is": false
+				},
+				{
+					"probe": "resolveLiveOrDie",
+					"choices": [
+						{
+							"seatId": "@chef",
+							"lives": false
+						},
+						{
+							"seatId": "@empath",
+							"lives": true
+						},
+						{
+							"seatId": "@monk",
+							"lives": true
+						}
+					],
+					"at": "results",
+					"matches": [
+						{
+							"dead": true,
+							"died": true,
+							"revived": false
+						},
+						{
+							"dead": false,
+							"died": false,
+							"revived": false
+						},
+						{
+							"dead": false,
+							"died": false,
+							"revived": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller at dawn to say which marked players are alive",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#How_to_Run",
+			"quote": "Each dawn, declare which players marked 1, 2 and 3 are alive and which are dead. Do this even if a player’s alive or dead status did not change during the night.",
+			"cast": ["alhadikhia", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["chef", "alhadikhia", "1"]
+				},
+				{
+					"reminder": ["empath", "alhadikhia", "2"]
+				},
+				{
+					"reminder": ["monk", "alhadikhia", "3"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "alhadikhia",
+					"is": [],
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Princess jinx: is data in the Al-Hadikhia's rules",
+			"jinx": "princess",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#Related_Jinxes",
+			"script": ["alhadikhia", "princess", "chef", "empath", "monk", "ravenkeeper"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alhadikhia",
+					"b": "princess",
+					"is": {
+						"noKill": {
+							"on": "token"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Princess jinx: shows no kill tonight while the Princess's token is on it",
+			"jinx": "princess",
+			"source": "https://wiki.bloodontheclocktower.com/Al-Hadikhia#Related_Jinxes",
+			"script": ["alhadikhia", "princess", "chef", "empath", "monk", "ravenkeeper"],
+			"cast": ["alhadikhia", "princess", "chef", "ravenkeeper"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "alhadikhia",
+					"includes": {
+						"kind": "on-death"
+					}
+				},
+				{
+					"reminder": [0, "princess", "Doesn't Kill"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "alhadikhia",
+					"matches": [
+						{
+							"kind": "no-kill",
+							"source": {
+								"characterId": "princess",
+								"seatId": "@1"
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}
