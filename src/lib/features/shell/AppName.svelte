@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 
 	// trim: fit the line box to the capitals, so the name centres on an icon beside it by eye.
 	let { trim = false }: { trim?: boolean } = $props();
@@ -16,7 +16,7 @@
 		letter-spacing: 0.06em;
 		color: var(--heading);
 	}
-	/* All capitals: trim the line box to them. */
+	/* Trim the line box to the letters: the name has no descenders. */
 	.trim {
 		text-box: trim-both cap alphabetic;
 		padding-block: 0.1em;

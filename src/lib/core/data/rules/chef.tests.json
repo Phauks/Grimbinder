@@ -1,0 +1,258 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: no evil neighbours, learns zero",
+			"source": "https://wiki.bloodontheclocktower.com/Chef#Examples",
+			"quote": "No evil players are sitting next to each other. The Chef learns a '0'.",
+			"cast": ["chef", "imp", "empath", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "range.truth",
+					"is": 0
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "chef",
+					"character": "chef",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: two separate evil pairs, learns two",
+			"source": "https://wiki.bloodontheclocktower.com/Chef#Examples",
+			"quote": "The Imp is sitting next to the Baron. Across the circle, the Poisoner is sitting next to the Scarlet Woman. The Chef learns a '2'.",
+			"cast": ["chef", "imp", "baron", "monk", "poisoner", "scarletwoman", "empath"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "range.truth",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "Example 3: evil Traveller between Imp and Minion, plus a Minion pair, learns three",
+			"source": "https://wiki.bloodontheclocktower.com/Chef#Examples",
+			"quote": "An evil Scapegoat is sitting between the Imp and a Minion. Across the circle, two other Minions are sitting next to each other. The Chef learns a '3'.",
+			"cast": ["chef", "imp", "scapegoat", "poisoner", "monk", "scarletwoman", "baron", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@scapegoat",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "range.truth",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "Example 4: Recluse between Imp and Poisoner, learns one",
+			"source": "https://wiki.bloodontheclocktower.com/Chef#Examples",
+			"quote": "The Recluse is sitting between the Imp and the Poisoner. The Chef learns a '1'. Here, the Recluse is registering as evil for the Imp-Recluse pair, but as good for the Poisoner-Recluse pair.",
+			"cast": ["chef", "imp", "recluse", "poisoner", "monk", "empath"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "chef",
+					"character": "chef",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "on the first night, the Chef is shown a number and no players",
+			"source": "https://wiki.bloodontheclocktower.com/Chef#How_to_Run",
+			"quote": "During the first night, wake the Chef. Show the Chef fingers (0, 1, 2, etc.) equaling the number of pairs of neighboring evil players.",
+			"cast": ["chef", "imp", "poisoner", "monk", "empath"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"night": "first",
+					"matches": {
+						"kind": "number",
+						"seatCount": 0,
+						"range": {
+							"truth": 1
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "counts an evil pair that sits across the ends of the seating order",
+			"source": "https://wiki.bloodontheclocktower.com/Chef#How_to_Run",
+			"quote": "Show the Chef fingers (0, 1, 2, etc.) equaling the number of pairs of neighboring evil players.",
+			"cast": ["poisoner", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"night": "first",
+					"at": "range.truth",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "counts pairs, not players, so three evil players in a row make two",
+			"source": "https://wiki.bloodontheclocktower.com/Chef#How_to_Run",
+			"quote": "Show the Chef fingers (0, 1, 2, etc.) equaling the number of pairs of neighboring evil players.",
+			"cast": ["chef", "imp", "poisoner", "baron", "monk", "empath", "soldier"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"night": "first",
+					"at": "range.truth",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "the most pairs there can be: a poisoned Chef with four evil players is offered no more than three pairs",
+			"source": "https://wiki.bloodontheclocktower.com/Chef",
+			"quote": "You start knowing how many pairs of evil players there are.",
+			"cast": [
+				"chef",
+				"imp",
+				"poisoner",
+				"empath",
+				"baron",
+				"monk",
+				"scarletwoman",
+				"soldier",
+				"mayor",
+				"virgin",
+				"slayer",
+				"ravenkeeper",
+				"undertaker",
+				"washerwoman",
+				"librarian"
+			],
+			"steps": [
+				{
+					"poisoned": "chef"
+				},
+				{
+					"probe": "validInformation",
+					"seat": "chef",
+					"character": "chef",
+					"matches": [
+						{
+							"number": 1
+						},
+						{
+							"number": 0
+						},
+						{
+							"number": 2
+						},
+						{
+							"number": 3
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the most pairs there can be: a Recluse who may register as evil can make one more pair",
+			"source": "https://wiki.bloodontheclocktower.com/Chef",
+			"quote": "The Recluse is sitting between the Imp and the Poisoner. The Chef learns a '1'. Here, the Recluse is registering as evil for the Imp-Recluse pair, but as good for the Poisoner-Recluse pair.",
+			"cast": [
+				"chef",
+				"imp",
+				"poisoner",
+				"empath",
+				"baron",
+				"monk",
+				"scarletwoman",
+				"recluse",
+				"mayor",
+				"virgin",
+				"slayer",
+				"ravenkeeper",
+				"undertaker",
+				"washerwoman",
+				"librarian"
+			],
+			"steps": [
+				{
+					"poisoned": "chef"
+				},
+				{
+					"probe": "validInformation",
+					"seat": "chef",
+					"character": "chef",
+					"matches": [
+						{
+							"number": 1
+						},
+						{
+							"number": 2
+						},
+						{
+							"number": 0
+						},
+						{
+							"number": 3
+						},
+						{
+							"number": 4
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the most pairs there can be: every pair when everyone is evil",
+			"source": "https://wiki.bloodontheclocktower.com/Chef",
+			"quote": "You start knowing how many pairs of evil players there are.",
+			"cast": ["chef", "imp", "poisoner", "baron"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"matches": {
+						"range": {
+							"truth": 4
+						},
+						"mostTrue": 4
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,258 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: One execution, Demon abstained, Flowergirl learns no",
+			"source": "https://wiki.bloodontheclocktower.com/Flowergirl#Examples",
+			"quote": "There was one nomination today. Lots of players voted, the player was executed, but the Demon did not vote. That night, the Flowergirl learns that the Demon did not vote today.",
+			"cast": ["flowergirl", "chef", "empath", "oracle", "witch", "nodashii"],
+			"steps": [
+				{
+					"nominate": ["chef", "witch"]
+				},
+				{
+					"execute": "witch"
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": false
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "yes-no",
+						"value": false
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Demon voted mid-nominations; Flowergirl learns yes",
+			"source": "https://wiki.bloodontheclocktower.com/Flowergirl#Examples",
+			"quote": "There were three nominations today. The Demon voted during the second nomination. Nobody was executed. That night, the Flowergirl learns that the Demon voted today.",
+			"cast": ["flowergirl", "chef", "empath", "oracle", "witch", "nodashii"],
+			"steps": [
+				{
+					"nominate": ["chef", "witch"]
+				},
+				{
+					"nominate": ["empath", "oracle"]
+				},
+				{
+					"nominate": ["oracle", "chef"]
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"not": true,
+					"includes": {
+						"kind": "execution"
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "yes-no",
+						"value": true,
+						"because": ["@nodashii"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Traveller exiled; Demon's hand stays down",
+			"source": "https://wiki.bloodontheclocktower.com/Flowergirl#Examples",
+			"quote": "There were no nominations today. A Traveller was exiled, and all players raised their hand to support the exile. That night, the Flowergirl learns that the Demon did not vote today. (Exiles are never affected by abilities.)",
+			"cast": ["flowergirl", "chef", "empath", "oracle", "witch", "nodashii", "beggar"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@beggar",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@beggar"
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "none"
+					}
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": false
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "yes-no",
+						"value": false
+					}
+				}
+			]
+		},
+		{
+			"name": "each dawn the Flowergirl is marked Demon Not Voted, and Demon Voted comes off",
+			"source": "https://wiki.bloodontheclocktower.com/Flowergirl#How_to_Run",
+			"quote": "Each dawn, mark the Flowergirl with the DEMON NOT VOTED reminder, and remove the DEMON VOTED reminder, if any.",
+			"cast": ["flowergirl", "chef", "empath", "oracle", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": true
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@flowergirl.reminders",
+					"matches": [
+						{
+							"characterId": "flowergirl",
+							"label": "Demon Not Voted"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "when the Demon votes, Demon Voted replaces Demon Not Voted",
+			"source": "https://wiki.bloodontheclocktower.com/Flowergirl#How_to_Run",
+			"quote": "Each day, if the Demon votes for any execution, replace the DEMON NOT VOTED reminder with the DEMON VOTED reminder.",
+			"cast": ["flowergirl", "chef", "empath", "oracle", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": false
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@flowergirl.reminders",
+					"matches": [
+						{
+							"characterId": "flowergirl",
+							"label": "Demon Not Voted"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@flowergirl.reminders",
+					"matches": [
+						{
+							"characterId": "flowergirl",
+							"label": "Demon Voted"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the token on the Flowergirl gives the answer at night",
+			"source": "https://wiki.bloodontheclocktower.com/Flowergirl#How_to_Run",
+			"quote": "Each night except the first, wake the Flowergirl. If the Flowergirl is marked DEMON NOT VOTED, shake your head no. If the Flowergirl is marked DEMON VOTED, nod your head yes.",
+			"cast": ["flowergirl", "chef", "empath", "oracle", "witch", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": false
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "yes-no",
+						"value": false
+					}
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": true
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "yes-no",
+						"value": true
+					}
+				}
+			]
+		},
+		{
+			"name": "asks the Storyteller whether the Demon voted when nobody marked it",
+			"source": "https://wiki.bloodontheclocktower.com/Flowergirl#How_to_Run",
+			"quote": "If you forget whether the Demon voted or not, wake the Demon at night and ask by showing them the DID YOU VOTE TODAY? info token.",
+			"cast": ["flowergirl", "chef", "empath", "oracle", "witch", "nodashii"],
+			"steps": [
+				{
+					"nominate": ["chef", "witch"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.marks.demon-voted",
+					"is": null
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "none"
+					}
+				}
+			]
+		}
+	]
+}

@@ -3,7 +3,8 @@ import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { gameOf, type Probe } from './probe.ts';
 
 /** The setup check for the cast: the counts it expects and its warnings. */
-export const setupCheck: Probe = {
+export const probe: Probe = {
+	id: 'setup.check',
 	about:
 		'The setup check of the cast: `expected`, the counts of each type it allows, and `warnings`, their codes.',
 	game: true,

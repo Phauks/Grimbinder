@@ -17,6 +17,7 @@
  */
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { BETA_URL } from './lib/brand-files.ts';
 import { MAX_MEMBERS } from '#lib/core/sync/room-presence.ts';
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 import { botProblems, playGame } from '#lib/features/test-room/game.ts';
@@ -24,7 +25,7 @@ import { PhoneBot } from '#lib/features/test-room/phone-bot.ts';
 import { FakeStoryteller } from '#lib/features/test-room/storyteller.ts';
 import { JoinQueue } from '#lib/features/test-room/socket.ts';
 
-const DEFAULT_SITE = 'https://beta.grimbinder.com';
+const DEFAULT_SITE = BETA_URL;
 
 /** Names that read as bots on the board, distinct, one per member a room holds. */
 export const BOT_NAMES = Array.from({ length: MAX_MEMBERS }, (_, i) => `Bot ${i + 1}`);

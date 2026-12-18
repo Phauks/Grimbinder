@@ -520,8 +520,6 @@
 		background: var(--surface-raised);
 		color: var(--on-surface-muted);
 		font: 600 0.65rem / 1 var(--font-control);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		white-space: nowrap;
 		pointer-events: none;
 		transform: translateY(-50%);
@@ -531,8 +529,9 @@
 		visibility: hidden;
 	}
 	/*
-	 * The ∞ as tall as the other captions' capitals (Trevor, 2026-10-19). Measured in Cinzel:
-	 * its ink is about 0.62 of a capital's height, so 1.6 times the size matches them.
+	 * The ∞ as tall as the other captions' capitals (Trevor, 2026-10-19). Its ink is about 0.6
+	 * of a capital's height (0.62 in Cinzel, 0.58 as drawn with Atkinson Hyperlegible Next), so
+	 * 1.6 times the size matches them.
 	 */
 	.caption[data-group='generic'] {
 		font-size: calc(0.65rem * 1.6);

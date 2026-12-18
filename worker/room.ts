@@ -60,8 +60,9 @@ import {
 import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
-import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
-import { dropAvatarPicture, roomImage } from './room-image-store.ts';
+import { dropAvatarPicture } from './room-image-store.ts';
+import { roomFile } from './room-files.ts';
+import { setRoomArt } from '../src/lib/core/sync/room-art.ts';
 import { previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import {
@@ -143,7 +144,6 @@ const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
 const MAX_MESSAGE_BYTES = 64 * 1024;
 const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 
-/** A room's picture as stored: its bytes and type (core/sync/room-images.ts). */
 /**
  * One live room (07-accounts-and-multi-device.md §4.2). The rules live in
  * `core/sync/room.ts`; this object stores the state, checks who is talking, and sends
@@ -264,8 +264,8 @@ export class Room extends DurableObject<RoomEnv> {
 
 	async fetch(request: Request): Promise<Response> {
 		const room = await this.load();
-		const image = parseRoomImagePath(new URL(request.url).pathname);
-		if (image) return roomImage(this.ctx.storage, request, room, image.hash, () => this.touch());
+		const file = roomFile(this.ctx.storage, request, room, () => this.touch());
+		if (file) return file;
 		if (request.headers.get('Upgrade') !== 'websocket')
 			return previewResponse(this.ctx.storage, request, room);
 		// Only the admins' route (worker/live-games.ts) reaches a room on this path, after
@@ -581,6 +581,9 @@ export class Room extends DurableObject<RoomEnv> {
 				break;
 			case 'spectator-messages':
 				room = setSpectatorMessages(room, message.allow);
+				break;
+			case 'art':
+				room = setRoomArt(room, message.art);
 				break;
 			case 'count-off':
 			case 'end-count-off':
