@@ -114,7 +114,7 @@
 
 {#snippet grim()}
 	<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
-	<CallBeside><PlayerGrim {script} {town} localKey={notesKey} fullScreen /></CallBeside>
+	<CallBeside><PlayerGrim {script} {town} localKey={notesKey} eye={!game} fullScreen /></CallBeside>
 {/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
 {#snippet chatView()}<ChatHere />{/snippet}

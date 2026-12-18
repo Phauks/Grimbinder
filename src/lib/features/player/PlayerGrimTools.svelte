@@ -4,13 +4,12 @@
 	import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
 	import TownGameInfo from '#lib/features/modes/TownGameInfo.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import HideContentsButton from '#lib/ui/primitives/HideContentsButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import MatchShapeButton from './MatchShapeButton.svelte';
-	import { playerSettings } from './player-settings.svelte.ts';
+	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
 	 * The Grim tab's own controls, on the town so no strip of the page goes on them (Trevor,
@@ -41,6 +40,8 @@
 		 * none at all there (Trevor, 2026-11-10).
 		 */
 		matchShape?: boolean;
+		/** Hide guesses: none here in a game, where the toolbar has it (PlayerPane). */
+		eye?: boolean;
 		/** Placed in the town's top right itself, for a town without Full screen's corner. */
 		placed?: boolean;
 		/** Placed, the row's size, measured, so the ring of seats keeps clear of it. */
@@ -56,6 +57,7 @@
 		info,
 		seats,
 		matchShape = true,
+		eye = true,
 		placed = false,
 		width = $bindable(0),
 		height = $bindable(0)
@@ -80,13 +82,7 @@
 				/></span
 			>{/if}
 		{#if gameCall?.call}<span class="corner-button"><CameraViewMenu /></span>{/if}
-		<span class="corner-button"
-			><HideContentsButton
-				hidden={playerSettings.current.hideGuesses}
-				onchange={(hideGuesses) => playerSettings.update({ hideGuesses })}
-				testid="hide-guesses"
-			/></span
-		>
+		{#if eye}<span class="corner-button"><HideGuessesButton /></span>{/if}
 		{#if info}<span class="corner-button"
 				><IconButton
 					icon="info"

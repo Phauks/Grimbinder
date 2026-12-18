@@ -36,6 +36,7 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
+	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
 	 * A player's game screen: their grim, and the pane the Storyteller's board has beside it
@@ -197,6 +198,8 @@
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead />{/if}
 					<span class="status">{@render status?.()}</span>
+					<!-- The eye first among the buttons (Trevor, 2026-12-18: option A). -->
+					<HideGuessesButton />
 					{@render actions?.()}
 				</GameToolbar>
 			{/if}
