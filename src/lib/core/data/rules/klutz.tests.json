@@ -1,0 +1,202 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Executed Klutz names a good player",
+			"source": "https://wiki.bloodontheclocktower.com/Klutz#Examples",
+			"quote": "The Klutz dies by execution. After much yelling and confusion, the Klutz chooses a player, who is the Seamstress. Night falls, and the game continues.",
+			"cast": ["klutz", "seamstress", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"probe": "dayUseWho",
+					"character": "klutz",
+					"is": "chosen"
+				},
+				{
+					"execute": "klutz"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@seamstress"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@klutz",
+					"matches": {
+						"dead": true,
+						"deathCause": "execution"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Killed Klutz picks the Demon; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Klutz#Examples",
+			"quote": "The Demon kills Lewis, the Klutz. In the morning, when the Storyteller informs the group that Lewis is dead, Lewis says \"Okay everybody, I was the Klutz,\" and after discussion for a few minutes, Lewis publicly chooses the player that is the Demon. The game ends immediately and evil rejoices.",
+			"cast": ["klutz", "chef", "empath", "witch", "vortox"],
+			"steps": [
+				{
+					"dies": ["klutz", "vortox"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@vortox"
+					}
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "klutz"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller once the Klutz is dead, so they choose a player",
+			"source": "https://wiki.bloodontheclocktower.com/Klutz#How_to_Run",
+			"quote": "If the Klutz player doesn't realize that they must choose a player when they die, privately remind them.",
+			"cast": ["klutz", "seamstress", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "klutz",
+					"is": []
+				},
+				{
+					"dies": ["klutz", "vortox"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "klutz",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the dead Klutz may choose any player (klutz)",
+			"source": "https://wiki.bloodontheclocktower.com/Klutz#How_to_Run",
+			"quote": "When the Klutz player is declared dead, they must declare that they are the Klutz and then point at any player.",
+			"cast": ["klutz", "seamstress", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"execute": "klutz"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@klutz"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the dead Klutz may choose any player (chef)",
+			"source": "https://wiki.bloodontheclocktower.com/Klutz#How_to_Run",
+			"quote": "When the Klutz player is declared dead, they must declare that they are the Klutz and then point at any player.",
+			"cast": ["klutz", "seamstress", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"execute": "klutz"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@chef"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the dead Klutz may choose any player (vortox)",
+			"source": "https://wiki.bloodontheclocktower.com/Klutz#How_to_Run",
+			"quote": "When the Klutz player is declared dead, they must declare that they are the Klutz and then point at any player.",
+			"cast": ["klutz", "seamstress", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"execute": "klutz"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@vortox"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "an evil Klutz choosing an evil player wins the game for good",
+			"source": "https://wiki.bloodontheclocktower.com/Klutz#How_to_Run",
+			"quote": "In the strange situation where the Klutz is evil and chooses an evil player, then the game ends and the good team wins instead.",
+			"cast": ["klutz", "seamstress", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@klutz",
+						"alignment": "evil"
+					}
+				},
+				{
+					"execute": "klutz"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@witch"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"winner": "good"
+						}
+					]
+				}
+			]
+		}
+	]
+}

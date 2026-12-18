@@ -1,0 +1,282 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Demon kills Gossip; Innkeeper protects Gambler",
+			"source": "https://wiki.bloodontheclocktower.com/Shabaloth#Examples",
+			"quote": "The Shabaloth attacks the Gossip, then the Gambler. The Gossip dies, but the Gambler, who was protected by the Innkeeper, remains alive.",
+			"cast": ["shabaloth", "gossip", "gambler", "innkeeper", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["gambler", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["gossip", "shabaloth", "Dead"]
+				},
+				{
+					"reminder": ["gambler", "shabaloth", "Dead"]
+				},
+				{
+					"dies": ["gossip", "shabaloth"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@gambler",
+						"works": true,
+						"source": {
+							"characterId": "innkeeper"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Courtier killed; Exorcist regurgitated, can't act yet",
+			"source": "https://wiki.bloodontheclocktower.com/Shabaloth#Examples",
+			"quote": "The Shabaloth attacks the alive Courtier and the dead Exorcist. The Courtier dies. The next night, the Storyteller decides that the Exorcist becomes alive again. The Exorcist doesn't act tonight--they normally act before the Shabaloth.",
+			"cast": ["shabaloth", "courtier", "exorcist", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": "exorcist"
+				},
+				{
+					"reminder": ["courtier", "shabaloth", "Dead"]
+				},
+				{
+					"reminder": ["exorcist", "shabaloth", "Dead"]
+				},
+				{
+					"dies": ["courtier", "shabaloth"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Alive"
+					},
+					"seat": "exorcist",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Alive"
+					},
+					"seat": "chef",
+					"contains": "life"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Alive"
+					},
+					"seat": "chef",
+					"contains": "with-label"
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@exorcist",
+						"dead": false
+					}
+				},
+				{
+					"reminder": ["exorcist", "shabaloth", "Alive"]
+				},
+				{
+					"probe": "revivedAfterStep",
+					"seat": "exorcist",
+					"stepId": "exorcist",
+					"night": "other",
+					"is": true
+				},
+				{
+					"probe": "revivedAfterStep",
+					"seat": "exorcist",
+					"stepId": "dawn",
+					"night": "other",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Protected neighbour lives; Tea Lady then dies",
+			"source": "https://wiki.bloodontheclocktower.com/Shabaloth#Examples",
+			"quote": "The Shabaloth attacks the Tea Lady’s neighbour, then the Tea Lady. The Tea Lady’s neighbour, who is protected by the Tea Lady, doesn’t die, but then the Tea Lady dies.",
+			"cast": ["tealady", "chef", "shabaloth", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["chef", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["chef", "shabaloth", "Dead"]
+				},
+				{
+					"reminder": ["tealady", "shabaloth", "Dead"]
+				},
+				{
+					"probe": "protection",
+					"seat": "chef",
+					"by": "demon",
+					"matches": {
+						"characterId": "tealady",
+						"seatId": "@tealady"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "tealady",
+					"by": "demon",
+					"is": null
+				},
+				{
+					"dies": ["tealady", "shabaloth"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "attacks two players each night but the first, alive or dead, each marked Dead",
+			"source": "https://wiki.bloodontheclocktower.com/Shabaloth#How_to_Run",
+			"quote": "Each night except the first, wake the Shabaloth. They point at any two players, one at a time. Put the Shabaloth to sleep. In the order chosen, each chosen player dies—mark them with DEAD reminders.",
+			"cast": ["shabaloth", "gossip", "gambler", "chef", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "execution"]
+				},
+				{
+					"probe": "nightKill",
+					"seat": "shabaloth",
+					"character": "shabaloth",
+					"at": "max",
+					"is": 2
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Dead"
+					},
+					"seat": "shabaloth",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Dead"
+					},
+					"seat": "gossip",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "shabaloth",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "shabaloth",
+					"night": "other",
+					"at": "1",
+					"is": {
+						"tokens": [
+							{
+								"label": "Dead",
+								"action": "place"
+							}
+						]
+					}
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "shabaloth",
+					"night": "other",
+					"at": "2",
+					"is": {
+						"tokens": [
+							{
+								"label": "Dead",
+								"action": "place"
+							}
+						]
+					}
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "shabaloth",
+					"night": "other",
+					"at": "3",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "may bring back a player it killed, marked Alive, just before the Shabaloth's attack",
+			"source": "https://wiki.bloodontheclocktower.com/Shabaloth#How_to_Run",
+			"quote": "Each later night, just before waking the Shabaloth, you can choose one character marked with the Shabaloth’s DEAD reminder, and the chosen player becomes alive again",
+			"cast": ["shabaloth", "gossip", "gambler", "chef", "poisoner"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "shabaloth",
+					"night": "other",
+					"at": "0.tokens.0",
+					"is": {
+						"label": "Alive",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "reminderPrompt",
+					"label": "Alive",
+					"character": "shabaloth",
+					"is": "revive"
+				}
+			]
+		},
+		{
+			"name": "replaces the regurgitated player's Dead with Alive",
+			"source": "https://wiki.bloodontheclocktower.com/Shabaloth#How_to_Run",
+			"quote": "replace the DEAD reminder with the Shabaloth’s ALIVE reminder, and remove their shroud.",
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "shabaloth",
+					"night": "other",
+					"at": "0",
+					"is": {
+						"tokens": [
+							{
+								"label": "Alive",
+								"action": "place"
+							},
+							{
+								"label": "Dead",
+								"action": "remove"
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

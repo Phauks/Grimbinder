@@ -1,0 +1,114 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: neighbours change as players die",
+			"source": "https://wiki.bloodontheclocktower.com/Empath#Examples",
+			"quote": "The Empath neighbours two good players—a Soldier and a Monk . The Empath learns a '0'. The next day, the Soldier is executed. That night, the Monk is killed by the Imp. The Empath now detects the players sitting next to the Soldier and the Monk, which are a Librarian and an evil Gunslinger. The Empath now learns a '1'. There are only three players left alive: the Empath, the Imp, and the Baron. No matter who is seated where, the Empath learns a '2'.",
+			"cast": ["empath", "soldier", "librarian", "imp", "baron", "gunslinger", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "range.truth",
+					"is": 0
+				},
+				{
+					"execute": "soldier"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "range.truth",
+					"is": 1
+				},
+				{
+					"dies": "librarian"
+				},
+				{
+					"dies": "gunslinger"
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "range.truth",
+					"is": 2
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 2
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "is shown a number and no players on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Empath#How_to_Run",
+			"quote": "Each night, wake the Empath. Show them fingers (0, 1, or 2) equaling the number of evil players neighbouring the Empath.",
+			"cast": ["empath", "imp", "monk", "chef", "poisoner"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"night": "first",
+					"matches": {
+						"kind": "number",
+						"seatCount": 0,
+						"range": {
+							"truth": 2
+						}
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"night": "other",
+					"matches": {
+						"kind": "number",
+						"seatCount": 0,
+						"range": {
+							"truth": 2
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "counts the neighbour across the ends of the seating order",
+			"source": "https://wiki.bloodontheclocktower.com/Empath#How_to_Run",
+			"quote": "Show them fingers (0, 1, or 2) equaling the number of evil players neighbouring the Empath.",
+			"cast": ["empath", "monk", "chef", "soldier", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "range.truth",
+					"is": 1
+				}
+			]
+		}
+	]
+}

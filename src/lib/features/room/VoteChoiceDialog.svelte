@@ -9,7 +9,7 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
-		IMPOSTER_GAME
+		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import type {
@@ -29,7 +29,7 @@
 	 * (Trevor, 2026-12-17: the vote is "also on the kind of game"), then a script, a game mode
 	 * and special rules for that game, each optional, and the name the ballot will show. "+ New
 	 * choice" opens it empty; a row's pencil opens it on that choice. A game with no scripts,
-	 * modes or rules (Imposter) keeps those controls in place, off.
+	 * modes or rules (a secret word game) keeps those controls in place, off.
 	 */
 	interface Props {
 		open: boolean;
@@ -55,9 +55,9 @@
 	let mode = $state('');
 	let ruleIds = $state<string[]>([]);
 
-	/** The game's own rules; Imposter has no script, game mode or special rules. */
+	/** The game's own rules; a secret word game has no script, game mode or special rules. */
 	const ruleset = $derived(rulesetById(game));
-	const hasScripts = $derived(game !== IMPOSTER_GAME);
+	const hasScripts = $derived(!isWordGame(game));
 	/** None first: a choice with no game mode keeps New game's own. */
 	const modes = $derived(ruleset ? modeOptions(ruleset, mode) : []);
 	const modeChoices = $derived([{ value: '', label: t('common.none') }, ...modes]);

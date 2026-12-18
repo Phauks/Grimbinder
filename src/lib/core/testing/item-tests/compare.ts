@@ -1,7 +1,8 @@
 /**
  * How a check's expected value meets the engine's answer (`format.ts`): `is` is equal,
  * `matches` has the expected fields (an object may have more; a list matches item by item),
- * and `includes` is a list with an item that matches.
+ * `includes` is a list with an item that matches, and `contains` is text with the expected text
+ * in it or a list with an item equal to it.
  */
 import type { Expectation } from './format.ts';
 
@@ -49,6 +50,10 @@ export function meets(expect: Expectation, actual: unknown, expected: unknown): 
 			return matches(actual, expected);
 		case 'includes':
 			return Array.isArray(actual) && actual.some((a) => matches(a, expected));
+		case 'contains':
+			if (typeof actual === 'string')
+				return typeof expected === 'string' && actual.includes(expected);
+			return Array.isArray(actual) && actual.some((a) => equal(a, expected));
 	}
 }
 

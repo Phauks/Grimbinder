@@ -136,6 +136,34 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/imposter' }
 			},
 			{
+				id: 'undercover',
+				icon: 'players',
+				title: 'showcase.undercover',
+				line: 'showcase.undercoverLine',
+				target: { page: '/undercover' }
+			},
+			{
+				id: 'spyfall',
+				icon: 'players',
+				title: 'showcase.spyfall',
+				line: 'showcase.spyfallLine',
+				target: { page: '/spyfall' }
+			},
+			{
+				id: 'insider',
+				icon: 'players',
+				title: 'showcase.insider',
+				line: 'showcase.insiderLine',
+				target: { page: '/insider' }
+			},
+			{
+				id: 'werewords',
+				icon: 'players',
+				title: 'showcase.werewords',
+				line: 'showcase.werewordsLine',
+				target: { page: '/werewords' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',
@@ -161,6 +189,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'library',
 				title: 'showcase.library',
 				line: 'showcase.libraryLine',
+				target: { page: '/library' }
+			},
+			{
+				// Added in Settings > Icons; kept and listed in the Library (2026-12-17).
+				id: 'art',
+				icon: 'appearance',
+				title: 'showcase.art',
+				line: 'showcase.artLine',
 				target: { page: '/library' }
 			}
 		]

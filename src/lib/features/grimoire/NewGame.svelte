@@ -49,9 +49,13 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
-		IMPOSTER_GAME
+		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
+	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
+	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
+	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
+	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
 
 	interface Props {
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
@@ -130,12 +134,12 @@
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
 	 * the first row): one of the bundled games, whose collections the script picker then lists,
-	 * or Imposter, which has its own setup in place of the script and game mode.
+	 * or a secret word game, which has its own setup in place of the script and game mode.
 	 */
 	let game = $state('botc');
 	function chooseGame(next: string) {
 		game = next;
-		if (next === IMPOSTER_GAME || gameOfChoice(edition) === next) return;
+		if (isWordGame(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 	}
@@ -304,9 +308,19 @@
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
-	{#if game === IMPOSTER_GAME}
+	{#if isWordGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
-		<ImposterSetup />
+		{#if game === 'undercover'}
+			<UndercoverSetup />
+		{:else if game === 'spyfall'}
+			<SpyfallSetup />
+		{:else if game === 'insider'}
+			<InsiderSetup />
+		{:else if game === 'werewords'}
+			<WerewordsSetup />
+		{:else}
+			<ImposterSetup />
+		{/if}
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
