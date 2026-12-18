@@ -492,6 +492,7 @@ export const modes = {
 	'modes.field.demon': 'Demons',
 	'modes.kind.standard': 'Standard',
 	'modes.kind.table': 'A table by player count',
+	'modes.kind.free': 'No table, the {Host} picks the counts',
 	'modes.kind.block': 'Nominations and the block',
 	'modes.kind.majority': 'Majority of the living',
 	'modes.kind.host': 'The host runs it',

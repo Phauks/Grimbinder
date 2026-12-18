@@ -16,6 +16,8 @@ export const probe: Probe = {
 	run: (input) => {
 		const at = gameOf(input);
 		const seats = publicProjection(at.game, undefined, undefined, undefined, at.characters).seats;
-		return townCounts(seats, townVoting(seats, at.characters), rulesetOf(at.game.script)).needed;
+		return (
+			townCounts(seats, townVoting(seats, at.characters), rulesetOf(at.game.script)).needed ?? null
+		);
 	}
 };

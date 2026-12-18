@@ -358,11 +358,14 @@
 					})}</CountBadge
 				><span>{aliveLabel}</span>
 			</li>
-			<li>
-				<CountBadge kind="votes" label={votesLabel!} testid="players-votes-needed"
-					><Icon name="vote" />{counts.needed}</CountBadge
-				><span>{votesLabel}</span>
-			</li>
+			<!-- None in a game with no day vote the app counts (its day part is none). -->
+			{#if counts.needed !== undefined}
+				<li>
+					<CountBadge kind="votes" label={votesLabel!} testid="players-votes-needed"
+						><Icon name="vote" />{counts.needed}</CountBadge
+					><span>{votesLabel}</span>
+				</li>
+			{/if}
 			{#if counts.exile !== undefined}
 				<!-- Only while a living Traveller is in play: nobody else can be exiled. -->
 				<li>

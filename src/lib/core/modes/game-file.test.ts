@@ -38,7 +38,16 @@ describe('a game of one’s own', () => {
 		if (!read.ok) throw new Error(read.issues.join('\n'));
 		expect(read.game.kind).toBe('game');
 		expect(read.game.game.night).toEqual({ kind: 'host' });
-		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
+		expect(read.game.game.day).toEqual({ kind: 'none' });
+	});
+
+	it('plays a part it leaves out as nothing, not as Blood on the Clocktower', () => {
+		const { setup: _setup, ...noSetup } = parts;
+		const read = parseGame({ ...header, version: 1, game: noSetup });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.game.game.setup).toEqual({ kind: 'free', min: 3, max: 20 });
+		expect(read.game.game.day).toEqual({ kind: 'none' });
+		expect(read.game.game.death.vote).toBe('none');
 	});
 
 	it('lists each required part it leaves out, and needs a version', () => {

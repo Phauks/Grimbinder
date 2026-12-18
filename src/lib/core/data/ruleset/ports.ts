@@ -30,24 +30,35 @@ export function playerRange(ruleset: Ruleset, beyond: number): { min: number; ma
 	};
 }
 
-/** Counts by tag (a character type) for `players` dealt, or undefined outside the table. */
+/**
+ * Counts by tag (a character type) for `players` dealt, or undefined outside the table and in a
+ * game with no setup sheet (`free`), where the host picks them.
+ */
 export function setupCounts(
 	ruleset: Ruleset,
 	players: number
 ): Readonly<Record<string, number>> | undefined {
-	return ruleset.setup.counts[players];
+	return ruleset.setup.kind === 'table' ? ruleset.setup.counts[players] : undefined;
+}
+
+/** Whether the host picks how many of each character type, with no setup sheet. */
+export function freeSetup(ruleset: Ruleset): boolean {
+	return ruleset.setup.kind === 'free';
 }
 
 /**
  * Votes needed to put the first nominee of the day on the block: half the living, rounded up
- * (`block`), or more than half of them (`majority`).
+ * (`block`), or more than half of them (`majority`). Undefined in a game with no day vote the
+ * app counts (`none`).
  */
-export function votesToBlock(ruleset: Ruleset, alive: number): number {
+export function votesToBlock(ruleset: Ruleset, alive: number): number | undefined {
 	switch (ruleset.day.kind) {
 		case 'block':
 			return Math.ceil(alive / 2);
 		case 'majority':
 			return Math.floor(alive / 2) + 1;
+		case 'none':
+			return undefined;
 	}
 }
 

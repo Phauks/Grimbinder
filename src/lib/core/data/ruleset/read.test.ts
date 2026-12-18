@@ -37,11 +37,13 @@ describe('reading a game file', () => {
 		).toEqual(['extra: unknown part', 'terms: missing', 'day.votes: unknown value "shouted"']);
 	});
 
-	it('plays an optional part the file leaves out as the engine default', () => {
-		const read = readGame(without(werewolf, 'day', 'death', 'night'));
+	it('plays an optional part the file leaves out as the engine default, which does nothing', () => {
+		const read = readGame(without(werewolf, 'setup', 'day', 'death', 'night'));
 		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.ruleset.setup).toEqual({ kind: 'free', min: 3, max: 20 });
 		expect(read.ruleset.day).toEqual(GAME_PARTS.day.fallback);
-		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'once' });
+		expect(read.ruleset.day).toEqual({ kind: 'none' });
+		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'none' });
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
 	});
 

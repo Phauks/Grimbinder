@@ -73,8 +73,11 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 	game.alignments.forEach((alignment, i) => {
 		if (alignment.win.length === 0) add(`alignments[${i}].win`, 'no way to win');
 	});
-	const { min, max, counts } = game.setup;
+	const { min, max } = game.setup;
 	if (min > max) add('setup.min', 'more than setup.max');
+	if (min < 1) add('setup.min', 'must be at least 1');
+	if (game.setup.kind !== 'table') return;
+	const { counts } = game.setup;
 	for (let players = min; players <= max; players++) {
 		const row = counts[players];
 		if (!row) {

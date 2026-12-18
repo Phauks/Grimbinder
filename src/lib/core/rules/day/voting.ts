@@ -20,8 +20,11 @@ import { deadVoteFree, mostVotesWins, type TownVoting } from './voting-table.ts'
 export interface BlockThreshold {
 	/** Living players (Travellers included). */
 	alive: number;
-	/** Votes needed to put a nominee on the block, with nobody on it yet. */
-	needed: number;
+	/**
+	 * Votes needed to put a nominee on the block, with nobody on it yet. Undefined in a game
+	 * with no day vote the app counts (its `day` is `none`).
+	 */
+	needed?: number;
 	/**
 	 * The character whose ability needs no majority today (the Voudon): one vote is enough
 	 * and the most votes wins (`voting-table.ts`). Set only when `characters` were given.
@@ -38,14 +41,15 @@ export function blockThreshold(full: Game, characters: CharacterLookup): BlockTh
 	const alive = game.seating.filter((s) => !game.seats[s].dead).length;
 	const mostVotes = characters && mostVotesWins(full, characters);
 	if (mostVotes) return { alive, needed: 1, mostVotes };
-	return { alive, needed: neededToBlock(rulesetOf(full.script), alive) };
+	const needed = neededToBlock(rulesetOf(full.script), alive);
+	return needed === undefined ? { alive } : { alive, needed };
 }
 
 /**
  * Votes needed to put the first nominee on the block: the game's day vote (half the living,
- * rounded up, or a majority of them).
+ * rounded up, or a majority of them), or undefined when it has none.
  */
-function neededToBlock(ruleset: Ruleset, alive: number): number {
+function neededToBlock(ruleset: Ruleset, alive: number): number | undefined {
 	return votesToBlock(ruleset, alive);
 }
 
@@ -109,11 +113,12 @@ export function townCounts(
 		(sum, s) => sum + (s.dead ? (s.votes ?? free ?? (s.ghostVote === 'used' ? 0 : 1)) : 0),
 		0
 	);
+	// The game's own day vote, as the Storyteller's count has it (`blockThreshold`).
+	const needed = table.noMajority ? 1 : neededToBlock(ruleset, alive);
 	const counts: TownCounts = {
 		alive,
 		total: seats.length,
-		// The game's own day vote, as the Storyteller's count has it (`blockThreshold`).
-		needed: table.noMajority ? 1 : neededToBlock(ruleset, alive),
+		...(needed === undefined ? {} : { needed }),
 		ghostVotes
 	};
 	if (seats.some((s) => s.traveller && !s.dead)) counts.exile = neededToExile(seats.length);

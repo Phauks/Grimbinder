@@ -13,8 +13,13 @@ import {
 	typeWord,
 	votesToBlock,
 	alignmentWins,
+	freeSetup,
 	teamLearnsItself
 } from './ports.ts';
+import { bundledGame } from './read.ts';
+import werewolf from './werewolf.json' with { type: 'json' };
+import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
+import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { rulesetOf } from './index.ts';
 import { WEREWOLF } from './werewolf.ts';
 
@@ -97,5 +102,39 @@ describe('rulesetOf', () => {
 		expect(rulesetOf({ meta: {} }).id).toBe('botc');
 		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
 		expect(rulesetOf(undefined).id).toBe('botc');
+	});
+});
+
+/**
+ * A game that sets only what it must (its words, types and teams) plays the parts it leaves out
+ * as nothing, not as Blood on the Clocktower (Trevor, 2026-12-18).
+ */
+describe('a game with every optional part left out', () => {
+	const bare = bundledGame({
+		id: 'bare',
+		name: 'Bare',
+		version: 1,
+		source: 'test',
+		terms: werewolf.terms,
+		types: werewolf.types,
+		alignments: werewolf.alignments
+	});
+
+	it('has no setup sheet: the host picks every count, for 3 to 20 players', () => {
+		expect(freeSetup(bare)).toBe(true);
+		expect(dealtRange(bare)).toEqual({ min: 3, max: 20 });
+		expect(setupCounts(bare, 8)).toBeUndefined();
+		expect(dealtTypes(bare)).toEqual(['townsfolk', 'demon']);
+		const analysis = analyseSetup({ players: 8, inPlay: [], ruleset: bare });
+		expect(analysis.expected.demon).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+	});
+
+	it('counts no day vote, and the dead do not vote', () => {
+		expect(votesToBlock(bare, 8)).toBeUndefined();
+		expect(bare.death.vote).toBe('none');
+	});
+
+	it('keeps a host-run night', () => {
+		expect(bare.night).toEqual({ kind: 'host' });
 	});
 });
