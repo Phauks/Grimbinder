@@ -59,6 +59,7 @@ import { addSeat, seatingTools } from './seating.ts';
 import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
+import { savedGame } from './saved-game.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -75,11 +76,19 @@ async function removeReminders(
 	await expect(settings).toBeHidden();
 }
 
-async function startGame(page: Page, script = 'Trouble Brewing') {
-	await page.goto('/new');
-	await pickScript(page, script);
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await toBoard(page);
+/**
+ * A new game on the board, loaded from a saved copy after the worker's first walk (saved-game.ts).
+ * A test of the browser's Back walks New game itself: a loaded game has no New game behind it.
+ */
+async function startGame(page: Page, script = 'Trouble Brewing', walk = false) {
+	const create = async () => {
+		await page.goto('/new');
+		await pickScript(page, script);
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await toBoard(page);
+	};
+	if (walk) await create();
+	else await savedGame(page, script, create);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 }
 
@@ -4450,7 +4459,7 @@ test('a reminder dragged out of the bank at a shallow angle, or after a hold, is
 
 test('Back closes an open sheet first, then asks before leaving the game', async ({ page }) => {
 	// Trevor, 2026-10-17: the browser's Back, a back swipe or Android's Back button.
-	await startGame(page);
+	await startGame(page, 'Trouble Brewing', true);
 	const board = page.url();
 	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
 
