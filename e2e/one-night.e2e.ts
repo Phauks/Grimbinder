@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame } from './new-game.ts';
+import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
  * One Night on one phone passed round (Trevor, 2026-12-18): New game only picks the game, its
@@ -23,8 +23,7 @@ test('New game picks One Night, and its own screen sets it up and deals', async 
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/one-night$/);
 
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of ['Alex', 'Bea', 'Cal'].entries()) await names.nth(i).fill(name);
+	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
 	// Own phones and online are listed, switched off until they're built.
 	await page.getByTestId('played-on').tap();

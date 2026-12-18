@@ -84,9 +84,11 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	await expect(sheet.getByRole('button', { name: 'New vote' })).toBeVisible({ timeout: 20_000 });
 	await results.filter({ hasText: 'Imposter' }).getByRole('button', { name: 'Play' }).tap();
 	await expect(ballot).toHaveCount(0);
-	// New game opens on Imposter, with its own setup in place of the script.
+	// New game opens on Imposter, with only Create in place of the script: Imposter's own screen
+	// sets it up (Trevor, 2026-12-18).
 	await expect(page).toHaveURL(/\/new$/);
 	await expect(page.getByTestId('new-game-game')).toHaveText('Imposter (Beta)');
-	await expect(page.getByTestId('word-game-players')).toBeVisible();
+	await expect(page.getByTestId('script-collection')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Create game' })).toBeVisible();
 	await phoneContext.close();
 });
