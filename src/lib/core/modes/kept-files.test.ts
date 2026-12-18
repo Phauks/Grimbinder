@@ -107,6 +107,7 @@ describe('a whole game written before revision 24', () => {
 		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
 		expect(read.game.game.death.vote).toBe('once');
 		expect(read.game.game.setup.kind).toBe('table');
+		expect(read.game.game.nominations).toEqual(botc.nominations);
 	});
 
 	it('keeps the parts it set', () => {
@@ -121,6 +122,7 @@ describe('a whole game written before revision 24', () => {
 	it('plays them as nothing from revision 24 on', () => {
 		const read = readGameFile(stampRevision(game));
 		expect(read.ok && read.game.game.day).toEqual({ kind: 'none' });
+		expect(read.ok && read.game.game.nominations).toEqual({});
 	});
 });
 

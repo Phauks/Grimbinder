@@ -1,12 +1,13 @@
 <script lang="ts" module>
 	/**
-	 * The player's pane: Game holds the Script and the Night, Players the player's own Notes,
+	 * The player's pane: Game holds the Script and the Night, Players the player's own Notes
+	 * and, in online play, the game's Chat after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
 		game: ['script', 'night'],
-		players: ['notes'],
+		players: ['notes', 'chat'],
 		more: ['theme', 'session']
 	} as const;
 	type Subject = keyof typeof PLAYER_PANE;
@@ -55,6 +56,9 @@
 		grim: Snippet;
 		/** The player's own notes. */
 		notes: Snippet;
+		/** The game's chat, in a room with one; `chatUnread` lines not yet read. */
+		chat?: Snippet;
+		chatUnread?: number;
 		/**
 		 * Where the game is up to, in the toolbar between ☰ and its buttons, as the day and
 		 * timer sit in the Storyteller's (PlayerStatusRow).
@@ -80,6 +84,8 @@
 		ruleCharacters,
 		grim,
 		notes,
+		chat,
+		chatUnread = 0,
 		status,
 		actions,
 		session,
@@ -119,7 +125,8 @@
 		const wanted = tab;
 		untrack(() => {
 			if (wanted === current()) return;
-			if (wanted === 'script' || wanted === 'night' || wanted === 'notes') choice.show(wanted);
+			if (wanted === 'script' || wanted === 'night' || wanted === 'notes' || wanted === 'chat')
+				choice.show(wanted);
 			else choice.hide();
 		});
 	});
@@ -128,25 +135,26 @@
 		tab = current();
 	}
 
-	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot }[]>([
+	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
-		{ value: 'players', label: t('room.players.title'), icon: 'players' },
+		{ value: 'players', label: t('room.players.title'), icon: 'players', count: chatUnread },
 		{ value: 'more', label: t('room.pane.more'), icon: 'more' }
 	]);
-	const bar = $derived<{ value: Subject | 'board'; label: string; icon: IconSlot }[]>([
-		{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' },
-		...subjects
-	]);
+	const bar = $derived<
+		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
+	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
 	const labels: Record<View, string> = {
 		script: t('player.tab.script'),
 		night: t('player.tab.night'),
+		chat: t('voice.chat.title'),
 		notes: t('player.tab.notes'),
 		theme: t('settings.theme.title'),
 		session: t('room.pane.session')
 	};
+	// Chat only in a room with one, Session only where there is a way out of the game.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
-			.filter((view) => view !== 'session' || session)
+			.filter((view) => (view !== 'chat' || chat) && (view !== 'session' || session))
 			.map((view) => ({ value: view, label: labels[view] }));
 </script>
 
@@ -169,7 +177,7 @@
 		value={choice.tab}
 		onChoose={choose}
 		scroll
-		overTop={status || actions ? 'calc(var(--tap-target) + var(--space-2))' : undefined}
+		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -203,7 +211,7 @@
 		>
 			{#snippet panel(view)}
 				<!-- A crash in one view replaces only that view. -->
-				<div class="view" data-testid="player-pane-{view}">
+				<div class="view" class:fills={view === 'chat'} data-testid="player-pane-{view}">
 					<ErrorBoundary area="play">
 						{#if view === 'notes'}
 							{@render notes()}
@@ -227,6 +235,8 @@
 							<ThemePanel />
 						{:else if view === 'session'}
 							{@render session?.()}
+						{:else if view === 'chat'}
+							{@render chat?.()}
 						{:else}
 							<PlayerSheet
 								{view}
@@ -256,7 +266,7 @@
 		--board-room: var(--panel-room);
 	}
 	.board:has(> :global(.game-toolbar)) > .grim {
-		--panel-room: calc(var(--board-room) - var(--tap-target) - var(--space-2));
+		--panel-room: calc(var(--board-room) - var(--board-toolbar-height));
 	}
 	/* Held at the top while a short phone's grim scrolls under it. */
 	.board > :global(.game-toolbar) {
@@ -326,5 +336,12 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 		--sheet-bleed: var(--space-3);
+	}
+	/* The chat scrolls its own lines, with its box below them, as the Storyteller's does. */
+	.view.fills {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		padding-bottom: 0;
 	}
 </style>

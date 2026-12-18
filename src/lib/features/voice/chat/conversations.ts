@@ -1,0 +1,155 @@
+/**
+ * The chats a device shows (Trevor, 2026-12-17: "chats are separate, not one long chain"; he
+ * picked a list of chats, then one chat): the chat of wherever this device is (Town, a room or
+ * the Storyteller's call), the spectators' chat, and one private chat per person this device may
+ * message or has messages with. Built from what the call holds; nothing is stored.
+ */
+import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
+
+/** The room chat's id in the list. */
+export const ROOM_CHAT = 'room';
+/** The spectators' chat's id in the list. */
+export const SPECTATOR_CHAT = 'spectators';
+
+export type ConversationKind = 'room' | 'spectators' | 'private';
+
+export interface Conversation {
+	/** `room`, `spectators`, or the other person's speaker id. */
+	id: string;
+	kind: ConversationKind;
+	title: string;
+	/** Who reads it, in a few words. */
+	subtitle: string;
+	lines: readonly ChatLine[];
+	/** This device may write in it now. */
+	canSend: boolean;
+	/** Lines from others since this device last read it. */
+	unread: number;
+	/** Who can be mentioned in it (@), by speaker id, never this device. */
+	people: readonly string[];
+	/** The other person, for a private chat's face. */
+	with?: string;
+}
+
+/** What the chat list is built from: the call's own state. */
+export interface ChatSource {
+	you?: string;
+	view?: VoiceView;
+	names: Readonly<Record<string, string>>;
+	chat: readonly ChatLine[];
+	canChat: boolean;
+	spectatorChat: readonly ChatLine[];
+	canSpectatorChat: boolean;
+	privateChats: Readonly<Record<string, readonly ChatLine[]>>;
+	privateTo: readonly string[];
+}
+
+/** When this device last read each chat, by chat id, in ms since the epoch. */
+export type ReadMarks = Readonly<Record<string, number>>;
+
+/** A speaker's name as chat shows it. */
+export function speakerName(source: Pick<ChatSource, 'names'>, id: string): string {
+	if (id === STORYTELLER) return t('voice.call.storyteller');
+	return source.names[id] || t('voice.chat.someone');
+}
+
+function unreadIn(lines: readonly ChatLine[], you: string | undefined, since = 0): number {
+	return lines.filter((line) => line.from !== you && line.at > since).length;
+}
+
+/** Whether this device's room chat is the Storyteller's call, not a place. */
+function inCall(source: ChatSource): boolean {
+	const view = source.view;
+	return !!view?.called || (source.you === STORYTELLER && (view?.call?.length ?? 0) > 0);
+}
+
+/** The room chat's title and who reads it, from where this device's words go. */
+function roomTitle(source: ChatSource): { title: string; subtitle: string } {
+	if (inCall(source)) return { title: t('voice.chat.call'), subtitle: t('voice.chat.callWho') };
+	const here = source.view?.here ?? TOWN;
+	const room = source.view?.rooms.find((r) => r.id === here);
+	return room
+		? { title: room.name, subtitle: t('voice.chat.roomWho') }
+		: { title: t('voice.call.town'), subtitle: t('voice.chat.townWho') };
+}
+
+/** Who is where this device's room chat goes, as far as this device can tell. */
+function roomPeople(source: ChatSource): string[] {
+	const view = source.view;
+	if (inCall(source)) return [STORYTELLER, ...(view?.call ?? [])];
+	const here = view?.here ?? TOWN;
+	if (here !== TOWN) return [STORYTELLER, ...(view?.people[here] ?? [])];
+	const away = new Set(Object.values(view?.people ?? {}).flat());
+	return [STORYTELLER, ...Object.keys(source.names).filter((id) => !away.has(id))];
+}
+
+/** Whether the game has typed chat at any time. */
+function hasRoomChat(view: VoiceView | undefined): boolean {
+	const rules = view?.communication;
+	return !rules || rules.day.chat !== 'off' || rules.night.chat !== 'off';
+}
+
+/** `ids` and everyone who wrote in `lines`, once each, never `you`. */
+function peopleOf(ids: readonly string[], lines: readonly ChatLine[], you?: string): string[] {
+	return [...new Set([...ids, ...lines.map((line) => line.from)])].filter((id) => id !== you);
+}
+
+/**
+ * Every chat this device has, in the list's order: the room chat, the spectators' chat, the
+ * Storyteller, then players by name.
+ */
+export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conversation[] {
+	const list: Conversation[] = [];
+	const { you } = source;
+	if (hasRoomChat(source.view) || source.chat.length) {
+		list.push({
+			id: ROOM_CHAT,
+			kind: 'room',
+			...roomTitle(source),
+			lines: source.chat,
+			canSend: source.canChat,
+			unread: unreadIn(source.chat, you, read[ROOM_CHAT]),
+			people: peopleOf(roomPeople(source), source.chat, you)
+		});
+	}
+	if (source.canSpectatorChat) {
+		list.push({
+			id: SPECTATOR_CHAT,
+			kind: 'spectators',
+			title: t('voice.chat.spectators'),
+			subtitle: t('voice.chat.spectatorsWho'),
+			lines: source.spectatorChat,
+			canSend: true,
+			unread: unreadIn(source.spectatorChat, you, read[SPECTATOR_CHAT]),
+			people: peopleOf([STORYTELLER], source.spectatorChat, you)
+		});
+	}
+	const nameOf = (id: string) => speakerName(source, id);
+	const people = [...new Set([...source.privateTo, ...Object.keys(source.privateChats)])]
+		.filter((id) => id !== you)
+		.sort((a, b) =>
+			a === STORYTELLER ? -1 : b === STORYTELLER ? 1 : nameOf(a).localeCompare(nameOf(b))
+		);
+	for (const id of people) {
+		const lines = source.privateChats[id] ?? [];
+		list.push({
+			id,
+			kind: 'private',
+			title: nameOf(id),
+			subtitle: t('voice.chat.private'),
+			lines,
+			canSend: source.privateTo.includes(id),
+			unread: unreadIn(lines, you, read[id]),
+			people: [id],
+			with: id
+		});
+	}
+	return list;
+}
+
+/** Lines from others this device hasn't read, in every chat: the Chat button's count. */
+export function unreadCount(source: ChatSource, read: ReadMarks = {}): number {
+	return conversationsOf(source, read).reduce((sum, chat) => sum + chat.unread, 0);
+}

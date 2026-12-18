@@ -1026,7 +1026,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'tiny-mode',
 		name: 'Tiny Mode',
-		games: [{ id: 'botc', version: 2 }],
+		games: [{ id: 'botc', version: 3 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
 		setup: { counts: { kind: 'standard' }, restricted: { banned: ['pithag'] } }
@@ -1040,7 +1040,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'quiet-rule',
 		name: 'Quiet Rule',
-		games: [{ id: 'botc', version: 2 }],
+		games: [{ id: 'botc', version: 3 }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	});

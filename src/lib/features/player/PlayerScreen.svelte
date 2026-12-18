@@ -6,6 +6,10 @@
 	import type { PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import PlayerNotes from './PlayerNotes.svelte';
 	import PlayerPane from './PlayerPane.svelte';
 	import PlayerScriptTabs from './PlayerScriptTabs.svelte';
@@ -58,6 +62,12 @@
 		session
 	}: Props = $props();
 
+	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
+	// foundational), on a phone and in the Storyteller's player view alike.
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+	const chatUnread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
 		town && { seats: town.seats, guessKey: town.guessKey }
 	);
@@ -75,6 +85,8 @@
 		{ruleCharacters}
 		{grim}
 		{notes}
+		chat={call ? chatView : undefined}
+		{chatUnread}
 		{status}
 		{actions}
 		{session}
@@ -94,5 +106,9 @@
 	/>
 {/if}
 
-{#snippet grim()}<PlayerGrim {script} {town} localKey={notesKey} fullScreen />{/snippet}
+{#snippet grim()}
+	<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
+	<CallBeside><PlayerGrim {script} {town} localKey={notesKey} fullScreen /></CallBeside>
+{/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
+{#snippet chatView()}<ChatHere />{/snippet}

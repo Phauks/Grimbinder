@@ -116,7 +116,7 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
-import { transcriptCall, voiceMessage, voiceSocketGone, type TranscriptAsk } from './room-voice.ts';
+import * as voice from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
 
@@ -276,8 +276,8 @@ export class Room extends DurableObject<RoomEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	async transcript(ask: TranscriptAsk): Promise<string[]> {
-		return transcriptCall(this.ctx, await this.load(), ask);
+	async transcript(ask: voice.TranscriptAsk): Promise<string[]> {
+		return voice.transcriptCall(this.ctx, await this.load(), ask);
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -384,10 +384,8 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
 		if (!who) return;
-		// Online play's voice and video (spike): its own messages, in room-voice.ts.
-		if (message.type.startsWith('voice-')) {
-			return voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
-		}
+		if (message.type.startsWith('voice-'))
+			return voice.voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host')
 			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
 
@@ -696,7 +694,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
 		if (who?.role === 'town') this.ctx.waitUntil(tellTowns(this.ctx, { going: ws }));
 		const env = { ctx: this.ctx, env: this.env };
-		this.ctx.waitUntil(this.load().then((room) => voiceSocketGone(env, ws, room)));
+		this.ctx.waitUntil(this.load().then((room) => voice.voiceSocketGone(env, ws, room)));
 		if (who?.role === 'player' || who?.role === 'claim') {
 			const room = await this.load();
 			if (room && who.role === 'claim') await claimGone(this.transferRoom(), room, who.keyHash);
@@ -768,6 +766,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
+		voice.followVoiceRoster({ ctx: this.ctx, env: this.env }, room);
 		const present = this.present();
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));

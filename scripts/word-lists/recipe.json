@@ -1,0 +1,246 @@
+{
+	"note": "The recipe for the generated word lists (Trevor, 2026-12-18). Wikidata (CC0) finds the candidates in each category and WordNet (Princeton's WordNet licence) the everyday words; every candidate is then ranked by its English Wikipedia article's views in the last full month (Wikimedia's public page view dumps), and the best-known kept. A list from Wikidata keeps only items with at least minLinks Wikipedia language editions; WordNet words keep only their most common sense, at least minDepth steps under a root and tagged at least minTags times in WordNet's sample texts.",
+	"blockGenres": ["Q185529", "Q291", "Q172067", "Q181001", "Q599558", "Q747483"],
+	"wikidata": [
+		{
+			"id": "movies",
+			"name": "Movies",
+			"where": ["?item wdt:P31 wd:Q11424."],
+			"minLinks": 40,
+			"minViews": 20000,
+			"size": 150
+		},
+		{
+			"id": "tv",
+			"name": "TV shows",
+			"where": ["?item wdt:P31 wd:Q5398426."],
+			"minLinks": 15,
+			"minViews": 20000,
+			"size": 150
+		},
+		{
+			"id": "bands",
+			"name": "Bands",
+			"where": ["?item wdt:P31 wd:Q215380."],
+			"minLinks": 20,
+			"minViews": 10000,
+			"size": 120
+		},
+		{
+			"id": "singers",
+			"name": "Singers",
+			"note": "Signed to a record label, so an actor who once sang is left out.",
+			"where": ["?item wdt:P31 wd:Q5; wdt:P106 wd:Q177220; wdt:P264 ?label."],
+			"minLinks": 30,
+			"minViews": 20000,
+			"size": 150
+		},
+		{
+			"id": "songs",
+			"name": "Songs",
+			"where": ["?item wdt:P31 wd:Q134556.", "?item wdt:P31 wd:Q7366."],
+			"minLinks": 15,
+			"minViews": 5000,
+			"size": 120
+		},
+		{
+			"id": "video-games",
+			"name": "Video games",
+			"where": ["?item wdt:P31 wd:Q7889."],
+			"minLinks": 20,
+			"minViews": 10000,
+			"size": 120
+		},
+		{
+			"id": "characters",
+			"name": "Characters",
+			"where": ["?item wdt:P31 wd:Q1114461.", "?item wdt:P31 wd:Q15711870."],
+			"minLinks": 15,
+			"minViews": 5000,
+			"size": 150
+		},
+		{
+			"id": "actors",
+			"name": "Actors",
+			"note": "Film actors and actors by occupation; their page views put screen fame first. Politicians, and singers already in Singers, are left out.",
+			"where": ["?item wdt:P106 wd:Q10800557.", "?item wdt:P106 wd:Q33999."],
+			"minLinks": 50,
+			"minViews": 30000,
+			"size": 150,
+			"exclude": ["?item wdt:P106 wd:Q82955."],
+			"notIn": ["singers"]
+		},
+		{
+			"id": "basketball-players",
+			"name": "Basketball players",
+			"note": "Played for an NBA team.",
+			"where": ["?item wdt:P54 ?team. ?team wdt:P118 wd:Q155223."],
+			"minLinks": 15,
+			"minViews": 20000,
+			"size": 100
+		},
+		{
+			"id": "footballers",
+			"name": "Footballers",
+			"note": "Football players who played for a team in the Premier League, La Liga, the Bundesliga or Ligue 1.",
+			"where": [
+				"?item wdt:P106 wd:Q937857; wdt:P54 ?team. ?team wdt:P118 wd:Q9448.",
+				"?item wdt:P106 wd:Q937857; wdt:P54 ?team. ?team wdt:P118 wd:Q324867.",
+				"?item wdt:P106 wd:Q937857; wdt:P54 ?team. ?team wdt:P118 wd:Q82595.",
+				"?item wdt:P106 wd:Q937857; wdt:P54 ?team. ?team wdt:P118 wd:Q13394."
+			],
+			"minLinks": 40,
+			"minViews": 20000,
+			"size": 100
+		},
+		{
+			"id": "nfl-players",
+			"name": "American football players",
+			"note": "Played for an NFL team.",
+			"where": ["?item wdt:P54 ?team. ?team wdt:P118 wd:Q1215884."],
+			"minLinks": 8,
+			"minViews": 20000,
+			"size": 100
+		},
+		{
+			"id": "countries",
+			"name": "Countries",
+			"where": ["?item wdt:P31 wd:Q6256."],
+			"minLinks": 100,
+			"minViews": 0,
+			"size": 200
+		},
+		{
+			"id": "cities",
+			"name": "Cities",
+			"note": "Capitals of countries, and big cities.",
+			"where": [
+				"?item wdt:P1376 ?country. ?country wdt:P31 wd:Q6256.",
+				"?item wdt:P31 wd:Q1549591."
+			],
+			"minLinks": 60,
+			"minViews": 20000,
+			"size": 150,
+			"dropRegion": true
+		},
+		{
+			"id": "landmarks",
+			"name": "Landmarks",
+			"note": "World Heritage Sites, towers, palaces, bridges, statues and tourist attractions.",
+			"where": [
+				"?item wdt:P1435 wd:Q9259.",
+				"?item wdt:P31 wd:Q12518.",
+				"?item wdt:P31 wd:Q16560.",
+				"?item wdt:P31 wd:Q12280.",
+				"?item wdt:P31 wd:Q179700.",
+				"?item wdt:P31 wd:Q570116."
+			],
+			"minLinks": 30,
+			"minViews": 10000,
+			"size": 100
+		},
+		{
+			"id": "dishes",
+			"name": "Dishes",
+			"where": ["?item wdt:P31 wd:Q746549."],
+			"minLinks": 30,
+			"minViews": 5000,
+			"size": 100
+		},
+		{
+			"id": "board-games",
+			"name": "Board games",
+			"where": ["?item wdt:P31 wd:Q131436."],
+			"minLinks": 10,
+			"minViews": 2000,
+			"size": 80
+		},
+		{
+			"id": "books",
+			"name": "Books",
+			"note": "Novels: a book with a story, so scripture and other religious texts stay out and no one's faith becomes a game word.",
+			"where": ["?item wdt:P7937 wd:Q8261."],
+			"minLinks": 30,
+			"minViews": 10000,
+			"size": 120
+		}
+	],
+	"wordnet": [
+		{
+			"id": "animals",
+			"name": "Animals",
+			"roots": ["animal.n.01"],
+			"minDepth": 3,
+			"minViews": 5000,
+			"size": 150,
+			"minTags": 1
+		},
+		{
+			"id": "food",
+			"name": "Food",
+			"roots": [
+				"dish.n.02",
+				"edible_fruit.n.01",
+				"vegetable.n.01",
+				"baked_goods.n.01",
+				"dessert.n.01",
+				"beverage.n.01"
+			],
+			"minDepth": 1,
+			"minViews": 3000,
+			"size": 150,
+			"minTags": 1
+		},
+		{
+			"id": "jobs",
+			"name": "Jobs",
+			"roots": ["worker.n.01", "professional.n.01"],
+			"minDepth": 1,
+			"minViews": 3000,
+			"size": 120,
+			"minTags": 1
+		},
+		{
+			"id": "home",
+			"name": "Around the house",
+			"roots": [
+				"furniture.n.01",
+				"home_appliance.n.01",
+				"kitchen_utensil.n.01",
+				"tableware.n.01",
+				"bedclothes.n.01"
+			],
+			"minDepth": 1,
+			"minViews": 2000,
+			"size": 120,
+			"minTags": 1
+		},
+		{
+			"id": "clothing",
+			"name": "Clothing",
+			"roots": ["clothing.n.01"],
+			"minDepth": 2,
+			"minViews": 3000,
+			"size": 120,
+			"minTags": 1
+		},
+		{
+			"id": "vehicles",
+			"name": "Vehicles",
+			"roots": ["vehicle.n.01"],
+			"minDepth": 2,
+			"minViews": 3000,
+			"size": 100,
+			"minTags": 1
+		},
+		{
+			"id": "instruments",
+			"name": "Musical instruments",
+			"roots": ["musical_instrument.n.01"],
+			"minDepth": 1,
+			"minViews": 2000,
+			"size": 80,
+			"minTags": 1
+		}
+	]
+}
