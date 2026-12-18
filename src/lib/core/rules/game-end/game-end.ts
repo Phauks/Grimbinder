@@ -25,7 +25,7 @@
  * every day closed by Dawn ("New day") before it.
  */
 import type { EndKind } from '#lib/core/data/parts/game-end.ts';
-import { ALIGNMENTS, type Alignment, type CharacterId } from '#lib/core/data/types.ts';
+import { type Alignment, type CharacterId } from '#lib/core/data/types.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { alignmentWins, type AlignmentWin } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
@@ -397,19 +397,11 @@ function aliveEnds(
  */
 function aliveWins(game: Game, characters: CharacterLookup): GameEnd[] {
 	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
-		const winner = asAlignment(win.alignment);
-		if (!winner || win.eliminated.length > 0) return [];
+		if (win.eliminated.length > 0) return [];
+		const winner = win.alignment;
 		const ends = aliveEnds(game, characters, win, winner);
 		return ends && ends.length > 0 ? [ends[ends.length - 1]] : [];
 	});
-}
-
-/**
- * The engine's alignment for a game file's alignment id. Every game has good and evil for now;
- * a game's own teams come with its own types (the plan's step 2).
- */
-function asAlignment(id: string): Alignment | undefined {
-	return (ALIGNMENTS as readonly string[]).includes(id) ? (id as Alignment) : undefined;
 }
 
 /**
@@ -422,8 +414,8 @@ function asAlignment(id: string): Alignment | undefined {
  */
 function eliminatedWins(game: Game, characters: CharacterLookup): GameEnd[] {
 	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
-		const winner = asAlignment(win.alignment);
-		if (!winner || win.eliminated.length === 0) return [];
+		if (win.eliminated.length === 0) return [];
+		const winner = win.alignment;
 		const ends: GameEnd[] = [];
 		for (const type of win.eliminated) {
 			if (seatsOfType(game, characters, type).length === 0) continue;
