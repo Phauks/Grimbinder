@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		blockThreshold,
+		deadVote,
 		exileThreshold,
 		ghostVotesLeft,
 		livingByTeam,
@@ -104,14 +105,16 @@
 			onclick={() => openCount('evil', evilLabel)}>{teams.evil}</CountBadge
 		>
 	</span>
-	<CountBadge
-		kind="ghost"
-		pressed={marked('ghostVotes')}
-		label={ghostLabel}
-		testid="ghost-votes"
-		onclick={() => openCount('ghostVotes', ghostLabel)}
-		><Icon name="ghostVote" weight="fill" />{ghostVotes}</CountBadge
-	>
+	<!-- None in a game whose dead don't vote (Werewolf, Trevor 2026-12-17). -->
+	{#if deadVote(g)}
+		<CountBadge
+			kind="ghost"
+			pressed={marked('ghostVotes')}
+			label={ghostLabel}
+			testid="ghost-votes"
+			onclick={() => openCount('ghostVotes', ghostLabel)}
+			><Icon name="ghostVote" weight="fill" />{ghostVotes}</CountBadge
+		>{/if}
 	<!--
 		Votes the first nominee needs to go on the block, from who is alive now, so a death
 		mid-day updates it. Nominations and votes are not tracked, so "more than the player

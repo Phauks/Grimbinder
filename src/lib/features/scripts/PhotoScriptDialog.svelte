@@ -16,7 +16,7 @@
 		type PhotoLineTrace
 	} from '#lib/core/photo/script-photo.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Combobox from '#lib/ui/primitives/Combobox.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -403,7 +403,7 @@
 	</div>
 	{#each groups as group (group.type)}
 		<section>
-			<h3 data-type-band={typeTone(group.type)}>{TYPE_PLURALS[group.type]}</h3>
+			<h3 data-type-band={typeTone(group.type)}>{typePlural(group.type)}</h3>
 			<ul>
 				{#each group.characters as c (c.id)}
 					<li data-character={c.id}>

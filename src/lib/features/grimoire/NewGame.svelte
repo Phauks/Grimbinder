@@ -10,6 +10,7 @@
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
 	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -160,6 +161,8 @@
 		}
 	});
 	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
+	// The script preview says the chosen game's own words (Villagers, not Townsfolk).
+	useGameWords(() => chosenGame);
 	/** New game's Public games section (not over a game's board, whose room is already open). */
 	let publicSection = $state<NewGamePublic>();
 

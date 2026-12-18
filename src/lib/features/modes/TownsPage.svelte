@@ -23,7 +23,7 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -209,7 +209,7 @@
 								<Sentence
 									text={t('modes.towns.inEveryTown', {
 										player: slot('player'),
-										type: TYPE_LABELS[w.type]
+										type: typeLabel(w.type)
 									})}>{#snippet fill()}<PlayerBadge name={w.playerName} />{/snippet}</Sentence
 								>
 							</p>

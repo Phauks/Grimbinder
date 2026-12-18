@@ -7,7 +7,7 @@
 	import { nightStepAlerts } from '#lib/core/rules/night/night-alerts.ts';
 	import { IF_CHOSEN_KINDS } from '#lib/core/rules/night/night-alert.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { TYPE_LABELS, TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 
@@ -223,7 +223,7 @@
 						)} ability, so its setup change may be made now
 					{:else if alert.kind === 'storyteller-chooses'}
 						{@render player(alert.seatId)}: {@render badge(alert.partner)} is alive, so the Storyteller
-						chooses which {alert.type ? TYPE_LABELS[alert.type] : 'player'} takes the {@render badge(
+						chooses which {alert.type ? typeLabel(alert.type) : 'player'} takes the {@render badge(
 							sourceId(alert)
 						)} token
 					{:else if alert.kind === 'wakes-one-by-one' && !alert.carrier}
@@ -231,7 +231,7 @@
 						players who wake for {@render badge(sourceId(alert))} wake one at a time
 					{:else if alert.kind === 'wakes-one-by-one'}
 						{@render player(alert.seatId)}: {@render badge(alert.partner)} is alive, so the {alert.type
-							? TYPE_PLURALS[alert.type]
+							? typePlural(alert.type)
 							: 'players'} wake one at a time, until one chooses to take the {@render badge(
 							sourceId(alert)
 						)} token

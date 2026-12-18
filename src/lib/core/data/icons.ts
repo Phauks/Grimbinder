@@ -1,4 +1,4 @@
-import type { Character } from './types.ts';
+import type { Alignment, Character } from './types.ts';
 
 /**
  * Character icons are plain Noto Emoji in `static/data/icons/` (written by
@@ -15,7 +15,9 @@ export const ICONS_PATH = '/data/icons';
  * an edition (homebrew characters bring their own `image`).
  */
 export function characterIcon(character: Character): string | undefined {
-	return character.edition ? `${character.edition}/${character.id}.svg` : undefined;
+	if (character.edition) return `${character.edition}/${character.id}.svg`;
+	// A game's own character (Classic Werewolf's Seer) has an emoji too (Trevor, 2026-12-17).
+	return character.game ? `${character.game}/${character.id}.svg` : undefined;
 }
 
 /**
@@ -34,7 +36,7 @@ export const GENERIC_ICON = 'generic/character.svg';
 export function homebrewImage(
 	image: string | readonly string[] | undefined,
 	type: Character['type'],
-	alignment: 'good' | 'evil' | undefined,
+	alignment: Alignment | undefined,
 	flipped: boolean
 ): string | undefined {
 	if (image === undefined || typeof image === 'string') return image || undefined;
