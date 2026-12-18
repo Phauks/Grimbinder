@@ -313,6 +313,13 @@
 				the script's name and author; never a comment, a name or an account.
 			</li>
 			<li>
+				What you publish in the Workshop is public: the game, game mode, special rule, script or
+				character, its name, description, tags and notes, each version you publish, its download and
+				favourite counts, and your username as its author. Anyone can find it in Search and download
+				it. Your favourites are kept on your account and only their count is shown. Taking an item
+				down, or deleting your account, removes it and every version of it.
+			</li>
+			<li>
 				Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the
 				first device you sign in on. Sizes, such as text and token sizes, stay on each device. A
 				background picture you add is not synced; it leaves the device only for a live room you

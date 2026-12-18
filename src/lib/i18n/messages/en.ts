@@ -34,6 +34,7 @@ import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
+import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 
 /**
@@ -81,5 +82,6 @@ export const en = {
 	...wordGames,
 	...narrator,
 	...voice,
+	...workshop,
 	...art
 } as const satisfies Catalog;

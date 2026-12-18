@@ -11,7 +11,7 @@
 	import JinxMark from '#lib/features/characters/JinxMark.svelte';
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { Snippet } from 'svelte';
@@ -171,7 +171,7 @@
 			{/if}
 		{/snippet}
 		{@render section(
-			TYPE_PLURALS[group.type],
+			typePlural(group.type),
 			`play:${group.type}`,
 			list,
 			typeTone(group.type),

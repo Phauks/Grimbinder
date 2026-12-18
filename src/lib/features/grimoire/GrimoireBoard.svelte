@@ -769,7 +769,7 @@
 		bind:beside={paneAt}
 		day={dayPane}
 		night={watching ? undefined : nightPane}
-		bluffs={gameHasDemonBluffs(game.gameId)}
+		bluffs={gameHasDemonBluffs(game, characters)}
 		seats={watching ? undefined : seatsView}
 		session={sessionView}>{@render boardBody()}</BoardPane
 	>{/if}

@@ -4,7 +4,7 @@
  * scripts Trevor picked from BotC Scripts, each kept with its BotC Scripts number and version
  * so its source page and author are credited. Never a script by TPI or Steven Medway. Werewolf
  * holds the app's own scripts for that game (Trevor, 2026-12-17: Werewolf as a second game type),
- * and Mafia those for Mafia (Trevor, 2026-12-17: "Let's start with easy games like the secret word games and mafia").
+ * Ultimate Werewolf its roles (Trevor, 2026-12-18: every role, in stages), and Mafia those for Mafia (Trevor, 2026-12-17: "Let's start with easy games like the secret word games and mafia").
  */
 import collections from './script-collections.json' with { type: 'json' };
 import type { OfficialEditionId } from './script.ts';
@@ -32,6 +32,7 @@ const ORDER = [
 	'teensy',
 	'bloodbath',
 	'werewolf',
+	'ultimate-werewolf',
 	'mafia'
 ] as const;
 export type ScriptCollectionId = (typeof ORDER)[number];
@@ -67,4 +68,55 @@ export function collectionGame(collection: ScriptCollection): string {
 		}
 	}
 	return 'botc';
+}
+
+/** Keys sorted at every level, so two copies of the same JSON compare equal as text. */
+export function canonical(value: unknown): string {
+	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+	if (typeof value === 'object' && value !== null)
+		return `{${Object.keys(value)
+			.toSorted()
+			.map((k) => `${JSON.stringify(k)}:${canonical((value as Record<string, unknown>)[k])}`)
+			.join(',')}}`;
+	return JSON.stringify(value);
+}
+
+/** The game a bundled script plays (its `_meta.ruleset`), if it names one. */
+function scriptGame(json: readonly unknown[]): string | undefined {
+	const meta = json.find(
+		(e): e is { id: string; ruleset: string } =>
+			typeof e === 'object' && e !== null && (e as { id?: unknown }).id === '_meta'
+	);
+	return typeof meta?.ruleset === 'string' ? meta.ruleset : undefined;
+}
+
+/** The bundled scripts that play `game`, as JSON. */
+export function bundledScriptsOf(game: string): (readonly unknown[])[] {
+	return SCRIPT_COLLECTIONS.flatMap(collectionScripts)
+		.map((script) => script.json)
+		.filter((json) => scriptGame(json) === game);
+}
+
+/** Each game's own characters, as its bundled scripts write them: `game:id` to their JSON. */
+const BUNDLED = new Map<string, string>(
+	SCRIPT_COLLECTIONS.flatMap(collectionScripts).flatMap((script) => {
+		const game = scriptGame(script.json);
+		if (!game) return [];
+		return script.json.flatMap((e) => {
+			if (typeof e !== 'object' || e === null) return [];
+			const id = (e as { id?: unknown }).id;
+			return typeof id === 'string' && id !== '_meta'
+				? [[`${game}:${id}`, canonical(e)] as const]
+				: [];
+		});
+	})
+);
+
+/**
+ * Whether a script's character entry is one of a game's own, bundled characters, written
+ * exactly as the game's bundled scripts write it; any change makes it a custom character.
+ */
+export function isBundledGameCharacter(game: string, entry: Record<string, unknown>): boolean {
+	const id = entry.id;
+	return typeof id === 'string' && BUNDLED.get(`${game}:${id}`) === canonical(entry);
 }

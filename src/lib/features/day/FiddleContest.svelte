@@ -14,7 +14,7 @@
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
 	import { requestEndGame } from '#lib/features/grimoire/end-game-request.svelte.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
@@ -58,7 +58,7 @@
 				)
 			: undefined
 	);
-	const chooserLabel = $derived(rule ? TYPE_LABELS[rule.chooser] : '');
+	const chooserLabel = $derived(rule ? typeLabel(rule.chooser) : '');
 	const seatOptions = (ids: SeatId[]) => ids.map((id) => ({ value: id, label: game.seatName(id) }));
 	const title = t('day.contestTitle', { character: slot('character') });
 

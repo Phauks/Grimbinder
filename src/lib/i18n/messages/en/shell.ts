@@ -102,7 +102,7 @@ export const shell = {
 	'shell.roadmapDone': 'Done',
 	'shell.roadmapLater': 'Later',
 	'shell.roadmapPlanned': 'Planned',
-	'shell.roadmapAreaStoryteller': 'Storyteller',
+	'shell.roadmapAreaStoryteller': '{Host}',
 	'shell.roadmapAreaPlayer': 'Player',
 	'shell.roadmapAreaEngine': 'Engine',
 	'shell.roadmapAreaSearch': 'Search',

@@ -235,6 +235,7 @@ import ph_star_duotone from '~icons/ph/star-duotone';
 import ph_star_half_duotone from '~icons/ph/star-half-duotone';
 import ph_stop_duotone from '~icons/ph/stop-duotone';
 import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
+import ph_storefront_duotone from '~icons/ph/storefront-duotone';
 import ph_sun_duotone from '~icons/ph/sun-duotone';
 import ph_sun_horizon_duotone from '~icons/ph/sun-horizon-duotone';
 import ph_swap_duotone from '~icons/ph/swap-duotone';
@@ -510,6 +511,7 @@ const icons: IconMap = {
 	'ph:star-half-duotone': ph_star_half_duotone,
 	'ph:stop-duotone': ph_stop_duotone,
 	'ph:stop-circle-duotone': ph_stop_circle_duotone,
+	'ph:storefront-duotone': ph_storefront_duotone,
 	'ph:sun-duotone': ph_sun_duotone,
 	'ph:sun-horizon-duotone': ph_sun_horizon_duotone,
 	'ph:swap-duotone': ph_swap_duotone,

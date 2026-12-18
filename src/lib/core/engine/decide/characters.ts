@@ -1,3 +1,4 @@
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { defaultAlignment } from '#lib/core/data/index.ts';
 import {
 	OVERRIDE_FIELDS,
@@ -99,7 +100,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 				[character.id, jinxed]
 			);
 		}
-		const typeDefault = defaultAlignment(character.type);
+		const typeDefault = defaultAlignment(character.type, rulesetOf(game.script));
 		let alignment = command.alignment;
 		if (alignment === undefined && seat.characterId !== undefined) {
 			alignment = seat.alignment;
