@@ -1,0 +1,402 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Ogre picks an evil player and turns evil",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Examples",
+			"quote": "On the first night, the Ogre chooses the Summoner. The Ogre becomes evil, and stays evil for the rest of the game.",
+			"cast": ["ogre", "summoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["summoner", "ogre", "Friend"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "summoner",
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"is": {
+						"into": "alignment",
+						"seatId": "@ogre",
+						"characterId": "ogre",
+						"alignment": "evil"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@ogre",
+						"alignment": "evil"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@summoner",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "followedAlignmentOffer",
+					"seat": "summoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Friend turns evil, but Ogre stays good",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Examples",
+			"quote": "On the first night, the Ogre chooses the Banshee. The Ogre stays good. On the third night, the Mezepheles turns the Banshee evil. The Ogre remains good.",
+			"cast": ["ogre", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"reminder": ["chef", "ogre", "Friend"]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "followedAlignmentOffer",
+					"seat": "chef",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "marks the player the Ogre points to on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#How_to_Run",
+			"quote": "During the first night, wake the Ogre. The Ogre points to a player. Put the Ogre to sleep.",
+			"cast": ["ogre", "summoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightTextSegments",
+					"character": "ogre",
+					"night": "first",
+					"includes": {
+						"kind": "reminder",
+						"label": "Friend",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"seat": "ogre",
+					"is": ["self"]
+				}
+			]
+		},
+		{
+			"name": "turns the Ogre evil only when they pointed to an evil player (good)",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#How_to_Run",
+			"quote": "If the Ogre pointed to an evil player, flip the Ogre's character token upside down to represent that the Ogre is evil.",
+			"cast": ["ogre", "summoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["chef", "ogre", "Friend"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "chef",
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "turns the Ogre evil only when they pointed to an evil player (evil)",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#How_to_Run",
+			"quote": "If the Ogre pointed to an evil player, flip the Ogre's character token upside down to represent that the Ogre is evil.",
+			"cast": ["ogre", "summoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["summoner", "ogre", "Friend"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": "summoner",
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"matches": {
+						"into": "alignment",
+						"seatId": "@ogre",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "optional rule: on, the Ogre turns evil when its friend does",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre",
+			"cast": ["ogre", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "ogre",
+						"on": true
+					}
+				},
+				{
+					"do": {
+						"type": "AddReminder",
+						"seatId": "@1",
+						"reminder": {
+							"characterId": "ogre",
+							"label": "Friend"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@1",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "followedAlignmentOffer",
+					"seat": 1,
+					"is": {
+						"into": "alignment",
+						"seatId": "@0",
+						"characterId": "ogre",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: needs no jinx data for the Recluse: its own ability covers the registration",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"script": ["ogre", "recluse", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "recluse",
+					"b": "ogre",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: offers to make the Ogre evil when its Friend is the Recluse",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"script": ["ogre", "recluse", "imp", "chef", "empath", "poisoner"],
+			"cast": ["ogre", "recluse", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "becomesOffer",
+					"seat": 1,
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"is": {
+						"into": "alignment",
+						"seatId": "@0",
+						"characterId": "ogre",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 3,
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: offers nothing when the Recluse is poisoned",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"script": ["ogre", "recluse", "imp", "chef", "empath", "poisoner"],
+			"cast": ["ogre", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "AddReminder",
+						"seatId": "@1",
+						"reminder": {
+							"characterId": "poisoner",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 1,
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: is data in the Ogre's rules",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"script": ["ogre", "recluse", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "ogre",
+					"b": "recluse",
+					"is": {
+						"learns": {
+							"what": "alignment",
+							"when": [
+								{
+									"partnerMarked": "Friend"
+								},
+								{
+									"alignment": "evil"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: is a learns-alignment alert at the Ogre's step once the Ogre is evil",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"quote": "If the Recluse registers as evil to the Ogre, the Ogre learns that they are evil.",
+			"script": ["ogre", "recluse", "imp", "chef", "empath", "poisoner"],
+			"cast": ["ogre", "recluse", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["recluse", "ogre", "Friend"]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@ogre",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ogre",
+					"includes": {
+						"kind": "learns-alignment",
+						"seatId": "@ogre",
+						"source": {
+							"characterId": "ogre",
+							"seatId": "@ogre"
+						},
+						"partner": "recluse",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: learns nothing when the Recluse registers as good",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"quote": "If the Recluse registers as evil to the Ogre, the Ogre learns that they are evil.",
+			"script": ["ogre", "recluse", "imp", "chef", "empath", "poisoner"],
+			"cast": ["ogre", "recluse", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["recluse", "ogre", "Friend"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ogre",
+					"not": true,
+					"includes": {
+						"kind": "learns-alignment"
+					}
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: learns nothing when the Friend is another evil player",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"quote": "If the Recluse registers as evil to the Ogre, the Ogre learns that they are evil.",
+			"script": ["ogre", "recluse", "imp", "chef", "empath", "poisoner"],
+			"cast": ["ogre", "recluse", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["imp", "ogre", "Friend"]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@ogre",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ogre",
+					"not": true,
+					"includes": {
+						"kind": "learns-alignment"
+					}
+				}
+			]
+		},
+		{
+			"name": "Recluse jinx: does not apply with no Recluse on the script",
+			"jinx": "recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Ogre#Related_Jinxes",
+			"script": ["ogre", "imp", "chef", "empath", "monk"],
+			"cast": ["ogre", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["imp", "ogre", "Friend"]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@ogre",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ogre",
+					"not": true,
+					"includes": {
+						"kind": "learns-alignment"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,143 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Nominee defended as Sailor, survives (whether the defender broke madness is the Storyteller's call: the app offers it and does nothing itself)",
+			"source": "https://wiki.bloodontheclocktower.com/Big_Wig#Examples",
+			"quote": "Alex is claiming to be the Sailor, and is nominated. Alex chooses Evin to speak on his behalf. Evin makes a convincing argument that Alex actually is the Sailor, and that Julian should be executed instead. Evin lives.",
+			"cast": ["chef", "sailor", "monk", "imp"],
+			"steps": [
+				{
+					"rule": "bigwig"
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "chef",
+					"nominee": "sailor",
+					"is": [
+						{
+							"kind": "nominee-chooses",
+							"characterId": "bigwig",
+							"nominator": "@chef",
+							"nominee": "@sailor"
+						}
+					]
+				},
+				{
+					"nominate": ["chef", "sailor"]
+				},
+				{
+					"nomineeChose": "monk"
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "bigwig",
+					"seat": "monk",
+					"at": "dies",
+					"is": ["@monk"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Defender calls secret Hermit a Minion, dies (the Storyteller kills them, with the Big Wig as the cause)",
+			"source": "https://wiki.bloodontheclocktower.com/Big_Wig#Examples",
+			"quote": "Marianna is the Hermit, but has not told many people that she is the Hermit. When nominated, she chooses Alex to defend her. Alex says that Marianna is probably a Minion and that it doesn’t matter if Marianna dies or not. Alex dies due to the Big Wig ability.",
+			"cast": ["chef", "hermit", "monk", "imp"],
+			"steps": [
+				{
+					"rule": "bigwig"
+				},
+				{
+					"nominate": ["monk", "hermit"]
+				},
+				{
+					"nomineeChose": "chef"
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "bigwig",
+					"seat": "chef",
+					"matches": {
+						"breaking": "death",
+						"dies": ["@chef"],
+						"characterId": "bigwig"
+					}
+				},
+				{
+					"dies": ["chef", "bigwig"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef",
+					"matches": {
+						"dead": true,
+						"deathCause": "bigwig"
+					}
+				}
+			]
+		},
+		{
+			"name": "asks each nominee to choose a player, every time someone is nominated",
+			"source": "https://wiki.bloodontheclocktower.com/Big_Wig#How_to_Run",
+			"quote": "Each time a player is nominated, ask them to choose a player.",
+			"cast": ["chef", "sailor", "monk", "imp"],
+			"steps": [
+				{
+					"rule": "bigwig"
+				},
+				{
+					"nominate": ["chef", "sailor"]
+				},
+				{
+					"nomineeChose": "monk"
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "monk",
+					"nominee": "imp",
+					"is": [
+						{
+							"kind": "nominee-chooses",
+							"characterId": "bigwig",
+							"nominator": "@monk",
+							"nominee": "@imp"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "names the chosen speaker and the nominee on the day panel, with the Big Wig as a cause of death",
+			"source": "https://wiki.bloodontheclocktower.com/Big_Wig#How_to_Run",
+			"quote": "Declare that this player is the only player allowed to speak until the vote begins. During this period, if this player is not mad that the nominee is good, they might die.",
+			"cast": ["chef", "sailor", "monk", "imp"],
+			"steps": [
+				{
+					"rule": "bigwig"
+				},
+				{
+					"nominate": ["chef", "sailor"]
+				},
+				{
+					"nomineeChose": "monk"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "bigwig",
+					"includes": {
+						"text": "[bigwig] [monk · Cat] is mad [sailor · Ben] is good"
+					}
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "monk",
+					"contains": "bigwig"
+				}
+			]
+		}
+	]
+}

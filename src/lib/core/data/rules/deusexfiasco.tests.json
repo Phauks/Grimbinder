@@ -1,0 +1,491 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Mayor shown; Ravenkeeper secretly made Drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#Examples",
+			"quote": "During the first day, Doug talks privately with the Storyteller and says that he drew the Drunk token from the bag. The Storyteller looks in the Grimoire and notices that Doug’s token is the Drunk. The Storyteller tells Doug that he is now the Mayor, replaces the Drunk token with the Mayor token in the Grimoire, and secretly makes the Ravenkeeper the Drunk instead. Later that day, the Storyteller declares that a mistack has been madde.",
+			"cast": ["drunk", "ravenkeeper", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["drunk", "mayor"]
+				},
+				{
+					"drunk": "ravenkeeper"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@drunk.characterId",
+					"is": "mayor"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "drunk",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "ravenkeeper",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deusexfiasco",
+					"not": true,
+					"is": []
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deusexfiasco",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Empath given wrong number, fixed next night",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#Examples",
+			"quote": "The Empath is sitting next to the Monk and the poisoned Recluse. The Storyteller, forgetting that the Recluse is poisoned, accidentally gives the Empath a “1”. Later that night, the Storyteller wakes the Empath again and gives a “0”. The following day, when the Empath privately asks what happened, the Storyteller explains that the first number was a mistake, and the second number is correct. To avoid revealing too much, the Storyteller waits until the next day to inform the group that a mistake was made.",
+			"cast": ["empath", "monk", "imp", "poisoner", "recluse"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"poisoned": "recluse"
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": false
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deusexfiasco",
+					"not": true,
+					"is": []
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deusexfiasco",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: Undertaker shown wrong token, corrected next night",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#Examples",
+			"quote": "The Imp was executed today. The Storyteller wakes the sober & healthy Undertaker, and deliberately (and incorrectly) shows the Recluse token. Later that night, the Storyteller again wakes the Undertaker and shows the Imp token. In the morning, the Storyteller tells the group that a mistake was made in the night, but corrected.",
+			"cast": ["undertaker", "recluse", "imp", "scarletwoman", "chef", "monk"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"matches": {
+						"kind": "character",
+						"value": "imp"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deusexfiasco",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 4: Premature game-over call; Scarlet Woman lives",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#Examples",
+			"quote": "The Yaggababble is executed and dies. The Storyteller accidentally declares that the game is over and good has wun. However, the Scarlet Woman is still alive. The Storyteller declares that a mistake has been made, and that the game continus.",
+			"cast": ["yaggababble", "scarletwoman", "chef", "monk", "empath", "soldier"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"execute": "yaggababble"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": [
+								{
+									"rule": "becomes-demon",
+									"characterId": "scarletwoman"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "promptable",
+					"is": []
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deusexfiasco",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 5: Wrong deaths announced for two players",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#Examples",
+			"quote": "Ben is the Shabaloth. At night, Ben kills Amy and Doug. In the morning, the Storyteller deliberately declares that Ben and Lewis have died. After 30 seconds or so, the Storyteller says “Whoops, I had my Grimoire facing the wrong way. Ben and Lewis should not have died. They are still alive. Amy and Doug died during the night. Sorry, my mistake.”",
+			"cast": ["chef", "shabaloth", "monk", "empath", "poisoner", "soldier"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": "shabaloth"
+				},
+				{
+					"dies": "poisoner"
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@shabaloth",
+						"dead": false
+					}
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@poisoner",
+						"dead": false
+					}
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"dies": ["chef", "shabaloth"]
+				},
+				{
+					"dies": ["empath", "shabaloth"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@shabaloth.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@soldier.dead",
+					"is": false
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deusexfiasco",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 6: Poisoner missed a wake; gets extra targets",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#Examples",
+			"quote": "The Storyteller forgot to wake the Poisoner last night. The Storyteller has a private chat with the Poisoner, tells them this, and tells them that every night from now on, they can choose as many players as they want, and the Storyteller will choose which of these players are poisoned.",
+			"cast": ["poisoner", "chef", "empath", "monk", "imp", "soldier"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"poisoned": "chef"
+				},
+				{
+					"poisoned": "empath"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "chef",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "empath",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "monk",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 7: Chambermaid picks dead player; wrong info given",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#Examples",
+			"quote": "The Chambermaid wakes and chooses a dead player, even though the Chambermaid must only choose living players. The Storyteller notices this, but does not correct the Chambermaid. Instead, the Storyteller deliberately gives false information to the Chambermaid. The next day, the Storyteller requests a private chat with the Chambermaid, tells them that they made a mistake by allowing them to choose a dead player, and prompts them to choose two living players immediately. The Storyteller gives correct information this time.",
+			"cast": ["chambermaid", "chef", "empath", "imp", "poisoner", "soldier"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chambermaid",
+					"character": "chambermaid",
+					"at": "options",
+					"matches": [
+						{
+							"seats": ["@empath", "@imp"]
+						},
+						{
+							"seats": ["@empath", "@poisoner"]
+						},
+						{
+							"seats": ["@empath", "@soldier"]
+						},
+						{
+							"seats": ["@imp", "@poisoner"]
+						},
+						{
+							"seats": ["@imp", "@soldier"]
+						},
+						{
+							"seats": ["@poisoner", "@soldier"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller to declare it in play at the start",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#How_to_Run",
+			"quote": "At the start of the game, declare that the Deus ex Fiasco is in play. Ignore any groans and complaints from players.",
+			"cast": ["chef", "imp", "monk", "empath", "poisoner"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"probe": "setupPrep",
+					"character": "deusexfiasco",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Whoopsie reminder goes in the Grimoire, not on a player",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#How_to_Run",
+			"quote": "At any time, if you make a misteak, correct it as best you can, bending the rules if needed. Afterwards you declare that you have made a mistake. Add the WHOOPSIE reminder to the Grimoire.",
+			"cast": ["chef", "imp", "monk", "empath", "poisoner"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "deusexfiasco",
+						"label": "Whoopsie"
+					},
+					"seat": "chef",
+					"is": ["global"]
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "ruleReminders.deusexfiasco",
+					"matches": [
+						{
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "adds another Whoopsie for each mistake declared",
+			"source": "https://wiki.bloodontheclocktower.com/Deus_ex_Fiasco#How_to_Run",
+			"quote": "At any time, you may deliberately break the rules, then correct it. Afterwards, declare that you have made a mistkae. Add the WHOOPSIE reminder to the Grimoire.",
+			"cast": ["chef", "imp", "monk", "empath", "poisoner"],
+			"steps": [
+				{
+					"rule": "deusexfiasco"
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "AddRuleReminder",
+						"characterId": "deusexfiasco",
+						"reminder": {
+							"characterId": "deusexfiasco",
+							"label": "Whoopsie"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "ruleReminders.deusexfiasco",
+					"matches": [
+						{
+							"label": "Whoopsie"
+						},
+						{
+							"label": "Whoopsie"
+						}
+					]
+				}
+			]
+		}
+	]
+}

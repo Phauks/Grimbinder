@@ -7,7 +7,6 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import {
 		MIN_CONTRAST,
-		NIGHT_LEAVES,
 		REMINDER_HIGHLIGHT_LOOKS,
 		TOKEN_COLOURS,
 		tokenColour,
@@ -63,46 +62,16 @@
 		<TokenAppearanceRow key="tokenScale" {value} {onChange} />
 		<TokenAppearanceRow key="tokenIconScale" {value} {onChange} />
 		<TokenAppearanceRow key="boardNames" {value} {onChange} />
-		<!-- The side leaves and their night order numbers, one setting (Trevor, 2026-10-22). -->
-		<SettingRow label={t('characters.nightLeaves')} description={t('characters.nightLeavesHelp')}>
-			{#snippet control(labelId)}<Select
-					label={t('characters.nightLeaves')}
-					labelledBy={labelId}
-					value={value.nightLeaves}
-					options={NIGHT_LEAVES.map((leaves) => ({
-						value: leaves,
-						label: t(`characters.nightLeaves.${leaves}`)
-					}))}
-					onChange={(nightLeaves) => onChange({ ...value, nightLeaves })}
-				/>{/snippet}
-		</SettingRow>
+		<!-- Night order numbers on the sides, in place of the night leaves (Trevor, 2026-12-17). -->
+		<TokenAppearanceRow key="nightBadges" {value} {onChange} />
 		<!-- Always shown, so switching the badges on or off never moves the settings below;
 	     disabled while they are off. -->
-		<TokenAppearanceRow
-			key="nightBadgeScale"
-			{value}
-			{onChange}
-			disabled={value.nightLeaves !== 'numbers'}
-		/>
+		<TokenAppearanceRow key="nightBadgeScale" {value} {onChange} disabled={!value.nightBadges} />
 		<SettingToggle
 			label={t('characters.reminderLeaves')}
 			description={t('characters.reminderLeavesHelp')}
 			checked={value.reminderLeaves}
 			onChange={(reminderLeaves) => onChange({ ...value, reminderLeaves })}
-		/>
-		<SettingToggle
-			label={t('characters.setupFlower')}
-			description={t('characters.setupFlowerHelp')}
-			checked={value.setupFlower}
-			onChange={(setupFlower) => onChange({ ...value, setupFlower })}
-		/>
-		<!-- Always shown, disabled without the flower, so switching it never moves the settings below. -->
-		<SettingToggle
-			label={t('characters.setupMovesName')}
-			description={t('characters.setupMovesNameHelp')}
-			checked={value.setupMovesName}
-			disabled={!value.setupFlower}
-			onChange={(setupMovesName) => onChange({ ...value, setupMovesName })}
 		/>
 		<!-- The player name badge under each seat's token (Trevor, 2026-10-20: "player name badges
 	     should have settings in tokens under character tokens") -->

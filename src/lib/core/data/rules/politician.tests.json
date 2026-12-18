@@ -1,0 +1,312 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Politician blocks execution; bluffing Mayor wins",
+			"source": "https://wiki.bloodontheclocktower.com/Politician#Examples",
+			"quote": "The Politician has been trying to execute the Demon all game, without success. With just three players alive, the Politician convinces the group to not execute, since someone is claiming to be the Mayor. There is no execution, and evil wins because a Minion was bluffing as the Mayor. The Politician wins too.",
+			"cast": ["politician", "chef", "empath", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"dies": "chef"
+				},
+				{
+					"dies": "empath"
+				},
+				{
+					"dies": "monk"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEnds",
+					"not": true,
+					"includes": {
+						"winner": "good"
+					}
+				},
+				{
+					"dies": ["politician", "imp"]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "evil"
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "politician"
+				},
+				{
+					"probe": "joinsWinners",
+					"winner": "evil",
+					"is": ["@politician"]
+				},
+				{
+					"probe": "joinsWinners",
+					"winner": "good",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Politician's accusation fails; both lose",
+			"source": "https://wiki.bloodontheclocktower.com/Politician#Examples",
+			"quote": "On the final day, the Politician votes for the Empath, and tells the group that the Empath is evil. The Saint is executed instead. The Storyteller judges that the good team lost due to their own actions as a group, not just the bad advice of the Politician. Good loses, and the Politician loses.",
+			"cast": ["politician", "empath", "saint", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"dies": "monk"
+				},
+				{
+					"execute": "saint"
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "evil"
+				},
+				{
+					"probe": "gameEnds",
+					"includes": {
+						"rule": "executed-loses"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@politician.alignment",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 3: Atheist bluff gets Storyteller executed; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Politician#Examples",
+			"quote": "The Politician, believing that evil is winning, bluffs as the Atheist. The Storyteller is executed. Evil wins, and the Politician wins too.",
+			"cast": ["politician", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "NominateStoryteller",
+						"nominator": "@politician"
+					}
+				},
+				{
+					"do": {
+						"type": "ExecuteStoryteller"
+					}
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "evil"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "storyteller-executed"
+						}
+					]
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "politician"
+				},
+				{
+					"probe": "joinsWinners",
+					"winner": "evil",
+					"is": ["@politician"]
+				}
+			]
+		},
+		{
+			"name": "offers the Politician at the game end, alive or dead, for the Storyteller to judge",
+			"source": "https://wiki.bloodontheclocktower.com/Politician#How_to_Run",
+			"quote": "When the game ends, if good lost and you feel that this was significantly due to the words and actions of the Politician player, declare that the Politician turns evil and wins too.",
+			"cast": ["politician", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "endCharacters",
+					"contains": "politician"
+				},
+				{
+					"dies": ["politician", "imp"]
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "politician"
+				}
+			]
+		},
+		{
+			"name": "lets an evil Politician who lost the game for evil turn good and win",
+			"source": "https://wiki.bloodontheclocktower.com/Politician#How_to_Run",
+			"quote": "In the rare instance that the Politician is evil, and plays a big part in losing the game for evil, declare that the Politician turns good and wins with the good team.",
+			"cast": ["politician", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"becomes": ["politician", "politician", "evil"]
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "politician"
+				},
+				{
+					"probe": "joinsWinners",
+					"winner": "good",
+					"is": []
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@politician.alignment",
+					"is": "evil"
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is data in the Politician's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Politician (Related Jinxes)",
+			"script": ["legion", "politician", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "politician",
+					"b": "legion",
+					"is": {
+						"registersTo": {
+							"alignments": ["evil"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: registers as good or evil to Legion, and only to Legion",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Politician (Related Jinxes)",
+			"script": ["legion", "politician", "chef", "empath", "monk", "saint"],
+			"cast": ["legion", "legion", "politician", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "legion",
+					"includes": {
+						"seatId": "@2",
+						"alignments": ["good", "evil"],
+						"source": {
+							"characterId": "politician"
+						}
+					}
+				},
+				{
+					"probe": "registrations",
+					"not": true,
+					"includes": {
+						"seatId": "@2"
+					}
+				},
+				{
+					"probe": "registrations",
+					"viewer": "chef",
+					"not": true,
+					"includes": {
+						"seatId": "@2"
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: does not apply when the script lacks Legion",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Politician (Related Jinxes)",
+			"script": ["imp", "politician", "chef", "empath", "monk", "saint"],
+			"cast": ["imp", "politician", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "legion",
+					"not": true,
+					"includes": {
+						"seatId": "@1"
+					}
+				}
+			]
+		},
+		{
+			"name": "Vizier jinx: is data in the Politician's rules",
+			"jinx": "vizier",
+			"source": "https://wiki.bloodontheclocktower.com/Politician (Related Jinxes)",
+			"script": ["vizier", "politician", "chef", "empath", "monk", "saint", "imp"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "politician",
+					"b": "vizier",
+					"is": {
+						"registersTo": {
+							"alignments": ["evil"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Vizier jinx: registers as good or evil to the Vizier, and only to the Vizier",
+			"jinx": "vizier",
+			"source": "https://wiki.bloodontheclocktower.com/Politician (Related Jinxes)",
+			"script": ["vizier", "politician", "chef", "empath", "monk", "saint", "imp"],
+			"cast": ["imp", "vizier", "politician", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "vizier",
+					"includes": {
+						"seatId": "@2",
+						"alignments": ["good", "evil"],
+						"source": {
+							"characterId": "politician"
+						}
+					}
+				},
+				{
+					"probe": "registrations",
+					"not": true,
+					"includes": {
+						"seatId": "@2"
+					}
+				},
+				{
+					"probe": "registrations",
+					"viewer": "chef",
+					"not": true,
+					"includes": {
+						"seatId": "@2"
+					}
+				}
+			]
+		},
+		{
+			"name": "Vizier jinx: does not apply when the script lacks the Vizier",
+			"jinx": "vizier",
+			"source": "https://wiki.bloodontheclocktower.com/Politician (Related Jinxes)",
+			"script": ["imp", "politician", "chef", "empath", "monk", "saint"],
+			"cast": ["imp", "politician", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "vizier",
+					"not": true,
+					"includes": {
+						"seatId": "@1"
+					}
+				}
+			]
+		}
+	]
+}

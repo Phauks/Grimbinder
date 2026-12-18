@@ -12,7 +12,11 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-/** Files and exports only tests used on 2026-11-11 (`file` or `file: export`); only shrinks. */
+/**
+ * Files and exports only tests used on 2026-11-11 (`file` or `file: export`); only shrinks. The
+ * three night-info checks joined on 2026-12-17, when the Day spike that used them was deleted
+ * (Trevor's pick): seams the night steps should use.
+ */
 export const TESTS_ONLY_TODO: readonly string[] = [
 	'src/lib/core/achievements/engine.ts: earned',
 	'src/lib/core/achievements/engine.ts: progress',
@@ -26,6 +30,9 @@ export const TESTS_ONLY_TODO: readonly string[] = [
 	'src/lib/core/rules/game-clock.ts: gameClock.formatGameLength',
 	'src/lib/core/rules/game-clock.ts: gameClock.gameLength',
 	'src/lib/core/rules/jinxes/jinxes.ts: jinxedWith',
+	'src/lib/core/rules/night/info/answers.ts: answerCauses',
+	'src/lib/core/rules/night/info/picker.ts: isAllowed',
+	'src/lib/core/rules/night/info/picker.ts: truthfulFirst',
 	'src/lib/core/rules/night/info-token-characters.ts: filledInfoToken',
 	'src/lib/core/rules/night/night-text.ts: SHOW_DIFFERS_FROM_SOURCE',
 	'src/lib/core/rules/night/night-text.ts: placeholderProblems',

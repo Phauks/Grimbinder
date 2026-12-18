@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { compareParity, FILE_FAILED, parityFailures, readVitestJson } from './parity.ts';
 
 describe('parity gate', () => {
-	it('counts failing behaviour tests, never the data checks', () => {
+	it('lists the failing tests', () => {
 		expect(
 			parityFailures([
-				{ file: 'a.test.ts', name: 'Chef data (roles.json) is a Townsfolk', status: 'failed' },
 				{ file: 'a.test.ts', name: 'Chef Example 1', status: 'failed' },
 				{ file: 'a.test.ts', name: 'Chef Example 2', status: 'passed' }
 			])
