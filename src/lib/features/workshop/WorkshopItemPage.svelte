@@ -292,6 +292,12 @@
 						</span>
 						<span class="muted">{date(version.at)}</span>
 						<span class="notes">{version.notes}</span>
+						{#if version.checksum}
+							<span class="muted checksum" data-testid="workshop-checksum">
+								{t('workshop.checksum')}
+								<code>{version.checksum.replace(/^sha256-/, '')}</code>
+							</span>
+						{/if}
 					</li>
 				{/each}
 			</ol>
@@ -450,7 +456,13 @@
 		font-size: 0.8em;
 		letter-spacing: 0;
 	}
-	.notes {
+	.notes,
+	.checksum {
 		grid-column: 1 / -1;
+	}
+	.checksum code {
+		font-family: var(--font-code);
+		font-size: 0.85em;
+		overflow-wrap: anywhere;
 	}
 </style>

@@ -14,7 +14,7 @@
 	/**
 	 * New game's Visibility card (Trevor, 2026-12-18: "public or private toggle"): Public lists the
 	 * game about to start in Public games, Private doesn't; and its listing. Off, and
-	 * kept in place, for Local Grim, which has no room. `/new#public` (Public games' Host a
+	 * kept in place, for Local, which has no room. `/new#public` (Public games' Host a
 	 * public game) starts with it on. Below it, "Show in (group)" for the Storyteller's groups
 	 * (plan M116).
 	 */

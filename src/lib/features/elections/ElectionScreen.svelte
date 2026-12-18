@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { TableView } from '#lib/core/elections/game.ts';
-	import type { ElectionRules } from '#lib/core/elections/rules.ts';
+	import { tracksOf, type ElectionRules } from '#lib/core/elections/rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
@@ -48,12 +48,12 @@
 
 {#snippet corner()}
 	<span class="corner-name">{rules.name}</span>
-	<span data-testid="{testid}-round">{roundName(rules, table.round)}</span>
+	<span data-testid="{testid}-round">{roundName(rules, table)}</span>
 {/snippet}
 
 {#snippet counts()}
 	<div class="counts" data-testid="{testid}-counts">
-		{#each rules.policies.tracks as track (track.card)}
+		{#each tracksOf(rules) as track (track.card)}
 			<span class="count" data-side={sideOfCard(rules, track.card)}
 				>{t('elections.count', {
 					name: cardName(rules, track.card),
@@ -110,7 +110,14 @@
 		{pane}
 		testid="{testid}-screen"
 	>
-		<ElectionBoard {rules} {table} phone={!placement} {corner} {toolbar} />
+		<ElectionBoard
+			{rules}
+			{table}
+			phone={!placement}
+			under={placement === 'under'}
+			{corner}
+			{toolbar}
+		/>
 	</PaneScreen>
 </div>
 

@@ -53,6 +53,7 @@
 		gameOfChoice,
 		gameOptions,
 		isElectionGame,
+		isPartyGame,
 		isScriptless,
 		isTableGame,
 		isWordGame
@@ -65,6 +66,7 @@
 	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
 	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
 	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
+	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 
 	interface Props {
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
@@ -157,7 +159,7 @@
 	let players = $state<number | undefined>();
 	let starting = $state(false);
 	/**
-	 * Who runs the game, above Game mode (Trevor, 2026-11-06). Local Grim is a game with no
+	 * Who runs the game, above Game mode (Trevor, 2026-11-06). Local is a game with no
 	 * Storyteller in the app (plan M55): the script opens on the player screen's Grim tab,
 	 * where each phone keeps its own town. The screen is the same for both ("There is no
 	 * difference between setup for a storyteller or player on the first screen"); only where
@@ -191,13 +193,13 @@
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
 	 * move", option A): the next game starts with the last one's seats and names, so phones sit
 	 * where they sat. Over a game's board that is the game it replaces; on this screen, the
-	 * Storyteller's last game here, or the last Local Grim town for Local Grim. On until turned
+	 * Storyteller's last game here, or the last Local town for Local. On until turned
 	 * off; with no named seat to keep it stays in place, off and disabled.
 	 */
 	let keepSeats = $state(true);
 	/** The Storyteller's last game's seats, on this screen. */
 	let lastSeats = $state.raw<NextGame>();
-	/** The last Local Grim town, on this screen. */
+	/** The last Local town, on this screen. */
 	let lastTown = $state.raw<LocalTown>();
 	/** Over a game's board, the names of the game it replaces. */
 	let carriedNames = $state.raw<(string | undefined)[]>();
@@ -209,7 +211,7 @@
 	/**
 	 * Room map (Trevor, 2026-12-18: "keep seats can interact with setting up a room"): the new
 	 * game starts in the room last arranged on this device, its couches and chairs, with each
-	 * kept player back in their place. Off, it starts with none. Local Grim has no room map, so
+	 * kept player back in their place. Off, it starts with none. Local has no room map, so
 	 * there it stays in place, off and disabled, as it does with no room to start in.
 	 */
 	let roomMap = $state(true);
@@ -246,8 +248,8 @@
 		},
 		{
 			value: 'local' as const,
-			label: t('player.local.localGrim'),
-			description: t('player.local.localGrimHint')
+			label: t('player.local.local'),
+			description: t('player.local.localHint')
 		},
 		{
 			value: 'app' as const,
@@ -345,6 +347,9 @@
 		     2026-12-18: "select what game to [play], not the details yet"). -->
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		<ElectionCreate {game} />
+	{:else if isPartyGame(game)}
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
 	{:else if isWordGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		{#if game === 'undercover'}

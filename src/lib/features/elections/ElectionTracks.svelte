@@ -1,13 +1,14 @@
 <script lang="ts">
 	import type { TableView } from '#lib/core/elections/game.ts';
-	import { roleOf, trackPowers, type ElectionRules } from '#lib/core/elections/rules.ts';
+	import { cardsOf, roleOf, trackPowers, type ElectionRules } from '#lib/core/elections/rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { cardName, powerName, sideOfCard, teamName } from './election-words.ts';
 
 	/**
 	 * The board's tracks, as on the table (Trevor, 2026-12-18, picked "A: on the board"): each
 	 * card's track with its spaces filled, the power each empty space gives at this table size,
-	 * the fail track's pips and the deck. Everyone sees it, so it holds only what the table does.
+	 * the fail track's pips and the deck; or each quest with its team size, and its result once
+	 * played. Everyone sees it, so it holds only what the table does.
 	 */
 	interface Props {
 		rules: ElectionRules;
@@ -17,8 +18,9 @@
 	let { rules, table }: Props = $props();
 
 	const players = $derived(table.names.length);
-	const veto = $derived(rules.policies.veto);
-	const elected = $derived(rules.policies.electedWin);
+	const veto = $derived(rules.policies?.veto);
+	const elected = $derived(rules.policies?.electedWin);
+	const questsPlayed = $derived(table.quests.filter((q) => q.result).length);
 	const failLimit = $derived(rules.election.failLimit);
 	const electedWarn = $derived(
 		elected && (table.enacted[elected.card] ?? 0) >= elected.from
@@ -31,10 +33,35 @@
 </script>
 
 <div class="tracks" data-testid="election-tracks">
-	{#each rules.policies.tracks as track (track.card)}
+	{#if table.quests.length}
+		<div class="track" data-testid="election-quests">
+			<span class="name">{t('elections.quests')}</span>
+			<div class="slots" style:--slots={table.quests.length}>
+				{#each table.quests as quest, i (i)}
+					<span
+						class="slot quest"
+						data-filled={quest.result ? true : undefined}
+						data-side={quest.result ? sideOfCard(rules, quest.result) : undefined}
+						data-next={i === questsPlayed || undefined}
+						data-testid="election-quest-{i}"
+					>
+						{#if quest.result}
+							<span class="face">{cardName(rules, quest.result)}</span>
+						{:else}
+							<span class="size">{quest.size}</span>
+							{#if quest.fails > 1}<small
+									>{t('elections.failsNeeded', { count: quest.fails })}</small
+								>{/if}
+						{/if}
+					</span>
+				{/each}
+			</div>
+		</div>
+	{/if}
+	{#each rules.policies?.tracks ?? [] as track (track.card)}
 		{@const filled = table.enacted[track.card] ?? 0}
 		{@const powers = trackPowers(rules, track.card, players)}
-		{@const team = rules.policies.cards.find((c) => c.id === track.card)?.team ?? ''}
+		{@const team = cardsOf(rules).find((c) => c.id === track.card)?.team ?? ''}
 		<div
 			class="track"
 			data-side={sideOfCard(rules, track.card)}
@@ -46,6 +73,7 @@
 					<span
 						class="slot"
 						data-filled={i < filled || undefined}
+						data-side={i < filled ? sideOfCard(rules, track.card) : undefined}
 						data-next={i === filled || undefined}
 					>
 						{#if i < filled}
@@ -70,9 +98,11 @@
 				<span class="pip" data-on={i < table.failed || undefined}></span>
 			{/each}
 		</span>
-		<!-- Kept in place while it has no effect, so nothing moves when it shows. -->
-		<span class="warn">{electedWarn}</span>
-		<span class="muted">{t('elections.deck', { draw: table.deck, discard: table.discard })}</span>
+		{#if rules.policies}
+			<!-- Kept in place while it has no effect, so nothing moves when it shows. -->
+			<span class="warn">{electedWarn}</span>
+			<span class="muted">{t('elections.deck', { draw: table.deck, discard: table.discard })}</span>
+		{/if}
 	</div>
 </div>
 
@@ -131,12 +161,20 @@
 		border-color: var(--accent);
 		color: var(--on-surface);
 	}
-	.track[data-side='good'] .slot[data-filled] {
+	.slot.quest {
+		aspect-ratio: 1;
+		border-radius: 50%;
+	}
+	.size {
+		font-size: 1.6em;
+		font-weight: 600;
+	}
+	.slot[data-filled][data-side='good'] {
 		background: var(--good);
 		border-color: var(--good);
 		color: var(--on-good);
 	}
-	.track[data-side='evil'] .slot[data-filled] {
+	.slot[data-filled][data-side='evil'] {
 		background: var(--evil);
 		border-color: var(--evil);
 		color: var(--on-evil);

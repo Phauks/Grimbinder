@@ -93,6 +93,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'one-night.e2e.ts',
 			'cheese-thief.e2e.ts',
 			'secret-hitler.e2e.ts',
+			'avalon.e2e.ts',
 			'fake-artist.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
@@ -161,7 +162,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'spectator-messages.e2e.ts',
 			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
-			'test-room.e2e.ts'
+			'test-room.e2e.ts',
+			'two-rooms.e2e.ts'
 		],
 		features: [
 			'room',
@@ -174,7 +176,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'sound',
 			'test-room',
 			'voice',
-			'public-games'
+			'public-games',
+			'two-rooms'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.

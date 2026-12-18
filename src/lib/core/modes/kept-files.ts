@@ -50,7 +50,9 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	25: (file) =>
 		fileKind(file) === 'game' && isObject(file.game) && Array.isArray(file.game.types)
 			? { ...file, game: { ...file.game, types: file.game.types.map(roleBefore26) } }
-			: file
+			: file,
+	// 27 let a mode change parts of its game (`game` in a mode file): older files read unchanged.
+	26: (file) => file
 };
 
 /** The role a type had, by its id, until revision 26 gave each type its own. */

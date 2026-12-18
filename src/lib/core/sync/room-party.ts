@@ -1,0 +1,197 @@
+/**
+ * A party game in the live room (core/party): a game with no Storyteller, its hidden state
+ * held here on the room server (Trevor, 2026-12-17), each phone sent only what its seat may
+ * see. The device that opened the room is its host: it opens the lobby, starts the game with
+ * the players who joined, and plays from its own phone like everyone else. Kept apart from
+ * `room.ts` so each stays a readable size.
+ */
+import type { AnyPartyRules, Actor, Random } from '#lib/core/party/types.ts';
+import { partyRules } from '#lib/core/party/registry.ts';
+import type { RoomState } from './room.ts';
+
+export interface RoomParty {
+	/** The game, by its kind in the registry. */
+	kind: string;
+	/** The game being played; none while the lobby gathers players. */
+	game?: {
+		gameId: string;
+		/** Each seat's phone, by member id: seat numbers are places in this list. */
+		members: string[];
+		state: unknown;
+	};
+}
+
+/** A party message as it arrives, every field unchecked. */
+export type PartyMessage =
+	/** From the host: open the lobby for a game of `kind`. */
+	| { type: 'party'; kind: unknown }
+	/** From the host: start (or start again) with these members in seat order. */
+	| { type: 'party-start'; setup: unknown; members: unknown }
+	/** From the host or a player: one move in the game. */
+	| { type: 'party-act'; action: unknown }
+	/** From the host: the party is over and the room goes back to waiting. */
+	| { type: 'party-close' };
+
+/** What a phone sees of the party. */
+export interface PartyPlayerView {
+	kind: string;
+	/** In the lobby: the players who joined so far, by name. */
+	lobby?: string[];
+	gameId?: string;
+	/** This phone's seat, when it plays. */
+	seat?: number;
+	/** What its seat alone may see. */
+	mine?: unknown;
+	table?: unknown;
+	waiting?: number[];
+}
+
+/** What the host's device sees: the lobby's members with their ids, so it can start. */
+export interface PartyHostView {
+	kind: string;
+	lobby?: { memberId: string; name: string }[];
+	gameId?: string;
+	table?: unknown;
+	waiting?: number[];
+}
+
+/** Named members still in the room, who can play. */
+function players(room: RoomState, present?: ReadonlySet<string>) {
+	return room.members.flatMap((m) =>
+		m.name && (!present || present.has(m.memberId)) ? [{ memberId: m.memberId, name: m.name }] : []
+	);
+}
+
+function running(
+	room: RoomState
+): { rules: AnyPartyRules; game: Required<RoomParty>['game'] } | undefined {
+	const rules = partyRules(room.party?.kind);
+	const game = room.party?.game;
+	return rules && game ? { rules, game } : undefined;
+}
+
+/** The host opens a lobby for `kind`; a game already running of another kind ends. */
+export function openParty(room: RoomState, kind: unknown): RoomState {
+	const rules = partyRules(kind);
+	if (!rules || room.party?.kind === rules.kind) return room;
+	return { ...room, party: { kind: rules.kind } };
+}
+
+/** The host starts a game with `members` in seat order; anything wrong changes nothing. */
+export function startParty(
+	room: RoomState,
+	sent: { setup: unknown; members: unknown },
+	gameId: string,
+	random: Random,
+	now: number
+): RoomState {
+	const rules = partyRules(room.party?.kind);
+	if (!rules || !Array.isArray(sent.members)) return room;
+	const ids = [...new Set(sent.members)];
+	if (ids.length !== sent.members.length) return room;
+	if (ids.length < rules.minPlayers || ids.length > rules.maxPlayers) return room;
+	const named = new Map(players(room).map((p) => [p.memberId, p.name]));
+	if (!ids.every((id) => typeof id === 'string' && named.has(id))) return room;
+	const setup = rules.parseSetup(sent.setup, ids.length);
+	if (!setup) return room;
+	const names = ids.map((id) => named.get(id as string) ?? '');
+	const state = rules.start(setup, names, random, now);
+	return {
+		...room,
+		party: { kind: rules.kind, game: { gameId, members: ids as string[], state } }
+	};
+}
+
+/** One move by `by` (a member id, or the host); a refused move changes nothing. */
+export function partyAct(
+	room: RoomState,
+	by: { memberId: string } | 'host',
+	raw: unknown,
+	random: Random,
+	now: number
+): RoomState {
+	const live = running(room);
+	if (!live) return room;
+	const action = live.rules.parseAction(raw);
+	if (!action) return room;
+	let actor: Actor = 'host';
+	if (by !== 'host') {
+		const seat = live.game.members.indexOf(by.memberId);
+		if (seat < 0) return room;
+		actor = seat;
+	}
+	const next = live.rules.act(live.game.state, actor, action, random, now);
+	if (typeof next === 'string') return room;
+	return { ...room, party: { kind: live.rules.kind, game: { ...live.game, state: next } } };
+}
+
+/** The host ends the party. */
+export function closeParty(room: RoomState): RoomState {
+	if (!room.party) return room;
+	const { party: _party, ...rest } = room;
+	void _party;
+	return rest;
+}
+
+/** What phone `memberId` sees of the party, if there is one. */
+export function partyPlayerView(
+	room: RoomState,
+	memberId: string,
+	now: number,
+	present?: ReadonlySet<string>
+): PartyPlayerView | undefined {
+	if (!room.party) return undefined;
+	const live = running(room);
+	if (!live) return { kind: room.party.kind, lobby: players(room, present).map((p) => p.name) };
+	const { rules, game } = live;
+	const view: PartyPlayerView = {
+		kind: rules.kind,
+		gameId: game.gameId,
+		table: rules.tableView(game.state, now),
+		waiting: rules.waitingOn(game.state, now)
+	};
+	const seat = game.members.indexOf(memberId);
+	if (seat >= 0) {
+		view.seat = seat;
+		view.mine = rules.seatView(game.state, seat, now);
+	}
+	return view;
+}
+
+/** What the host's device, or a Public Town, sees of the party. */
+export function partyHostView(
+	room: RoomState,
+	now: number,
+	present?: ReadonlySet<string>
+): PartyHostView | undefined {
+	if (!room.party) return undefined;
+	const live = running(room);
+	if (!live) return { kind: room.party.kind, lobby: players(room, present) };
+	const { rules, game } = live;
+	return {
+		kind: rules.kind,
+		gameId: game.gameId,
+		table: rules.tableView(game.state, now),
+		waiting: rules.waitingOn(game.state, now)
+	};
+}
+
+/** A message from the host, as the room applies it. */
+export function partyHostMessage(
+	room: RoomState,
+	message: PartyMessage,
+	gameId: () => string,
+	random: Random,
+	now: number
+): RoomState {
+	switch (message.type) {
+		case 'party':
+			return openParty(room, message.kind);
+		case 'party-start':
+			return startParty(room, message, gameId(), random, now);
+		case 'party-act':
+			return partyAct(room, 'host', message.action, random, now);
+		case 'party-close':
+			return closeParty(room);
+	}
+}

@@ -3,6 +3,7 @@ import type { GameOver, SharedGrimoire } from '#lib/core/sync/room.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type {
 	PublicCorner,
+	PublicDay,
 	PublicStoryteller,
 	PublicLook,
 	PublicSeat,
@@ -16,6 +17,8 @@ import type {
  */
 export interface PlayerGrimTown {
 	seats: readonly PublicSeat[];
+	/** Today's public events (nominations, executions), for the pane's Day. */
+	today?: PublicDay;
 	layout?: PublicSeatLayout;
 	storytellerName?: string;
 	storyteller?: PublicStoryteller;
