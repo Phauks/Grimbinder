@@ -79,15 +79,6 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
-// Trevor (2026-10-19): a link switches between the beta and production builds. A local build
-// has no other build to open, so it shows none; build-switch.test.ts covers the hosts.
-test('a local build shows no switch to beta or production', async ({ page }) => {
-	await page.goto('/');
-	const menu = await theMenu(page);
-	await expect(menu.getByTestId('build-info')).toBeVisible();
-	await expect(page.getByTestId('nav-action-switch-build')).toHaveCount(0);
-});
-
 test('installs as a PWA and reopens offline', async ({ page, context }) => {
 	const manifest = await (await page.request.get('/manifest.webmanifest')).json();
 	expect(manifest.display).toBe('standalone');

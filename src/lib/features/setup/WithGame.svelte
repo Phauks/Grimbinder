@@ -30,7 +30,7 @@
 		// A set-up game's bag and selection are closed: back to its grimoire. Checked only on
 		// opening, so finishing the draw here doesn't jump away.
 		if (!inGame && open.game && setupComplete(open.game)) {
-			await goto(resolve('/grimoire/[gameId]', { gameId }), { replaceState: true });
+			await goto(resolve('/game/[gameId]', { gameId }), { replaceState: true });
 			return undefined;
 		}
 		// Phones in the room follow the game (and its script) while setup is open.

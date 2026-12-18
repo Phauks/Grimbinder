@@ -16,7 +16,7 @@ async function startRoom(page: Page): Promise<string> {
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 8);
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/room`);

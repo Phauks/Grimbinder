@@ -12,8 +12,8 @@ import {
 	type AnyDuplicates
 } from './bag-characters.ts';
 import type { Character, CharacterId, CharacterName } from '#lib/core/data/types.ts';
-import { splitPlayers, type TypeCounts } from './distribution.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import { gameDealtTypes, noCounts, splitPlayers, type TypeCounts } from './distribution.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { freeSetup, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -123,10 +123,6 @@ function listValues(values: readonly number[]): string {
 		: `${values.slice(0, -1).join(', ')} or ${values.at(-1)}`;
 }
 
-function isDealt(type: Character['type']): type is SeatedType {
-	return (SEATED_TYPES as readonly string[]).includes(type);
-}
-
 /** Minkowski sum of a set of counts and a set of deltas. */
 function addAll(a: ReadonlySet<number>, b: readonly number[]): Set<number> {
 	const out = new Set<number>();
@@ -137,6 +133,10 @@ function addAll(a: ReadonlySet<number>, b: readonly number[]): Set<number> {
 export function analyseSetup(input: SetupInput): SetupAnalysis {
 	const ruleset = input.ruleset ?? BOTC;
 	const split = splitPlayers(input.players, input.travellers, ruleset);
+	// The game's dealt types; the first fills the seats the others leave (Townsfolk).
+	const types = gameDealtTypes(ruleset);
+	const [fill = 'townsfolk', ...others] = types;
+	const isDealt = (type: Character['type']): type is SeatedType => types.includes(type);
 	const { dealt } = split;
 	const warnings: SetupWarning[] = split.warnings.map((message) => ({
 		code: 'player-count',
@@ -178,17 +178,15 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	}
 
 	// Collect ops by type; deltas add up, sets replace, `any` frees the count.
-	const deltas: Record<SeatedType, number[][]> = {
-		townsfolk: [],
-		outsider: [],
-		minion: [],
-		demon: []
-	};
+	// A change to a type the game doesn't deal (a Clocktower character in another game) does
+	// nothing.
+	const deltas: Record<SeatedType, number[][]> = Object.fromEntries(types.map((t) => [t, []]));
 	const sets: Partial<Record<SeatedType, Set<number>>> = {};
 	// A game with no setup sheet: the host picks every count.
-	const free = new Set<SeatedType>(freeSetup(ruleset) ? SEATED_TYPES : []);
+	const free = new Set<SeatedType>(freeSetup(ruleset) ? types : []);
 	const also: Partial<Record<SeatedType, number[]>> = {};
 	const applyOp = (op: CountOp) => {
+		if (!isDealt(op.type)) return;
 		if (op.kind === 'delta') {
 			if (op.minUsual !== undefined && split.counts[op.type] < op.minUsual) return;
 			deltas[op.type].push([...op.values]);
@@ -220,8 +218,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		if (modifier.requires) {
 			// The required character replaces a Townsfolk when it is not already in play.
 			const type = input.findById?.(modifier.requires)?.type;
-			if (type && type !== 'townsfolk' && isDealt(type))
-				applyOp({ kind: 'delta', type, values: [0, 1] });
+			if (type && type !== fill && isDealt(type)) applyOp({ kind: 'delta', type, values: [0, 1] });
 		}
 	}
 
@@ -276,7 +273,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	const tokens = dealt + extraFor.length;
 
 	const expected = {} as Record<SeatedType, number[]>;
-	for (const type of ['outsider', 'minion', 'demon'] as const) {
+	for (const type of others) {
 		let values: Set<number>;
 		if (free.has(type)) values = new Set(Array.from({ length: dealt + 1 }, (_, i) => i));
 		else {
@@ -290,19 +287,17 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		expected[type].sort((a, b) => a - b);
 		if (expected[type].length === 0) expected[type] = [0];
 	}
-	// Townsfolk fill the remaining seats.
-	const townsfolk = new Set<number>();
-	for (const o of expected.outsider)
-		for (const m of expected.minion)
-			for (const d of expected.demon) {
-				const t = tokens - o - m - d;
-				if (t >= 0) townsfolk.add(t);
-			}
-	expected.townsfolk = [...townsfolk].sort((a, b) => a - b);
-	if (expected.townsfolk.length === 0) expected.townsfolk = [0];
+	// The first type (Townsfolk) fills the remaining seats.
+	let othersTotal = new Set([0]);
+	for (const type of others) othersTotal = addAll(othersTotal, expected[type]);
+	expected[fill] = [...othersTotal]
+		.map((n) => tokens - n)
+		.filter((t, i, a) => t >= 0 && a.indexOf(t) === i)
+		.sort((a, b) => a - b);
+	if (expected[fill].length === 0) expected[fill] = [0];
 
 	// What was chosen.
-	const chosen: TypeCounts = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
+	const chosen: TypeCounts = noCounts(ruleset);
 	const copies = new Map<CharacterId, number>();
 	const notDealt: CharacterId[] = [];
 	for (const character of input.inPlay) {
@@ -316,11 +311,11 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		chosen[character.type]++;
 		copies.set(character.id, (copies.get(character.id) ?? 0) + 1);
 	}
-	const total = SEATED_TYPES.reduce((sum, type) => sum + chosen[type], 0);
+	const total = types.reduce((sum, type) => sum + chosen[type], 0);
 	const anyChosen = total > 0;
 
 	const because = Object.fromEntries(
-		SEATED_TYPES.map((type) => [
+		types.map((type) => [
 			type,
 			[
 				...modifiers.filter((m) => m.ops.some((op) => op.type === type)).map((m) => m.explanation),
@@ -338,7 +333,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	// A count the sheet no longer gives, with no modifier of its own, makes room for another
 	// type's change (the Baron's Outsiders take Townsfolk places): every modifier explains it.
 	const reasons = Object.fromEntries(
-		SEATED_TYPES.map((type) => {
+		types.map((type) => {
 			const changed = expected[type].length !== 1 || expected[type][0] !== split.counts[type];
 			const own = because[type];
 			return [type, own.length > 0 || !changed ? own : modifiers.map((m) => m.explanation)];
@@ -346,7 +341,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	) as Record<SeatedType, string[]>;
 
 	if (anyChosen) {
-		for (const type of SEATED_TYPES) {
+		for (const type of types) {
 			if (expected[type].includes(chosen[type])) continue;
 			warnings.push({
 				code: 'count-mismatch',

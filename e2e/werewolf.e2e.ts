@@ -17,7 +17,7 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	// The game is named apart from its script (Trevor, 2026-12-17).
 	await expect(page.getByTestId('setup-game-name')).toHaveText('Werewolf');
 	await expect(page.getByTestId('setup-script-name')).toContainText('Classic Werewolf');
@@ -56,7 +56,7 @@ test('Ultimate Werewolf starts from New game with its own roles and one Werewolf
 	await chooseCollection(page, 'Ultimate Werewolf');
 	await chooseScript(page, 'Ultimate Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 7);
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);

@@ -42,7 +42,7 @@ describe('e2e areas', () => {
 		).toEqual([]);
 	});
 
-	it('runs every area on a push to beta or main', () => {
+	it('runs every area on a push to main', () => {
 		expect(plannedAreas([]).areas).toEqual(E2E_AREAS);
 		expect(planSummary([])).toContain('Skipped: None');
 	});

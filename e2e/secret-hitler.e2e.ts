@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import { chooseGame } from './new-game.ts';
+import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
  * Secret Hitler on one device passed round the table (Trevor, 2026-12-18: tracks "on the
@@ -46,11 +46,7 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 
 	const create = page.getByRole('button', { name: 'Create game' });
 	await expect(create).toBeDisabled();
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of PLAYERS.entries()) {
-		if ((await names.count()) <= i) await page.getByRole('button', { name: 'Add player' }).tap();
-		await names.nth(i).fill(name);
-	}
+	await addPlayers(page, PLAYERS);
 	await create.tap();
 
 	// The board: every seat round the ring, and both tracks empty.

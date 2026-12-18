@@ -45,6 +45,7 @@ import ph_bug_fill from '~icons/ph/bug-fill';
 import ph_calculator_fill from '~icons/ph/calculator-fill';
 import ph_camera_fill from '~icons/ph/camera-fill';
 import ph_camera_plus_fill from '~icons/ph/camera-plus-fill';
+import ph_campfire_fill from '~icons/ph/campfire-fill';
 import ph_cards_fill from '~icons/ph/cards-fill';
 import ph_caret_circle_down_fill from '~icons/ph/caret-circle-down-fill';
 import ph_caret_down_fill from '~icons/ph/caret-down-fill';
@@ -53,13 +54,11 @@ import ph_caret_right_fill from '~icons/ph/caret-right-fill';
 import ph_caret_up_fill from '~icons/ph/caret-up-fill';
 import ph_cat_fill from '~icons/ph/cat-fill';
 import ph_certificate_fill from '~icons/ph/certificate-fill';
-import ph_chair_fill from '~icons/ph/chair-fill';
 import ph_chat_centered_text_fill from '~icons/ph/chat-centered-text-fill';
 import ph_chat_text_fill from '~icons/ph/chat-text-fill';
 import ph_check_fill from '~icons/ph/check-fill';
 import ph_check_circle_fill from '~icons/ph/check-circle-fill';
 import ph_check_square_fill from '~icons/ph/check-square-fill';
-import ph_circle_fill from '~icons/ph/circle-fill';
 import ph_circle_dashed_fill from '~icons/ph/circle-dashed-fill';
 import ph_circle_notch_fill from '~icons/ph/circle-notch-fill';
 import ph_circles_three_fill from '~icons/ph/circles-three-fill';
@@ -76,13 +75,10 @@ import ph_copy_fill from '~icons/ph/copy-fill';
 import ph_copy_simple_fill from '~icons/ph/copy-simple-fill';
 import ph_corners_in_fill from '~icons/ph/corners-in-fill';
 import ph_corners_out_fill from '~icons/ph/corners-out-fill';
-import ph_couch_fill from '~icons/ph/couch-fill';
 import ph_crop_fill from '~icons/ph/crop-fill';
 import ph_cross_fill from '~icons/ph/cross-fill';
 import ph_crown_fill from '~icons/ph/crown-fill';
-import ph_cylinder_fill from '~icons/ph/cylinder-fill';
 import ph_database_fill from '~icons/ph/database-fill';
-import ph_desk_fill from '~icons/ph/desk-fill';
 import ph_device_mobile_fill from '~icons/ph/device-mobile-fill';
 import ph_device_tablet_fill from '~icons/ph/device-tablet-fill';
 import ph_diamond_fill from '~icons/ph/diamond-fill';
@@ -163,6 +159,7 @@ import ph_lock_open_fill from '~icons/ph/lock-open-fill';
 import ph_lock_simple_fill from '~icons/ph/lock-simple-fill';
 import ph_lock_simple_open_fill from '~icons/ph/lock-simple-open-fill';
 import ph_magnifying_glass_fill from '~icons/ph/magnifying-glass-fill';
+import ph_map_pin_fill from '~icons/ph/map-pin-fill';
 import ph_map_trifold_fill from '~icons/ph/map-trifold-fill';
 import ph_mask_happy_fill from '~icons/ph/mask-happy-fill';
 import ph_mask_sad_fill from '~icons/ph/mask-sad-fill';
@@ -178,7 +175,6 @@ import ph_moon_stars_fill from '~icons/ph/moon-stars-fill';
 import ph_note_pencil_fill from '~icons/ph/note-pencil-fill';
 import ph_notebook_fill from '~icons/ph/notebook-fill';
 import ph_notepad_fill from '~icons/ph/notepad-fill';
-import ph_office_chair_fill from '~icons/ph/office-chair-fill';
 import ph_paint_brush_fill from '~icons/ph/paint-brush-fill';
 import ph_paint_bucket_fill from '~icons/ph/paint-bucket-fill';
 import ph_palette_fill from '~icons/ph/palette-fill';
@@ -190,13 +186,13 @@ import ph_pencil_simple_fill from '~icons/ph/pencil-simple-fill';
 import ph_pencil_simple_line_fill from '~icons/ph/pencil-simple-line-fill';
 import ph_person_simple_walk_fill from '~icons/ph/person-simple-walk-fill';
 import ph_phone_x_fill from '~icons/ph/phone-x-fill';
-import ph_picnic_table_fill from '~icons/ph/picnic-table-fill';
 import ph_play_fill from '~icons/ph/play-fill';
 import ph_play_circle_fill from '~icons/ph/play-circle-fill';
 import ph_plus_fill from '~icons/ph/plus-fill';
 import ph_plus_circle_fill from '~icons/ph/plus-circle-fill';
 import ph_plus_square_fill from '~icons/ph/plus-square-fill';
 import ph_poker_chip_fill from '~icons/ph/poker-chip-fill';
+import ph_polygon_fill from '~icons/ph/polygon-fill';
 import ph_printer_fill from '~icons/ph/printer-fill';
 import ph_prohibit_fill from '~icons/ph/prohibit-fill';
 import ph_prohibit_inset_fill from '~icons/ph/prohibit-inset-fill';
@@ -206,6 +202,7 @@ import ph_push_pin_slash_fill from '~icons/ph/push-pin-slash-fill';
 import ph_puzzle_piece_fill from '~icons/ph/puzzle-piece-fill';
 import ph_qr_code_fill from '~icons/ph/qr-code-fill';
 import ph_question_fill from '~icons/ph/question-fill';
+import ph_rectangle_fill from '~icons/ph/rectangle-fill';
 import ph_scales_fill from '~icons/ph/scales-fill';
 import ph_scan_fill from '~icons/ph/scan-fill';
 import ph_scroll_fill from '~icons/ph/scroll-fill';
@@ -261,6 +258,7 @@ import ph_umbrella_fill from '~icons/ph/umbrella-fill';
 import ph_upload_simple_fill from '~icons/ph/upload-simple-fill';
 import ph_user_fill from '~icons/ph/user-fill';
 import ph_user_circle_fill from '~icons/ph/user-circle-fill';
+import ph_user_circle_plus_fill from '~icons/ph/user-circle-plus-fill';
 import ph_user_focus_fill from '~icons/ph/user-focus-fill';
 import ph_user_gear_fill from '~icons/ph/user-gear-fill';
 import ph_user_list_fill from '~icons/ph/user-list-fill';
@@ -326,6 +324,7 @@ const icons: IconMap = {
 	'ph:calculator-fill': ph_calculator_fill,
 	'ph:camera-fill': ph_camera_fill,
 	'ph:camera-plus-fill': ph_camera_plus_fill,
+	'ph:campfire-fill': ph_campfire_fill,
 	'ph:cards-fill': ph_cards_fill,
 	'ph:caret-circle-down-fill': ph_caret_circle_down_fill,
 	'ph:caret-down-fill': ph_caret_down_fill,
@@ -334,13 +333,11 @@ const icons: IconMap = {
 	'ph:caret-up-fill': ph_caret_up_fill,
 	'ph:cat-fill': ph_cat_fill,
 	'ph:certificate-fill': ph_certificate_fill,
-	'ph:chair-fill': ph_chair_fill,
 	'ph:chat-centered-text-fill': ph_chat_centered_text_fill,
 	'ph:chat-text-fill': ph_chat_text_fill,
 	'ph:check-fill': ph_check_fill,
 	'ph:check-circle-fill': ph_check_circle_fill,
 	'ph:check-square-fill': ph_check_square_fill,
-	'ph:circle-fill': ph_circle_fill,
 	'ph:circle-dashed-fill': ph_circle_dashed_fill,
 	'ph:circle-notch-fill': ph_circle_notch_fill,
 	'ph:circles-three-fill': ph_circles_three_fill,
@@ -357,13 +354,10 @@ const icons: IconMap = {
 	'ph:copy-simple-fill': ph_copy_simple_fill,
 	'ph:corners-in-fill': ph_corners_in_fill,
 	'ph:corners-out-fill': ph_corners_out_fill,
-	'ph:couch-fill': ph_couch_fill,
 	'ph:crop-fill': ph_crop_fill,
 	'ph:cross-fill': ph_cross_fill,
 	'ph:crown-fill': ph_crown_fill,
-	'ph:cylinder-fill': ph_cylinder_fill,
 	'ph:database-fill': ph_database_fill,
-	'ph:desk-fill': ph_desk_fill,
 	'ph:device-mobile-fill': ph_device_mobile_fill,
 	'ph:device-tablet-fill': ph_device_tablet_fill,
 	'ph:diamond-fill': ph_diamond_fill,
@@ -444,6 +438,7 @@ const icons: IconMap = {
 	'ph:lock-simple-fill': ph_lock_simple_fill,
 	'ph:lock-simple-open-fill': ph_lock_simple_open_fill,
 	'ph:magnifying-glass-fill': ph_magnifying_glass_fill,
+	'ph:map-pin-fill': ph_map_pin_fill,
 	'ph:map-trifold-fill': ph_map_trifold_fill,
 	'ph:mask-happy-fill': ph_mask_happy_fill,
 	'ph:mask-sad-fill': ph_mask_sad_fill,
@@ -459,7 +454,6 @@ const icons: IconMap = {
 	'ph:note-pencil-fill': ph_note_pencil_fill,
 	'ph:notebook-fill': ph_notebook_fill,
 	'ph:notepad-fill': ph_notepad_fill,
-	'ph:office-chair-fill': ph_office_chair_fill,
 	'ph:paint-brush-fill': ph_paint_brush_fill,
 	'ph:paint-bucket-fill': ph_paint_bucket_fill,
 	'ph:palette-fill': ph_palette_fill,
@@ -471,13 +465,13 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-fill': ph_pencil_simple_line_fill,
 	'ph:person-simple-walk-fill': ph_person_simple_walk_fill,
 	'ph:phone-x-fill': ph_phone_x_fill,
-	'ph:picnic-table-fill': ph_picnic_table_fill,
 	'ph:play-fill': ph_play_fill,
 	'ph:play-circle-fill': ph_play_circle_fill,
 	'ph:plus-fill': ph_plus_fill,
 	'ph:plus-circle-fill': ph_plus_circle_fill,
 	'ph:plus-square-fill': ph_plus_square_fill,
 	'ph:poker-chip-fill': ph_poker_chip_fill,
+	'ph:polygon-fill': ph_polygon_fill,
 	'ph:printer-fill': ph_printer_fill,
 	'ph:prohibit-fill': ph_prohibit_fill,
 	'ph:prohibit-inset-fill': ph_prohibit_inset_fill,
@@ -487,6 +481,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece-fill': ph_puzzle_piece_fill,
 	'ph:qr-code-fill': ph_qr_code_fill,
 	'ph:question-fill': ph_question_fill,
+	'ph:rectangle-fill': ph_rectangle_fill,
 	'ph:scales-fill': ph_scales_fill,
 	'ph:scan-fill': ph_scan_fill,
 	'ph:scroll-fill': ph_scroll_fill,
@@ -542,6 +537,7 @@ const icons: IconMap = {
 	'ph:upload-simple-fill': ph_upload_simple_fill,
 	'ph:user-fill': ph_user_fill,
 	'ph:user-circle-fill': ph_user_circle_fill,
+	'ph:user-circle-plus-fill': ph_user_circle_plus_fill,
 	'ph:user-focus-fill': ph_user_focus_fill,
 	'ph:user-gear-fill': ph_user_gear_fill,
 	'ph:user-list-fill': ph_user_list_fill,

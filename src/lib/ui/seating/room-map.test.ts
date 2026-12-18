@@ -1,246 +1,277 @@
 import { describe, expect, it } from 'vitest';
 import {
-	addPiece,
-	allPlaces,
+	addBlocker,
+	addDrawn,
+	addSpot,
+	blockerCorners,
+	closeOutline,
 	EMPTY_ROOM_MAP,
-	movePiece,
-	namePiece,
+	freeSeat,
+	moveCorner,
+	nameSpot,
 	parseRoomMap,
-	pieceSize,
-	placePoints,
-	removePiece,
-	turnPiece,
-	withPlaces,
-	type RoomMap
+	removeFromMap,
+	snapFrom,
+	spotGroups,
+	spotSeat,
+	stretchBlocker,
+	turnBlocker,
+	type MapPoint
 } from './room-map.ts';
 import {
 	canSpread,
 	DEFAULT_SEAT_LAYOUT,
-	followSeating,
-	fromRoomCarry,
+	inRoom,
 	isDefaultLayout,
 	onRing,
-	parseRoomCarry,
 	parseSeatLayout,
-	roomCarry,
+	ringOnly,
 	seatPoints,
-	seatTokenSize,
-	sitsPlaced,
+	spotsPlaced,
 	spreadEvenly,
-	swapPlaces,
 	withMap,
 	withPlaced,
-	withSit
+	withSpot
 } from './seat-layout.ts';
+
+// Trevor, 2026-12-18: "each is just a pre-set seat on a location, or a blocker like a
+// table", and "make sure that people can get actual right angles 30, 45, degrees, etc."
 
 const square = { width: 400, height: 400 };
 const wide = { width: 800, height: 400 };
-const couch = (map: RoomMap = EMPTY_ROOM_MAP) => addPiece(map, 'couch', { x: 50, y: 20 });
+const seats = ['a', 'b', 'c', 'd', 'e'];
 
-describe('room map pieces', () => {
-	it('adds a couch with three places and the next free id', () => {
-		const map = couch();
-		expect(map.pieces).toEqual([
-			{ id: 'p1', kind: 'couch', at: { x: 50, y: 20 }, turn: 0, places: 3 }
+/** The angle of the line from `a` to `b` on `board`, in degrees. */
+function angle(a: MapPoint, b: MapPoint, board = wide): number {
+	const dx = ((b.x - a.x) / 100) * board.width;
+	const dy = ((b.y - a.y) / 100) * board.height;
+	return (Math.atan2(dy, dx) * 180) / Math.PI;
+}
+
+describe('seat spots', () => {
+	it('gives a new spot the lowest seat with none, and one spot to a seat', () => {
+		let map = addSpot(EMPTY_ROOM_MAP, { x: 10, y: 10 });
+		map = addSpot(map, { x: 20, y: 10 });
+		expect(map.spots.map((s) => [s.id, s.seat])).toEqual([
+			['s1', 1],
+			['s2', 2]
 		]);
-		expect(addPiece(map, 'chair').pieces[1]).toMatchObject({ id: 'p2', kind: 'chair', places: 1 });
-		expect(addPiece(map, 'table').pieces[1].places).toBe(0);
+		expect(freeSeat(map)).toBe(3);
+		// Seat 1 again: its old spot goes.
+		map = addSpot(map, { x: 90, y: 90 }, 1);
+		expect(map.spots.map((s) => s.seat)).toEqual([2, 1]);
+		expect(map.spots[1].at).toEqual({ x: 90, y: 90 });
 	});
 
-	it('runs a couch’s places left to right along it, facing down the board', () => {
-		const [a, b, c] = placePoints(couch().pieces[0], square);
-		expect(a.x).toBeLessThan(b.x);
-		expect(b.x).toBeCloseTo(50);
-		expect(c.x).toBeGreaterThan(b.x);
-		expect(a.y).toBeCloseTo(b.y);
+	it('swaps two spots’ seats when one is given the other’s seat', () => {
+		const map = addSpot(addSpot(EMPTY_ROOM_MAP, { x: 10, y: 10 }), { x: 20, y: 10 });
+		expect(spotSeat(map, 's1', 2).spots.map((s) => s.seat)).toEqual([2, 1]);
 	});
 
-	it('runs the places of a couch turned to face up from right to left: still clockwise', () => {
-		let map = couch();
-		for (let i = 0; i < 4; i++) map = turnPiece(map, 'p1');
-		expect(map.pieces[0].turn).toBe(180);
-		const [a, , c] = placePoints(map.pieces[0], square);
-		expect(a.x).toBeGreaterThan(c.x);
-	});
-
-	it('keeps a piece’s shape on a wide board, sized by the shorter side', () => {
-		const [a, b] = placePoints(couch().pieces[0], wide);
-		const [sa, sb] = placePoints(couch().pieces[0], square);
-		// Half as far apart in % on a board twice as wide: the same distance in pixels.
-		expect(b.x - a.x).toBeCloseTo((sb.x - sa.x) / 2);
-	});
-
-	it('turns in steps of 45 degrees and comes back round', () => {
-		let map = couch();
-		for (let i = 0; i < 8; i++) map = turnPiece(map, 'p1');
-		expect(map.pieces[0].turn).toBe(0);
-	});
-
-	it('gives a couch 2 to 5 places, and other pieces keep theirs', () => {
-		const map = addPiece(couch(), 'chair');
-		expect(withPlaces(map, 'p1', 9).pieces[0].places).toBe(5);
-		expect(withPlaces(map, 'p1', 1).pieces[0].places).toBe(2);
-		expect(withPlaces(map, 'p2', 4).pieces[1].places).toBe(1);
-		expect(pieceSize({ kind: 'couch', places: 4 }).width).toBeGreaterThan(
-			pieceSize({ kind: 'couch', places: 3 }).width
-		);
-	});
-
-	it('names a piece, trimmed, and an empty name takes it away', () => {
-		const named = namePiece(couch(), 'p1', '  Black couch ');
-		expect(named.pieces[0].name).toBe('Black couch');
-		expect(namePiece(named, 'p1', ' ').pieces[0]).not.toHaveProperty('name');
-	});
-
-	it('moves a piece, kept on the board, and removes it', () => {
-		expect(movePiece(couch(), 'p1', { x: 120, y: -4 }).pieces[0].at).toEqual({ x: 100, y: 0 });
-		expect(removePiece(couch(), 'p1')).toEqual({ pieces: [] });
-	});
-
-	it('lists every place piece by piece', () => {
-		const map = addPiece(couch(), 'armchair', { x: 80, y: 50 });
-		expect(allPlaces(map, square).map(({ piece, place }) => `${piece}.${place}`)).toEqual([
-			'p1.0',
-			'p1.1',
-			'p1.2',
-			'p2.0'
+	it('groups spots that share a name, labelled over their middle', () => {
+		let map = addSpot(addSpot(EMPTY_ROOM_MAP, { x: 40, y: 20 }), { x: 60, y: 30 });
+		map = nameSpot(nameSpot(map, 's1', ' Black couch '), 's2', 'Black couch');
+		expect(spotGroups(map)).toEqual([
+			{ name: 'Black couch', at: { x: 50, y: 20 }, spots: map.spots }
 		]);
 	});
 
-	it('reads a saved map, dropping what is not valid', () => {
-		expect(
-			parseRoomMap({
-				pieces: [
-					{ id: 'p1', kind: 'couch', at: { x: 10, y: 10 }, turn: 100, places: 12, name: 'Sofa' },
-					{ id: 'p1', kind: 'chair', at: { x: 1, y: 1 } },
-					{ id: 'p2', kind: 'bed', at: { x: 1, y: 1 } },
-					{ id: 'p3', kind: 'chair' }
-				]
-			})
-		).toEqual({
-			pieces: [{ id: 'p1', kind: 'couch', at: { x: 10, y: 10 }, turn: 90, places: 5, name: 'Sofa' }]
+	it('sits each seat on the spot for its number, before the ring, after a hand-placed spot', () => {
+		const layout = inRoom(addSpot(EMPTY_ROOM_MAP, { x: 30, y: 70 }, 2));
+		const ring = seatPoints(seats, DEFAULT_SEAT_LAYOUT, square);
+		const points = seatPoints(seats, layout, square);
+		expect(points[1]).toEqual({ x: 30, y: 70 });
+		expect(points[0]).toEqual(ring[0]);
+		expect(onRing(layout, 'b', 1)).toBe(false);
+		expect(onRing(layout, 'a', 0)).toBe(true);
+		// Placed by hand in this game: there instead.
+		expect(seatPoints(seats, withPlaced(layout, 'b', { x: 50, y: 50 }), square)[1]).toEqual({
+			x: 50,
+			y: 50
 		});
-		expect(parseRoomMap('nonsense')).toEqual(EMPTY_ROOM_MAP);
-	});
-});
-
-describe('seats on the room map', () => {
-	const seats = ['a', 'b', 'c', 'd'];
-	const mapped = { ...DEFAULT_SEAT_LAYOUT, map: couch() };
-
-	it('draws a seat in its place, and moves it with its piece', () => {
-		const layout = withSit(mapped, 'b', { piece: 'p1', place: 0 });
-		const [, b] = seatPoints(seats, layout, square);
-		expect(b).toEqual(placePoints(layout.map.pieces[0], square)[0]);
-		const moved = withMap(layout, movePiece(layout.map, 'p1', { x: 50, y: 70 }), square);
-		expect(seatPoints(seats, moved, square)[1].y).toBeGreaterThan(b.y);
-		expect(onRing(layout, 'b')).toBe(false);
+		// The ring as if no seat were off it.
+		expect(seatPoints(seats, ringOnly(layout), square)).toEqual(ring);
 	});
 
-	it('puts whoever sat in a place back on the ring when another seat takes it', () => {
-		const one = withSit(mapped, 'a', { piece: 'p1', place: 1 });
-		const two = withSit(one, 'b', { piece: 'p1', place: 1 });
-		expect(two.sits).toEqual({ b: { piece: 'p1', place: 1 } });
+	it('gives a seat dropped on an empty spot that spot, in every game', () => {
+		const map = addSpot(addSpot(EMPTY_ROOM_MAP, { x: 10, y: 10 }, 3), { x: 90, y: 90 }, 9);
+		const layout = withSpot(withPlaced(inRoom(map), 'c', { x: 50, y: 50 }), 'c', 2, 's2');
+		expect(layout.placed).toEqual({});
+		// Seat 3 sits on the dropped-on spot; its old spot is for seat 9 now.
+		expect(layout.map.spots.map((s) => [s.id, s.seat])).toEqual([
+			['s1', 9],
+			['s2', 3]
+		]);
 	});
 
-	it('takes a seat off the map when it is placed by hand, and off its hand place when it sits', () => {
-		const sat = withSit(withPlaced(mapped, 'a', { x: 30, y: 30 }), 'a', { piece: 'p1', place: 0 });
-		expect(sat.placed).toEqual({});
-		expect(withPlaced(sat, 'a', { x: 30, y: 30 }).sits).toEqual({});
+	it('leaves a seat where it was drawn when its spot is taken away', () => {
+		const layout = inRoom(addSpot(EMPTY_ROOM_MAP, { x: 30, y: 70 }, 2));
+		const after = withMap(layout, removeFromMap(layout.map, 's1'), seats);
+		expect(after.placed).toEqual({ b: { x: 30, y: 70 } });
 	});
 
-	it('ignores a place the map does not have', () => {
-		expect(withSit(mapped, 'a', { piece: 'p1', place: 3 })).toBe(mapped);
-		expect(withSit(mapped, 'a', { piece: 'p9', place: 0 })).toBe(mapped);
+	it('hands phones each seat on a spot as placed by hand, with no map', () => {
+		const layout = inRoom(addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 30, y: 70 }, 2), 'box'));
+		const phone = spotsPlaced(layout, seats);
+		expect(phone.placed).toEqual({ b: { x: 30, y: 70 } });
+		expect(phone.map).toEqual(EMPTY_ROOM_MAP);
 	});
 
-	it('keeps a seat where it was drawn when its place goes', () => {
-		const layout = withSit(mapped, 'c', { piece: 'p1', place: 2 });
-		const was = seatPoints(seats, layout, square)[2];
-		const fewer = withMap(layout, withPlaces(layout.map, 'p1', 2), square);
-		expect(fewer.sits).toEqual({});
-		expect(fewer.placed.c.x).toBeCloseTo(was.x, 0);
-		const gone = withMap(layout, removePiece(layout.map, 'p1'), square);
-		expect(gone.placed.c.y).toBeCloseTo(was.y, 0);
-	});
-
-	it('swaps places with a swap, and follows a rotation', () => {
-		const layout = withSit(mapped, 'a', { piece: 'p1', place: 0 });
-		expect(swapPlaces(layout, 'a', 'b').sits).toEqual({ b: { piece: 'p1', place: 0 } });
-		expect(followSeating(layout, ['a', 'b', 'c', 'd'], ['d', 'a', 'b', 'c']).sits).toEqual({
-			d: { piece: 'p1', place: 0 }
+	it('keeps the room when Distribute puts everyone else back on the ring', () => {
+		const layout = withPlaced(inRoom(addSpot(EMPTY_ROOM_MAP, { x: 30, y: 70 })), 'c', {
+			x: 40,
+			y: 40
 		});
-	});
-
-	it('sends everyone back to the ring on Distribute, keeping the furniture', () => {
-		const layout = withSit(mapped, 'a', { piece: 'p1', place: 0 });
 		expect(canSpread(layout)).toBe(true);
 		const spread = spreadEvenly(layout);
-		expect(spread.sits).toEqual({});
 		expect(spread.map).toBe(layout.map);
 		expect(canSpread(spread)).toBe(false);
 		expect(isDefaultLayout(spread)).toBe(false);
+		expect(isDefaultLayout(DEFAULT_SEAT_LAYOUT)).toBe(true);
+	});
+});
+
+describe('blockers', () => {
+	it('adds a box in the middle, unturned', () => {
+		expect(addBlocker(EMPTY_ROOM_MAP, 'box').blockers).toEqual([
+			{ id: 'b1', shape: 'box', at: { x: 50, y: 50 }, width: 30, depth: 18, turn: 0 }
+		]);
 	});
 
-	it('sizes tokens to fit the places once anyone sits on the map', () => {
-		const free = seatTokenSize(seats, mapped, square);
-		const sat = seatTokenSize(seats, withSit(mapped, 'a', { piece: 'p1', place: 0 }), square);
-		expect(sat).toBeLessThan(free);
-		// A place is 15 hundredths of the shorter side; never below the 44px tap target.
-		expect(sat).toBe(Math.max(44, Math.round(0.15 * 400 * 0.85)));
+	it('turns only to whole steps of 15°', () => {
+		const map = addBlocker(EMPTY_ROOM_MAP, 'box');
+		expect(turnBlocker(map, 'b1', 44).blockers[0].turn).toBe(45);
+		expect(turnBlocker(map, 'b1', 29).blockers[0].turn).toBe(30);
+		expect(turnBlocker(map, 'b1', 92).blockers[0].turn).toBe(90);
+		expect(turnBlocker(map, 'b1', -15).blockers[0].turn).toBe(345);
 	});
 
-	it('places seated seats by hand for a screen without furniture', () => {
-		const layout = withSit(mapped, 'a', { piece: 'p1', place: 0 });
-		const flat = sitsPlaced(layout, 2);
-		expect(flat.sits).toEqual({});
-		expect(flat.placed.a.x).toBeCloseTo(seatPoints(seats, layout, wide)[0].x, 0);
+	it('stretches from a corner while the opposite corner stays put, turned or not', () => {
+		for (const turn of [0, 90, 30]) {
+			const map = turnBlocker(addBlocker(EMPTY_ROOM_MAP, 'box'), 'b1', turn);
+			const corners = (m: typeof map) =>
+				blockerCorners(
+					{ ...m.blockers[0], corners: boxCorners(m.blockers[0].width, m.blockers[0].depth) },
+					wide
+				);
+			const before = corners(map);
+			// Drag the bottom right corner further out.
+			const to = { x: before[2].x + 5, y: before[2].y + 5 };
+			const after = corners(stretchBlocker(map, 'b1', { cx: 1, cy: 1 }, to, wide));
+			expect(after[0].x).toBeCloseTo(before[0].x, 0);
+			expect(after[0].y).toBeCloseTo(before[0].y, 0);
+		}
 	});
 
-	it('reads a saved layout with its map, dropping places the map does not have', () => {
-		const saved = JSON.parse(
-			JSON.stringify(
-				withSit(withSit(mapped, 'a', { piece: 'p1', place: 0 }), 'b', { piece: 'p1', place: 2 })
-			)
+	it('never stretches a side below the smallest size', () => {
+		const map = addBlocker(EMPTY_ROOM_MAP, 'round');
+		const tiny = stretchBlocker(map, 'b1', { cx: 1, cy: 1 }, { x: 0, y: 0 }, square);
+		expect(tiny.blockers[0].width).toBeGreaterThanOrEqual(4);
+		expect(tiny.blockers[0].depth).toBeGreaterThanOrEqual(4);
+	});
+});
+
+const boxCorners = (w: number, d: number) => [
+	{ x: -w / 2, y: -d / 2 },
+	{ x: w / 2, y: -d / 2 },
+	{ x: w / 2, y: d / 2 },
+	{ x: -w / 2, y: d / 2 }
+];
+
+describe('drawing an outline', () => {
+	it('snaps each edge to an exact 15° step on screen, keeping its length', () => {
+		const from = { x: 20, y: 50 };
+		// Nearly level, nearly 30° and nearly straight down, on a board twice as wide as tall.
+		expect(angle(from, snapFrom(from, { x: 60, y: 51 }, wide))).toBeCloseTo(0, 6);
+		expect(angle(from, snapFrom(from, { x: 40, y: 72 }, wide))).toBeCloseTo(30, 6);
+		expect(angle(from, snapFrom(from, { x: 21, y: 90 }, wide))).toBeCloseTo(90, 6);
+		expect(angle(from, snapFrom(from, { x: 40, y: 88 }, wide))).toBeCloseTo(45, 6);
+	});
+
+	it('slides the last corner so the edge back to the first is exact too', () => {
+		// Four corners drawn roughly square: each edge snapped as drawn, the last one a little off.
+		const drawn = [
+			{ x: 20, y: 20 },
+			{ x: 60, y: 20 },
+			{ x: 60, y: 60 },
+			{ x: 22, y: 60 }
+		];
+		const closed = closeOutline(drawn, wide);
+		expect(closed[3].x).toBeCloseTo(20, 6);
+		expect(closed[3].y).toBeCloseTo(60, 6);
+		expect(angle(closed[3], closed[0])).toBeCloseTo(-90, 6);
+	});
+
+	it('makes a blocker from three or more corners, centred in them', () => {
+		expect(addDrawn(EMPTY_ROOM_MAP, [{ x: 0, y: 0 }], square)).toBe(EMPTY_ROOM_MAP);
+		const l = [
+			{ x: 60, y: 10 },
+			{ x: 90, y: 10 },
+			{ x: 90, y: 40 },
+			{ x: 80, y: 40 },
+			{ x: 80, y: 20 },
+			{ x: 60, y: 20 }
+		];
+		const [blocker] = addDrawn(EMPTY_ROOM_MAP, l, square).blockers;
+		expect(blocker).toMatchObject({ shape: 'drawn', at: { x: 75, y: 25 }, width: 30, depth: 30 });
+		const drawnBack = blockerCorners(blocker, square);
+		drawnBack.forEach((p, i) => {
+			expect(p.x).toBeCloseTo(l[i].x, 5);
+			expect(p.y).toBeCloseTo(l[i].y, 5);
+		});
+	});
+
+	it('keeps a moved corner’s edge from the corner before on a 15° step', () => {
+		const tri = [
+			{ x: 20, y: 20 },
+			{ x: 60, y: 20 },
+			{ x: 40, y: 60 }
+		];
+		const map = addDrawn(EMPTY_ROOM_MAP, tri, wide);
+		const moved = moveCorner(map, 'b1', 1, { x: 60, y: 23 }, wide);
+		const [a, b] = blockerCorners(moved.blockers[0], wide);
+		expect(angle(a, b)).toBeCloseTo(0, 6);
+	});
+});
+
+describe('a saved room map', () => {
+	it('reads back what it wrote, as a game’s layout too', () => {
+		let map = addSpot(EMPTY_ROOM_MAP, { x: 30, y: 70 }, 2);
+		map = nameSpot(map, 's1', 'Armchair');
+		map = turnBlocker(addBlocker(map, 'round', { x: 40, y: 40 }), 'b1', 45);
+		map = addDrawn(
+			map,
+			[
+				{ x: 10, y: 10 },
+				{ x: 20, y: 10 },
+				{ x: 20, y: 20 }
+			],
+			square
 		);
-		saved.sits.c = { piece: 'p7', place: 0 };
-		const read = parseSeatLayout(saved);
-		expect(read.map).toEqual(mapped.map);
-		expect(read.sits).toEqual({
-			a: { piece: 'p1', place: 0 },
-			b: { piece: 'p1', place: 2 }
-		});
+		const json = JSON.parse(JSON.stringify(map));
+		expect(parseRoomMap(json)).toEqual(map);
+		expect(parseSeatLayout(JSON.parse(JSON.stringify(inRoom(map)))).map).toEqual(map);
 	});
 
-	it('carries the map to the next game, each seat back in its place by seating order', () => {
-		const sat = withSit(withSit(mapped, 'a', { piece: 'p1', place: 2 }), 'c', {
-			piece: 'p1',
-			place: 0
-		});
-		const carry = parseRoomCarry(JSON.parse(JSON.stringify(roomCarry(sat, ['a', 'b', 'c']))));
-		const next = fromRoomCarry(carry, ['x', 'y', 'z', 'w']);
-		expect(next.map).toEqual(mapped.map);
-		expect(next.sits).toEqual({ x: { piece: 'p1', place: 2 }, z: { piece: 'p1', place: 0 } });
-		expect(next.placed).toEqual({});
-	});
-
-	it('carries what it can read, and a smaller table leaves the rest of the map empty', () => {
-		const carry = parseRoomCarry({
-			map: mapped.map,
-			sitting: [
-				{ piece: 'p1', place: 1 },
-				{ piece: 'p9', place: 0 },
-				'junk',
-				{ piece: 'p1', place: 0 }
+	it('drops what it cannot read, and a second spot for the same seat', () => {
+		const map = parseRoomMap({
+			spots: [
+				{ id: 's1', seat: 1, at: { x: 10, y: 10 } },
+				{ id: 's2', seat: 1, at: { x: 20, y: 10 } },
+				{ id: 's3', seat: 0, at: { x: 20, y: 10 } },
+				{ id: 's4', seat: 2 }
+			],
+			blockers: [
+				{ id: 'b1', shape: 'star', at: { x: 1, y: 1 }, width: 5, depth: 5 },
+				{ id: 'b2', shape: 'drawn', at: { x: 1, y: 1 }, corners: [{ x: 0, y: 0 }] },
+				{ id: 'b3', shape: 'box', at: { x: 150, y: 1 }, width: 1, depth: 500, turn: 50 }
 			]
 		});
-		expect(carry.sitting).toEqual([
-			{ piece: 'p1', place: 1 },
-			null,
-			null,
-			{ piece: 'p1', place: 0 }
+		expect(map.spots.map((s) => s.id)).toEqual(['s1']);
+		expect(map.blockers).toEqual([
+			{ id: 'b3', shape: 'box', at: { x: 100, y: 1 }, width: 4, depth: 100, turn: 45 }
 		]);
-		expect(fromRoomCarry(carry, ['x', 'y']).sits).toEqual({ x: { piece: 'p1', place: 1 } });
-		expect(parseRoomCarry('nonsense')).toEqual({ map: EMPTY_ROOM_MAP, sitting: [] });
+		// A map saved by an earlier build reads as none.
+		expect(parseRoomMap({ pieces: [{ id: 'p1', kind: 'couch' }] })).toEqual(EMPTY_ROOM_MAP);
 	});
 });

@@ -29,7 +29,8 @@ export const showcase = {
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Room map',
-	'showcase.roomMapLine': 'Couches, chairs and tables under the seats, from Seating.',
+	'showcase.roomMapLine':
+		'Where each seat always sits in your room, and tables or counters of any shape.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -75,6 +76,8 @@ export const showcase = {
 	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
 	'showcase.fakeArtistLine':
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
+	'showcase.groups': 'Groups',
+	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
@@ -98,7 +101,7 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
-	'showcase.friendsLine': 'Friends and groups to play with again.',
+	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.account': 'Account',
 	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
 } as const;

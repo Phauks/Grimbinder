@@ -170,7 +170,7 @@
 			return;
 		}
 		// Outside a game, a downloaded build takes over on the way to the next page.
-		const toGame = navigation.to?.route.id?.startsWith('/grimoire/[gameId]') ?? false;
+		const toGame = navigation.to?.route.id?.startsWith('/game/[gameId]') ?? false;
 		if (
 			navigation.type !== 'leave' &&
 			updateOnNavigate(to.href, !showsAppShell(page.data), toGame)

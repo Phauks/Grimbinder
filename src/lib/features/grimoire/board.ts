@@ -2,7 +2,7 @@
  * Board helpers that are UI only: which characters the pickers offer and the text shown
  * for engine warnings. Rules stay in `#lib/core`; where seats sit is `#lib/ui/seating`.
  */
-import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+import { eliminatedLabel, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import {
 	findEdition,
@@ -37,15 +37,18 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { typeOrder, typeRole } from '#lib/core/data/ruleset/ports.ts';
 
-/** The types offered for a seat, in script-sheet order. */
-export const SEAT_TYPES: readonly CharacterType[] = [
-	'townsfolk',
-	'outsider',
-	'minion',
-	'demon',
-	'traveller'
-];
+/**
+ * The types offered for a seat, in script-sheet order: every type a player can have, the
+ * game's own first (no rule type: a Fabled or Loric is nobody's character).
+ */
+export function seatTypes(script: Script | undefined): CharacterType[] {
+	const ruleset = rulesetOf(script);
+	return typeOrder(ruleset).filter(
+		(type) => typeRole(ruleset, type) !== 'rule' && type !== 'fabled' && type !== 'loric'
+	);
+}
 
 export interface CharacterGroup {
 	type: CharacterType;
@@ -159,7 +162,7 @@ export function causeLabel(
 		case undefined:
 			return 'None';
 		case 'execution':
-			return traveller ? 'Exiled' : 'Executed';
+			return traveller ? 'Exiled' : eliminatedLabel();
 		case 'exile':
 			return 'Exiled';
 		case 'demon':

@@ -126,7 +126,7 @@ function open(target: FrameTarget): void {
 		leaveWithoutAsking(() => void goto(path, { replaceState: true }));
 		return;
 	}
-	const to = resolve('/grimoire/[gameId]', { gameId: target.gameId });
+	const to = resolve('/game/[gameId]', { gameId: target.gameId });
 	if (page.url.pathname === to) {
 		turnPane(target.view);
 		return;

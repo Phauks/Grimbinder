@@ -44,6 +44,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/accounts': 'admins only',
 	'/join/[code]': "a room's link; Join game is shown",
 	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
+	'/groups/[code]': "one group's page, opened from Groups; Groups is shown",
 	'/u/[username]': "someone's profile; Account is shown",
 	'/workshop/[id]': 'one Workshop item, opened from its link; Search is shown'
 };
@@ -61,12 +62,12 @@ const NOT_SHOWN_TODO: Record<string, string> = {
 	'/towns/[groupId]/review': 'game modes with several towns',
 	'/campaigns/[campaignId]': 'campaigns',
 	'/recap/[id]': "a game's recap",
-	'/grimoire/[gameId]/setup': 'the start flow (the demo game is past it)',
-	'/grimoire/[gameId]/players': 'the start flow (the demo game is past it)',
-	'/grimoire/[gameId]/deal': 'the start flow (the demo game is past it)',
-	'/grimoire/[gameId]/draw': 'the start flow (the demo game is past it)',
-	'/grimoire/[gameId]/extras': 'the start flow (the demo game is past it)',
-	'/grimoire/[gameId]/room': 'the start flow (the demo game is past it)',
+	'/game/[gameId]/setup': 'the start flow (the demo game is past it)',
+	'/game/[gameId]/players': 'the start flow (the demo game is past it)',
+	'/game/[gameId]/deal': 'the start flow (the demo game is past it)',
+	'/game/[gameId]/draw': 'the start flow (the demo game is past it)',
+	'/game/[gameId]/extras': 'the start flow (the demo game is past it)',
+	'/game/[gameId]/room': 'the start flow (the demo game is past it)',
 	'pane:session': "the pane's Session view (late players before the game starts)"
 };
 
@@ -76,7 +77,7 @@ const shownViews = new Set(items.flatMap((i) => ('demo' in i.target ? [i.target.
 /** The demo game's board is the game's own page. */
 const shownRoutes = new Set<string>([
 	...shownPages,
-	...(shownViews.has('board') ? ['/grimoire/[gameId]'] : [])
+	...(shownViews.has('board') ? ['/game/[gameId]'] : [])
 ]);
 const listed = (key: string) => key in NOT_FEATURES || key in NOT_SHOWN_TODO;
 

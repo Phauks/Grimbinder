@@ -45,7 +45,7 @@ export function extraCandidates(
 /** How many extras there are in all: the mode's range, or one for every type's row. */
 export function extraTotal(mode: GameMode): { min: number; max: number } {
 	const pool = mode.setup.pool;
-	const rows = Object.values(extraCounts(mode)).reduce((a, n) => a + (n ?? 0), 0);
+	const rows = Object.values(extraCounts(mode)).reduce<number>((a, n) => a + (n ?? 0), 0);
 	if (pool?.kind !== 'script-plus-hidden' || !pool.count) return { min: rows, max: rows };
 	const max = Math.min(rows, pool.count.max);
 	return { min: Math.min(max, pool.count.min), max };

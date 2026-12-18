@@ -281,6 +281,8 @@ export const modes = {
 	'modes.builder.makes.game-mode': 'Game mode',
 	'modes.builder.makes.special-rule': 'Special rule',
 	'modes.builder.makes.game': 'Game',
+	/** A game made in the Mode builder, in New game's Game drop-down (Trevor, 2026-12-17). */
+	'modes.game.own': '{name} (Custom)',
 	'modes.builder.labelGame': 'Game, version {version}',
 	'modes.builder.game': 'Game',
 	'modes.builder.newGame': 'None, a new game',
@@ -381,6 +383,8 @@ export const modes = {
 	'modes.field.kind': 'Kind',
 	'modes.field.terms.host': 'Who runs it',
 	'modes.field.terms.elimination': 'The day’s elimination',
+	'modes.field.terms.eliminate': 'Doing it',
+	'modes.field.terms.eliminated': 'A player it was done to',
 	'modes.field.terms.role': 'What a player is dealt',
 	'modes.field.terms.board': 'The host’s board',
 	'modes.field.types.id': 'Type',

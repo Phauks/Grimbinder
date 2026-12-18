@@ -48,7 +48,7 @@ test('the board timer has the same solid fill and edge as the toolbar buttons', 
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 	const timer = page.locator('.toolbar-timer').getByTestId('day-timer');
 	await expect(timer).toBeVisible();
 	const button = page.getByRole('button', { name: 'Script', exact: true });
