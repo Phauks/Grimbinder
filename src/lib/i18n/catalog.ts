@@ -27,7 +27,17 @@ type AnyPlaceholders<S> = S extends `${string}{${infer Name}}${infer Rest}`
  * from the game on screen (`locale.terms`), never passed by the caller. `host` and `role` are
  * left to messages' own values (a browser's host, a seat's role).
  */
-export type GameTermName = 'Host' | 'Elimination' | 'elimination' | 'Role' | 'Board' | 'board';
+export type GameTermName =
+	| 'Host'
+	| 'Elimination'
+	| 'elimination'
+	| 'Eliminate'
+	| 'eliminate'
+	| 'Eliminated'
+	| 'eliminated'
+	| 'Role'
+	| 'Board'
+	| 'board';
 type Placeholders<S> = Exclude<AnyPlaceholders<S>, GameTermName>;
 
 type ValueOf<V> = V extends string ? V : V extends PluralForms ? V[keyof V] : never;
