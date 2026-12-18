@@ -438,7 +438,7 @@ sw.addEventListener('message', (event) => {
  * a site that shows none. Back to town on a phone that is locked or has the app closed (plan
  * U12): the room pushes it only to phones not showing the app. A friend's game invite (plan F8):
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
- * group (plan M116): pushed to the members who turned on its "Notify me of new games". The service
+ * group (plan M119): pushed to the members who turned on its "Notify me of new games". The service
  * worker can't read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {

@@ -85,7 +85,7 @@ export function inviteNotification(
 }
 
 /**
- * A new game in one of the account's groups (plan M116), pushed to the devices its account
+ * A new game in one of the account's groups (plan M119), pushed to the devices its account
  * turned notifications on for (each member, each group, off until turned on): who started it,
  * the script and the group's name, never a code. A tap opens Groups, where the game has Join.
  */

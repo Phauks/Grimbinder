@@ -148,7 +148,7 @@ export class FriendBook extends DurableObject {
 			-- Groups this account is in (plan F6), by join code, and when it started each of its own.
 			CREATE TABLE IF NOT EXISTS grouped (code TEXT PRIMARY KEY, joined_at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS group_started (at INTEGER NOT NULL);
-			-- Groups this account asked to join, until their owner answers (plan M116).
+			-- Groups this account asked to join, until their owner answers (plan M119).
 			CREATE TABLE IF NOT EXISTS group_asked (code TEXT PRIMARY KEY, asked_at INTEGER NOT NULL);
 			-- Games this account finished in a live room (plan F11), and the last one's id, so a
 			-- game counts once.
@@ -166,7 +166,7 @@ export class FriendBook extends DurableObject {
 				added_at INTEGER NOT NULL,
 				pushed_at INTEGER
 			);
-			-- Devices this account gets its groups' new games on (plan M116), apart from invites.
+			-- Devices this account gets its groups' new games on (plan M119), apart from invites.
 			CREATE TABLE IF NOT EXISTS group_push_device (
 				endpoint TEXT PRIMARY KEY,
 				p256dh TEXT NOT NULL,
@@ -476,7 +476,7 @@ export class FriendBook extends DurableObject {
 	}
 
 	/**
-	 * Game invites (plan F8), or the account's groups' new games (plan M116), are pushed to this
+	 * Game invites (plan F8), or the account's groups' new games (plan M119), are pushed to this
 	 * device too; the oldest past the cap goes.
 	 */
 	async addPushDevice(
@@ -656,7 +656,7 @@ export class FriendBook extends DurableObject {
 		return true;
 	}
 
-	/** Notes a request to join (plan M116); false past the limit. */
+	/** Notes a request to join (plan M119); false past the limit. */
 	async askGroup(code: string, now: number): Promise<boolean> {
 		if (this.sql.exec('SELECT 1 FROM group_asked WHERE code = ?', code).toArray().length) {
 			return true;

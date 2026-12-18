@@ -16,7 +16,7 @@ describe('push uses on this device', () => {
 		expect(parsePushUses([], true)).toEqual([]);
 	});
 
-	it('keeps groups as a use of its own (plan M116)', () => {
+	it('keeps groups as a use of its own (plan M119)', () => {
 		expect(parsePushUses(['groups', 'invites'], true)).toEqual(['groups', 'invites']);
 	});
 });

@@ -47,7 +47,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'App'
 	]);
 	// Home stands first on its own, outside the groups (Trevor, 2026-10-16). Groups is under
-	// Play, apart from Friends (plan M116, 2026-12-18).
+	// Play, apart from Friends (plan M119, 2026-12-18).
 	await expect(drawer.getByRole('link').first()).toHaveText('Home');
 	await expect(
 		drawer.getByRole('list', { name: 'Play', exact: true }).getByRole('link')

@@ -1,7 +1,7 @@
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 /**
- * The groups New game last showed a game in (plan M116), so the next game starts with the
+ * The groups New game last showed a game in (plan M119), so the next game starts with the
  * same switches on. Only group codes: a group left since then is simply not offered.
  */
 const KEY = 'grimbinder-show-in-groups';

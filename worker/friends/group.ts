@@ -30,7 +30,7 @@ export interface GroupRoom {
 
 /**
  * One group (plan F6), named by its join code: its name, who started it, its members, the
- * requests to join its owner hasn't answered (plan M116), the members it notifies of new games
+ * requests to join its owner hasn't answered (plan M119), the members it notifies of new games
  * and the live rooms Storytellers show in it. Each member's FriendBook lists the group's code
  * too, and each asker's its request; the route (worker/friends/groups.ts) writes both, and
  * every method is safe to run twice.
@@ -93,7 +93,7 @@ export class FriendGroup extends DurableObject {
 	}
 
 	/**
-	 * Asks to join (plan M116): the owner answers. 'member' when already in, 'missing' with no
+	 * Asks to join (plan M119): the owner answers. 'member' when already in, 'missing' with no
 	 * group by this code, 'full' at the member limit or with too many requests waiting.
 	 */
 	async ask(id: string, now: number): Promise<'asked' | 'member' | 'missing' | 'full'> {

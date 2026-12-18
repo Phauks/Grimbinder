@@ -1,6 +1,6 @@
 /**
  * "Notify me of game invites" on Friends (plan F8), and a group's "Notify me of new games"
- * (plan M116): this device's push address, kept on the signed-in account, so a friend's invite
+ * (plan M119): this device's push address, kept on the signed-in account, so a friend's invite
  * or a group's new game reaches the phone with the app closed. Off until turned on, per
  * account and device, and each kind on its own (Trevor: friends must not be spammy).
  */
@@ -120,5 +120,5 @@ class AccountPush {
 }
 
 export const invitePush = new AccountPush('invites');
-/** This device for the account's groups' new games (plan M116), apart from invites. */
+/** This device for the account's groups' new games (plan M119), apart from invites. */
 export const groupPush = new AccountPush('groups');

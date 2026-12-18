@@ -1,5 +1,5 @@
 /**
- * The signed-in account's groups (plans F6, M116), loaded from `worker/friends/groups.ts` with
+ * The signed-in account's groups (plans F6, M119), loaded from `worker/friends/groups.ts` with
  * the Groups pages and the room's Share, and again when the app comes back to the front, so a
  * group's new game, or an approved request, shows without anything being sent.
  */
@@ -61,7 +61,7 @@ export const groups = {
 	create(name: string): Promise<GroupChangeResponse> {
 		return update(() => call<GroupChangeResponse>(GROUP_CREATE_API, 'POST', { name }));
 	},
-	/** Asks to join by code (plan M116): the group waits for its owner. */
+	/** Asks to join by code (plan M119): the group waits for its owner. */
 	join(code: string): Promise<GroupChangeResponse> {
 		return update(() => call<GroupChangeResponse>(GROUP_JOIN_API, 'POST', { code }));
 	},

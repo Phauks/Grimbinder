@@ -15,7 +15,7 @@ export interface CallTownPushMessage {
 
 /**
  * Every push the Worker sends: Back to town, a friend's game invite (plan F8), or a new game
- * in one of the account's groups (plan M116).
+ * in one of the account's groups (plan M119).
  */
 export type PushMessage = CallTownPushMessage | InvitePushMessage | GroupGamePushMessage;
 

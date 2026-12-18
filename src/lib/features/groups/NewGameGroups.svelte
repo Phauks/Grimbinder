@@ -8,7 +8,7 @@
 	import { readShowIn, writeShowIn } from './show-in.ts';
 
 	/**
-	 * "Show in (group)" on New game's Visibility card (plan M116, Trevor 2026-12-18): one switch
+	 * "Show in (group)" on New game's Visibility card (plan M119, Trevor 2026-12-18): one switch
 	 * for each group the Storyteller is in, as the room's Share has, remembered from the last
 	 * game. Showing a game is what lets the group's members join it from the group, and tells
 	 * the members who turned on notifications. Off, and kept in place, for Local.

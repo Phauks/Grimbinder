@@ -3,7 +3,7 @@ import { signedIn } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { theMenu } from './shell.ts';
 
-// Groups (plan M116; Trevor, 2026-12-18): people start groups apart from friends, the owner
+// Groups (plan M119; Trevor, 2026-12-18): people start groups apart from friends, the owner
 // approves who joins, and a game shown in a group can be joined from it with no code or
 // invite. Each group has its own page (Trevor picked option B).
 test('a group approves who joins and shows the games started in it', async ({ browser }) => {

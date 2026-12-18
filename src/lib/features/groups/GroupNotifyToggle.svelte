@@ -8,7 +8,7 @@
 	import { groups } from './groups.svelte.ts';
 
 	/**
-	 * "Notify me of new games" on a group's page (plan M116; Trevor, 2026-12-18: members "can get
+	 * "Notify me of new games" on a group's page (plan M119; Trevor, 2026-12-18: members "can get
 	 * notifications about games being hosted"): each member's own, per group, off until they turn
 	 * it on, so nobody is sent anything they didn't ask for (Trevor, 2026-10-31: not spammy). On,
 	 * this device gets the account's group notifications too; the last group turned off lets the

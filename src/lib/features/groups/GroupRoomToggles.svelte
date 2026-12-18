@@ -5,7 +5,7 @@
 	import { groups } from './groups.svelte.ts';
 
 	/**
-	 * "Show in {group}" on the Storyteller's room Share (plans F6, M116), one switch for each of
+	 * "Show in {group}" on the Storyteller's room Share (plans F6, M119), one switch for each of
 	 * their groups, all off until they turn one on. Members see the game when they open the
 	 * group, and can join it from there; only members who turned on the group's notifications
 	 * are told (Trevor, 2026-10-31: "we can't be too spammy").

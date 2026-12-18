@@ -68,7 +68,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
 			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' },
-			// Groups people ask to join, with their games, apart from Friends (plan M116; Trevor,
+			// Groups people ask to join, with their games, apart from Friends (plan M119; Trevor,
 			// 2026-12-18: "different from the friend system").
 			{ id: 'groups', path: '/groups', label: 'shell.navGroups', icon: 'groups' }
 			// History is under "You", beside Friends (Trevor, 2026-10-29).

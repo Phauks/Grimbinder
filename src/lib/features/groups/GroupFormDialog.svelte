@@ -11,7 +11,7 @@
 	import { groups } from './groups.svelte.ts';
 
 	/**
-	 * Starts a group by name, or asks to join one by its code (plans F6, M116), as Add friend
+	 * Starts a group by name, or asks to join one by its code (plans F6, M119), as Add friend
 	 * asks by username: Enter commits, a refusal stays in the dialog, and the camera reads a
 	 * group's QR code into the field. `ondone` gets the group's code once it is started.
 	 */

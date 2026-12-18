@@ -30,7 +30,7 @@
 	import { groups } from './groups.svelte.ts';
 
 	/**
-	 * One group's own page (plan M116; Trevor picked it, 2026-12-18): the games its Storytellers
+	 * One group's own page (plan M119; Trevor picked it, 2026-12-18): the games its Storytellers
 	 * show in it now, each with Join (being in the group is all it takes), this member's
 	 * notifications of new games, and for its owner the requests to join, each with Approve and
 	 * Decline, and the members, each with Remove. Share holds its join code; Leave, or the owner's

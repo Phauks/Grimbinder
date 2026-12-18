@@ -5,7 +5,7 @@
  * time, so we can't be too spammy". So a group is a name and a join code; a Storyteller
  * chooses, per room, to show their live game in a group, and members see it when they look.
  *
- * Groups apart from friends (plan M116; Trevor, 2026-12-18: "these groups can get approval
+ * Groups apart from friends (plan M119; Trevor, 2026-12-18: "these groups can get approval
  * from individuals who create the group ... people can get notifications about games being
  * hosted, and get access to those games without needing special permissions. different from
  * the friend system"): a code asks to join and the group's owner approves; each member may
@@ -51,7 +51,7 @@ export function normaliseGroupName(value: unknown): string | undefined {
 	return name || undefined;
 }
 
-/** Groups, in the menu under Play (plan M116). */
+/** Groups, in the menu under Play (plan M119). */
 export const GROUPS_PATH = '/groups';
 
 /** A link that opens Join a group with the code filled in, for a group's QR code. */

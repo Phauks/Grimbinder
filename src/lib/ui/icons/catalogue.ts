@@ -101,7 +101,7 @@ export const ICON_SLOTS = {
 	/** The menu's Profile button, apart from Account's icon (Trevor, 2026-11-15). */
 	profile: { label: 'Profile', choices: ['ph:identification-badge', 'ph:user-focus'] },
 	friends: { label: 'Friends', choices: ['ph:handshake', 'ph:address-book'] },
-	/** Groups people ask to join, apart from friends (plan M116). */
+	/** Groups people ask to join, apart from friends (plan M119). */
 	groups: { label: 'Groups', choices: ['ph:users-four', 'ph:campfire'] },
 	/** Admins' Accounts page (plan S27): every account, not your own. */
 	accounts: { label: 'Accounts', choices: ['ph:user-list', 'ph:users'] },

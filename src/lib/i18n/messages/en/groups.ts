@@ -1,5 +1,5 @@
 /**
- * Groups (plans F6 and M116; src/lib/features/groups): groups people start or ask to join with
+ * Groups (plans F6 and M119; src/lib/features/groups): groups people start or ask to join with
  * a code, each with its own page, apart from friends.
  */
 export const groups = {
@@ -46,10 +46,10 @@ export const groups = {
 	'groups.shareTitle': 'Share',
 	'groups.notIn': 'You aren’t in this group.',
 	'groups.backToList': 'Groups',
-	// Each member's own switch, per group, off until turned on (plan M116).
+	// Each member's own switch, per group, off until turned on (plan M119).
 	'groups.notify': 'Notify me of new games',
 	'groups.notifyFailed': 'Couldn’t turn on notifications. Check the connection and try again.',
-	// The push a member gets (plan M116): its title is the group's name.
+	// The push a member gets (plan M119): its title is the group's name.
 	'groups.push.body': '{name} started a game',
 	'groups.push.bodyWithScript': '{name} started {title}',
 	'groups.push.someone': 'Someone'

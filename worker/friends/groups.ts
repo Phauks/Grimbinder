@@ -1,7 +1,7 @@
 /**
  * Groups (plan F6): start one with a name, ask to join one with its code, and see the live
  * games its members' Storytellers show in it. Its owner approves who joins, and a member who
- * turns on notifications for a group is told of each new game in it (plan M116; Trevor,
+ * turns on notifications for a group is told of each new game in it (plan M119; Trevor,
  * 2026-12-18); nobody else is sent anything (Trevor, 2026-10-31: "not everyone will go every
  * time, so we can't be too spammy"). Codes travel in request bodies, never a query (CLAUDE.md).
  */
@@ -101,7 +101,7 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 				...((await group.notifies(accountId)) ? { notify: true as const } : {})
 			};
 		}),
-		// Asked to join (plan M116): approved, it moves to the account's groups; declined, or
+		// Asked to join (plan M119): approved, it moves to the account's groups; declined, or
 		// the group gone, the request is forgotten.
 		...asked.map(async (code): Promise<GroupSummary | undefined> => {
 			const group = friendGroup(env, code);
@@ -157,7 +157,7 @@ async function create(
 	return { ok: false, reason: 'unavailable' };
 }
 
-/** Asks to join a group by its code (plan M116); its owner answers. */
+/** Asks to join a group by its code (plan M119); its owner answers. */
 async function join(
 	env: FriendsEnv,
 	accountId: string,
@@ -225,7 +225,7 @@ async function room(
 		const shown = await target.showRoom(accountId, code, show, title, Date.now());
 		if (!shown) return undefined;
 		await stub.friendsRoom(accountId, { group, show });
-		// A game new to the group is pushed to the members who turned that on (plan M116).
+		// A game new to the group is pushed to the members who turned that on (plan M119).
 		if (shown === 'new') {
 			const [info, members] = await Promise.all([target.info(), target.notified(accountId)]);
 			if (info) await pushGroupGame(env, members, accountId, info.name, title);

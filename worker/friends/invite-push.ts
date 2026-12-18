@@ -68,7 +68,7 @@ export async function pushInvite(
 }
 
 /**
- * A new game in one of `members`' groups (plan M116), pushed to each one's group devices: who
+ * A new game in one of `members`' groups (plan M119), pushed to each one's group devices: who
  * started it, the script and the group's name, never a code. A member's devices the push
  * service says are gone are forgotten.
  */
@@ -113,7 +113,7 @@ export async function handleInvitePush(
 	if (request.method !== 'PUT' && request.method !== 'POST') return fail(404, 'Not found');
 	const body = await readBody(request, 4096);
 	const book = friendBook(env, accountId);
-	// Game invites unless it says groups (plan M116): each keeps its own devices.
+	// Game invites unless it says groups (plan M119): each keeps its own devices.
 	const kind: PushKind = body?.kind === 'groups' ? 'groups' : 'invites';
 	try {
 		if (request.method === 'POST') {

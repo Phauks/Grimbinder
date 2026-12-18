@@ -78,7 +78,7 @@ describe('invite push message', () => {
 	});
 });
 
-// Plan M116 (Trevor, 2026-12-18): members of a group "can get notifications about games being
+// Plan M119 (Trevor, 2026-12-18): members of a group "can get notifications about games being
 // hosted", each turning them on per group.
 describe('group game push message', () => {
 	const groupWords = {
