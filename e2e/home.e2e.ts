@@ -28,6 +28,7 @@ test('Home starts a game, takes a room code and links the Prepare and Create pag
 		'Character builder',
 		'Mode builder',
 		'Info tokens',
+		'Room map',
 		'Character Analyzer'
 	]);
 	for (const box of await Promise.all((await places.all()).map((l) => l.boundingBox()))) {
