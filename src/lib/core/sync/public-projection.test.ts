@@ -111,6 +111,7 @@ describe('publicProjection', () => {
 		const { game } = busyGame();
 		expect(publicProjection(game)).not.toHaveProperty('corner');
 		const corner = {
+			game: 'Werewolf',
 			modes: ['World Cup', 'Djinn limit'],
 			joinCode: true,
 			phase: { kind: 'night', number: 2, secret: 'x' } as { kind: 'night'; number: number },
@@ -123,6 +124,7 @@ describe('publicProjection', () => {
 			grimoire: 'secret'
 		};
 		expect(publicProjection(game, undefined, undefined, corner).corner).toEqual({
+			game: 'Werewolf',
 			modes: ['World Cup', 'Djinn limit'],
 			joinCode: true,
 			phase: { kind: 'night', number: 2 },
