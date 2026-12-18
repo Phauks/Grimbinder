@@ -25,6 +25,7 @@ import type { GameOver, RoomMember } from './room.ts';
 import type { TransferDetails, TransferStatus } from './room-transfer.ts';
 import type { PushAddress } from './web-push.ts';
 import type { TownsView } from './room-towns.ts';
+import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { CountOffView } from './room-count-off.ts';
@@ -58,6 +59,11 @@ export type ClientMessage =
 	  }
 	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
 	| { type: 'town-shape'; on: boolean }
+	/**
+	 * From the Storyteller: their game in Public games (public-games.ts), or off the list with
+	 * `null`. Only a signed-in Storyteller can list a game.
+	 */
+	| { type: 'listing'; listing: PublicListing | null }
 	// From a player.
 	/** The player's name (the Storyteller seats them); older apps also send a seat, ignored. */
 	| { type: 'request'; name: string; seatId?: SeatId }
@@ -433,11 +439,18 @@ export type ServerMessage =
 	/** To the Storyteller's device: where a phone asks to sit (plan J38); never kept. */
 	| SitWish
 	| { type: 'refused'; reason: RefusedReason }
+	/**
+	 * To the Storyteller's device: the room's public listing now, after it changed or when it
+	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in).
+	 */
+	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'invalid' }
 	| { type: 'closed' };
 
 /**
  * `too-old`: the app must update before it can use the room; the room itself is fine.
  * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
  * this Public Town display.
+ * `sign-in`: the game is in Public games, which only signed-in people can join.
  */
-export type RefusedReason = 'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed';
+export type RefusedReason =
+	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in';

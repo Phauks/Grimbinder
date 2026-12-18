@@ -123,7 +123,7 @@
 		var report = el('a', 'Copy and report on GitHub', BUTTON);
 		// GitHub's issue chooser: the app, and so its Report form, didn't start. It can't be prefilled,
 		// so the details go on the clipboard to paste into the form.
-		report.href = 'https://github.com/Phauks/Grim-Games/issues/new/choose';
+		report.href = 'https://github.com/Phauks/Grimbinder/issues/new/choose';
 		report.onclick = function () {
 			try {
 				navigator.clipboard.writeText(
