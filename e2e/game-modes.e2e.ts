@@ -1961,9 +1961,11 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	// Trevor, 2026-12-18, option A: Description, Authors and Sources under the Game drop-down.
 	await page.goto('/new');
 	const about = page.getByTestId('game-about');
-	await expect(about).toContainText('Description');
+	// Trevor approved each game's summary word for word ("Those are fine for now").
+	await expect(about).toContainText('A social deduction game run by a Storyteller.');
 	await expect(about.getByRole('link', { name: 'wiki.bloodontheclocktower.com' })).toBeVisible();
 	await chooseGame(page, 'Werewolf');
+	await expect(about).toContainText('Werewolves secretly kill a villager each night');
 	await expect(about.getByRole('link', { name: 'eblong.com' })).toBeVisible();
 });
 

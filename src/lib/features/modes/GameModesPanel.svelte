@@ -100,6 +100,11 @@
 		 * screen"); a mode with no single script to open keeps Create game in place, but off.
 		 */
 		local?: (script: ScriptChoice) => void;
+		/**
+		 * Just before any game starts, given its player count: false holds the start (New game's
+		 * Public games listing, until the Storyteller signs in or names it).
+		 */
+		beforeStart?: (players: number) => boolean;
 	}
 
 	let {
@@ -109,13 +114,16 @@
 		modeId = $bindable(STANDARD.id),
 		ruleIds = $bindable([]),
 		top,
-		local
+		local,
+		beforeStart
 	}: Props = $props();
 	/**
 	 * Starts the game. The special rules are chosen on Character selection since 2026-10-29
 	 * (Trevor), where they are restated; a room vote's rules still come with the game.
 	 */
 	function startKeepingDraft(go: () => void) {
+		const count = modeId === STANDARD.id ? standardPlayers : players;
+		if (beforeStart && !beforeStart(count)) return;
 		// Kept so Back from the next step brings New game back as it is now (Trevor, 2026-10-23).
 		saveDraft(
 			{

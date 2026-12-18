@@ -53,6 +53,14 @@ describe('noteFor', () => {
 		expect(noteFor('m1', "Merge branch 'beta' into claude/x")).toBeNull();
 	});
 
+	it('shows a squash-merged PR as its number and title', () => {
+		expect(noteFor('s1', 'Spikes section in the admin menu (#42)\n\n* First commit\n')).toEqual({
+			sha: 's1',
+			subject: 'Spikes section in the admin menu',
+			pr: 42
+		});
+	});
+
 	it('keeps any other commit by its subject', () => {
 		expect(noteFor('c1', 'Fix the bars\n\nBody')).toEqual({ sha: 'c1', subject: 'Fix the bars' });
 	});
@@ -151,7 +159,7 @@ describe('parseCompare', () => {
 
 	it('compares the running build with the new one', () => {
 		expect(compareUrl('aaa', 'bbb')).toBe(
-			'https://api.github.com/repos/Phauks/Grim-Games/compare/aaa...bbb'
+			'https://api.github.com/repos/Phauks/Grimbinder/compare/aaa...bbb'
 		);
 	});
 });
