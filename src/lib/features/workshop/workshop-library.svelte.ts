@@ -86,6 +86,7 @@ function saveCollection(file: unknown): string {
  * when its owner picks the pack under Character art.
  */
 async function saveArt(file: unknown): Promise<string> {
+	// The same reader checkSharedFile uses for an art pack, called directly for its words.
 	const read = readArtPack(file);
 	if (!read.ok) throw new AddError(t(`art.problem.${read.problem}`, { where: read.where ?? '' }));
 	await characterArt.add(read.pack, false);
