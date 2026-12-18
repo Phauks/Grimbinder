@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
+import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
 
 /**
  * One Night on one phone passed round (Trevor, 2026-12-18): New game only picks the game, its
@@ -25,9 +26,9 @@ test('New game picks One Night, and its own screen sets it up and deals', async 
 
 	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
-	// Own phones and online are listed, switched off until they're built.
+	// Online play is listed, switched off until it's built.
 	await page.getByTestId('played-on').tap();
-	await expect(page.getByRole('option', { name: /Each player’s own phone/ })).toHaveAttribute(
+	await expect(page.getByRole('option', { name: /Online, on a call/ })).toHaveAttribute(
 		'data-disabled',
 		''
 	);
@@ -114,4 +115,61 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	await expect(rows.nth(1).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(2).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(0).getByTestId('winner')).toHaveCount(0);
+});
+
+test('each player plays on their own device: the night at once, then everyone votes', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await hostRoom(page, 'One Night (Beta)', 'one-night');
+	const phones = [
+		page,
+		await phoneJoins(browser, testInfo, 'one-night', code, 'Bea'),
+		await phoneJoins(browser, testInfo, 'one-night', code, 'Cal')
+	];
+	// Cards with no swap or look but a lone Werewolf's, so any deal plays the same way.
+	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
+	for (const role of ['Seer', 'Robber', 'Troublemaker', 'Minion'])
+		await page.getByRole('button', { name: new RegExp(`^${role}\\b`) }).tap();
+	await page.getByRole('button', { name: 'Add another Villager' }).tap();
+	await page.getByRole('button', { name: 'Add another Villager' }).tap();
+	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
+	await page.getByRole('button', { name: 'Deal the cards' }).tap();
+
+	// Everyone sees their own card at once, and finishes the first round on their own phone.
+	for (const phone of phones) {
+		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', 'night');
+		await expect(phone.getByTestId('role-card')).toHaveCount(1);
+	}
+	await phones[0].getByTestId('turn-done').tap();
+	await expect(phones[0].getByTestId('waiting')).toHaveText('Waiting for everyone: 1 of 3 ready.');
+	for (const phone of phones.slice(1)) await phone.getByTestId('turn-done').tap();
+
+	// The second round: what each learned, a lone Werewolf's look skipped.
+	for (const phone of phones) {
+		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', 'learn');
+		const skip = phone.getByRole('button', { name: 'Don’t look' });
+		if (await skip.isVisible()) await skip.tap();
+		await expect(phone.getByTestId('learned')).not.toHaveText('');
+		await phone.getByTestId('turn-done').tap();
+	}
+
+	// The day: the clock runs, and each votes for another player on their own phone.
+	await expect(page.getByTestId('day-clock')).toBeVisible();
+	await expect(phones[1].getByRole('button', { name: 'Pause' })).toHaveCount(0);
+	await vote(phones[0], 'one-night', 'Bea');
+	await expect(phones[2].getByTestId('votes-in')).toHaveText('1 of 3 have voted.');
+	await vote(phones[1], 'one-night', 'Alex');
+	await vote(phones[2], 'one-night', 'Alex');
+
+	for (const phone of phones) {
+		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', /done|hunter/);
+		await expect(phone.getByTestId('died')).toHaveText('Died: Alex.');
+		await expect(phone.getByTestId('every-card').locator('tbody tr')).toHaveCount(6);
+	}
+	await expect(page.getByTestId('every-card').locator('tbody tr').nth(1)).toContainText('Alex');
+	// The host deals again from the lobby.
+	await page.getByTestId('play-again').tap();
+	await expect(page.getByRole('button', { name: 'Deal the cards' })).toBeVisible();
 });

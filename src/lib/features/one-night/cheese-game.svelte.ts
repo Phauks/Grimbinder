@@ -9,6 +9,7 @@ import {
 	type CheeseGame,
 	type CheeseSetup
 } from '#lib/core/one-night/cheese-thief.ts';
+import type { CheeseTableSetup } from '#lib/core/one-night/cheese-party.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const GAME_KEY = 'grim-games:cheese-thief-game:v1';
@@ -54,6 +55,11 @@ class CheeseStore {
 	/** The same players, dealt and rolled again. */
 	again(): void {
 		this.start(this.lastSetup());
+	}
+
+	/** A game started in a room: its setup kept for next time, with the typed names as they were. */
+	remember(setup: CheeseTableSetup): void {
+		writeStored(SETUP_KEY, { ...this.lastSetup(), ...setup });
 	}
 
 	set(game: CheeseGame | undefined): void {
