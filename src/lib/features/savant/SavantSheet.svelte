@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AidMenu from '#lib/features/settings/AidMenu.svelte';
 	import { untrack } from 'svelte';
@@ -413,9 +414,7 @@
 						{@const giveToday = delayed && given.day === yesterday}
 						<li data-testid={giveToday ? 'savant-held' : undefined}>
 							<h4>
-								{given.day === 0
-									? t('day.nightNumber', { number: 1 })
-									: t('day.titleNumber', { number: given.day })}
+								{given.day === 0 ? nightLabel(1) : dayLabel(given.day)}
 								{#if giveToday}<span class="give">{t('savant.giveToday')}</span>{/if}
 							</h4>
 							{#each given.statements as statement, j (j)}

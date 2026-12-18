@@ -20,6 +20,7 @@ import { scriptPageUrl } from './botcscripts-api.ts';
 import type { CollectionScript } from './collection-api.ts';
 import type { BloodstarScript } from './bloodstar-api.ts';
 import type { HomebrewScript } from './homebrew-scripts-api.ts';
+import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 import type { WorldCupStage, WorldCupYear } from './world-cup.ts';
 import type { WorldCupScript } from './world-cup.svelte.ts';
 import {
@@ -27,6 +28,7 @@ import {
 	botcRow,
 	homebrewRow,
 	pickerRow,
+	workshopRow,
 	type PickerRow,
 	type PickerSource
 } from './picker-rows.ts';
@@ -47,7 +49,9 @@ export type LoadTarget =
 	/** A BOTC HomeBrew Wiki script, fetched by its slug (`homebrew-scripts-api.ts`). */
 	| { kind: 'homebrew'; slug: string }
 	/** A Bloodstar Clocktica script, fetched by its folders (`bloodstar-api.ts`). */
-	| { kind: 'bloodstar'; script: BloodstarScript };
+	| { kind: 'bloodstar'; script: BloodstarScript }
+	/** A Workshop script, fetched by its item id (`workshop-api.ts`). */
+	| { kind: 'workshop'; id: string };
 
 /** One row of the picker, and how to load it. */
 export interface ScriptListing {
@@ -73,6 +77,8 @@ export interface LocalContext {
 	homebrew?: readonly HomebrewScript[];
 	/** Bloodstar Clocktica's published scripts (`bloodstar-api.ts`). */
 	bloodstar?: readonly BloodstarScript[];
+	/** The Workshop's listed items; its scripts are a source. */
+	workshop?: readonly WorkshopItem[];
 	recent: readonly SavedScript[];
 	profile: readonly ProfileScriptEntry[];
 	/** Says where a saved script came from. */
@@ -210,6 +216,16 @@ const bloodstarProvider: LocalProvider = {
 		}))
 };
 
+/** The Workshop's scripts (Trevor, 2026-12-17: Scripts in Search lists them with the sites'). */
+const workshopProvider: LocalProvider = {
+	kind: 'local',
+	id: 'workshop',
+	listings: ({ workshop = [] }) =>
+		workshop
+			.filter((item) => item.kind === 'script')
+			.map((item) => ({ row: workshopRow(item), target: { kind: 'workshop', id: item.id } }))
+};
+
 export const recentProvider: LocalProvider = {
 	kind: 'local',
 	id: 'recent',
@@ -268,6 +284,7 @@ const LOCAL_PROVIDERS: readonly LocalProvider[] = [
 
 /** The Scripts page leaves out the base three: they are always in New game (Trevor, 2026-10-16). */
 export const SCRIPTS_PAGE_PROVIDERS: readonly LocalProvider[] = [
+	workshopProvider,
 	collectionProvider,
 	worldCup2023Provider,
 	worldCup2025Provider,
@@ -324,6 +341,9 @@ export function botcProvider(
 /** Whether a row is the script `saved` holds. */
 export function matchesSaved(saved: SavedScript, listing: ScriptListing): boolean {
 	if (listing.identity) return sameScript(saved, listing.identity);
+	if (listing.target.kind === 'workshop') {
+		return saved.source.kind === 'workshop' && saved.source.id === listing.target.id;
+	}
 	if (listing.target.kind === 'homebrew' || listing.target.kind === 'bloodstar') {
 		return saved.source.kind === 'link' && saved.source.page === listing.row.page;
 	}

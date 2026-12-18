@@ -8,6 +8,7 @@ import type { PickerSource } from './picker-rows.ts';
 
 const PAGE_SOURCES = [
 	'botc',
+	'workshop',
 	'collection',
 	'worldcup2023',
 	'worldcup2025',
@@ -23,6 +24,7 @@ export type PageSource = (typeof PAGE_SOURCES)[number];
 export type SourceGroup = 'engines' | 'collections';
 const SOURCE_GROUP: Record<PageSource, SourceGroup> = {
 	botc: 'engines',
+	workshop: 'engines',
 	homebrew: 'engines',
 	bloodstar: 'engines',
 	collection: 'collections',

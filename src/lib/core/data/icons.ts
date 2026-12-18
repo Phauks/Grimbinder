@@ -1,4 +1,4 @@
-import type { Character } from './types.ts';
+import type { Alignment, Character } from './types.ts';
 
 /**
  * Character icons are plain Noto Emoji in `static/data/icons/` (written by
@@ -36,7 +36,7 @@ export const GENERIC_ICON = 'generic/character.svg';
 export function homebrewImage(
 	image: string | readonly string[] | undefined,
 	type: Character['type'],
-	alignment: 'good' | 'evil' | undefined,
+	alignment: Alignment | undefined,
 	flipped: boolean
 ): string | undefined {
 	if (image === undefined || typeof image === 'string') return image || undefined;
