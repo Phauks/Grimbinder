@@ -4,7 +4,7 @@ import { APP_NAME } from '#lib/core/app-name.ts';
 export const setup = {
 	'setup.pageTitle.characters': `Characters · ${APP_NAME}`,
 	'setup.pageTitle.draw': `Draw · ${APP_NAME}`,
-	'setup.grimoire': 'Grimoire',
+	'setup.grimoire': '{Board}',
 	'setup.newGame': 'New game',
 	'setup.dealt.draft':
 		"{mode}: each player drafts their own character, so there's no bag to build here.",
@@ -287,7 +287,7 @@ export const setup = {
 	'setup.lock.pin': 'PIN',
 	'setup.lock.again': 'PIN again',
 	'setup.lock.mismatch': 'The PINs are different.',
-	'setup.lock.enterTitle': 'Enter the Storyteller PIN',
+	'setup.lock.enterTitle': 'Enter the {Host} PIN',
 	'setup.lock.wrong': 'Wrong PIN.',
 	'setup.lock.wait': {
 		one: 'Try again in {count} second.',
@@ -300,12 +300,12 @@ export const setup = {
 		other: 'Unlocking in {count} seconds.'
 	},
 	'setup.lock.keepLocked': 'Keep locked',
-	'setup.lock.handBack': 'Every tile is drawn. Hand the phone back to the Storyteller.',
+	'setup.lock.handBack': 'Every tile is drawn. Hand the phone back to the {Host}.',
 	'setup.lock.clear': 'Clear PIN',
 	'setup.lock.boardTitle': 'The grimoire is locked',
-	'setup.lock.boardBody': 'The draw is locked. Only the Storyteller can open the grimoire.',
+	'setup.lock.boardBody': 'The draw is locked. Only the {Host} can open the grimoire.',
 	'setup.lock.backToDraw': 'Back to the draw',
-	'setup.lock.coverSetTitle': 'Set the Storyteller PIN',
+	'setup.lock.coverSetTitle': 'Set the {Host} PIN',
 	'setup.lock.coverSetBody':
 		'Taking the cover off needs this PIN. It stays the PIN for this game, the locked draw’s too.',
 	'setup.lock.uncovering': {

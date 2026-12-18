@@ -9,6 +9,7 @@ import { typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
+import { locale } from '#lib/i18n/locale.svelte.ts';
 
 let active = $state.raw<Ruleset>(BOTC);
 
@@ -26,8 +27,11 @@ export function useGameWords(get: () => Ruleset | undefined): void {
 		const ruleset = get();
 		if (!ruleset) return;
 		active = ruleset;
+		locale.useGame(ruleset);
 		return () => {
-			if (active === ruleset) active = BOTC;
+			if (active !== ruleset) return;
+			active = BOTC;
+			locale.useGame(BOTC);
 		};
 	});
 }
