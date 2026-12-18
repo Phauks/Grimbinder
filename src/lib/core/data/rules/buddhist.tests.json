@@ -1,0 +1,82 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Veterans quiet early to help newcomers",
+			"source": "https://wiki.bloodontheclocktower.com/Buddhist#Examples",
+			"quote": "Lachlan and Lewis are veterans in a game of mostly new players. To encourage the new players to talk, the Storyteller puts the Buddhist in play. Lachlan and Lewis may not talk for the first two minutes each day, after which, they may talk freely.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "buddhist" },
+				{
+					"probe": "dayReminders",
+					"character": "buddhist",
+					"matches": [{ "group": "announcement", "text": "[buddhist] is in play" }]
+				},
+				{ "newDay": true },
+				{ "probe": "dayReminders", "character": "buddhist", "matches": [{}] }
+			]
+		},
+		{
+			"name": "Example 2: Minion stays quiet at first, then bluffs",
+			"source": "https://wiki.bloodontheclocktower.com/Buddhist#Examples",
+			"quote": "Evin is affected by the Buddhist. He is a Minion and simply listens to what people are saying for the first two minutes, allowing him to bluff as a not-in-play character later on.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "buddhist" },
+				{ "probe": "validDeathCauses", "seat": "poisoner", "not": true, "contains": "buddhist" },
+				{ "probe": "abilityState", "seat": "poisoner", "at": "works", "is": true }
+			]
+		},
+		{
+			"name": "starts the quiet start only once the Buddhist is in play",
+			"source": "https://wiki.bloodontheclocktower.com/Buddhist#How_to_Run",
+			"quote": "At the start of the game, declare that the Buddhist is in play. Add the Buddhist token to the Grimoire. Declare which players are Buddhists, with their consent. Those players must stay silent for the first two minutes of each day.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "probe": "quietStartRule", "is": null },
+				{ "probe": "dayReminders", "character": "buddhist", "is": [] },
+				{ "rule": "buddhist" },
+				{ "probe": "quietStartRule", "at": "seconds", "is": 120 }
+			]
+		},
+		{
+			"name": "ends the quiet start and its day reminder when the Buddhist is removed",
+			"source": "https://wiki.bloodontheclocktower.com/Buddhist#How_to_Run",
+			"quote": "Remove the Buddhist at any time, declaring when you do so.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "buddhist" },
+				{ "newDay": true },
+				{ "do": { "type": "RemoveRuleCharacter", "characterId": "buddhist" } },
+				{ "probe": "quietStartRule", "is": null },
+				{ "probe": "dayReminders", "character": "buddhist", "is": [] }
+			]
+		},
+		{
+			"name": "quiet start, Example 1: the veterans are quiet for two minutes of each day, then talk freely",
+			"source": "https://wiki.bloodontheclocktower.com/Buddhist#Examples",
+			"quote": "Lachlan and Lewis are veterans in a game of mostly new players. To encourage the new players to talk, the Storyteller puts the Buddhist in play. Lachlan and Lewis may not talk for the first two minutes each day, after which, they may talk freely.",
+			"cast": ["imp", "washerwoman", "empath", "monk", "soldier"],
+			"steps": [
+				{ "rule": "buddhist" },
+				{ "probe": "quietStartRule", "matches": { "seconds": 120, "players": "veterans" } },
+				{ "probe": "quietLeft", "rule": { "seconds": 120 }, "elapsedMs": 0, "is": 120000 },
+				{ "probe": "quietLeft", "rule": { "seconds": 120 }, "elapsedMs": 119000, "is": 1000 },
+				{ "probe": "quietLeft", "rule": { "seconds": 120 }, "elapsedMs": 120000, "is": 0 }
+			]
+		},
+		{
+			"name": "quiet start, Example 2: the quiet holds whatever the veteran’s alignment",
+			"source": "https://wiki.bloodontheclocktower.com/Buddhist#Examples",
+			"quote": "Evin is affected by the Buddhist. He is a Minion and simply listens to what people are saying for the first two minutes, allowing him to bluff as a not-in-play character later on.",
+			"cast": ["imp", "washerwoman", "empath", "monk", "soldier"],
+			"steps": [
+				{ "rule": "buddhist" },
+				{
+					"probe": "quietStartRule",
+					"is": { "characterId": "buddhist", "seconds": 120, "players": "veterans" }
+				}
+			]
+		}
+	]
+}

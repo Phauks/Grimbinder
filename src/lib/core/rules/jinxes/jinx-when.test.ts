@@ -1,7 +1,7 @@
 /**
  * A jinx effect's `when` conditions (`jinx-when.ts`), read the same for every verb. The
  * conditions are the app's, not the wiki's: each jinx that uses one is tested with its jinx in
- * `src/lib/core/rules-tests/jinxes/`.
+ * the tests file of the character whose rules hold it (`src/lib/core/data/rules/<id>.tests.json`).
  */
 import { describe, expect, it } from 'vitest';
 import { flipCondition } from '#lib/core/data/jinx-needs.ts';

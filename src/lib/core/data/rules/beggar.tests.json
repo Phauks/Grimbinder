@@ -1,0 +1,324 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Evil Beggar falsely calls Monk evil (once used, the token is gone: on the next nomination the Beggar has none)",
+			"source": "https://wiki.bloodontheclocktower.com/Beggar#Examples",
+			"quote": "The Beggar cannot vote. On the fourth day, the Monk gives her vote token to the Beggar. The Beggar may now vote (once), and learns that the player is good. The Beggar is evil and tells the group that the Monk player is evil.",
+			"cast": ["beggar", "monk", "recluse", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@beggar"]
+					},
+					"is": ["no-vote-token"]
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@monk",
+						"to": "@beggar"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.needsToken.tokens",
+					"is": 1
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@beggar"]
+					}
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.needsToken.tokens",
+					"is": 0
+				},
+				{
+					"nominate": ["empath", "poisoner"]
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "RecordVotes",
+						"entryId": "id-10",
+						"voters": ["@beggar"]
+					},
+					"is": ["no-vote-token"]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Beggar dies, losing all but one vote token (the Recluse may register as evil; their one vote spends their ghost vote, not a given token)",
+			"source": "https://wiki.bloodontheclocktower.com/Beggar#Examples",
+			"quote": "The good Beggar has three vote tokens. The Recluse gives the Beggar their vote token, and the Beggar learns that they are evil. That day, the Beggar dies, and loses all their vote tokens except for one.",
+			"cast": ["beggar", "monk", "recluse", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"dies": ["recluse", "imp"]
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@monk",
+						"to": "@beggar"
+					}
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@chef",
+						"to": "@beggar"
+					}
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@empath",
+						"to": "@beggar"
+					}
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@recluse",
+						"to": "@beggar"
+					}
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.needsToken.tokens",
+					"is": 4
+				},
+				{
+					"probe": "tokenGiverInfo",
+					"from": "recluse",
+					"to": "beggar",
+					"at": "alignments",
+					"is": ["good", "evil"]
+				},
+				{
+					"dies": ["beggar", "imp"]
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.needsToken",
+					"is": null
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.ghostVote",
+					"is": "unused"
+				},
+				{
+					"nominate": ["imp", "poisoner"]
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-9",
+						"voters": ["@beggar"]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@beggar.ghostVoteUsed",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.votes.tokens",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "votes with a vote token without a warning, spending one token a vote",
+			"source": "https://wiki.bloodontheclocktower.com/Beggar#How_to_Run",
+			"quote": "The Beggar cannot vote unless they have a vote token. They lose one vote token each time they vote.",
+			"cast": ["beggar", "monk", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@monk",
+						"to": "@beggar"
+					}
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@chef",
+						"to": "@beggar"
+					}
+				},
+				{
+					"nominate": ["empath", "imp"]
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "RecordVotes",
+						"entryId": "id-8",
+						"voters": ["@beggar"]
+					},
+					"is": []
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-8",
+						"voters": ["@beggar"]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.votes.tokens",
+					"is": ["@beggar"]
+				},
+				{
+					"probe": "voteHints",
+					"at": "0.needsToken.tokens",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller by day that the Beggar needs a vote token to vote",
+			"source": "https://wiki.bloodontheclocktower.com/Beggar#How_to_Run",
+			"quote": "The Beggar cannot vote unless they have a vote token.",
+			"cast": ["beggar", "monk", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "beggar",
+					"is": [],
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "warns when a living player gives the Beggar a vote token",
+			"source": "https://wiki.bloodontheclocktower.com/Beggar#How_to_Run",
+			"quote": "During the day, a dead player can declare that they give their vote token to the Beggar.",
+			"cast": ["beggar", "monk", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "warned",
+					"command": {
+						"type": "GiveVoteToken",
+						"from": "@monk",
+						"to": "@beggar"
+					},
+					"contains": "giver-not-dead"
+				},
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "GiveVoteToken",
+						"from": "@monk",
+						"to": "@beggar"
+					},
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "shows the Storyteller the alignment to tell the Beggar privately (only a player who learns it is told)",
+			"source": "https://wiki.bloodontheclocktower.com/Beggar#How_to_Run",
+			"quote": "Transfer the vote token to the Beggar and privately tell the Beggar the alignment of that player.",
+			"cast": ["beggar", "monk", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"do": {
+						"type": "GiveVoteToken",
+						"from": "@monk",
+						"to": "@beggar"
+					}
+				},
+				{
+					"probe": "tokenGiverInfo",
+					"from": "monk",
+					"to": "beggar",
+					"is": {
+						"characterId": "beggar",
+						"giver": "@monk",
+						"alignments": ["good"]
+					}
+				},
+				{
+					"probe": "tokenGiverInfo",
+					"from": "monk",
+					"to": "chef",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "offers vote tokens on the Beggar, a poisoned Beggar too, and on no one else (the Beggar's sheet adds a token given, Trevor 2026-11-03)",
+			"source": "https://wiki.bloodontheclocktower.com/Beggar#How_to_Run",
+			"quote": "During the day, a dead player can declare that they give their vote token to the Beggar.",
+			"cast": ["beggar", "monk", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "takesVoteTokens",
+					"seat": "beggar",
+					"is": true
+				},
+				{
+					"probe": "takesVoteTokens",
+					"seat": "chef",
+					"is": false
+				},
+				{
+					"poisoned": "beggar"
+				},
+				{
+					"probe": "takesVoteTokens",
+					"seat": "beggar",
+					"is": true
+				}
+			]
+		}
+	]
+}

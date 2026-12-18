@@ -3,7 +3,7 @@ import type { Theme } from '../types.ts';
 
 /**
  * Grimoire (06-visuals-and-ui-kit.md, decision 1): leather and parchment, cream tokens with
- * red rims, Cinzel display type. Colours follow spikes/grimoire.png.
+ * red rims. Colours follow spikes/grimoire.png.
  */
 export const grimoire: Theme = {
 	id: 'grimoire',
@@ -98,15 +98,17 @@ export const grimoire: Theme = {
 		'--seat-face':
 			'radial-gradient(circle at 40% 35%, var(--palette-parchment-100), var(--palette-parchment-400))'
 	},
+	// One family for every role, in sentence case (Trevor, 2026-12-17: "swap to atkinson, but
+	// allow users to still swap into cinzel if they want"): Cinzel stays in each role's picker.
 	fonts: {
-		heading: 'cinzel',
-		character: 'cinzel',
-		reminder: 'eb-garamond',
-		ability: 'eb-garamond',
-		player: 'eb-garamond',
-		control: 'cinzel',
-		body: 'eb-garamond',
-		account: 'inter'
+		heading: 'atkinson-hyperlegible-next',
+		character: 'atkinson-hyperlegible-next',
+		reminder: 'atkinson-hyperlegible-next',
+		ability: 'atkinson-hyperlegible-next',
+		player: 'atkinson-hyperlegible-next',
+		control: 'atkinson-hyperlegible-next',
+		body: 'atkinson-hyperlegible-next',
+		account: 'atkinson-hyperlegible-next'
 	},
 	icons: {
 		dead: 'ph:skull',

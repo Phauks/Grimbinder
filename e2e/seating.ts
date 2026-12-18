@@ -40,3 +40,14 @@ export async function addSeat(
 	await page.getByRole('button', { name: place }).tap();
 	if (!stay) await leaveSeating(page);
 }
+
+/**
+ * Seating's Distribute: in the pane's Seats beside the board, or on a phone in the Room map
+ * sheet from Seating's bar (with the furniture, so the bar fits across a phone).
+ */
+export async function distributeButton(page: Page): Promise<Locator> {
+	const inPane = seatingTools(page).getByRole('button', { name: 'Distribute' });
+	if (await inPane.count()) return inPane;
+	await seatingTools(page).getByRole('button', { name: 'Room map' }).tap();
+	return page.getByRole('dialog', { name: 'Room map' }).getByRole('button', { name: 'Distribute' });
+}
