@@ -1,0 +1,206 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Late correct pick turns Damsel into Undertaker",
+			"source": "https://wiki.bloodontheclocktower.com/Huntsman#Examples",
+			"quote": "The Huntsman is woken on the 1st night, but does not use their ability. On the second night, the Huntsman chooses the Damsel player. The Damsel becomes the Undertaker and learns which player died today.",
+			"cast": ["huntsman", "damsel", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "characterChanger",
+					"character": "huntsman",
+					"is": "@huntsman"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "huntsman",
+					"is": ["@damsel"]
+				},
+				{
+					"becomes": ["damsel", "undertaker"]
+				},
+				{
+					"reminder": ["huntsman", "huntsman", "No Ability"]
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "damsel",
+					"character": "undertaker",
+					"matches": {
+						"kind": "character",
+						"value": "chef"
+					}
+				},
+				{
+					"probe": "characterChanger",
+					"character": "huntsman",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Wrong guess; Huntsman stops waking at night (only the Damsel's player can change)",
+			"source": "https://wiki.bloodontheclocktower.com/Huntsman#Examples",
+			"quote": "The Huntsman chooses Lachlan. Lachlan is the General, so nothing happens. The Huntsman is no longer woken at night.",
+			"cast": ["huntsman", "general", "damsel", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "changeableSeats",
+					"character": "huntsman",
+					"not": true,
+					"contains": "@general"
+				},
+				{
+					"reminder": ["huntsman", "huntsman", "No Ability"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "huntsman",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "asks for the Damsel in place of a Townsfolk when she is not in play (before)",
+			"source": "https://wiki.bloodontheclocktower.com/Huntsman#How_to_Run",
+			"quote": "While setting up the game, before putting character tokens in the bag, if the Damsel is not already in play, remove a Townsfolk character token and add the Damsel character token.",
+			"cast": ["huntsman", "chef", "empath", "monk", "mayor", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"at": "warnings",
+					"includes": {
+						"code": "missing-required",
+						"characters": ["huntsman", "damsel"]
+					}
+				}
+			]
+		},
+		{
+			"name": "asks for the Damsel in place of a Townsfolk when she is not in play (after)",
+			"source": "https://wiki.bloodontheclocktower.com/Huntsman#How_to_Run",
+			"quote": "While setting up the game, before putting character tokens in the bag, if the Damsel is not already in play, remove a Townsfolk character token and add the Damsel character token.",
+			"cast": ["huntsman", "chef", "empath", "monk", "damsel", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"at": "warnings",
+					"is": []
+				},
+				{
+					"probe": "analyseSetup",
+					"at": "chosen",
+					"matches": {
+						"townsfolk": 4,
+						"outsider": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "marks the Huntsman No Ability at its step once they choose a player",
+			"source": "https://wiki.bloodontheclocktower.com/Huntsman#How_to_Run",
+			"quote": "If they point to a player, put the Huntsman to sleep. The Huntsman loses their ability—mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["huntsman", "general", "damsel", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "huntsman",
+					"night": "first",
+					"includes": {
+						"kind": "reminder",
+						"label": "No Ability",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "huntsman",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "No Ability",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "huntsman",
+						"label": "No Ability"
+					},
+					"seat": "huntsman",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "huntsman",
+						"label": "No Ability"
+					},
+					"seat": "general",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "shows the Damsel You are with a Townsfolk that is not in play (warns for one in play)",
+			"source": "https://wiki.bloodontheclocktower.com/Huntsman#How_to_Run",
+			"quote": "If they chose the Damsel, wake the Damsel, show the YOU ARE info token, then a not-in-play Townsfolk token, then put the Damsel to sleep. The Damsel now has this Townsfolk ability, so replace the Damsel character token with this Townsfolk character token.",
+			"cast": ["huntsman", "chef", "damsel", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "rulesOf",
+					"character": "huntsman",
+					"at": "changesCharacter",
+					"matches": {
+						"types": ["townsfolk"],
+						"notInPlay": true,
+						"onlyFrom": ["damsel"]
+					}
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@damsel",
+						"characterId": "chef"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-in-play"
+				}
+			]
+		},
+		{
+			"name": "shows the Damsel You are with a Townsfolk that is not in play (takes one not in play)",
+			"source": "https://wiki.bloodontheclocktower.com/Huntsman#How_to_Run",
+			"quote": "If they chose the Damsel, wake the Damsel, show the YOU ARE info token, then a not-in-play Townsfolk token, then put the Damsel to sleep. The Damsel now has this Townsfolk ability, so replace the Damsel character token with this Townsfolk character token.",
+			"cast": ["huntsman", "chef", "damsel", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"becomes": ["damsel", "undertaker"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@damsel.characterId",
+					"is": "undertaker"
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "huntsman",
+					"tokenId": "you-are",
+					"count": 1,
+					"not": true,
+					"is": null
+				}
+			]
+		}
+	]
+}

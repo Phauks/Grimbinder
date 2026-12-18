@@ -1,0 +1,330 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Godfather bluffs Tinker while Lunatic is executed",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#Examples",
+			"quote": "The Godfather learns that the Lunatic and the Moonchild are in play, so the Godfather bluffs as the Tinker. During the third day, the Lunatic dies by execution. That night, the Demon kills the Minstrel, and the Godfather kills the Pacifist.",
+			"cast": ["godfather", "lunatic", "moonchild", "minstrel", "pacifist", "chef", "imp"],
+			"steps": [
+				{
+					"probe": "nightStepInfo",
+					"character": "godfather",
+					"night": "first",
+					"at": "answers.0",
+					"matches": {
+						"kind": "characters",
+						"value": ["lunatic", "moonchild"]
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "lunatic"
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "godfather",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "yes-no",
+						"value": true,
+						"because": ["@lunatic"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Protected Tinker dies later; Godfather sacrifices themself",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#Examples",
+			"quote": "The Tinker is executed but remains alive, because they were protected by the Devil's Advocate. The Godfather does not act that night. The next day, the Tinker dies due to their own ability. That night, the Demon kills a player, and the Godfather kills themself to appear like a good player.",
+			"cast": ["godfather", "tinker", "devilsadvocate", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": ["tinker", "devilsadvocate", "Survives Execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "tinker"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@tinker.dead",
+					"is": false
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "godfather",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "none"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["tinker", "tinker"]
+				},
+				{
+					"probe": "nightStepInfo",
+					"character": "godfather",
+					"night": "other",
+					"at": "answers.0",
+					"matches": {
+						"kind": "yes-no",
+						"value": true,
+						"because": ["@tinker"]
+					},
+					"today": {
+						"died": ["@tinker"]
+					}
+				}
+			]
+		},
+		{
+			"name": "allows one Outsider fewer or one more than the setup sheet",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "While setting up the game, before putting the character tokens in the bag, either remove one Townsfolk and add one Outsider or remove one Outsider and add one Townsfolk.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 8,
+					"inPlay": ["chef", "empath", "monk", "slayer", "soldier", "butler", "godfather", "imp"],
+					"matches": {
+						"base": {
+							"outsider": 1
+						},
+						"expected": {
+							"outsider": [0, 2],
+							"townsfolk": [4, 6]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "is shown no Outsiders on the first night when none are in play",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "During the first night, wake the Godfather. Show them the character tokens of all Outsiders in play. Put the Godfather to sleep.",
+			"cast": ["godfather", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "nightStepInfo",
+					"character": "godfather",
+					"night": "first",
+					"at": "answers.0",
+					"matches": {
+						"kind": "characters",
+						"value": []
+					}
+				}
+			]
+		},
+		{
+			"name": "puts Died Today only on a dead Outsider, and Dead on any player",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "If an Outsider dies during the day, mark them with the DIED TODAY reminder. That night, wake the Godfather. They point at any player. Put the Godfather to sleep. The chosen player dies—mark them with the DEAD reminder.",
+			"cast": ["godfather", "tinker", "goon", "chef", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"execute": "tinker"
+				},
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					},
+					"seat": "tinker",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					},
+					"seat": "goon",
+					"is": ["life"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					},
+					"seat": "chef",
+					"is": ["type"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "godfather",
+						"label": "Dead"
+					},
+					"seat": "godfather",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "godfather",
+						"label": "Dead"
+					},
+					"seat": "goon",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "godfather",
+						"label": "Dead"
+					},
+					"seat": "imp",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the execution marks an Outsider Died Today: marks an executed Outsider, and nobody else (an Outsider)",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "If an Outsider dies during the day, mark them with the DIED TODAY reminder.",
+			"cast": ["godfather", "saint", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"execute": "saint"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@saint.reminders",
+					"includes": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					}
+				}
+			]
+		},
+		{
+			"name": "the execution marks an Outsider Died Today: marks an executed Outsider, and nobody else (a Townsfolk)",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "If an Outsider dies during the day, mark them with the DIED TODAY reminder.",
+			"cast": ["godfather", "saint", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					}
+				}
+			]
+		},
+		{
+			"name": "the execution marks an Outsider Died Today: marks an Outsider who dies another way during the day, but not at night (by day)",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "If an Outsider dies during the day, mark them with the DIED TODAY reminder.",
+			"cast": ["godfather", "saint", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@saint",
+						"dead": true,
+						"cause": "other",
+						"day": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@saint.reminders",
+					"includes": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					}
+				}
+			]
+		},
+		{
+			"name": "the execution marks an Outsider Died Today: marks an Outsider who dies another way during the day, but not at night (at night)",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "If an Outsider dies during the day, mark them with the DIED TODAY reminder.",
+			"cast": ["godfather", "saint", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@saint",
+						"dead": true,
+						"cause": "other"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@saint.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					}
+				}
+			]
+		},
+		{
+			"name": "the execution marks an Outsider Died Today: marks an Outsider who dies another way during the day, but not at night (the Demon's kill is never by day)",
+			"source": "https://wiki.bloodontheclocktower.com/Godfather#How_to_Run",
+			"quote": "If an Outsider dies during the day, mark them with the DIED TODAY reminder.",
+			"cast": ["godfather", "saint", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@saint",
+						"dead": true,
+						"cause": "demon",
+						"day": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@saint.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "godfather",
+						"label": "Died Today"
+					}
+				}
+			]
+		}
+	]
+}

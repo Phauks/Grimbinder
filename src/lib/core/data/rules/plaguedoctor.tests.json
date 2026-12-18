@@ -1,0 +1,1350 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Storyteller gains Poisoner, poisoning nightly",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#Examples",
+			"quote": "The Plague Doctor dies. The Storyteller gains the Poisoner ability and chooses a player to poison each night for the rest of the game.",
+			"cast": ["plaguedoctor", "imp", "monk", "empath", "chef"],
+			"steps": [
+				{
+					"dies": ["plaguedoctor", "execution"]
+				},
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "poisoner"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "poisoner",
+							"via": "plaguedoctor"
+						}
+					]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"storyteller:plaguedoctor:poisoner",
+						"monk",
+						"imp",
+						"plaguedoctor",
+						"empath",
+						"dawn"
+					]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"at": "1",
+					"matches": {
+						"storytellerAbility": {
+							"characterId": "poisoner",
+							"via": "plaguedoctor"
+						},
+						"character": {
+							"id": "poisoner"
+						},
+						"reminder": "The Poisoner chooses a player. :reminder:"
+					}
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"at": "1.info",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Storyteller as Pit-Hag makes a second Cerenovus",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#Examples",
+			"quote": "The Plague Doctor is executed and the Storyteller gains the Cerenovus ability. That night, the Pit-Hag turns the Witch into the Cerenovus. There are now two Cerenovus abilities in play – the Storyteller’s and the new Cerenovus’.",
+			"cast": ["plaguedoctor", "imp", "cerenovus", "empath", "chef"],
+			"steps": [
+				{
+					"dies": ["plaguedoctor", "execution"]
+				},
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "cerenovus"
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"cerenovus",
+						"storyteller:plaguedoctor:cerenovus",
+						"imp",
+						"plaguedoctor",
+						"empath",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Later drunkenness doesn't remove the gained ability",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#Examples",
+			"quote": "The Plague Doctor has died and the Storyteller has had the Organ Grinder ability for two days. The Plague Doctor is made drunk by the Minstrel. The Storyteller still has the Organ Grinder ability as they gained it when the Plague Doctor died and the Plague Doctor now being drunk does not affect that.",
+			"cast": ["plaguedoctor", "imp", "minstrel", "empath", "chef"],
+			"steps": [
+				{
+					"dies": ["plaguedoctor", "execution"]
+				},
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "organgrinder"
+					}
+				},
+				{
+					"reminder": ["plaguedoctor", "minstrel", "Drunk"]
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "organgrinder",
+							"via": "plaguedoctor"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "gives the Storyteller a Minion ability, marked Storyteller Ability",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#How_to_Run",
+			"quote": "When the Plague Doctor dies, place a Minion character token in the center of the left side of the Grimoire and mark this with the Plague Doctor’s STORYTELLER ABILITY reminder.",
+			"steps": [
+				{
+					"probe": "rulesOf",
+					"character": "plaguedoctor",
+					"at": "givesAbility",
+					"is": {
+						"to": "storyteller",
+						"types": ["minion"],
+						"token": "Storyteller Ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "allows Storyteller Ability on an in-play Minion, never on a good player",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#How_to_Run",
+			"quote": "Or, mark an in-play Minion with the STORYTELLER ABILITY reminder.",
+			"cast": ["plaguedoctor", "imp", "poisoner", "empath", "chef"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "plaguedoctor",
+						"label": "Storyteller Ability"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "plaguedoctor",
+						"label": "Storyteller Ability"
+					},
+					"seat": "empath",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "adds a night step only for a Minion ability that acts at night (Poisoner)",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#How_to_Run",
+			"quote": "If applicable, add a night token to the night sheet.",
+			"cast": ["plaguedoctor", "imp", "monk", "empath", "chef"],
+			"steps": [
+				{
+					"dies": ["plaguedoctor", "execution"]
+				},
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "poisoner"
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"storyteller:plaguedoctor:poisoner",
+						"monk",
+						"imp",
+						"plaguedoctor",
+						"empath",
+						"dawn"
+					]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"at": "1.storytellerAbility",
+					"is": {
+						"characterId": "poisoner",
+						"via": "plaguedoctor"
+					}
+				}
+			]
+		},
+		{
+			"name": "adds a night step only for a Minion ability that acts at night (Vizier, none)",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#How_to_Run",
+			"quote": "If applicable, add a night token to the night sheet.",
+			"cast": ["plaguedoctor", "imp", "monk", "empath", "chef"],
+			"steps": [
+				{
+					"dies": ["plaguedoctor", "execution"]
+				},
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "vizier"
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "monk", "imp", "plaguedoctor", "empath", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "puts the Storyteller's step where that Minion would act",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor#How_to_Run",
+			"quote": "When this Minion would normally act, the relevant choices are made by the Storyteller.",
+			"cast": ["plaguedoctor", "imp", "monk", "empath", "chef"],
+			"steps": [
+				{
+					"dies": ["plaguedoctor", "execution"]
+				},
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "poisoner"
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"storyteller:plaguedoctor:poisoner",
+						"monk",
+						"imp",
+						"plaguedoctor",
+						"empath",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: is data in the Plague Doctor's rules",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "spy",
+					"is": {
+						"givenInstead": {
+							"instead": "a-minion"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "spy",
+					"is": {
+						"instead": "a-minion"
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "poisoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: changes nothing without the Spy on the script",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp"],
+			"steps": [
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "spy",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: warns when the Storyteller takes the Spy ability anyway",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "spy"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "spy",
+							"via": "plaguedoctor"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: a Minion holds the Spy ability and has it",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@poisoner",
+						"via": "plaguedoctor",
+						"characterId": "spy"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "poisoner",
+					"is": [
+						{
+							"characterId": "spy",
+							"via": "plaguedoctor",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: a good player given the Spy ability only warns, and does not have it",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "spy", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@chef",
+						"via": "plaguedoctor",
+						"characterId": "spy"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["not-minion"]
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "chef",
+					"at": "0.works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Baron jinx: is data in the Plague Doctor's rules",
+			"jinx": "baron",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "baron", "chef", "empath", "monk", "saint", "recluse"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "baron",
+					"is": {
+						"givenInstead": {
+							"instead": "becomes",
+							"type": "outsider",
+							"upTo": 2
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "baron",
+					"is": {
+						"instead": "becomes",
+						"type": "outsider",
+						"upTo": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "Baron jinx: warns when the Storyteller takes the Baron ability",
+			"jinx": "baron",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "baron", "chef", "empath", "monk", "saint", "recluse"],
+			"cast": ["plaguedoctor", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "baron"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				}
+			]
+		},
+		{
+			"name": "Baron jinx: up to two players become Outsiders instead, keeping their alignment",
+			"jinx": "baron",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "baron", "chef", "empath", "monk", "saint", "recluse"],
+			"cast": ["plaguedoctor", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "saint",
+						"by": "plaguedoctor"
+					}
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@3",
+						"characterId": "recluse",
+						"by": "plaguedoctor"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2",
+					"matches": {
+						"characterId": "saint",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@3",
+					"matches": {
+						"characterId": "recluse",
+						"alignment": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "Boomdandy jinx: is data in the Plague Doctor's rules",
+			"jinx": "boomdandy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "boomdandy", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "boomdandy",
+					"is": {
+						"givenInstead": {
+							"instead": "becomes"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "boomdandy",
+					"is": {
+						"instead": "becomes"
+					}
+				}
+			]
+		},
+		{
+			"name": "Boomdandy jinx: warns when the Storyteller takes the Boomdandy ability",
+			"jinx": "boomdandy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "boomdandy", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "boomdandy"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				}
+			]
+		},
+		{
+			"name": "Boomdandy jinx: a player can become the Boomdandy instead",
+			"jinx": "boomdandy",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "boomdandy", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@3",
+						"characterId": "boomdandy",
+						"by": "plaguedoctor"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@3",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@3",
+					"matches": {
+						"characterId": "boomdandy",
+						"alignment": "evil",
+						"changedBy": {
+							"via": "plaguedoctor",
+							"alignment": "good"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Evil Twin jinx: is data in the Plague Doctor's rules",
+			"jinx": "eviltwin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "eviltwin", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "eviltwin",
+					"is": {
+						"givenInstead": {
+							"instead": "becomes"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "eviltwin",
+					"is": {
+						"instead": "becomes"
+					}
+				}
+			]
+		},
+		{
+			"name": "Evil Twin jinx: warns when the Storyteller takes the Evil Twin ability",
+			"jinx": "eviltwin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "eviltwin", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "eviltwin"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				}
+			]
+		},
+		{
+			"name": "Evil Twin jinx: a player can become the Evil Twin instead",
+			"jinx": "eviltwin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "eviltwin", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@3",
+						"characterId": "eviltwin",
+						"by": "plaguedoctor"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@3",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@3",
+					"matches": {
+						"characterId": "eviltwin",
+						"alignment": "evil",
+						"changedBy": {
+							"via": "plaguedoctor",
+							"alignment": "good"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: is data in the Plague Doctor's rules",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"fearmonger",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "fearmonger",
+					"is": {
+						"givenInstead": {
+							"instead": "a-minion"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "fearmonger",
+					"is": {
+						"instead": "a-minion"
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "poisoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: changes nothing without the Fearmonger on the script",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp"],
+			"steps": [
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "fearmonger",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: warns when the Storyteller takes the Fearmonger ability anyway",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"fearmonger",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "fearmonger"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "fearmonger",
+							"via": "plaguedoctor"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: a Minion holds the Fearmonger ability and has it",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"fearmonger",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@poisoner",
+						"via": "plaguedoctor",
+						"characterId": "fearmonger"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "poisoner",
+					"is": [
+						{
+							"characterId": "fearmonger",
+							"via": "plaguedoctor",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: a good player given the Fearmonger ability only warns, and does not have it",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"fearmonger",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@chef",
+						"via": "plaguedoctor",
+						"characterId": "fearmonger"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["not-minion"]
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "chef",
+					"at": "0.works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: is data in the Plague Doctor's rules",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "goblin", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "goblin",
+					"is": {
+						"givenInstead": {
+							"instead": "a-minion"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "goblin",
+					"is": {
+						"instead": "a-minion"
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "poisoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: changes nothing without the Goblin on the script",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp"],
+			"steps": [
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "goblin",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: warns when the Storyteller takes the Goblin ability anyway",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "goblin", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "goblin"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "goblin",
+							"via": "plaguedoctor"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: a Minion holds the Goblin ability and has it",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "goblin", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@poisoner",
+						"via": "plaguedoctor",
+						"characterId": "goblin"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "poisoner",
+					"is": [
+						{
+							"characterId": "goblin",
+							"via": "plaguedoctor",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Goblin jinx: a good player given the Goblin ability only warns, and does not have it",
+			"jinx": "goblin",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "goblin", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@chef",
+						"via": "plaguedoctor",
+						"characterId": "goblin"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["not-minion"]
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "chef",
+					"at": "0.works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: is data in the Plague Doctor's rules",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"scarletwoman",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "scarletwoman",
+					"is": {
+						"givenInstead": {
+							"instead": "a-minion"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "scarletwoman",
+					"is": {
+						"instead": "a-minion"
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "poisoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: changes nothing without the Scarlet Woman on the script",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp"],
+			"steps": [
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "scarletwoman",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: warns when the Storyteller takes the Scarlet Woman ability anyway",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"scarletwoman",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "scarletwoman"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "scarletwoman",
+							"via": "plaguedoctor"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: a Minion holds the Scarlet Woman ability and has it",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"scarletwoman",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@poisoner",
+						"via": "plaguedoctor",
+						"characterId": "scarletwoman"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "poisoner",
+					"is": [
+						{
+							"characterId": "scarletwoman",
+							"via": "plaguedoctor",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Scarlet Woman jinx: a good player given the Scarlet Woman ability only warns, and does not have it",
+			"jinx": "scarletwoman",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": [
+				"plaguedoctor",
+				"imp",
+				"scarletwoman",
+				"poisoner",
+				"chef",
+				"empath",
+				"monk",
+				"saint"
+			],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@chef",
+						"via": "plaguedoctor",
+						"characterId": "scarletwoman"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["not-minion"]
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "chef",
+					"at": "0.works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: is data in the Plague Doctor's rules",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "wraith", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "wraith",
+					"is": {
+						"givenInstead": {
+							"instead": "a-minion"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "wraith",
+					"is": {
+						"instead": "a-minion"
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "poisoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: changes nothing without the Wraith on the script",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp"],
+			"steps": [
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "wraith",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: warns when the Storyteller takes the Wraith ability anyway",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "wraith", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetStorytellerAbility",
+						"via": "plaguedoctor",
+						"characterId": "wraith"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerAbilities",
+					"is": [
+						{
+							"characterId": "wraith",
+							"via": "plaguedoctor"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: a Minion holds the Wraith ability and has it",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "wraith", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@poisoner",
+						"via": "plaguedoctor",
+						"characterId": "wraith"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "poisoner",
+					"is": [
+						{
+							"characterId": "wraith",
+							"via": "plaguedoctor",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: a good player given the Wraith ability only warns, and does not have it",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "wraith", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@chef",
+						"via": "plaguedoctor",
+						"characterId": "wraith"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["not-minion"]
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "chef",
+					"at": "0.works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: is data in the Plague Doctor's rules",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "marionette", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "plaguedoctor",
+					"b": "marionette",
+					"is": {
+						"givenInstead": {
+							"instead": "becomes",
+							"where": "demon-good-neighbour"
+						}
+					}
+				},
+				{
+					"probe": "givenInstead",
+					"giver": "plaguedoctor",
+					"ability": "marionette",
+					"is": {
+						"instead": "becomes",
+						"where": "demon-good-neighbour"
+					}
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: offers the Demon's nearest living good neighbours, skipping the dead and evil",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "marionette", "poisoner", "chef", "empath", "monk"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "demonGoodNeighbours",
+					"is": ["@0", "@3"]
+				},
+				{
+					"dies": ["plaguedoctor", "execution"]
+				},
+				{
+					"probe": "demonGoodNeighbours",
+					"is": ["@5", "@3"]
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: makes them the Marionette under the token they were shown",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Plague_Doctor (Related Jinxes)",
+			"script": ["plaguedoctor", "imp", "marionette", "poisoner", "chef", "empath", "monk"],
+			"cast": ["plaguedoctor", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "replacingReminder",
+					"character": "marionette",
+					"is": {
+						"characterId": "marionette",
+						"label": "Is The Marionette"
+					}
+				},
+				{
+					"reminder": [3, "marionette", "Is The Marionette"]
+				},
+				{
+					"probe": "warnings",
+					"is": ["alignment-differs-from-true-character"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@3.characterId",
+					"is": "chef"
+				},
+				{
+					"probe": "trueCharacter",
+					"seat": 3,
+					"is": "marionette"
+				}
+			]
+		}
+	]
+}

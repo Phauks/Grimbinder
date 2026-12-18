@@ -26,6 +26,8 @@ export const showcase = {
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
+	'showcase.roomMap': 'Room map',
+	'showcase.roomMapLine': 'Couches, chairs and tables under the seats, from Seating.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -46,6 +48,9 @@ export const showcase = {
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
+	'showcase.art': 'Character art',
+	'showcase.artLine':
+		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
 	'showcase.buildCharacter': 'Character builder',

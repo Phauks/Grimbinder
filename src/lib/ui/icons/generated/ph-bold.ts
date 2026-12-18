@@ -3,6 +3,7 @@ import type { IconMap } from '../types.ts';
 import ph_address_book_bold from '~icons/ph/address-book-bold';
 import ph_anchor_bold from '~icons/ph/anchor-bold';
 import ph_archive_bold from '~icons/ph/archive-bold';
+import ph_armchair_bold from '~icons/ph/armchair-bold';
 import ph_arrow_arc_left_bold from '~icons/ph/arrow-arc-left-bold';
 import ph_arrow_arc_right_bold from '~icons/ph/arrow-arc-right-bold';
 import ph_arrow_bend_up_right_bold from '~icons/ph/arrow-bend-up-right-bold';
@@ -47,11 +48,13 @@ import ph_caret_right_bold from '~icons/ph/caret-right-bold';
 import ph_caret_up_bold from '~icons/ph/caret-up-bold';
 import ph_cat_bold from '~icons/ph/cat-bold';
 import ph_certificate_bold from '~icons/ph/certificate-bold';
+import ph_chair_bold from '~icons/ph/chair-bold';
 import ph_chat_centered_text_bold from '~icons/ph/chat-centered-text-bold';
 import ph_chat_text_bold from '~icons/ph/chat-text-bold';
 import ph_check_bold from '~icons/ph/check-bold';
 import ph_check_circle_bold from '~icons/ph/check-circle-bold';
 import ph_check_square_bold from '~icons/ph/check-square-bold';
+import ph_circle_bold from '~icons/ph/circle-bold';
 import ph_circle_dashed_bold from '~icons/ph/circle-dashed-bold';
 import ph_circle_notch_bold from '~icons/ph/circle-notch-bold';
 import ph_circles_three_bold from '~icons/ph/circles-three-bold';
@@ -68,10 +71,13 @@ import ph_copy_bold from '~icons/ph/copy-bold';
 import ph_copy_simple_bold from '~icons/ph/copy-simple-bold';
 import ph_corners_in_bold from '~icons/ph/corners-in-bold';
 import ph_corners_out_bold from '~icons/ph/corners-out-bold';
+import ph_couch_bold from '~icons/ph/couch-bold';
 import ph_crop_bold from '~icons/ph/crop-bold';
 import ph_cross_bold from '~icons/ph/cross-bold';
 import ph_crown_bold from '~icons/ph/crown-bold';
+import ph_cylinder_bold from '~icons/ph/cylinder-bold';
 import ph_database_bold from '~icons/ph/database-bold';
+import ph_desk_bold from '~icons/ph/desk-bold';
 import ph_device_mobile_bold from '~icons/ph/device-mobile-bold';
 import ph_diamond_bold from '~icons/ph/diamond-bold';
 import ph_dice_five_bold from '~icons/ph/dice-five-bold';
@@ -151,6 +157,7 @@ import ph_lock_open_bold from '~icons/ph/lock-open-bold';
 import ph_lock_simple_bold from '~icons/ph/lock-simple-bold';
 import ph_lock_simple_open_bold from '~icons/ph/lock-simple-open-bold';
 import ph_magnifying_glass_bold from '~icons/ph/magnifying-glass-bold';
+import ph_map_trifold_bold from '~icons/ph/map-trifold-bold';
 import ph_mask_happy_bold from '~icons/ph/mask-happy-bold';
 import ph_mask_sad_bold from '~icons/ph/mask-sad-bold';
 import ph_megaphone_bold from '~icons/ph/megaphone-bold';
@@ -163,6 +170,7 @@ import ph_moon_stars_bold from '~icons/ph/moon-stars-bold';
 import ph_note_pencil_bold from '~icons/ph/note-pencil-bold';
 import ph_notebook_bold from '~icons/ph/notebook-bold';
 import ph_notepad_bold from '~icons/ph/notepad-bold';
+import ph_office_chair_bold from '~icons/ph/office-chair-bold';
 import ph_paint_brush_bold from '~icons/ph/paint-brush-bold';
 import ph_paint_bucket_bold from '~icons/ph/paint-bucket-bold';
 import ph_palette_bold from '~icons/ph/palette-bold';
@@ -173,6 +181,7 @@ import ph_pen_nib_bold from '~icons/ph/pen-nib-bold';
 import ph_pencil_simple_bold from '~icons/ph/pencil-simple-bold';
 import ph_pencil_simple_line_bold from '~icons/ph/pencil-simple-line-bold';
 import ph_person_simple_walk_bold from '~icons/ph/person-simple-walk-bold';
+import ph_picnic_table_bold from '~icons/ph/picnic-table-bold';
 import ph_play_bold from '~icons/ph/play-bold';
 import ph_play_circle_bold from '~icons/ph/play-circle-bold';
 import ph_plus_bold from '~icons/ph/plus-bold';
@@ -261,6 +270,7 @@ const icons: IconMap = {
 	'ph:address-book-bold': ph_address_book_bold,
 	'ph:anchor-bold': ph_anchor_bold,
 	'ph:archive-bold': ph_archive_bold,
+	'ph:armchair-bold': ph_armchair_bold,
 	'ph:arrow-arc-left-bold': ph_arrow_arc_left_bold,
 	'ph:arrow-arc-right-bold': ph_arrow_arc_right_bold,
 	'ph:arrow-bend-up-right-bold': ph_arrow_bend_up_right_bold,
@@ -305,11 +315,13 @@ const icons: IconMap = {
 	'ph:caret-up-bold': ph_caret_up_bold,
 	'ph:cat-bold': ph_cat_bold,
 	'ph:certificate-bold': ph_certificate_bold,
+	'ph:chair-bold': ph_chair_bold,
 	'ph:chat-centered-text-bold': ph_chat_centered_text_bold,
 	'ph:chat-text-bold': ph_chat_text_bold,
 	'ph:check-bold': ph_check_bold,
 	'ph:check-circle-bold': ph_check_circle_bold,
 	'ph:check-square-bold': ph_check_square_bold,
+	'ph:circle-bold': ph_circle_bold,
 	'ph:circle-dashed-bold': ph_circle_dashed_bold,
 	'ph:circle-notch-bold': ph_circle_notch_bold,
 	'ph:circles-three-bold': ph_circles_three_bold,
@@ -326,10 +338,13 @@ const icons: IconMap = {
 	'ph:copy-simple-bold': ph_copy_simple_bold,
 	'ph:corners-in-bold': ph_corners_in_bold,
 	'ph:corners-out-bold': ph_corners_out_bold,
+	'ph:couch-bold': ph_couch_bold,
 	'ph:crop-bold': ph_crop_bold,
 	'ph:cross-bold': ph_cross_bold,
 	'ph:crown-bold': ph_crown_bold,
+	'ph:cylinder-bold': ph_cylinder_bold,
 	'ph:database-bold': ph_database_bold,
+	'ph:desk-bold': ph_desk_bold,
 	'ph:device-mobile-bold': ph_device_mobile_bold,
 	'ph:diamond-bold': ph_diamond_bold,
 	'ph:dice-five-bold': ph_dice_five_bold,
@@ -409,6 +424,7 @@ const icons: IconMap = {
 	'ph:lock-simple-bold': ph_lock_simple_bold,
 	'ph:lock-simple-open-bold': ph_lock_simple_open_bold,
 	'ph:magnifying-glass-bold': ph_magnifying_glass_bold,
+	'ph:map-trifold-bold': ph_map_trifold_bold,
 	'ph:mask-happy-bold': ph_mask_happy_bold,
 	'ph:mask-sad-bold': ph_mask_sad_bold,
 	'ph:megaphone-bold': ph_megaphone_bold,
@@ -421,6 +437,7 @@ const icons: IconMap = {
 	'ph:note-pencil-bold': ph_note_pencil_bold,
 	'ph:notebook-bold': ph_notebook_bold,
 	'ph:notepad-bold': ph_notepad_bold,
+	'ph:office-chair-bold': ph_office_chair_bold,
 	'ph:paint-brush-bold': ph_paint_brush_bold,
 	'ph:paint-bucket-bold': ph_paint_bucket_bold,
 	'ph:palette-bold': ph_palette_bold,
@@ -431,6 +448,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-bold': ph_pencil_simple_bold,
 	'ph:pencil-simple-line-bold': ph_pencil_simple_line_bold,
 	'ph:person-simple-walk-bold': ph_person_simple_walk_bold,
+	'ph:picnic-table-bold': ph_picnic_table_bold,
 	'ph:play-bold': ph_play_bold,
 	'ph:play-circle-bold': ph_play_circle_bold,
 	'ph:plus-bold': ph_plus_bold,

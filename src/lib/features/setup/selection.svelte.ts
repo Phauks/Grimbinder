@@ -109,6 +109,22 @@ export const setupSelection = {
 		} else state.selection[id] = n;
 		save();
 	},
+	/**
+	 * A tap on its card: chooses one copy, or takes out every copy (Trevor, 2026-12-17: the
+	 * band's − takes one). `held` keeps a required or locked one in, saying why.
+	 */
+	tap(id: CharacterId, held: () => boolean) {
+		if (!this.copies(id)) this.setCopies(id, 1);
+		else if (!held()) this.setCopies(id, 0);
+	},
+	addCopy(id: CharacterId) {
+		this.setCopies(id, this.copies(id) + 1);
+	},
+	/** The band's −: one copy fewer; the last one only as a tap would take it. */
+	removeCopy(id: CharacterId, held: () => boolean) {
+		const n = this.copies(id);
+		if (n > 1 || (n === 1 && !held())) this.setCopies(id, n - 1);
+	},
 	replace(selection: Record<CharacterId, number>) {
 		state.selection = { ...selection };
 		for (const id of Object.keys(state.standIns)) {

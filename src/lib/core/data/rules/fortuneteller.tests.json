@@ -1,0 +1,203 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Monk and Undertaker, learns no",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#Examples",
+			"quote": "The Fortune Teller chooses the Monk and the Undertaker and learns a 'no'.",
+			"cast": ["fortuneteller", "monk", "undertaker", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@monk", "@undertaker"],
+						"yes": false
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@monk", "@undertaker"],
+						"yes": true
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Imp and Empath, learns yes",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#Examples",
+			"quote": "The Fortune Teller chooses the Imp and the Empath, and learns a 'yes'.",
+			"cast": ["fortuneteller", "imp", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@imp", "@empath"],
+						"yes": true
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: alive Butler and dead Imp, learns yes",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#Examples",
+			"quote": "The Fortune Teller chooses an alive Butler and a dead Imp, and learns a 'yes'.",
+			"cast": ["fortuneteller", "butler", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"dies": "imp"
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@butler", "@imp"],
+						"yes": true
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 4: themselves and the Saint who is the Red Herring, learns yes",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#Examples",
+			"quote": "The Fortune Teller chooses themselves and a Saint. The Saint is the Red Herring. The Fortune Teller learns a 'yes'.",
+			"cast": ["fortuneteller", "saint", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["saint", "fortuneteller", "Red Herring"]
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@fortuneteller", "@saint"],
+						"yes": true
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "lists the Red Herring reminder to place before the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#How_to_Run",
+			"quote": "While preparing the first night, put the Fortune Teller's RED HERRING reminder token by any good character token, marking that player as the Red Herring.",
+			"cast": ["fortuneteller", "monk", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "fortuneteller",
+					"matches": [
+						{
+							"tokens": ["Red Herring"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts the Red Herring only on a good player",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#How_to_Run",
+			"quote": "While preparing the first night, put the Fortune Teller's RED HERRING reminder token by any good character token, marking that player as the Red Herring.",
+			"cast": ["fortuneteller", "monk", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fortuneteller",
+						"label": "Red Herring"
+					},
+					"seat": "monk",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fortuneteller",
+						"label": "Red Herring"
+					},
+					"seat": "poisoner",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "chooses two players and learns yes or no, on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#How_to_Run",
+			"quote": "Each night, wake the Fortune Teller. The Fortune Teller points at any two players. If either chosen player is a Demon or the Red Herring, nod your head yes. Otherwise, shake your head no.",
+			"cast": ["fortuneteller", "monk", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"night": "first",
+					"matches": {
+						"kind": "yes-no",
+						"seatCount": 2
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"night": "other",
+					"matches": {
+						"kind": "yes-no",
+						"seatCount": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "may be their own Red Herring, so choosing themselves gives yes",
+			"source": "https://wiki.bloodontheclocktower.com/Fortune_Teller#How_to_Run",
+			"quote": "In smaller games, making the Fortune Teller their own Red Herring is sometimes advised, as the Fortune Teller gets more information that way.",
+			"cast": ["fortuneteller", "monk", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "fortuneteller",
+						"label": "Red Herring"
+					},
+					"seat": "fortuneteller",
+					"is": []
+				},
+				{
+					"reminder": ["fortuneteller", "fortuneteller", "Red Herring"]
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@fortuneteller", "@monk"],
+						"yes": true
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "fortuneteller",
+					"character": "fortuneteller",
+					"choice": {
+						"seats": ["@fortuneteller", "@monk"],
+						"yes": false
+					},
+					"is": false
+				}
+			]
+		}
+	]
+}
