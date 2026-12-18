@@ -70,6 +70,7 @@
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { rememberBoard } from '#lib/ui/seating/last-board.svelte.ts';
 	import { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
+	import { SeatPlacing } from '#lib/features/grimoire/seats/seat-placing.svelte.ts';
 	import {
 		enterSeating,
 		seatingRequested
@@ -418,21 +419,10 @@
 	// ── Placing a new seat: the Storyteller taps where it goes (Trevor, 2026-10-16) ──
 	/** Add late player over the board: its ⋯ item until Start game. */
 	let latePlayer = $state<ReturnType<typeof LateSeatOnBoard>>();
-	let placing = $state<((position: number) => void) | undefined>();
-	/** Seats already placed but not added yet (late players), shown at their spots. */
-	let pendingSeats = $state<readonly { position: number; name: string }[]>([]);
-	function startPlacing(
-		add: (position: number) => void,
-		pending: readonly { position: number; name: string }[] = []
-	) {
-		placing = add;
-		// No hint over the board: it covers where the Storyteller is about to tap (Trevor,
-		// 2026-11-02); the spots between neighbours show where a seat can go.
-		pendingSeats = pending;
-	}
+	const placing = new SeatPlacing(() => seatArr.arranging);
 	/** One spot between each pair of neighbours; the one after the last seat wraps round. */
 	const placeSpots = $derived(
-		placing
+		placing.active
 			? shown.map((p, i) => {
 					const next = shown[(i + 1) % shown.length];
 					const name = (k: number) =>
@@ -441,7 +431,7 @@
 						position: i + 1,
 						at: { x: (p.x + next.x) / 2, y: (p.y + next.y) / 2 },
 						label: `Place between ${name(i)} and ${name((i + 1) % shown.length)}`,
-						pending: pendingSeats.filter((p) => p.position === i + 1).map((p) => p.name)
+						pending: placing.pending.filter((p) => p.position === i + 1).map((p) => p.name)
 					};
 				})
 			: []
@@ -449,12 +439,7 @@
 	/** The seat just appears (Trevor, 2026-10-16); with a room open, Travellers choose follows. */
 	// The seat just appears; a mid-game one is not in play, and its empty token asks whether it
 	// is a Traveller once someone sits there (Trevor, 2026-11-02).
-	const onAddSeat = () => startPlacing((p) => void grimoire.addSeat(p));
-	function placeAt(position: number) {
-		const add = placing;
-		placing = undefined;
-		add?.(position);
-	}
+	const onAddSeat = () => placing.startInSeating((p) => void grimoire.addSeat(p));
 
 	// ── The reminder bank under the board (Trevor, 2026-10-16): setup suggestions until they
 	// are all placed (or the first day starts), then every reminder left; the seats it marks. ──
@@ -518,7 +503,7 @@
 		rules: gameRules,
 		wakes,
 		ended: !!ended,
-		busy: seatArr.arranging || !!placing,
+		busy: seatArr.arranging || placing.active,
 		hand,
 		bank
 	}));
@@ -554,7 +539,7 @@
 		nw,
 		showSetup,
 		ended: !!ended,
-		busy: seatArr.arranging || !!placing,
+		busy: seatArr.arranging || placing.active,
 		setDayOpen: (open) => (open ? sidePane.show('day') : sidePane.hide()),
 		closeSeat: () => (sheetOpen = false),
 		notStarted: phaseNow.kind === 'setup',
@@ -804,8 +789,8 @@
 				{grimoire}
 				{watching}
 				{seatArr}
-				placing={!!placing}
-				onCancelPlacing={() => (placing = undefined)}
+				placing={placing.active}
+				onCancelPlacing={() => placing.cancel()}
 				{onAddSeat}
 				showing={showingGrim}
 				onStopShowing={() => {
@@ -874,7 +859,7 @@
 				{heldDrag}
 				heldReminder={hand.placed}
 				{placeSpots}
-				onPlace={placeAt}
+				onPlace={(p) => placing.place(p)}
 				onSeat={tapSeat}
 				onReminder={(seatId, id) => holdReminder(id, seatId)}
 				onLooseReminder={(id) => holdReminder(id)}
@@ -1073,7 +1058,11 @@
 <!-- The board's nomination marks: who did this player nominate? (Trevor, 2026-10-23) -->
 <NominationChooser {grimoire} {characters} bind:asking={nominatingFrom} onNominated={nominated} />
 
-{#if !watching}<LateSeatOnBoard bind:this={latePlayer} {grimoire} place={startPlacing} />{/if}
+{#if !watching}<LateSeatOnBoard
+		bind:this={latePlayer}
+		{grimoire}
+		place={(add, pending) => placing.start(add, pending)}
+	/>{/if}
 
 <ExportGameDialog bind:open={exportOpen} load={exportGame} {capture} />
 {#if !watching}
