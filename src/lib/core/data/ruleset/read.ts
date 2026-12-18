@@ -58,6 +58,11 @@ export function readGameParts(
 	return issues.list.length > before ? undefined : parts;
 }
 
+/** A game's parts alone, without its id, name, version and source. */
+export function partsOfGame(game: Ruleset): GameParts {
+	return Object.fromEntries(PART_KEYS.map((key) => [key, game[key]])) as GameParts;
+}
+
 /** What the parts must agree on between them: the names one part gives that another uses. */
 function checkGame(game: GameParts, path: string, issues: Issues): void {
 	const add = (key: string, message: string) => issues.add(at(path, key), message);
