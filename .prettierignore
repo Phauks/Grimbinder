@@ -8,4 +8,6 @@ bun.lockb
 # Generated
 worker/worker-configuration.d.ts
 static/data/
+# Written by Vitest (toMatchFileSnapshot)
+src/lib/core/data/official-pin.snap.json
 .claude/

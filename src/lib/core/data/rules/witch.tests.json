@@ -1,0 +1,419 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Cursed Sage dies nominating; Dreamer still executed",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#Examples",
+			"quote": "At night, the Witch curses the Sage. During the next day, the Sage nominates the Dreamer. The Storyteller immediately declares that the player of the Sage dies. The players still vote to execute the Dreamer, who dies too.",
+			"cast": ["witch", "sage", "dreamer", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"reminder": ["sage", "witch", "Cursed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "witch",
+					"matches": [
+						{
+							"target": "@sage"
+						}
+					]
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "sage",
+					"nominee": "dreamer",
+					"is": [
+						{
+							"kind": "kills-nominator",
+							"characterId": "witch",
+							"nominator": "@sage",
+							"nominee": "@dreamer"
+						}
+					]
+				},
+				{
+					"nominate": ["sage", "dreamer"]
+				},
+				{
+					"dies": ["sage", "witch"]
+				},
+				{
+					"execute": "dreamer"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@sage.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@dreamer.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Witch curses self and dies nominating",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#Examples",
+			"quote": "The Witch curses themself. During the next day, the Witch nominates the Demon, and dies. The players do not vote to execute the Demon, and nominations continue.",
+			"cast": ["witch", "sage", "dreamer", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"reminder": ["witch", "witch", "Cursed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "witch",
+					"matches": [
+						{
+							"target": "@witch"
+						}
+					]
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "witch",
+					"nominee": "imp",
+					"matches": [
+						{
+							"kind": "kills-nominator",
+							"nominator": "@witch"
+						}
+					]
+				},
+				{
+					"nominate": ["witch", "imp"]
+				},
+				{
+					"dies": ["witch", "witch"]
+				},
+				{
+					"probe": "mayNominate",
+					"seat": "chef",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Cursed Klutz turned Fang Gu dies nominating",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#Examples",
+			"quote": "The Witch curses the Klutz. The Fang Gu attacks the Klutz, so the Klutz becomes the Fang Gu. The new Fang Gu is now cursed by the Witch, and they nominate. The new Fang Gu dies, and good wins.",
+			"cast": ["witch", "klutz", "fanggu", "chef", "monk", "sage", "empath"],
+			"steps": [
+				{
+					"reminder": ["klutz", "witch", "Cursed"]
+				},
+				{
+					"dies": ["fanggu", "fanggu"]
+				},
+				{
+					"becomes": ["klutz", "fanggu", "evil"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "witch",
+					"matches": [
+						{
+							"target": "@klutz"
+						}
+					]
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "klutz",
+					"nominee": "chef",
+					"matches": [
+						{
+							"kind": "kills-nominator",
+							"nominator": "@klutz"
+						}
+					]
+				},
+				{
+					"nominate": ["klutz", "chef"]
+				},
+				{
+					"dies": ["klutz", "witch"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good",
+							"holds": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 4: Curse ends at three alive; Savant safe",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#Examples",
+			"quote": "The Witch curses the Savant. Later that night, after the Demon kills a player, only three players are alive, so the curse is removed. The Savant may nominate safely.",
+			"cast": ["witch", "savant", "imp", "chef", "monk", "empath"],
+			"steps": [
+				{
+					"reminder": ["savant", "witch", "Cursed"]
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"dies": "monk"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "witch",
+					"at": "works",
+					"is": true
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "witch",
+					"matches": {
+						"works": false,
+						"impairments": [
+							{
+								"reason": "no-ability",
+								"source": {
+									"characterId": "witch"
+								}
+							}
+						]
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "witch",
+					"not": true,
+					"includes": {
+						"target": "@savant"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 5: Exiling a Traveller doesn't trigger the curse",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#Examples",
+			"quote": "The Witch curses the Juggler. During the next day, the Juggler calls for the exile of a Traveller. The Juggler lives, and may nominate again, because abilities do not affect exiles.",
+			"cast": ["witch", "juggler", "imp", "chef", "monk", "thief"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@thief",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": ["juggler", "witch", "Cursed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@thief"
+					}
+				},
+				{
+					"probe": "todaysNominations",
+					"is": []
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@juggler.dead",
+					"is": false
+				},
+				{
+					"probe": "mayNominate",
+					"seat": "juggler",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "places Cursed each night, on any player",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#How_to_Run",
+			"quote": "Each night, wake the Witch. They point at any player. Put the Witch to sleep. Mark the chosen player with the CURSED reminder.",
+			"cast": ["witch", "sage", "dreamer", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "witch",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Cursed",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "witch",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Cursed",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "witch",
+						"label": "Cursed"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "only the cursed player dies for nominating, and the Witch is the cause",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#How_to_Run",
+			"quote": "The next day, if the player marked CURSED makes a nomination, immediately declare that they die.",
+			"cast": ["witch", "sage", "dreamer", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"reminder": ["sage", "witch", "Cursed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "chef",
+					"nominee": "imp",
+					"not": true,
+					"includes": {
+						"characterId": "witch"
+					}
+				},
+				{
+					"nominate": ["sage", "imp"]
+				},
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "sage",
+					"day": true,
+					"includes": {
+						"cause": "witch",
+						"flags": []
+					}
+				}
+			]
+		},
+		{
+			"name": "other players may still nominate after the cursed player dies",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#How_to_Run",
+			"quote": "(Nominations continue as normal.)",
+			"cast": ["witch", "sage", "dreamer", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"reminder": ["sage", "witch", "Cursed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["sage", "imp"]
+				},
+				{
+					"dies": ["sage", "witch"]
+				},
+				{
+					"probe": "mayNominate",
+					"seat": "dreamer",
+					"is": true
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "dreamer",
+					"nominee": "imp",
+					"not": true,
+					"includes": {
+						"characterId": "witch"
+					}
+				}
+			]
+		},
+		{
+			"name": "last night's curse no longer kills on a later day",
+			"source": "https://wiki.bloodontheclocktower.com/Witch#How_to_Run",
+			"quote": "The next day, if the player marked CURSED makes a nomination, immediately declare that they die.",
+			"cast": ["witch", "sage", "dreamer", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"reminder": ["sage", "witch", "Cursed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "sage",
+					"nominee": "imp",
+					"not": true,
+					"includes": {
+						"characterId": "witch"
+					}
+				}
+			]
+		}
+	]
+}

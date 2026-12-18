@@ -1,0 +1,258 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Baron is one of two players",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#Examples",
+			"quote": "Amy is the Baron, and Julian is the Mayor. The Investigator learns that either Amy or Julian is the Baron.",
+			"cast": ["investigator", "baron", "mayor", "imp", "saint", "butler", "chef"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@baron", "@mayor"],
+						"characterId": "baron"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Spy is one of two Minions shown (both players shown may be Minions)",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#Examples",
+			"quote": "Angelus is the Spy, and Lewis is the Poisoner. The Investigator learns that either Angelus or Lewis is the Spy.",
+			"cast": [
+				"investigator",
+				"spy",
+				"poisoner",
+				"imp",
+				"chef",
+				"monk",
+				"empath",
+				"mayor",
+				"slayer",
+				"soldier"
+			],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@spy", "@poisoner"],
+						"characterId": "spy"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Recluse registers as the Poisoner (neither player shown is really one)",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#Examples",
+			"quote": "Brianna is the Recluse, and Marianna is the Imp. The Investigator learns that either Brianna or Marianna is the Poisoner. (This happens because the Recluse is registering as a Minion—in this case, the Poisoner.)",
+			"cast": ["investigator", "recluse", "imp", "chef", "monk", "scarletwoman"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@recluse", "@imp"],
+						"characterId": "poisoner"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@recluse", "@imp"],
+						"characterId": "poisoner"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "lists the Minion and Wrong reminders to place before the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#How_to_Run",
+			"quote": "While preparing the first night, put the Investigator's MINION reminder token by any Minion character token, and put the Investigator's WRONG reminder token by any other character token.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "investigator",
+					"matches": [
+						{
+							"tokens": ["Minion"]
+						},
+						{
+							"tokens": ["Wrong"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts the Minion reminder only on a Minion",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#How_to_Run",
+			"quote": "While preparing the first night, put the Investigator's MINION reminder token by any Minion character token, and put the Investigator's WRONG reminder token by any other character token.",
+			"cast": ["investigator", "poisoner", "chef", "imp", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "investigator",
+						"label": "Minion"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "investigator",
+						"label": "Minion"
+					},
+					"seat": "chef",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "puts the Wrong reminder on any other seat, never the one marked Minion",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#How_to_Run",
+			"quote": "While preparing the first night, put the Investigator's MINION reminder token by any Minion character token, and put the Investigator's WRONG reminder token by any other character token.",
+			"cast": ["investigator", "poisoner", "chef", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": ["poisoner", "investigator", "Minion"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "investigator",
+						"label": "Wrong"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "investigator",
+						"label": "Wrong"
+					},
+					"seat": "poisoner",
+					"is": ["not-with-label"]
+				}
+			]
+		},
+		{
+			"name": "on the first night, shows the two marked players and the marked character",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#How_to_Run",
+			"quote": "During the first night, wake the Investigator and point to the players marked MINION and WRONG. Show the character token marked MINION to the Investigator.",
+			"cast": ["investigator", "poisoner", "chef", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": ["poisoner", "investigator", "Minion"]
+				},
+				{
+					"reminder": ["chef", "investigator", "Wrong"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "investigator",
+					"character": "investigator",
+					"night": "first",
+					"at": "seatCount",
+					"is": 2
+				},
+				{
+					"probe": "learnedRoles",
+					"seat": "investigator",
+					"character": "investigator",
+					"night": "first",
+					"at": "rows.0",
+					"matches": {
+						"target": "@poisoner",
+						"other": "@chef",
+						"characterIds": ["poisoner"],
+						"marked": true
+					}
+				}
+			]
+		},
+		{
+			"name": "lets the Storyteller remove both reminders once they are shown (by their ids, id-7 and id-8)",
+			"source": "https://wiki.bloodontheclocktower.com/Investigator#How_to_Run",
+			"quote": "Remove the Investigator's reminder tokens when convenient.",
+			"cast": ["investigator", "poisoner", "chef", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": ["poisoner", "investigator", "Minion"]
+				},
+				{
+					"reminder": ["chef", "investigator", "Wrong"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.reminders",
+					"matches": [
+						{
+							"characterId": "investigator",
+							"label": "Minion"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"matches": [
+						{
+							"characterId": "investigator",
+							"label": "Wrong"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.reminders.0.reminderId",
+					"is": "id-7"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders.0.reminderId",
+					"is": "id-8"
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-7"
+					}
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-8"
+					}
+				},
+				{
+					"probe": "learnedRoles",
+					"seat": "investigator",
+					"character": "investigator",
+					"night": "first",
+					"at": "rows",
+					"not": true,
+					"includes": {
+						"marked": true
+					}
+				}
+			]
+		}
+	]
+}

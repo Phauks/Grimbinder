@@ -1,0 +1,338 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Demon kills protected player, loses next attack (Sarah is the Chef; the Storyteller marks the Demon Something Bad and picks that it kills no one on night 2, picked during day 1)",
+			"source": "https://wiki.bloodontheclocktower.com/Angel#Examples",
+			"quote": "The Angel protects Sarah. The Demon attacks and kills her. As punishment, the Demon cannot attack on the next night.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "angel"
+				},
+				{
+					"reminder": ["chef", "angel", "Protected"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "angel",
+					"matches": [{}]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"reminder": ["imp", "angel", "Something Bad"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.reminders",
+					"matches": [
+						{
+							"reminderId": "id-8",
+							"label": "Something Bad"
+						}
+					]
+				},
+				{
+					"probe": "pickedEffectOf",
+					"reminder": {
+						"characterId": "angel",
+						"label": "Something Bad"
+					},
+					"at": "effects",
+					"contains": "no-kill"
+				},
+				{
+					"probe": "effectNight",
+					"nightUnderway": false,
+					"is": 2
+				},
+				{
+					"do": {
+						"type": "SetReminderEffect",
+						"reminderId": "id-8",
+						"effect": {
+							"kind": "no-kill",
+							"night": 2
+						}
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"matches": [
+						{
+							"kind": "no-kill",
+							"source": {
+								"characterId": "angel"
+							}
+						}
+					]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "no-kill"
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Protected Demon spared until final-day execution (three players alive; executing the Demon wins for good)",
+			"source": "https://wiki.bloodontheclocktower.com/Angel#Examples",
+			"quote": "Ben is the Demon and is protected by the Angel. The players do not execute him until the final day, at which point they may execute him without penalty.",
+			"cast": ["chef", "imp", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"rule": "angel"
+				},
+				{
+					"reminder": ["imp", "angel", "Protected"]
+				},
+				{
+					"dies": "monk"
+				},
+				{
+					"dies": "poisoner"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "asks at setup which players the Angel protects, from any seat",
+			"source": "https://wiki.bloodontheclocktower.com/Angel#How_to_Run",
+			"quote": "Declare which player or players it is protecting, with their consent. Add the Angel token and their reminders to the Grimoire, and mark each protected player with a PROTECTED reminder.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "angel"
+				},
+				{
+					"probe": "setupReminders",
+					"character": "angel",
+					"matches": [
+						{
+							"label": "Protected",
+							"candidates": ["@0", "@1", "@2", "@3", "@4"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "lets Something Bad go on any player, and offers the Angel as a cause of death",
+			"source": "https://wiki.bloodontheclocktower.com/Angel#How_to_Run",
+			"quote": "If a player marked PROTECTED dies, something bad happens to the player responsible for the death. You may need to mark their character token with the SOMETHING BAD reminder",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "angel"
+				},
+				{
+					"reminder": ["chef", "angel", "Protected"]
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "angel",
+						"label": "Something Bad"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "angel",
+						"label": "Something Bad"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "angel",
+						"label": "Something Bad"
+					},
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "angel",
+						"label": "Something Bad"
+					},
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "angel",
+						"label": "Something Bad"
+					},
+					"seat": 4,
+					"is": []
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "imp",
+					"contains": "angel"
+				}
+			]
+		},
+		{
+			"name": "poisons a player whose Something Bad is picked as poisoned, and lists one picked as mad",
+			"source": "https://wiki.bloodontheclocktower.com/Angel#How_to_Run",
+			"quote": "to remind you that they are now poisoned, or mad, or can’t vote today, or simply as a reminder to decide on what to do later.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "angel"
+				},
+				{
+					"reminder": ["poisoner", "angel", "Something Bad"]
+				},
+				{
+					"reminder": ["monk", "angel", "Something Bad"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.reminders",
+					"matches": [
+						{
+							"reminderId": "id-7",
+							"label": "Something Bad"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.reminders",
+					"matches": [
+						{
+							"reminderId": "id-8",
+							"label": "Something Bad"
+						}
+					]
+				},
+				{
+					"probe": "effectNight",
+					"nightUnderway": false,
+					"is": 1
+				},
+				{
+					"do": {
+						"type": "SetReminderEffect",
+						"reminderId": "id-7",
+						"effect": {
+							"kind": "poisoned",
+							"night": 1
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "SetReminderEffect",
+						"reminderId": "id-8",
+						"effect": {
+							"kind": "mad",
+							"night": 1
+						}
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "poisoner",
+					"matches": {
+						"works": false,
+						"impairments": [
+							{
+								"reason": "poisoned",
+								"source": {
+									"characterId": "angel"
+								}
+							}
+						]
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"matches": [
+						{
+							"group": "madness"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "takes the Angel and its day reminder out of play when it is removed",
+			"source": "https://wiki.bloodontheclocktower.com/Angel#How_to_Run",
+			"quote": "Remove the Angel at any time, declaring when you do so.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "angel"
+				},
+				{
+					"reminder": ["chef", "angel", "Protected"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "angel",
+					"matches": [{}]
+				},
+				{
+					"do": {
+						"type": "RemoveRuleCharacter",
+						"characterId": "angel"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "ruleCharacters",
+					"contains": "angel",
+					"not": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "angel",
+					"is": []
+				}
+			]
+		}
+	]
+}

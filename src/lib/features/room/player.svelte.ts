@@ -3,6 +3,7 @@
  * public table and asks the Storyteller for a name and a seat. The phone's key is its own
  * secret, kept on the device, so it is the same member when it comes back.
  */
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
@@ -224,6 +225,7 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
+					characterArt.offer(this.code, m.art);
 					this.#sounds.follow(m.public);
 					// No name in this room yet: the Profile's name goes, once.
 					if (!m.me?.name && playerName.current && !this.#offeredName) {
@@ -447,6 +449,7 @@ export class RoomPlayer {
 	}
 
 	stop(): void {
+		characterArt.withdraw(this.code);
 		this.#stopPush();
 		this.#socket.stop();
 		this.#sounds.stop();

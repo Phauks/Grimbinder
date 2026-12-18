@@ -1,0 +1,226 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Evil Apprentice gets Assassin, kills Fool (the token is swapped for the Assassin, marked Is The Apprentice)",
+			"source": "https://wiki.bloodontheclocktower.com/Apprentice#Examples",
+			"quote": "The evil Apprentice gains the Assassin ability. That night, they kill the Fool.",
+			"cast": ["apprentice", "fool", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"becomes": ["apprentice", "assassin", "evil"]
+				},
+				{
+					"reminder": ["apprentice", "apprentice", "Is The Apprentice"]
+				},
+				{
+					"reminder": ["fool", "assassin", "Dead"]
+				},
+				{
+					"probe": "trueCharacter",
+					"seat": "apprentice",
+					"is": "apprentice"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "apprentice",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "assassin",
+					"is": null
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "assassin",
+					"includes": {
+						"kind": "survives-first-death",
+						"seatId": "@fool"
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Wrong Tea Lady guess kills the Gambler (not the Chambermaid either: the player is the Apprentice)",
+			"source": "https://wiki.bloodontheclocktower.com/Apprentice#Examples",
+			"quote": "The good Apprentice gains the Chambermaid ability. From now on, they learn who wakes at night. Later, the Gambler guesses that the Apprentice is the Tea Lady. The Gambler dies, because the Apprentice is not the Tea Lady, but the Apprentice.",
+			"cast": ["apprentice", "gambler", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"becomes": ["apprentice", "chambermaid", "good"]
+				},
+				{
+					"reminder": ["apprentice", "apprentice", "Is The Apprentice"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "apprentice",
+					"character": "chambermaid",
+					"night": "other",
+					"is": null,
+					"not": true
+				},
+				{
+					"probe": "deathVerdict",
+					"seat": "gambler",
+					"character": "gambler",
+					"choice": {
+						"seatId": "@apprentice",
+						"characterId": "tealady"
+					},
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@gambler"]
+					}
+				},
+				{
+					"probe": "deathVerdict",
+					"seat": "gambler",
+					"character": "gambler",
+					"choice": {
+						"seatId": "@apprentice",
+						"characterId": "chambermaid"
+					},
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@gambler"]
+					}
+				},
+				{
+					"probe": "deathVerdict",
+					"seat": "gambler",
+					"character": "gambler",
+					"choice": {
+						"seatId": "@apprentice",
+						"characterId": "apprentice"
+					},
+					"matches": {
+						"kind": "no-death",
+						"because": "right-guess"
+					}
+				}
+			]
+		},
+		{
+			"name": "shows the You Are info token, then a Townsfolk if good or a Minion if evil",
+			"source": "https://wiki.bloodontheclocktower.com/Apprentice#How_to_Run",
+			"quote": "During the first night after the Apprentice enters play, wake the Apprentice. Show them the YOU ARE info token, then a Townsfolk or Minion token.",
+			"steps": [
+				{
+					"probe": "stepInfoTokens",
+					"character": "apprentice",
+					"night": "first",
+					"includes": {
+						"id": "you-are"
+					}
+				},
+				{
+					"probe": "rulesOf",
+					"character": "apprentice",
+					"at": "swapsForAbility",
+					"is": {
+						"token": "Is The Apprentice",
+						"good": ["townsfolk"],
+						"evil": ["minion"]
+					}
+				}
+			]
+		},
+		{
+			"name": "puts Is The Apprentice only on the seat whose token was swapped",
+			"source": "https://wiki.bloodontheclocktower.com/Apprentice#How_to_Run",
+			"quote": "In the Grimoire, replace the Apprentice token with that character token, and mark them with the IS THE APPRENTICE reminder.",
+			"cast": ["apprentice", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "apprentice",
+						"label": "Is The Apprentice"
+					},
+					"seat": "apprentice",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "apprentice",
+						"label": "Is The Apprentice"
+					},
+					"seat": "chef",
+					"is": [],
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "gains the swapped token's ability while staying the Apprentice",
+			"source": "https://wiki.bloodontheclocktower.com/Apprentice#How_to_Run",
+			"quote": "That player remains the Apprentice but gains the ability of their character token.",
+			"cast": ["apprentice", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"becomes": ["apprentice", "innkeeper", "good"]
+				},
+				{
+					"reminder": ["apprentice", "apprentice", "Is The Apprentice"]
+				},
+				{
+					"probe": "trueCharacter",
+					"seat": "apprentice",
+					"is": "apprentice"
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": "apprentice",
+					"character": "innkeeper",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "a swapped token marked Is The Apprentice is really the Apprentice, a Traveller",
+			"source": "https://wiki.bloodontheclocktower.com/Apprentice (the Storyteller swaps the Apprentice's token for the gained character and marks it Is The Apprentice, Trevor 2026-10-16)",
+			"cast": ["monk", "imp", "chef"],
+			"steps": [
+				{
+					"reminder": [0, "apprentice", "Is The Apprentice"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@0.characterId",
+					"is": "monk"
+				},
+				{
+					"probe": "trueCharacter",
+					"seat": 0,
+					"is": "apprentice"
+				},
+				{
+					"probe": "isTraveller",
+					"seat": 0,
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "a swapped token marked Is The Apprentice is exiled, not executed",
+			"source": "https://wiki.bloodontheclocktower.com/Apprentice (the Storyteller swaps the Apprentice's token for the gained character and marks it Is The Apprentice, Trevor 2026-10-16)",
+			"cast": ["monk", "imp", "chef"],
+			"steps": [
+				{
+					"reminder": [0, "apprentice", "Is The Apprentice"]
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": 0,
+					"at": "0",
+					"is": "exile"
+				}
+			]
+		}
+	]
+}

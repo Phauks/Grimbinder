@@ -1,7 +1,7 @@
 /**
  * Test support only (never import from app code): the TPI data committed in static/data,
- * loaded with the same parsers the app uses. The rules tests in src/lib/core/rules-tests/characters,
- * src/lib/core/rules-tests/jinxes and src/lib/core/rules read characters and jinxes from here.
+ * loaded with the same parsers the app uses. The characters' tests files (item-tests/) and the
+ * tests in src/lib/core/rules read characters and jinxes from here.
  * Uses `node:fs`, so `src/lib/core/testing/` is excluded from the Worker typecheck.
  */
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,6 @@ import {
 	type CharacterId,
 	type GameData
 } from '#lib/core/data/index.ts';
-import { sheetWithOwnPlaces } from '#lib/core/rules/night/night-order.ts';
 
 const dataDir = new URL('../../../../static/data/', import.meta.url);
 
@@ -70,24 +69,4 @@ export function committedCharacter(id: CharacterId): Character {
 	const character = committedGameData().byId.get(id);
 	if (!character) throw new Error(`roles.json has no character "${id}"`);
 	return character;
-}
-
-/** Whether TPI's night sheet lists the character on the first night and on other nights. */
-export function nightSheetPresence(id: CharacterId): { firstNight: boolean; otherNight: boolean } {
-	const { nightSheet } = committedGameData();
-	return {
-		firstNight: nightSheet.firstNight.includes(id),
-		otherNight: nightSheet.otherNight.includes(id)
-	};
-}
-
-/**
- * One night's order as the engine sees it: TPI's sheet with each character placed by its own
- * `nightOrder` where the sheet doesn't list it (M59), so a test of who wakes before whom holds
- * for official characters run as custom ones too.
- */
-export function committedNightOrder(night: 'firstNight' | 'otherNight'): string[] {
-	const data = committedGameData();
-	const list = data.nightSheet[night];
-	return sheetWithOwnPlaces(list, night === 'firstNight' ? 'first' : 'other', data.characters);
 }

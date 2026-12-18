@@ -173,8 +173,18 @@ export function aliveForEnd(game: Game, seatId: SeatId, characters: CharacterLoo
 
 /** The Demons: by true character, or a reminder that makes them the Demon. */
 export function demonSeats(game: Game, characters: CharacterLookup): SeatId[] {
+	return seatsOfType(game, characters, 'demon');
+}
+
+/**
+ * The seats whose character has `type`; for the Demon type, also a player carrying a token
+ * that makes them the Demon (`carriesDemonToken`).
+ */
+export function seatsOfType(game: Game, characters: CharacterLookup, type: string): SeatId[] {
 	return game.seating.filter(
-		(id) => typeOf(game, id, characters) === 'demon' || carriesDemonToken(game, id, characters)
+		(id) =>
+			typeOf(game, id, characters) === type ||
+			(type === 'demon' && carriesDemonToken(game, id, characters))
 	);
 }
 
