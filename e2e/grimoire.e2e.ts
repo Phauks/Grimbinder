@@ -3,6 +3,7 @@ import { chooseExecution } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { withMotion } from './motion.ts';
 import {
 	addNote,
 	assignNote,
@@ -5057,6 +5058,8 @@ test('the Storm Catcher named character is picked before the day and kept at its
 test("Dusk, Minion info, Demon info and Dawn are drawn as a character's step is", async ({
 	page
 }) => {
+	// It checks the Dusk art moves, then holds still with Reduce motion.
+	await withMotion(page);
 	// Trevor, 2026-11-06: "Minion and demon info need to be treated like character with the
 	// night order steps and eyes and the rest ... Similar to dawn and dusk". Every step opens with
 	// the same parts: its row, then its text as numbered Steps (`step-parts.test.ts` guards the
@@ -6521,6 +6524,8 @@ test('placing the Scarlet Woman\'s "Is The Demon" offers to change her into the 
 test('the night walk-through rises into place, and appears at once with animations off', async ({
 	page
 }) => {
+	// It checks the walk-through rises, then appears at once with Reduce motion.
+	await withMotion(page);
 	phoneStrip();
 	// Trevor (2026-10-19): a transition instead of appearing instantly; the shared `rise`.
 	await startGame(page);

@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { openSettingsDialog, theMenu } from './shell.ts';
 
+// These tests are about animations, so the device starts with Reduce motion off.
+test.use({ reducedMotion: 'no-preference' });
+
 /**
  * One Animations setting for players, Storytellers and spectators alike (Trevor, 2026-11-16):
  * Match device, On or Off in Settings > Theme. While animations are off, `<html>` carries

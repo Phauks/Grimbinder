@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { withMotion } from './motion.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { chooseRulesOnSetup, pickScript, toBoard, chooseScript } from './new-game.ts';
 import { menuButton } from './shell.ts';
@@ -1989,6 +1990,8 @@ test('Hold to see character, a Bag draw setting, shows the token only while held
 test("Slot machine reveal, a Bag draw setting, spins the token before it stops on the player's", async ({
 	page
 }) => {
+	// The spin is an animation.
+	await withMotion(page);
 	// Trevor (2026-10-22): a Bag draw setting, off by default.
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
