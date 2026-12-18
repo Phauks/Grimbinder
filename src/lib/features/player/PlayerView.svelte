@@ -1,5 +1,6 @@
 <script lang="ts">
 	import GroupGames from '#lib/features/friends/GroupGames.svelte';
+	import JoinTabs from '#lib/features/room/JoinTabs.svelte';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -399,17 +400,27 @@
 		<!-- One row for the room, over the tabs (plan J12, no Room tab): Join game's code form
 		     until the phone is in a room; on /play, the room it last joined while it is in it.
 		     Kept in place as the script arrives, so the room stays open. -->
-		{#key roomRow}
-			<PlayerRoom
-				initialCode={join ? (join.code ?? null) : undefined}
-				onCode={join ? openRoom : undefined}
-				onVoting={(v) => (voting = v)}
-				onRoom={(room) => (joinedRoom = room)}
-				onSeatToPick={seatToPick}
-				selectSeat={tab === 'grim' ? undefined : () => (tab = 'grim')}
-			/>
-		{/key}
-		{#if join && !joining}<GroupGames onJoin={openRoom} />{/if}
+		{#snippet roomRowPart()}
+			{#key roomRow}
+				<PlayerRoom
+					initialCode={join ? (join.code ?? null) : undefined}
+					onCode={join ? openRoom : undefined}
+					onVoting={(v) => (voting = v)}
+					onRoom={(room) => (joinedRoom = room)}
+					onSeatToPick={seatToPick}
+					selectSeat={tab === 'grim' ? undefined : () => (tab = 'grim')}
+				/>
+			{/key}
+		{/snippet}
+		<!-- Join game's code form is its Private tab, beside Public games (Trevor, 2026-12-18). -->
+		{#if join && !joining}
+			<JoinTabs>
+				{#snippet privateTab()}
+					{@render roomRowPart()}
+					<GroupGames onJoin={openRoom} />
+				{/snippet}
+			</JoinTabs>
+		{:else}{@render roomRowPart()}{/if}
 		{#if offline}<OfflineGame room={offlineScript.room} />{/if}
 	{/if}
 	{#if voting}

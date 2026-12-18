@@ -17,7 +17,11 @@
 		type CharacterId,
 		type CharacterType
 	} from '#lib/core/data/index.ts';
-	import { gameHasType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		gameShowsType,
+		shownType,
+		typePlural
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CharacterSearchBox from './CharacterSearchBox.svelte';
 	import CharacterPiece from './CharacterPiece.svelte';
@@ -143,10 +147,13 @@
 
 	const groups = $derived.by(() => {
 		// Only the game's own types: a Werewolf game has no Travellers, Fabled or Loric.
-		const found = searchGroups(characters, query, filter, types).filter((g) => gameHasType(g.type));
+		// Ultimate Werewolf lists its Minion and Sorceress with the Werewolves (Trevor, 2026-12-18).
+		const found = searchGroups(characters, query, filter, types, shownType).filter((g) =>
+			gameShowsType(g.type)
+		);
 		if (keepTypes.length === 0 || query.trim() !== '') return found;
 		return types
-			.filter(gameHasType)
+			.filter(gameShowsType)
 			.map((type) => found.find((g) => g.type === type) ?? { type, characters: [] })
 			.filter((g) => g.characters.length > 0 || keepTypes.includes(g.type));
 	});

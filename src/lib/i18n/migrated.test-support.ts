@@ -8,6 +8,9 @@
 export const MIGRATED_PATHS: readonly string[] = [
 	'src/lib/features/shell/',
 	'src/lib/features/word-games/',
+	'src/lib/features/one-night/',
+	'src/routes/one-night/',
+	'src/routes/cheese-thief/',
 	'src/routes/imposter/',
 	'src/routes/undercover/',
 	'src/routes/spyfall/',

@@ -22,6 +22,20 @@ export type WordGame = (typeof WORD_GAMES)[number];
 export const isWordGame = (game: string): game is WordGame =>
 	(WORD_GAMES as readonly string[]).includes(game);
 
+/**
+ * One Night and Cheese Thief: hidden-card games of one night and one vote (Trevor, 2026-12-18).
+ * New game only picks one; its own screen sets it up (Trevor: "The point on the new game screen
+ * is to select what game to play, not the details yet").
+ */
+export const TABLE_GAMES = ['one-night', 'cheese-thief'] as const;
+export type TableGame = (typeof TABLE_GAMES)[number];
+export const isTableGame = (game: string): game is TableGame =>
+	(TABLE_GAMES as readonly string[]).includes(game);
+const TABLE_GAME_NAMES = {
+	'one-night': 'one-night.oneNight',
+	'cheese-thief': 'one-night.cheeseThief'
+} as const satisfies Record<TableGame, string>;
+
 /** The election games (Secret Hitler), each played on its own screen with no script. */
 export const isElectionGame = (game: string): boolean => ELECTION_GAMES.some((g) => g.id === game);
 
@@ -34,9 +48,9 @@ export type PartyGame = (typeof PARTY_GAMES)[number];
 export const isPartyGame = (game: string): game is PartyGame =>
 	(PARTY_GAMES as readonly string[]).includes(game);
 
-/** A game with no script, game mode or special rules: a word, election or party game. */
+/** A game with no script, game mode or special rules: a word, election, table or party game. */
 export const isScriptless = (game: string): boolean =>
-	isWordGame(game) || isElectionGame(game) || isPartyGame(game);
+	isWordGame(game) || isElectionGame(game) || isTableGame(game) || isPartyGame(game);
 
 export function gameOptions(): { value: string; label: string }[] {
 	return [
@@ -48,6 +62,10 @@ export function gameOptions(): { value: string; label: string }[] {
 		...ELECTION_GAMES.map((game) => ({
 			value: game.id,
 			label: t('modes.beta', { name: game.name })
+		})),
+		...TABLE_GAMES.map((game) => ({
+			value: game,
+			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) })
 		})),
 		...PARTY_GAMES.map((game) => ({
 			value: game,
