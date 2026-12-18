@@ -10,14 +10,14 @@
  *     Opens its own room, fakes the Storyteller too and plays a whole game; exits 1 if a step
  *     fails. Players past --seats stay spectators.
  *
- * --site https://beta.grimbinder.com (the default; a join link names its own site), or
+ * --site <the site> (the default is the app's own site; a join link names its own site), or
  * http://localhost:8787 for `npm run preview`. --think 1500: the longest pause, in ms, before a
  * bot answers. --flaky: phones lock their screen now and then. --timeout 60: seconds a step
  * may take. --keep: leave the --storyteller room open at the end.
  */
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { BETA_URL } from './lib/brand-files.ts';
+import { SITE_URL } from '#lib/core/brand.ts';
 import { MAX_MEMBERS } from '#lib/core/sync/room-presence.ts';
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 import { botProblems, playGame } from '#lib/features/test-room/game.ts';
@@ -25,7 +25,7 @@ import { PhoneBot } from '#lib/features/test-room/phone-bot.ts';
 import { FakeStoryteller } from '#lib/features/test-room/storyteller.ts';
 import { JoinQueue } from '#lib/features/test-room/socket.ts';
 
-const DEFAULT_SITE = BETA_URL;
+const DEFAULT_SITE = SITE_URL;
 
 /** Names that read as bots on the board, distinct, one per member a room holds. */
 export const BOT_NAMES = Array.from({ length: MAX_MEMBERS }, (_, i) => `Bot ${i + 1}`);
