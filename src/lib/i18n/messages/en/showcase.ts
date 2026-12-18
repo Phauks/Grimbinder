@@ -50,6 +50,9 @@ export const showcase = {
 	'showcase.scriptsLine': 'Find official and community scripts.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
+	'showcase.art': 'Character art',
+	'showcase.artLine':
+		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
 	'showcase.buildCharacter': 'Character builder',

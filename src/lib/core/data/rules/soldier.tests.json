@@ -1,0 +1,100 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Imp targets Soldier, so nobody dies",
+			"source": "https://wiki.bloodontheclocktower.com/Soldier#Examples",
+			"quote": "The Imp attacks the Soldier. The Soldier does not die, so nobody dies that night.",
+			"cast": ["soldier", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["soldier", "imp", "Dead"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@soldier",
+						"works": true,
+						"source": {
+							"characterId": "soldier",
+							"seatId": "@soldier"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned Soldier dies to Imp's attack",
+			"source": "https://wiki.bloodontheclocktower.com/Soldier#Examples",
+			"quote": "The Poisoner poisons the Soldier, then the Imp attacks the Soldier. The Soldier dies, since they have no ability.",
+			"cast": ["soldier", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "soldier"
+				},
+				{
+					"probe": "protection",
+					"seat": "soldier",
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Soldier dies from Imp's attack",
+			"source": "https://wiki.bloodontheclocktower.com/Soldier#Examples",
+			"quote": "The Imp attacks the Soldier. The Soldier dies, because they are actually the Drunk.",
+			"cast": ["soldier", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"drunk": "soldier"
+				},
+				{
+					"probe": "protection",
+					"seat": "soldier",
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "flags the Soldier as protected on the Demon's night step",
+			"source": "https://wiki.bloodontheclocktower.com/Soldier#How_to_Run",
+			"quote": "During the night, if the Demon attacks the Soldier, the Soldier remains alive. (At dawn, declare that no one died at night.)",
+			"cast": ["soldier", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@soldier",
+						"works": true,
+						"source": {
+							"characterId": "soldier",
+							"seatId": "@soldier"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps the Soldier from the Demon's poisoning too",
+			"source": "https://wiki.bloodontheclocktower.com/Soldier#How_to_Run",
+			"quote": "The Soldier is also protected from all other harmful effects of the Demon's ability, such as poisoning or turning the Soldier evil.",
+			"cast": ["soldier", "chef", "pukka", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["soldier", "pukka", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "soldier",
+					"at": "works",
+					"is": true
+				}
+			]
+		}
+	]
+}

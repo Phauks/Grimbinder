@@ -169,6 +169,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.library',
 				line: 'showcase.libraryLine',
 				target: { page: '/library' }
+			},
+			{
+				// Added in Settings > Icons; kept and listed in the Library (2026-12-17).
+				id: 'art',
+				icon: 'appearance',
+				title: 'showcase.art',
+				line: 'showcase.artLine',
+				target: { page: '/library' }
 			}
 		]
 	},

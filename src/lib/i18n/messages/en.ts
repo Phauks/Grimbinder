@@ -34,6 +34,7 @@ import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
+import { art } from '#lib/i18n/messages/en/art.ts';
 
 /**
  * The English catalog: the source of truth for message keys and their placeholders.
@@ -79,5 +80,6 @@ export const en = {
 	...publicGames,
 	...wordGames,
 	...narrator,
-	...voice
+	...voice,
+	...art
 } as const satisfies Catalog;

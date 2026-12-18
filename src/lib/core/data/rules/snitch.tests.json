@@ -1,0 +1,185 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: All evil players get three not-in-play characters",
+			"source": "https://wiki.bloodontheclocktower.com/Snitch#Examples",
+			"quote": "On the first night, the Demon and its two Minions all learn that the Sage, Innkeeper, and Golem are not in play.",
+			"cast": ["snitch", "chef", "empath", "cerenovus", "pithag", "monk", "vigormortis"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 0,
+						"characterIds": ["sage", "innkeeper", "golem"]
+					}
+				},
+				{
+					"probe": "nightOrder",
+					"night": "first",
+					"at": "steps",
+					"includes": {
+						"id": "demoninfo",
+						"notes": ["Snitch: each Minion also gets 3 bluffs."]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "bluffs",
+					"is": [["sage", "innkeeper", "golem"]]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Demon and Mastermind bluffs match; the rest differ",
+			"source": "https://wiki.bloodontheclocktower.com/Snitch#Examples",
+			"quote": "On the first night, the Demon learns that the Fool, Monk, and Saint are not in play. The Mastermind learns that the Fool, Monk, and Saint are not in play. The Witch learns that the Fool, Flowergirl, and Barber are not in play. The Fearmonger learns that the Noble, Amnesiac, and Heretic are not in play.",
+			"cast": [
+				"snitch",
+				"chef",
+				"mastermind",
+				"empath",
+				"witch",
+				"chambermaid",
+				"fearmonger",
+				"mayor",
+				"nodashii",
+				"clockmaker"
+			],
+			"steps": [
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 0,
+						"characterIds": ["fool", "monk", "saint"]
+					}
+				},
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 1,
+						"characterIds": ["fool", "monk", "saint"]
+					}
+				},
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 2,
+						"characterIds": ["fool", "flowergirl", "barber"]
+					}
+				},
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 3,
+						"characterIds": ["noble", "amnesiac", "heretic"]
+					}
+				},
+				{
+					"probe": "nightOrder",
+					"night": "first",
+					"at": "steps",
+					"includes": {
+						"id": "demoninfo",
+						"notes": ["Snitch: each Minion also gets 3 bluffs."]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "bluffs",
+					"is": [
+						["fool", "monk", "saint"],
+						["fool", "monk", "saint"],
+						["fool", "flowergirl", "barber"],
+						["noble", "amnesiac", "heretic"]
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Pit-Hag creates Snitch; Minions each get three",
+			"source": "https://wiki.bloodontheclocktower.com/Snitch#Examples",
+			"quote": "On the fourth night, the Pit-Hag creates a Snitch. All Minions learn three not-in-play characters.",
+			"cast": ["chef", "empath", "pithag", "monk", "witch", "imp", "mayor"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["chef", "snitch"]
+				},
+				{
+					"probe": "characterChangeSteps",
+					"matches": [
+						{
+							"changed": {
+								"seatId": "@chef",
+								"characterId": "snitch"
+							},
+							"notes": ["Snitch: each Minion learns 3 not-in-play characters tonight."]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "warns when a Minion's three characters include one in play",
+			"source": "https://wiki.bloodontheclocktower.com/Snitch#How_to_Run",
+			"quote": "During the first night, wake a Minion. Show the THESE CHARACTERS ARE NOT IN PLAY info token, then show three not-in-play character tokens.",
+			"cast": ["snitch", "chef", "empath", "cerenovus", "pithag", "monk", "vigormortis"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 0,
+						"characterIds": ["sage", "innkeeper", "golem"]
+					}
+				},
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 1,
+						"characterIds": ["washerwoman", "saint", "mayor"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SetBluffs",
+						"set": 1,
+						"characterIds": ["chef", "saint", "mayor"]
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "bluff-in-play"
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller at Demon info that each Minion gets three too",
+			"source": "https://wiki.bloodontheclocktower.com/Snitch#How_to_Run",
+			"quote": "Put the Minion to sleep. Repeat this process until all Minions have learnt three not-in-play characters.",
+			"cast": ["snitch", "chef", "empath", "cerenovus", "pithag", "monk", "vigormortis"],
+			"steps": [
+				{
+					"probe": "nightOrder",
+					"night": "first",
+					"at": "steps",
+					"includes": {
+						"id": "demoninfo",
+						"notes": ["Snitch: each Minion also gets 3 bluffs."]
+					}
+				}
+			]
+		}
+	]
+}
