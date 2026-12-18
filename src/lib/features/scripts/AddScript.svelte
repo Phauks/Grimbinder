@@ -15,8 +15,7 @@
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
-	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -148,11 +147,11 @@
 	 * and opens in the Library (Trevor, 2026-11-01). Problems are listed like a link's.
 	 */
 	async function addMode(json: unknown, kind: BuildKind) {
-		const known = new Set((await loadOfficialData()).characters.map((c) => c.id));
-		const result =
-			kind === 'special-rule'
-				? customRules.add(json, known)
-				: customModes.add(JSON.stringify(json), known);
+		const result = addSharedModeFile(
+			json,
+			kind === 'special-rule' ? 'special-rule' : 'game-mode',
+			await loadOfficialData()
+		);
 		if (!result.ok) {
 			error = t('library.addMode.failed', {
 				count: result.issues.length,
