@@ -65,6 +65,7 @@
 	);
 
 	const rows = $derived<GameInfoRow[]>([
+		{ key: 'game', label: t('modes.info.game'), value: corner?.game },
 		{ key: 'script', label: t('modes.info.script'), value: meta.name },
 		{ key: 'author', label: t('modes.info.author'), value: meta.author },
 		{ key: 'version', label: t('modes.info.version'), value: corner?.version },
