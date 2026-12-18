@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { walkName, walkNext, walkThrough } from './night-step.ts';
@@ -106,7 +107,7 @@ test('the Day, the Night, Notes and Players are one pane: beside the board, or o
 	expect((await moreViews.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
 	if (sheet) {
 		// Grim goes back to the board, which kept its place under the pane.
-		await bar.getByRole('tab', { name: 'Grim', exact: true }).tap();
+		await openTab(bar, 'Grim');
 		await expect(storytellerPane(page)).toBeHidden();
 	}
 });

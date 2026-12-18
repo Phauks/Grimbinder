@@ -420,14 +420,14 @@
 			name: nameOf(seat),
 			mine: seat.seatId === mine,
 			traveller: characterOf(seat.traveller)?.name,
+			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
 			note: !!notes[seat.seatId]
 		});
 </script>
 
-<!-- Loaded only once a final grimoire arrives: it brings the Storyteller's whole board, which
-     every joining phone would otherwise download before Join game shows. -->
+<!-- Loaded only with a final grimoire, so joining phones don't download the whole board first. -->
 {#if final}{#await import('./FinalGrimoireDialog.svelte') then { default: FinalGrimoireDialog }}<FinalGrimoireDialog
 			bind:open={showFinal}
 			grimoire={final.grimoire}
@@ -477,7 +477,7 @@
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
-				{@const known = characterOf(seat.traveller)}
+				{@const known = characterOf(seat.traveller ?? seat.revealed)}
 				<!-- A Traveller's seat takes only an alignment, shown in its icon's colour. -->
 				{@const team = known && !hiding ? travellerTeam(guesses, seat.seatId)?.team : undefined}
 				<!-- Every guess on the token at once, split when there are two or three (Trevor,
@@ -722,14 +722,14 @@
 		width: 100%;
 		/* No taller than the room above the tab bar, so ring and tray (--foot-room) show
 		   unscrolled (fitAboveBar, Trevor 2026-11-16: B), or with Notes beside, the room above
-		   them (--panel-room). An upright screen keeps 60dvh of ring: a short phone scrolls. */
+		   them (--panel-room). Upright, a 60dvh floor (short phones scroll); beside a pane, none. */
 		height: max(var(--floor), min(var(--tall), var(--fit-height, var(--tall))));
 		--tall: var(--panel-room, calc(75dvh + var(--foot-room, 0rem)));
-		--floor: 40dvh;
+		--floor: var(--board-floor, 40dvh);
 	}
 	@media (orientation: portrait) {
 		.town {
-			--floor: calc(60dvh + var(--foot-room, 0rem));
+			--floor: var(--board-floor, calc(60dvh + var(--foot-room, 0rem)));
 		}
 	}
 	/* On a themed screen the town keeps the board's own surface, as on the Storyteller's. */

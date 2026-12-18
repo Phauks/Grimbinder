@@ -42,6 +42,9 @@ export type NightRule = PartValue<'night'>;
 /** How the game moves through its rounds, and their names (`parts/rounds.ts`). */
 export type RoundsRule = PartValue<'rounds'>;
 
+/** One rules term and its definition (`parts/rulebook.ts`). */
+export type RulebookEntry = PartValue<'rulebook'>[number];
+
 /** Every part of a game (`parts/index.ts`). */
 export type GameParts = { [K in keyof typeof GAME_PARTS]: PartValue<K> };
 

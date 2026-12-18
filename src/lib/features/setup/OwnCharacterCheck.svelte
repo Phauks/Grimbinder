@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import { homebrewJson } from '#lib/core/data/script.ts';
@@ -82,4 +83,10 @@
 		if (character) checkedCharacters.set(checkKey(character), true);
 	}}
 />
-<CharacterBuilderDialog bind:open={builderOpen} {entry} tab={builderTab} onentry={change} />
+<CharacterBuilderDialog
+	bind:open={builderOpen}
+	{entry}
+	tab={builderTab}
+	onentry={change}
+	game={game ? rulesetOf(game.script).id : undefined}
+/>

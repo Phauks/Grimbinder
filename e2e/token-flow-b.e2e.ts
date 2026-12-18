@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { confirmToken, editorAction, heldAction, inHand, pickLook } from './reminder-bank.ts';
@@ -10,7 +11,7 @@ import { confirmToken, editorAction, heldAction, inHand, pickLook } from './remi
 
 async function playerGrim(page: Page) {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const tray = page.getByRole('list', { name: 'Reminder bank' });
 	const make = tray.getByRole('button', { name: 'New token' });
 	await make.scrollIntoViewIfNeeded();

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { emptyCharacterDraft, isEmptyCharacterDraft, parseCharacterDraft } from './draft.ts';
+import {
+	emptyCharacterDraft,
+	gameTypes,
+	isEmptyCharacterDraft,
+	parseCharacterDraft,
+	withGameType
+} from './draft.ts';
 import { parseSavedCharacters } from './saved-characters.ts';
 
 describe('parseCharacterDraft', () => {
@@ -31,6 +37,36 @@ describe('parseCharacterDraft', () => {
 	});
 });
 
+// Trevor, 2026-12-18: the Character builder chooses the game it is built for.
+describe("a character's game", () => {
+	it("offers the game's own types only", () => {
+		expect(gameTypes(undefined)).toEqual([
+			'townsfolk',
+			'outsider',
+			'minion',
+			'demon',
+			'traveller',
+			'fabled',
+			'loric'
+		]);
+		expect(gameTypes('werewolf')).toEqual(['townsfolk', 'demon']);
+	});
+
+	it("keeps the type when the game has it, else takes the game's first", () => {
+		const fields = emptyCharacterDraft().fields;
+		expect(withGameType({ ...fields, team: 'demon' }, 'werewolf').team).toBe('demon');
+		expect(withGameType({ ...fields, team: 'minion' }, 'werewolf').team).toBe('townsfolk');
+	});
+
+	it('starts a new character for the game, and reads it back', () => {
+		const draft = emptyCharacterDraft([], 'mafia');
+		expect(draft.game).toBe('mafia');
+		expect(emptyCharacterDraft([], 'botc')).not.toHaveProperty('game');
+		expect(parseCharacterDraft({ ...draft }).game).toBe('mafia');
+		expect(parseCharacterDraft({ ...draft, game: 'chess' })).not.toHaveProperty('game');
+	});
+});
+
 describe('parseSavedCharacters', () => {
 	it('drops damaged entries and repeats', () => {
 		const entry = { id: 'lamp', name: 'Lamp', team: 'minion', ability: 'Glow.' };
@@ -44,5 +80,17 @@ describe('parseSavedCharacters', () => {
 			]
 		});
 		expect(parsed.characters).toEqual([{ savedId: 'a', entry, updatedAt: 5 }]);
+	});
+
+	it('keeps the game a character is for, when the app plays it', () => {
+		const entry = { id: 'lamp', name: 'Lamp', team: 'townsfolk', ability: 'Glow.' };
+		const parsed = parseSavedCharacters({
+			version: 1,
+			characters: [
+				{ savedId: 'a', entry, game: 'werewolf', updatedAt: 1 },
+				{ savedId: 'b', entry, game: 'chess', updatedAt: 1 }
+			]
+		});
+		expect(parsed.characters.map((c) => c.game)).toEqual(['werewolf', undefined]);
 	});
 });

@@ -90,6 +90,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'spyfall.e2e.ts',
 			'insider.e2e.ts',
 			'werewords.e2e.ts',
+			'secret-hitler.e2e.ts',
 			'fake-artist.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
@@ -195,7 +196,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'players-status.e2e.ts',
 			'start-flow.e2e.ts',
 			'timer-wake-lock.e2e.ts',
-			'traveller-pick.e2e.ts'
+			'traveller-pick.e2e.ts',
+			'werewolf-reveal.e2e.ts'
 		],
 		features: ['day', 'game', 'late-player', 'history']
 	},

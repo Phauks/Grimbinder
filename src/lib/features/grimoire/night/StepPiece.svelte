@@ -4,7 +4,6 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import type { RowMarker } from '#lib/features/characters/character-templates.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
-	import { glossaryKey } from '#lib/features/glossary/wiki-glossary.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import MarkerToken from '#lib/ui/token/MarkerToken.svelte';
 	import { MARKER_ICONS, stepName, type NamedStep } from './night-steps.ts';
@@ -29,8 +28,13 @@
 
 	const isMarker = (id: string): id is NightMarker =>
 		(NIGHT_MARKERS as readonly string[]).includes(id);
-	/** The steps the Glossary has an entry for, by the step's own name (Trevor, 2026-10-18). */
-	const GLOSSARY_STEPS = new Set(['dusk', 'dawn', 'minioninfo', 'demoninfo']);
+	/** The steps the Glossary has an entry for, with its term id (Trevor, 2026-10-18). */
+	const GLOSSARY_STEPS: Readonly<Record<string, string>> = {
+		dusk: 'dusk',
+		dawn: 'dawn',
+		minioninfo: 'minion-info',
+		demoninfo: 'demon-info'
+	};
 	const marker = $derived.by((): RowMarker | undefined => {
 		if (step.character) return undefined;
 		const name = stepName(step);
@@ -38,7 +42,8 @@
 			name,
 			team: step.id === 'minioninfo' || step.id === 'demoninfo' ? 'evil' : 'neutral',
 			picture,
-			info: GLOSSARY_STEPS.has(step.id) ? () => glossaryDialog.show(glossaryKey(name)) : undefined,
+			info:
+				step.id in GLOSSARY_STEPS ? () => glossaryDialog.show(GLOSSARY_STEPS[step.id]) : undefined,
 			infoLabel: `About ${name}`
 		};
 	});
