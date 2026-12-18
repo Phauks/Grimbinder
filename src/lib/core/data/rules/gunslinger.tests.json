@@ -1,0 +1,100 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Voter shot; Imp's execution still proceeds",
+			"source": "https://wiki.bloodontheclocktower.com/Gunslinger#Examples",
+			"quote": "The Imp has been nominated. There are 10 players alive, and five votes for the Imp, so the Imp is about to die. The Gunslinger chooses a voting player to die. They die, and the nomination continues, with the Imp still about to die.",
+			"cast": ["gunslinger", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "dayUseDeath",
+					"character": "gunslinger",
+					"target": "monk",
+					"is": "dies"
+				},
+				{
+					"dies": ["monk", "gunslinger"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@monk.deathCause",
+					"is": "gunslinger"
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Only the day's first vote tally counts",
+			"source": "https://wiki.bloodontheclocktower.com/Gunslinger#Examples",
+			"quote": "The players exile the Thief. Then, the Butler is nominated for execution and gets one vote. This is the first nomination for execution, since the Thief’s exile does not count. The Gunslinger chooses to kill the single voting player. Later that day, the Saint is nominated and six players vote. The Gunslinger cannot use their ability now because this is not the first vote for execution today.",
+			"cast": ["gunslinger", "thief", "butler", "saint", "imp", "chef"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@thief",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@thief"
+					}
+				},
+				{
+					"nominate": ["chef", "butler"]
+				},
+				{
+					"probe": "todaysNominations",
+					"matches": [
+						{
+							"nominee": "@butler"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller by day that the Gunslinger may shoot a voter",
+			"source": "https://wiki.bloodontheclocktower.com/Gunslinger#How_to_Run",
+			"quote": "If the Gunslinger is a new player, you may wish to remind them that they can use their ability.",
+			"cast": ["gunslinger", "chef", "imp", "monk", "poisoner", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"includes": {
+						"characterId": "gunslinger"
+					}
+				}
+			]
+		}
+	]
+}
