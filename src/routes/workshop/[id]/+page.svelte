@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import WorkshopItemPage from '#lib/features/workshop/WorkshopItemPage.svelte';
 	import type { PageProps } from './$types';
 

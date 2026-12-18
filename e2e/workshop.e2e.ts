@@ -415,9 +415,10 @@ test('an art pack is published from the Library and downloaded into another Libr
 
 	const { page } = await signedIn(browser, 'painter');
 	await page.goto('/scripts');
-	await page.getByRole('searchbox').fill(name);
+	// Kind first: the table redraws as the search fills, and a tap meanwhile can miss the drop-down.
 	await page.getByRole('combobox', { name: 'Kind' }).tap();
 	await page.getByRole('option', { name: 'Art packs', exact: true }).tap();
+	await page.getByRole('searchbox').fill(name);
 	await expect(
 		page
 			.getByTestId('workshop-table')
