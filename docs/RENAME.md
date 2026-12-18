@@ -2,7 +2,7 @@
 
 Trevor, 2026-12-17: "our name will be changing in the near future, make sure the framework is ready so that swapping is easy". Everything people see reads the name, tagline, addresses, repository and icons from one file, `src/lib/core/brand.ts`. This checklist is the rest: what that file can't reach.
 
-## 1. In the repository (one PR into beta)
+## 1. In the repository (one PR into main)
 
 - [ ] Change `BRAND` in `src/lib/core/brand.ts`: `name`, `shortName`, `tagline`, `description`, `domain`, `signInEmail`, `fileSlug`, `githubRepo` (if the repository is renamed too, step 3).
 - [ ] Run `npm run brand:sync`. It copies the brand into the files that can't import it (listed in `scripts/lib/brand-files.ts`): the web app manifest, the start-up failure screen (`static/boot-failure.js`), the Apple touch icon link in `src/app.html`, the sign-in sender in `wrangler.jsonc`, the Room bots workflow's site choice and the Question issue form. `scripts/brand-files.test.ts` fails until they match.
@@ -14,7 +14,7 @@ Trevor, 2026-12-17: "our name will be changing in the near future, make sure the
 ## 2. Cloudflare (dashboard, Trevor)
 
 - [ ] Register the new domain and add it to the Cloudflare account.
-- [ ] Attach it to the `grim-games` Worker as a Custom Domain, and serve the beta Preview on `beta.<new domain>` the way `beta.grimbinder.com` is set up today. `wrangler.jsonc` lists no routes on purpose (its comment says why), so this is dashboard only.
+- [ ] Attach it to the `grim-games` Worker as a Custom Domain. `wrangler.jsonc` lists no routes on purpose (its comment says why), so this is dashboard only.
 - [ ] Onboard the new domain under Email Sending (Cloudflare Email Service) before the release, or sign-in emails from `signInEmail` fail.
 - [ ] Decide what the old domain does (below), then add a redirect rule for it if wanted. Keep the old domain registered so old links and printed QR codes still land somewhere.
 
