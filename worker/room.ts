@@ -50,7 +50,6 @@ import {
 	setNewestBuild,
 	setStorytellerBuild,
 	supportsProtocol,
-	townId,
 	townView,
 	unseat,
 	type GrimoireView,
@@ -77,7 +76,7 @@ import {
 } from './room-ledger.ts';
 import { setRoomPushAddress, type PushEnv } from './push.ts';
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
-import { hostTownMessage, tellTowns, townJoined, townShape } from './room-towns.ts';
+import { hostTownMessage, tellTowns, townMessage, welcomeTown } from './room-towns.ts';
 import {
 	roomFriends,
 	roomFriendsView,
@@ -349,19 +348,7 @@ export class Room extends DurableObject<RoomEnv> {
 				ws.serializeAttachment({ role: 'claim', keyHash: hash } satisfies Attachment);
 				return;
 			}
-			if (message.role === 'town') {
-				// A Public Town display: the public table and the script, as every phone has
-				// them, and no member, so it is in no member list or count.
-				const script = await this.ctx.storage.get<ScriptView>('script');
-				if (script) send(ws, script);
-				send(ws, townView(room));
-				// The finished grimoire, as phones get it: the town is the players' grim.
-				const reveal = await this.ctx.storage.get<RevealView>('reveal');
-				if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
-				// Listed in the Storyteller's Players by its key (Trevor, 2026-12-18).
-				await townJoined(this.ctx, ws, townId(hash), message.shape);
-				return;
-			}
+			if (message.role === 'town') return welcomeTown(this.ctx, ws, room, hash, message.shape);
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
@@ -395,10 +382,7 @@ export class Room extends DurableObject<RoomEnv> {
 			await claimMessage(this.transferRoom(), ws, who.keyHash, message, room);
 			return;
 		}
-		if (who?.role === 'town') {
-			if (message.type === 'town-shape') await townShape(this.ctx, ws, who.townId, message.on);
-			return;
-		}
+		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
 		if (!who) return;
 		// Online play's voice and video (spike): its own messages, in room-voice.ts.
 		if (message.type.startsWith('voice-')) {

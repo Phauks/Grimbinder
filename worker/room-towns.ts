@@ -6,11 +6,17 @@
  */
 import {
 	addTown,
+	canReveal,
 	parseTownId,
 	removeTown,
 	renameTown,
+	townId,
 	townsView,
+	townView,
 	type ClientMessage,
+	type RevealView,
+	type RoomState,
+	type ScriptView,
 	type TownBook
 } from '../src/lib/core/sync/room.ts';
 import { closeSocket, send, sendText, type Attachment } from './room-sockets.ts';
@@ -46,7 +52,38 @@ export async function tellTowns(
 }
 
 /** A display joining: listed the first time, by the next free number, and the Storyteller told. */
-export async function townJoined(
+/**
+ * A Public Town display says hello: the public table and the script, as every phone has them,
+ * and no member, so it is in no member list or count. Listed in the Storyteller's Players by
+ * its key (Trevor, 2026-12-18).
+ */
+export async function welcomeTown(
+	ctx: DurableObjectState,
+	ws: WebSocket,
+	room: RoomState,
+	keyHash: string,
+	shape: unknown
+): Promise<void> {
+	const script = await ctx.storage.get<ScriptView>('script');
+	if (script) send(ws, script);
+	send(ws, townView(room));
+	// The finished grimoire, as phones get it: the town is the players' grim.
+	const reveal = await ctx.storage.get<RevealView>('reveal');
+	if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
+	await townJoined(ctx, ws, townId(keyHash), shape);
+}
+
+/** A message from a Public Town display: only its board shape; anything else is ignored. */
+export async function townMessage(
+	ctx: DurableObjectState,
+	ws: WebSocket,
+	id: string,
+	message: ClientMessage
+): Promise<void> {
+	if (message.type === 'town-shape') await townShape(ctx, ws, id, message.on);
+}
+
+async function townJoined(
 	ctx: DurableObjectState,
 	ws: WebSocket,
 	townId: string,
@@ -60,7 +97,7 @@ export async function townJoined(
 }
 
 /** A display switching between the Storyteller's board shape and filling its screen. */
-export async function townShape(
+async function townShape(
 	ctx: DurableObjectState,
 	ws: WebSocket,
 	townId: string,
