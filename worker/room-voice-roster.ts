@@ -1,0 +1,46 @@
+/** Who is in a room's call, read from the room: order, names, seats and pictures. */
+import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
+
+export function rosterOf(room: RoomState): VoiceMember[] {
+	const order = new Map(room.public?.seats.map((seat, i) => [seat.seatId, i]) ?? []);
+	return room.members.map((m) => {
+		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
+		return {
+			memberId: m.memberId,
+			seated: m.seatId !== undefined,
+			...(seat !== undefined && { seat })
+		};
+	});
+}
+
+export function namesOf(room: RoomState): Record<string, string> {
+	const names: Record<string, string> = { [STORYTELLER]: 'Storyteller' };
+	for (const member of room.members) if (member.name) names[member.memberId] = member.name;
+	return names;
+}
+
+/** Where each seated speaker sits, so a device can put their face on their seat. */
+export function seatsOf(room: RoomState): Record<string, string> {
+	const seats: Record<string, string> = {};
+	for (const member of room.members) if (member.seatId) seats[member.memberId] = member.seatId;
+	return seats;
+}
+
+/** Each speaker's own picture, by hash: a member's, and the Storyteller's from the table. */
+export function picturesOf(room: RoomState): Record<string, string> {
+	const pictures: Record<string, string> = {};
+	const storyteller = room.public?.storyteller?.picture;
+	if (storyteller) pictures[STORYTELLER] = storyteller;
+	for (const member of room.members) if (member.picture) pictures[member.memberId] = member.picture;
+	return pictures;
+}
+
+/**
+ * What of the room decides who hears whom: its members, their seats and their names. A seat
+ * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
+ * only their own camera, a player saw both).
+ */
+export function voiceRosterKey(room: RoomState): string {
+	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room), seatsOf(room)]);
+}

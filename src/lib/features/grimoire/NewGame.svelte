@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { toScript } from '#lib/core/data/index.ts';
+	import { toScript, type LoadedScript } from '#lib/core/data/index.ts';
 	import {
 		QUICK_PLAY_ID,
 		quickPlayScript,
@@ -56,16 +56,12 @@
 		isPartyGame,
 		isScriptless,
 		isTableGame,
-		isWordGame
+		isWordGame,
+		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
 	import ElectionCreate from '#lib/features/elections/ElectionCreate.svelte';
 	import CreateTableGame from '#lib/features/one-night/CreateTableGame.svelte';
-	import FakeArtistSetup from '#lib/features/word-games/FakeArtistSetup.svelte';
-	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
-	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
-	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
-	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
-	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
+	import CreateWordGame from '#lib/features/word-games/CreateWordGame.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 
 	interface Props {
@@ -149,6 +145,13 @@
 	 * or a secret word game, which has its own setup in place of the script and game mode.
 	 */
 	let game = $state('botc');
+	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
+	const ownGame = $derived(ownGameOf(game));
+	function playing(loaded: LoadedScript): LoadedScript {
+		return ownGame
+			? { ...loaded, meta: { ...loaded.meta, game: ownGame, ruleset: ownGame.id } }
+			: loaded;
+	}
 	function chooseGame(next: string) {
 		game = next;
 		if (isScriptless(next) || gameOfChoice(edition) === next) return;
@@ -174,7 +177,7 @@
 		const data = officialData.current;
 		if (!data) return undefined;
 		try {
-			return rulesetOf(loadScriptChoice(edition, data));
+			return rulesetOf(playing(loadScriptChoice(edition, data)));
 		} catch {
 			return undefined;
 		}
@@ -262,7 +265,7 @@
 		starting = true;
 		saveDraft({ edition, players });
 		try {
-			const loaded = loadScriptChoice(choice, await loadOfficialData());
+			const loaded = playing(loadScriptChoice(choice, await loadOfficialData()));
 			await openPlayersOnly(loaded, scriptChoiceSource(choice), {
 				fresh: true,
 				...(seatsKept && lastTown ? { keepSeats: lastTown } : {})
@@ -279,7 +282,7 @@
 		saveDraft({ edition, players });
 		try {
 			const data = await loadOfficialData();
-			const loaded = loadScriptChoice(edition, data);
+			const loaded = playing(loadScriptChoice(edition, data));
 			// The kept seats, else the default 8, or fewer for a script made for fewer
 			// (Teensyville: 6).
 			const count =
@@ -352,19 +355,7 @@
 		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
 	{:else if isWordGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
-		{#if game === 'undercover'}
-			<UndercoverSetup />
-		{:else if game === 'spyfall'}
-			<SpyfallSetup />
-		{:else if game === 'insider'}
-			<InsiderSetup />
-		{:else if game === 'werewords'}
-			<WerewordsSetup />
-		{:else if game === 'fake-artist'}
-			<FakeArtistSetup />
-		{:else}
-			<ImposterSetup />
-		{/if}
+		<CreateWordGame {game} />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
@@ -375,6 +366,7 @@
 			bind:modeId
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
+			{ownGame}
 			beforeStart={(count) => publicSection?.start(count) ?? true}
 			{roomKept}
 		>

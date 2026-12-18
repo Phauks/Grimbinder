@@ -28,7 +28,10 @@ import {
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
 import {
 	canReceive,
+	markEmpty,
+	nextEmptyRetry,
 	noChanges,
+	onlySending,
 	pullChanges,
 	wantedTracks,
 	type Publication,
@@ -42,6 +45,7 @@ import {
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { namesOf, picturesOf, rosterOf, seatsOf, voiceRosterKey } from './room-voice-roster.ts';
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
 import {
 	allowedTracks,
@@ -122,40 +126,6 @@ function serial(
 	return next;
 }
 
-function rosterOf(room: RoomState): VoiceMember[] {
-	const order = new Map(room.public?.seats.map((seat, i) => [seat.seatId, i]) ?? []);
-	return room.members.map((m) => {
-		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
-		return {
-			memberId: m.memberId,
-			seated: m.seatId !== undefined,
-			...(seat !== undefined && { seat })
-		};
-	});
-}
-
-function namesOf(room: RoomState): Record<string, string> {
-	const names: Record<string, string> = { [STORYTELLER]: 'Storyteller' };
-	for (const member of room.members) if (member.name) names[member.memberId] = member.name;
-	return names;
-}
-
-/** Where each seated speaker sits, so a device can put their face on their seat. */
-function seatsOf(room: RoomState): Record<string, string> {
-	const seats: Record<string, string> = {};
-	for (const member of room.members) if (member.seatId) seats[member.memberId] = member.seatId;
-	return seats;
-}
-
-/** Each speaker's own picture, by hash: a member's, and the Storyteller's from the table. */
-function picturesOf(room: RoomState): Record<string, string> {
-	const pictures: Record<string, string> = {};
-	const storyteller = room.public?.storyteller?.picture;
-	if (storyteller) pictures[STORYTELLER] = storyteller;
-	for (const member of room.members) if (member.picture) pictures[member.memberId] = member.picture;
-	return pictures;
-}
-
 function send(ws: WebSocket, message: VoiceServerMessage): void {
 	sendText(ws, JSON.stringify(message));
 }
@@ -225,6 +195,21 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 }
 
 /**
+ * A device turned its camera or microphone on or off: whether that changed anything. Back on,
+ * its tracks of that kind may be asked for again at once.
+ */
+function switchTrack(pub: Publication, type: 'voice-camera' | 'voice-mic', on: boolean): boolean {
+	const flag = type === 'voice-camera' ? 'cameraOff' : 'micOff';
+	if (!pub[flag] === on) return false;
+	if (on) {
+		delete pub[flag];
+		const kind = type === 'voice-camera' ? 'video' : 'audio';
+		for (const track of pub.tracks) if (track.kind === kind) delete pub.empty?.[track.name];
+	} else pub[flag] = true;
+	return true;
+}
+
+/**
  * Brings one device's received tracks up to date: closes what it may no longer receive at
  * once, and offers what it now may. Skipped (and marked) while it owes an answer.
  */
@@ -265,7 +250,7 @@ async function syncOne(
 			level
 		)
 	);
-	const changes = pullChanges(have, wanted);
+	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
 	if (noChanges(changes)) return;
 	if (changes.close.length) {
 		const mids = changes.close.map((pull) => pull.mid);
@@ -291,6 +276,9 @@ async function syncOne(
 		const offered: Pull[] = [];
 		changes.add.forEach((wanted, i) => {
 			const got = result.tracks[i];
+			const from = state.pubs[wanted.speaker];
+			if (got?.errorCode === 'empty_track_error' && from) markEmpty(from, wanted.track, Date.now());
+			else if (got?.mid && !got.errorCode) delete from?.empty?.[wanted.track];
 			if (got?.mid && !got.errorCode) {
 				const pull: Pull = { speaker: wanted.speaker, track: wanted.track, mid: got.mid };
 				if (wanted.layer) pull.layer = wanted.layer;
@@ -362,6 +350,29 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
+	retryEmpty(host, sfu, room, nextEmptyRetry(state.pubs));
+}
+
+/** The room each call's last sync saw, so a timed retry follows later joins and moves. */
+const lastRoom = new WeakMap<DurableObjectState, RoomState>();
+const retrying = new WeakSet<DurableObjectState>();
+
+/** Asks again for tracks the SFU called empty once they may be, unless a sync already will. */
+function retryEmpty(host: VoiceHost, sfu: Sfu, room: RoomState, at: number | undefined): void {
+	lastRoom.set(host.ctx, room);
+	if (at === undefined || retrying.has(host.ctx)) return;
+	retrying.add(host.ctx);
+	setTimeout(
+		() => {
+			retrying.delete(host.ctx);
+			void serial(host.ctx, async () => {
+				const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+				const latest = lastRoom.get(host.ctx);
+				if (voice && hasMedia(voice) && latest) await syncAll(host, sfu, latest);
+			}).catch((error: unknown) => console.error('voice retry', String(error)));
+		},
+		Math.max(0, at - Date.now()) + 100
+	);
 }
 
 /**
@@ -647,12 +658,10 @@ async function voiceStep(
 				await syncAll(host, sfu, room);
 				return;
 			}
-			if (message.type === 'voice-camera') {
+			if (message.type === 'voice-camera' || message.type === 'voice-mic') {
 				const state = await loadSfu(ctx);
 				const pub = state.pubs[speaker];
-				if (!pub || !pub.cameraOff === message.on) return;
-				if (message.on) delete pub.cameraOff;
-				else pub.cameraOff = true;
+				if (!pub || !switchTrack(pub, message.type, message.on)) return;
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
 				return;
@@ -733,15 +742,6 @@ async function voiceStep(
 			send(ws, { type: 'voice-error', reason: message.type });
 		}
 	}
-}
-
-/**
- * What of the room decides who hears whom: its members, their seats and their names. A seat
- * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
- * only their own camera, a player saw both).
- */
-function voiceRosterKey(room: RoomState): string {
-	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room), seatsOf(room)]);
 }
 
 /** The roster each room's call last followed; forgotten when the room sleeps, which is fine. */

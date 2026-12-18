@@ -10,6 +10,7 @@ import {
 	type CreatedRecap
 } from '../src/lib/features/history/recap-share-api.ts';
 import { allowed, base64url, hashKey, type ShareEnv } from './share.ts';
+import { readCappedText } from '../src/lib/core/sync/request-body.ts';
 
 export interface RecapEnv extends ShareEnv {
 	RECAPS: DurableObjectNamespace<SharedRecap>;
@@ -53,8 +54,8 @@ export class SharedRecap extends DurableObject<RecapEnv> {
 
 /** The recap as compact JSON, or an error message. */
 async function readRecapBody(request: Request): Promise<string | { error: string }> {
-	const raw = await request.text();
-	if (new TextEncoder().encode(raw).length > MAX_RECAP_BYTES) return { error: 'Too large' };
+	const raw = await readCappedText(request, MAX_RECAP_BYTES);
+	if (raw === undefined) return { error: 'Too large' };
 	let json: unknown;
 	try {
 		json = JSON.parse(raw);

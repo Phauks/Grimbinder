@@ -9,6 +9,7 @@
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
 import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
+import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
@@ -19,7 +20,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 
 /**
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
- * art pack a picture for each of some characters, 2026-12-18).
+ * art pack a picture for each of some characters, a background one of the app's scenes with
+ * its settings, 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -28,7 +30,8 @@ export const WORKSHOP_KINDS = [
 	'script',
 	'character',
 	'collection',
-	'art-pack'
+	'art-pack',
+	'background'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
@@ -41,7 +44,11 @@ export const WORKSHOP_TAGS = [
 	'Chaotic',
 	'Information heavy',
 	'Homebrew characters',
-	'No night deaths'
+	'No night deaths',
+	'Moving',
+	'Still',
+	'Dark',
+	'Calm'
 ] as const;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[number];
 
@@ -224,6 +231,9 @@ export function parseItemPath(
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 
+/** Kinds that fit any game, so an item of them may name a game or none: a background fits any board. */
+export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background'];
+
 /** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
 	if (typeof value !== 'string') return undefined;
@@ -244,6 +254,7 @@ function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
 export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'script') return Array.isArray(file) && file.length > 0;
 	if (kind === 'art-pack') return readArtPack(file).ok;
+	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);
@@ -292,8 +303,16 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
 	if (typeof body.listed !== 'boolean') return undefined;
 
+	// A game names none; a kind that fits any game may name one or none.
 	const game = body.game;
-	if (kind === 'game' ? game !== undefined : typeof game !== 'string' || !GAME_ID.test(game)) {
+	const gameValid = typeof game === 'string' && GAME_ID.test(game);
+	if (
+		kind === 'game'
+			? game !== undefined
+			: GAME_OPTIONAL_KINDS.includes(kind)
+				? game !== undefined && !gameValid
+				: !gameValid
+	) {
 		return undefined;
 	}
 	const players = readPlayers(body.players);

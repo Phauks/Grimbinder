@@ -10,6 +10,7 @@
  * `SAVED_GAME_VERSION` (saved-game-version.ts). Games saved in the old shape then stop opening.
  */
 import { APP_NAME } from '#lib/core/brand.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { scriptLogo } from '#lib/core/data/script-logo.ts';
 import { scriptEdition } from '#lib/core/data/script.ts';
 import type { GameId } from '#lib/core/model/index.ts';
@@ -33,6 +34,8 @@ export interface SavedGameSummary {
 	savedAt: number;
 	createdAt: number;
 	scriptName?: string;
+	/** The game its script plays (`rulesetOf`): History lists each game's own and names its teams. */
+	game: string;
 	/** The script's logo (`scriptLogo`), for the list (Trevor, 2026-10-18); read from the save, not stored. */
 	scriptLogo?: string;
 	seatCount: number;
@@ -180,7 +183,8 @@ export function summariseSavedGame(saved: SavedGame): SavedGameSummary {
 		savedAt: saved.savedAt,
 		createdAt: created?.createdAt ?? saved.savedAt,
 		seatCount: 0,
-		days: 0
+		days: 0,
+		game: rulesetOf(created?.script).id
 	};
 	// Script and seat count at the cursor, without replaying the whole game.
 	let script = created?.script;
@@ -194,6 +198,7 @@ export function summariseSavedGame(saved: SavedGame): SavedGameSummary {
 		}
 	}
 	if (script?.meta?.name) summary.scriptName = script.meta.name;
+	summary.game = rulesetOf(script).id;
 	const logo = script && gameScriptLogo(script);
 	if (logo) summary.scriptLogo = logo;
 	summary.seatCount = seats;

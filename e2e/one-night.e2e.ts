@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame } from './new-game.ts';
+import { addPlayers, chooseGame } from './new-game.ts';
 import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
 
 /**
@@ -24,8 +24,7 @@ test('New game picks One Night, and its own screen sets it up and deals', async 
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/one-night$/);
 
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of ['Alex', 'Bea', 'Cal'].entries()) await names.nth(i).fill(name);
+	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
 	// Online play is listed, switched off until it's built.
 	await page.getByTestId('played-on').tap();

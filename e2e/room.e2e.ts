@@ -460,6 +460,11 @@ test('after End game a phone rates the game in half stars and sends accolades', 
 	// The feedback stays with the script too (Trevor, 2026-10-20): History's Scripts table
 	// rates Trouble Brewing from its games, and the rating opens their feedback.
 	await page.goto('/history');
+	// The game's own stats (Trevor, 2026-12-18): its name in By game picks it.
+	await page
+		.getByTestId('history-games')
+		.getByRole('button', { name: 'Blood on the Clocktower', exact: true })
+		.tap();
 	const scripts = page.getByTestId('history-scripts');
 	const rating = scripts.getByRole('button', { name: '3 of 5' });
 	await rating.tap();
@@ -1775,13 +1780,16 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	const full = (await phone
 		.getByRole('button', { name: 'Full screen', exact: true })
 		.boundingBox())!;
-	for (const control of ['hide-guesses', 'match-shape']) {
-		const box = (await phone.getByTestId(control).boundingBox())!;
-		expect(box.y, control).toBeGreaterThanOrEqual(town.y);
-		expect(box.y + box.height, control).toBeLessThan(town.y + town.height * 0.2);
-		expect(Math.abs(box.y + box.height / 2 - (full.y + full.height / 2)), control).toBeLessThan(2);
-		expect(box.x + box.width, control).toBeLessThan(full.x);
-	}
+	const shape = (await phone.getByTestId('match-shape').boundingBox())!;
+	expect(shape.y).toBeGreaterThanOrEqual(town.y);
+	expect(shape.y + shape.height).toBeLessThan(town.y + town.height * 0.2);
+	expect(Math.abs(shape.y + shape.height / 2 - (full.y + full.height / 2))).toBeLessThan(2);
+	expect(shape.x + shape.width).toBeLessThan(full.x);
+	// Hide guesses is the game screen's toolbar's (Trevor, 2026-12-18), not the town's.
+	await expect(phone.getByTestId('player-grim').getByTestId('hide-guesses')).toHaveCount(0);
+	await expect(
+		phone.getByRole('toolbar', { name: 'Your grim' }).getByTestId('hide-guesses')
+	).toBeVisible();
 	// Each corner line follows the Storyteller's eyes in Game info (Trevor, 2026-10-24).
 	const info = await openGameInfo(page);
 	await info.getByRole('button', { name: 'Author on the board' }).tap();

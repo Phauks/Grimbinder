@@ -7,30 +7,32 @@
 
 	/**
 	 * How the table plays (Trevor, 2026-12-18: "If everyone had their own computer the one phone
-	 * doesn't make sense. Design for multiple options"): one phone passed round, or each player's
-	 * own device in a room, the host's device keeping no one's card; online play over a call is
-	 * listed, switched off, until it is built, so nothing moves when it arrives. Every way runs
-	 * the same moves (core/one-night/*-party.ts).
+	 * doesn't make sense. Design for multiple options"): one phone passed round, each player's own
+	 * device in a room, or online over a call. Every way is listed, the ones a game can't play
+	 * yet switched off, so nothing moves when they arrive. A game whose own devices are built
+	 * (`game`, One Night and Cheese Thief, core/one-night/*-party.ts) remembers the choice; the
+	 * word games play on one phone for now.
 	 */
 	interface Props {
-		game: TableGame;
+		game?: TableGame;
 	}
 
 	let { game }: Props = $props();
+	const built = $derived<readonly PlayedOn[]>(game ? PLAYED_ON_BUILT : ['phone']);
 </script>
 
 <PageSection title={t('one-night.playedOn')}>
 	<Select
 		label={t('one-night.playedOn')}
 		hideLabel
-		value={playedOn.get(game)}
+		value={game ? playedOn.get(game) : 'phone'}
 		options={PLAYED_ON.map((on) => ({
 			value: on,
 			label: t(`one-night.on.${on}`),
 			description: t(`one-night.on.${on}Line`),
-			disabled: !PLAYED_ON_BUILT.includes(on)
+			disabled: !built.includes(on)
 		}))}
-		onChange={(v) => playedOn.set(game, v as PlayedOn)}
+		onChange={(v) => game && playedOn.set(game, v as PlayedOn)}
 		testid="played-on"
 	/>
 </PageSection>
