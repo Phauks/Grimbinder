@@ -15,9 +15,10 @@ import {
 	type WorkshopItem,
 	type WorkshopMine,
 	type WorkshopPage,
-	type WorkshopPublish,
+	type WorkshopPublishRequest,
 	type WorkshopPublishResult,
-	type WorkshopVersion
+	type WorkshopVersion,
+	workshopChecksum
 } from '../src/lib/core/workshop/workshop.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 
@@ -39,7 +40,7 @@ export interface WorkshopApi {
 	publish(
 		author: string,
 		authorName: string,
-		item: WorkshopPublish,
+		item: WorkshopPublishRequest,
 		now: number
 	): Promise<WorkshopPublishResult>;
 	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
@@ -136,6 +137,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				notes TEXT NOT NULL,
 				file TEXT,
 				tests TEXT,
+				checksum TEXT,
 				PRIMARY KEY (item, version)
 			);
 			CREATE TABLE IF NOT EXISTS favourite (
@@ -145,6 +147,34 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			);
 			CREATE INDEX IF NOT EXISTS favourite_item ON favourite (item);
 		`);
+		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(version)').toArray();
+		// Each version's tests file (M100, 2026-12-18): a Workshop made before it has no column.
+		if (!columns.some((c) => c.name === 'tests')) {
+			this.sql.exec('ALTER TABLE version ADD COLUMN tests TEXT');
+		}
+		// Each version's checksum (Trevor, 2026-12-18). Versions published before it get theirs
+		// once, from the file and tests they kept.
+		if (!columns.some((c) => c.name === 'checksum')) {
+			this.sql.exec('ALTER TABLE version ADD COLUMN checksum TEXT');
+			void ctx.blockConcurrencyWhile(() => this.addChecksums());
+		}
+	}
+
+	private async addChecksums(): Promise<void> {
+		const kept = this.sql
+			.exec<{ item: string; version: number; file: string; tests: string | null }>(
+				'SELECT item, version, file, tests FROM version WHERE file IS NOT NULL'
+			)
+			.toArray();
+		for (const v of kept) {
+			const tests = v.tests === null ? undefined : JSON.parse(v.tests);
+			this.sql.exec(
+				'UPDATE version SET checksum = ? WHERE item = ? AND version = ?',
+				await workshopChecksum(JSON.parse(v.file), tests),
+				v.item,
+				v.version
+			);
+		}
 	}
 
 	private row(id: string): ItemRow | undefined {
@@ -165,13 +195,17 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const row = this.row(id);
 		if (!row) return undefined;
 		const versions = this.sql
-			.exec<{ version: number; at: number; notes: string; kept: number }>(
-				`SELECT version, at, notes, file IS NOT NULL AS kept FROM version
+			.exec<{ version: number; at: number; notes: string; kept: number; checksum: string | null }>(
+				`SELECT version, at, notes, file IS NOT NULL AS kept, checksum FROM version
 					WHERE item = ? ORDER BY version DESC`,
 				id
 			)
 			.toArray()
-			.map((v): WorkshopVersion => ({ ...v, kept: v.kept === 1 }));
+			.map(({ checksum, ...v }): WorkshopVersion => ({
+				...v,
+				kept: v.kept === 1,
+				...(checksum === null ? {} : { checksum })
+			}));
 		const rows = new Map<string, ItemRow | undefined>();
 		const needsOf = (need: string) => {
 			if (!rows.has(need)) rows.set(need, this.row(need));
@@ -196,8 +230,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	/** The newest version's file, not counted: a look before downloading. */
 	async file(id: string): Promise<WorkshopDownload | undefined> {
 		const found = this.sql
-			.exec<{ version: number; file: string; tests: string | null }>(
-				`SELECT version.version, version.file, version.tests FROM item JOIN version
+			.exec<{ version: number; file: string; tests: string | null; checksum: string }>(
+				`SELECT version.version, version.file, version.tests, version.checksum FROM item JOIN version
 					ON version.item = item.id AND version.version = item.version WHERE item.id = ?`,
 				id
 			)
@@ -207,14 +241,15 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			id,
 			version: found.version,
 			file: JSON.parse(found.file),
-			...(found.tests === null ? {} : { tests: JSON.parse(found.tests) })
+			...(found.tests === null ? {} : { tests: JSON.parse(found.tests) }),
+			checksum: found.checksum
 		};
 	}
 
 	async publish(
 		author: string,
 		authorName: string,
-		item: WorkshopPublish,
+		item: WorkshopPublishRequest,
 		now: number
 	): Promise<WorkshopPublishResult> {
 		const missing = item.needs.some((need) => !this.row(need));
@@ -267,17 +302,19 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			);
 		}
 		this.sql.exec(
-			'INSERT INTO version (item, version, at, notes, file, tests) VALUES (?, ?, ?, ?, ?, ?)',
+			`INSERT INTO version (item, version, at, notes, file, tests, checksum)
+				VALUES (?, ?, ?, ?, ?, ?, ?)`,
 			id,
 			version,
 			now,
 			item.notes,
 			JSON.stringify(item.file),
-			item.tests === undefined ? null : JSON.stringify(item.tests)
+			item.tests === undefined ? null : JSON.stringify(item.tests),
+			item.checksum
 		);
 		// Older versions keep their notes; only the newest few keep their files and tests.
 		this.sql.exec(
-			'UPDATE version SET file = NULL, tests = NULL WHERE item = ? AND version <= ?',
+			'UPDATE version SET file = NULL, tests = NULL, checksum = NULL WHERE item = ? AND version <= ?',
 			id,
 			version - KEPT_FILES
 		);

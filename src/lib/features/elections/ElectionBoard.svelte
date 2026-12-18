@@ -9,8 +9,8 @@
 	import ElectionTracks from './ElectionTracks.svelte';
 
 	/**
-	 * An election game's board: the seats round the ring, each marked with its office and its
-	 * vote, and the tracks in the middle (Trevor, 2026-12-18, picked "A: on the board"). On a
+	 * An election game's board: the seats round the ring, each marked with its office, its vote
+	 * and its quest card played, and the tracks in the middle (Trevor, 2026-12-18, picked "A: on the board"). On a
 	 * phone the ring has no room in its middle, so the tracks sit under it and the board scrolls.
 	 * Everyone sees the same board: a player's phone, a shared device and a Public Town alike.
 	 */
@@ -19,13 +19,15 @@
 		table: TableView;
 		/** On a phone (no room for the pane beside): the tracks go under the ring. */
 		phone: boolean;
+		/** With the pane under it (an upright tablet): the board fits the room above the pane. */
+		under?: boolean;
 		/** The board's corner: the game's name and round. */
 		corner: Snippet;
 		/** The board's top bar: the way back and the game's own buttons. */
 		toolbar: Snippet;
 	}
 
-	let { rules, table, phone, corner, toolbar }: Props = $props();
+	let { rules, table, phone, under = false, corner, toolbar }: Props = $props();
 
 	let width = $state(0);
 	let height = $state(0);
@@ -42,7 +44,7 @@
 		const marks: { text: string; kind?: 'office' | 'off' | 'done' }[] = [];
 		if (table.phase === 'over') return marks;
 		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'office' });
-		if (seat === table.partner)
+		if (table.nominated.includes(seat))
 			marks.push({
 				text: table.phase === 'vote' ? `${rules.words.partner}?` : rules.words.partner,
 				kind: 'office'
@@ -55,11 +57,22 @@
 					? { text: t('elections.mark.voted'), kind: 'done' }
 					: { text: t('elections.mark.voting') }
 			);
+		if (table.phase === 'quest' && table.nominated.includes(seat))
+			marks.push(
+				table.played[seat]
+					? { text: t('elections.mark.played'), kind: 'done' }
+					: { text: t('elections.mark.playing') }
+			);
 		return marks;
 	}
 </script>
 
-<div class="board" data-phone={phone || undefined} data-testid="election-board">
+<div
+	class="board"
+	data-phone={phone || undefined}
+	data-under={under || undefined}
+	data-testid="election-board"
+>
 	<header class="toolbar">{@render toolbar()}</header>
 	<div class="ring" bind:clientWidth={width} bind:clientHeight={height}>
 		{#each table.names as name, seat (seat)}
@@ -101,7 +114,8 @@
 		padding: var(--space-2);
 		box-sizing: border-box;
 	}
-	.board[data-phone] {
+	.board[data-phone],
+	.board[data-under] {
 		min-height: 0;
 	}
 	.toolbar {

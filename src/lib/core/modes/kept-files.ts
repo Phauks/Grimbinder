@@ -52,8 +52,31 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 			? { ...file, game: { ...file.game, types: file.game.types.map(roleBefore26) } }
 			: file,
 	// 27 let a mode change parts of its game (`game` in a mode file): older files read unchanged.
-	26: (file) => file
+	26: (file) => file,
+	// 28 made `rounds` a list of named phases (Trevor, 2026-12-18): a file's nights and days
+	// become its night phase then its day phase, with the same names.
+	27: (file) =>
+		isObject(file.game) && isObject(file.game.rounds) && file.game.rounds.kind === 'night-day'
+			? { ...file, game: { ...file.game, rounds: phasesBefore28(file.game.rounds) } }
+			: file
 };
+
+/** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */
+function phasesBefore28(rounds: Record<string, unknown>): Record<string, unknown> {
+	const { night, day, firstNightNumber, firstNight, nightOrder } = rounds;
+	return {
+		phases: [
+			{
+				runs: 'night',
+				name: night,
+				...(firstNightNumber === undefined ? {} : { firstNumber: firstNightNumber }),
+				...(firstNight === undefined ? {} : { first: firstNight })
+			},
+			{ runs: 'day', name: day }
+		],
+		nightOrder
+	};
+}
 
 /** The role a type had, by its id, until revision 26 gave each type its own. */
 function roleBefore26(type: unknown): unknown {

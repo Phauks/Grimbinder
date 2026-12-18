@@ -38,6 +38,7 @@ export const voice = {
 	'voice.call.rename': 'Change your name, {name}',
 	'voice.call.pin': 'Pin {name}',
 	'voice.call.unpin': 'Unpin {name}',
+	'voice.call.joining': 'Joining the call',
 	// The call's upkeep (CallHealth): devices, Mirror my camera, the microphone check.
 	'voice.health.mic': 'Microphone',
 	'voice.health.camera': 'Camera',

@@ -59,7 +59,10 @@ export const showcase = {
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
 	'showcase.secretHitler': 'Secret Hitler',
 	'showcase.secretHitlerLine':
-		'Elect a government and pass its cards in secret, with the tracks on the board, on one device passed round.',
+		'Elect a government and pass its cards in secret, with the tracks on the board, on everyone’s own device or one passed round.',
+	'showcase.avalon': 'Avalon',
+	'showcase.avalonLine':
+		'Approve each quest’s team, play Success or Fail face down, and give the Assassin one chance to name Merlin.',
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',

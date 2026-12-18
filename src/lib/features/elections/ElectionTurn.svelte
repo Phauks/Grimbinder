@@ -15,7 +15,8 @@
 
 	/**
 	 * What one seat does now in an election game: the leader's nomination, everyone's vote, the
-	 * government's cards, a veto and a power; otherwise whom the table waits for. The same on a
+	 * government's cards, a veto and a power, a quest card and the last chance; otherwise whom
+	 * the table waits for. The same on a
 	 * player's own phone and on a shared device once its holder is through the gate.
 	 */
 	interface Props {
@@ -32,22 +33,33 @@
 	const living = $derived(table.names.filter((_, seat) => !table.dead[seat]).length);
 	const votedCount = $derived(table.voted.filter(Boolean).length);
 
-	// What this seat has picked, before it confirms: a seat, or a card in its hand.
-	let seat = $state<number | undefined>();
+	// What this seat has picked, before it confirms: seats (one, or a quest's team), or a card.
+	let picked = $state<number[]>([]);
 	let card = $state<number | undefined>();
+	const seat = $derived(picked.length === 1 ? picked[0] : undefined);
+	/** How many seats this step picks: the team for a nomination, else one. */
+	const most = $derived(table.phase === 'nominate' ? table.teamSize : 1);
 	$effect(() => {
 		// A new step starts with nothing picked.
 		void table.phase;
 		void table.round;
-		seat = undefined;
+		picked = [];
 		card = undefined;
 	});
 
+	function pick(choice: number) {
+		if (picked.includes(choice)) picked = picked.filter((p) => p !== choice);
+		else if (most === 1) picked = [choice];
+		else if (picked.length < most) picked = [...picked, choice];
+	}
+
 	function send(action: Action) {
-		seat = undefined;
+		picked = [];
 		card = undefined;
 		onact(action);
 	}
+
+	const chance = $derived(rules.quests?.lastChance);
 </script>
 
 {#snippet seats(choices: number[], testid: string)}
@@ -56,12 +68,22 @@
 			<button
 				class="pick"
 				type="button"
-				aria-pressed={seat === choice}
-				onclick={() => (seat = choice)}
+				aria-pressed={picked.includes(choice)}
+				onclick={() => pick(choice)}
 				data-testid="{testid}-{choice}"><PlayerBadge name={name(choice)} /></button
 			>
 		{/each}
 	</div>
+{/snippet}
+
+{#snippet ballot()}
+	<p class="ask">
+		{words.leader}
+		<PlayerBadge name={name(table.leader)} /><br />{words.partner}
+		<span class="names"
+			>{#each table.nominated as nominee (nominee)}<PlayerBadge name={name(nominee)} />{/each}</span
+		>?
+	</p>
 {/snippet}
 
 {#snippet hand(cards: string[])}
@@ -72,6 +94,7 @@
 				type="button"
 				data-side={sideOfCard(rules, id)}
 				aria-pressed={card === i}
+				disabled={mine.unplayable.includes(id)}
 				onclick={() => (card = i)}
 				data-testid="election-card-{i}"><span>{cardName(rules, id)}</span></button
 			>
@@ -86,9 +109,19 @@
 		<p class="muted">
 			{#if table.winner.reason === 'track'}
 				{t('elections.wonBy.track')}
+			{:else if table.winner.reason === 'rejected'}
+				{t('elections.wonBy.rejected', {
+					track: words.failTrack,
+					count: rules.election.failLimit
+				})}
+			{:else if table.winner.reason === 'named' || table.winner.reason === 'missed'}
+				{t(`elections.wonBy.${table.winner.reason}`, {
+					by: roleName(rules, chance?.role ?? ''),
+					role: roleName(rules, chance?.target ?? '')
+				})}
 			{:else}
 				{@const role =
-					rules.policies[table.winner.reason === 'elected' ? 'electedWin' : 'killedWin']?.role ??
+					rules.policies?.[table.winner.reason === 'elected' ? 'electedWin' : 'killedWin']?.role ??
 					''}
 				{t(`elections.wonBy.${table.winner.reason}`, {
 					role: roleName(rules, role),
@@ -108,11 +141,7 @@
 		</ul>
 	{:else if !mine.acting}
 		{#if table.phase === 'vote'}
-			<p class="ask">
-				{words.leader}
-				<PlayerBadge name={name(table.leader)} />, {words.partner}
-				<PlayerBadge name={name(table.partner)} />?
-			</p>
+			{@render ballot()}
 			<p class="muted">{t('elections.votedCount', { voted: votedCount, voters: living })}</p>
 			{#if mine.vote !== null}
 				<p class="lead">{t('elections.yourVote', { vote: mine.vote ? words.yes : words.no })}</p>
@@ -125,20 +154,20 @@
 			</span>
 		</p>
 	{:else if table.phase === 'nominate'}
-		<p class="ask">{t('elections.nominate', { partner: words.partner })}</p>
+		<p class="ask">
+			{rules.quests
+				? t('elections.pickTeam', { count: table.teamSize, picked: picked.length })
+				: t('elections.nominate', { partner: words.partner })}
+		</p>
 		{@render seats(table.nominees, 'election-nominee')}
 		<Button
 			variant="accent"
-			disabled={seat === undefined}
-			onclick={() => seat !== undefined && send({ kind: 'nominate', seat })}
+			disabled={picked.length !== table.teamSize}
+			onclick={() => send({ kind: 'nominate', seats: picked })}
 			data-testid="election-nominate">{t('elections.nominateButton')}</Button
 		>
 	{:else if table.phase === 'vote'}
-		<p class="ask">
-			{words.leader}
-			<PlayerBadge name={name(table.leader)} />, {words.partner}
-			<PlayerBadge name={name(table.partner)} />?
-		</p>
+		{@render ballot()}
 		<div class="pair big">
 			<Button
 				variant="accent"
@@ -196,12 +225,32 @@
 				data-testid="election-veto-refuse">{t('elections.vetoRefuse')}</Button
 			>
 		</div>
+	{:else if table.phase === 'quest'}
+		<p class="ask">{t('elections.playCard')}</p>
+		{@render hand(mine.hand)}
+		<Button
+			variant="accent"
+			disabled={card === undefined}
+			onclick={() => card !== undefined && send({ kind: 'play', card: mine.hand[card] ?? '' })}
+			data-testid="election-play">{t('elections.playButton')}</Button
+		>
+	{:else if table.phase === 'last-chance' && chance}
+		<p class="ask">
+			{t('elections.lastChance', { role: roleName(rules, chance.target) })}
+		</p>
+		{@render seats(table.targets, 'election-target')}
+		<Button
+			variant="danger"
+			disabled={seat === undefined}
+			onclick={() => seat !== undefined && send({ kind: 'name', seat })}
+			data-testid="election-name">{t('elections.nameButton')}</Button
+		>
 	{:else if table.phase === 'power' && table.power}
 		{@const power = table.power}
 		<p class="ask">
 			{powerName(power)}: {t(`elections.powerLine.${power}`, {
 				leader: words.leader,
-				count: rules.policies.draw
+				count: rules.policies?.draw ?? 0
 			})}
 		</p>
 		{#if power === 'peek'}
@@ -280,6 +329,10 @@
 	.card[data-side='evil'] {
 		background: var(--evil);
 		color: var(--on-evil);
+	}
+	.card:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
 	}
 	.card[aria-pressed='true'] {
 		outline: 0.2rem solid var(--accent);

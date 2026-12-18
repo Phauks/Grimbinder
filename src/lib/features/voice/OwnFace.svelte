@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { CallFace } from './call-faces.ts';
 	import CallControls from './CallControls.svelte';
 	import CallFaceView from './CallFaceView.svelte';
@@ -21,6 +22,16 @@
 	const gameCall = gameCallOf();
 	const player = $derived(gameCall?.player);
 	let naming = $state(false);
+	// Said on your face until you are in, so a call that takes a moment never looks stuck.
+	const waiting = $derived(
+		!call.on || call.moderation.removed
+			? undefined
+			: call.status === 'connecting' || call.status === 'joining'
+				? t('voice.call.joining')
+				: call.keeper.reconnecting
+					? t('voice.health.reconnecting')
+					: undefined
+	);
 </script>
 
 <span class="own" data-testid="call-own-face">
@@ -28,6 +39,7 @@
 		{face}
 		speaking={call.speaking.includes(face.id)}
 		onRename={player ? () => (naming = true) : undefined}
+		{waiting}
 	/>
 	<span class="controls"><CallControls {call} /></span>
 </span>
