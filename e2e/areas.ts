@@ -154,7 +154,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'soundboard.e2e.ts',
 			'spectator-messages.e2e.ts',
 			'storyteller-sounds.e2e.ts',
-			'test-room.e2e.ts'
+			'test-room.e2e.ts',
+			'two-rooms.e2e.ts'
 		],
 		features: [
 			'room',
@@ -166,7 +167,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'sound',
 			'test-room',
 			'voice',
-			'public-games'
+			'public-games',
+			'two-rooms'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.

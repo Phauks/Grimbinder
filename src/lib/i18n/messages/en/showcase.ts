@@ -49,6 +49,9 @@ export const showcase = {
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
 		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
+	'showcase.twoRooms': 'Two Rooms and a Boom',
+	'showcase.twoRoomsLine':
+		'Two rooms, one Bomber, one President: everyone holds their card on their own phone, and leaders trade hostages between rounds.',
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',

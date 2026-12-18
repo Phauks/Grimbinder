@@ -35,6 +35,7 @@ import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
+import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import {
 	closeTravellerPick,
 	travellerPickHostView,
@@ -129,6 +130,8 @@ export interface RoomState {
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
 	art?: RoomArt;
+	/** A game with no Storyteller the room runs itself (room-party.ts), or its lobby. */
+	party?: RoomParty;
 }
 
 /**
@@ -200,6 +203,13 @@ export * from './room-removed.ts';
 export * from './room-towns.ts';
 export * from './room-seating-open.ts';
 export * from './room-count-off.ts';
+export {
+	partyAct,
+	partyHostMessage,
+	type PartyHostView,
+	type PartyMessage,
+	type PartyPlayerView
+} from './room-party.ts';
 export * from './room-traveller-pick.ts';
 
 /**
@@ -259,6 +269,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const grimViewers = grimViewersOf(room);
 	if (grimViewers.length) view.grimViewers = grimViewers;
 	if (room.countOff) view.countOff = countOffView(room, present);
+	const party = partyHostView(room, Date.now(), present);
+	if (party) view.party = party;
 	const travellers = travellerPickHostView(room);
 	if (travellers) view.travellerPick = travellers;
 	if (room.transfer) {
@@ -343,6 +355,8 @@ export function playerView(
 	if (room.art) view.art = room.art;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
+	const party = partyPlayerView(room, memberId, Date.now(), present);
+	if (party) view.party = party;
 	const travellers = travellerPickPlayerView(room, memberId, present);
 	if (travellers) view.travellerPick = travellers;
 	const role = memberRole(room, memberId);
