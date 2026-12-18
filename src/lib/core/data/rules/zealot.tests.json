@@ -1,0 +1,228 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Zealot skips a vote with three alive",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Examples",
+			"quote": "There are 7 players alive. The Zealot votes for the Alsaahir, the Summoner, Ogre, and the Banshee. The next day, there are 5 players alive. The Zealot votes for the Yaggababble, and the High Priestess. The next day, there are 3 players alive. The Zealot votes for the Yaggababble, but chooses not to vote for the High Priestess.",
+			"cast": ["zealot", "alsaahir", "ogre", "banshee", "highpriestess", "yaggababble", "witch"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "zealot",
+					"includes": { "text": "[zealot · Ana] must vote" }
+				},
+				{ "newDay": true },
+				{ "dies": "alsaahir" },
+				{ "dies": "ogre" },
+				{
+					"probe": "dayReminders",
+					"character": "zealot",
+					"includes": { "text": "[zealot · Ana] must vote" }
+				},
+				{ "newDay": true },
+				{ "dies": "banshee" },
+				{ "dies": "witch" },
+				{ "probe": "dayReminders", "character": "zealot", "is": [] }
+			]
+		},
+		{
+			"name": "Example 2: Dead Zealot spends ghost vote late",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Examples",
+			"quote": "There are 9 players alive. The Zealot is dead. The Zealot doesn't vote for 3 days, and uses their vote token when just 3 players are alive to vote for the Farmer.",
+			"cast": [
+				"zealot",
+				"farmer",
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"soldier",
+				"poisoner",
+				"witch",
+				"imp"
+			],
+			"steps": [
+				{ "dies": "zealot" },
+				{ "probe": "dayReminders", "character": "zealot", "is": [] },
+				{ "newDay": true },
+				{ "newDay": true },
+				{ "newDay": true },
+				{ "dies": "chef" },
+				{ "dies": "empath" },
+				{ "dies": "monk" },
+				{ "dies": "mayor" },
+				{ "dies": "soldier" },
+				{ "dies": "poisoner" },
+				{ "do": { "type": "SpendGhostVote", "seatId": "@zealot" } },
+				{ "probe": "blockThreshold", "at": "alive", "is": 3 },
+				{ "probe": "game.at", "path": "seats.@zealot.ghostVoteUsed", "is": true }
+			]
+		},
+		{
+			"name": "has the Zealot vote on every nomination while 5 or more players are alive (five alive)",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#How_to_Run",
+			"quote": "During each nomination, if there are 5 or more players alive, the Zealot must raise their hand to vote.",
+			"cast": ["zealot", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "dies": "monk" },
+				{
+					"probe": "voteNotes",
+					"includes": { "seatId": "@zealot", "mustVote": { "characterId": "zealot" } }
+				},
+				{ "nominate": ["chef", "imp"] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-8", "voters": ["@chef", "@empath"] } },
+				{ "probe": "warnings", "contains": "must-vote" },
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-8",
+						"voters": ["@chef", "@empath", "@zealot"]
+					}
+				},
+				{ "probe": "warnings", "not": true, "contains": "must-vote" }
+			]
+		},
+		{
+			"name": "has the Zealot vote on every nomination while 5 or more players are alive (four alive)",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#How_to_Run",
+			"quote": "During each nomination, if there are 5 or more players alive, the Zealot must raise their hand to vote.",
+			"cast": ["zealot", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "dies": "monk" },
+				{ "dies": "empath" },
+				{
+					"probe": "voteNotes",
+					"not": true,
+					"includes": { "seatId": "@zealot", "mustVote": { "characterId": "zealot" } }
+				},
+				{ "nominate": ["chef", "imp"] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-8", "voters": ["@chef"] } },
+				{ "probe": "warnings", "not": true, "contains": "must-vote" }
+			]
+		},
+		{
+			"name": "leaves a forgotten Zealot vote out of the tally, with only a warning",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#How_to_Run",
+			"quote": "If the Zealot accidentally forgets to vote, do not tally the Zealot's vote.",
+			"cast": ["zealot", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "nominate": ["chef", "imp"] },
+				{ "do": { "type": "RecordVotes", "entryId": "id-8", "voters": ["@chef", "@empath"] } },
+				{
+					"probe": "tallyOf",
+					"nomination": { "votes": { "voters": ["@chef", "@empath"] } },
+					"at": "total",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is data in the Zealot's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Related_Jinxes",
+			"script": ["legion", "zealot", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "zealot",
+					"b": "legion",
+					"is": { "registersTo": { "alignments": ["evil"] } }
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: registers as good or evil to Legion, and only to Legion",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Related_Jinxes",
+			"script": ["legion", "zealot", "chef", "empath", "monk", "saint"],
+			"cast": ["legion", "legion", "zealot", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "legion",
+					"includes": {
+						"seatId": "@zealot",
+						"alignments": ["good", "evil"],
+						"source": { "characterId": "zealot" }
+					}
+				},
+				{ "probe": "registrations", "not": true, "includes": { "seatId": "@zealot" } },
+				{
+					"probe": "registrations",
+					"viewer": "chef",
+					"not": true,
+					"includes": { "seatId": "@zealot" }
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: does not apply when the script lacks Legion",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Related_Jinxes",
+			"script": ["imp", "zealot", "chef", "empath", "monk", "saint"],
+			"cast": ["imp", "zealot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "legion",
+					"not": true,
+					"includes": { "seatId": "@zealot" }
+				}
+			]
+		},
+		{
+			"name": "Vizier jinx: is data in the Zealot's rules",
+			"jinx": "vizier",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Related_Jinxes",
+			"script": ["vizier", "zealot", "chef", "empath", "monk", "saint", "imp"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "zealot",
+					"b": "vizier",
+					"is": { "registersTo": { "alignments": ["evil"] } }
+				}
+			]
+		},
+		{
+			"name": "Vizier jinx: registers as good or evil to the Vizier, and only to the Vizier",
+			"jinx": "vizier",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Related_Jinxes",
+			"script": ["vizier", "zealot", "chef", "empath", "monk", "saint", "imp"],
+			"cast": ["imp", "vizier", "zealot", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "vizier",
+					"includes": {
+						"seatId": "@zealot",
+						"alignments": ["good", "evil"],
+						"source": { "characterId": "zealot" }
+					}
+				},
+				{ "probe": "registrations", "not": true, "includes": { "seatId": "@zealot" } },
+				{
+					"probe": "registrations",
+					"viewer": "chef",
+					"not": true,
+					"includes": { "seatId": "@zealot" }
+				}
+			]
+		},
+		{
+			"name": "Vizier jinx: does not apply when the script lacks the Vizier",
+			"jinx": "vizier",
+			"source": "https://wiki.bloodontheclocktower.com/Zealot#Related_Jinxes",
+			"script": ["imp", "zealot", "chef", "empath", "monk", "saint"],
+			"cast": ["imp", "zealot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"viewer": "vizier",
+					"not": true,
+					"includes": { "seatId": "@zealot" }
+				}
+			]
+		}
+	]
+}

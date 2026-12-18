@@ -1,0 +1,55 @@
+/**
+ * The Insider game on this device: the game in play and the last setup, kept in localStorage
+ * so a reload carries on where it was, the clock included, and New game offers the same
+ * players again. A record in another format reads as none (never migrated, Trevor 2026-11-10).
+ */
+import {
+	readInsider,
+	startInsider,
+	type InsiderGame,
+	type InsiderSetup
+} from '#lib/core/word-games/insider.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
+
+const GAME_KEY = 'grim-games:insider-game:v1';
+const SETUP_KEY = 'grim-games:insider-setup:v1';
+
+const DEFAULT_SETUP: InsiderSetup = { players: ['', '', '', ''], list: 'food', minutes: 5 };
+
+function readSetup(raw: unknown): InsiderSetup {
+	if (typeof raw !== 'object' || raw === null) return DEFAULT_SETUP;
+	const s = raw as Partial<InsiderSetup>;
+	const texts = (v: unknown) =>
+		Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : undefined;
+	return {
+		players: texts(s.players) ?? DEFAULT_SETUP.players,
+		list: typeof s.list === 'string' ? s.list : DEFAULT_SETUP.list,
+		ownWords: texts(s.ownWords) ?? [],
+		minutes: typeof s.minutes === 'number' ? s.minutes : DEFAULT_SETUP.minutes
+	};
+}
+
+class InsiderStore {
+	#game = $state.raw<InsiderGame | undefined>(readInsider(readStored(GAME_KEY)));
+
+	get game(): InsiderGame | undefined {
+		return this.#game;
+	}
+
+	/** The setup New game last started, for the next one. */
+	lastSetup(): InsiderSetup {
+		return readSetup(readStored(SETUP_KEY));
+	}
+
+	start(setup: InsiderSetup): void {
+		writeStored(SETUP_KEY, setup);
+		this.set(startInsider(setup));
+	}
+
+	set(game: InsiderGame | undefined): void {
+		this.#game = game;
+		writeStored(GAME_KEY, game);
+	}
+}
+
+export const insider = new InsiderStore();

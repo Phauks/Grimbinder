@@ -1,0 +1,268 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Trusted Scarlet Woman tips evil ahead",
+			"source": "https://wiki.bloodontheclocktower.com/General#Examples",
+			"quote": "There are 5 good players alive and 4 evil players alive. Even though the Demon is very suspicious and will probably be executed next, there is a Scarlet Woman in play, who is very trustworthy. The Storyteller gives a thumbs down.",
+			"cast": [
+				"general",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"imp",
+				"scarletwoman",
+				"poisoner",
+				"spy"
+			],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "livingByTeam",
+					"matches": {
+						"alive": 9,
+						"good": 5,
+						"evil": 4
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"is": [
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "good"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "evil"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "neither"
+							}
+						}
+					]
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"includes": {
+						"value": {
+							"kind": "alignment",
+							"value": "evil"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Good holds solid info; only Minion dead",
+			"source": "https://wiki.bloodontheclocktower.com/General#Examples",
+			"quote": "The Good team has a lot of information, and believes that their false information is indeed false. The only Minion is dead. The Storyteller gives a thumbs up.",
+			"cast": ["general", "chef", "empath", "monk", "imp", "poisoner"],
+			"steps": [
+				{
+					"execute": "poisoner"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "typeOf",
+					"seat": "poisoner",
+					"is": "minion"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner.dead",
+					"is": true
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"is": [
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "good"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "evil"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "neither"
+							}
+						}
+					]
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"includes": {
+						"value": {
+							"kind": "alignment",
+							"value": "good"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Uncertain outcome as Po may strike",
+			"source": "https://wiki.bloodontheclocktower.com/General#Examples",
+			"quote": "The Po is a very experienced player and is coordinating well with the Minions. The Monk is successfully protecting the Savant each night and the good team have correctly identified several good players. However, the Po will probably kill 3 times tomorrow night, so it is anyone’s game. The Storyteller gives a thumbs to the side.",
+			"cast": ["general", "monk", "savant", "po", "poisoner", "chef"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["savant", "monk", "Safe"]
+				},
+				{
+					"reminder": ["po", "po", "3 Attacks"]
+				},
+				{
+					"probe": "protection",
+					"seat": "savant",
+					"by": "demon",
+					"matches": {
+						"characterId": "monk"
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"is": [
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "good"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "evil"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "neither"
+							}
+						}
+					]
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"includes": {
+						"value": {
+							"kind": "alignment",
+							"value": "neither"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "offers the Storyteller's three answers on the first night and on later nights",
+			"source": "https://wiki.bloodontheclocktower.com/General#How_to_Run",
+			"quote": "Each night, wake the General. If you believe that the good team is winning, give a thumbs up. If you believe that the evil team is winning, give a thumbs down. If you don’t know which team is winning, give a thumbs to the side. Put the General to sleep.",
+			"cast": ["general", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"night": "first",
+					"is": [
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "good"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "evil"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "neither"
+							}
+						}
+					]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "answerOptions",
+					"seat": "general",
+					"character": "general",
+					"night": "other",
+					"is": [
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "good"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "evil"
+							}
+						},
+						{
+							"reason": "judgement",
+							"value": {
+								"kind": "alignment",
+								"value": "neither"
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

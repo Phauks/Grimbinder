@@ -1,0 +1,236 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Three Outsiders: Exorcist, Acrobat, Seamstress misfire",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#Examples",
+			"quote": "There are 3 Outsiders in play, due to the Xaan. On night 3, the Exorcist chooses the Demon but nothing happens, the Acrobat chooses the Drunk but nothing happens, and the Seamstress gets false information.",
+			"cast": ["exorcist", "acrobat", "seamstress", "chef", "mutant", "sweetheart", "xaan", "imp"],
+			"steps": [
+				{ "drunk": "chef" },
+				{ "newDay": true },
+				{ "newDay": true },
+				{ "reminder": ["xaan", "xaan", "Night 3"] },
+				{ "reminder": ["xaan", "xaan", "X"] },
+				{
+					"probe": "abilityState",
+					"seat": "exorcist",
+					"matches": {
+						"works": false,
+						"impairments": [{ "reason": "poisoned", "source": { "characterId": "xaan" } }]
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "acrobat",
+					"matches": {
+						"works": false,
+						"impairments": [{ "reason": "poisoned", "source": { "characterId": "xaan" } }]
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "seamstress",
+					"matches": {
+						"works": false,
+						"impairments": [{ "reason": "poisoned", "source": { "characterId": "xaan" } }]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: One Outsider: Townsfolk poisoned night one only",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#Examples",
+			"quote": "There is 1 Outsider in play. It is an 11-player game. On the first night, the Xaan poisons all 7 Townsfolk. On the second night, the Pit-Hag creates a Hatter. Even though there are 2 Outsiders in play, all players are healthy tonight.",
+			"cast": [
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"soldier",
+				"undertaker",
+				"ravenkeeper",
+				"saint",
+				"xaan",
+				"pithag",
+				"imp"
+			],
+			"steps": [
+				{ "probe": "setupReminders", "character": "xaan", "includes": { "label": "X" } },
+				{ "reminder": ["xaan", "xaan", "Night 1"] },
+				{ "reminder": ["xaan", "xaan", "X"] },
+				{ "probe": "abilityState", "seat": 0, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 1, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 2, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 3, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 4, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 5, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 6, "at": "works", "is": false },
+				{ "newDay": true },
+				{
+					"probe": "game.at",
+					"path": "seats.@xaan.reminders.1",
+					"matches": { "label": "X", "reminderId": "id-14" }
+				},
+				{ "do": { "type": "RemoveReminder", "reminderId": "id-14" } },
+				{ "becomes": ["chef", "hatter"] },
+				{ "probe": "abilityState", "seat": 0, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 1, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 2, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 3, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 4, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 5, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 6, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 7, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 8, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 9, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 10, "at": "works", "is": true }
+			]
+		},
+		{
+			"name": "Example 3: No Outsiders, so Xaan's poison never happens",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#Examples",
+			"quote": "There are no Outsiders in play. The Xaan never poisons anyone. The Xaan bluffs as the Zealot, and the good team believes that all Townsfolk are poisoned on night 1, but they are not.",
+			"cast": ["chef", "empath", "monk", "mayor", "soldier", "xaan", "imp"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"character": "xaan",
+					"not": true,
+					"includes": { "label": "X" }
+				},
+				{ "reminder": ["xaan", "xaan", "Night 1"] },
+				{ "probe": "abilityState", "seat": 0, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 1, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 2, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 3, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 4, "at": "works", "is": true }
+			]
+		},
+		{
+			"name": "lets the Storyteller deal any number of Outsiders, zero included",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#How_to_Run",
+			"quote": "While setting up the game, before putting character tokens in the bag, add or remove any number of Outsider tokens, including zero.",
+			"steps": [
+				{
+					"probe": "setupModifierFor",
+					"character": "xaan",
+					"matches": { "ops": [{ "kind": "any", "type": "outsider" }] }
+				}
+			]
+		},
+		{
+			"name": "counts the nights with Night 1, Night 2 and Night 3 on the Xaan",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#How_to_Run",
+			"quote": "On the 1st night, add the NIGHT 1 Xaan reminder to the Grimoire. On the 2nd night, add the NIGHT 2 Xaan reminder to the Grimoire. On the 3rd night, add the NIGHT 3 Xaan reminder to the Grimoire.",
+			"cast": ["chef", "empath", "monk", "saint", "xaan", "imp"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "xaan",
+					"at": "0",
+					"matches": { "tokens": ["Night 1"], "target": "the Xaan" }
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "Night 1" },
+					"seat": "xaan",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "Night 1" },
+					"seat": "chef",
+					"contains": "not-self"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "Night 2" },
+					"seat": "xaan",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "Night 2" },
+					"seat": "chef",
+					"contains": "not-self"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "Night 3" },
+					"seat": "xaan",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "Night 3" },
+					"seat": "chef",
+					"contains": "not-self"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "X" },
+					"seat": "xaan",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "xaan", "label": "X" },
+					"seat": "chef",
+					"contains": "not-self"
+				}
+			]
+		},
+		{
+			"name": "takes X off at the dusk after night X",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#How_to_Run",
+			"quote": "On the night that equals the number of Outsiders in play when the game began, add the X reminder to the Grimoire, and remove it the following dusk.",
+			"cast": ["chef", "empath", "monk", "saint", "xaan", "imp"],
+			"steps": [
+				{ "reminder": ["xaan", "xaan", "X"] },
+				{
+					"probe": "game.at",
+					"path": "seats.@xaan.reminders.0",
+					"matches": { "label": "X", "reminderId": "id-8" }
+				},
+				{ "probe": "remindersEndingAt", "turn": "dusk", "contains": "id-8" }
+			]
+		},
+		{
+			"name": "poisons every Townsfolk while X is out, and no one else",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#How_to_Run",
+			"quote": "When the X reminder is in the Grimoire, all Townsfolk players are poisoned.",
+			"cast": ["chef", "empath", "monk", "saint", "xaan", "imp"],
+			"steps": [
+				{ "reminder": ["xaan", "xaan", "X"] },
+				{ "probe": "abilityState", "seat": 0, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 1, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 2, "at": "works", "is": false },
+				{ "probe": "abilityState", "seat": 3, "at": "works", "is": true },
+				{ "probe": "abilityState", "seat": 5, "at": "works", "is": true }
+			]
+		},
+		{
+			"name": "says in its fuller night text that X poisons the Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/Xaan#How_to_Run",
+			"quote": "When the X reminder is in the Grimoire, all Townsfolk players are poisoned.",
+			"steps": [
+				{
+					"probe": "nightTextFor",
+					"character": "xaan",
+					"night": "first",
+					"full": true,
+					"at": "text",
+					"contains": "all Townsfolk are poisoned"
+				},
+				{
+					"probe": "nightTextFor",
+					"character": "xaan",
+					"night": "other",
+					"full": true,
+					"at": "text",
+					"contains": "all Townsfolk are poisoned"
+				}
+			]
+		}
+	]
+}

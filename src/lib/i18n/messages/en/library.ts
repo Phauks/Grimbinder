@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Library page (src/lib/features/library): the user's own scripts, folders and tags. */
 export const library = {
@@ -29,12 +29,14 @@ export const library = {
 	'library.kind.collections': 'Character Collections',
 	'library.kind.modes': 'Game modes',
 	'library.kind.rules': 'Special rules',
+	'library.kind.art': 'Art packs',
 	'library.kindName.folder': 'Folder',
 	'library.kindName.script': 'Script',
 	'library.kindName.character': 'Character',
 	'library.kindName.collection': 'Character Collection',
 	'library.kindName.mode': 'Game mode',
 	'library.kindName.rule': 'Special rule',
+	'library.kindName.art': 'Art pack',
 	'library.characterCount': { one: '{count} character', other: '{count} characters' },
 	'library.pane': 'Open item',
 	'library.preview': 'Preview',

@@ -16,7 +16,7 @@ import { MAX_DEALT_PLAYERS } from '#lib/core/rules/setup/distribution.ts';
 import { scriptJinxes, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 import { scriptRulesCarrier, withScriptRules } from '#lib/core/data/script-rules.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
-import { isNightMarker, nightOrder } from '#lib/core/rules/night/night-order.ts';
+import { isNightMarker, nightOrder, noTeamInfo } from '#lib/core/rules/night/night-order.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 
 export interface TypeGroup {
@@ -135,7 +135,8 @@ export function playerNight(
 		inPlay: characters,
 		// Always lay out Minion and Demon info: the player view doesn't know the player count.
 		players: MAX_DEALT_PLAYERS,
-		customOrder: night === 'first' ? script.meta.firstNight : script.meta.otherNight
+		customOrder: night === 'first' ? script.meta.firstNight : script.meta.otherNight,
+		...noTeamInfo({ meta: script.meta })
 	});
 	const entries: PlayerNightEntry[] = [];
 	// Dawn is always last (Trevor, 2026-11-04), so TPI's after-Dawn announcements (the
