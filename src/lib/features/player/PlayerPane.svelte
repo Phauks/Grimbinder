@@ -299,7 +299,9 @@
 		/* The day's sky keeps to the row's height (PlayersDayStatus). */
 		--sky-max: calc(var(--tap-target) - var(--space-2));
 	}
-	.status > :global(*) {
+	/* The player's room row arrives in a box of no size of its own (PlayerView's room-row). */
+	.status > :global(*),
+	.status :global(.room-row > *) {
 		flex: 1;
 		min-width: 0;
 	}
