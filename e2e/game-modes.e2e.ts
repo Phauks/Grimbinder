@@ -1886,8 +1886,11 @@ test('special rules read plainly in Inspect, and Special rules looks like the co
 			const s = getComputedStyle(el);
 			return [s.borderTopWidth, s.borderTopStyle, s.backgroundColor, s.justifyContent];
 		});
-	const [width, style, background] = await look(modes);
-	expect(await look(button)).toEqual([width, style, background, 'flex-start']);
+	const [width, style, background, justify] = await look(modes);
+	expect(await look(button)).toEqual([width, style, background, justify]);
+	// Both labels sit at the start. Chromium 158 (the cloud sandboxes') reports flex-start as
+	// flow-start; Playwright's own Chromium 156 (CI) says flex-start.
+	expect(['flex-start', 'flow-start']).toContain(justify);
 
 	await button.tap();
 	const dialog = page.getByRole('dialog', { name: 'Special rules' });
