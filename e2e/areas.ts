@@ -133,6 +133,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'player-status.e2e.ts',
 			'player-view-parity.e2e.ts',
 			'players-feedback.e2e.ts',
+			'public-games.e2e.ts',
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
@@ -158,7 +159,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'show',
 			'sound',
 			'test-room',
-			'voice'
+			'voice',
+			'public-games'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.
