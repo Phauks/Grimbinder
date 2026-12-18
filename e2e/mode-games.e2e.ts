@@ -34,7 +34,7 @@ test('a mode written for newer rules is marked, and Inspect names its games', as
 			format: 2,
 			id: 'later-buffet',
 			name: 'Later Buffet',
-			games: [{ id: 'botc', version: 4 }],
+			games: [{ id: 'botc', version: 5 }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } }
 		})
@@ -46,6 +46,6 @@ test('a mode written for newer rules is marked, and Inspect names its games', as
 	await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 	await expect(inspect.getByTestId('inspect-games')).toHaveText(
-		'Blood on the Clocktower, version 4 (this app plays version 3)'
+		'Blood on the Clocktower, version 5 (this app plays version 4)'
 	);
 });
