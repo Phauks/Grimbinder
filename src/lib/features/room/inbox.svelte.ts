@@ -1,5 +1,6 @@
 import type { ClientMessage, HostView, PlayerMessage } from '#lib/core/sync/room.ts';
 import type { PictureReportView } from '#lib/core/sync/room-pictures.ts';
+import type { Reaction } from '#lib/core/sync/room-chat.ts';
 
 /** One line in the Storyteller's Messages: a player's message, or a reported picture. */
 export type InboxItem =
@@ -14,8 +15,12 @@ export type InboxItem =
 export class RoomInbox {
 	/** Players' pictures other phones reported, waiting for a verdict (2026-10-27). */
 	pictureReports = $state.raw<readonly PictureReportView[]>([]);
-	/** Players' messages this game, oldest first. */
-	messages = $state.raw<readonly PlayerMessage[]>([]);
+	/** The Storyteller chat this game, both sides, oldest first (storyteller-chat.ts). */
+	chat = $state.raw<readonly PlayerMessage[]>([]);
+	/** Players' messages this game, oldest first: the chat's lines from players. */
+	get messages(): readonly PlayerMessage[] {
+		return this.chat.filter((m) => !m.fromStoryteller);
+	}
 	/** Spectators and Grim view may not message (Trevor, 2026-11-03); they may until turned off. */
 	spectatorsMuted = $state(false);
 	#send: (message: ClientMessage) => boolean;
@@ -26,7 +31,7 @@ export class RoomInbox {
 
 	receive(view: HostView): void {
 		this.pictureReports = view.pictureReports ?? [];
-		this.messages = view.messages ?? [];
+		this.chat = view.messages ?? [];
 		this.spectatorsMuted = !!view.spectatorsMuted;
 	}
 
@@ -39,7 +44,26 @@ export class RoomInbox {
 
 	clear(): void {
 		this.pictureReports = [];
-		this.messages = [];
+		this.chat = [];
+	}
+
+	/** Tells the room whether the chat goes both ways now, as the game says. False when offline. */
+	setTwoWay(on: boolean): boolean {
+		return this.#send({ type: 'storyteller-two-way', on });
+	}
+
+	/** Writes in `memberId`'s chat, answering line `replyTo` (two-way). False when offline. */
+	write(memberId: string, text: string, replyTo?: string): boolean {
+		return this.#send({ type: 'storyteller-message', memberId, text, ...(replyTo && { replyTo }) });
+	}
+
+	/** Changes the Storyteller's own line, or reacts to one (two-way). False when offline. */
+	change(
+		change:
+			| { type: 'message-edit'; id: string; text: string }
+			| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
+	): boolean {
+		return this.#send(change);
 	}
 
 	/** Everything, newest first; a report from an older room, with no time, leads. */
@@ -81,13 +105,22 @@ export class RoomInbox {
 		const message = this.messages.find((m) => m.id === id);
 		if (!message || !!message.read === read) return;
 		if (!this.#send({ type: read ? 'read-messages' : 'unread-messages', ids: [id] })) return;
-		this.messages = this.messages.map((m) => {
+		this.chat = this.chat.map((m) => {
 			if (m.id !== id) return m;
 			if (read) return { ...m, read: true };
 			const { read: _read, ...unread } = m;
 			void _read;
 			return unread;
 		});
+	}
+
+	/** The Storyteller read `memberId`'s chat up to `at`: its unread messages up to then are read. */
+	readUpTo(memberId: string, at: number): void {
+		const ids = this.messages
+			.filter((m) => m.memberId === memberId && !m.read && m.at <= at)
+			.map((m) => m.id);
+		if (!ids.length || !this.#send({ type: 'read-messages', ids })) return;
+		this.chat = this.chat.map((m) => (ids.includes(m.id) ? { ...m, read: true } : m));
 	}
 
 	/** Lets a reported picture stand, or takes the player's picture away for this game. */

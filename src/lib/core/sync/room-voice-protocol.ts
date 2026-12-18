@@ -208,7 +208,14 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	if (!day || !night) return null;
 	if (r.chatOnMove !== 'forget' && r.chatOnMove !== 'keep') return null;
 	if (typeof r.spectatorChat !== 'boolean') return null;
-	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat };
+	const side = r.storyteller as Record<string, unknown> | null | undefined;
+	const way = (v: unknown) => v === 'one-way' || v === 'two-way';
+	if (typeof side !== 'object' || !side || !way(side.inPerson) || !way(side.online)) return null;
+	const storyteller = {
+		inPerson: side.inPerson,
+		online: side.online
+	} as Communication['storyteller'];
+	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat, storyteller };
 }
 
 function cleanTracks(raw: unknown): LocalTrack[] | null {

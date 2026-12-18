@@ -53,13 +53,15 @@ describe('reading a game file', () => {
 			day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
 			night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
 			chatOnMove: 'forget',
-			spectatorChat: true
+			spectatorChat: true,
+			storyteller: { inPerson: 'one-way', online: 'two-way' }
 		});
 		const quiet = {
 			day: { voice: 'open', video: 'off', chat: 'open', private: 'anyone' },
 			night: { voice: 'off', video: 'off', chat: 'off', private: 'none' },
 			chatOnMove: 'keep',
-			spectatorChat: false
+			spectatorChat: false,
+			storyteller: { inPerson: 'two-way', online: 'two-way' }
 		};
 		const read = readGame({ ...werewolf, communication: quiet });
 		if (!read.ok) throw new Error(read.issues.join('\n'));

@@ -667,14 +667,16 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
 	);
 }
 
-/** Someone joined, left, took a seat or was renamed: the call follows, while voice is on. */
+/**
+ * Someone joined, left, took a seat or was renamed: names follow at once (the Storyteller chat
+ * shows them with the call off), and the call follows while it is on.
+ */
 function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
 		const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
-		if (!voice) return;
 		tellViews(host.ctx, voice, room);
 		const sfu = sfuOf(host.env);
-		if (sfu) await syncAll(host, sfu, room);
+		if (voice && hasMedia(voice) && sfu) await syncAll(host, sfu, room);
 	});
 }
 

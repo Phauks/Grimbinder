@@ -388,6 +388,7 @@ export const modes = {
 	'modes.field.communication.night': 'At night',
 	'modes.field.communication.chatOnMove': 'Typed chat when a player moves',
 	'modes.field.communication.spectatorChat': 'Spectators chat',
+	'modes.field.communication.storyteller': 'Messages to the Storyteller',
 	'modes.field.cite': 'Source',
 	'modes.field.instructions': 'Storyteller instructions',
 	'modes.field.types': 'Types',

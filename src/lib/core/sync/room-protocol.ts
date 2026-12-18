@@ -21,6 +21,7 @@ import type { SeatRole } from './room-roles.ts';
 import type { SeatPresence } from './seat-presence.ts';
 import type { PictureReportView } from './room-pictures.ts';
 import type { PlayerMessage } from './room-messages.ts';
+import type { Reaction } from './room-chat.ts';
 import type { GameOver, RoomMember } from './room.ts';
 import type { TransferDetails, TransferStatus } from './room-transfer.ts';
 import type { PushAddress } from './web-push.ts';
@@ -76,8 +77,12 @@ export type ClientMessage =
 	  }
 	/** Reports the picture on another player's seat to the Storyteller (2026-10-27). */
 	| { type: 'report-picture'; seatId: SeatId }
-	/** To the Storyteller (2026-10-27). */
-	| { type: 'message'; text: string; consult?: boolean }
+	/** To the Storyteller (2026-10-27); `replyTo` answers a line of their chat (two-way). */
+	| { type: 'message'; text: string; consult?: boolean; replyTo?: string }
+	/** Changes this side's own line `id` of the Storyteller chat (storyteller-chat.ts). */
+	| { type: 'message-edit'; id: string; text: string }
+	/** Adds (`on`) or takes back a reaction to line `id` of the Storyteller chat (two-way). */
+	| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
 	/** A spectator's choice in the open vote; a new choice replaces the last. */
 	| { type: 'vote'; voteId: string; choice: SeatId }
 	/** Feedback on the ended game `gameId`; a new one replaces the member's last. */
@@ -209,6 +214,10 @@ export type ClientMessage =
 	/** Lets a reported picture stand, or takes that player's picture away for this game. */
 	| { type: 'judge-picture'; hash: string; allow: boolean }
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
+	/** The Storyteller writes in `memberId`'s chat (two-way only). */
+	| { type: 'storyteller-message'; memberId: string; text: string; replyTo?: string }
+	/** Whether the Storyteller chat goes both ways now, as the game says (storyteller-chat.ts). */
+	| { type: 'storyteller-two-way'; on: boolean }
 	/** Lets spectators message the Storyteller, or stops them (Trevor, 2026-11-03). */
 	| { type: 'spectator-messages'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
@@ -342,6 +351,9 @@ export interface PlayerView {
 	pictures?: Partial<Record<SeatId, string>>; // Each seat's player's picture (room-pictures.ts).
 	profiles?: Partial<Record<SeatId, ProfileWords>>; // Each seat's player's tag-line and details.
 	inbox?: true; // The Storyteller's app takes messages, so this phone may send one.
+	/** The Storyteller chat goes both ways now (storyteller-chat.ts): this phone's own chat. */
+	messages?: PlayerMessage[];
+	twoWay?: true;
 	seatingOpen?: true; // This phone may drag its own disc (plan J38).
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.

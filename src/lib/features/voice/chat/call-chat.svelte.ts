@@ -12,7 +12,9 @@ import {
 	type ChatLine
 } from '#lib/core/sync/chat-lines.ts';
 import { SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
+import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
 /** Each chat keeps at most this many messages on the device. */
 const CHAT_KEPT = 200;
@@ -50,12 +52,26 @@ export abstract class CallChat {
 	/** The spectators' chat's last message didn't go. */
 	spectatorChatRefused = $state(false);
 	/**
-	 * Private messages, by the other person's speaker id, oldest first. Kept on this device while
-	 * it stays in the call; moving rooms doesn't clear them.
+	 * Private messages between players, by the other person's speaker id, oldest first. Kept on
+	 * this device while it stays in the call; moving rooms doesn't clear them.
 	 */
-	privateChats = $state<Record<string, ChatLine[]>>({});
-	/** Who this device may message privately now, by speaker id (the game decides). */
-	privateTo = $state<string[]>([]);
+	relayedChats = $state<Record<string, ChatLine[]>>({});
+	/** Who this device may message privately through the call now, by speaker id (the game decides). */
+	relayedTo = $state<string[]>([]);
+	/**
+	 * The Storyteller chat, which the room keeps for the game (storyteller-desk.svelte.ts): set
+	 * by the screen that has the room.
+	 */
+	desk = $state.raw<StorytellerDesk>();
+	/** Private chats, the Storyteller chat among them, by the other person's speaker id. */
+	get privateChats(): Record<string, readonly ChatLine[]> {
+		return { ...this.relayedChats, ...this.desk?.chats };
+	}
+	/** Who this device may message privately now, by speaker id. */
+	get privateTo(): string[] {
+		const desk = this.desk?.writeTo ?? [];
+		return [...desk, ...this.relayedTo.filter((id) => !desk.includes(id))];
+	}
 	/** The last private message didn't go. */
 	privateRefused = $state(false);
 	/** The last edit or reaction didn't go (too fast, or a line the room no longer knows). */
@@ -65,7 +81,24 @@ export abstract class CallChat {
 	 * epoch: what the chat list's unread counts start from. On this device only, while it is in
 	 * the call.
 	 */
-	chatRead = $state<Record<string, number>>({});
+	#read = $state<Record<string, number>>({});
+	/** `#read`, with the Storyteller's reading of each player's chat as the room keeps it. */
+	get chatRead(): Record<string, number> {
+		const read = { ...this.#read };
+		for (const [id, at] of Object.entries(this.desk?.read ?? {}))
+			read[id] = Math.max(read[id] ?? 0, at);
+		return read;
+	}
+
+	/** Whether the private chat with `to` is the Storyteller chat, kept by the room. */
+	#atDesk(to: string): boolean {
+		return !!this.desk && (to === STORYTELLER || this.you === STORYTELLER);
+	}
+
+	/** Whether line `id` is in the Storyteller chat. */
+	#deskLine(id: string): boolean {
+		return Object.values(this.desk?.chats ?? {}).some((lines) => lines.some((l) => l.id === id));
+	}
 
 	/** Sends a chat message to the room. */
 	protected abstract sendChat(message: VoiceClientMessage): void;
@@ -85,27 +118,38 @@ export abstract class CallChat {
 		this.sendChat({ type: 'voice-chat', text, channel: SPECTATORS, ...(replyTo && { replyTo }) });
 	}
 
-	/** Sends `text` privately to `to` alone. */
-	message(to: string, text: string, replyTo?: string): void {
+	/**
+	 * Sends `text` privately to `to` alone; with `consult`, a player asks the Storyteller for a
+	 * word in private.
+	 */
+	message(to: string, text: string, replyTo?: string, consult?: boolean): void {
 		this.privateRefused = false;
+		if (this.#atDesk(to)) {
+			if (!this.desk!.send(to, text, replyTo, consult)) this.privateRefused = true;
+			return;
+		}
 		this.sendChat({ type: 'voice-chat', text, to, ...(replyTo && { replyTo }) });
 	}
 
 	/** Changes this device's own line `id` to say `text`, for everyone who got it. */
 	edit(id: string, text: string): void {
 		this.changeRefused = false;
-		this.sendChat({ type: 'voice-chat-edit', id, text });
+		if (this.#deskLine(id)) this.changeRefused = !this.desk!.edit(id, text);
+		else this.sendChat({ type: 'voice-chat-edit', id, text });
 	}
 
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	react(id: string, emoji: Reaction, on: boolean): void {
 		this.changeRefused = false;
-		this.sendChat({ type: 'voice-chat-react', id, emoji, on });
+		if (this.#deskLine(id)) this.changeRefused = !this.desk!.react(id, emoji, on);
+		else this.sendChat({ type: 'voice-chat-react', id, emoji, on });
 	}
 
 	/** This device has read chat `id` up to `at`, its last line's time. */
 	markRead(id: string, at: number): void {
-		if ((this.chatRead[id] ?? 0) < at) this.chatRead = { ...this.chatRead, [id]: at };
+		if ((this.#read[id] ?? 0) < at) this.#read = { ...this.#read, [id]: at };
+		if (this.#atDesk(id) && this.desk!.chats[id] && (this.desk!.read[id] ?? 0) < at)
+			this.desk!.markRead(id, at);
 	}
 
 	/** Applies a change to whichever chat holds the line. */
@@ -113,9 +157,9 @@ export abstract class CallChat {
 		this.chat = step(this.chat) as ChatLine[];
 		this.spectatorChat = step(this.spectatorChat) as ChatLine[];
 		const chats: Record<string, ChatLine[]> = {};
-		for (const [who, lines] of Object.entries(this.privateChats))
+		for (const [who, lines] of Object.entries(this.relayedChats))
 			chats[who] = step(lines) as ChatLine[];
-		this.privateChats = chats;
+		this.relayedChats = chats;
 	}
 
 	/** Who this device may write to now, from the room's latest view of the call. */
@@ -124,7 +168,7 @@ export abstract class CallChat {
 		this.canChat = view.chat === true;
 		this.canSpectatorChat = view.spectatorChat === true;
 		if (!this.canSpectatorChat) this.spectatorChat = [];
-		this.privateTo = view.privateTo ?? [];
+		this.relayedTo = view.privateTo ?? [];
 	}
 
 	/** Takes a chat message from the room; false for any other message. */
@@ -135,9 +179,9 @@ export abstract class CallChat {
 				const line = chat.message;
 				const partner = this.you && privatePartner(line, this.you);
 				if (partner)
-					this.privateChats = {
-						...this.privateChats,
-						[partner]: addLine(this.privateChats[partner] ?? [], line, CHAT_KEPT)
+					this.relayedChats = {
+						...this.relayedChats,
+						[partner]: addLine(this.relayedChats[partner] ?? [], line, CHAT_KEPT)
 					};
 				else if (line.scope === SPECTATORS)
 					this.spectatorChat = addLine(this.spectatorChat, line, CHAT_KEPT);

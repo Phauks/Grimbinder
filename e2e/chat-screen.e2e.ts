@@ -59,7 +59,7 @@ async function openCall(page: Page, code: string): Promise<void> {
 }
 
 /** Opens one chat from the list (a phone goes back to the list first). */
-async function openChat(page: Page, which: { id: string } | { name: string }) {
+async function openChat(page: Page, which: { id: string } | { name: string | RegExp }) {
 	// A phone's chat name is a drop-down of the other chats and All chats (no Back buttons).
 	const switcher = page.getByTestId('chat-switch');
 	if (await switcher.isVisible()) {
@@ -70,7 +70,9 @@ async function openChat(page: Page, which: { id: string } | { name: string }) {
 	const item =
 		'id' in which
 			? items.and(page.locator(`[data-chat="${which.id}"]`))
-			: items.filter({ hasText: which.name });
+			: typeof which.name === 'string'
+				? items.filter({ hasText: which.name })
+				: items.and(page.getByRole('button', { name: which.name }));
 	await item.tap();
 	return page.getByTestId('chat-thread');
 }
@@ -103,11 +105,11 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await openCall(ben, code);
 	const wide = (await ann.getByTestId('chat-panel').getAttribute('class'))!.includes('wide');
 
-	// Town, the Storyteller and each neighbour are separate chats.
+	// Town and each neighbour are separate chats (the Storyteller chat is the room's own, on the
+	// game screens: storyteller-chat.e2e.ts).
 	await expect(ann.locator('[data-testid="chat-list-item"][data-chat="room"]')).toContainText(
 		'Town'
 	);
-	await expect(ann.getByTestId('chat-list-item').filter({ hasText: 'Storyteller' })).toBeVisible();
 	await expect(ann.getByTestId('chat-list-item').filter({ hasText: 'Ben' })).toBeVisible();
 
 	// An @ offers the people in that chat; picking one puts their name in.
@@ -168,13 +170,13 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await expect(history).toContainText('A 1');
 	await ann.keyboard.press('Escape');
 
-	// A private message to the Storyteller reaches them alone.
-	const storyteller = await openChat(ann, { name: 'Storyteller' });
-	await storyteller.getByRole('textbox').fill('Psst, a question');
-	await storyteller.getByRole('button', { name: 'Send', exact: true }).tap();
-	await openChat(page, { name: 'Ann' });
-	await expect(lineOf(page, 'Psst, a question')).toBeVisible();
-	await expect(ben.getByText('Psst, a question')).toHaveCount(0);
+	// A private message to a neighbour reaches them alone.
+	const toBen = await openChat(ann, { name: /^Ben/ });
+	await toBen.getByRole('textbox').fill('Psst, a question');
+	await toBen.getByRole('button', { name: 'Send', exact: true }).tap();
+	await openChat(ben, { name: /^Ann/ });
+	await expect(lineOf(ben, 'Psst, a question')).toBeVisible();
+	await expect(page.getByText('Psst, a question')).toHaveCount(0);
 
 	await ann.context().close();
 	await ben.context().close();

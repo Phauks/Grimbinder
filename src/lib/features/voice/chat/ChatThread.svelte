@@ -3,6 +3,7 @@
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -38,6 +39,14 @@
 	let { call, chat, wide, switcher }: Props = $props();
 
 	let text = $state('');
+	/**
+	 * A player asks the Storyteller for a word in private (Trevor, 2026-10-27: "add a checkmark
+	 * to request a storyteller consult"): in the Storyteller chat, from a player's side.
+	 */
+	let consult = $state(false);
+	const consultable = $derived(
+		chat.kind === 'private' && chat.id === STORYTELLER && call.you !== STORYTELLER && !!call.desk
+	);
 	let replyTo = $state<ChatLine>();
 	let editing = $state<ChatLine>();
 	/** A phone's line whose actions sheet is open. */
@@ -111,15 +120,17 @@
 
 	function send(): void {
 		const words = text.trim();
-		if (!words) return;
+		const asks = consultable && consult && !editing;
+		if (!words && !asks) return;
 		if (editing) call.edit(editing.id, words);
 		else if (chat.kind === 'room') call.say(words, replyTo?.id);
 		else if (chat.kind === 'spectators') call.sayToSpectators(words, replyTo?.id);
-		else call.message(chat.id, words, replyTo?.id);
+		else call.message(chat.id, words, replyTo?.id, asks);
 		cancel();
 	}
 	function cancel(): void {
 		text = '';
+		consult = false;
 		replyTo = undefined;
 		editing = undefined;
 	}
@@ -233,6 +244,8 @@
 		{about}
 		{problem}
 		editing={!!editing}
+		bind:consult
+		{consultable}
 		onSend={send}
 		onCancel={cancel}
 	/>

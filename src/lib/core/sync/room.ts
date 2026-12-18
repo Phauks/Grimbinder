@@ -26,6 +26,7 @@ import {
 	type RoomPictures
 } from './room-pictures.ts';
 import { mayMessage, withoutMessages, type PlayerMessage } from './room-messages.ts';
+import { ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
@@ -115,6 +116,11 @@ export interface RoomState {
 	messages?: PlayerMessage[];
 	/** The Storyteller's app shows messages, so phones may send them. */
 	inbox?: true;
+	/**
+	 * The Storyteller chat goes both ways now, as the game says for how it is played
+	 * (storyteller-chat.ts); one-way when absent.
+	 */
+	storytellerTwoWay?: true;
 	/** The Storyteller stopped spectators (members with no seat) messaging (room-messages.ts). */
 	spectatorsMuted?: true;
 	/** A room transfer the Storyteller has open (room-transfer.ts). */
@@ -374,6 +380,11 @@ export function playerView(
 	const profiles = seatWords(room.members);
 	if (Object.keys(profiles).length) view.profiles = profiles;
 	if (mayMessage(room, me)) view.inbox = true;
+	if (room.storytellerTwoWay) {
+		view.twoWay = true;
+		const chat = ownChat(room, memberId);
+		if (chat.length) view.messages = chat;
+	}
 	if (room.vote && isSpectator(me)) {
 		const choice = room.vote.votes[memberId];
 		view.vote = { voteId: room.vote.voteId, options: room.vote.options };

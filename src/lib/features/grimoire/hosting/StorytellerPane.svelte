@@ -65,12 +65,15 @@
 	const live = $derived(new LiveDay(game));
 
 	const host = roomHost();
-	// The game's chat counts with the players' messages (Trevor, 2026-12-17: chat takes over
-	// messaging).
+	// The game's chat counts with reported pictures (Trevor, 2026-12-17: chat takes over
+	// messaging); players' messages to the Storyteller are in it, as the Storyteller chat.
 	const gameCall = gameCallOf();
 	const unread = $derived(
-		(host.code ? host.inbox.unread : 0) +
-			(gameCall?.call ? unreadCount(gameCall.call, gameCall.call.chatRead) : 0)
+		gameCall?.call
+			? host.inbox.pictureReports.length + unreadCount(gameCall.call, gameCall.call.chatRead)
+			: host.code
+				? host.inbox.unread
+				: 0
 	);
 
 	const labels: Record<PaneView, string> = {

@@ -3,6 +3,9 @@
 	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
+	import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { twoWay } from '#lib/core/sync/storyteller-chat.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
 	import { resolve } from '$app/paths';
@@ -35,10 +38,18 @@
 	// Online play's call rides the room's own socket (features/voice); none in an app frame,
 	// which never opens a room.
 	const host = roomHost();
+	const desk = new HostDesk(host.inbox, () => host.members.map((m) => m.memberId));
 	const gameCall = followGameCall(() => {
 		const socket = host.framed ? undefined : host.voiceSocket;
-		return socket && host.code ? { socket, code: host.code } : undefined;
+		return socket && host.code ? { socket, code: host.code, desk } : undefined;
 	}, 'host');
+	// The Storyteller chat goes one way or both as the game says, at a table or online (with
+	// voice, video or chat on); the room is told whenever that changes or it reconnects.
+	$effect(() => {
+		const rules = rulesetOf(grimoire?.open.game.script).communication;
+		desk.twoWay = twoWay(rules, !!gameCall.call?.view);
+		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
+	});
 	watchModeration(() => gameCall.call);
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);

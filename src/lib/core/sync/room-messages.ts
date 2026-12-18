@@ -1,12 +1,14 @@
 /**
- * Players' messages to the Storyteller (Trevor, 2026-10-27: "Unilateral messaging to
- * storyteller. Combine into a communication menu where notifications from players about bad
- * images also goes."). One way only: a phone sends, the Storyteller reads, and nothing comes
- * back. A phone never sees its own message again once sent ("Players cannot see message once
- * sent. Don't want ppl to use info to confirm things"), so the player view carries none. The
- * room keeps them for the current game only; a new game starts with an empty inbox.
+ * The Storyteller chat: each player's messages with the Storyteller (Trevor, 2026-10-27:
+ * "Unilateral messaging to storyteller"; 2026-12-17, picked "Yes, as a two-way chat" for online
+ * play). The game says which way it goes (its `communication` part, storyteller-chat.ts):
+ * one-way, a phone sends, the Storyteller reads, and nothing comes back, not even the phone's
+ * own message ("Players cannot see message once sent. Don't want ppl to use info to confirm
+ * things"); two-way, both write and each phone sees its own chat. The room keeps it for the
+ * current game only; a new game starts with none.
  */
 import { parsePlayersPhase, type PlayersPhase } from '#lib/core/rules/game-phase.ts';
+import type { Reaction } from './room-chat.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
 /**
@@ -20,15 +22,18 @@ export const MAX_MESSAGE_LENGTH = 2000;
  * WebSocket messages); a message past it is dropped.
  */
 export const MAX_ROOM_MESSAGE_CHARS = 200_000;
-/** A phone sends at most this many messages a game, so one phone can't flood the inbox. */
-export const MAX_MESSAGES_PER_MEMBER = 30;
-/** A second message from one phone sooner than this after its last is dropped. */
-export const MESSAGE_GAP_MS = 2000;
+/** One player's chat with the Storyteller holds at most this many messages a game, both sides. */
+export const MAX_MESSAGES_PER_MEMBER = 200;
+/** A second message from one side of a chat sooner than this after its last is dropped. */
+export const MESSAGE_GAP_MS = 1000;
 
-/** One message from a player's phone, as the room keeps it and the Storyteller sees it. */
+/** One message in a player's chat with the Storyteller, as the room keeps it. */
 export interface PlayerMessage {
 	id: string;
+	/** The player whose chat it is in, whichever of them wrote it. */
 	memberId: string;
+	/** The Storyteller wrote it, to `memberId` (two-way only). */
+	fromStoryteller?: true;
 	text: string;
 	/** Milliseconds since the epoch, the room's clock. */
 	at: number;
@@ -38,6 +43,12 @@ export interface PlayerMessage {
 	read?: true;
 	/** The player asks the Storyteller for a word in private (Trevor, 2026-10-27: "add a checkmark to request a storyteller consult"). */
 	consult?: true;
+	/** The message it answers, by id, in the same chat. */
+	replyTo?: string;
+	/** Earlier versions, oldest first, each with when it was replaced. */
+	history?: { text: string; at: number }[];
+	/** Who reacted with each reaction: the player's member id, or `storyteller`. */
+	reactions?: Partial<Record<Reaction, string[]>>;
 }
 
 /** A message's text, trimmed and cut to length; `null` when there is nothing to send. */
@@ -61,7 +72,8 @@ export function sendMessage(
 	raw: unknown,
 	at: number,
 	id: string,
-	consult?: unknown
+	consult?: unknown,
+	replyTo?: unknown
 ): RoomState {
 	if (
 		!mayMessage(
@@ -70,28 +82,38 @@ export function sendMessage(
 		)
 	)
 		return room;
-	return addMessage(room, memberId, raw, at, id, consult);
+	return addMessage(room, memberId, raw, at, id, { consult, replyTo });
 }
 
-function addMessage(
+/**
+ * Adds a message to `memberId`'s chat with the Storyteller: the player's own, or with
+ * `fromStoryteller` the Storyteller's. A reply only answers a message in the same chat, and one
+ * the player can see (two-way).
+ */
+export function addMessage(
 	room: RoomState,
 	memberId: string,
 	raw: unknown,
 	at: number,
 	id: string,
-	consult?: unknown
+	about: { consult?: unknown; replyTo?: unknown; fromStoryteller?: boolean } = {}
 ): RoomState {
 	const text = cleanMessage(raw) ?? '';
-	if (!text && consult !== true) return room;
+	const consult = about.consult === true && !about.fromStoryteller;
+	if (!text && !consult) return room;
 	const all = room.messages ?? [];
-	const mine = all.filter((m) => m.memberId === memberId);
-	if (mine.length >= MAX_MESSAGES_PER_MEMBER) return room;
+	const chat = all.filter((m) => m.memberId === memberId);
+	if (chat.length >= MAX_MESSAGES_PER_MEMBER) return room;
 	const used = all.reduce((sum, m) => sum + m.text.length, 0);
 	if (used + text.length > MAX_ROOM_MESSAGE_CHARS) return room;
-	const last = mine.at(-1);
+	const last = chat.findLast((m) => !!m.fromStoryteller === !!about.fromStoryteller);
 	if (last && at - last.at < MESSAGE_GAP_MS) return room;
 	const message: PlayerMessage = { id, memberId, text, at };
-	if (consult === true) message.consult = true;
+	if (about.fromStoryteller) message.fromStoryteller = true;
+	if (consult) message.consult = true;
+	const { replyTo } = about;
+	if (typeof replyTo === 'string' && room.storytellerTwoWay && chat.some((m) => m.id === replyTo))
+		message.replyTo = replyTo;
 	const phase = parsePlayersPhase(room.public?.now);
 	if (phase) message.phase = phase;
 	return { ...room, messages: [...all, message] };
