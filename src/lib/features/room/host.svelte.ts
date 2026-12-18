@@ -41,6 +41,7 @@ import {
 	type SharedGrimoire,
 	type TownEntry,
 	type TownSoundCommand,
+	type PartyHostView,
 	type TravellerPickHostView,
 	type VoteTally
 } from '#lib/core/sync/room.ts';
@@ -111,6 +112,7 @@ export class RoomHost {
 	rolesSeen = $state.raw<readonly SeatId[]>([]); // Their player held the character to see it.
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
+	party = $state.raw<PartyHostView>(); // A party game's lobby or table (core/party).
 	travellerPick = $state.raw<TravellerPickHostView>(); // Travellers choosing on their phones.
 	transfer = $state.raw<TransferStatus>(); // The open Room transfer (room-transfer.svelte.ts).
 	sendingGame = $state(false); // The grimoire goes to the room: a Room transfer brings it.
@@ -655,6 +657,7 @@ export class RoomHost {
 			this.grimViewers = message.grimViewers ?? [];
 			this.seatingOpen = !!message.seatingOpen;
 			this.countOff = message.countOff;
+			this.party = message.party;
 			applyTravellerPicks(this.#game, this.travellerPick, message.travellerPick);
 			this.travellerPick = message.travellerPick;
 			this.vote = message.vote;
@@ -736,7 +739,7 @@ export class RoomHost {
 		this.sameName = [];
 		this.removed = [];
 		this.seatingOpen = false;
-		this.countOff = this.travellerPick = undefined;
+		this.countOff = this.travellerPick = this.party = undefined;
 		this.vote = undefined;
 		this.scriptVote = undefined;
 		this.grimViewers = [];
