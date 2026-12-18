@@ -59,8 +59,8 @@ describe('Blood on the Clocktower ruleset', () => {
 
 	it('good wins when the Demons are dead, evil with two alive, and evil learns itself', () => {
 		expect(alignmentWins(BOTC)).toEqual([
-			{ alignment: 'good', eliminated: 'demon' },
-			{ alignment: 'evil', aliveAtMost: 2 }
+			{ alignment: 'good', eliminated: ['demon'] },
+			{ alignment: 'evil', eliminated: [], aliveAtMost: 2 }
 		]);
 		expect(teamLearnsItself(BOTC)).toBe(true);
 	});
@@ -91,8 +91,8 @@ describe('Werewolf ruleset', () => {
 
 	it('the Werewolves win by matching the Villagers, not at two alive', () => {
 		expect(alignmentWins(WEREWOLF)).toEqual([
-			{ alignment: 'good', eliminated: 'demon' },
-			{ alignment: 'evil', matchesOthers: true }
+			{ alignment: 'good', eliminated: ['demon'] },
+			{ alignment: 'evil', eliminated: [], matchesOthers: true }
 		]);
 	});
 

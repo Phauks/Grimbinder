@@ -8,6 +8,7 @@
  * What the app sends and gets back, and the checks both sides share. The items themselves live
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
+import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
@@ -16,14 +17,18 @@ export const WORKSHOP_LIST_API = `${WORKSHOP_API}/items`;
 export const WORKSHOP_PUBLISH_API = `${WORKSHOP_API}/publish`;
 export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 
-/** What an item is: the same kinds the Library holds (a collection is a set of characters). */
+/**
+ * What an item is: the same kinds the Library holds (a collection is a set of characters, an
+ * art pack a picture for each of some characters, 2026-12-18).
+ */
 export const WORKSHOP_KINDS = [
 	'game',
 	'game-mode',
 	'special-rule',
 	'script',
 	'character',
-	'collection'
+	'collection',
+	'art-pack'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
@@ -47,6 +52,16 @@ export const MAX_TAGS = 4;
 export const MAX_NEEDS = 20;
 /** The largest file one version may hold, in characters of JSON. */
 export const MAX_FILE = 512_000;
+/**
+ * An art pack's pictures may be held in the file itself, so it may be as large as an art pack
+ * may be anywhere; the stored row stays under the database's 2 MB value limit.
+ */
+export const MAX_ART_FILE = MAX_ART_PACK_CHARS;
+
+/** The largest file a `kind` item's version may hold. */
+export function maxFile(kind: WorkshopKind): number {
+	return kind === 'art-pack' ? MAX_ART_FILE : MAX_FILE;
+}
 /** The largest tests file one version may hold, in characters of JSON. */
 export const MAX_TESTS = 256_000;
 /** The most items one account may have published. */
@@ -117,7 +132,7 @@ export interface WorkshopItem {
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
-	/** How many characters a collection holds. */
+	/** How many characters a collection holds, or an art pack pictures. */
 	count?: number;
 }
 
@@ -216,6 +231,7 @@ function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
 /** Whether `file` has the shape of a `kind` file: a script is a list, the rest are objects. */
 export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'script') return Array.isArray(file) && file.length > 0;
+	if (kind === 'art-pack') return readArtPack(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);
@@ -235,7 +251,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 /** A character type id as files write it. */
 const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
 
-/** What Search filters `file` by: a character's type, a collection's size. */
+/** What Search filters `file` by: a character's type, a collection's or art pack's size. */
 export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 	if (!isObject(file)) return {};
 	if (kind === 'character' && typeof file.team === 'string' && TYPE_ID.test(file.team)) {
@@ -243,6 +259,9 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 	}
 	if (kind === 'collection' && Array.isArray(file.characters)) {
 		return { count: file.characters.length };
+	}
+	if (kind === 'art-pack' && isObject(file.pictures)) {
+		return { count: Object.keys(file.pictures).length };
 	}
 	return {};
 }
@@ -282,7 +301,9 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 		return undefined;
 	}
 
-	if (!fitsKind(kind, body.file) || JSON.stringify(body.file).length > MAX_FILE) return undefined;
+	if (!fitsKind(kind, body.file) || JSON.stringify(body.file).length > maxFile(kind)) {
+		return undefined;
+	}
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
 
 	return {
