@@ -30,11 +30,11 @@ export function votesToBlock(ruleset: Ruleset, alive: number): number {
 	}
 }
 
-/** One alignment's win, as the game file gives it, for the alignment's id. */
+/** One alignment's win, as the game file gives it: it wins when all of these hold. */
 export interface AlignmentWin {
 	alignment: AlignmentId;
-	/** Every player whose character has this type is dead (`eliminatedTag`). */
-	eliminated?: string;
+	/** Every player whose character has one of these types is dead (`eliminatedTag`). */
+	eliminated: string[];
 	/** No more than this many players live (`aliveAtMost`). */
 	aliveAtMost?: number;
 	/** Its living players are at least as many as everyone else alive (`matchesOthers`). */
@@ -47,15 +47,17 @@ export interface AlignmentWin {
  * two alive; in Werewolf the wolves win once they match the villagers.
  */
 export function alignmentWins(ruleset: Ruleset): AlignmentWin[] {
-	return ruleset.alignments.flatMap((a) =>
-		a.win.map((condition): AlignmentWin => {
-			if ('eliminatedTag' in condition)
-				return { alignment: a.id, eliminated: condition.eliminatedTag };
-			if ('aliveAtMost' in condition)
-				return { alignment: a.id, aliveAtMost: condition.aliveAtMost };
-			return { alignment: a.id, matchesOthers: true };
-		})
-	);
+	return ruleset.alignments
+		.filter((a) => a.win.length > 0)
+		.map((a) => {
+			const win: AlignmentWin = { alignment: a.id, eliminated: [] };
+			for (const condition of a.win) {
+				if ('eliminatedTag' in condition) win.eliminated.push(condition.eliminatedTag);
+				else if ('aliveAtMost' in condition) win.aliveAtMost = condition.aliveAtMost;
+				else win.matchesOthers = true;
+			}
+			return win;
+		});
 }
 
 /** Whether some alignment learns its own players at the start (`informed`). */
