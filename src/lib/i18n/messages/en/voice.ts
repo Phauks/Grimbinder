@@ -80,6 +80,8 @@ export const voice = {
 	'voice.chat.title': 'Chat',
 	'voice.chat.list': 'Chats',
 	'voice.chat.back': 'All chats',
+	'voice.chat.switch': 'Chats, {name} open',
+	'voice.chat.withUnread': '{name}, {count} unread',
 	'voice.chat.townWho': 'Everyone in Town',
 	'voice.chat.roomWho': 'Everyone in this room',
 	'voice.chat.call': 'With the Storyteller',
