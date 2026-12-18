@@ -92,10 +92,10 @@
 		modeId?: string;
 		/** The special rules chosen, in order; New game sets them when the room votes on them. */
 		ruleIds?: string[];
-		/** Above Game mode, in the settings' column: New game's Host (Storyteller or Local Grim). */
+		/** Above Game mode, in the settings' column: New game's Host (Storyteller or Local). */
 		top?: Snippet;
 		/**
-		 * A Local Grim game (plan M55): Create game opens the mode's script on the player
+		 * A Local game (plan M55): Create game opens the mode's script on the player
 		 * screen instead of the Storyteller's setup. Every setting stays (Trevor, 2026-11-06:
 		 * "There is no difference between setup for a storyteller or player on the first
 		 * screen"); a mode with no single script to open keeps Create game in place, but off.

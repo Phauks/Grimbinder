@@ -33,9 +33,10 @@ export type GamePage =
 	| '/werewords'
 	| '/fake-artist'
 	| '/secret-hitler'
+	| '/avalon'
+	| '/two-rooms'
 	| '/one-night'
-	| '/cheese-thief'
-	| '/two-rooms';
+	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
 	'/imposter',
 	'/undercover',
@@ -44,9 +45,10 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/werewords',
 	'/fake-artist',
 	'/secret-hitler',
+	'/avalon',
+	'/two-rooms',
 	'/one-night',
-	'/cheese-thief',
-	'/two-rooms'
+	'/cheese-thief'
 ];
 
 /** A frame page's address. */
@@ -66,12 +68,14 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/fake-artist');
 		case '/secret-hitler':
 			return resolve('/secret-hitler');
+		case '/avalon':
+			return resolve('/avalon');
+		case '/two-rooms':
+			return resolve('/two-rooms');
 		case '/one-night':
 			return resolve('/one-night');
 		case '/cheese-thief':
 			return resolve('/cheese-thief');
-		case '/two-rooms':
-			return resolve('/two-rooms');
 		default:
 			return navHref(to);
 	}

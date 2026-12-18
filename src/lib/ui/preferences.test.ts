@@ -100,6 +100,7 @@ describe('parsePreferences', () => {
 			timerKeepAwake: false,
 			timerPerPlayer: 45,
 			setupForPlayers: 'town',
+			dayForPlayers: false,
 			coverPin: true,
 			qrCentre: 'picture',
 			qrPictureWhole: true,

@@ -9,8 +9,10 @@ import {
 	type WorkshopDownload,
 	type WorkshopItem,
 	type WorkshopList,
-	type WorkshopPage
+	type WorkshopPage,
+	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Every item listed in Search, most downloaded first. */
 export async function fetchItems(): Promise<WorkshopItem[]> {
@@ -27,14 +29,25 @@ export async function fetchItemPage(id: string): Promise<WorkshopPage | undefine
 	}
 }
 
+/**
+ * `download` once its file and tests match the checksum taken when it was published (Trevor,
+ * 2026-12-18: "all downloads should have a checksum"); nothing that fails reaches the app.
+ */
+async function checked(download: WorkshopDownload): Promise<WorkshopDownload> {
+	if ((await workshopChecksum(download.file, download.tests)) !== download.checksum) {
+		throw new Error(t('workshop.checksumFailed'));
+	}
+	return download;
+}
+
 /** The newest version's file, not counted: a script's details in Search. */
-export function fetchItemFile(id: string): Promise<WorkshopDownload> {
-	return call<WorkshopDownload>(itemPath(id, 'file'));
+export async function fetchItemFile(id: string): Promise<WorkshopDownload> {
+	return checked(await call<WorkshopDownload>(itemPath(id, 'file')));
 }
 
 /** The newest version's file; counted as one download. */
-export function downloadItem(id: string): Promise<WorkshopDownload> {
-	return call<WorkshopDownload>(itemPath(id, 'download'), 'POST');
+export async function downloadItem(id: string): Promise<WorkshopDownload> {
+	return checked(await call<WorkshopDownload>(itemPath(id, 'download'), 'POST'));
 }
 
 /** Adds the item to the account's favourites, or takes it off; its new count. */

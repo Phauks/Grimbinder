@@ -53,7 +53,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 }) => {
 	await page.goto('/new');
 	await page.getByRole('combobox', { name: 'Host' }).tap();
-	await page.getByRole('option', { name: /^Local Grim/ }).tap();
+	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/play$/);
 	await expect(page.getByTestId('grim-seat')).toHaveCount(7);
