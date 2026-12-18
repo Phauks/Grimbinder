@@ -1,0 +1,120 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Tinker dies overnight though Demon targeted another",
+			"source": "https://wiki.bloodontheclocktower.com/Tinker#Examples",
+			"quote": "During the night, the Tinker dies, even though the Demon attacked a different player.",
+			"cast": ["tinker", "chef", "imp", "empath", "poisoner"],
+			"steps": [
+				{ "reminder": ["chef", "imp", "Dead"] },
+				{ "dies": ["chef", "imp"] },
+				{
+					"probe": "validDeathCausesFull",
+					"seat": "tinker",
+					"includes": { "cause": "tinker", "kind": "own-death", "flags": [] }
+				},
+				{ "probe": "validDeathCauses", "seat": "empath", "not": true, "contains": "tinker" }
+			]
+		},
+		{
+			"name": "Example 2: Tea Lady's protection keeps Tinker alive",
+			"source": "https://wiki.bloodontheclocktower.com/Tinker#Examples",
+			"quote": "The Tea Lady sits next to the Tinker and another good player, protecting the Tinker from death. The Tinker cannot die from their ability.",
+			"cast": ["tinker", "tealady", "chef", "imp", "poisoner"],
+			"steps": [
+				{ "reminder": ["tinker", "tealady", "Cannot Die"] },
+				{
+					"probe": "protection",
+					"seat": "tinker",
+					"by": "other",
+					"matches": { "characterId": "tealady" }
+				},
+				{
+					"probe": "validDeathCausesFull",
+					"seat": "tinker",
+					"not": true,
+					"includes": { "cause": "tinker", "flags": [] }
+				}
+			]
+		},
+		{
+			"name": "Example 3: Innkeeper's death later leads to Tinker's death",
+			"source": "https://wiki.bloodontheclocktower.com/Tinker#Examples",
+			"quote": "The Tinker is attacked by the Demon. The Tinker does not die because they are protected by the Innkeeper. Later that night, the Innkeeper dies, so the Storyteller chooses to kill the Tinker too.",
+			"cast": ["tinker", "innkeeper", "imp", "chef", "poisoner"],
+			"steps": [
+				{ "reminder": ["tinker", "innkeeper", "Safe"] },
+				{ "reminder": ["tinker", "imp", "Dead"] },
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"matches": [
+						{
+							"kind": "protected",
+							"seatId": "@tinker",
+							"works": true,
+							"source": { "characterId": "innkeeper" }
+						}
+					]
+				},
+				{ "dies": "innkeeper" },
+				{ "probe": "protection", "seat": "tinker", "by": "other", "is": null },
+				{
+					"probe": "validDeathCausesFull",
+					"seat": "tinker",
+					"includes": { "cause": "tinker", "flags": [] }
+				}
+			]
+		},
+		{
+			"name": "may die by day, by the Tinker ability",
+			"source": "https://wiki.bloodontheclocktower.com/Tinker#How_to_Run",
+			"quote": "At any time, you may decide that the Tinker dies. If this is during the day, immediately declare that the Tinker has died.",
+			"cast": ["tinker", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "validDeathCausesFull",
+					"seat": "tinker",
+					"day": true,
+					"includes": { "cause": "tinker", "flags": [] }
+				},
+				{ "dies": ["tinker", "tinker"] },
+				{
+					"probe": "game.at",
+					"path": "seats.@tinker",
+					"matches": { "dead": true, "deathCause": "tinker" }
+				}
+			]
+		},
+		{
+			"name": "may die by night, marked with the Tinker's Dead, with nobody woken",
+			"source": "https://wiki.bloodontheclocktower.com/Tinker#How_to_Run",
+			"quote": "If this is during the night, mark the Tinker with the DEAD reminder and wait until dawn to declare which players died during the night. (Do not say how.)",
+			"cast": ["tinker", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "tinker", "label": "Dead" },
+					"seat": "tinker",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "tinker", "label": "Dead" },
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "tinker",
+					"night": "other",
+					"is": [{ "tokens": [{ "label": "Dead", "action": "place" }] }]
+				},
+				{ "probe": "wokeTonight", "seat": "tinker", "night": "other", "is": false }
+			]
+		}
+	]
+}

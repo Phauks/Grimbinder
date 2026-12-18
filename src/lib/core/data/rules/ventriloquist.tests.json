@@ -1,0 +1,116 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Gambler switches to Hatter, survives execution",
+			"source": "https://wiki.bloodontheclocktower.com/Ventriloquist#Examples",
+			"quote": "Abdallah is the Gambler. On the 1st day, he is mad that he is the Gambler. When nominated, he is mad that he is the Hatter. Later that day, Abdallah is executed and does not die.",
+			"cast": ["gambler", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "ventriloquist" },
+				{ "reminder": ["gambler", "ventriloquist", "Mad"] },
+				{
+					"probe": "executionSavers",
+					"seatId": "gambler",
+					"at": "0",
+					"matches": { "source": { "characterId": "ventriloquist" } }
+				},
+				{ "probe": "executionSavers", "seatId": "gambler", "at": "0.problem", "is": null },
+				{ "do": { "type": "Execute", "seatId": "@gambler", "savedBy": "ventriloquist" } },
+				{ "probe": "game.at", "path": "seats.@gambler.dead", "is": false }
+			]
+		},
+		{
+			"name": "Example 2: Professor switches from Empath to Huntsman, survives",
+			"source": "https://wiki.bloodontheclocktower.com/Ventriloquist#Examples",
+			"quote": "Marianna is the Professor. She has been claiming to be the Empath all game. When nominated, she claims to be the Huntsman. When executed, Marianna does not die.",
+			"cast": ["professor", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "ventriloquist" },
+				{ "reminder": ["professor", "ventriloquist", "Mad"] },
+				{
+					"probe": "executionSavers",
+					"seatId": "professor",
+					"at": "0",
+					"matches": { "source": { "characterId": "ventriloquist" } }
+				},
+				{ "probe": "executionSavers", "seatId": "professor", "at": "0.problem", "is": null },
+				{ "do": { "type": "Execute", "seatId": "@professor", "savedBy": "ventriloquist" } },
+				{ "probe": "game.at", "path": "seats.@professor.dead", "is": false }
+			]
+		},
+		{
+			"name": "Example 3: Hermit repeating Knight claim gets no protection",
+			"source": "https://wiki.bloodontheclocktower.com/Ventriloquist#Examples",
+			"quote": "Julian is the Hermit. Julian is quiet for 3 days. When nominated, Julian is mad as the Knight, and says that Evin and Alex are not the Demon. When executed, Julian dies, because he was not mad as a fresh character.",
+			"cast": ["hermit", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "ventriloquist" },
+				{
+					"probe": "executionSavers",
+					"seatId": "hermit",
+					"includes": { "source": { "characterId": "ventriloquist" }, "problem": "not-this-player" }
+				},
+				{ "execute": "hermit" },
+				{
+					"probe": "game.at",
+					"path": "seats.@hermit",
+					"matches": { "dead": true, "deathCause": "execution" }
+				}
+			]
+		},
+		{
+			"name": "puts Mad only on a living nominee, and names them on the day panel",
+			"source": "https://wiki.bloodontheclocktower.com/Ventriloquist#How_to_Run",
+			"quote": "When a player is nominated, before the vote is completed, if they are mad as a character that is different from a character they have been mad as previously, even if either character is their true character, and that player becomes about to die, mark them with the MAD reminder.",
+			"cast": ["gambler", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "ventriloquist" },
+				{ "dies": "chef" },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "ventriloquist", "label": "Mad" },
+					"seat": "gambler",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "ventriloquist", "label": "Mad" },
+					"seat": "chef",
+					"is": ["life"]
+				},
+				{ "nominate": ["empath", "gambler"] },
+				{ "reminder": ["gambler", "ventriloquist", "Mad"] },
+				{
+					"probe": "dayReminders",
+					"character": "ventriloquist",
+					"matches": [
+						{ "group": "madness", "text": "[ventriloquist] has made mad [gambler · Ana]" }
+					]
+				}
+			]
+		},
+		{
+			"name": "logs the execution of a Mad player who does not die",
+			"source": "https://wiki.bloodontheclocktower.com/Ventriloquist#How_to_Run",
+			"quote": "If an execution occurs, and the executee is marked MAD due to the Ventriloquist, declare that they are executed and you may declare that they do not die.",
+			"cast": ["gambler", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "ventriloquist" },
+				{ "reminder": ["gambler", "ventriloquist", "Mad"] },
+				{ "do": { "type": "Execute", "seatId": "@gambler", "savedBy": "ventriloquist" } },
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "execution",
+							"seatId": "@gambler",
+							"died": false,
+							"savedBy": { "characterId": "ventriloquist" }
+						}
+					]
+				}
+			]
+		}
+	]
+}

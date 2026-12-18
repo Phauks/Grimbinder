@@ -1,0 +1,196 @@
+{
+	"tests": [
+		{
+			"name": "goals: each Goal reminder carries the Storyteller’s words; other reminders don’t",
+			"source": "https://wiki.bloodontheclocktower.com/Zenomancer",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "takesNote",
+					"reminder": { "characterId": "zenomancer", "label": "Goal" },
+					"is": true
+				},
+				{
+					"probe": "takesNote",
+					"reminder": { "characterId": "zenomancer", "label": "Other" },
+					"is": false
+				},
+				{
+					"probe": "takesNote",
+					"reminder": { "characterId": "chef", "label": "Goal" },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "goals: shows the goal on its own card",
+			"source": "https://wiki.bloodontheclocktower.com/Zenomancer",
+			"steps": [{ "probe": "rulesOf", "characterId": "zenomancer", "at": "infoCard", "is": "goal" }]
+		},
+		{
+			"name": "Example 1: Pit-Hag converts Witch, learns drunk Sage",
+			"source": "https://wiki.bloodontheclocktower.com/Zenomancer#Examples",
+			"quote": "Alex is the Pit-Hag. He is given the goal “create an evil Outsider”. Alex turns the Witch into the Sweetheart, and learns that Lewis is the drunk Sage.",
+			"cast": ["pithag", "witch", "sage", "chef", "imp"],
+			"steps": [
+				{ "rule": "zenomancer" },
+				{ "drunk": "sage" },
+				{ "reminder": ["pithag", "zenomancer", "Goal"] },
+				{
+					"do": {
+						"type": "SetReminderNote",
+						"reminderId": "id-8",
+						"note": "create an evil Outsider"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@pithag.reminders",
+					"includes": {
+						"characterId": "zenomancer",
+						"label": "Goal",
+						"note": "create an evil Outsider"
+					}
+				},
+				{ "becomes": ["witch", "sweetheart", "evil"] },
+				{
+					"probe": "game.at",
+					"path": "seats.@witch",
+					"matches": { "characterId": "sweetheart", "alignment": "evil" }
+				},
+				{ "probe": "abilityState", "seat": "sage", "at": "works", "is": false }
+			]
+		},
+		{
+			"name": "Example 2: Marionette doubt goal works; another goal fails",
+			"source": "https://wiki.bloodontheclocktower.com/Zenomancer#Examples",
+			"quote": "Evin is given the goal “convince Sarah that she is the Marionette”. The Storyteller judges that Sarah is adequately confused about whether she is the Marionette or not. Evin learns that there is no Marionette in play. Meanwhile, Ben has the goal “nominate and execute a Minion”. This does not happen, and Ben does not get his Zenomancer information.",
+			"cast": ["chef", "empath", "monk", "soldier", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "zenomancer" },
+				{ "reminder": ["chef", "zenomancer", "Goal"] },
+				{
+					"do": {
+						"type": "SetReminderNote",
+						"reminderId": "id-8",
+						"note": "convince Sarah that she is the Marionette"
+					}
+				},
+				{ "reminder": ["empath", "zenomancer", "Goal"] },
+				{
+					"do": {
+						"type": "SetReminderNote",
+						"reminderId": "id-9",
+						"note": "nominate and execute a Minion"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"includes": {
+						"characterId": "zenomancer",
+						"label": "Goal",
+						"note": "convince Sarah that she is the Marionette"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"includes": {
+						"characterId": "zenomancer",
+						"label": "Goal",
+						"note": "nominate and execute a Minion"
+					}
+				},
+				{ "probe": "game.at", "path": "seats.@0.characterId", "not": true, "is": "marionette" },
+				{ "probe": "game.at", "path": "seats.@1.characterId", "not": true, "is": "marionette" },
+				{ "probe": "game.at", "path": "seats.@2.characterId", "not": true, "is": "marionette" },
+				{ "probe": "game.at", "path": "seats.@3.characterId", "not": true, "is": "marionette" },
+				{ "probe": "game.at", "path": "seats.@4.characterId", "not": true, "is": "marionette" },
+				{ "probe": "game.at", "path": "seats.@5.characterId", "not": true, "is": "marionette" }
+			]
+		},
+		{
+			"name": "Example 3: Pillow theft reveals the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Zenomancer#Examples",
+			"quote": "Julian has the goal to “steal all the comfy pillows from the couch, without touching them”. Amy has the same goal. Amy convinces Marianna to engage Julian in a private chat while Abdallah steals the pillows and gives them to her. Amy learns that the Demon is a Fang Gu.",
+			"cast": ["chef", "empath", "monk", "soldier", "poisoner", "fanggu"],
+			"steps": [
+				{ "rule": "zenomancer" },
+				{ "reminder": ["chef", "zenomancer", "Goal"] },
+				{
+					"do": {
+						"type": "SetReminderNote",
+						"reminderId": "id-8",
+						"note": "steal all the comfy pillows from the couch, without touching them"
+					}
+				},
+				{ "reminder": ["empath", "zenomancer", "Goal"] },
+				{
+					"do": {
+						"type": "SetReminderNote",
+						"reminderId": "id-9",
+						"note": "steal all the comfy pillows from the couch, without touching them"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"includes": {
+						"characterId": "zenomancer",
+						"label": "Goal",
+						"note": "steal all the comfy pillows from the couch, without touching them"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@empath.reminders",
+					"includes": {
+						"characterId": "zenomancer",
+						"label": "Goal",
+						"note": "steal all the comfy pillows from the couch, without touching them"
+					}
+				},
+				{ "probe": "typeOf", "seatId": "fanggu", "is": "demon" }
+			]
+		},
+		{
+			"name": "lets Goal go on any player at any time, alive or dead",
+			"source": "https://wiki.bloodontheclocktower.com/Zenomancer#How_to_Run",
+			"quote": "At any time, communicate to a player that they have a goal. Mark this player with the Zenomancer’s GOAL reminder.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "zenomancer" },
+				{ "newDay": true },
+				{ "dies": "chef" },
+				{
+					"probe": "reminderTargets",
+					"reminder": { "characterId": "zenomancer", "label": "Goal" },
+					"matches": [
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] }
+					]
+				}
+			]
+		},
+		{
+			"name": "names each player with a goal on the day panel",
+			"source": "https://wiki.bloodontheclocktower.com/Zenomancer#How_to_Run",
+			"quote": "Mark this player with the Zenomancer’s GOAL reminder.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "zenomancer" },
+				{ "probe": "dayReminders", "character": "zenomancer", "is": [] },
+				{ "reminder": ["chef", "zenomancer", "Goal"] },
+				{
+					"probe": "dayReminders",
+					"character": "zenomancer",
+					"matches": [{ "text": "[zenomancer] has set a goal for [chef · Ana]" }]
+				}
+			]
+		}
+	]
+}

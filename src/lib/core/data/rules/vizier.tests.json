@@ -1,0 +1,705 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Vizier spares King, executes Boomdandy at once",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Examples",
+			"quote": "The King has been nominated. Five people vote, but the Vizier does not use their ability. The Boomdandy is nominated and eight people vote. The Vizier uses their ability and the Boomdandy is executed immediately.",
+			"cast": ["vizier", "king", "boomdandy", "chef", "empath", "imp"],
+			"steps": [
+				{ "nominate": ["chef", "king"] },
+				{ "nominate": ["empath", "boomdandy"] },
+				{ "probe": "validDeathCauses", "seat": "boomdandy", "contains": "vizier" },
+				{ "do": { "type": "Execute", "seatId": "@boomdandy", "cause": "vizier" } },
+				{
+					"probe": "game.at",
+					"path": "seats.@boomdandy",
+					"matches": { "dead": true, "deathCause": "vizier" }
+				},
+				{ "probe": "game.at", "path": "seats.@king.dead", "is": false }
+			]
+		},
+		{
+			"name": "Example 2: Vizier forces an execution, sparing the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Examples",
+			"quote": "The Demon has seven votes against them, and is “about to die”. The Vizier nominates Bill, the Barber. Two evil players and one good player vote. The Vizier declares that Bill is executed. The Demon survives today.",
+			"cast": ["vizier", "barber", "chef", "empath", "poisoner", "imp", "monk"],
+			"steps": [
+				{ "nominate": ["chef", "imp"] },
+				{ "nominate": ["vizier", "barber"] },
+				{ "do": { "type": "Execute", "seatId": "@barber", "cause": "vizier" } },
+				{ "probe": "game.at", "path": "seats.@barber.dead", "is": true },
+				{ "do": { "type": "Execute", "seatId": "@imp" } },
+				{ "probe": "warnings", "contains": "already-executed" }
+			]
+		},
+		{
+			"name": "Example 3: Town's execution fails; Demon kills Vizier later",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Examples",
+			"quote": "The town nominates and executes the Vizier. The Vizier does not die. That night, The Demon kills the Vizier.",
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "executionSavers",
+					"seatId": "vizier",
+					"at": "0",
+					"is": { "source": { "characterId": "vizier", "seatId": "@vizier" } }
+				},
+				{ "nominate": ["chef", "vizier"] },
+				{ "execute": "vizier" },
+				{ "probe": "game.at", "path": "seats.@vizier.dead", "is": false },
+				{ "probe": "protection", "seat": "vizier", "by": "demon", "is": null }
+			]
+		},
+		{
+			"name": "announces the Vizier after dawn on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#How_to_Run",
+			"quote": "When the first night has ended, declare that the Vizier is in play, and which player it is.",
+			"steps": [
+				{
+					"probe": "nightOrder",
+					"night": "first",
+					"inPlay": ["vizier", "chef", "empath", "poisoner", "imp"],
+					"players": 5,
+					"at": "steps",
+					"matches": [
+						{ "id": "dusk" },
+						{ "id": "poisoner" },
+						{ "id": "chef" },
+						{ "id": "empath" },
+						{ "id": "dawn" },
+						{ "id": "vizier", "afterDawn": true }
+					]
+				}
+			]
+		},
+		{
+			"name": "reminds the Storyteller by day that everyone knows who the Vizier is",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#How_to_Run",
+			"quote": "When the first night has ended, declare that the Vizier is in play, and which player it is.",
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "dayReminders",
+					"character": "vizier",
+					"includes": { "group": "announcement", "text": "[vizier · Ana] is known to all" }
+				}
+			]
+		},
+		{
+			"name": "Alsaahir jinx: is data in the Vizier's rules",
+			"jinx": "alsaahir",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "alsaahir", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "probe": "jinxRulesBetween", "a": "vizier", "b": "alsaahir", "is": { "notDeclared": {} } }
+			]
+		},
+		{
+			"name": "Alsaahir jinx: holds while both are on the script, even with the partner not in play",
+			"jinx": "alsaahir",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "alsaahir", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [{ "probe": "notDeclared", "characterId": "vizier", "is": true }]
+		},
+		{
+			"name": "Alsaahir jinx: does not hold without the partner on the script",
+			"jinx": "alsaahir",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [{ "probe": "notDeclared", "characterId": "vizier", "is": false }]
+		},
+		{
+			"name": "Alsaahir jinx: leaves the \"known to all\" line out of the day, and keeps the rest",
+			"jinx": "alsaahir",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "alsaahir", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "alsaahir", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "dayReminders",
+					"character": "vizier",
+					"not": true,
+					"includes": { "group": "announcement" }
+				},
+				{
+					"probe": "dayReminders",
+					"character": "vizier",
+					"includes": { "group": "vote", "text": "[vizier · Ana] is alive" }
+				}
+			]
+		},
+		{
+			"name": "Alsaahir jinx: keeps the \"known to all\" line without the partner on the script",
+			"jinx": "alsaahir",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{ "probe": "dayReminders", "character": "vizier", "includes": { "group": "announcement" } }
+			]
+		},
+		{
+			"name": "Courtier jinx: is data in the Vizier's rules",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "courtier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "vizier",
+					"b": "courtier",
+					"is": { "keepsProtection": {} }
+				}
+			]
+		},
+		{
+			"name": "Courtier jinx: survives the town's execution with no ability",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier loses their ability, they learn this, and cannot die during the day.",
+			"script": ["vizier", "courtier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "courtier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "reminder": ["vizier", "courtier", "Drunk 3"] },
+				{
+					"probe": "abilityState",
+					"seat": "vizier",
+					"at": "impairments",
+					"matches": [{ "source": { "characterId": "courtier" } }]
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "vizier",
+					"at": "0",
+					"is": { "source": { "characterId": "vizier", "seatId": "@vizier" } }
+				},
+				{
+					"probe": "protection",
+					"seat": "vizier",
+					"by": "day",
+					"is": { "characterId": "vizier", "seatId": "@vizier" }
+				},
+				{
+					"probe": "validDeathCausesFull",
+					"seat": "vizier",
+					"day": true,
+					"includes": {
+						"flags": [
+							{
+								"code": "protected-by-day",
+								"source": { "characterId": "vizier", "seatId": "@vizier" }
+							}
+						]
+					}
+				},
+				{ "nominate": ["chef", "vizier"] },
+				{ "execute": "vizier" },
+				{ "probe": "game.at", "path": "seats.@vizier.dead", "is": false }
+			]
+		},
+		{
+			"name": "Courtier jinx: still dies by day when poisoned by another ability",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier loses their ability, they learn this, and cannot die during the day.",
+			"script": ["vizier", "courtier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "courtier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "poisoned": "vizier" },
+				{ "probe": "protection", "seat": "vizier", "by": "day", "is": null },
+				{ "nominate": ["chef", "vizier"] },
+				{ "execute": "vizier" },
+				{ "probe": "game.at", "path": "seats.@vizier.dead", "is": true }
+			]
+		},
+		{
+			"name": "Courtier jinx: learns this at the partner's step, and only once the ability is gone",
+			"jinx": "courtier",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier loses their ability, they learn this, and cannot die during the day.",
+			"script": ["vizier", "courtier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "courtier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "courtier",
+					"not": true,
+					"includes": { "kind": "keeps-protection" }
+				},
+				{ "reminder": ["vizier", "courtier", "Drunk 3"] },
+				{
+					"probe": "nightStepAlerts",
+					"character": "courtier",
+					"matches": [
+						{
+							"kind": "keeps-protection",
+							"seatId": "@vizier",
+							"source": { "characterId": "vizier" },
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: is data in the Vizier's rules",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "fearmonger", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "vizier",
+					"b": "fearmonger",
+					"is": {
+						"learns": { "what": "partner-choice" },
+						"noExecuteNow": { "player": "marked", "token": "Fear" }
+					}
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: wakes the Vizier at the Fearmonger's step",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Vizier wakes with the Fearmonger, learns who they choose and cannot choose to immediately execute that player.",
+			"script": ["vizier", "fearmonger", "chef", "empath", "poisoner"],
+			"cast": ["vizier", "fearmonger", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "fearmonger",
+					"matches": [
+						{
+							"kind": "wakes-with",
+							"seatId": "@vizier",
+							"source": { "characterId": "vizier" },
+							"works": true
+						}
+					]
+				},
+				{ "dies": "vizier" },
+				{
+					"probe": "nightStepAlerts",
+					"character": "fearmonger",
+					"not": true,
+					"includes": { "kind": "wakes-with" }
+				}
+			]
+		},
+		{
+			"name": "Fearmonger jinx: warns on executing the Fear player at once, and not another player",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Vizier wakes with the Fearmonger, learns who they choose and cannot choose to immediately execute that player.",
+			"script": ["vizier", "fearmonger", "chef", "empath", "poisoner"],
+			"cast": ["vizier", "fearmonger", "chef", "empath", "poisoner"],
+			"steps": [
+				{ "reminder": ["chef", "fearmonger", "Fear"] },
+				{ "nominate": ["empath", "chef"] },
+				{ "nominate": ["poisoner", "empath"] },
+				{
+					"probe": "executionOutcomes",
+					"nominee": "chef",
+					"matches": [{ "kind": "execute-now", "problem": "jinxed" }]
+				},
+				{
+					"probe": "executionOutcomes",
+					"nominee": "empath",
+					"matches": [{ "kind": "execute-now" }]
+				},
+				{ "probe": "executionOutcomes", "nominee": "empath", "at": "0.problem", "is": null },
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@chef",
+						"outcome": { "kind": "forced", "characterId": "vizier" }
+					}
+				},
+				{ "probe": "warnings", "is": ["outcome-may-not-apply"] },
+				{ "probe": "game.at", "path": "seats.@chef.dead", "is": true }
+			]
+		},
+		{
+			"name": "Fearmonger jinx: does not apply with no Fearmonger on the script",
+			"jinx": "fearmonger",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "reminder": ["chef", "fearmonger", "Fear"] },
+				{ "nominate": ["empath", "chef"] },
+				{ "probe": "executionOutcomes", "nominee": "chef", "at": "0.problem", "is": null }
+			]
+		},
+		{
+			"name": "Investigator jinx: is data in the Vizier's rules",
+			"jinx": "investigator",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "investigator", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "vizier",
+					"b": "investigator",
+					"is": { "notDeclared": {} }
+				}
+			]
+		},
+		{
+			"name": "Investigator jinx: holds while both are on the script, even with the partner not in play",
+			"jinx": "investigator",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "investigator", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [{ "probe": "notDeclared", "characterId": "vizier", "is": true }]
+		},
+		{
+			"name": "Investigator jinx: does not hold without the partner on the script",
+			"jinx": "investigator",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [{ "probe": "notDeclared", "characterId": "vizier", "is": false }]
+		},
+		{
+			"name": "Investigator jinx: leaves the \"known to all\" line out of the day, and keeps the rest",
+			"jinx": "investigator",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "investigator", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "investigator", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "dayReminders",
+					"character": "vizier",
+					"not": true,
+					"includes": { "group": "announcement" }
+				},
+				{
+					"probe": "dayReminders",
+					"character": "vizier",
+					"includes": { "group": "vote", "text": "[vizier · Ana] is alive" }
+				}
+			]
+		},
+		{
+			"name": "Investigator jinx: keeps the \"known to all\" line without the partner on the script",
+			"jinx": "investigator",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "The Storyteller doesn't declare the Vizier is in play.",
+			"script": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{ "probe": "dayReminders", "character": "vizier", "includes": { "group": "announcement" } }
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: is data in the Vizier's rules",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "vizier",
+					"b": "lilmonsta",
+					"is": { "diesWhenExecuted": { "when": [{ "marked": "Is The Demon" }] } }
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: survives execution while not babysitting",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is babysitting Lil' Monsta, they die when executed.",
+			"script": ["vizier", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"cast": ["vizier", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"probe": "protection",
+					"seat": "vizier",
+					"by": "execution",
+					"is": { "characterId": "vizier", "seatId": "@vizier" }
+				},
+				{ "nominate": ["chef", "vizier"] },
+				{ "execute": "vizier" },
+				{ "probe": "game.at", "path": "seats.@vizier.dead", "is": false }
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: dies when executed while babysitting, and good wins",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is babysitting Lil' Monsta, they die when executed.",
+			"script": ["vizier", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"cast": ["vizier", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{ "reminder": ["vizier", "lilmonsta", "Is The Demon"] },
+				{ "probe": "protection", "seat": "vizier", "by": "execution", "is": null },
+				{
+					"probe": "executionSavers",
+					"seatId": "vizier",
+					"includes": { "source": { "characterId": "vizier" }, "problem": "jinxed" }
+				},
+				{ "nominate": ["chef", "vizier"] },
+				{ "execute": "vizier" },
+				{ "probe": "game.at", "path": "seats.@vizier.dead", "is": true },
+				{
+					"probe": "gameEnds",
+					"matches": [{ "rule": "demon-dead", "winner": "good", "seats": ["@vizier"] }]
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: still cannot die by day to anything but an execution",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is babysitting Lil' Monsta, they die when executed.",
+			"script": ["vizier", "poisoner", "chef", "empath", "monk", "mayor", "lilmonsta"],
+			"cast": ["vizier", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{ "reminder": ["vizier", "lilmonsta", "Is The Demon"] },
+				{
+					"probe": "protection",
+					"seat": "vizier",
+					"by": "day",
+					"is": { "characterId": "vizier", "seatId": "@vizier" }
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: does not apply with no Lil' Monsta on the script",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "poisoner", "chef", "empath", "monk", "mayor"],
+			"cast": ["vizier", "poisoner", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{ "reminder": ["vizier", "lilmonsta", "Is The Demon"] },
+				{
+					"probe": "protection",
+					"seat": "vizier",
+					"by": "execution",
+					"is": { "characterId": "vizier", "seatId": "@vizier" }
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: is data in the Vizier's rules",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "vizier",
+					"b": "magician",
+					"is": { "noExecuteNow": { "player": "partner" } }
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: takes the Magician ability while the Vizier is in play, even dead",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is in play, the Magician has no ability but is immune to the Vizier's ability.",
+			"script": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"cast": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"steps": [
+				{ "probe": "abilityState", "seat": "magician", "at": "works", "is": false },
+				{
+					"probe": "abilityState",
+					"seat": "magician",
+					"at": "impairments",
+					"matches": [{ "reason": "no-ability" }]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "magician",
+					"at": "impairments.0.source",
+					"is": { "characterId": "vizier", "seatId": "@vizier" }
+				},
+				{ "dies": "vizier" },
+				{ "probe": "abilityState", "seat": "magician", "at": "works", "is": false }
+			]
+		},
+		{
+			"name": "Magician jinx: keeps the Magician ability with no Vizier in play",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is in play, the Magician has no ability but is immune to the Vizier's ability.",
+			"script": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"cast": ["magician", "imp", "chef", "empath", "poisoner"],
+			"steps": [{ "probe": "abilityState", "seat": "magician", "at": "works", "is": true }]
+		},
+		{
+			"name": "Magician jinx: so the evil team learns the truth on the first night",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is in play, the Magician has no ability but is immune to the Vizier's ability.",
+			"script": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"cast": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"steps": [{ "probe": "demonInfo", "matches": { "shownAsMinions": [], "shownAsDemon": [] } }]
+		},
+		{
+			"name": "Magician jinx: with no Vizier in play, the Magician shows as the Demon",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is in play, the Magician has no ability but is immune to the Vizier's ability.",
+			"script": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"cast": ["magician", "imp", "chef", "empath", "poisoner"],
+			"steps": [{ "probe": "demonInfo", "at": "shownAsDemon", "is": ["@magician"] }]
+		},
+		{
+			"name": "Magician jinx: setup suggests No Ability on the Magician",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"cast": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"character": "generic",
+					"matches": [
+						{ "label": "No Ability", "seatId": "@magician", "timing": "setup", "candidates": [] }
+					]
+				}
+			]
+		},
+		{
+			"name": "Magician jinx: warns on the Vizier's execute now on the Magician, and not on another player",
+			"jinx": "magician",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier is in play, the Magician has no ability but is immune to the Vizier's ability.",
+			"script": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"cast": ["vizier", "magician", "imp", "chef", "empath", "poisoner", "monk"],
+			"steps": [
+				{ "nominate": ["chef", "magician"] },
+				{ "nominate": ["empath", "imp"] },
+				{
+					"probe": "executionOutcomes",
+					"nominee": "magician",
+					"matches": [{ "kind": "execute-now", "problem": "jinxed" }]
+				},
+				{ "probe": "executionOutcomes", "nominee": "imp", "matches": [{ "kind": "execute-now" }] },
+				{ "probe": "executionOutcomes", "nominee": "imp", "at": "0.problem", "is": null }
+			]
+		},
+		{
+			"name": "Preacher jinx: is data in the Vizier's rules",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"script": ["vizier", "preacher", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "vizier",
+					"b": "preacher",
+					"is": { "keepsProtection": {} }
+				}
+			]
+		},
+		{
+			"name": "Preacher jinx: survives the town's execution with no ability",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier loses their ability, they learn this, and cannot die during the day.",
+			"script": ["vizier", "preacher", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "preacher", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "reminder": ["vizier", "preacher", "No Ability"] },
+				{
+					"probe": "abilityState",
+					"seat": "vizier",
+					"at": "impairments",
+					"matches": [{ "source": { "characterId": "preacher" } }]
+				},
+				{
+					"probe": "executionSavers",
+					"seatId": "vizier",
+					"at": "0",
+					"is": { "source": { "characterId": "vizier", "seatId": "@vizier" } }
+				},
+				{
+					"probe": "protection",
+					"seat": "vizier",
+					"by": "day",
+					"is": { "characterId": "vizier", "seatId": "@vizier" }
+				},
+				{
+					"probe": "validDeathCausesFull",
+					"seat": "vizier",
+					"day": true,
+					"includes": {
+						"flags": [
+							{
+								"code": "protected-by-day",
+								"source": { "characterId": "vizier", "seatId": "@vizier" }
+							}
+						]
+					}
+				},
+				{ "nominate": ["chef", "vizier"] },
+				{ "execute": "vizier" },
+				{ "probe": "game.at", "path": "seats.@vizier.dead", "is": false }
+			]
+		},
+		{
+			"name": "Preacher jinx: still dies by day when poisoned by another ability",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier loses their ability, they learn this, and cannot die during the day.",
+			"script": ["vizier", "preacher", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "preacher", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "poisoned": "vizier" },
+				{ "probe": "protection", "seat": "vizier", "by": "day", "is": null },
+				{ "nominate": ["chef", "vizier"] },
+				{ "execute": "vizier" },
+				{ "probe": "game.at", "path": "seats.@vizier.dead", "is": true }
+			]
+		},
+		{
+			"name": "Preacher jinx: learns this at the partner's step, and only once the ability is gone",
+			"jinx": "preacher",
+			"source": "https://wiki.bloodontheclocktower.com/Vizier#Related_Jinxes",
+			"quote": "If the Vizier loses their ability, they learn this, and cannot die during the day.",
+			"script": ["vizier", "preacher", "chef", "empath", "poisoner", "imp"],
+			"cast": ["vizier", "preacher", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "preacher",
+					"not": true,
+					"includes": { "kind": "keeps-protection" }
+				},
+				{ "reminder": ["vizier", "preacher", "No Ability"] },
+				{
+					"probe": "nightStepAlerts",
+					"character": "preacher",
+					"matches": [
+						{
+							"kind": "keeps-protection",
+							"seatId": "@vizier",
+							"source": { "characterId": "vizier" },
+							"works": true
+						}
+					]
+				}
+			]
+		}
+	]
+}

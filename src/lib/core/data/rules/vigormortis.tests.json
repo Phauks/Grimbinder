@@ -1,0 +1,155 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Killed Witch's curse continues",
+			"source": "https://wiki.bloodontheclocktower.com/Vigormortis#Examples",
+			"quote": "The Vigormortis kills the Witch. The player that the Witch cursed tonight remains cursed. The next day, when the cursed player nominates, they die.",
+			"cast": ["vigormortis", "witch", "chef", "empath", "monk", "sage"],
+			"steps": [
+				{ "reminder": ["chef", "witch", "Cursed"] },
+				{ "dies": ["witch", "vigormortis"] },
+				{ "reminder": ["witch", "vigormortis", "Has Ability"] },
+				{ "newDay": true },
+				{ "probe": "abilityState", "seat": "witch", "at": "works", "is": true },
+				{ "probe": "dayReminders", "character": "witch", "includes": { "target": "@chef" } },
+				{
+					"probe": "characterNominationPrompts",
+					"nomination": { "nominator": "@chef", "nominee": "@vigormortis" },
+					"is": [
+						{
+							"kind": "kills-nominator",
+							"characterId": "witch",
+							"nominator": "@chef",
+							"nominee": "@vigormortis"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Storyteller poisons Sage past the Klutz",
+			"source": "https://wiki.bloodontheclocktower.com/Vigormortis#Examples",
+			"quote": "The Vigormortis kills the Evil Twin. The Evil Twin neighbours a Klutz and a Flowergirl. The Sage is the next neighbour to the Klutz. The Storyteller chooses that the Sage is poisoned.",
+			"cast": ["sage", "klutz", "eviltwin", "flowergirl", "vigormortis", "mutant"],
+			"steps": [
+				{ "dies": ["eviltwin", "vigormortis"] },
+				{ "reminder": ["eviltwin", "vigormortis", "Has Ability"] },
+				{
+					"probe": "neighbourSeats",
+					"reminder": { "characterId": "vigormortis", "label": "Poisoned" },
+					"is": ["@sage", "@flowergirl"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "vigormortis", "label": "Poisoned" },
+					"seat": "sage",
+					"is": []
+				},
+				{ "reminder": ["sage", "vigormortis", "Poisoned"] },
+				{
+					"probe": "abilityState",
+					"seat": "sage",
+					"at": "impairments",
+					"matches": [{ "reason": "poisoned", "source": { "characterId": "vigormortis" } }]
+				},
+				{ "probe": "abilityState", "seat": "eviltwin", "at": "works", "is": true }
+			]
+		},
+		{
+			"name": "Example 3: Pit-Hag's chain of changes ends with Vortox",
+			"source": "https://wiki.bloodontheclocktower.com/Vigormortis#Examples",
+			"quote": "The Vigormortis kills the Pit-Hag. The Pit-Hag changes a Savant into a Witch. The Vigormortis kills the Witch, who curses and kills a player. The Pit-Hag turns the dead Witch into the Oracle, who now has no ability. The Pit-Hag turns the Vigormortis into a Vortox. The Pit-Hag now has no ability.",
+			"cast": ["vigormortis", "pithag", "savant", "chef", "empath", "monk", "sage", "mutant"],
+			"steps": [
+				{ "dies": ["pithag", "vigormortis"] },
+				{ "reminder": ["pithag", "vigormortis", "Has Ability"] },
+				{ "probe": "abilityState", "seat": "pithag", "at": "works", "is": true },
+				{ "becomes": ["savant", "witch"] },
+				{ "dies": ["savant", "vigormortis"] },
+				{ "reminder": ["savant", "vigormortis", "Has Ability"] },
+				{ "reminder": ["chef", "witch", "Cursed"] },
+				{ "dies": ["chef", "witch"] },
+				{ "probe": "abilityState", "seat": "savant", "at": "works", "is": true },
+				{ "becomes": ["savant", "oracle"] },
+				{ "probe": "abilityState", "seat": "savant", "at": "works", "is": false },
+				{ "becomes": ["vigormortis", "vortox"] },
+				{ "probe": "abilityState", "seat": "pithag", "at": "works", "is": false }
+			]
+		},
+		{
+			"name": "setup takes out one Outsider for a Townsfolk, and nothing without Outsiders",
+			"source": "https://wiki.bloodontheclocktower.com/Vigormortis#How_to_Run",
+			"quote": "While setting up the game, before putting the character tokens in the bag, remove one Outsider character token and add one Townsfolk character token. (If there are no Outsider tokens to remove, do not add a Townsfolk token.)",
+			"steps": [
+				{
+					"probe": "setupModifierFor",
+					"character": "vigormortis",
+					"matches": {
+						"summary": "−1 Outsider",
+						"ops": [{ "kind": "delta", "type": "outsider", "values": [-1] }],
+						"notes": ["With no Outsiders to remove, nothing changes."]
+					}
+				}
+			]
+		},
+		{
+			"name": "kills one player each night after the first, marked Dead",
+			"source": "https://wiki.bloodontheclocktower.com/Vigormortis#How_to_Run",
+			"quote": "Each night except the first, wake the Vigormortis. They point at any player. Put the Vigormortis to sleep. If the chosen player isn’t a Minion, that player dies - mark them with a DEAD reminder.",
+			"cast": ["vigormortis", "witch", "chef", "empath", "monk"],
+			"steps": [
+				{ "probe": "placeholdersFor", "character": "vigormortis", "night": "first", "is": null },
+				{ "newDay": true },
+				{
+					"probe": "nightKill",
+					"seat": "vigormortis",
+					"character": "vigormortis",
+					"at": "max",
+					"is": 1
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": { "characterId": "vigormortis", "label": "Dead" },
+					"matches": [
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] },
+						{ "misses": [] }
+					]
+				}
+			]
+		},
+		{
+			"name": "Has Ability goes only on a Minion it killed",
+			"source": "https://wiki.bloodontheclocktower.com/Vigormortis#How_to_Run",
+			"quote": "If the chosen player is a Minion, that player dies - mark them with a DEAD reminder and a HAS ABILITY reminder.",
+			"cast": ["vigormortis", "witch", "chef", "empath", "monk"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "vigormortis", "label": "Has Ability" },
+					"seat": "witch",
+					"is": ["with-label"]
+				},
+				{ "dies": ["witch", "vigormortis"] },
+				{ "reminder": ["witch", "vigormortis", "Dead"] },
+				{ "dies": ["chef", "vigormortis"] },
+				{ "reminder": ["chef", "vigormortis", "Dead"] },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "vigormortis", "label": "Has Ability" },
+					"seat": "witch",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "vigormortis", "label": "Has Ability" },
+					"seat": "chef",
+					"contains": "type"
+				}
+			]
+		}
+	]
+}
