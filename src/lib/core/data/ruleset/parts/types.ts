@@ -1,5 +1,4 @@
 import { about, list, obj, oneOf, opt, STR } from '#lib/core/data/field-spec.ts';
-import { CHARACTER_TYPES } from '#lib/core/data/types.ts';
 import { gamePart } from './part.ts';
 
 /** How a type's characters come into the game (`TYPE_ROLES`). */
@@ -15,13 +14,15 @@ export type TypeRole = (typeof TYPE_ROLES)[number];
  * `shownWith`: another type whose group lists its characters too, in lists, pickers and counts,
  * while the rules still tell them apart (Ultimate Werewolf's Minion and Sorceress are on the
  * Werewolf team but are no Werewolves; Trevor, 2026-12-18: one group).
+ * A type's id is the game's own: Clocktower's (`townsfolk` ... `loric`) are what official
+ * characters and their rules name, and a game with other ids has its own characters.
  */
 export const TYPES = gamePart(
 	about(
 		'The character types, in the game’s own words.',
 		list(
 			obj({
-				id: about('The engine’s character type it is.', oneOf(CHARACTER_TYPES)),
+				id: about('Lower-case id that characters’ type names.', STR),
 				one: about('Its name for one (“1 Outsider”).', STR),
 				many: about('Its name for more than one (“3 Outsiders”).', STR),
 				alignment: opt(about('The alignment its characters start with.', STR)),
@@ -34,7 +35,7 @@ export const TYPES = gamePart(
 				shownWith: opt(
 					about(
 						'Another type whose group lists its characters too; the rules still tell them apart.',
-						oneOf(CHARACTER_TYPES)
+						STR
 					)
 				)
 			})

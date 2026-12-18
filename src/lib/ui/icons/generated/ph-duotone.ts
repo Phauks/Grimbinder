@@ -41,6 +41,7 @@ import ph_bug_duotone from '~icons/ph/bug-duotone';
 import ph_calculator_duotone from '~icons/ph/calculator-duotone';
 import ph_camera_duotone from '~icons/ph/camera-duotone';
 import ph_camera_plus_duotone from '~icons/ph/camera-plus-duotone';
+import ph_campfire_duotone from '~icons/ph/campfire-duotone';
 import ph_cards_duotone from '~icons/ph/cards-duotone';
 import ph_caret_circle_down_duotone from '~icons/ph/caret-circle-down-duotone';
 import ph_caret_down_duotone from '~icons/ph/caret-down-duotone';
@@ -320,6 +321,7 @@ const icons: IconMap = {
 	'ph:calculator-duotone': ph_calculator_duotone,
 	'ph:camera-duotone': ph_camera_duotone,
 	'ph:camera-plus-duotone': ph_camera_plus_duotone,
+	'ph:campfire-duotone': ph_campfire_duotone,
 	'ph:cards-duotone': ph_cards_duotone,
 	'ph:caret-circle-down-duotone': ph_caret_circle_down_duotone,
 	'ph:caret-down-duotone': ph_caret_down_duotone,

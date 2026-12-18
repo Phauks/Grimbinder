@@ -126,10 +126,41 @@ test('New game starts in the last room, or with none when Room map is off', asyn
 	await page.goto('/new');
 	await expect(roomMap).toBeEnabled();
 	await expect(roomMap).toBeChecked();
-	await page.getByText('Room map', { exact: true }).tap();
+	// The page's own switch, not the menu's Room map page under Create.
+	await page.getByRole('main').getByText('Room map', { exact: true }).tap();
 	await expect(roomMap).not.toBeChecked();
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(0);
+});
+
+// Trevor, 2026-12-18: "you should be able to create a game space without going inside of a
+// game", "probably under creation".
+test('the Room map page under Create lays out the room a new game starts in', async ({
+	page
+}, testInfo) => {
+	await page.goto('/room-map');
+	const editor = page.getByTestId('room-map-editor');
+	await expect(editor.getByTestId('seat')).toHaveCount(8);
+	await editor.getByRole('button', { name: 'Add armchair' }).tap();
+	const chair = editor.getByTestId('room-map').locator('[data-piece]');
+	await expect(chair).toHaveCount(1);
+	await drag(page, editor.getByRole('button', { name: 'Seat 3' }), await centre(chair));
+	expect(
+		Math.abs(
+			(await centre(editor.getByRole('button', { name: 'Seat 3' }))).x - (await centre(chair)).x
+		)
+	).toBeLessThan(8);
+	await page.screenshot({ path: `test-results/room-map-page-${testInfo.project.name}.png` });
+	if (testInfo.project.name === 'tablet') {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.screenshot({ path: 'test-results/room-map-page-laptop.png' });
+	}
+
+	// Kept on this device, and the next game starts with the armchair.
+	await page.reload();
+	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
+	await startGame(page);
+	await expect(page.getByTestId('room-map').locator('[data-piece]')).toHaveCount(1);
 });

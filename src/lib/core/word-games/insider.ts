@@ -20,10 +20,8 @@ import {
 	type RoundClock
 } from './table.ts';
 
-export const INSIDER_FORMAT = 1;
+export const INSIDER_FORMAT = 2;
 export const INSIDER_MIN_PLAYERS = 4;
-export const INSIDER_MINUTE_CHOICES = [3, 5, 7] as const;
-const MINUTE = 60_000;
 
 export type InsiderRole = 'master' | 'insider' | 'common';
 export type InsiderPhase = 'deal' | 'ask' | 'guesser' | 'point' | 'done';
@@ -52,7 +50,8 @@ export interface InsiderGame {
 	players: string[];
 	list: string;
 	ownWords: string[];
-	minutes: number;
+	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
+	seconds: number;
 	used: string[];
 	round: InsiderRound;
 }
@@ -61,19 +60,21 @@ export interface InsiderSetup {
 	players: readonly string[];
 	list: string;
 	ownWords?: readonly string[];
-	minutes: number;
+	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
+	seconds: number;
 }
 
 /** What keeps the setup from starting, or none. */
 export function setupProblem(
 	setup: InsiderSetup
-): 'players' | 'names' | 'words' | 'list' | undefined {
+): 'players' | 'names' | 'words' | 'list' | 'clock' | undefined {
 	if (setup.players.length < INSIDER_MIN_PLAYERS) return 'players';
 	const players = playersProblem(setup.players);
 	if (players) return players;
 	const words = sourceWords(setup.list, setup.ownWords);
 	if (!words) return 'list';
-	return words.length ? undefined : 'words';
+	if (!words.length) return 'words';
+	return setup.seconds > 0 ? undefined : 'clock';
 }
 
 function newRound(game: Omit<InsiderGame, 'round'>, master: number, random: Random): InsiderGame {
@@ -89,7 +90,7 @@ function newRound(game: Omit<InsiderGame, 'round'>, master: number, random: Rand
 			master,
 			insider: others[pick(others.length, random)],
 			dealt: 0,
-			clock: { left: game.minutes * MINUTE },
+			clock: { left: game.seconds * 1000 },
 			phase: 'deal'
 		}
 	};
@@ -106,7 +107,7 @@ export function startInsider(setup: InsiderSetup, random: Random = Math.random):
 			players,
 			list: setup.list,
 			ownWords: setup.list === OWN_WORDS ? [...(sourceWords(OWN_WORDS, setup.ownWords) ?? [])] : [],
-			minutes: setup.minutes,
+			seconds: setup.seconds,
 			used: []
 		},
 		pick(players.length, random),

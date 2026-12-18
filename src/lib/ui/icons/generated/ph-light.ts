@@ -41,6 +41,7 @@ import ph_bug_light from '~icons/ph/bug-light';
 import ph_calculator_light from '~icons/ph/calculator-light';
 import ph_camera_light from '~icons/ph/camera-light';
 import ph_camera_plus_light from '~icons/ph/camera-plus-light';
+import ph_campfire_light from '~icons/ph/campfire-light';
 import ph_cards_light from '~icons/ph/cards-light';
 import ph_caret_circle_down_light from '~icons/ph/caret-circle-down-light';
 import ph_caret_down_light from '~icons/ph/caret-down-light';
@@ -320,6 +321,7 @@ const icons: IconMap = {
 	'ph:calculator-light': ph_calculator_light,
 	'ph:camera-light': ph_camera_light,
 	'ph:camera-plus-light': ph_camera_plus_light,
+	'ph:campfire-light': ph_campfire_light,
 	'ph:cards-light': ph_cards_light,
 	'ph:caret-circle-down-light': ph_caret_circle_down_light,
 	'ph:caret-down-light': ph_caret_down_light,

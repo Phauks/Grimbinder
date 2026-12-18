@@ -41,6 +41,7 @@ import ph_bug_thin from '~icons/ph/bug-thin';
 import ph_calculator_thin from '~icons/ph/calculator-thin';
 import ph_camera_thin from '~icons/ph/camera-thin';
 import ph_camera_plus_thin from '~icons/ph/camera-plus-thin';
+import ph_campfire_thin from '~icons/ph/campfire-thin';
 import ph_cards_thin from '~icons/ph/cards-thin';
 import ph_caret_circle_down_thin from '~icons/ph/caret-circle-down-thin';
 import ph_caret_down_thin from '~icons/ph/caret-down-thin';
@@ -320,6 +321,7 @@ const icons: IconMap = {
 	'ph:calculator-thin': ph_calculator_thin,
 	'ph:camera-thin': ph_camera_thin,
 	'ph:camera-plus-thin': ph_camera_plus_thin,
+	'ph:campfire-thin': ph_campfire_thin,
 	'ph:cards-thin': ph_cards_thin,
 	'ph:caret-circle-down-thin': ph_caret_circle_down_thin,
 	'ph:caret-down-thin': ph_caret_down_thin,

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	addPushDevice,
 	dropPushDevices,
+	groupGameNotification,
+	groupGamePushMessage,
 	inviteNotification,
 	invitePushMessage,
 	MAX_PUSH_DEVICES,
@@ -72,6 +74,36 @@ describe('invite push message', () => {
 		);
 		expect(inviteNotification(invitePushMessage('$&{title}', 'S'), words).body).toBe(
 			'$&{title} invites you to S'
+		);
+	});
+});
+
+// Plan M119 (Trevor, 2026-12-18): members of a group "can get notifications about games being
+// hosted", each turning them on per group.
+describe('group game push message', () => {
+	const groupWords = {
+		body: '{name} started a game',
+		bodyWithScript: '{name} started {title}',
+		someone: 'Someone'
+	};
+
+	it('carries the Storyteller, group and script, never a code', () => {
+		const message = groupGamePushMessage('ann', ' Board game cafe ', 'Trouble Brewing ');
+		expect(message).toEqual({
+			type: 'group-game',
+			from: 'ann',
+			group: 'Board game cafe',
+			title: 'Trouble Brewing'
+		});
+		expect(Object.keys(message)).not.toContain('code');
+	});
+
+	it('titles the notification with the group, with or without a script or username', () => {
+		expect(
+			groupGameNotification(groupGamePushMessage('ann', 'Cafe', 'Trouble Brewing'), groupWords)
+		).toEqual({ title: 'Cafe', body: 'ann started Trouble Brewing' });
+		expect(groupGameNotification(groupGamePushMessage(null, 'Cafe', ''), groupWords).body).toBe(
+			'Someone started a game'
 		);
 	});
 });

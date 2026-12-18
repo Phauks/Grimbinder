@@ -155,6 +155,10 @@ export class RoomHost {
 	/** The same, for the grimoire sent to other devices to follow; only #publish writes it. */
 	#table = $state.raw<{ gameId: string; state: PublicGameState }>();
 	#script: Script | undefined;
+	/** The room has answered this device as its host, so it knows the Storyteller's account. */
+	#viewed = false;
+	/** Waiting for the room to know the account and the game; see `onceLinked`. */
+	#linked: ((room: string, title: string) => void)[] = [];
 
 	constructor() {
 		const stored = readStored<StoredRoom>(STORAGE_KEY);
@@ -246,6 +250,7 @@ export class RoomHost {
 		if (this.#game === game) return;
 		this.#stopWatching?.();
 		this.#game = game;
+		this.#runLinked();
 		this.#stopWatching = $effect.root(() => {
 			// The whole grimoire, for Grim view while anyone has it, an admin or a transfer.
 			$effect(() => {
@@ -664,6 +669,8 @@ export class RoomHost {
 			this.scriptVote = message.scriptVote;
 			this.rolesSeen = message.rolesSeen ?? [];
 			this.inbox.receive(message);
+			this.#viewed = true;
+			this.#runLinked();
 			// Saved with the ended game, as the room forgets it once a game runs again.
 			if (message.feedback && message.feedbackGameId) {
 				gameFeedback.save(message.feedbackGameId, message.feedback);
@@ -686,6 +693,18 @@ export class RoomHost {
 			// The room expired, or this device no longer owns it (another took it over).
 			this.#forget();
 		}
+	}
+
+	/** Runs `run` once the room knows the account and has the game: New game's Show in (M119). */
+	onceLinked(run: (room: string, title: string) => void): void {
+		this.#linked.push(run);
+		this.#runLinked();
+	}
+
+	#runLinked(): void {
+		if (!this.#viewed || !this.code || !this.#game || !this.#linked.length) return;
+		const title = this.#game.game.script.meta?.name ?? '';
+		for (const run of this.#linked.splice(0)) run(this.code, title);
 	}
 
 	#queueGrimoire(grimoire: { whole: SharedGrimoire; shared: SharedGrimoire }): void {
@@ -728,6 +747,7 @@ export class RoomHost {
 
 	#forget(): void {
 		this.#socket?.stop();
+		this.#viewed = false;
 		this.#socket = undefined;
 		this.watchers = 0;
 		this.towns = [];

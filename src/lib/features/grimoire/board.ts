@@ -37,15 +37,18 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { typeOrder, typeRole } from '#lib/core/data/ruleset/ports.ts';
 
-/** The types offered for a seat, in script-sheet order. */
-export const SEAT_TYPES: readonly CharacterType[] = [
-	'townsfolk',
-	'outsider',
-	'minion',
-	'demon',
-	'traveller'
-];
+/**
+ * The types offered for a seat, in script-sheet order: every type a player can have, the
+ * game's own first (no rule type: a Fabled or Loric is nobody's character).
+ */
+export function seatTypes(script: Script | undefined): CharacterType[] {
+	const ruleset = rulesetOf(script);
+	return typeOrder(ruleset).filter(
+		(type) => typeRole(ruleset, type) !== 'rule' && type !== 'fabled' && type !== 'loric'
+	);
+}
 
 export interface CharacterGroup {
 	type: CharacterType;

@@ -41,6 +41,7 @@ import ph_bug_bold from '~icons/ph/bug-bold';
 import ph_calculator_bold from '~icons/ph/calculator-bold';
 import ph_camera_bold from '~icons/ph/camera-bold';
 import ph_camera_plus_bold from '~icons/ph/camera-plus-bold';
+import ph_campfire_bold from '~icons/ph/campfire-bold';
 import ph_cards_bold from '~icons/ph/cards-bold';
 import ph_caret_circle_down_bold from '~icons/ph/caret-circle-down-bold';
 import ph_caret_down_bold from '~icons/ph/caret-down-bold';
@@ -320,6 +321,7 @@ const icons: IconMap = {
 	'ph:calculator-bold': ph_calculator_bold,
 	'ph:camera-bold': ph_camera_bold,
 	'ph:camera-plus-bold': ph_camera_plus_bold,
+	'ph:campfire-bold': ph_campfire_bold,
 	'ph:cards-bold': ph_cards_bold,
 	'ph:caret-circle-down-bold': ph_caret_circle_down_bold,
 	'ph:caret-down-bold': ph_caret_down_bold,

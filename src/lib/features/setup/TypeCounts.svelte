@@ -1,6 +1,10 @@
 <script lang="ts">
-	import { CHARACTER_TYPES, type CharacterType } from '#lib/core/data/types.ts';
-	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import type { CharacterType } from '#lib/core/data/types.ts';
+	import {
+		gameTypeOrder,
+		typeLabel,
+		typePlural
+	} from '#lib/features/reference/game-words.svelte.ts';
 
 	/**
 	 * How many characters of each type, on one line that wraps: "13 Townsfolk · 4 Outsiders ·
@@ -12,7 +16,7 @@
 	}
 
 	let { counts }: Props = $props();
-	const types = $derived(CHARACTER_TYPES.filter((type) => (counts[type] ?? 0) > 0));
+	const types = $derived(gameTypeOrder().filter((type) => (counts[type] ?? 0) > 0));
 </script>
 
 <span class="type-counts" data-testid="type-counts">
