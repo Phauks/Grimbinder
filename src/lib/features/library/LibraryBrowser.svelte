@@ -40,7 +40,9 @@
 	import CharacterPane from './CharacterPane.svelte';
 	import CollectionPane from './CollectionPane.svelte';
 	import ModePane from './ModePane.svelte';
-	import { modeAt, modeItems, modeJson } from './mode-items.ts';
+	import ArtPane from './ArtPane.svelte';
+	import { artAt, itemJson, modeAt, storeItems } from './item-files.ts';
+	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
 	import FolderNameDialog from './FolderNameDialog.svelte';
 	import ItemPane, { setLibraryPick, setLibraryWindow } from './ItemPane.svelte';
@@ -51,7 +53,6 @@
 	import type { DragSource } from './drag-to-folder.ts';
 	import LibraryCell, { type ColumnId, type Row, type RowKind } from './LibraryCell.svelte';
 	import { characterCollections } from './library-collections.svelte.ts';
-	import { emptyCollections } from './library-collections.ts';
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import {
 		characterKey,
@@ -103,6 +104,7 @@
 
 	onMount(() => {
 		void restoreScripts();
+		void characterArt.load();
 		loadOfficialData().then(
 			(d) => (data = d),
 			(e) => reportError(e, { area: 'library', notify: false })
@@ -214,7 +216,7 @@
 			haystack: foldForSearch(c.name),
 			sub: t('library.characterCount', { count: c.characters.length })
 		})),
-		...modeItems()
+		...storeItems()
 	]);
 
 	const items = $derived(onlyKind ? allItems.filter((item) => item.kind === onlyKind) : allItems);
@@ -368,10 +370,11 @@
 		characterCollections.list.find((c) => collectionKey(c.id) === openKey)
 	);
 	const openMode = $derived(modeAt(openKey));
+	const openArt = $derived(artAt(openKey));
 	// Closing the pane, or the item going (deleted here or elsewhere), clears it.
 	const paneOpen = {
 		get open() {
-			return !!(openScript || openCharacter || openCollection || openMode);
+			return !!(openScript || openCharacter || openCollection || openMode || openArt);
 		},
 		set open(value: boolean) {
 			if (!value) openKey = undefined;
@@ -419,21 +422,14 @@
 
 	// ---- Download (Trevor, 2026-10-22: "add a download button to the library") ----
 
-	/** The selected row's file: a script in TPI's format, a character, or a collection. */
+	/** The selected row's file: a script in TPI's format, or another item's (item-files.ts). */
 	const download = $derived.by(() => {
 		const row = rows.find((r) => r.key === selectedKey);
 		if (!row || row.kind === 'folder') return undefined;
-		let json: unknown;
-		if (row.kind === 'script') json = scripts.find((s) => s.key === row.key)?.shareable.json;
-		else if (row.kind === 'character') {
-			json = characters.find(({ saved }) => characterKey(saved.savedId) === row.key)?.saved.entry;
-		} else if (row.kind === 'mode' || row.kind === 'rule') {
-			const mode = modeAt(row.key);
-			json = mode && modeJson(mode);
-		} else {
-			const collection = characterCollections.list.find((c) => collectionKey(c.id) === row.key);
-			json = collection && { ...emptyCollections(), collections: [collection] };
-		}
+		const json =
+			row.kind === 'script'
+				? scripts.find((s) => s.key === row.key)?.shareable.json
+				: itemJson(row.key);
 		return json === undefined ? undefined : { json, fileName: fileNameFor(row.name, row.kind) };
 	});
 	/** The Library page's window beside its sidebar fills the page (Page's `fill`). */
@@ -670,6 +666,13 @@
 		<ModePane
 			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
 			mode={openMode}
+			{inline}
+		/>
+	{:else if openArt}
+		<ArtPane
+			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
+			pack={openArt}
+			{data}
 			{inline}
 		/>
 	{:else if inline}

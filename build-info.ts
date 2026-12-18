@@ -16,7 +16,7 @@ function git(args: string, timeout?: number, cwd?: string): string {
 }
 
 /** The public repository, for fetching history when the build's clone has no usable remote. */
-const REPOSITORY_GIT = 'https://github.com/Phauks/Grim-Games.git';
+const REPOSITORY_GIT = 'https://github.com/Phauks/Grimbinder.git';
 
 /**
  * Reads build metadata at build time. Workers Builds sets WORKERS_CI_COMMIT_SHA and

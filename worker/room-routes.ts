@@ -4,6 +4,7 @@
  */
 import { makeRoomCode, normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
+import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { withAccount } from './room-accounts.ts';
 import type { RoomEnv } from './room.ts';
@@ -14,7 +15,7 @@ const clientAddress = (request: Request) => request.headers.get('CF-Connecting-I
  * `POST /api/rooms` opens a room (body: the host key's hash) and returns its code;
  * `GET /api/room/<code>` says whether it is open and what game it holds (`RoomPreview`), or
  * upgrades to the room's WebSocket; `/api/room/<code>/image/<hash>` uploads (PUT) or loads
- * (GET) one of its pictures.
+ * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack.
  * Returns undefined for other paths.
  */
 export async function handleRoom(
@@ -31,16 +32,18 @@ export async function handleRoom(
 		if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) {
 			return new Response('Bad request', { status: 400 });
 		}
+		// Public games judges the trip to the room by where it was opened (public-games.ts).
+		const country = (request.cf as { country?: string } | undefined)?.country;
 		// 10^6 codes and rooms last a day, so a free one is found within a few tries.
 		for (let attempt = 0; attempt < 8; attempt++) {
 			const code = makeRoomCode(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
-			if (await env.ROOMS.get(env.ROOMS.idFromName(code)).open(hash, code)) {
+			if (await env.ROOMS.get(env.ROOMS.idFromName(code)).open(hash, code, country)) {
 				return Response.json({ code });
 			}
 		}
 		return new Response('No free room code', { status: 503 });
 	}
-	const image = parseRoomImagePath(url.pathname);
+	const image = parseRoomImagePath(url.pathname) ?? parseRoomArtPath(url.pathname);
 	if (image) {
 		const code = normaliseRoomCode(image.code);
 		if (!code) return new Response('Invalid room code', { status: 400 });

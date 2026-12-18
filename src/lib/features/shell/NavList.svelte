@@ -21,6 +21,7 @@
 		HISTORY_ITEM,
 		HOME_ITEM,
 		isCurrent,
+		navHref,
 		NAV_SECTIONS,
 		REPORTS_ITEM,
 		LIVE_GAMES_ITEM,
@@ -114,7 +115,7 @@
 </script>
 
 <!-- `href` comes resolved, since a spike's path has its own type (nav.ts). -->
-{#snippet link(item: NavItem | SpikeItem, href = resolve((item as NavItem).path))}
+{#snippet link(item: NavItem | SpikeItem, href = navHref((item as NavItem).path))}
 	<li>
 		<a
 			{href}
@@ -205,18 +206,12 @@
 		padding: 0;
 		list-style: none;
 	}
-	/* Section headings keep the menu's small capitals; the links under them don't. */
+	/* Section headings are small and muted, above the links. */
 	.sections {
 		--section-title-size: 0.75rem;
 		--collapsible-heading: var(--on-surface-muted);
 		margin-top: var(--space-2);
 		font-family: var(--font-control);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-	}
-	.sections ul {
-		letter-spacing: normal;
-		text-transform: none;
 	}
 	/* One full-width column, so the buttons line up whatever their labels. */
 	.actions {

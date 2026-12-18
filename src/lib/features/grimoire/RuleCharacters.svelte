@@ -278,8 +278,6 @@
 	.held-head {
 		margin: var(--space-2) 0 0;
 		font-size: 0.8rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		color: var(--on-surface-muted);
 	}
 	.held-list {

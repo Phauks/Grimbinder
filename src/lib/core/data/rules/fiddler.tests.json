@@ -1,0 +1,200 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Timed game ends; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Fiddler#Examples",
+			"quote": "The game begins but will need to end in 45 minutes due to a freak lightning storm approaching the neighbourhood, so the Storyteller adds the Fiddler. After 40 minutes, the Fiddler activates. The players choose the good player to win, so good wins.",
+			"cast": ["chef", "empath", "monk", "soldier", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "fiddler"
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "fiddler"
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Endless stalemate resolved by Fiddler contest",
+			"source": "https://wiki.bloodontheclocktower.com/Fiddler#Examples",
+			"quote": "There are just four players left alive. Each day, nobody nominates. Each night, the Demon chooses a dead player to kill. Since this could go on indefinitely, the Storyteller adds the Fiddler so that the game can end.",
+			"cast": ["chef", "empath", "monk", "soldier", "mayor", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": "empath"
+				},
+				{
+					"dies": "monk"
+				},
+				{
+					"dies": "mayor"
+				},
+				{
+					"probe": "endCharacters",
+					"not": true,
+					"contains": "fiddler"
+				},
+				{
+					"rule": "fiddler"
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "fiddler"
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "can be added during the game, and the day panel then shows it",
+			"source": "https://wiki.bloodontheclocktower.com/Fiddler#How_to_Run",
+			"quote": "At any time, if you expect to run out of time, declare that the Fiddler is in play and declare the time when the game will end. Add the Fiddler token to the Grimoire.",
+			"cast": ["chef", "empath", "monk", "soldier", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "fiddler",
+					"is": []
+				},
+				{
+					"rule": "fiddler"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "fiddler",
+					"matches": [
+						{
+							"group": "day-ability",
+							"text": "[fiddler] is in play"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "has the Demon choose a player of the other alignment for the fiddle contest",
+			"source": "https://wiki.bloodontheclocktower.com/Fiddler#How_to_Run",
+			"quote": "Wake the Demon. They point at any good player. (If the Demon is good, they must choose an evil player instead.)",
+			"cast": ["chef", "empath", "monk", "soldier", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "fiddler"
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "fiddler"
+				},
+				{
+					"probe": "contestOpponents",
+					"character": "fiddler",
+					"chooser": "imp",
+					"is": ["@chef", "@empath", "@monk", "@soldier"]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@imp",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "contestOpponents",
+					"character": "fiddler",
+					"chooser": "imp",
+					"is": ["@poisoner"]
+				}
+			]
+		},
+		{
+			"name": "offers the contest on its day panel row, with the Demon choosing",
+			"source": "https://wiki.bloodontheclocktower.com/Fiddler#How_to_Run",
+			"quote": "Wake the Demon. They point at any good player. (If the Demon is good, they must choose an evil player instead.)",
+			"cast": ["chef", "empath", "monk", "soldier", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "fiddler"
+				},
+				{
+					"probe": "ruleCharacterUse",
+					"character": "fiddler",
+					"is": "contest"
+				},
+				{
+					"probe": "ruleCharacterUse",
+					"character": "doomsayer",
+					"is": "anyone"
+				},
+				{
+					"probe": "ruleCharacterUse",
+					"character": "djinn",
+					"is": null
+				},
+				{
+					"probe": "contestChoosers",
+					"character": "fiddler",
+					"is": ["@imp"]
+				}
+			]
+		},
+		{
+			"name": "gives the win to the evil team when the fiddle contest vote ties",
+			"source": "https://wiki.bloodontheclocktower.com/Fiddler#How_to_Run",
+			"quote": "The player with the most votes wins, their team wins, and the game ends. On a tie, the evil team wins.",
+			"cast": ["chef", "empath", "monk", "soldier", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "fiddler"
+				},
+				{
+					"probe": "contestWinner",
+					"character": "fiddler",
+					"a": {
+						"seatId": "@imp",
+						"votes": 3
+					},
+					"b": {
+						"seatId": "@chef",
+						"votes": 3
+					},
+					"is": "evil"
+				},
+				{
+					"probe": "contestWinner",
+					"character": "fiddler",
+					"a": {
+						"seatId": "@imp",
+						"votes": 3
+					},
+					"b": {
+						"seatId": "@chef",
+						"votes": 4
+					},
+					"is": "good"
+				},
+				{
+					"probe": "contestWinner",
+					"character": "fiddler",
+					"a": {
+						"seatId": "@imp",
+						"votes": 4
+					},
+					"b": {
+						"seatId": "@chef",
+						"votes": 3
+					},
+					"is": "evil"
+				}
+			]
+		}
+	]
+}

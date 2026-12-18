@@ -6,7 +6,6 @@
 	import { resolve } from '$app/paths';
 	import {
 		fromScript,
-		scriptLogo,
 		type Character,
 		type CharacterId,
 		type CharacterType
@@ -43,7 +42,7 @@
 	import AddCharactersDialog from './AddCharactersDialog.svelte';
 	import SetupBluffs from '#lib/features/bluffs/SetupBluffs.svelte';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
-	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
+	import GameAndScript from './GameAndScript.svelte';
 	import { dealStep } from '#lib/features/modes/deal-title.ts';
 	import SetupOffScript from './SetupOffScript.svelte';
 	import GameOptions from './GameOptions.svelte';
@@ -370,19 +369,18 @@
 	}
 
 	function toggle(character: Character) {
-		if (isRuleCharacter(character.type)) {
-			send({
-				type: inRule.has(character.id) ? 'RemoveRuleCharacter' : 'AddRuleCharacter',
-				characterId: character.id
-			});
-			return;
-		}
-		const n = setupSelection.copies(character.id);
-		if (n === 1 && required.has(character.id)) return explainRequired(character);
-		// A lock holds against taps as well as Random and Clear (Trevor, 2026-10-22).
-		if (n === 1 && s.locked.includes(character.id))
-			return toast(t('setup.locked'), t('setup.lockedHelp'));
-		setupSelection.setCopies(character.id, n === 0 ? 1 : n - 1);
+		if (!isRuleCharacter(character.type))
+			return setupSelection.tap(character.id, () => held(character));
+		send({
+			type: inRule.has(character.id) ? 'RemoveRuleCharacter' : 'AddRuleCharacter',
+			characterId: character.id
+		});
+	}
+	/** A required or locked one stays in, saying why (a lock holds against taps, 2026-10-22). */
+	function held(character: Character): boolean {
+		if (required.has(character.id)) explainRequired(character);
+		else if (s.locked.includes(character.id)) toast(t('setup.locked'), t('setup.lockedHelp'));
+		return required.has(character.id) || s.locked.includes(character.id);
 	}
 
 	/** True once any tile of the current bag was drawn: rebuilding would put them back. */
@@ -550,15 +548,7 @@
 			from="setup"
 			seatingDisabled={!ready}
 		/>{/snippet}
-	{#snippet subtitle()}<span class="script"
-			><span class="label">{t('setup.script')}</span>
-			<!-- With its logo, as every script's name (Trevor, 2026-10-31). -->
-			<ScriptName
-				name={script?.name}
-				logo={script && scriptLogo(script)}
-				testid="setup-script-name"
-			/></span
-		>{/snippet}
+	{#snippet subtitle()}<GameAndScript {game} {script} />{/snippet}
 	{#snippet side()}
 		<ErrorBoundary area="setup">
 			<GameOptions {port} />
@@ -667,8 +657,8 @@
 								: () => setupSelection.toggleLock(character.id)}
 						onBluff={canBluff(character) ? () => toggleBluff(character) : undefined}
 						bluffBlocked={canBluff(character) ? bluffBlocked(character) : undefined}
-						onAddCopy={() =>
-							setupSelection.setCopies(character.id, setupSelection.copies(character.id) + 1)}
+						onAddCopy={() => setupSelection.addCopy(character.id)}
+						onRemoveCopy={() => setupSelection.removeCopy(character.id, () => held(character))}
 					/>
 				{/snippet}
 			</SelectionList>
@@ -781,15 +771,6 @@
 <style>
 	.off {
 		opacity: 0.4;
-	}
-	.script {
-		display: flex;
-		min-width: 0;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.script .label {
-		color: var(--on-surface-muted);
 	}
 	.errors {
 		display: grid;

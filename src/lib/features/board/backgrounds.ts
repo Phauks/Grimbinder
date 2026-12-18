@@ -95,8 +95,17 @@ export async function clearBackground(scope: BackgroundScope) {
 	await run('readwrite', (store) => store.delete(keyOf(scope)));
 }
 
-/** Shrinks a picked image to at most `side` (`MAX_SIDE`) on its longest side, as a JPEG. */
-export async function shrinkImage(file: Blob, side = MAX_SIDE, quality = 0.85): Promise<Blob> {
+/**
+ * Shrinks a picked image to at most `side` (`MAX_SIDE`) on its longest side, as a JPEG, or as
+ * `type` (WebP keeps a character picture's see-through parts; a browser that can't write it
+ * gives a PNG).
+ */
+export async function shrinkImage(
+	file: Blob,
+	side = MAX_SIDE,
+	quality = 0.85,
+	type: 'image/jpeg' | 'image/webp' = 'image/jpeg'
+): Promise<Blob> {
 	const picture = await unpackPicture(file, side);
 	const scale = Math.min(1, side / Math.max(picture.width, picture.height));
 	const width = Math.max(1, Math.round(picture.width * scale));
@@ -109,7 +118,7 @@ export async function shrinkImage(file: Blob, side = MAX_SIDE, quality = 0.85): 
 	return new Promise((resolve, reject) =>
 		canvas.toBlob(
 			(blob) => (blob ? resolve(blob) : reject(new Error('Image could not be read'))),
-			'image/jpeg',
+			type,
 			quality
 		)
 	);

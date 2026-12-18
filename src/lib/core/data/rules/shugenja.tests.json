@@ -1,0 +1,101 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Nearest evil lies clockwise, two seats away",
+			"source": "https://wiki.bloodontheclocktower.com/Shugenja#Examples",
+			"quote": "The Organ Grinder is 2 steps away from the Shugenja in a clockwise direction. The Fearmonger is 3 steps away from the Shugenja in an anti-clockwise direction. The Shugenja wakes and learns that the closest evil player is in a clockwise direction.",
+			"cast": [
+				"shugenja",
+				"chef",
+				"organgrinder",
+				"empath",
+				"vigormortis",
+				"fearmonger",
+				"monk",
+				"mayor"
+			],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": false },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Tied evil neighbours; Storyteller picks the direction",
+			"source": "https://wiki.bloodontheclocktower.com/Shugenja#Examples",
+			"quote": "The Marionette is 1 step away from the Shugenja in a clockwise direction. The Widow is 1 step away from the Shugenja in an anti-clockwise direction. The Shugenja wakes and the Storyteller chooses to tell the Shugenja that the closest evil player is in a clockwise direction.",
+			"cast": ["shugenja", "marionette", "chef", "imp", "empath", "widow"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": false },
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "points anti-clockwise when the closest evil player is that way",
+			"source": "https://wiki.bloodontheclocktower.com/Shugenja#How_to_Run",
+			"quote": "If the closest evil player is in an anti-clockwise direction, point your finger horizontally in that direction.",
+			"cast": ["shugenja", "chef", "empath", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": false },
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": true },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "allows either direction when the two closest evil players are equally far",
+			"source": "https://wiki.bloodontheclocktower.com/Shugenja#How_to_Run",
+			"quote": "If the two closest evil players are equidistant, point your finger horizontally in either direction.",
+			"cast": ["shugenja", "chef", "imp", "empath", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": true },
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "shugenja",
+					"character": "shugenja",
+					"choice": { "seats": [], "yes": false },
+					"is": true
+				}
+			]
+		}
+	]
+}

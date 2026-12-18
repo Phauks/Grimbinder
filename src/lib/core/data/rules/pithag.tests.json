@@ -1,0 +1,1029 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Clockmaker becomes a Mutant",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Examples",
+			"quote": "The Pit-Hag turns the Clockmaker into the Mutant.",
+			"cast": ["pithag", "clockmaker", "chef", "empath", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "characterChanger",
+					"character": "pithag",
+					"is": "@pithag"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "pithag",
+					"contains": "@clockmaker"
+				},
+				{
+					"becomes": ["clockmaker", "mutant"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@clockmaker",
+					"matches": {
+						"characterId": "mutant",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "clockmaker",
+					"not": true,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Savant can't become Sage, already in play",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Examples",
+			"quote": "The Pit-Hag tries to turn the Savant into the Sage, but nothing happens because a Sage is already in play.",
+			"cast": ["pithag", "savant", "sage", "chef", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@savant",
+						"characterId": "sage"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-in-play"
+				}
+			]
+		},
+		{
+			"name": "Example 3: Flowergirl becomes Evil Twin; twins learn each other",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Examples",
+			"quote": "The Pit-Hag turns the Flowergirl into the Evil Twin. Now, there is a good Evil Twin, so the Evil Twin and an evil player are woken to learn each other's character.",
+			"cast": ["pithag", "flowergirl", "chef", "empath", "witch", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["flowergirl", "eviltwin"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@flowergirl",
+					"matches": {
+						"characterId": "eviltwin",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "pithag",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "flowergirl",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "empath",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "witch",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "eviltwin",
+						"label": "Twin"
+					},
+					"seat": "nodashii",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 4: Oracle becomes good Demon; evil Demon killed",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Examples",
+			"quote": "During the final night, the Pit-Hag turns the Oracle into a good No Dashii. The Storyteller kills the evil Demon only, so that only one Demon is alive during the final day.",
+			"cast": ["pithag", "oracle", "chef", "empath", "vigormortis"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["oracle", "nodashii", "good"]
+				},
+				{
+					"dies": "vigormortis"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@oracle",
+					"matches": {
+						"characterId": "nodashii",
+						"alignment": "good",
+						"dead": false
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "may change any player but a Traveller, the Pit-Hag included",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#How_to_Run",
+			"quote": "Each night except the first, wake the Pit-Hag. They point at any player and any character icon on their character sheet.",
+			"cast": ["pithag", "clockmaker", "chef", "empath", "nodashii", "gunslinger"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "pithag",
+					"contains": "@pithag"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "pithag",
+					"contains": "@clockmaker"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "pithag",
+					"contains": "@chef"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "pithag",
+					"contains": "@empath"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "pithag",
+					"contains": "@nodashii"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "pithag",
+					"not": true,
+					"contains": "@gunslinger"
+				}
+			]
+		},
+		{
+			"name": "the changed player is shown You are and their new character",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#How_to_Run",
+			"quote": "If the chosen character is not in play, wake the chosen player. Show them the YOU ARE info token, then their new character token, then put them to sleep.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "pithag",
+					"night": "other",
+					"changed": ["mutant"],
+					"includes": {
+						"token": {
+							"id": "you-are"
+						},
+						"filled": {
+							"characterIds": ["mutant"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "an evil player made a Townsfolk stays evil",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#How_to_Run",
+			"quote": "Replace their old character token with the new character token. (You may need to turn character tokens upside-down to remind you that a player’s alignment is opposite to the color of the token. You may need to remind the player that their alignment is unchanged, by giving a thumbs-up or thumbs-down.)",
+			"cast": ["pithag", "clockmaker", "chef", "empath", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["pithag", "savant"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@pithag",
+					"matches": {
+						"characterId": "savant",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "once a Demon is created, other deaths tonight may be put down to the Pit-Hag",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#How_to_Run",
+			"quote": "If a Demon is created, you may choose any players to kill or to protect throughout the night to balance the game. Additional deaths are considered attacks from the Pit-Hag.",
+			"cast": ["pithag", "clockmaker", "chef", "empath", "nodashii"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "empath",
+					"not": true,
+					"contains": "pithag"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "vortox",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "empath",
+					"contains": "pithag"
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: is data in the Pit-Hag's rules",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "cultleader", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "pithag",
+					"b": "cultleader",
+					"is": {
+						"noTurnGood": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: warns when an evil player the Pit-Hag changed is turned good",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "cultleader", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "cultleader",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "evil"
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": {
+						"characterId": "cultleader",
+						"via": "pithag"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@2",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-alignment"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: says nothing for a good player turned",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "cultleader", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@3",
+						"characterId": "cultleader",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 3,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: says nothing for a change by hand",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "cultleader", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "cultleader"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: offers the Cult Leader only evil neighbours",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "cultleader", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "cultleader",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "neighbourAlignments",
+					"character": "cultleader",
+					"is": {
+						"seatId": "@2",
+						"alignments": ["evil"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: offers the Cult Leader both alignments after a change by hand",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "cultleader", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "cultleader"
+					}
+				},
+				{
+					"probe": "neighbourAlignments",
+					"character": "cultleader",
+					"at": "alignments",
+					"is": ["evil", "good"]
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: says on the Pit-Hag step that the Storyteller picks the Damsel",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "damsel", "imp"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "pithag",
+					"b": "damsel",
+					"is": {
+						"storytellerChooses": {
+							"what": "player",
+							"creating": "partner"
+						}
+					}
+				},
+				{
+					"probe": "jinxedPartners",
+					"id": "pithag",
+					"question": "storytellerPicksPlayer",
+					"is": ["damsel"]
+				}
+			]
+		},
+		{
+			"name": "Damsel jinx: says nothing on the Pit-Hag step with no Damsel on the script",
+			"jinx": "damsel",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp"],
+			"steps": [
+				{
+					"probe": "jinxedPartners",
+					"id": "pithag",
+					"question": "storytellerPicksPlayer",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: is data in the Pit-Hag's rules",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "goon", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "pithag",
+					"b": "goon",
+					"is": {
+						"noTurnGood": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: warns when an evil player the Pit-Hag changed is turned good",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "goon", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "goon",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "evil"
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": {
+						"characterId": "goon",
+						"via": "pithag"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@2",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-alignment"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: says nothing for a good player turned",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "goon", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@3",
+						"characterId": "goon",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 3,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: says nothing for a change by hand",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "goon", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "goon"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: offers no change to good when a good player chooses the Goon",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "goon", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "goon",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 3,
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: offers the change to good when a good player chooses the Goon after a change by hand",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "goon", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "goon"
+					}
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 3,
+					"reminder": {
+						"characterId": "goon",
+						"label": "Drunk"
+					},
+					"is": {
+						"into": "alignment",
+						"seatId": "@2",
+						"characterId": "goon",
+						"alignment": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: is data in the Pit-Hag's rules",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "leviathan", "imp", "chef", "empath", "poisoner"],
+			"cast": ["pithag", "imp", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "pithag",
+					"partner": "leviathan",
+					"is": {
+						"cannotCreate": {
+							"via": "changesCharacter",
+							"when": [
+								{
+									"afterDay": 5
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: is offered up to the night after day 4, and not after day 5",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "leviathan", "imp", "chef", "empath", "poisoner"],
+			"cast": ["pithag", "imp", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "createdTooLate",
+					"changer": "pithag",
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "createdTooLate",
+					"changer": "pithag",
+					"is": ["leviathan"]
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: applies only while both are on the script",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "chef", "empath", "poisoner"],
+			"cast": ["pithag", "imp", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "createdTooLate",
+					"changer": "pithag",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: is data in the Pit-Hag's rules",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "ogre", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "pithag",
+					"b": "ogre",
+					"is": {
+						"noTurnGood": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: warns when an evil player the Pit-Hag changed is turned good",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "ogre", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "ogre",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "evil"
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": {
+						"characterId": "ogre",
+						"via": "pithag"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@2",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-alignment"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: says nothing for a good player turned",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "ogre", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@3",
+						"characterId": "ogre",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 3,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: says nothing for a change by hand",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "ogre", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "ogre"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: offers no change to good when the Ogre's friend is good",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "ogre", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "ogre",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 3,
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: offers the change when the Ogre's friend is good after a change by hand",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "ogre", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "ogre"
+					}
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 3,
+					"reminder": {
+						"characterId": "ogre",
+						"label": "Friend"
+					},
+					"at": "into",
+					"is": "alignment"
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: is data in the Pit-Hag's rules",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "politician", "poisoner", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "pithag",
+					"b": "politician",
+					"is": {
+						"noTurnGood": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: warns when an evil player the Pit-Hag changed is turned good",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "politician", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "politician",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "evil"
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": {
+						"characterId": "politician",
+						"via": "pithag"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@2",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-alignment"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.alignment",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: says nothing for a good player turned",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "politician", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@3",
+						"characterId": "politician",
+						"by": "pithag"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 3,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: says nothing for a change by hand",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "imp", "politician", "poisoner", "chef", "empath", "monk", "saint"],
+			"cast": ["pithag", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@2",
+						"characterId": "politician"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 2,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Village Idiot jinx: lets the Pit-Hag's picker offer the Village Idiot while one is in play",
+			"jinx": "villageidiot",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "villageidiot", "chef"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "pithag",
+					"b": "villageidiot",
+					"is": {
+						"spareToken": {}
+					}
+				},
+				{
+					"probe": "jinxedPartners",
+					"id": "pithag",
+					"question": "spareToken",
+					"is": ["villageidiot"]
+				}
+			]
+		},
+		{
+			"name": "Village Idiot jinx: offers no spare Village Idiot with none on the script",
+			"jinx": "villageidiot",
+			"source": "https://wiki.bloodontheclocktower.com/Pit-Hag#Related_Jinxes",
+			"script": ["pithag", "chef"],
+			"steps": [
+				{
+					"probe": "jinxedPartners",
+					"id": "pithag",
+					"question": "spareToken",
+					"is": []
+				}
+			]
+		}
+	]
+}

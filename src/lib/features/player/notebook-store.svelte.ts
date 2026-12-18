@@ -65,8 +65,18 @@ async function write(book: PlayerNotebook): Promise<void> {
 	});
 }
 
+/**
+ * Each notebook's save still waiting for its delay, by key. Deleting a notebook drops it, so a
+ * save from a view just closed can't bring the notes back after they were thrown away (the grim
+ * cover's Player view, closed at once with Reduce motion on).
+ */
+// Not shown anywhere, so not reactive.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const waiting = new Map<string, () => void>();
+
 /** Deletes one notebook from this device: the grim cover's, which starts blank each time. */
 export async function deleteNotebook(key: string): Promise<void> {
+	waiting.get(key)?.();
 	const tx = (await open()).transaction(NOTEBOOKS, 'readwrite');
 	tx.objectStore(NOTEBOOKS).delete(key);
 	await new Promise<void>((resolve, reject) => {
@@ -104,7 +114,8 @@ export class NotebookState {
 	#change(next: PlayerNotebook) {
 		this.book = { ...next, updatedAt: Date.now() };
 		clearTimeout(this.#timer);
-		this.#timer = setTimeout(() => {
+		const timer = setTimeout(() => {
+			waiting.delete(this.key);
 			write(this.book).then(
 				() => (this.saveError = false),
 				(e: unknown) => {
@@ -113,6 +124,11 @@ export class NotebookState {
 				}
 			);
 		}, SAVE_DELAY_MS);
+		this.#timer = timer;
+		waiting.set(this.key, () => {
+			clearTimeout(timer);
+			waiting.delete(this.key);
+		});
 	}
 
 	/** Adds an empty note and returns its id. */

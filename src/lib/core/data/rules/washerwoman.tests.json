@@ -1,0 +1,181 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Chef is one of two named players",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#Examples",
+			"quote": "Evin is the Chef, and Amy is the Ravenkeeper. The Washerwoman learns that either Evin or Amy is the Chef.",
+			"cast": ["washerwoman", "chef", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"choice": { "seats": ["@chef", "@ravenkeeper"], "characterId": "chef" },
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Virgin is one of two players",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#Examples",
+			"quote": "Julian is the Imp, and Alex is the Virgin. The Washerwoman learns that either Julian or Alex is the Virgin.",
+			"cast": ["washerwoman", "imp", "virgin", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"choice": { "seats": ["@imp", "@virgin"], "characterId": "virgin" },
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Spy masquerades as Ravenkeeper alongside another player",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#Examples",
+			"quote": "Marianna is the Spy, and Sarah is the Scarlet Woman. The Washerwoman learns that one of them is the Ravenkeeper. Here, the Spy is registering as a Townsfolk—in this case, the Ravenkeeper.",
+			"cast": ["washerwoman", "spy", "scarletwoman", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"choice": { "seats": ["@spy", "@scarletwoman"], "characterId": "ravenkeeper" },
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"choice": { "seats": ["@spy", "@scarletwoman"], "characterId": "ravenkeeper" },
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "lists the Townsfolk and Wrong reminders to place before the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#How_to_Run",
+			"quote": "While preparing the first night, put the Washerwoman's TOWNSFOLK reminder token by any Townsfolk character token, and put the Washerwoman's WRONG reminder token by any other character token.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "washerwoman",
+					"matches": [{ "tokens": ["Townsfolk"] }, { "tokens": ["Wrong"] }]
+				}
+			]
+		},
+		{
+			"name": "puts the Townsfolk reminder only on a Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#How_to_Run",
+			"quote": "While preparing the first night, put the Washerwoman's TOWNSFOLK reminder token by any Townsfolk character token, and put the Washerwoman's WRONG reminder token by any other character token.",
+			"cast": ["washerwoman", "chef", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "washerwoman", "label": "Townsfolk" },
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "washerwoman", "label": "Townsfolk" },
+					"seat": "imp",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "puts the Wrong reminder on any other seat, never the one marked Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#How_to_Run",
+			"quote": "While preparing the first night, put the Washerwoman's TOWNSFOLK reminder token by any Townsfolk character token, and put the Washerwoman's WRONG reminder token by any other character token.",
+			"cast": ["washerwoman", "chef", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{ "reminder": ["chef", "washerwoman", "Townsfolk"] },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "washerwoman", "label": "Wrong" },
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "washerwoman", "label": "Wrong" },
+					"seat": "chef",
+					"is": ["not-with-label"]
+				}
+			]
+		},
+		{
+			"name": "on the first night, shows the two marked players and the marked character",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#How_to_Run",
+			"quote": "During the first night, wake the Washerwoman and point to the players marked TOWNSFOLK and WRONG. Show the character token marked TOWNSFOLK to the Washerwoman.",
+			"cast": ["washerwoman", "chef", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{ "reminder": ["chef", "washerwoman", "Townsfolk"] },
+				{ "reminder": ["imp", "washerwoman", "Wrong"] },
+				{
+					"probe": "infoPicker",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"night": "first",
+					"at": "seatCount",
+					"is": 2
+				},
+				{
+					"probe": "learnedRoles",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"night": "first",
+					"at": "rows.0",
+					"matches": {
+						"target": "@chef",
+						"other": "@imp",
+						"characterIds": ["chef"],
+						"marked": true
+					}
+				}
+			]
+		},
+		{
+			"name": "lets the Storyteller remove both reminders once they are shown",
+			"source": "https://wiki.bloodontheclocktower.com/Washerwoman#How_to_Run",
+			"quote": "Remove the Washerwoman's reminder tokens when convenient.",
+			"cast": ["washerwoman", "chef", "ravenkeeper", "imp", "poisoner"],
+			"steps": [
+				{ "reminder": ["chef", "washerwoman", "Townsfolk"] },
+				{ "reminder": ["imp", "washerwoman", "Wrong"] },
+				{ "newDay": true },
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"matches": [{ "characterId": "washerwoman", "reminderId": "id-7" }]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.reminders",
+					"matches": [{ "characterId": "washerwoman", "reminderId": "id-8" }]
+				},
+				{ "do": { "type": "RemoveReminder", "reminderId": "id-7" } },
+				{ "do": { "type": "RemoveReminder", "reminderId": "id-8" } },
+				{
+					"probe": "learnedRoles",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"night": "first",
+					"at": "rows",
+					"not": true,
+					"includes": { "marked": true }
+				},
+				{
+					"probe": "learnedRoles",
+					"seat": "washerwoman",
+					"character": "washerwoman",
+					"night": "first",
+					"at": "rows.0",
+					"not": true,
+					"is": null
+				}
+			]
+		}
+	]
+}
