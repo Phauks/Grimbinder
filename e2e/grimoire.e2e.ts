@@ -1,4 +1,4 @@
-import { tabNames } from './tabs.ts';
+import { frameNames, openTab } from './tabs.ts';
 import { chooseExecution } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
@@ -3846,17 +3846,18 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	await expect(sheet.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
 	await travellers.tap();
 	await expect(sheet.getByTestId('no-travellers')).toHaveText('None');
-	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled).
-	const scroller = sheet.getByTestId('script-scroll');
+	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled), in the pane's own
+	// Script view.
+	const scroller = sheet.getByTestId('player-pane-script');
 	const box = (await scroller.boundingBox())!;
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	const last = sheet.locator('[data-character]').last();
 	for (let i = 0; i < 30 && !(await last.evaluate(inView)); i++) await page.mouse.wheel(0, 600);
 	await expect(last).toBeInViewport();
 	expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-	// Every tab players' /play has, Grim and Notes too (Trevor, 2026-10-23: "feature parity").
-	await expect.poll(() => tabNames(sheet)).toEqual(['Script', 'Night', 'Grim', 'Notes']);
-	await sheet.getByRole('tab', { name: 'Night' }).tap();
+	// The players' game screen, Grim and Notes too (Trevor, 2026-10-23: "feature parity").
+	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players']);
+	await openTab(sheet, 'Night');
 	await expect(sheet.locator('section[data-night="first"] li[data-step="empath"]')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -5690,7 +5691,7 @@ test('a number step offers the "Your number is" info token; a step icon opens it
 	// The step's row opens the Chef's details from its ring, as every character row does.
 	const details = page
 		.getByRole('dialog', { name: 'Chef', exact: true })
-		.filter({ has: page.getByRole('link', { name: 'Open wiki' }) });
+		.filter({ has: page.getByTestId('own-summary') });
 	await chef.getByRole('button', { name: 'About the Chef' }).tap();
 	await expect(details).toBeVisible();
 	await details.getByRole('button', { name: 'Close' }).tap();
@@ -5873,7 +5874,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 2 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -7769,9 +7770,11 @@ test("with the Hindu's optional rule chosen at the start, a reborn Demon passes 
 	});
 	await expect(hinduRule).not.toBeChecked();
 	// The character's standard row with its ability, then the rule and its switch beneath
-	// (Trevor, 2026-10-31): the wiki's own line once fetched, else a plain label.
+	// (Trevor, 2026-10-31): the rule in the ruleset's own words.
 	await expect(optional.getByText(/first 4 players to die/i)).toBeVisible();
-	await expect(optional.getByRole('paragraph')).toHaveText(/^Optional rule/);
+	await expect(optional.getByRole('paragraph')).toHaveText(
+		/^If the Demon is one of the first players to die/
+	);
 	await optional.locator('[data-scope="switch"][data-part="control"]').tap();
 	await expect(hinduRule).toBeChecked();
 	await rules.getByRole('button', { name: 'Close' }).tap();
@@ -7954,7 +7957,7 @@ test('a game mode that sets a night step adds it to the night, headed by the mod
 		format: 2,
 		id: 'dead-wake',
 		name: 'Dead Wake',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 2 }],
 		sources: [],
 		setup: { assignment: { kind: 'bag' } },
 		rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }

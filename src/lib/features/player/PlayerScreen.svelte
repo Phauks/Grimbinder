@@ -6,14 +6,17 @@
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
 	import PlayerNotes from './PlayerNotes.svelte';
+	import PlayerPane from './PlayerPane.svelte';
 	import PlayerScriptTabs from './PlayerScriptTabs.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 
 	/**
-	 * The player screen's tabs, Script, Night, Grim and Notes, set up once: /play renders it, and
-	 * so does the Storyteller's player view (the board's Script, the grim cover's Player view).
-	 * Every choice about how a tab looks is made here, never by either host (Trevor, 2026-10-28:
-	 * "It should be the same feature!!!!"), so a new player feature shows on both sides.
+	 * The player screen, set up once: /play renders it, and so does the Storyteller's player view
+	 * (the board's Script, the grim cover's Player view). Every choice about how it looks is made
+	 * here, never by either host (Trevor, 2026-10-28: "It should be the same feature!!!!"), so a
+	 * new player feature shows on both sides. In a game it is the game screen, the grim with the
+	 * pane (PlayerPane); a script read with no game is a page of tabs, Script, Night, Grim and
+	 * Notes (Trevor, 2026-12-17: "Players should still be able to just have a script page").
 	 */
 	interface Props {
 		script: LoadedScript;
@@ -28,6 +31,8 @@
 		town?: PlayerGrimTown & { guessKey: string };
 		/** Where the notes are kept (`scriptKey`, `saved:<id>`, `game:<key>` or the cover's). */
 		notesKey: string | undefined;
+		/** In a game (a room, or a Local Grim game): the game screen. With a town, always. */
+		game?: boolean;
 		tab?: string;
 	}
 
@@ -40,6 +45,7 @@
 		ruleCharacters,
 		town,
 		notesKey,
+		game = !!town,
 		tab = $bindable('script')
 	}: Props = $props();
 
@@ -50,7 +56,31 @@
 	useGameWords(() => rulesetOf(script));
 </script>
 
-<PlayerScriptTabs {script} {players} {inPlay} {travellers} {rules} {ruleCharacters} bind:tab>
-	{#snippet grim()}<PlayerGrim {script} {town} localKey={notesKey} fullScreen />{/snippet}
-	{#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
-</PlayerScriptTabs>
+{#if game}
+	<PlayerPane
+		{script}
+		{players}
+		{inPlay}
+		{travellers}
+		{rules}
+		{ruleCharacters}
+		{grim}
+		{notes}
+		bind:tab
+	/>
+{:else}
+	<PlayerScriptTabs
+		{script}
+		{players}
+		{inPlay}
+		{travellers}
+		{rules}
+		{ruleCharacters}
+		{grim}
+		{notes}
+		bind:tab
+	/>
+{/if}
+
+{#snippet grim()}<PlayerGrim {script} {town} localKey={notesKey} fullScreen />{/snippet}
+{#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}

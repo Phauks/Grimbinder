@@ -1,4 +1,4 @@
-import { openNotes, tabNames } from './tabs.ts';
+import { openNotes, openTab, frameNames } from './tabs.ts';
 import { seatingTools } from './seating.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
@@ -29,8 +29,8 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	await startGame(page);
 	const sheet = await openScript(page);
 	// The same screens a player has (Trevor, 2026-10-23: "grim, notes, etc").
-	await expect.poll(() => tabNames(sheet)).toEqual(['Script', 'Night', 'Grim', 'Notes']);
-	await sheet.getByRole('tab', { name: 'Grim' }).tap();
+	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players']);
+	await openTab(sheet, 'Grim');
 	// The town as the phones see it: eight seats, no characters.
 	await expect(sheet.getByTestId('grim-seat')).toHaveCount(8);
 	await expect(await openNotes(sheet)).toBeVisible();
@@ -94,7 +94,7 @@ test("the players' Grim is drawn as the board: its seats where the board has the
 	await seatingTools(page).getByRole('button', { name: 'Done' }).tap();
 
 	const sheet = await openScript(page);
-	await sheet.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(sheet, 'Grim');
 	const town = sheet.getByTestId('player-grim');
 	await expect(town.getByTestId('grim-seat')).toHaveCount(8);
 	const box = (await town.boundingBox())!;
@@ -118,7 +118,7 @@ test("a seat's focus ring in the players' Grim is round, around its token", asyn
 	// Trevor (2026-10-24): it was a square around the seat, as tokens were before.
 	await startGame(page);
 	const sheet = await openScript(page);
-	await sheet.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(sheet, 'Grim');
 	const seat = sheet.getByTestId('grim-seat').first();
 	await seat.tap();
 	await page.keyboard.press('Escape');

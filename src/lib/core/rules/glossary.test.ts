@@ -1,18 +1,8 @@
-/**
- * Rules terms marked in game text: https://wiki.bloodontheclocktower.com/Glossary
- * (the fixture holds the page's entry names only; no wiki prose is kept).
- */
+/** Rules terms marked in game text, from the BotC ruleset's rulebook. */
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
-import fixture from './fixtures/wiki-glossary-entries.json' with { type: 'json' };
-import {
-	GLOSSARY,
-	GLOSSARY_URL,
-	glossaryBlock,
-	glossarySegments,
-	type GlossarySegment
-} from './glossary.ts';
+import { GLOSSARY, glossaryBlock, glossarySegments, type GlossarySegment } from './glossary.ts';
 
 const data = committedGameData();
 const names = data.characters.map((c) => c.name);
@@ -55,18 +45,8 @@ describe('glossary terms', () => {
 		expect(missing).toEqual(['Fabled']);
 	});
 
-	it('links each term to its entry on the wiki Glossary page', () => {
-		expect(fixture.page).toBe(GLOSSARY_URL);
-		for (const term of GLOSSARY) {
-			expect(fixture.entries).toContain(term.term);
-			const url = new URL(term.url);
-			expect(`${url.origin}${url.pathname}`).toBe(GLOSSARY_URL);
-			expect(decodeURIComponent(url.hash)).toBe(`#:~:text=${term.term}:`);
-		}
-	});
-
-	it('keeps no definitions of our own (Trevor: wiki wording only)', () => {
-		for (const term of GLOSSARY) expect(Object.keys(term), term.term).not.toContain('definition');
+	it('defines every term in a sentence of its own', () => {
+		for (const term of GLOSSARY) expect(term.text, term.term).toMatch(/^[A-Z].*[.!?”"]$/);
 	});
 });
 
