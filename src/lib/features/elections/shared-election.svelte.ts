@@ -56,8 +56,8 @@ export class SharedElectionStore {
 	lastPlayers(): string[] {
 		const raw = readStored(setupKey(this.id));
 		return Array.isArray(raw) && raw.every((n) => typeof n === 'string')
-			? (raw as string[])
-			: ['', '', '', '', ''];
+			? (raw as string[]).filter((name) => name.trim())
+			: [];
 	}
 
 	start(names: string[]): void {

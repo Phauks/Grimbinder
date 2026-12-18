@@ -16,7 +16,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 const GAME_KEY = 'grim-games:spyfall-game:v1';
 const SETUP_KEY = 'grim-games:spyfall-setup:v1';
 
-const DEFAULT_SETUP: SpyfallSetup = { players: ['', '', '', ''], minutes: 8 };
+const DEFAULT_SETUP: SpyfallSetup = { players: [], seconds: 480 };
 
 function readSetup(raw: unknown): SpyfallSetup {
 	if (typeof raw !== 'object' || raw === null) return DEFAULT_SETUP;
@@ -25,7 +25,7 @@ function readSetup(raw: unknown): SpyfallSetup {
 		Array.isArray(s.players) && s.players.every((x) => typeof x === 'string')
 			? (s.players as string[])
 			: DEFAULT_SETUP.players;
-	return { players, minutes: typeof s.minutes === 'number' ? s.minutes : DEFAULT_SETUP.minutes };
+	return { players, seconds: typeof s.seconds === 'number' ? s.seconds : DEFAULT_SETUP.seconds };
 }
 
 class SpyfallStore {

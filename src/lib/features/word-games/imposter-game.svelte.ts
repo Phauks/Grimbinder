@@ -16,7 +16,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 const GAME_KEY = 'grim-games:imposter-game:v1';
 const SETUP_KEY = 'grim-games:imposter-setup:v1';
 
-const DEFAULT_SETUP: ImposterSetup = { players: ['', '', ''], rounds: 2, list: 'places' };
+const DEFAULT_SETUP: ImposterSetup = { players: [], rounds: 2, list: 'places' };
 
 function readSetup(raw: unknown): ImposterSetup {
 	if (typeof raw !== 'object' || raw === null) return DEFAULT_SETUP;

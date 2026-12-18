@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame } from './new-game.ts';
+import { addPlayers, createGame } from './new-game.ts';
 
 /**
  * Imposter, the secret word game (Trevor, 2026-12-17: "Let's start with easy games like the
@@ -10,21 +10,16 @@ import { chooseGame } from './new-game.ts';
 const PLAYERS = ['Alex', 'Bea', 'Cal'];
 
 async function startImposter(page: Page, grid = false): Promise<void> {
-	await page.goto('/new');
-	await chooseGame(page, 'Imposter (Beta)');
-	// Imposter has no script or game mode: its own players, words and clue rounds instead.
+	// Imposter has no script or game mode: its own screen sets up the players, words and rounds.
+	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
-	const create = page.getByRole('button', { name: 'Create game' });
-	await expect(create).toBeDisabled();
-	await expect(page.getByTestId('word-game-problem')).toHaveText(
-		'Each player needs their own name.'
-	);
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of PLAYERS.entries()) await names.nth(i).fill(name);
+	const start = page.getByRole('button', { name: 'Start', exact: true });
+	await expect(start).toBeDisabled();
+	await expect(page.getByTestId('word-game-problem')).toHaveText('Imposter needs 3 to 20 players.');
+	await addPlayers(page, PLAYERS);
 	await expect(page.getByTestId('word-game-problem')).toHaveText('');
 	if (grid) await page.getByText('Word grid', { exact: true }).tap();
-	await create.tap();
-	await expect(page).toHaveURL(/\/imposter$/);
+	await start.tap();
 }
 
 /** The game as this device keeps it, to know who the Imposter is. */
@@ -111,6 +106,31 @@ test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores
 	// A reload carries on where the game was.
 	await page.reload();
 	await expect(page.getByTestId('imposter-outcome')).toHaveText(`${imposter} was caught.`);
+});
+
+test('the setup seats each player as a disc, tapped to rename or remove them', async ({ page }) => {
+	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	// One device for now; each player's own device and online are listed, switched off.
+	await expect(page.getByTestId('played-on')).toBeVisible();
+	await expect(page.getByTestId('word-game-players')).toContainText('None');
+	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee']);
+	const discs = page.getByTestId('word-game-player');
+
+	await discs.nth(1).tap();
+	const dialog = page.getByRole('dialog', { name: 'Player 2' });
+	await dialog.getByTestId('word-game-player-name').fill('Beatrix');
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog).toHaveCount(0);
+	await expect(discs.nth(1)).toHaveAccessibleName('Beatrix');
+
+	await discs.nth(0).tap();
+	await page.getByRole('button', { name: 'Remove player 1' }).tap();
+	await expect(discs).toHaveCount(3);
+	await expect(discs.first()).toHaveAccessibleName('Beatrix');
+
+	// The names stay for the next game of Imposter.
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	await expect(page.getByTestId('imposter')).toBeVisible();
 });
 
 test("History counts an ended round in Imposter's own teams and roles", async ({ page }) => {

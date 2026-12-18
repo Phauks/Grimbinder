@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame } from './new-game.ts';
+import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
  * Cheese Thief on one phone passed round (Trevor, 2026-12-18): New game only picks the game,
@@ -20,10 +20,7 @@ test('New game picks Cheese Thief, and its own screen sets it up and deals', asy
 	await chooseGame(page, 'Cheese Thief (Beta)');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/cheese-thief$/);
-	await page.getByRole('button', { name: 'Add player' }).tap();
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'].entries())
-		await names.nth(i).fill(name);
+	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee', 'Eli']);
 	await expect(page.getByTestId('cheese-followers')).toHaveText('The Thief gains one Follower.');
 	// The Fall Mouse needs six players.
 	await expect(

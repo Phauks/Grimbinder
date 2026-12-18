@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame } from './new-game.ts';
+import { addPlayers, createGame } from './new-game.ts';
 
 /**
  * Undercover (Trevor, 2026-12-17, the second of the secret word family), on one phone passed
@@ -14,18 +14,11 @@ interface Saved {
 }
 
 async function startUndercover(page: Page, mrWhite: boolean): Promise<void> {
-	await page.goto('/new');
-	await chooseGame(page, 'Undercover (Beta)');
-	await expect(page.getByTestId('script-collection')).toHaveCount(0);
-	const create = page.getByRole('button', { name: 'Create game' });
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (let i = 4; i < PLAYERS.length; i++)
-		await page.getByRole('button', { name: 'Add player' }).tap();
-	for (const [i, name] of PLAYERS.entries()) await names.nth(i).fill(name);
+	await createGame(page, 'Undercover (Beta)', /\/undercover$/);
+	await addPlayers(page, PLAYERS);
 	if (mrWhite) await page.getByText('Mr. White', { exact: true }).tap();
 	await expect(page.getByTestId('word-game-problem')).toHaveText('');
-	await create.tap();
-	await expect(page).toHaveURL(/\/undercover$/);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 }
 
 async function saved(page: Page): Promise<Saved> {

@@ -17,7 +17,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 const GAME_KEY = 'grim-games:fake-artist-game:v1';
 const SETUP_KEY = 'grim-games:fake-artist-setup:v1';
 
-const DEFAULT_SETUP: FakeArtistSetup = { players: ['', '', '', '', ''], laps: 2, list: 'animals' };
+const DEFAULT_SETUP: FakeArtistSetup = { players: [], laps: 2, list: 'animals' };
 
 function readSetup(raw: unknown): FakeArtistSetup {
 	if (typeof raw !== 'object' || raw === null) return DEFAULT_SETUP;

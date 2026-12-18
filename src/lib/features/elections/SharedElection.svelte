@@ -33,8 +33,12 @@
 	const shared = $derived(store.shared);
 
 	let players = $state<string[]>([]);
+	// The last names, once for each game: removing every player leaves none.
+	let loaded = '';
 	$effect.pre(() => {
-		if (players.length === 0) players = store.lastPlayers();
+		if (loaded === game) return;
+		loaded = game;
+		players = store.lastPlayers();
 	});
 	const problem = $derived(rules ? startProblem(rules, players) : 'players');
 	const problemText = $derived(
