@@ -7,6 +7,8 @@
  */
 import {
 	allToTown,
+	communicationOf,
+	hasCall,
 	setMovementLocked,
 	STORYTELLER,
 	newVoiceState,
@@ -38,7 +40,7 @@ import {
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { canChat, canSpectatorChat } from '../src/lib/core/sync/room-chat.ts';
+import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
 import {
 	allowedTracks,
 	isRemoved,
@@ -99,7 +101,15 @@ function serial(ctx: DurableObjectState, step: () => Promise<void>): Promise<voi
 }
 
 function rosterOf(room: RoomState): VoiceMember[] {
-	return room.members.map((m) => ({ memberId: m.memberId, seated: m.seatId !== undefined }));
+	const order = new Map(room.public?.seats.map((seat, i) => [seat.seatId, i]) ?? []);
+	return room.members.map((m) => {
+		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
+		return {
+			memberId: m.memberId,
+			seated: m.seatId !== undefined,
+			...(seat !== undefined && { seat })
+		};
+	});
 }
 
 function namesOf(room: RoomState): Record<string, string> {
@@ -150,17 +160,21 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 	const names = namesOf(room);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
 		if (!voice) {
-			send(ws, { type: 'voice-view', on: false, names });
+			send(ws, { type: 'voice-view', on: false, names, me: speaker });
 			continue;
 		}
 		const view = voiceView(voice, roster, speaker);
+		const everyone = [...new Set(voiceSockets(ctx).map((s) => s.speaker))];
+		const privateTo = messageable(voice, roster, speaker, everyone);
 		send(ws, {
 			type: 'voice-view',
 			on: true,
 			view,
 			names,
+			me: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
-			...(canSpectatorChat(roster, speaker) && { spectatorChat: true as const })
+			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
+			...(privateTo.length > 0 && { privateTo })
 		});
 	}
 }
@@ -353,8 +367,8 @@ function changed(
 			return { ...voice, storytellerListens: message.on ? true : undefined };
 		case 'voice-spectators':
 			return { ...voice, spectatorsSpeak: message.on ? true : undefined };
-		case 'voice-chat-kept':
-			return { ...voice, chatKept: message.on ? true : undefined };
+		case 'voice-communication':
+			return { ...voice, communication: message.rules };
 		default:
 			return undefined;
 	}
@@ -392,7 +406,11 @@ export function voiceMessage(
 	const message = parseVoiceMessage(raw);
 	if (!message || (storytellerOnly(message) && speaker !== STORYTELLER)) return Promise.resolve();
 	// Room chat needs no SFU and doesn't wait behind its calls.
-	if (message.type === 'voice-chat') {
+	if (
+		message.type === 'voice-chat' ||
+		message.type === 'voice-chat-edit' ||
+		message.type === 'voice-chat-react'
+	) {
 		return Promise.all([
 			host.ctx.storage.get<VoiceState>(VOICE_KEY),
 			loadModeration(host.ctx)
@@ -405,8 +423,7 @@ export function voiceMessage(
 				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
 				ws,
 				speaker,
-				message.text,
-				message.channel
+				message
 			)
 		);
 	}
@@ -438,6 +455,9 @@ export function voiceMessage(
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!voice) return send(ws, { type: 'voice-unavailable', reason: 'off' });
 			if (message.type === 'voice-join') {
+				// A game with no voice or cameras at any time has no call (its chat still works).
+				if (!hasCall(communicationOf(voice)))
+					return send(ws, { type: 'voice-unavailable', reason: 'off' });
 				// Taken out of the call by the Storyteller: no joining until let back.
 				if (isRemoved(await loadModeration(ctx), speaker)) {
 					return send(ws, { type: 'voice-error', reason: 'voice-join' });

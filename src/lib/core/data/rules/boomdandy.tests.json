@@ -1,0 +1,69 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Pointing kills Widow after explosion; evil wins",
+			"source": "https://wiki.bloodontheclocktower.com/Boomdandy#Examples",
+			"quote": "Amy is the Boomdandy. She is executed. She explodes, killing all players except for the Po, the Widow, and the Fortune Teller. Frantically, all players start pointing at each other, and talking about who should be pointed at. After counting down, the Storyteller calls “Freeze” and the Widow has the most number of fingers pointed at them, and dies. Evil wins.",
+			"cast": ["boomdandy", "po", "widow", "fortuneteller", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "explosionOf",
+					"seat": "boomdandy",
+					"is": { "characterId": "boomdandy", "survivors": 3 }
+				},
+				{ "probe": "survivorsLackDemon", "lives": ["po", "widow", "fortuneteller"], "is": false },
+				{ "execute": "boomdandy" },
+				{ "dies": ["chef", "boomdandy"] },
+				{ "dies": ["empath", "boomdandy"] },
+				{ "dies": ["monk", "boomdandy"] },
+				{ "probe": "game.ends", "is": [] },
+				{ "dies": ["widow", "boomdandy"] },
+				{ "probe": "game.ends", "matches": [{ "rule": "two-alive", "winner": "evil" }] }
+			]
+		},
+		{
+			"name": "does not explode when its ability does not work",
+			"source": "https://wiki.bloodontheclocktower.com/Boomdandy#Examples",
+			"cast": ["boomdandy", "po", "chef", "empath", "poisoner"],
+			"steps": [
+				{ "poisoned": "boomdandy" },
+				{ "probe": "explosionOf", "seat": "boomdandy", "is": null },
+				{ "probe": "explosionOf", "seat": "chef", "is": null }
+			]
+		},
+		{
+			"name": "offers the explosion as a cause of death for every player but the Boomdandy",
+			"source": "https://wiki.bloodontheclocktower.com/Boomdandy#How_to_Run",
+			"quote": "When your hand reaches a living player, say “You live” or say “You die” as that player dies.",
+			"cast": ["boomdandy", "po", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{ "execute": "boomdandy" },
+				{ "probe": "validDeathCauses", "seat": "chef", "contains": "boomdandy" },
+				{ "probe": "validDeathCauses", "seat": "boomdandy", "not": true, "contains": "boomdandy" }
+			]
+		},
+		{
+			"name": "flags three survivors that leave out the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Boomdandy#How_to_Run",
+			"quote": "When you have completed the circle, three players will be alive, including the Demon.",
+			"cast": ["boomdandy", "po", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{ "probe": "survivorsLackDemon", "lives": ["po", "chef", "empath"], "is": false },
+				{ "probe": "survivorsLackDemon", "lives": ["chef", "empath", "monk"], "is": true }
+			]
+		},
+		{
+			"name": "good wins when the pointing kills the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Boomdandy#How_to_Run",
+			"quote": "The player with the most fingers pointed at them, dies. This will end the game, since just two players are alive, so declare which team has won.",
+			"cast": ["boomdandy", "po", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{ "execute": "boomdandy" },
+				{ "dies": ["monk", "boomdandy"] },
+				{ "dies": ["soldier", "boomdandy"] },
+				{ "dies": ["po", "boomdandy"] },
+				{ "probe": "game.ends", "matches": [{ "rule": "demon-dead", "winner": "good" }] }
+			]
+		}
+	]
+}

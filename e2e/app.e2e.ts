@@ -113,7 +113,7 @@ test('the menu links the changelog page, which lists merged changes by day', asy
 	// Each change opens its PR or commit on GitHub, under the day it landed.
 	await expect(main.getByRole('heading', { level: 3 }).first()).toBeVisible();
 	const change = main.getByTestId('update-changes').getByRole('link').first();
-	await expect(change).toHaveAttribute('href', /^https:\/\/github\.com\/Phauks\/Grim-Games\//);
+	await expect(change).toHaveAttribute('href', /^https:\/\/github\.com\/Phauks\/Grimbinder\//);
 	// A line between changes, none above the first.
 	const rows = main.getByTestId('update-changes').first().getByRole('listitem');
 	await expect(rows.first()).toHaveCSS('border-top-width', '0px');

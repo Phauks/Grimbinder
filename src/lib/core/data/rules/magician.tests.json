@@ -1,0 +1,228 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Minions unsure whether Leviathan or Magician is the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Examples",
+			"quote": "The Minions wake to learn that either the Leviathan player or the Magician player is the Demon. The Leviathan player learns that the Fearmonger player, the Assassin player, and the Magician player are the Minions.",
+			"cast": ["magician", "fearmonger", "assassin", "leviathan", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "demonInfo",
+					"is": { "shownAsMinions": ["@magician"], "shownAsDemon": ["@magician"] }
+				}
+			]
+		},
+		{
+			"name": "has Minion Info point to the Magician as well as the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#How_to_Run",
+			"quote": "During the first night, wake the Minions. Show them the THIS IS THE DEMON info token, then point to the Demon and the Magician. Put the Minions to sleep.",
+			"cast": ["magician", "fearmonger", "leviathan", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"probe": "nightOrder",
+					"night": "first",
+					"inPlay": ["magician", "fearmonger", "leviathan", "chef", "empath", "monk", "mayor"],
+					"players": 7,
+					"at": "steps",
+					"includes": {
+						"id": "minioninfo",
+						"notes": ["Magician: also shown as a Minion to the Demon and as the Demon to Minions."]
+					}
+				},
+				{ "probe": "demonInfo", "at": "shownAsDemon", "is": ["@magician"] }
+			]
+		},
+		{
+			"name": "has Demon Info point to the Magician among the Minions",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#How_to_Run",
+			"quote": "During the first night, wake the Demon. Show the THESE ARE YOUR MINIONS info token, then point to all Minions and the Magician. Show the THESE CHARACTERS ARE NOT IN PLAY info token and three character tokens. Put the Demon to sleep.",
+			"cast": ["magician", "fearmonger", "leviathan", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"probe": "nightOrder",
+					"night": "first",
+					"inPlay": ["magician", "fearmonger", "leviathan", "chef", "empath", "monk", "mayor"],
+					"players": 7,
+					"at": "steps",
+					"includes": {
+						"id": "demoninfo",
+						"notes": ["Magician: also shown as a Minion to the Demon and as the Demon to Minions."]
+					}
+				},
+				{ "probe": "demonInfo", "at": "shownAsMinions", "is": ["@magician"] }
+			]
+		},
+		{
+			"name": "Legion jinx: is data in the Magician's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"script": ["legion", "magician", "imp", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "legion",
+					"b": "magician",
+					"is": {
+						"learns": { "what": "good-players", "when": ["partner-in-play", "self-in-play"] }
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: shows the good players at Demon info, never the Magician",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "If the Magician is in play, during the Demon info step, Legion wake in separate groups. Each group learns which players are good, but does not learn the Magician.",
+			"script": ["legion", "magician", "imp", "chef", "empath", "monk", "poisoner"],
+			"cast": ["legion", "legion", "legion", "legion", "magician", "chef", "empath"],
+			"steps": [
+				{ "probe": "game.at", "path": "seats.@magician.alignment", "is": "good" },
+				{
+					"probe": "demonInfo",
+					"at": "goodShown",
+					"is": { "seats": ["@chef", "@empath"], "hiddenBy": "magician" }
+				},
+				{ "probe": "demonInfo", "at": "shownAsMinions", "is": [] }
+			]
+		},
+		{
+			"name": "Legion jinx: leaves Demon info as usual with another Demon",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "If the Magician is in play, during the Demon info step, Legion wake in separate groups.",
+			"script": ["legion", "magician", "imp", "chef", "empath", "monk", "poisoner"],
+			"cast": ["imp", "poisoner", "magician", "chef", "empath", "monk", "legion"],
+			"steps": [
+				{ "becomes": [6, "monk", "good"] },
+				{ "probe": "demonInfo", "at": "goodShown", "is": null },
+				{ "probe": "demonInfo", "at": "shownAsMinions", "is": ["@magician"] }
+			]
+		},
+		{
+			"name": "Marionette jinx: is data in the Magician's rules",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "If the Magician is alive, the Demon doesn't know which neighbor is the Marionette.",
+			"script": ["marionette", "chef", "imp", "magician", "empath", "monk"],
+			"cast": ["chef", "imp", "magician", "empath", "monk"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@0", "alignment": "evil" } },
+				{ "reminder": [0, "marionette", "Is The Marionette"] },
+				{
+					"probe": "ownJinxRules",
+					"owner": "magician",
+					"partner": "marionette",
+					"matches": { "notShown": { "what": "partner-seat" } }
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: hides the Marionette from the Demon at Demon info",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "the Demon doesn't know which neighbor is the Marionette.",
+			"script": ["marionette", "chef", "imp", "magician", "empath", "monk"],
+			"cast": ["chef", "imp", "magician", "empath", "monk"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@0", "alignment": "evil" } },
+				{ "reminder": [0, "marionette", "Is The Marionette"] },
+				{
+					"probe": "demonInfo",
+					"at": "neighbourHidden",
+					"is": { "seats": ["@0"], "partner": "marionette", "hiddenBy": "magician" }
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: shows the Marionette as usual once the Magician is dead",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "If the Magician is alive",
+			"script": ["marionette", "chef", "imp", "magician", "empath", "monk"],
+			"cast": ["chef", "imp", "magician", "empath", "monk"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@0", "alignment": "evil" } },
+				{ "reminder": [0, "marionette", "Is The Marionette"] },
+				{ "dies": "magician" },
+				{ "probe": "demonInfo", "at": "neighbourHidden", "is": null }
+			]
+		},
+		{
+			"name": "Wraith jinx: is data in the Magician's rules",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "After each execution, the living Magician may publicly guess a living player as the Wraith. If correct, the Demon must choose the Wraith tonight.",
+			"script": ["magician", "wraith", "chef", "empath", "imp"],
+			"cast": ["magician", "wraith", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "magician",
+					"partner": "wraith",
+					"is": { "guessesPartner": { "when": ["self-alive", "after-execution"] } }
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: lets the Magician guess once someone has been executed today",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "After each execution, the living Magician may publicly guess a living player as the Wraith.",
+			"script": ["magician", "wraith", "chef", "empath", "imp"],
+			"cast": ["magician", "wraith", "chef", "empath", "imp"],
+			"steps": [
+				{ "probe": "jinxGuessers", "is": [] },
+				{ "execute": "chef" },
+				{
+					"probe": "jinxGuessers",
+					"is": [
+						{
+							"seatId": "@magician",
+							"owner": "magician",
+							"partner": "wraith",
+							"partnerSeats": ["@wraith"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: says at the Demon step that a right guess makes the Demon choose the Wraith",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "If correct, the Demon must choose the Wraith tonight.",
+			"script": ["magician", "wraith", "chef", "empath", "imp"],
+			"cast": ["magician", "wraith", "chef", "empath", "imp"],
+			"steps": [
+				{ "execute": "chef" },
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"matches": [{ "kind": "guessed", "seatId": "@magician", "partner": "wraith" }]
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: gives a dead Magician no guess",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "the living Magician may publicly guess a living player as the Wraith",
+			"script": ["magician", "wraith", "chef", "empath", "imp"],
+			"cast": ["magician", "wraith", "chef", "empath", "imp"],
+			"steps": [
+				{ "dies": "magician" },
+				{ "execute": "chef" },
+				{ "probe": "jinxGuessers", "is": [] }
+			]
+		},
+		{
+			"name": "Wraith jinx: gives the Magician no guess with no living Wraith",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Magician#Related_Jinxes",
+			"quote": "the living Magician may publicly guess a living player as the Wraith",
+			"script": ["magician", "wraith", "chef", "empath", "imp"],
+			"cast": ["magician", "wraith", "chef", "empath", "imp"],
+			"steps": [{ "dies": "wraith" }, { "execute": "chef" }, { "probe": "jinxGuessers", "is": [] }]
+		}
+	]
+}

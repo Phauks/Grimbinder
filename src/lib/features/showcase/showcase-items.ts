@@ -88,6 +88,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'seats' }
 			},
 			{
+				id: 'room-map',
+				icon: 'roomMap',
+				title: 'showcase.roomMap',
+				line: 'showcase.roomMapLine',
+				target: { demo: 'day', view: 'seats' }
+			},
+			{
 				id: 'sounds',
 				icon: 'sound',
 				title: 'showcase.sounds',
@@ -136,6 +143,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
+				id: 'public-games',
+				icon: 'players',
+				title: 'showcase.publicGames',
+				line: 'showcase.publicGamesLine',
+				target: { page: '/public-games' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',
@@ -147,6 +161,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'library',
 				title: 'showcase.library',
 				line: 'showcase.libraryLine',
+				target: { page: '/library' }
+			},
+			{
+				// Added in Settings > Icons; kept and listed in the Library (2026-12-17).
+				id: 'art',
+				icon: 'appearance',
+				title: 'showcase.art',
+				line: 'showcase.artLine',
 				target: { page: '/library' }
 			}
 		]

@@ -21,6 +21,7 @@ import ph_cat from '~icons/ph/cat';
 import ph_certificate from '~icons/ph/certificate';
 import ph_chat_centered_text from '~icons/ph/chat-centered-text';
 import ph_check_square from '~icons/ph/check-square';
+import ph_circle from '~icons/ph/circle';
 import ph_circles_three from '~icons/ph/circles-three';
 import ph_clipboard from '~icons/ph/clipboard';
 import ph_clock from '~icons/ph/clock';
@@ -71,9 +72,11 @@ import ph_megaphone_simple from '~icons/ph/megaphone-simple';
 import ph_monitor from '~icons/ph/monitor';
 import ph_notebook from '~icons/ph/notebook';
 import ph_notepad from '~icons/ph/notepad';
+import ph_office_chair from '~icons/ph/office-chair';
 import ph_paint_brush from '~icons/ph/paint-brush';
 import ph_pause_circle from '~icons/ph/pause-circle';
 import ph_pencil_simple_line from '~icons/ph/pencil-simple-line';
+import ph_picnic_table from '~icons/ph/picnic-table';
 import ph_plus_circle from '~icons/ph/plus-circle';
 import ph_prohibit_inset from '~icons/ph/prohibit-inset';
 import ph_qr_code from '~icons/ph/qr-code';
@@ -138,6 +141,7 @@ const icons: IconMap = {
 	'ph:certificate': ph_certificate,
 	'ph:chat-centered-text': ph_chat_centered_text,
 	'ph:check-square': ph_check_square,
+	'ph:circle': ph_circle,
 	'ph:circles-three': ph_circles_three,
 	'ph:clipboard': ph_clipboard,
 	'ph:clock': ph_clock,
@@ -188,9 +192,11 @@ const icons: IconMap = {
 	'ph:monitor': ph_monitor,
 	'ph:notebook': ph_notebook,
 	'ph:notepad': ph_notepad,
+	'ph:office-chair': ph_office_chair,
 	'ph:paint-brush': ph_paint_brush,
 	'ph:pause-circle': ph_pause_circle,
 	'ph:pencil-simple-line': ph_pencil_simple_line,
+	'ph:picnic-table': ph_picnic_table,
 	'ph:plus-circle': ph_plus_circle,
 	'ph:prohibit-inset': ph_prohibit_inset,
 	'ph:qr-code': ph_qr_code,
