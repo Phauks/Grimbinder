@@ -123,7 +123,12 @@ export default defineConfig(
 		rules: {
 			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
 			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
-			'no-undef': 'off'
+			'no-undef': 'off',
+			// Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator's Lua
+			// mods): nothing in the app may turn text into code it runs (core/modes/shared-file.ts).
+			'no-eval': 'error',
+			'no-implied-eval': 'error',
+			'no-new-func': 'error'
 		}
 	},
 	{
