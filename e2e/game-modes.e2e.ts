@@ -208,37 +208,39 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	await expect(dialog.locator('[data-part="towns"]')).toContainText('Standard');
 });
 
-test('restricted characters stay out of the game, and the mode’s bans can be lifted', async ({
-	page
-}) => {
-	await page.goto('/new');
-	await chooseMode(page, 'Whale Buffet');
-	const restricted = modesPanel(page).getByRole('button', { name: /^Restricted characters/ });
-	await expect(restricted.locator('.count-badge')).toHaveText('3');
-	await restricted.tap();
-	const dialog = page.getByRole('dialog', { name: 'Restricted characters' });
-	await dialog.getByRole('searchbox').fill('Pit-Hag');
-	await dialog.getByRole('button', { name: /^Pit-Hag/ }).tap();
-	await dialog.getByRole('searchbox').fill('Imp');
-	await dialog.getByRole('button', { name: /^Imp\b/ }).tap();
-	await dialog.getByRole('button', { name: 'Close' }).tap();
-	await expect(restricted.locator('.count-badge')).toHaveText('3');
+test(
+	'restricted characters stay out of the game, and the mode’s bans can be lifted',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		await chooseMode(page, 'Whale Buffet');
+		const restricted = modesPanel(page).getByRole('button', { name: /^Restricted characters/ });
+		await expect(restricted.locator('.count-badge')).toHaveText('3');
+		await restricted.tap();
+		const dialog = page.getByRole('dialog', { name: 'Restricted characters' });
+		await dialog.getByRole('searchbox').fill('Pit-Hag');
+		await dialog.getByRole('button', { name: /^Pit-Hag/ }).tap();
+		await dialog.getByRole('searchbox').fill('Imp');
+		await dialog.getByRole('button', { name: /^Imp\b/ }).tap();
+		await dialog.getByRole('button', { name: 'Close' }).tap();
+		await expect(restricted.locator('.count-badge')).toHaveText('3');
 
-	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
-	// Whale Buffet opens on Character selection, greyed out with the reason, then goes on to
-	// choosing (Trevor, 2026-10-29); the list shows the game's characters all the same.
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	await expect(page.getByTestId('setup-dealt')).toHaveText(
-		"Whale Buffet: each player chooses their own character, so there's no bag to build here."
-	);
-	await expect(page.getByTestId('setup-next')).toHaveText('Choose characters');
-	const list = page.getByTestId('character-picker');
-	// Every character is in the pool, less the restricted ones.
-	await expect(list.getByRole('button', { name: 'Vortox', exact: true })).toBeVisible();
-	await expect(list.getByRole('button', { name: 'Pit-Hag', exact: true })).toBeVisible();
-	await expect(list.getByRole('button', { name: 'Imp', exact: true })).toHaveCount(0);
-	await expect(list.getByRole('button', { name: 'Atheist', exact: true })).toHaveCount(0);
-});
+		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
+		// Whale Buffet opens on Character selection, greyed out with the reason, then goes on to
+		// choosing (Trevor, 2026-10-29); the list shows the game's characters all the same.
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page.getByTestId('setup-dealt')).toHaveText(
+			"Whale Buffet: each player chooses their own character, so there's no bag to build here."
+		);
+		await expect(page.getByTestId('setup-next')).toHaveText('Choose characters');
+		const list = page.getByTestId('character-picker');
+		// Every character is in the pool, less the restricted ones.
+		await expect(list.getByRole('button', { name: 'Vortox', exact: true })).toBeVisible();
+		await expect(list.getByRole('button', { name: 'Pit-Hag', exact: true })).toBeVisible();
+		await expect(list.getByRole('button', { name: 'Imp', exact: true })).toHaveCount(0);
+		await expect(list.getByRole('button', { name: 'Atheist', exact: true })).toHaveCount(0);
+	}
+);
 
 /**
  * Starts a 5-player Trouble Brewing game in `mode` and goes on from Character selection to the
@@ -340,46 +342,48 @@ async function toBoardAfterDraft(page: Page) {
 	await expect(page).toHaveURL(BOARD);
 }
 
-test('Sushi Buffet drafts seat by seat from the tile bag: offers of 3, 2 and 1, then the board', async ({
-	page
-}) => {
-	// https://grimbits.com/draft-buffet/
-	await startIn(page, 'Sushi Buffet');
-	await expect(page.getByRole('heading', { name: 'Draft', level: 1 })).toBeVisible();
-	// No count of seats left (Trevor, 2026-10-18).
-	await expect(page.getByTestId('seats-left')).toHaveCount(0);
-	// Nothing of the draft on the screen passed round the table (Trevor, 2026-10-19).
-	await expect(page.getByRole('group', { name: 'Open slots' })).toHaveCount(0);
-	await expect(page.getByText('Setup changes to apply by hand')).toHaveCount(0);
-	// No "Next: Seat 1": the draw order is never shown (Trevor, 2026-10-19).
-	await expect(page.getByTestId('next-seat')).toHaveCount(0);
-	await expect(bagTiles(page)).toHaveCount(5);
-	await drawTile(page);
-	await expect(rows(page)).toHaveCount(3);
-	await page.getByRole('button', { name: 'Refuse offer' }).tap();
-	await expect(rows(page)).toHaveCount(2);
-	await page.getByRole('button', { name: 'Refuse offer' }).tap();
-	await expect(rows(page)).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Refuse offer' })).toBeDisabled();
-	const kept: string[] = [];
-	for (let seat = 1; seat <= 5; seat++) {
-		if (seat > 1) {
-			await drawTile(page);
+test(
+	'Sushi Buffet drafts seat by seat from the tile bag: offers of 3, 2 and 1, then the board',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://grimbits.com/draft-buffet/
+		await startIn(page, 'Sushi Buffet');
+		await expect(page.getByRole('heading', { name: 'Draft', level: 1 })).toBeVisible();
+		// No count of seats left (Trevor, 2026-10-18).
+		await expect(page.getByTestId('seats-left')).toHaveCount(0);
+		// Nothing of the draft on the screen passed round the table (Trevor, 2026-10-19).
+		await expect(page.getByRole('group', { name: 'Open slots' })).toHaveCount(0);
+		await expect(page.getByText('Setup changes to apply by hand')).toHaveCount(0);
+		// No "Next: Seat 1": the draw order is never shown (Trevor, 2026-10-19).
+		await expect(page.getByTestId('next-seat')).toHaveCount(0);
+		await expect(bagTiles(page)).toHaveCount(5);
+		await drawTile(page);
+		await expect(rows(page)).toHaveCount(3);
+		await page.getByRole('button', { name: 'Refuse offer' }).tap();
+		await expect(rows(page)).toHaveCount(2);
+		await page.getByRole('button', { name: 'Refuse offer' }).tap();
+		await expect(rows(page)).toHaveCount(1);
+		await expect(page.getByRole('button', { name: 'Refuse offer' })).toBeDisabled();
+		const kept: string[] = [];
+		for (let seat = 1; seat <= 5; seat++) {
+			if (seat > 1) {
+				await drawTile(page);
+			}
+			kept.push(await keepFirst(page));
 		}
-		kept.push(await keepFirst(page));
+		expect(new Set(kept).size).toBe(5);
+		await expect(bagTiles(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		// The Drunk is never offered: the Storyteller picks a drafted Townsfolk to be it, or none
+		// (https://wiki.bloodontheclocktower.com/Drunk).
+		const hidden = page.getByRole('dialog', { name: 'Hidden character' });
+		await expect(hidden.getByTestId('draft-hidden')).toBeVisible();
+		await hidden.getByRole('button', { name: 'None', exact: true }).tap();
+		await toBoardAfterDraft(page);
+		await expect(page.getByText('Is The Drunk')).toHaveCount(0);
+		await noSidewaysScroll(page);
 	}
-	expect(new Set(kept).size).toBe(5);
-	await expect(bagTiles(page)).toHaveCount(0);
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	// The Drunk is never offered: the Storyteller picks a drafted Townsfolk to be it, or none
-	// (https://wiki.bloodontheclocktower.com/Drunk).
-	const hidden = page.getByRole('dialog', { name: 'Hidden character' });
-	await expect(hidden.getByTestId('draft-hidden')).toBeVisible();
-	await hidden.getByRole('button', { name: 'None', exact: true }).tap();
-	await toBoardAfterDraft(page);
-	await expect(page.getByText('Is The Drunk')).toHaveCount(0);
-	await noSidewaysScroll(page);
-});
+);
 
 test(
 	'Sushi Buffet ends with the Storyteller picking which drafted Townsfolk is the Drunk',
@@ -671,64 +675,68 @@ test('Sushi Buffet allows jinxed pairs by default', { tag: '@rule-check' }, asyn
 });
 
 // Grimbits' Redraft: the Storyteller lets the last player draft again, optionally of one type.
-test('Sushi Buffet lets the last player draft again, offered one character type', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	const again = page.getByRole('button', { name: 'Draft again' });
-	await expect(again).toBeDisabled();
-	await drawTile(page);
-	const kept = await keepFirst(page);
-	await again.tap();
-	const dialog = page.getByTestId('redraft');
-	await dialog.getByRole('button', { name: 'Minion', exact: true }).tap();
-	await expect(dialog).toBeHidden();
-	// Their tile is back with them: it opens the new offer.
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await expect(rows(page).first()).toBeVisible();
-	await page.keyboard.press('Escape');
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const state = await page.evaluate(
-		(key) => JSON.parse(localStorage.getItem(key)!).state,
-		`grim-games:mode-deal:v1:${gameId}`
-	);
-	expect(state.picks).toEqual([]);
-	expect(state.discarded).toContain(kept);
-	expect(state.offer.every((id: string) => state.types[id] === 'minion')).toBe(true);
-	await expect(again).toBeDisabled();
-});
+test(
+	'Sushi Buffet lets the last player draft again, offered one character type',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
+		const again = page.getByRole('button', { name: 'Draft again' });
+		await expect(again).toBeDisabled();
+		await drawTile(page);
+		const kept = await keepFirst(page);
+		await again.tap();
+		const dialog = page.getByTestId('redraft');
+		await dialog.getByRole('button', { name: 'Minion', exact: true }).tap();
+		await expect(dialog).toBeHidden();
+		// Their tile is back with them: it opens the new offer.
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
+		await expect(rows(page).first()).toBeVisible();
+		await page.keyboard.press('Escape');
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const state = await page.evaluate(
+			(key) => JSON.parse(localStorage.getItem(key)!).state,
+			`grim-games:mode-deal:v1:${gameId}`
+		);
+		expect(state.picks).toEqual([]);
+		expect(state.discarded).toContain(kept);
+		expect(state.offer.every((id: string) => state.types[id] === 'minion')).toBe(true);
+		await expect(again).toBeDisabled();
+	}
+);
 
 // Grimbits lets the Storyteller reject a drafted Legion, and the player picks again
 // (https://grimbits.com/draft-buffet/): any asked setup change can be answered by a redraft.
-test('Sushi Buffet can answer a drafted character’s setup change with a redraft', async ({
-	page
-}) => {
-	await startIn(page, 'Sushi Buffet');
-	await drawTile(page);
-	await keepFirst(page);
-	// As if the kept character's Outsider count were asked (a Legion's or a Godfather's).
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	await page.evaluate((key) => {
-		const deal = JSON.parse(localStorage.getItem(key)!);
-		deal.state.offer = [];
-		deal.state.pending = [
-			{ characterId: 'godfather', op: { kind: 'delta', type: 'outsider', values: [-1, 1] } }
-		];
-		deal.state.ask = { characterId: 'godfather', type: 'outsider', options: [0, 1], current: 0 };
-		localStorage.setItem(key, JSON.stringify(deal));
-	}, `grim-games:mode-deal:v1:${gameId}`);
-	await page.reload();
-	const ask = page.getByRole('dialog', { name: 'Setup change' });
-	await ask.getByRole('button', { name: 'Draft again' }).tap();
-	await expect(ask).toBeHidden();
-	const state = await page.evaluate(
-		(key) => JSON.parse(localStorage.getItem(key)!).state,
-		`grim-games:mode-deal:v1:${gameId}`
-	);
-	expect(state.ask).toBeUndefined();
-	expect(state.picks).toEqual([]);
-	expect(state.offer).toHaveLength(3);
-});
+test(
+	'Sushi Buffet can answer a drafted character’s setup change with a redraft',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startIn(page, 'Sushi Buffet');
+		await drawTile(page);
+		await keepFirst(page);
+		// As if the kept character's Outsider count were asked (a Legion's or a Godfather's).
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		await page.evaluate((key) => {
+			const deal = JSON.parse(localStorage.getItem(key)!);
+			deal.state.offer = [];
+			deal.state.pending = [
+				{ characterId: 'godfather', op: { kind: 'delta', type: 'outsider', values: [-1, 1] } }
+			];
+			deal.state.ask = { characterId: 'godfather', type: 'outsider', options: [0, 1], current: 0 };
+			localStorage.setItem(key, JSON.stringify(deal));
+		}, `grim-games:mode-deal:v1:${gameId}`);
+		await page.reload();
+		const ask = page.getByRole('dialog', { name: 'Setup change' });
+		await ask.getByRole('button', { name: 'Draft again' }).tap();
+		await expect(ask).toBeHidden();
+		const state = await page.evaluate(
+			(key) => JSON.parse(localStorage.getItem(key)!).state,
+			`grim-games:mode-deal:v1:${gameId}`
+		);
+		expect(state.ask).toBeUndefined();
+		expect(state.picks).toEqual([]);
+		expect(state.offer).toHaveLength(3);
+	}
+);
 
 // Grimbits' draft deals the King once a Choirboy is drafted
 // (https://grimbits.com/draft-buffet/, https://wiki.bloodontheclocktower.com/Choirboy).
@@ -791,82 +799,84 @@ test('Sushi Buffet with the slot machine on: reels spin in each offer, one more 
 	await noSidewaysScroll(page);
 });
 
-test('Sushi Buffet has no script to choose: it drafts from every official character', async ({
-	page
-}) => {
-	await page.goto('/new');
-	await chooseMode(page, 'Sushi Buffet');
-	await expect(modesPanel(page).getByTestId('script-choice')).toHaveCount(0);
-	// Its About names the source, with Trevor's approved description (2026-10-18).
-	const about = modesPanel(page).getByTestId('mode-about');
-	await expect(about.getByTestId('inspect-about')).toContainText('three drafted characters');
-	await expect(about.locator('a[href="https://grimbits.com/draft-buffet/"]')).toHaveCount(1);
-	// The description wraps so it reads whole, never cut off (Trevor, 2026-10-18).
-	const description = about.getByTestId('inspect-about');
-	expect(await description.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-	await expect(description).toContainText('The demon gets no bluffs.');
+test(
+	'Sushi Buffet has no script to choose: it drafts from every official character',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		await chooseMode(page, 'Sushi Buffet');
+		await expect(modesPanel(page).getByTestId('script-choice')).toHaveCount(0);
+		// Its About names the source, with Trevor's approved description (2026-10-18).
+		const about = modesPanel(page).getByTestId('mode-about');
+		await expect(about.getByTestId('inspect-about')).toContainText('three drafted characters');
+		await expect(about.locator('a[href="https://grimbits.com/draft-buffet/"]')).toHaveCount(1);
+		// The description wraps so it reads whole, never cut off (Trevor, 2026-10-18).
+		const description = about.getByTestId('inspect-about');
+		expect(await description.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+		await expect(description).toContainText('The demon gets no bluffs.');
 
-	// Role Recycling is the Storyteller's choice (Trevor, 2026-10-18): off by default.
-	const recycling = modesPanel(page).getByRole('checkbox', { name: 'Role Recycling' });
-	await expect(recycling).not.toBeChecked();
-	await modesPanel(page).getByText('Role Recycling').tap();
-	await expect(recycling).toBeChecked();
-	// Jinxed pairs, as Grimbits' draft tool offers: allowed by default (Trevor, 2026-10-26).
-	const jinxed = modesPanel(page).getByRole('combobox', { name: 'Jinxed pairs' });
-	await expect(jinxed).toHaveText(/Allow/);
-	await jinxed.tap();
-	await page.getByRole('option', { name: 'Less likely', exact: true }).tap();
-	await expect(jinxed).toHaveText(/Less likely/);
-	// Ivory draft, as Grimbits' draft tool offers: off by default.
-	const ivory = modesPanel(page).getByRole('checkbox', { name: 'Ivory draft' });
-	await expect(ivory).not.toBeChecked();
-	await modesPanel(page).getByText('Ivory draft', { exact: true }).tap();
-	await expect(ivory).toBeChecked();
-	// Don't mix types, as Grimbits' draft tool offers: the mode's own setting (off).
-	const oneType = modesPanel(page).getByRole('checkbox', { name: 'Don’t mix types' });
-	await expect(oneType).not.toBeChecked();
-	await modesPanel(page).getByText('Don’t mix types', { exact: true }).tap();
-	await expect(oneType).toBeChecked();
-	// Deal needed characters (a Choirboy's King), on by default; Grimbits can turn it off.
-	const needed = modesPanel(page).getByRole('checkbox', { name: 'Deal needed characters' });
-	await expect(needed).toBeChecked();
-	await modesPanel(page).getByText('Deal needed characters', { exact: true }).tap();
-	await expect(needed).not.toBeChecked();
-	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	const record = await page.evaluate(
-		(id) => JSON.parse(localStorage.getItem(`grim-games:game-mode:v2:${id}`) ?? '{}'),
-		gameId
-	);
-	expect(record.roleRecycling).toBe(true);
-	expect(record.jinxedPairs).toBe('reduce');
-	expect(record.ivoryDraft).toBe(true);
-	expect(record.oneTypePerOffer).toBe(true);
-	expect(record.dealsRequired).toBe(false);
-	await expect(page.getByTestId('setup-next')).toHaveText('Draft');
-	await page.getByTestId('setup-next').tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/deal$/);
-	// The draft knows each character's jinxed partners
-	// (https://wiki.bloodontheclocktower.com/Heretic#Related_Jinxes).
-	await drawTile(page);
-	await page.keyboard.press('Escape');
-	const state = await page.evaluate(
-		(key) => JSON.parse(localStorage.getItem(key)!).state,
-		`grim-games:mode-deal:v1:${gameId}`
-	);
-	expect(state.config.jinxes).toBe('reduce');
-	expect(state.jinxed.heretic).toContain('baron');
-	expect(state.config.ivory).toBe(true);
-	expect(state.config.oneTypePerOffer).toBe(true);
-	// Offers of 3, then 2, then 1: Trevor (2026-10-26) dropped Grimbits' 3 → 1 option.
-	expect(state.config.offers).toEqual([3, 2, 1]);
-	expect(state.requires).toBeUndefined();
-	// The first offer is all one character type.
-	const types = new Set(state.offer.map((id: string) => state.types[id]));
-	expect(types.size).toBe(1);
-	expect(state.extraEvil).toContain('goon');
-});
+		// Role Recycling is the Storyteller's choice (Trevor, 2026-10-18): off by default.
+		const recycling = modesPanel(page).getByRole('checkbox', { name: 'Role Recycling' });
+		await expect(recycling).not.toBeChecked();
+		await modesPanel(page).getByText('Role Recycling').tap();
+		await expect(recycling).toBeChecked();
+		// Jinxed pairs, as Grimbits' draft tool offers: allowed by default (Trevor, 2026-10-26).
+		const jinxed = modesPanel(page).getByRole('combobox', { name: 'Jinxed pairs' });
+		await expect(jinxed).toHaveText(/Allow/);
+		await jinxed.tap();
+		await page.getByRole('option', { name: 'Less likely', exact: true }).tap();
+		await expect(jinxed).toHaveText(/Less likely/);
+		// Ivory draft, as Grimbits' draft tool offers: off by default.
+		const ivory = modesPanel(page).getByRole('checkbox', { name: 'Ivory draft' });
+		await expect(ivory).not.toBeChecked();
+		await modesPanel(page).getByText('Ivory draft', { exact: true }).tap();
+		await expect(ivory).toBeChecked();
+		// Don't mix types, as Grimbits' draft tool offers: the mode's own setting (off).
+		const oneType = modesPanel(page).getByRole('checkbox', { name: 'Don’t mix types' });
+		await expect(oneType).not.toBeChecked();
+		await modesPanel(page).getByText('Don’t mix types', { exact: true }).tap();
+		await expect(oneType).toBeChecked();
+		// Deal needed characters (a Choirboy's King), on by default; Grimbits can turn it off.
+		const needed = modesPanel(page).getByRole('checkbox', { name: 'Deal needed characters' });
+		await expect(needed).toBeChecked();
+		await modesPanel(page).getByText('Deal needed characters', { exact: true }).tap();
+		await expect(needed).not.toBeChecked();
+		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		const record = await page.evaluate(
+			(id) => JSON.parse(localStorage.getItem(`grim-games:game-mode:v2:${id}`) ?? '{}'),
+			gameId
+		);
+		expect(record.roleRecycling).toBe(true);
+		expect(record.jinxedPairs).toBe('reduce');
+		expect(record.ivoryDraft).toBe(true);
+		expect(record.oneTypePerOffer).toBe(true);
+		expect(record.dealsRequired).toBe(false);
+		await expect(page.getByTestId('setup-next')).toHaveText('Draft');
+		await page.getByTestId('setup-next').tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/deal$/);
+		// The draft knows each character's jinxed partners
+		// (https://wiki.bloodontheclocktower.com/Heretic#Related_Jinxes).
+		await drawTile(page);
+		await page.keyboard.press('Escape');
+		const state = await page.evaluate(
+			(key) => JSON.parse(localStorage.getItem(key)!).state,
+			`grim-games:mode-deal:v1:${gameId}`
+		);
+		expect(state.config.jinxes).toBe('reduce');
+		expect(state.jinxed.heretic).toContain('baron');
+		expect(state.config.ivory).toBe(true);
+		expect(state.config.oneTypePerOffer).toBe(true);
+		// Offers of 3, then 2, then 1: Trevor (2026-10-26) dropped Grimbits' 3 → 1 option.
+		expect(state.config.offers).toEqual([3, 2, 1]);
+		expect(state.requires).toBeUndefined();
+		// The first offer is all one character type.
+		const types = new Set(state.offer.map((id: string) => state.types[id]));
+		expect(types.size).toBe(1);
+		expect(state.extraEvil).toContain('goon');
+	}
+);
 
 test('with our own wording on, each mode shows its About description', async ({ page }) => {
 	await page.addInitScript(() =>
@@ -891,27 +901,29 @@ test('with our own wording on, each mode shows its About description', async ({ 
 	);
 });
 
-test('Whale Buffet deals a type from the tile bag and each player chooses; the Storyteller can ask for a new choice', async ({
-	page
-}) => {
-	// https://whalebuffet.com/
-	await startIn(page, 'Whale Buffet');
-	await expect(page.getByRole('heading', { name: 'Choose characters', level: 1 })).toBeVisible();
-	await drawTile(page);
-	await expect(page.getByText(/^Choose a (Townsfolk|Minion|Demon)$/)).toBeVisible();
-	await expect(page.locator('button[data-character-id="drunk"]')).toHaveCount(0);
-	await keepFirst(page);
-	await page.getByRole('button', { name: 'Choose again' }).tap();
-	// The tile stays in Seat 1's hand: tapping it reopens their choice.
-	await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
-	await keepFirst(page);
-	for (let seat = 2; seat <= 5; seat++) {
+test(
+	'Whale Buffet deals a type from the tile bag and each player chooses; the Storyteller can ask for a new choice',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://whalebuffet.com/
+		await startIn(page, 'Whale Buffet');
+		await expect(page.getByRole('heading', { name: 'Choose characters', level: 1 })).toBeVisible();
 		await drawTile(page);
+		await expect(page.getByText(/^Choose a (Townsfolk|Minion|Demon)$/)).toBeVisible();
+		await expect(page.locator('button[data-character-id="drunk"]')).toHaveCount(0);
 		await keepFirst(page);
+		await page.getByRole('button', { name: 'Choose again' }).tap();
+		// The tile stays in Seat 1's hand: tapping it reopens their choice.
+		await page.getByRole('list', { name: 'Bag' }).locator('button[data-state="held"]').tap();
+		await keepFirst(page);
+		for (let seat = 2; seat <= 5; seat++) {
+			await drawTile(page);
+			await keepFirst(page);
+		}
+		await page.getByRole('button', { name: 'Finish' }).tap();
+		await toBoardAfterDraft(page);
 	}
-	await page.getByRole('button', { name: 'Finish' }).tap();
-	await toBoardAfterDraft(page);
-});
+);
 
 /** Taps characters in a setup's list. */
 async function pick(page: Page, names: readonly string[]) {
@@ -927,206 +939,214 @@ test('Two games at once takes more than 20 players', async ({ page }) => {
 	await expect(modesPanel(page).getByTestId('player-count')).toHaveText('21');
 });
 
-test('Two games at once: one setup for both bags, then one token for both games', async ({
-	page
-}) => {
-	// Trevor, 2026-10-17: players play two scripts at once; nobody is the Demon in both.
-	// Trevor, 2026-10-18: bag 1, then bag 2, then the draw, with no trip home in between;
-	// "The same one token will account for both pulls"; names are typed at the draw.
-	await page.goto('/new');
-	await chooseMode(page, 'Two games at once');
-	const panel = modesPanel(page);
-	await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
-	await page.getByRole('option', { name: 'Bad Moon Rising', exact: true }).tap();
-	await pickNumber(panel, 'Players', 5);
-	await panel.getByRole('button', { name: 'Create game' }).tap();
+test(
+	'Two games at once: one setup for both bags, then one token for both games',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor, 2026-10-17: players play two scripts at once; nobody is the Demon in both.
+		// Trevor, 2026-10-18: bag 1, then bag 2, then the draw, with no trip home in between;
+		// "The same one token will account for both pulls"; names are typed at the draw.
+		await page.goto('/new');
+		await chooseMode(page, 'Two games at once');
+		const panel = modesPanel(page);
+		await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
+		await page.getByRole('option', { name: 'Bad Moon Rising', exact: true }).tap();
+		await pickNumber(panel, 'Players', 5);
+		await panel.getByRole('button', { name: 'Create game' }).tap();
 
-	// Town 1's setup opens straight away; its bag opens town 2's setup.
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
-	const first = page.url();
-	await pick(page, ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp']);
-	await page.getByRole('button', { name: 'Build bag' }).tap();
-	await expect(page).not.toHaveURL(first);
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	await expect(page.getByRole('button', { name: 'Grandmother', exact: true })).toBeVisible();
-	await pick(page, ['Grandmother', 'Sailor', 'Chambermaid', 'Godfather', 'Zombuul']);
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+		// Town 1's setup opens straight away; its bag opens town 2's setup.
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
+		const first = page.url();
+		await pick(page, ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp']);
+		await page.getByRole('button', { name: 'Build bag' }).tap();
+		await expect(page).not.toHaveURL(first);
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page.getByRole('button', { name: 'Grandmother', exact: true })).toBeVisible();
+		await pick(page, ['Grandmother', 'Sailor', 'Chambermaid', 'Godfather', 'Zombuul']);
+		await page.getByRole('button', { name: 'Build bag' }).tap();
 
-	// The last bag opens a review of both towns' characters, then the draw (Trevor, 2026-10-18).
-	await expect(page).toHaveURL(/\/towns\/[\w-]+\/review$/);
-	const review = page.getByTestId('review-town');
-	await expect(review).toHaveCount(2);
-	await expect(review.first()).toContainText('Town 1 · Trouble Brewing');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
-		await expect(review.first().getByRole('button', { name, exact: true })).toBeVisible();
-	for (const name of ['Grandmother', 'Sailor', 'Chambermaid', 'Godfather', 'Zombuul'])
-		await expect(review.nth(1).getByRole('button', { name, exact: true })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Edit town 2' })).toBeVisible();
-	await noSidewaysScroll(page);
-	await page.getByRole('button', { name: 'Draw', exact: true }).tap();
-	await expect(page).toHaveURL(/\/towns\/[\w-]+\/draw$/);
-	// Back to the review, as one town's Draw goes back to its Characters (Trevor, 2026-10-26).
-	await expect(
-		page.getByRole('navigation', { name: 'Setup' }).getByRole('link', { name: 'Review characters' })
-	).toBeVisible();
-	for (let n = 1; n <= 5; n++) {
-		await page.getByRole('button', { name: `Tile ${n}`, exact: true }).tap();
-		const reveal = page.getByTestId('reveal');
-		// One token, both games' characters.
-		await expect(reveal.getByTestId('reveal-face')).toHaveCount(2);
-		await expect(reveal).toContainText('Town 1');
-		await expect(reveal).toContainText('Town 2');
-		if (n === 1) {
-			await reveal.getByRole('button', { name: 'Change your name' }).tap();
-			await reveal.getByRole('textbox', { name: 'Other name' }).fill('Ana');
-			await page.getByRole('button', { name: 'Reveal' }).tap();
-		}
-		await page.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(reveal).toBeHidden();
-	}
-	await page.getByRole('link', { name: 'Done' }).tap();
-	await expect(page).toHaveURL(/\/towns\/[\w-]+$/);
-	const towns = page.url();
-	await expect(page.getByTestId('town')).toHaveCount(2);
-	await expect(page.getByTestId('town').first()).toContainText('Trouble Brewing');
-	await expect(page.getByTestId('town').nth(1)).toContainText('Bad Moon Rising');
-	// The draw is random, so one seat may get the Demon in both games: the app warns and
-	// never stops it (towns.test.ts covers the warning itself). Names aren't asked up front.
-	await expect(page.getByTestId('town-warnings')).toHaveText(
-		/Warnings\s*(None|Seat \d+ is a Demon in every town)$/
-	);
-	await expect(page.getByRole('heading', { name: 'Player names' })).toHaveCount(0);
-	// The title keeps its row: Inspect is an icon, so no word breaks (Trevor, 2026-10-18).
-	const title = page.getByRole('heading', { name: 'Two games at once', level: 1 });
-	const lines = await title.evaluate(
-		(el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)
-	);
-	expect(lines).toBeLessThan(2.5);
-	await expect(page.getByRole('button', { name: 'Inspect Two games at once' })).toBeVisible();
-	await noSidewaysScroll(page);
-
-	// The name typed at the draw is on both boards. The corner name switches towns.
-	await page.getByRole('button', { name: 'Open town 1' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
-	await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
-	const board = page.url();
-	await page.getByTestId('mode-menu').tap();
-	const menu = page.getByRole('dialog', { name: 'Game info', exact: true });
-	await expect(menu.getByRole('button', { name: 'Town 1 · Trouble Brewing' })).toHaveAttribute(
-		'aria-current',
-		'page'
-	);
-	await menu.getByRole('button', { name: 'Town 2 · Bad Moon Rising' }).tap();
-	// Moving between the mode's boards isn't leaving the game, so it never asks (Trevor,
-	// 2026-10-19); leaving for anywhere else still does (grimoire.e2e.ts).
-	await expect(page).not.toHaveURL(board);
-	await expect(page.getByRole('alertdialog', { name: 'Leave the game?' })).toHaveCount(0);
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
-	await expect(page.getByTestId('script-title')).toContainText('Bad Moon Rising');
-	await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
-	await page.getByTestId('mode-menu').tap();
-	await page
-		.getByRole('dialog', { name: 'Game info', exact: true })
-		.getByRole('button', { name: 'Towns' })
-		.tap();
-	await expect(page).toHaveURL(towns);
-	await expect(page.getByRole('alertdialog', { name: 'Leave the game?' })).toHaveCount(0);
-});
-
-test('Two Towns and a Boomdandy starts two towns with their own scripts', async ({ page }) => {
-	// https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/
-	// The two scripts come from BotC Scripts through our Worker.
-	await page.route('**/api/botcscripts/**', async (route) => {
-		const zombuul = /6382/.test(route.request().url());
-		await route.fulfill({
-			json: {
-				scriptId: zombuul ? 6382 : 6383,
-				versionId: zombuul ? 1 : 2,
-				name: zombuul ? 'Zombuul town' : 'Leviathan town',
-				version: '1.0.0',
-				author: 'Ekin',
-				content: [
-					{ id: '_meta', name: zombuul ? 'Zombuul town' : 'Leviathan town', author: 'Ekin' },
-					'washerwoman',
-					'librarian',
-					'investigator',
-					'chef',
-					'mayor',
-					'saint',
-					'boomdandy',
-					'poisoner',
-					zombuul ? 'zombuul' : 'leviathan'
-				]
+		// The last bag opens a review of both towns' characters, then the draw (Trevor, 2026-10-18).
+		await expect(page).toHaveURL(/\/towns\/[\w-]+\/review$/);
+		const review = page.getByTestId('review-town');
+		await expect(review).toHaveCount(2);
+		await expect(review.first()).toContainText('Town 1 · Trouble Brewing');
+		for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+			await expect(review.first().getByRole('button', { name, exact: true })).toBeVisible();
+		for (const name of ['Grandmother', 'Sailor', 'Chambermaid', 'Godfather', 'Zombuul'])
+			await expect(review.nth(1).getByRole('button', { name, exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Edit town 2' })).toBeVisible();
+		await noSidewaysScroll(page);
+		await page.getByRole('button', { name: 'Draw', exact: true }).tap();
+		await expect(page).toHaveURL(/\/towns\/[\w-]+\/draw$/);
+		// Back to the review, as one town's Draw goes back to its Characters (Trevor, 2026-10-26).
+		await expect(
+			page
+				.getByRole('navigation', { name: 'Setup' })
+				.getByRole('link', { name: 'Review characters' })
+		).toBeVisible();
+		for (let n = 1; n <= 5; n++) {
+			await page.getByRole('button', { name: `Tile ${n}`, exact: true }).tap();
+			const reveal = page.getByTestId('reveal');
+			// One token, both games' characters.
+			await expect(reveal.getByTestId('reveal-face')).toHaveCount(2);
+			await expect(reveal).toContainText('Town 1');
+			await expect(reveal).toContainText('Town 2');
+			if (n === 1) {
+				await reveal.getByRole('button', { name: 'Change your name' }).tap();
+				await reveal.getByRole('textbox', { name: 'Other name' }).fill('Ana');
+				await page.getByRole('button', { name: 'Reveal' }).tap();
 			}
+			await page.getByRole('button', { name: 'Confirm' }).tap();
+			await expect(reveal).toBeHidden();
+		}
+		await page.getByRole('link', { name: 'Done' }).tap();
+		await expect(page).toHaveURL(/\/towns\/[\w-]+$/);
+		const towns = page.url();
+		await expect(page.getByTestId('town')).toHaveCount(2);
+		await expect(page.getByTestId('town').first()).toContainText('Trouble Brewing');
+		await expect(page.getByTestId('town').nth(1)).toContainText('Bad Moon Rising');
+		// The draw is random, so one seat may get the Demon in both games: the app warns and
+		// never stops it (towns.test.ts covers the warning itself). Names aren't asked up front.
+		await expect(page.getByTestId('town-warnings')).toHaveText(
+			/Warnings\s*(None|Seat \d+ is a Demon in every town)$/
+		);
+		await expect(page.getByRole('heading', { name: 'Player names' })).toHaveCount(0);
+		// The title keeps its row: Inspect is an icon, so no word breaks (Trevor, 2026-10-18).
+		const title = page.getByRole('heading', { name: 'Two games at once', level: 1 });
+		const lines = await title.evaluate(
+			(el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)
+		);
+		expect(lines).toBeLessThan(2.5);
+		await expect(page.getByRole('button', { name: 'Inspect Two games at once' })).toBeVisible();
+		await noSidewaysScroll(page);
+
+		// The name typed at the draw is on both boards. The corner name switches towns.
+		await page.getByRole('button', { name: 'Open town 1' }).tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+		await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
+		const board = page.url();
+		await page.getByTestId('mode-menu').tap();
+		const menu = page.getByRole('dialog', { name: 'Game info', exact: true });
+		await expect(menu.getByRole('button', { name: 'Town 1 · Trouble Brewing' })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await menu.getByRole('button', { name: 'Town 2 · Bad Moon Rising' }).tap();
+		// Moving between the mode's boards isn't leaving the game, so it never asks (Trevor,
+		// 2026-10-19); leaving for anywhere else still does (grimoire.e2e.ts).
+		await expect(page).not.toHaveURL(board);
+		await expect(page.getByRole('alertdialog', { name: 'Leave the game?' })).toHaveCount(0);
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+		await expect(page.getByTestId('script-title')).toContainText('Bad Moon Rising');
+		await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
+		await page.getByTestId('mode-menu').tap();
+		await page
+			.getByRole('dialog', { name: 'Game info', exact: true })
+			.getByRole('button', { name: 'Towns' })
+			.tap();
+		await expect(page).toHaveURL(towns);
+		await expect(page.getByRole('alertdialog', { name: 'Leave the game?' })).toHaveCount(0);
+	}
+);
+
+test(
+	'Two Towns and a Boomdandy starts two towns with their own scripts',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/
+		// The two scripts come from BotC Scripts through our Worker.
+		await page.route('**/api/botcscripts/**', async (route) => {
+			const zombuul = /6382/.test(route.request().url());
+			await route.fulfill({
+				json: {
+					scriptId: zombuul ? 6382 : 6383,
+					versionId: zombuul ? 1 : 2,
+					name: zombuul ? 'Zombuul town' : 'Leviathan town',
+					version: '1.0.0',
+					author: 'Ekin',
+					content: [
+						{ id: '_meta', name: zombuul ? 'Zombuul town' : 'Leviathan town', author: 'Ekin' },
+						'washerwoman',
+						'librarian',
+						'investigator',
+						'chef',
+						'mayor',
+						'saint',
+						'boomdandy',
+						'poisoner',
+						zombuul ? 'zombuul' : 'leviathan'
+					]
+				}
+			});
 		});
-	});
-	await page.goto('/new');
-	await chooseMode(page, 'Two Towns and a Boomdandy');
-	const panel = modesPanel(page);
-	await expect(panel.getByRole('link', { name: /Zombuul/ })).toBeVisible();
-	// Each town sets its own count on its own setup sheet (Trevor, 2026-10-19), split evenly
-	// to start; towns further apart than the rules allow warn, and never block.
-	await expect(panel.getByTestId('player-count')).toHaveCount(0);
-	await expect(panel.getByTestId('town-1-player-count')).toHaveText('5');
-	await expect(panel.getByTestId('town-2-player-count')).toHaveText('5');
-	await expect(panel.getByRole('heading', { name: 'Town 2 setup sheet' })).toBeVisible();
-	const warning = panel.getByTestId('town-sizes-warning');
-	const town2 = panel.getByRole('region', { name: 'Town 2 setup sheet' });
-	await pickNumber(town2, 'Players', 6);
-	await expect(panel.getByTestId('town-2-player-count')).toHaveText('6');
-	await expect(warning).toBeHidden();
-	await pickNumber(town2, 'Players', 7);
-	await expect(warning).toBeVisible();
-	await expect(warning).toHaveText('The towns’ player counts differ by more than 1.');
-	await pickNumber(town2, 'Players', 5);
-	await expect(panel.getByTestId('town-2-player-count')).toHaveText('5');
-	await expect(panel.getByTestId('town-1-player-count')).toHaveText('5');
-	await panel.getByRole('button', { name: 'Create game' }).tap();
+		await page.goto('/new');
+		await chooseMode(page, 'Two Towns and a Boomdandy');
+		const panel = modesPanel(page);
+		await expect(panel.getByRole('link', { name: /Zombuul/ })).toBeVisible();
+		// Each town sets its own count on its own setup sheet (Trevor, 2026-10-19), split evenly
+		// to start; towns further apart than the rules allow warn, and never block.
+		await expect(panel.getByTestId('player-count')).toHaveCount(0);
+		await expect(panel.getByTestId('town-1-player-count')).toHaveText('5');
+		await expect(panel.getByTestId('town-2-player-count')).toHaveText('5');
+		await expect(panel.getByRole('heading', { name: 'Town 2 setup sheet' })).toBeVisible();
+		const warning = panel.getByTestId('town-sizes-warning');
+		const town2 = panel.getByRole('region', { name: 'Town 2 setup sheet' });
+		await pickNumber(town2, 'Players', 6);
+		await expect(panel.getByTestId('town-2-player-count')).toHaveText('6');
+		await expect(warning).toBeHidden();
+		await pickNumber(town2, 'Players', 7);
+		await expect(warning).toBeVisible();
+		await expect(warning).toHaveText('The towns’ player counts differ by more than 1.');
+		await pickNumber(town2, 'Players', 5);
+		await expect(panel.getByTestId('town-2-player-count')).toHaveText('5');
+		await expect(panel.getByTestId('town-1-player-count')).toHaveText('5');
+		await panel.getByRole('button', { name: 'Create game' }).tap();
 
-	// "Boomdandy and Mayor are guaranteed to be in play": the Boomdandy in the Zombuul town,
-	// the Mayor in the other, each already chosen when its setup opens. Town 1's setup opens
-	// first, and its bag opens town 2's (Trevor, 2026-10-18).
-	await expect(page).toHaveURL(/\/setup$/);
-	await expect(page.getByTestId('count-minion')).toHaveText('1');
-	await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
-	// Required by the mode, so it can't be taken out; its lock is on and says why (Trevor,
-	// 2026-10-22).
-	const boomdandy = page.locator('.ring-row', {
-		has: page.locator('.main[data-character-id="boomdandy"]')
-	});
-	await boomdandy.locator('.main').tap();
-	await expect(boomdandy.locator('.main')).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByText('Must be in the bag')).toBeVisible();
-	await expect(boomdandy.getByTestId('lock-character')).toHaveAttribute('aria-pressed', 'true');
-	// Clear never takes it out, so with only it chosen there is nothing to clear.
-	await expect(page.getByRole('button', { name: 'Clear selection' })).toBeDisabled();
-	const first = page.url();
-	await pick(page, ['Washerwoman', 'Librarian', 'Investigator', 'Zombuul']);
-	await page.getByRole('button', { name: 'Build bag' }).tap();
-	await expect(page).not.toHaveURL(first);
-	await expect(page).toHaveURL(/\/setup$/);
-	await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
-	await expect(page.getByTestId('count-minion')).toHaveText('0');
-	// The last bag opens the review, and its Draw town 1's draw: each town draws its own players.
-	await pick(page, ['Chef', 'Librarian', 'Poisoner', 'Leviathan']);
-	await page.getByRole('button', { name: 'Build bag' }).tap();
-	await expect(page).toHaveURL(/\/towns\/[\w-]+\/review$/);
-	await expect(page.getByTestId('review-town').nth(1)).toContainText('Mayor');
-	await page.getByRole('button', { name: 'Draw', exact: true }).tap();
-	await expect(page).toHaveURL(first.replace(/\/setup$/, '/draw'));
+		// "Boomdandy and Mayor are guaranteed to be in play": the Boomdandy in the Zombuul town,
+		// the Mayor in the other, each already chosen when its setup opens. Town 1's setup opens
+		// first, and its bag opens town 2's (Trevor, 2026-10-18).
+		await expect(page).toHaveURL(/\/setup$/);
+		await expect(page.getByTestId('count-minion')).toHaveText('1');
+		await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
+		// Required by the mode, so it can't be taken out; its lock is on and says why (Trevor,
+		// 2026-10-22).
+		const boomdandy = page.locator('.ring-row', {
+			has: page.locator('.main[data-character-id="boomdandy"]')
+		});
+		await boomdandy.locator('.main').tap();
+		await expect(boomdandy.locator('.main')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByText('Must be in the bag')).toBeVisible();
+		await expect(boomdandy.getByTestId('lock-character')).toHaveAttribute('aria-pressed', 'true');
+		// Clear never takes it out, so with only it chosen there is nothing to clear.
+		await expect(page.getByRole('button', { name: 'Clear selection' })).toBeDisabled();
+		const first = page.url();
+		await pick(page, ['Washerwoman', 'Librarian', 'Investigator', 'Zombuul']);
+		await page.getByRole('button', { name: 'Build bag' }).tap();
+		await expect(page).not.toHaveURL(first);
+		await expect(page).toHaveURL(/\/setup$/);
+		await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
+		await expect(page.getByTestId('count-minion')).toHaveText('0');
+		// The last bag opens the review, and its Draw town 1's draw: each town draws its own players.
+		await pick(page, ['Chef', 'Librarian', 'Poisoner', 'Leviathan']);
+		await page.getByRole('button', { name: 'Build bag' }).tap();
+		await expect(page).toHaveURL(/\/towns\/[\w-]+\/review$/);
+		await expect(page.getByTestId('review-town').nth(1)).toContainText('Mayor');
+		await page.getByRole('button', { name: 'Draw', exact: true }).tap();
+		await expect(page).toHaveURL(first.replace(/\/setup$/, '/draw'));
 
-	const groupId = await page.evaluate(
-		() => JSON.parse(localStorage.getItem('grim-games:town-groups:v1') ?? '[]')[0]?.groupId
-	);
-	await page.goto(`/towns/${groupId}`);
-	await expect(page.getByTestId('town')).toHaveCount(2);
-	await expect(page.getByTestId('town').first()).toContainText('Zombuul town');
-	await expect(page.getByTestId('town').nth(1)).toContainText('Leviathan town');
-	await expect(page.getByTestId('town-moves')).toHaveText('None before the end of day 1');
-	await expect(page.getByRole('button', { name: 'Move a player' })).toBeDisabled();
-	await noSidewaysScroll(page);
-});
+		const groupId = await page.evaluate(
+			() => JSON.parse(localStorage.getItem('grim-games:town-groups:v1') ?? '[]')[0]?.groupId
+		);
+		await page.goto(`/towns/${groupId}`);
+		await expect(page.getByTestId('town')).toHaveCount(2);
+		await expect(page.getByTestId('town').first()).toContainText('Zombuul town');
+		await expect(page.getByTestId('town').nth(1)).toContainText('Leviathan town');
+		await expect(page.getByTestId('town-moves')).toHaveText('None before the end of day 1');
+		await expect(page.getByRole('button', { name: 'Move a player' })).toBeDisabled();
+		await noSidewaysScroll(page);
+	}
+);
 
 test('a mode file someone wrote can be added, inspected and deleted', async ({ page }) => {
 	// Trevor, 2026-10-17: modes are inspectable so people can add their own.
@@ -1223,100 +1243,104 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await noSidewaysScroll(page);
 });
 
-test('A Script of Infinite Possibilities rolls hidden characters from off the script into the selection', async ({
-	page
-}) => {
-	// https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/; Trevor,
-	// 2026-10-18: "Any script, with 1-4 hidden extra characters from off the script".
-	// A fixed random() keeps every row, so the roll is the same each run.
-	await page.addInitScript(() => (Math.random = () => 0.99));
-	await page.goto('/new');
-	const panel = modesPanel(page);
-	await chooseScript(page, 'Trouble Brewing', panel);
-	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'A Script of Infinite Possibilities');
-	// Picked on Character selection, no step of their own (Trevor, 2026-10-29).
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	await expect(page.getByTestId('setup-off-script')).toContainText('Off the script');
-	const extras = page.getByTestId('extras').locator('li');
-	// Up to four, one of each type (Trevor, 2026-10-19).
-	await expect(extras).toHaveCount(4);
-	await expect(extras.nth(0)).toContainText('Townsfolk');
-	await expect(extras.nth(1)).toContainText('Outsider');
-	await expect(extras.nth(2)).toContainText('Minion');
-	await expect(extras.nth(3)).toContainText('Demon');
-	// Any range that holds the real number, within 1 to 4 (Trevor, 2026-10-19).
-	const fewest = page.getByRole('combobox', { name: 'Fewest hidden characters to tell the table' });
-	const most = page.getByRole('combobox', { name: 'Most hidden characters to tell the table' });
-	await expect(fewest).toContainText('3');
-	await expect(most).toContainText('4');
-	// Rolling one again swaps it for another off-script character of the same type.
-	const reroll = extras.nth(0).getByRole('button', { name: /^Roll again instead of / });
-	const before = await reroll.getAttribute('aria-label');
-	await reroll.tap();
-	await expect(
-		extras.nth(0).getByRole('button', { name: /^Roll again instead of / })
-	).not.toHaveAttribute('aria-label', before!);
-	// The Storyteller can choose the character, or leave a row empty.
-	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outsider' }).tap();
-	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outsider' });
-	await picker.getByRole('searchbox').fill('Goon');
-	await picker.getByRole('button', { name: /^Goon\b/ }).tap();
-	await expect(picker).toBeHidden();
-	await expect(extras.nth(1)).toContainText('Goon');
-	// A long name ends in "…" in its badge; the row's tools keep their place (Trevor,
-	// 2026-10-23: "long name pushes rest of stuff to side").
-	await extras.nth(2).getByRole('button', { name: 'Choose a hidden Minion' }).tap();
-	const minions = page.getByRole('dialog', { name: 'Choose a hidden Minion' });
-	await minions.getByRole('searchbox').fill('Devil');
-	await minions.getByRole('button', { name: /^Devil.s Advocate\b/ }).tap();
-	await expect(minions).toBeHidden();
-	await expect(extras.nth(2)).toContainText(/Devil.s Advocate/);
-	const row = (await extras.nth(2).boundingBox())!;
-	const clear = (await extras
-		.nth(2)
-		.getByRole('button', { name: 'Clear the hidden Minion' })
-		.boundingBox())!;
-	expect(clear.x + clear.width).toBeLessThanOrEqual(row.x + row.width + 1);
-	await noSidewaysScroll(page);
-	await extras.nth(2).getByRole('button', { name: 'Clear the hidden Minion' }).tap();
-	await expect(extras.nth(2)).toContainText('None');
-	await extras.nth(3).getByRole('button', { name: 'Clear the hidden Demon' }).tap();
-	await expect(fewest).toContainText('1');
-	await expect(most).toContainText('3');
-	// "The story teller puts in 2, any statement that includes 2 would be accurate 1-3, 1-4,
-	// 2-3, 2": the exact number, or a wider range.
-	await fewest.tap();
-	await page.getByRole('option', { name: '2', exact: true }).tap();
-	await most.tap();
-	await expect(page.getByRole('option')).toHaveText(['2', '3', '4']);
-	await page.getByRole('option', { name: '2', exact: true }).tap();
-	await expect(page.getByTestId('extras-range')).toContainText('Tell the table:');
-	await expect(fewest).toContainText('2');
-	await expect(most).toContainText('2');
-	await noSidewaysScroll(page);
+test(
+	'A Script of Infinite Possibilities rolls hidden characters from off the script into the selection',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/; Trevor,
+		// 2026-10-18: "Any script, with 1-4 hidden extra characters from off the script".
+		// A fixed random() keeps every row, so the roll is the same each run.
+		await page.addInitScript(() => (Math.random = () => 0.99));
+		await page.goto('/new');
+		const panel = modesPanel(page);
+		await chooseScript(page, 'Trouble Brewing', panel);
+		await panel.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'A Script of Infinite Possibilities');
+		// Picked on Character selection, no step of their own (Trevor, 2026-10-29).
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page.getByTestId('setup-off-script')).toContainText('Off the script');
+		const extras = page.getByTestId('extras').locator('li');
+		// Up to four, one of each type (Trevor, 2026-10-19).
+		await expect(extras).toHaveCount(4);
+		await expect(extras.nth(0)).toContainText('Townsfolk');
+		await expect(extras.nth(1)).toContainText('Outsider');
+		await expect(extras.nth(2)).toContainText('Minion');
+		await expect(extras.nth(3)).toContainText('Demon');
+		// Any range that holds the real number, within 1 to 4 (Trevor, 2026-10-19).
+		const fewest = page.getByRole('combobox', {
+			name: 'Fewest hidden characters to tell the table'
+		});
+		const most = page.getByRole('combobox', { name: 'Most hidden characters to tell the table' });
+		await expect(fewest).toContainText('3');
+		await expect(most).toContainText('4');
+		// Rolling one again swaps it for another off-script character of the same type.
+		const reroll = extras.nth(0).getByRole('button', { name: /^Roll again instead of / });
+		const before = await reroll.getAttribute('aria-label');
+		await reroll.tap();
+		await expect(
+			extras.nth(0).getByRole('button', { name: /^Roll again instead of / })
+		).not.toHaveAttribute('aria-label', before!);
+		// The Storyteller can choose the character, or leave a row empty.
+		await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outsider' }).tap();
+		const picker = page.getByRole('dialog', { name: 'Choose a hidden Outsider' });
+		await picker.getByRole('searchbox').fill('Goon');
+		await picker.getByRole('button', { name: /^Goon\b/ }).tap();
+		await expect(picker).toBeHidden();
+		await expect(extras.nth(1)).toContainText('Goon');
+		// A long name ends in "…" in its badge; the row's tools keep their place (Trevor,
+		// 2026-10-23: "long name pushes rest of stuff to side").
+		await extras.nth(2).getByRole('button', { name: 'Choose a hidden Minion' }).tap();
+		const minions = page.getByRole('dialog', { name: 'Choose a hidden Minion' });
+		await minions.getByRole('searchbox').fill('Devil');
+		await minions.getByRole('button', { name: /^Devil.s Advocate\b/ }).tap();
+		await expect(minions).toBeHidden();
+		await expect(extras.nth(2)).toContainText(/Devil.s Advocate/);
+		const row = (await extras.nth(2).boundingBox())!;
+		const clear = (await extras
+			.nth(2)
+			.getByRole('button', { name: 'Clear the hidden Minion' })
+			.boundingBox())!;
+		expect(clear.x + clear.width).toBeLessThanOrEqual(row.x + row.width + 1);
+		await noSidewaysScroll(page);
+		await extras.nth(2).getByRole('button', { name: 'Clear the hidden Minion' }).tap();
+		await expect(extras.nth(2)).toContainText('None');
+		await extras.nth(3).getByRole('button', { name: 'Clear the hidden Demon' }).tap();
+		await expect(fewest).toContainText('1');
+		await expect(most).toContainText('3');
+		// "The story teller puts in 2, any statement that includes 2 would be accurate 1-3, 1-4,
+		// 2-3, 2": the exact number, or a wider range.
+		await fewest.tap();
+		await page.getByRole('option', { name: '2', exact: true }).tap();
+		await most.tap();
+		await expect(page.getByRole('option')).toHaveText(['2', '3', '4']);
+		await page.getByRole('option', { name: '2', exact: true }).tap();
+		await expect(page.getByTestId('extras-range')).toContainText('Tell the table:');
+		await expect(fewest).toContainText('2');
+		await expect(most).toContainText('2');
+		await noSidewaysScroll(page);
 
-	const hidden = await page
-		.getByTestId('extras')
-		.locator('[data-character-id]')
-		.evaluateAll((els) => els.map((el) => el.getAttribute('data-character-id')!));
-	expect(hidden).toHaveLength(2);
-	// Off the script but chosen for the bag: listed under their own types (Trevor,
-	// 2026-10-18), and not marked as off the script, since the rule put them in play
-	// (Trevor, 2026-10-23).
-	await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
-	await expect(page.getByTestId('count-outsider')).toHaveText('1');
-	await expect(page.getByTestId('count-minion')).toHaveText('0');
-	await expect(page.locator('.ring-row[data-dashed]')).toHaveCount(0);
-	const first = page.locator(`.main[data-character-id="${hidden[0]}"]`);
-	await expect(first).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.ring-row', { has: first })).not.toContainText('Not on script');
-	// Taking one out keeps it listed, so it can go back in.
-	await first.tap();
-	await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
-	await expect(first).toHaveAttribute('aria-pressed', 'false');
-	await expect(page.locator(`.main[data-character-id="${hidden[1]}"]`)).toBeVisible();
-});
+		const hidden = await page
+			.getByTestId('extras')
+			.locator('[data-character-id]')
+			.evaluateAll((els) => els.map((el) => el.getAttribute('data-character-id')!));
+		expect(hidden).toHaveLength(2);
+		// Off the script but chosen for the bag: listed under their own types (Trevor,
+		// 2026-10-18), and not marked as off the script, since the rule put them in play
+		// (Trevor, 2026-10-23).
+		await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
+		await expect(page.getByTestId('count-outsider')).toHaveText('1');
+		await expect(page.getByTestId('count-minion')).toHaveText('0');
+		await expect(page.locator('.ring-row[data-dashed]')).toHaveCount(0);
+		const first = page.locator(`.main[data-character-id="${hidden[0]}"]`);
+		await expect(first).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('.ring-row', { has: first })).not.toContainText('Not on script');
+		// Taking one out keeps it listed, so it can go back in.
+		await first.tap();
+		await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
+		await expect(first).toHaveAttribute('aria-pressed', 'false');
+		await expect(page.locator(`.main[data-character-id="${hidden[1]}"]`)).toBeVisible();
+	}
+);
 
 test('with no hidden character, Infinite Possibilities says how many are needed', async ({
 	page
@@ -1344,167 +1368,170 @@ test('with no hidden character, Infinite Possibilities says how many are needed'
 	await expect(page.getByTestId('setup-next')).toBeDisabled();
 });
 
-test('Flesh and Bone runs a campaign: the next game adds a Demon once the current game has ended', async ({
-	page
-}) => {
-	// https://fleshandbone.app/rules.php
-	await page.goto('/new');
-	await chooseMode(page, 'Flesh and Bone');
-	const panel = modesPanel(page);
-	// No campaign yet: a new one starts from the chosen script.
-	await expect(panel.getByRole('combobox', { name: 'Campaign' })).toHaveCount(0);
-	await chooseScript(page, 'Trouble Brewing', panel);
-	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
-	const { campaignId, gameId } = await page.evaluate(() => {
-		const [c] = JSON.parse(localStorage.getItem('grim-games:campaigns:v1') ?? '[]');
-		return { campaignId: c.campaignId as string, gameId: c.games[0].gameId as string };
-	});
+test(
+	'Flesh and Bone runs a campaign: the next game adds a Demon once the current game has ended',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://fleshandbone.app/rules.php
+		await page.goto('/new');
+		await chooseMode(page, 'Flesh and Bone');
+		const panel = modesPanel(page);
+		// No campaign yet: a new one starts from the chosen script.
+		await expect(panel.getByRole('combobox', { name: 'Campaign' })).toHaveCount(0);
+		await chooseScript(page, 'Trouble Brewing', panel);
+		await panel.getByRole('button', { name: 'Create game' }).tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
+		const { campaignId, gameId } = await page.evaluate(() => {
+			const [c] = JSON.parse(localStorage.getItem('grim-games:campaigns:v1') ?? '[]');
+			return { campaignId: c.campaignId as string, gameId: c.games[0].gameId as string };
+		});
 
-	await page.goto(`/campaigns/${campaignId}`);
-	await expect(page.getByRole('heading', { name: 'Flesh and Bone', level: 1 })).toBeVisible();
-	const games = page.getByTestId('campaign-games').locator('li');
-	await expect(games).toHaveCount(1);
-	await expect(page.getByTestId('campaign-eliminated')).toHaveText('None');
-	const next = page.getByRole('button', { name: 'Next game' });
-	await expect(next).toBeDisabled();
-	await expect(page.getByTestId('campaign-next-hint')).toHaveText(
-		'End the current game to start the next'
-	);
-	await noSidewaysScroll(page);
-
-	// Ending the game itself is covered by the grimoire tests; here it is recorded directly.
-	await page.evaluate((id) => {
-		localStorage.setItem(
-			'grim-games:ended-games:v1',
-			JSON.stringify({ [id]: { endedAt: Date.now(), winner: 'good' } })
+		await page.goto(`/campaigns/${campaignId}`);
+		await expect(page.getByRole('heading', { name: 'Flesh and Bone', level: 1 })).toBeVisible();
+		const games = page.getByTestId('campaign-games').locator('li');
+		await expect(games).toHaveCount(1);
+		await expect(page.getByTestId('campaign-eliminated')).toHaveText('None');
+		const next = page.getByRole('button', { name: 'Next game' });
+		await expect(next).toBeDisabled();
+		await expect(page.getByTestId('campaign-next-hint')).toHaveText(
+			'End the current game to start the next'
 		);
-	}, gameId);
-	await page.reload();
-	await expect(next).toBeEnabled();
-	await next.tap();
-	const plan = page.getByRole('dialog', { name: 'Next game' });
-	await expect(plan.getByTestId('campaign-plan')).toContainText('Executed');
-	// Nobody was executed, so the script changes by one more Demon.
-	const changes = plan.getByTestId('campaign-changes').locator('li');
-	await expect(changes).toHaveCount(1);
-	await expect(changes.first()).toContainText('Added');
-	await plan.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await noSidewaysScroll(page);
 
-	await page.goto(`/campaigns/${campaignId}`);
-	await expect(games).toHaveCount(2);
-	await expect(games.nth(0)).toContainText('Ended');
-	await expect(next).toBeDisabled();
+		// Ending the game itself is covered by the grimoire tests; here it is recorded directly.
+		await page.evaluate((id) => {
+			localStorage.setItem(
+				'grim-games:ended-games:v1',
+				JSON.stringify({ [id]: { endedAt: Date.now(), winner: 'good' } })
+			);
+		}, gameId);
+		await page.reload();
+		await expect(next).toBeEnabled();
+		await next.tap();
+		const plan = page.getByRole('dialog', { name: 'Next game' });
+		await expect(plan.getByTestId('campaign-plan')).toContainText('Executed');
+		// Nobody was executed, so the script changes by one more Demon.
+		const changes = plan.getByTestId('campaign-changes').locator('li');
+		await expect(changes).toHaveCount(1);
+		await expect(changes.first()).toContainText('Added');
+		await plan.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
 
-	// Every version of the living script is in the Library (Trevor, 2026-10-18).
-	await page.goto('/library');
-	await page.getByTestId('library-sidebar').getByRole('combobox', { name: 'Kinds' }).tap();
-	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
-	const campaigns = page.getByTestId('library-campaigns').locator('tbody tr');
-	await expect(campaigns).toHaveCount(1);
-	await expect(campaigns.first()).toContainText('Flesh and Bone');
-	await expect(campaigns.first()).toContainText('2 versions');
-	await campaigns.first().getByRole('button').tap();
-	const versions = page.getByRole('dialog', { name: 'Flesh and Bone' });
-	await expect(versions.getByTestId('campaign-script-scroll')).toContainText('game 2');
-	await expect(versions.getByRole('link', { name: 'Campaign' })).toBeVisible();
+		await page.goto(`/campaigns/${campaignId}`);
+		await expect(games).toHaveCount(2);
+		await expect(games.nth(0)).toContainText('Ended');
+		await expect(next).toBeDisabled();
 
-	// New game asks which campaign; an ongoing one plays a saved version, the latest unless
-	// changed (Trevor, 2026-10-18).
-	await page.goto('/new');
-	await chooseMode(page, 'Flesh and Bone');
-	const campaign = panel.getByRole('combobox', { name: 'Campaign' });
-	await expect(campaign).toContainText('New campaign');
-	await campaign.tap();
-	await page.getByRole('option', { name: /Trouble Brewing/ }).tap();
-	await expect(panel.getByTestId('script-choice')).toHaveCount(0);
-	const version = panel.getByRole('combobox', { name: 'Script version' });
-	await expect(version).toContainText('Game 2');
-	await version.tap();
-	await page.getByRole('option', { name: /^Game 1/ }).tap();
-	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
-	await page.goto(`/campaigns/${campaignId}`);
-	await expect(games).toHaveCount(3);
-});
+		// Every version of the living script is in the Library (Trevor, 2026-10-18).
+		await page.goto('/library');
+		await page.getByTestId('library-sidebar').getByRole('combobox', { name: 'Kinds' }).tap();
+		await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
+		const campaigns = page.getByTestId('library-campaigns').locator('tbody tr');
+		await expect(campaigns).toHaveCount(1);
+		await expect(campaigns.first()).toContainText('Flesh and Bone');
+		await expect(campaigns.first()).toContainText('2 versions');
+		await campaigns.first().getByRole('button').tap();
+		const versions = page.getByRole('dialog', { name: 'Flesh and Bone' });
+		await expect(versions.getByTestId('campaign-script-scroll')).toContainText('game 2');
+		await expect(versions.getByRole('link', { name: 'Campaign' })).toBeVisible();
 
-test('Specters: spectators vote on their phones and the Storyteller sees the count', async ({
-	page,
-	browser
-}, testInfo) => {
-	// https://www.youtube.com/watch?v=-R34QbIgDh8
-	await page.goto('/new');
-	const panel = modesPanel(page);
-	await chooseScript(page, 'Trouble Brewing', panel);
-	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'Specters');
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
-	const gameId = new URL(page.url()).pathname.split('/')[2];
+		// New game asks which campaign; an ongoing one plays a saved version, the latest unless
+		// changed (Trevor, 2026-10-18).
+		await page.goto('/new');
+		await chooseMode(page, 'Flesh and Bone');
+		const campaign = panel.getByRole('combobox', { name: 'Campaign' });
+		await expect(campaign).toContainText('New campaign');
+		await campaign.tap();
+		await page.getByRole('option', { name: /Trouble Brewing/ }).tap();
+		await expect(panel.getByTestId('script-choice')).toHaveCount(0);
+		const version = panel.getByRole('combobox', { name: 'Script version' });
+		await expect(version).toContainText('Game 2');
+		await version.tap();
+		await page.getByRole('option', { name: /^Game 1/ }).tap();
+		await panel.getByRole('button', { name: 'Create game' }).tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
+		await page.goto(`/campaigns/${campaignId}`);
+		await expect(games).toHaveCount(3);
+	}
+);
 
-	await page.goto(`/grimoire/${gameId}/room`);
-	// Read the code once the room is open: before that the share code isn't the room's yet.
-	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
-	const shareCode = page.getByTestId('share-code');
-	await expect(shareCode).toHaveText(/^\s*\d{3}\s?\d{3}\s*$/);
-	const code = (await shareCode.textContent())!.replace(/\s/g, '');
+test(
+	'Specters: spectators vote on their phones and the Storyteller sees the count',
+	{ tag: '@rule-check' },
+	async ({ page, browser }, testInfo) => {
+		// https://www.youtube.com/watch?v=-R34QbIgDh8
+		await page.goto('/new');
+		const panel = modesPanel(page);
+		await chooseScript(page, 'Trouble Brewing', panel);
+		await panel.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'Specters');
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+/);
+		const gameId = new URL(page.url()).pathname.split('/')[2];
 
-	// Specters opens over the board from Game info (Trevor, 2026-10-18: the grimoire stays in
-	// reach). Where the corner has no room for the name before setup, the pane's Session has it.
-	await page.goto(`/grimoire/${gameId}`);
-	await openGameInfo(page);
-	await page
-		.getByRole('dialog', { name: 'Game info', exact: true })
-		.getByRole('button', { name: 'Specters vote and ability' })
-		.tap();
-	const sheet = page.getByRole('dialog', { name: 'Specters vote and ability' });
-	// The rule behind the sheet sits at its top (Trevor, 2026-10-23).
-	await expect(sheet.getByTestId('rule-header')).toContainText('Specters');
-	await expect(sheet.getByRole('button', { name: 'Inspect Specters' })).toBeVisible();
-	await expect(sheet).toBeVisible();
-	await expect(page).toHaveURL(new RegExp(`/grimoire/${gameId}$`));
-	// The Storyteller sets the ability: the Wizard's by default, or their own words.
-	await expect(sheet.getByRole('button', { name: 'Wizard' })).toBeVisible();
-	await sheet.getByRole('combobox', { name: 'Kind of ability' }).tap();
-	await page.getByRole('option', { name: 'Custom' }).tap();
-	await sheet.getByRole('textbox', { name: 'Ability' }).fill('Swap two players’ seats');
+		await page.goto(`/grimoire/${gameId}/room`);
+		// Read the code once the room is open: before that the share code isn't the room's yet.
+		await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+		const shareCode = page.getByTestId('share-code');
+		await expect(shareCode).toHaveText(/^\s*\d{3}\s?\d{3}\s*$/);
+		const code = (await shareCode.textContent())!.replace(/\s/g, '');
 
-	// A phone without a seat is a spectator.
-	const phoneContext = await browser.newContext({ ...testInfo.project.use });
-	const phone = await phoneContext.newPage();
-	await phone.goto(`/join/${code}`);
-	await expectInRoom(phone);
-	await expect(page.getByTestId('specters-room')).toHaveText('0/1 spectators voted');
-	// Only phones connected now count: the room keeps every phone that joined (2026-10-25).
-	const leaverContext = await browser.newContext({ ...testInfo.project.use });
-	const leaver = await leaverContext.newPage();
-	await leaver.goto(`/join/${code}`);
-	await expectInRoom(leaver);
-	await expect(page.getByTestId('specters-room')).toHaveText('0/2 spectators voted');
-	await leaverContext.close();
-	await expect(page.getByTestId('specters-room')).toHaveText('0/1 spectators voted');
+		// Specters opens over the board from Game info (Trevor, 2026-10-18: the grimoire stays in
+		// reach). Where the corner has no room for the name before setup, the pane's Session has it.
+		await page.goto(`/grimoire/${gameId}`);
+		await openGameInfo(page);
+		await page
+			.getByRole('dialog', { name: 'Game info', exact: true })
+			.getByRole('button', { name: 'Specters vote and ability' })
+			.tap();
+		const sheet = page.getByRole('dialog', { name: 'Specters vote and ability' });
+		// The rule behind the sheet sits at its top (Trevor, 2026-10-23).
+		await expect(sheet.getByTestId('rule-header')).toContainText('Specters');
+		await expect(sheet.getByRole('button', { name: 'Inspect Specters' })).toBeVisible();
+		await expect(sheet).toBeVisible();
+		await expect(page).toHaveURL(new RegExp(`/grimoire/${gameId}$`));
+		// The Storyteller sets the ability: the Wizard's by default, or their own words.
+		await expect(sheet.getByRole('button', { name: 'Wizard' })).toBeVisible();
+		await sheet.getByRole('combobox', { name: 'Kind of ability' }).tap();
+		await page.getByRole('option', { name: 'Custom' }).tap();
+		await sheet.getByRole('textbox', { name: 'Ability' }).fill('Swap two players’ seats');
 
-	await sheet.getByRole('button', { name: 'Open vote' }).tap();
-	const vote = phone.getByRole('dialog', { name: 'Spectators’ vote' });
-	await expect(vote).toBeVisible();
-	await expect(vote.getByTestId('spectator-ability')).toHaveText('Swap two players’ seats');
-	await vote.getByRole('button', { name: /^2\s*Seat 2$/ }).tap();
-	await expect(vote.getByRole('button', { name: /^2\s*Seat 2$/ })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-	await expect(page.getByTestId('specters-room')).toHaveText('1/1 spectators voted');
-	const tally = page.getByTestId('specters-tally').locator('li');
-	await expect(tally.nth(1)).toHaveAttribute('data-most', 'true');
-	await expect(tally.nth(1)).toContainText('1');
+		// A phone without a seat is a spectator.
+		const phoneContext = await browser.newContext({ ...testInfo.project.use });
+		const phone = await phoneContext.newPage();
+		await phone.goto(`/join/${code}`);
+		await expectInRoom(phone);
+		await expect(page.getByTestId('specters-room')).toHaveText('0/1 spectators voted');
+		// Only phones connected now count: the room keeps every phone that joined (2026-10-25).
+		const leaverContext = await browser.newContext({ ...testInfo.project.use });
+		const leaver = await leaverContext.newPage();
+		await leaver.goto(`/join/${code}`);
+		await expectInRoom(leaver);
+		await expect(page.getByTestId('specters-room')).toHaveText('0/2 spectators voted');
+		await leaverContext.close();
+		await expect(page.getByTestId('specters-room')).toHaveText('0/1 spectators voted');
 
-	// Closing the vote closes it on the phone; the count stays for the Storyteller.
-	await sheet.getByRole('button', { name: 'Close vote' }).tap();
-	await expect(vote).toBeHidden();
-	await expect(tally.nth(1)).toHaveAttribute('data-most', 'true');
-	await noSidewaysScroll(page);
-	await phoneContext.close();
-});
+		await sheet.getByRole('button', { name: 'Open vote' }).tap();
+		const vote = phone.getByRole('dialog', { name: 'Spectators’ vote' });
+		await expect(vote).toBeVisible();
+		await expect(vote.getByTestId('spectator-ability')).toHaveText('Swap two players’ seats');
+		await vote.getByRole('button', { name: /^2\s*Seat 2$/ }).tap();
+		await expect(vote.getByRole('button', { name: /^2\s*Seat 2$/ })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(page.getByTestId('specters-room')).toHaveText('1/1 spectators voted');
+		const tally = page.getByTestId('specters-tally').locator('li');
+		await expect(tally.nth(1)).toHaveAttribute('data-most', 'true');
+		await expect(tally.nth(1)).toContainText('1');
+
+		// Closing the vote closes it on the phone; the count stays for the Storyteller.
+		await sheet.getByRole('button', { name: 'Close vote' }).tap();
+		await expect(vote).toBeHidden();
+		await expect(tally.nth(1)).toHaveAttribute('data-most', 'true');
+		await noSidewaysScroll(page);
+		await phoneContext.close();
+	}
+);
 
 test('New game shows each script’s author under its name, and its versions in a drop-down', async ({
 	page
@@ -1777,62 +1804,64 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	expect((await list.boundingBox())?.height).toBe(before?.height);
 });
 
-test('special rules stack on a mode: two at once, a conflict warns, and the game starts anyway', async ({
-	page
-}) => {
-	// Whale Buffet plays every character; Infinite Possibilities adds hidden extras to a
-	// script, so the two set the character pool differently (format-design.md: warn, never
-	// stop the game).
-	await page.goto('/new');
-	await chooseMode(page, 'Whale Buffet');
-	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'Stowed Away', 'A Script of Infinite Possibilities');
-	await page.getByTestId('setup-special-rules').tap();
-	const dialog = page.getByRole('dialog', { name: 'Special rules' });
-	// Conflicts come first, in plain words, with each side's description, Inspect and switch
-	// (Trevor, 2026-10-22).
-	const conflicts = dialog.getByTestId('rule-conflicts');
-	await expect(conflicts).toContainText(
-		'Both change “Character pool” in different ways, so only one can apply.'
-	);
-	await expect(conflicts).toContainText('Game mode: Whale Buffet');
-	await expect(conflicts.getByRole('button', { name: 'Inspect Whale Buffet' })).toBeVisible();
-	const infinite = conflicts.getByRole('checkbox', {
-		name: 'A Script of Infinite Possibilities',
-		includeHidden: true
-	});
-	await expect(infinite).toBeChecked();
-	const conflictsBox = await conflicts.boundingBox();
-	const listBox = await dialog.getByTestId('special-rules').boundingBox();
-	expect(conflictsBox!.y).toBeLessThan(listBox!.y);
-	// Turning a side off there settles it.
-	await conflicts.getByText('A Script of Infinite Possibilities', { exact: true }).tap();
-	await expect(conflicts).toHaveText('None');
-	await dialog
-		.getByTestId('special-rules')
-		.getByText('A Script of Infinite Possibilities', { exact: true })
-		.tap();
-	await expect(conflicts).toContainText('Game mode: Whale Buffet');
-	// Inspect shows a rule's own parts and its rule file.
-	await dialog
-		.getByTestId('special-rules')
-		.getByRole('button', { name: 'Inspect A Script of Infinite Possibilities' })
-		.tap();
-	const inspect = page.getByRole('dialog', { name: 'A Script of Infinite Possibilities' });
-	await expect(inspect.locator('li[data-part="pool"]')).toHaveAttribute('data-status', 'runs');
-	await expect(inspect.getByRole('button', { name: 'Rule file', exact: true })).toBeVisible();
-	await inspect.getByRole('button', { name: 'Close' }).tap();
-	await dialog.getByRole('button', { name: 'Close' }).tap();
-	await noSidewaysScroll(page);
+test(
+	'special rules stack on a mode: two at once, a conflict warns, and the game starts anyway',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Whale Buffet plays every character; Infinite Possibilities adds hidden extras to a
+		// script, so the two set the character pool differently (format-design.md: warn, never
+		// stop the game).
+		await page.goto('/new');
+		await chooseMode(page, 'Whale Buffet');
+		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'Stowed Away', 'A Script of Infinite Possibilities');
+		await page.getByTestId('setup-special-rules').tap();
+		const dialog = page.getByRole('dialog', { name: 'Special rules' });
+		// Conflicts come first, in plain words, with each side's description, Inspect and switch
+		// (Trevor, 2026-10-22).
+		const conflicts = dialog.getByTestId('rule-conflicts');
+		await expect(conflicts).toContainText(
+			'Both change “Character pool” in different ways, so only one can apply.'
+		);
+		await expect(conflicts).toContainText('Game mode: Whale Buffet');
+		await expect(conflicts.getByRole('button', { name: 'Inspect Whale Buffet' })).toBeVisible();
+		const infinite = conflicts.getByRole('checkbox', {
+			name: 'A Script of Infinite Possibilities',
+			includeHidden: true
+		});
+		await expect(infinite).toBeChecked();
+		const conflictsBox = await conflicts.boundingBox();
+		const listBox = await dialog.getByTestId('special-rules').boundingBox();
+		expect(conflictsBox!.y).toBeLessThan(listBox!.y);
+		// Turning a side off there settles it.
+		await conflicts.getByText('A Script of Infinite Possibilities', { exact: true }).tap();
+		await expect(conflicts).toHaveText('None');
+		await dialog
+			.getByTestId('special-rules')
+			.getByText('A Script of Infinite Possibilities', { exact: true })
+			.tap();
+		await expect(conflicts).toContainText('Game mode: Whale Buffet');
+		// Inspect shows a rule's own parts and its rule file.
+		await dialog
+			.getByTestId('special-rules')
+			.getByRole('button', { name: 'Inspect A Script of Infinite Possibilities' })
+			.tap();
+		const inspect = page.getByRole('dialog', { name: 'A Script of Infinite Possibilities' });
+		await expect(inspect.locator('li[data-part="pool"]')).toHaveAttribute('data-status', 'runs');
+		await expect(inspect.getByRole('button', { name: 'Rule file', exact: true })).toBeVisible();
+		await inspect.getByRole('button', { name: 'Close' }).tap();
+		await dialog.getByRole('button', { name: 'Close' }).tap();
+		await noSidewaysScroll(page);
 
-	await page.getByTestId('setup-next').tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/deal$/);
-	// The game is named for its mode and rules wherever it is listed.
-	await page.goto('/join');
-	await expect(page.getByTestId('game-mode').first()).toContainText(
-		'Whale Buffet + Stowed Away + A Script of Infinite Possibilities'
-	);
-});
+		await page.getByTestId('setup-next').tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/deal$/);
+		// The game is named for its mode and rules wherever it is listed.
+		await page.goto('/join');
+		await expect(page.getByTestId('game-mode').first()).toContainText(
+			'Whale Buffet + Stowed Away + A Script of Infinite Possibilities'
+		);
+	}
+);
 
 test('New game has no Special rules for any mode: they are chosen on Character selection', async ({
 	page
@@ -1949,109 +1978,119 @@ test('each special rule takes its own line under the script name in the board co
 	await expect(page.getByTestId('script-title')).not.toContainText('+');
 });
 
-test('with I See Dead People a death is marked not to announce, its detail kept for the Storyteller', async ({
-	page
-}) => {
-	// World Cup thread (2026-10-19): the rule hides deaths, so the day says not to announce.
-	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
-	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'I See Dead People');
-	await toBoard(page);
-	// The death is marked on the board (Trevor, 2026-10-20), then read in the day view.
-	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
-	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon', exact: true }).tap();
-	await page.keyboard.press('Escape');
-	await expect(sheet).toBeHidden();
-	await paneDay(page);
-	const announcements = page.getByTestId('announcements');
-	await expect(announcements.getByTestId('dont-announce')).toHaveText('Don’t announce');
-	await expect(announcements.getByTestId('spoken')).toHaveCount(0);
-	await expect(announcements.getByTestId('storyteller-only')).toHaveText(
-		'No character, killed by the Demon'
-	);
-});
-
-test('+1 with May be none needs no character from off the script', async ({ page }) => {
-	// Trevor (2026-10-22): +1 always deals its extra; a game where it may or may not be in play
-	// "would be beneficial to be built". Asked to build on 2026-11-12.
-	await page.goto('/new');
-	const panel = modesPanel(page);
-	await chooseScript(page, 'Trouble Brewing', panel);
-	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, '+1');
-	await page.getByTestId('setup-special-rules').tap();
-	const dialog = page.getByRole('dialog', { name: 'Special rules' });
-	const plusOne = dialog
-		.getByTestId('special-rules')
-		.locator(':scope > li')
-		.filter({ hasText: '+1' })
-		.first();
-	const none = plusOne.getByRole('checkbox', { name: 'May be none', includeHidden: true });
-	await expect(none).toBeEnabled();
-	await plusOne.getByText('May be none', { exact: true }).tap();
-	await expect(none).toBeChecked();
-	await dialog.getByRole('button', { name: 'Close' }).tap();
-	await expect(dialog).toBeHidden();
-	const extras = page.getByTestId('extras').locator('li');
-	for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
-		const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
-		if (await clear.isEnabled()) await clear.tap();
+test(
+	'with I See Dead People a death is marked not to announce, its detail kept for the Storyteller',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// World Cup thread (2026-10-19): the rule hides deaths, so the day says not to announce.
+		await page.goto('/new');
+		await pickScript(page, 'Trouble Brewing');
+		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'I See Dead People');
+		await toBoard(page);
+		// The death is marked on the board (Trevor, 2026-10-20), then read in the day view.
+		await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+		const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon', exact: true }).tap();
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+		await paneDay(page);
+		const announcements = page.getByTestId('announcements');
+		await expect(announcements.getByTestId('dont-announce')).toHaveText('Don’t announce');
+		await expect(announcements.getByTestId('spoken')).toHaveCount(0);
+		await expect(announcements.getByTestId('storyteller-only')).toHaveText(
+			'No character, killed by the Demon'
+		);
 	}
-	// Without the switch this shows "1 needed" (the test below); with it, none is enough.
-	await expect(page.getByTestId('extras-needed')).toBeHidden();
-	await noSidewaysScroll(page);
-});
+);
 
-test('+1 adds exactly one character from off the script', async ({ page }) => {
-	// Trevor (2026-10-22): the chosen script plus exactly one off-script character in play.
-	await page.goto('/new');
-	const panel = modesPanel(page);
-	await chooseScript(page, 'Trouble Brewing', panel);
-	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, '+1');
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	const extras = page.getByTestId('extras').locator('li');
-	await expect(extras).toHaveCount(4);
-	// The roll fills one row; the table is told there is one, so no range is offered.
-	const filled = extras.getByRole('button', { name: /^Roll again instead of / });
-	await expect(filled).toHaveCount(1);
-	await expect(page.getByTestId('extras-range')).toHaveCount(0);
-	const needed = page.getByTestId('extras-needed');
-	await expect(needed).toBeHidden();
-	// A second one is too many.
-	for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
-		const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
-		if (await clear.isEnabled()) await clear.tap();
+test(
+	'+1 with May be none needs no character from off the script',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-22): +1 always deals its extra; a game where it may or may not be in play
+		// "would be beneficial to be built". Asked to build on 2026-11-12.
+		await page.goto('/new');
+		const panel = modesPanel(page);
+		await chooseScript(page, 'Trouble Brewing', panel);
+		await panel.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, '+1');
+		await page.getByTestId('setup-special-rules').tap();
+		const dialog = page.getByRole('dialog', { name: 'Special rules' });
+		const plusOne = dialog
+			.getByTestId('special-rules')
+			.locator(':scope > li')
+			.filter({ hasText: '+1' })
+			.first();
+		const none = plusOne.getByRole('checkbox', { name: 'May be none', includeHidden: true });
+		await expect(none).toBeEnabled();
+		await plusOne.getByText('May be none', { exact: true }).tap();
+		await expect(none).toBeChecked();
+		await dialog.getByRole('button', { name: 'Close' }).tap();
+		await expect(dialog).toBeHidden();
+		const extras = page.getByTestId('extras').locator('li');
+		for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
+			const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
+			if (await clear.isEnabled()) await clear.tap();
+		}
+		// Without the switch this shows "1 needed" (the test below); with it, none is enough.
+		await expect(page.getByTestId('extras-needed')).toBeHidden();
+		await noSidewaysScroll(page);
 	}
-	await expect(needed).toHaveText('1 needed');
-	await expect(needed).toBeVisible();
-	const build = page.getByTestId('setup-next');
-	await expect(build).toBeDisabled();
-	await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outsider' }).tap();
-	const picker = page.getByRole('dialog', { name: 'Choose a hidden Outsider' });
-	await picker.getByRole('searchbox').fill('Goon');
-	await picker.getByRole('button', { name: /^Goon\b/ }).tap();
-	await expect(needed).toBeHidden();
-	await extras.nth(2).getByRole('button', { name: 'Choose a hidden Minion' }).tap();
-	const minions = page.getByRole('dialog', { name: 'Choose a hidden Minion' });
-	await minions.getByRole('searchbox').fill('Witch');
-	await minions.getByRole('button', { name: /^Witch\b/ }).tap();
-	await expect(needed).toBeVisible();
-	await expect(build).toBeDisabled();
-	await extras.nth(2).getByRole('button', { name: 'Clear the hidden Minion' }).tap();
-	await expect(build).toBeEnabled();
-	await noSidewaysScroll(page);
+);
 
-	// Listed, but not marked as off the script: +1 put it in play (Trevor, 2026-10-23).
-	await expect(page.locator('.main[data-character-id="goon"]')).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-	await expect(page.locator('.ring-row[data-dashed]')).toHaveCount(0);
-});
+test(
+	'+1 adds exactly one character from off the script',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-22): the chosen script plus exactly one off-script character in play.
+		await page.goto('/new');
+		const panel = modesPanel(page);
+		await chooseScript(page, 'Trouble Brewing', panel);
+		await panel.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, '+1');
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		const extras = page.getByTestId('extras').locator('li');
+		await expect(extras).toHaveCount(4);
+		// The roll fills one row; the table is told there is one, so no range is offered.
+		const filled = extras.getByRole('button', { name: /^Roll again instead of / });
+		await expect(filled).toHaveCount(1);
+		await expect(page.getByTestId('extras-range')).toHaveCount(0);
+		const needed = page.getByTestId('extras-needed');
+		await expect(needed).toBeHidden();
+		// A second one is too many.
+		for (const [i, type] of ['Townsfolk', 'Outsider', 'Minion', 'Demon'].entries()) {
+			const clear = extras.nth(i).getByRole('button', { name: `Clear the hidden ${type}` });
+			if (await clear.isEnabled()) await clear.tap();
+		}
+		await expect(needed).toHaveText('1 needed');
+		await expect(needed).toBeVisible();
+		const build = page.getByTestId('setup-next');
+		await expect(build).toBeDisabled();
+		await extras.nth(1).getByRole('button', { name: 'Choose a hidden Outsider' }).tap();
+		const picker = page.getByRole('dialog', { name: 'Choose a hidden Outsider' });
+		await picker.getByRole('searchbox').fill('Goon');
+		await picker.getByRole('button', { name: /^Goon\b/ }).tap();
+		await expect(needed).toBeHidden();
+		await extras.nth(2).getByRole('button', { name: 'Choose a hidden Minion' }).tap();
+		const minions = page.getByRole('dialog', { name: 'Choose a hidden Minion' });
+		await minions.getByRole('searchbox').fill('Witch');
+		await minions.getByRole('button', { name: /^Witch\b/ }).tap();
+		await expect(needed).toBeVisible();
+		await expect(build).toBeDisabled();
+		await extras.nth(2).getByRole('button', { name: 'Clear the hidden Minion' }).tap();
+		await expect(build).toBeEnabled();
+		await noSidewaysScroll(page);
+
+		// Listed, but not marked as off the script: +1 put it in play (Trevor, 2026-10-23).
+		await expect(page.locator('.main[data-character-id="goon"]')).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(page.locator('.ring-row[data-dashed]')).toHaveCount(0);
+	}
+);
 
 test('Game info’s Special rules opens the screen once the game is set up', async ({ page }) => {
 	// Trevor (2026-10-23): "This special rules button seems to do nothing but flash the page".
@@ -2114,47 +2153,49 @@ test('Game info’s Special rules opens the screen once the game is set up', asy
 
 // Trevor (2026-10-24): "add special rule, Duplicate Characters. There can be multiple copies
 // of characters in the bag."
-test('Duplicate Characters lets any character but a Demon be chosen twice and sit on two seats', async ({
-	page
-}) => {
-	await page.goto('/new');
-	const panel = modesPanel(page);
-	await chooseScript(page, 'Trouble Brewing', panel);
-	await panel.getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'Duplicate Characters');
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	const chef = page
-		.getByRole('button', { name: 'Chef', exact: true })
-		.and(page.locator('[aria-pressed]'));
-	await chef.tap();
-	await page.getByRole('button', { name: 'Add another Chef' }).tap();
-	await expect(page.getByTestId('count-townsfolk')).toHaveText('2');
-	await noSidewaysScroll(page);
-	await toBoard(page);
-	const assign = async (number: number, name: string) => {
-		await page.getByRole('button', { name: new RegExp(`^Seat ${number}:`) }).tap();
-		const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
-		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-		await page
-			.getByRole('dialog', { name: `Character for Seat ${number}` })
-			.getByRole('button', { name, exact: true })
-			.tap();
-		await page.keyboard.press('Escape');
-		await expect(sheet).toBeHidden();
-	};
-	const flagged = page.getByText('That character is already on another seat.');
-	await assign(1, 'Chef');
-	await assign(2, 'Chef');
-	await expect(
-		page.locator('[data-testid="seat"][aria-label^="Seat 2: no name, Chef"]')
-	).toBeAttached();
-	await expect(flagged).toHaveCount(0);
-	// A second Demon is still flagged unless the rule's Duplicate Demons switch is on (Trevor,
-	// 2026-10-24).
-	await assign(3, 'Imp');
-	await assign(4, 'Imp');
-	await expect(flagged).toBeVisible();
-});
+test(
+	'Duplicate Characters lets any character but a Demon be chosen twice and sit on two seats',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		const panel = modesPanel(page);
+		await chooseScript(page, 'Trouble Brewing', panel);
+		await panel.getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'Duplicate Characters');
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		const chef = page
+			.getByRole('button', { name: 'Chef', exact: true })
+			.and(page.locator('[aria-pressed]'));
+		await chef.tap();
+		await page.getByRole('button', { name: 'Add another Chef' }).tap();
+		await expect(page.getByTestId('count-townsfolk')).toHaveText('2');
+		await noSidewaysScroll(page);
+		await toBoard(page);
+		const assign = async (number: number, name: string) => {
+			await page.getByRole('button', { name: new RegExp(`^Seat ${number}:`) }).tap();
+			const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+			await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+			await page
+				.getByRole('dialog', { name: `Character for Seat ${number}` })
+				.getByRole('button', { name, exact: true })
+				.tap();
+			await page.keyboard.press('Escape');
+			await expect(sheet).toBeHidden();
+		};
+		const flagged = page.getByText('That character is already on another seat.');
+		await assign(1, 'Chef');
+		await assign(2, 'Chef');
+		await expect(
+			page.locator('[data-testid="seat"][aria-label^="Seat 2: no name, Chef"]')
+		).toBeAttached();
+		await expect(flagged).toHaveCount(0);
+		// A second Demon is still flagged unless the rule's Duplicate Demons switch is on (Trevor,
+		// 2026-10-24).
+		await assign(3, 'Imp');
+		await assign(4, 'Imp');
+		await expect(flagged).toBeVisible();
+	}
+);
 
 test('a rule’s own switches sit under it in the list, usable while it is on', async ({ page }) => {
 	// Trevor (2026-10-31): no "In this game" section restating the chosen rules; a rule's own
@@ -2229,39 +2270,41 @@ test('+1 has a switch for naming its character, shown in its instructions', asyn
 	await inspectPlusOne('Tell the table which character from off the script is in play.');
 });
 
-test('Binary Supernovae asks for one more Demon, and an executed Demon wins it for good', async ({
-	page
-}) => {
-	// Trevor (2026-10-22): https://beardytas.com/garden-of-djinn/binary-supernovae/ on any script.
-	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
-	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
-	await chooseRulesOnSetup(page, 'Binary Supernovae');
-	await toBoard(page);
-	const gameId = new URL(page.url()).pathname.split('/')[2];
-	await page.goto(`/grimoire/${gameId}/setup`);
-	await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
-	await expect(page.locator('[data-testid="setup-counts"] [data-type="demon"]')).toContainText(
-		'/ 2'
-	);
-	await noSidewaysScroll(page);
+test(
+	'Binary Supernovae asks for one more Demon, and an executed Demon wins it for good',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-22): https://beardytas.com/garden-of-djinn/binary-supernovae/ on any script.
+		await page.goto('/new');
+		await pickScript(page, 'Trouble Brewing');
+		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
+		await chooseRulesOnSetup(page, 'Binary Supernovae');
+		await toBoard(page);
+		const gameId = new URL(page.url()).pathname.split('/')[2];
+		await page.goto(`/grimoire/${gameId}/setup`);
+		await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
+		await expect(page.locator('[data-testid="setup-counts"] [data-type="demon"]')).toContainText(
+			'/ 2'
+		);
+		await noSidewaysScroll(page);
 
-	// On the board, a Demon executed ends it under the rule, even with another Demon alive.
-	await page.goto(`/grimoire/${gameId}`);
-	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
-	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
-		.tap();
-	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
-	const prompt = page.getByRole('alertdialog', { name: 'End game?' });
-	const line = prompt.locator('[data-rule="demon-executed"]');
-	await expect(line).toContainText('Binary Supernovae');
-	await expect(line).toContainText('Good wins');
-});
+		// On the board, a Demon executed ends it under the rule, even with another Demon alive.
+		await page.goto(`/grimoire/${gameId}`);
+		const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+		await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 1' })
+			.getByRole('button', { name: 'Imp', exact: true })
+			.tap();
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'Executed' }).tap();
+		const prompt = page.getByRole('alertdialog', { name: 'End game?' });
+		const line = prompt.locator('[data-rule="demon-executed"]');
+		await expect(line).toContainText('Binary Supernovae');
+		await expect(line).toContainText('Good wins');
+	}
+);
 
 test('New game previews the script as it will play, beside the settings', async ({ page }) => {
 	// Trevor, 2026-10-22: always open, never collapsed, beside the settings on a computer and
