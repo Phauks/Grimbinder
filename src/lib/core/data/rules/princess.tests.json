@@ -1,0 +1,163 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Vortox spares Pixie; Town Crier misled",
+			"source": "https://wiki.bloodontheclocktower.com/Princess#Examples",
+			"quote": "The Princess nominates the Preacher. The Preacher is executed, and dies. That night, the Vortox chooses the Pixie, who does not die. The Town Crier learns that a Minion nominated today, which is false information due to the Vortox.",
+			"cast": ["princess", "preacher", "pixie", "towncrier", "witch", "vortox"],
+			"steps": [
+				{
+					"nominate": ["princess", "preacher"]
+				},
+				{
+					"execute": "preacher"
+				},
+				{
+					"reminder": ["vortox", "princess", "Doesn't Kill"]
+				},
+				{
+					"reminder": ["pixie", "vortox", "Dead"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "vortox",
+					"includes": {
+						"kind": "no-kill",
+						"seatId": "@vortox"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@pixie.dead",
+					"is": false
+				},
+				{
+					"probe": "reliability",
+					"seatId": "towncrier",
+					"characterId": "towncrier",
+					"at": "mustBeFalse",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Mid-game Princess survives Kazali's night attack",
+			"source": "https://wiki.bloodontheclocktower.com/Princess#Examples",
+			"quote": "On night 4, the Pit-Hag turns the Dreamer into the Princess. That day, the Princess nominates the Zealot, who is executed. That night, the Kazali chooses the Princess, who does not die.",
+			"cast": ["dreamer", "zealot", "chef", "pithag", "kazali"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["dreamer", "princess"]
+				},
+				{
+					"nominate": ["dreamer", "zealot"]
+				},
+				{
+					"execute": "zealot"
+				},
+				{
+					"reminder": ["kazali", "princess", "Doesn't Kill"]
+				},
+				{
+					"reminder": ["dreamer", "kazali", "Dead"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "kazali",
+					"includes": {
+						"kind": "no-kill",
+						"seatId": "@kazali"
+					}
+				}
+			]
+		},
+		{
+			"name": "puts Doesn't Kill on the Demon, never on another player",
+			"source": "https://wiki.bloodontheclocktower.com/Princess#How_to_Run",
+			"quote": "If the Princess nominates and executes a player, mark the Demon with the DOESN'T KILL reminder.",
+			"cast": ["princess", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"nominate": ["princess", "chef"]
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "princess",
+						"label": "Doesn't Kill"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "princess",
+						"label": "Doesn't Kill"
+					},
+					"seat": "poisoner",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "princess",
+						"label": "Doesn't Kill"
+					},
+					"seat": "empath",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "still wakes the Demon that night, who may kill nobody",
+			"source": "https://wiki.bloodontheclocktower.com/Princess#How_to_Run",
+			"quote": "Tonight, if the Demon would wake to choose a player, wake them as normal. The Demon does not kill.",
+			"cast": ["princess", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"nominate": ["princess", "chef"]
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "nightKill",
+					"seat": "imp",
+					"character": "imp",
+					"at": "max",
+					"is": 1
+				},
+				{
+					"reminder": ["imp", "princess", "Doesn't Kill"]
+				},
+				{
+					"probe": "stoppedWaking",
+					"seatId": "imp",
+					"is": false
+				},
+				{
+					"probe": "nightKill",
+					"seat": "imp",
+					"character": "imp",
+					"at": "max",
+					"is": 0
+				}
+			]
+		}
+	]
+}

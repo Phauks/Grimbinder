@@ -1,0 +1,284 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Slayer kills Recluse, thinking it's Imp",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse#Examples",
+			"quote": "The Slayer uses their ability on the Recluse. The Storyteller decides that the Recluse registers as the Imp, so the Recluse dies. The Slayer believes that they just killed the Imp.",
+			"cast": ["slayer", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"probe": "dayUseDeath",
+					"characterId": "slayer",
+					"target": "recluse",
+					"is": "maybe"
+				},
+				{
+					"dies": ["recluse", "slayer"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Empath's evil count drops to zero",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse#Examples",
+			"quote": "The Empath, who neighbours the Recluse and the Monk, learns she is neighbouring one evil player. The next night, the Empath learns they are neighbouring no evil players.",
+			"cast": ["empath", "recluse", "imp", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 1
+					},
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "empath",
+					"character": "empath",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Investigator narrows Scarlet Woman to two players",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse#Examples",
+			"quote": "The Investigator learns that either the Recluse or the Saint is the Scarlet Woman.",
+			"cast": ["investigator", "recluse", "saint", "imp", "poisoner", "chef", "monk"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@recluse", "@saint"],
+						"characterId": "scarletwoman"
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@recluse", "@saint"],
+						"characterId": "scarletwoman"
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 4: Undertaker wrongly learns the Imp died",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse#Examples",
+			"quote": "The Recluse is executed. The Undertaker learns that the Imp was executed.",
+			"cast": ["undertaker", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "recluse"
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"matches": {
+						"kind": "character",
+						"value": "recluse",
+						"misregister": ["@recluse"]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "undertaker",
+					"character": "undertaker",
+					"at": "registrations.0.types",
+					"contains": "demon"
+				}
+			]
+		},
+		{
+			"name": "Example 5: Chef sees zero, sparing a revealing two",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse#Examples",
+			"quote": "The Recluse neighbours the Imp and an Evil Traveller. Because showing a \"2\" to the Chef might be too revealing, the Chef learns true information, a \"0,” instead.",
+			"cast": ["chef", "imp", "recluse", "gunslinger", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "range",
+					"is": {
+						"truth": 0,
+						"possible": [0, 1, 2]
+					}
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "chef",
+					"character": "chef",
+					"choice": {
+						"seats": [],
+						"number": 0
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "lets the Storyteller choose an evil alignment and a Minion or Demon for the Recluse",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse#How_to_Run",
+			"quote": "Each time the Recluse is targeted by an ability that detects or affects evil characters, choose which character and alignment the Recluse registers as.",
+			"cast": ["recluse", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "registrations",
+					"includes": {
+						"seatId": "@recluse",
+						"alignments": ["good", "evil"],
+						"types": ["outsider", "minion", "demon"]
+					}
+				}
+			]
+		},
+		{
+			"name": "lets an ability aimed at Minions treat the Recluse as one, such as the Investigator's",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse#How_to_Run",
+			"quote": "(Do whatever is appropriate, such as showing an evil character token, nodding, giving finger signals, or allowing an ability to work that would normally only affect evil, Minion, or Demon players.)",
+			"cast": ["investigator", "recluse", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "investigator",
+						"label": "Minion"
+					},
+					"seat": "recluse",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "investigator",
+						"label": "Minion"
+					},
+					"seat": "chef",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: needs no jinx data, the Recluse ability covers it",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse (Related Jinxes)",
+			"script": ["sage", "recluse", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "recluse",
+					"b": "sage",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: offers the Recluse as the Demon in the Sage's pair, as a registration",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse (Related Jinxes)",
+			"script": ["sage", "recluse", "imp", "chef", "empath", "poisoner"],
+			"cast": ["sage", "recluse", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": 0,
+					"character": "sage",
+					"at": "options",
+					"is": [
+						{
+							"seats": ["@1", "@2"],
+							"pivot": "@2"
+						},
+						{
+							"seats": ["@2", "@3"],
+							"pivot": "@2"
+						},
+						{
+							"seats": ["@2", "@4"],
+							"pivot": "@2"
+						},
+						{
+							"seats": ["@1", "@3"],
+							"pivot": "@1",
+							"registered": ["@1"]
+						},
+						{
+							"seats": ["@1", "@4"],
+							"pivot": "@1",
+							"registered": ["@1"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: does not when the Recluse is poisoned",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Recluse (Related Jinxes)",
+			"script": ["sage", "recluse", "imp", "chef", "empath", "poisoner"],
+			"cast": ["sage", "recluse", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"probe": "infoPicker",
+					"seat": 0,
+					"character": "sage",
+					"at": "options",
+					"is": [
+						{
+							"seats": ["@1", "@2"],
+							"pivot": "@2"
+						},
+						{
+							"seats": ["@2", "@3"],
+							"pivot": "@2"
+						},
+						{
+							"seats": ["@2", "@4"],
+							"pivot": "@2"
+						}
+					]
+				}
+			]
+		}
+	]
+}

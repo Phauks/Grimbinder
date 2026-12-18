@@ -1,0 +1,289 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Chosen dead player was secretly a Lunatic",
+			"source": "https://wiki.bloodontheclocktower.com/Professor#Examples",
+			"quote": "The Professor chooses a dead player who is claiming to be the Tea Lady. The player is actually the Lunatic. Nobody is resurrected.",
+			"cast": ["professor", "lunatic", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": "lunatic"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "professor",
+						"label": "Alive"
+					},
+					"seat": "lunatic",
+					"is": ["type"]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Revived Grandmother learns a good player's character",
+			"source": "https://wiki.bloodontheclocktower.com/Professor#Examples",
+			"quote": "The Professor resurrects the Grandmother, who learns a good player’s character. At dawn, all players learn the Grandmother player is alive, but not that the player is the Grandmother.",
+			"cast": ["professor", "grandmother", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": ["grandmother", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "professor",
+						"label": "Alive"
+					},
+					"seat": "grandmother",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@grandmother",
+						"dead": false
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "grandmother",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Professor picks a dead Fool",
+			"source": "https://wiki.bloodontheclocktower.com/Professor#Examples",
+			"quote": "The drunk Professor chooses to resurrect the Minstrel. Unbeknownst to the Professor, the Minstrel was regurgitated by the Shabaloth and is now alive. The Storyteller shakes their head no, because the Professor must choose a dead player. The Professor chooses the dead Fool instead. Nothing happens because the Professor is drunk, and the Professor cannot use their ability again.",
+			"cast": ["professor", "minstrel", "shabaloth", "fool", "chef", "poisoner"],
+			"steps": [
+				{
+					"drunk": "professor"
+				},
+				{
+					"dies": ["minstrel", "shabaloth"]
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@minstrel",
+						"dead": false
+					}
+				},
+				{
+					"dies": "fool"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "professor",
+						"label": "Alive"
+					},
+					"seat": "minstrel",
+					"is": ["life"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "professor",
+						"label": "Alive"
+					},
+					"seat": "fool",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "professor",
+					"at": "works",
+					"is": false
+				},
+				{
+					"reminder": ["professor", "professor", "No Ability"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "professor",
+					"holder": "professor",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "may choose a dead player, or no one, each night but the first",
+			"source": "https://wiki.bloodontheclocktower.com/Professor#How_to_Run",
+			"quote": "Each night except the first, wake the Professor. The Professor either shakes their head no or points to a dead player. Put the Professor to sleep.",
+			"cast": ["professor", "innkeeper", "empath", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightText",
+					"character": "professor",
+					"night": "other",
+					"contains": "might choose a dead player"
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "professor",
+					"holder": "professor",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "revives a dead Townsfolk marked Alive, who wakes only at their steps after the Professor",
+			"source": "https://wiki.bloodontheclocktower.com/Professor#How_to_Run",
+			"quote": "If the Professor chose a dead Townsfolk, the chosen player becomes alive again—mark them with the Professor’s ALIVE reminder and remove their shroud. (They wake later tonight if they normally would.",
+			"cast": ["professor", "innkeeper", "empath", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "reminderPrompt",
+					"label": "Alive",
+					"characterId": "professor",
+					"is": "revive"
+				},
+				{
+					"probe": "promptApplies",
+					"prompt": "revive",
+					"dead": true,
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["innkeeper", "imp"]
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"reminder": ["innkeeper", "professor", "Alive"]
+				},
+				{
+					"reminder": ["empath", "professor", "Alive"]
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@innkeeper",
+						"dead": false
+					}
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@empath",
+						"dead": false
+					}
+				},
+				{
+					"probe": "revivedAfterStep",
+					"seatId": "innkeeper",
+					"stepId": "innkeeper",
+					"night": "other",
+					"is": true
+				},
+				{
+					"probe": "revivedAfterStep",
+					"seatId": "empath",
+					"stepId": "empath",
+					"night": "other",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "wakes a revived first-night-only Townsfolk straight away",
+			"source": "https://wiki.bloodontheclocktower.com/Professor#How_to_Run",
+			"quote": "If they wake on the first night only, they wake now to use their ability.",
+			"cast": ["professor", "innkeeper", "empath", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"reminder": ["chef", "professor", "Alive"]
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@chef",
+						"dead": false
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "dusk"
+						},
+						{
+							"id": "poisoner"
+						},
+						{
+							"id": "innkeeper"
+						},
+						{
+							"id": "imp"
+						},
+						{
+							"id": "professor"
+						},
+						{
+							"id": "chef"
+						},
+						{
+							"id": "empath"
+						},
+						{
+							"id": "dawn"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "marks the Professor No Ability once they have chosen",
+			"source": "https://wiki.bloodontheclocktower.com/Professor#How_to_Run",
+			"quote": "The Professor loses their ability—mark them with the NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["professor", "innkeeper", "empath", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "professor",
+						"label": "No Ability"
+					},
+					"seat": "professor",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "professor",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				}
+			]
+		}
+	]
+}
