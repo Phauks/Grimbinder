@@ -192,6 +192,8 @@ test('one trash item clears a new character and deletes a saved one', async ({ p
 		await pageAction(page, trash);
 		const count = await items.count();
 		await page.keyboard.press('Escape');
+		// Closed before the next look, so a closing menu isn't taken for an open one.
+		await expect(items).toHaveCount(0);
 		return count;
 	};
 	expect(await countTrash()).toBe(1);
