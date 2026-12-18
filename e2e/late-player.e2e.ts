@@ -31,7 +31,7 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
@@ -65,7 +65,7 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await expect(sheet).toBeVisible();
 	await sheet.getByRole('combobox', { name: 'Name' }).fill('Max');
 	await sheet.getByTestId('late-place').tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 	await page.getByRole('button', { name: /^Place between Seat 1 and Seat 2$/ }).tap();
 	await expect(sheet.getByRole('combobox', { name: 'Name' })).toHaveValue('Max');
 	await expect(sheet.getByTestId('late-player-row')).toContainText('Between');
@@ -145,7 +145,7 @@ test('Add late player can seat a phone in the room, as the bag draw does', async
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
@@ -195,7 +195,7 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
@@ -209,7 +209,7 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 		.tap();
 	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(5);
 	await page.getByRole('link', { name: 'Grimoire' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+(#.*)?$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+(#.*)?$/);
 	await page.keyboard.press('Escape');
 
 	const menu = storytellerPane(page);

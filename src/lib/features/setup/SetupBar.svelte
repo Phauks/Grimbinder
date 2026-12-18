@@ -29,7 +29,7 @@
 </script>
 
 <SetupNav
-	backHref={backStep === 'board' ? resolve('/grimoire/[gameId]', { gameId }) : undefined}
+	backHref={backStep === 'board' ? resolve('/game/[gameId]', { gameId }) : undefined}
 	onBack={backStep === 'board' ? undefined : () => void backToNewGame(gameId, players)}
 	backLabel={backStep === 'board' ? t('setup.grimoire') : t('setup.newGame')}
 >

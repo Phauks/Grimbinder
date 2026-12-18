@@ -29,12 +29,7 @@
 <!-- Show characters is on Players' own heading (Trevor, 2026-11-17). -->
 {#snippet head()}
 	<header>
-		<Button
-			href={resolve('/grimoire/[gameId]', { gameId })}
-			icon="back"
-			variant="quiet"
-			data-way-back
-		>
+		<Button href={resolve('/game/[gameId]', { gameId })} icon="back" variant="quiet" data-way-back>
 			{t('room.back')}
 		</Button>
 		<h1>{players ? t('room.players.title') : t('room.title')}</h1>
