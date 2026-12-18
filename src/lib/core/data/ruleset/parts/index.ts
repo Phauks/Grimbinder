@@ -8,6 +8,7 @@ import { COMMUNICATION } from './communication.ts';
 import { DAY } from './day.ts';
 import { DEATH } from './death.ts';
 import { NIGHT } from './night.ts';
+import { NOMINATIONS } from './nominations.ts';
 import { ROUNDS } from './rounds.ts';
 import { RULEBOOK } from './rulebook.ts';
 import { SETUP } from './setup.ts';
@@ -20,6 +21,7 @@ export const GAME_PARTS = {
 	alignments: ALIGNMENTS,
 	setup: SETUP,
 	day: DAY,
+	nominations: NOMINATIONS,
 	death: DEATH,
 	night: NIGHT,
 	rounds: ROUNDS,

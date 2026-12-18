@@ -38,6 +38,12 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	23: (file) =>
 		fileKind(file) === 'game' && isObject(file.game)
 			? { ...file, game: { ...CLOCKTOWER_PARTS_BEFORE_24, ...file.game } }
+			: file,
+	// 25 added the `nominations` part, whose limits a game that leaves it out doesn't have; a
+	// whole game written before it played with Blood on the Clocktower's, so it keeps them.
+	24: (file) =>
+		fileKind(file) === 'game' && isObject(file.game)
+			? { ...file, game: { nominations: botc.nominations, ...file.game } }
 			: file
 };
 

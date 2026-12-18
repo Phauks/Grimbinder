@@ -66,11 +66,15 @@ export function evilTeamInfoRemovedBy(inPlay: readonly Character[]): Character |
 }
 
 /**
- * Whether the first night has the Minion info and Demon info steps: 7 or more players, or a
- * character in play whose `evilInfo` has `anyPlayerCount` (the Toymaker: "evil players get
- * normal starting info").
+ * Whether the first night has the Minion info and Demon info steps: at least `from` players (the
+ * game's `teamInfoFrom`, 7 in Blood on the Clocktower), or a character in play whose `evilInfo`
+ * has `anyPlayerCount` (the Toymaker: "evil players get normal starting info").
  */
-export function hasEvilTeamInfo(players: number, inPlay: readonly Character[]): boolean {
-	if (players >= EVIL_INFO_MIN_PLAYERS) return true;
+export function hasEvilTeamInfo(
+	players: number,
+	inPlay: readonly Character[],
+	from: number = EVIL_INFO_MIN_PLAYERS
+): boolean {
+	if (players >= from) return true;
 	return inPlay.some((c) => rulesOfCharacter(c)?.evilInfo?.anyPlayerCount === true);
 }

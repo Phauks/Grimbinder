@@ -5,6 +5,7 @@
  * a dead nominator). Special rules that act on a nomination read them from here.
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { AfterDeath } from '#lib/core/data/parts/after-death.ts';
 import type {
 	NominatedEffect,
@@ -130,14 +131,17 @@ export function afterDeath(
 }
 
 /**
- * How many nominations a player may make today (https://wiki.bloodontheclocktower.com/Glossary,
- * "Nomination"): one while alive, none once dead, unless their character says otherwise
- * (`afterDeath`). Each nomination of the Storyteller that a jinx has nominate again
- * (`storytellerRenominations`) adds one.
+ * How many nominations a player may make today, by the game's limits (its `nominations` part):
+ * in Blood on the Clocktower one while alive, none once dead
+ * (https://wiki.bloodontheclocktower.com/Glossary, "Nomination"), unless their character says
+ * otherwise (`afterDeath`). A game with no limit gives any number (`Infinity`). Each nomination
+ * of the Storyteller that a jinx has nominate again (`storytellerRenominations`) adds one.
  */
 export function nominationsPerDay(game: Game, seatId: SeatId, characters: CharacterLookup): number {
+	const limits = rulesetOf(game.script).nominations;
+	const perDay = limits.perDay ?? Infinity;
 	const again = storytellerRenominations(game, seatId, characters);
-	if (!registersAsDead(game, seatId, characters)) return 1 + again;
+	if (!limits.livingOnly || !registersAsDead(game, seatId, characters)) return perDay + again;
 	const own = afterDeath(game, seatId, characters)?.nominations ?? 0;
 	return Math.max(own, nomineeNominatesNow(game, seatId, characters) ? 1 : 0) + again;
 }
