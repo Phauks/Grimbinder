@@ -1,0 +1,350 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Poisoned Noble's death kills Lleech; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech#Examples",
+			"quote": "The Lleech poisons the Noble. The Noble learns false information. The Lleech is executed, but does not die. The next day, the Noble is executed. The Noble and the Lleech die. Good wins.",
+			"cast": ["noble", "chef", "empath", "monk", "poisoner", "lleech"],
+			"steps": [
+				{
+					"reminder": ["noble", "lleech", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "noble",
+					"at": "works",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "lleech"
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "noble"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Courtier-drunk Lleech outlasts poisoned Farmer, then dies",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech#Examples",
+			"quote": "The Lleech poisons the Farmer. The Lleech is made drunk by the Courtier. The poisoned Farmer dies, and the game continues because the Lleech is also drunk. The drunk Lleech is executed and dies, and good wins.",
+			"cast": ["farmer", "courtier", "chef", "empath", "poisoner", "lleech"],
+			"steps": [
+				{
+					"reminder": ["farmer", "lleech", "Poisoned"]
+				},
+				{
+					"reminder": ["lleech", "courtier", "Drunk 3"]
+				},
+				{
+					"dies": ["farmer", "lleech"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "lleech"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "marks the chosen player Poisoned on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech#How_to_Run",
+			"quote": "During the first night, wake the Lleech. They point at any player. That player is poisoned—mark them with the POISONED reminder. Put the Lleech to sleep.",
+			"cast": ["noble", "chef", "empath", "monk", "poisoner", "lleech"],
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "lleech",
+					"night": "first",
+					"includes": {
+						"kind": "reminder",
+						"label": "Poisoned",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "lleech",
+					"night": "first",
+					"not": true,
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lleech",
+						"label": "Poisoned"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "lleech",
+						"label": "Poisoned"
+					},
+					"seat": "poisoner",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "kills the chosen player on each night after the first",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech#How_to_Run",
+			"quote": "Each night except the first, wake the Lleech. They point at any player. That player dies—mark them with the DEAD reminder. Put the Lleech to sleep.",
+			"cast": ["noble", "chef", "empath", "monk", "poisoner", "lleech"],
+			"steps": [
+				{
+					"probe": "nightTextSegmentsFor",
+					"character": "lleech",
+					"night": "other",
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "lleech",
+					"character": "lleech",
+					"is": {
+						"max": 1,
+						"delayed": []
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps the Lleech from dying while the Poisoned player lives",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech#How_to_Run",
+			"quote": "If the Lleech would die but the player marked with the Lleech’s POISONED reminder is alive, the Lleech does not die.",
+			"cast": ["noble", "chef", "empath", "monk", "poisoner", "lleech"],
+			"steps": [
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
+				{
+					"probe": "protection",
+					"seat": "lleech",
+					"by": "execution",
+					"matches": {
+						"characterId": "lleech"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "lleech",
+					"by": "other",
+					"matches": {
+						"characterId": "lleech"
+					}
+				},
+				{
+					"dies": ["chef", "execution"]
+				},
+				{
+					"probe": "protection",
+					"seat": "lleech",
+					"by": "execution",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "gives good the win when the Lleech kills the Poisoned player at night",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech#How_to_Run",
+			"quote": "If the player marked with the Lleech’s POISONED reminder is dead, the Lleech dies and the good team wins.",
+			"cast": ["noble", "chef", "empath", "monk", "poisoner", "lleech"],
+			"steps": [
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
+				{
+					"dies": ["chef", "lleech"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: with the Mastermind alive, an executed host leaves the Lleech alive with no ability: is data in the Lleech's rules",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech (Related Jinxes)",
+			"script": ["lleech", "mastermind", "chef", "empath", "monk", "soldier"],
+			"quote": "If the Mastermind is alive and the Lleech host dies by execution, the Lleech lives but loses their ability.",
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "lleech",
+					"partner": "mastermind",
+					"is": {
+						"survives": {
+							"on": "carrier-executed",
+							"when": ["partner-alive"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: with the Mastermind alive, an executed host leaves the Lleech alive with no ability: keeps the Lleech alive, with no ability, when its host is executed",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech (Related Jinxes)",
+			"script": ["lleech", "mastermind", "chef", "empath", "monk", "soldier"],
+			"cast": ["lleech", "mastermind", "chef", "empath", "monk", "soldier"],
+			"quote": "the Lleech lives but loses their ability.",
+			"steps": [
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "survivesCarrierBy",
+					"seat": "lleech",
+					"is": "mastermind"
+				},
+				{
+					"probe": "aliveForEnd",
+					"seat": "lleech",
+					"is": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "lleech",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability"
+						}
+					]
+				},
+				{
+					"probe": "gameEnds",
+					"not": true,
+					"includes": {
+						"rule": "demon-dead"
+					}
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: with the Mastermind alive, an executed host leaves the Lleech alive with no ability: lets the Lleech die with a host killed some other way",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech (Related Jinxes)",
+			"script": ["lleech", "mastermind", "chef", "empath", "monk", "soldier"],
+			"cast": ["lleech", "mastermind", "chef", "empath", "monk", "soldier"],
+			"quote": "the Lleech host dies by execution",
+			"steps": [
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
+				{
+					"dies": ["chef", "lleech"]
+				},
+				{
+					"probe": "survivesCarrierBy",
+					"seat": "lleech",
+					"is": null
+				},
+				{
+					"probe": "aliveForEnd",
+					"seat": "lleech",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: with the Mastermind alive, an executed host leaves the Lleech alive with no ability: lets the Lleech die with its executed host once the Mastermind is dead",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Lleech (Related Jinxes)",
+			"script": ["lleech", "mastermind", "chef", "empath", "monk", "soldier"],
+			"cast": ["lleech", "mastermind", "chef", "empath", "monk", "soldier"],
+			"quote": "If the Mastermind is alive",
+			"steps": [
+				{
+					"reminder": ["chef", "lleech", "Poisoned"]
+				},
+				{
+					"dies": "mastermind"
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "aliveForEnd",
+					"seat": "lleech",
+					"is": false
+				},
+				{
+					"probe": "gameEnds",
+					"includes": {
+						"rule": "demon-dead"
+					}
+				}
+			]
+		}
+	]
+}
