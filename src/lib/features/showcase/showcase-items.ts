@@ -185,6 +185,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/fake-artist' }
 			},
 			{
+				id: 'one-night',
+				icon: 'players',
+				title: 'showcase.oneNight',
+				line: 'showcase.oneNightLine',
+				target: { page: '/one-night' }
+			},
+			{
+				id: 'cheese-thief',
+				icon: 'players',
+				title: 'showcase.cheeseThief',
+				line: 'showcase.cheeseThiefLine',
+				target: { page: '/cheese-thief' }
+			},
+			{
 				id: 'two-rooms',
 				icon: 'players',
 				title: 'showcase.twoRooms',
@@ -197,13 +211,6 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.join',
 				line: 'showcase.joinLine',
 				target: { page: '/join' }
-			},
-			{
-				id: 'public-games',
-				icon: 'players',
-				title: 'showcase.publicGames',
-				line: 'showcase.publicGamesLine',
-				target: { page: '/public-games' }
 			},
 			{
 				id: 'scripts',

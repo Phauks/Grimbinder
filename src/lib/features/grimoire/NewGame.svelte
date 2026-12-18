@@ -55,9 +55,11 @@
 		isElectionGame,
 		isPartyGame,
 		isScriptless,
+		isTableGame,
 		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
 	import ElectionCreate from '#lib/features/elections/ElectionCreate.svelte';
+	import CreateTableGame from '#lib/features/one-night/CreateTableGame.svelte';
 	import FakeArtistSetup from '#lib/features/word-games/FakeArtistSetup.svelte';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
 	import InsiderSetup from '#lib/features/word-games/InsiderSetup.svelte';
@@ -337,7 +339,10 @@
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
-	{#if isElectionGame(game)}
+	{#if isTableGame(game)}
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<CreateTableGame {game} />
+	{:else if isElectionGame(game)}
 		<!-- New game only picks the game; who plays and on what comes on its own screen (Trevor,
 		     2026-12-18: "select what game to [play], not the details yet"). -->
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>

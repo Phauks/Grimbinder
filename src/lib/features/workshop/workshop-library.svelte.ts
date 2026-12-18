@@ -4,11 +4,13 @@
  * this device remembers which version of which item each is, so an item's page can say
  * "In your Library".
  */
+import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
@@ -28,7 +30,10 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 interface Downloaded {
 	kind: WorkshopKind;
 	version: number;
-	/** The script's id, the mode's or rule's id, the saved character's or the collection's id. */
+	/**
+	 * The script's id, the mode's or rule's id, the saved character's, the collection's or the
+	 * art pack's id.
+	 */
 	ref: string;
 }
 
@@ -56,6 +61,8 @@ function present(entry: Downloaded): boolean {
 			return savedCharacters.get(entry.ref) !== undefined;
 		case 'collection':
 			return characterCollections.get(entry.ref) !== undefined;
+		case 'art-pack':
+			return characterArt.pack(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -90,6 +97,18 @@ function saveCollection(file: unknown, previous: string | undefined): string {
 	for (const ref of had) if (!refs.includes(ref)) characterCollections.toggle(id, ref);
 	for (const ref of new Set(refs)) if (!had.has(ref)) characterCollections.toggle(id, ref);
 	return id;
+}
+
+/**
+ * A downloaded art pack: kept in the Library, not chosen, so this device's art changes only
+ * when its owner picks the pack under Character art.
+ */
+async function saveArt(file: unknown): Promise<string> {
+	// The same reader checkSharedFile uses for an art pack, called directly for its words.
+	const read = readArtPack(file);
+	if (!read.ok) throw new AddError(t(`art.problem.${read.problem}`, { where: read.where ?? '' }));
+	await characterArt.add(read.pack, false);
+	return read.pack.id;
 }
 
 /** The version of item `id` in the Library, or undefined when it isn't there. */
@@ -145,6 +164,8 @@ async function save(
 			return savedCharacters.save(fieldsFromEntry(file as HomebrewEntry), previous);
 		case 'collection':
 			return saveCollection(file, previous);
+		case 'art-pack':
+			return saveArt(file);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}

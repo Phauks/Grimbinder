@@ -35,7 +35,6 @@ export const shell = {
 	'shell.navHome': 'Home',
 	'shell.navNewGame': 'New game',
 	'shell.navJoinGame': 'Join game',
-	'shell.navPublicGames': 'Public games',
 	'shell.navHistory': 'History',
 	'shell.navScripts': 'Search',
 	'shell.navLibrary': 'Library',

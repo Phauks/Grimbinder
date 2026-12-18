@@ -14,7 +14,9 @@ import {
 	votesToBlock,
 	alignmentWins,
 	freeSetup,
-	teamLearnsItself
+	teamLearnsItself,
+	shownGroups,
+	shownTypeOf
 } from './ports.ts';
 import { bundledGame } from './read.ts';
 import werewolf from './werewolf.json' with { type: 'json' };
@@ -22,6 +24,7 @@ import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { rulesetOf } from './index.ts';
 import { WEREWOLF } from './werewolf.ts';
+import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
 
 describe('Blood on the Clocktower ruleset', () => {
 	it('deals characters to 5 to 15 players by the setup sheet', () => {
@@ -53,8 +56,8 @@ describe('Blood on the Clocktower ruleset', () => {
 
 	it('good wins when the Demons are dead, evil with two alive, and evil learns itself', () => {
 		expect(alignmentWins(BOTC)).toEqual([
-			{ alignment: 'good', eliminated: 'demon' },
-			{ alignment: 'evil', aliveAtMost: 2 }
+			{ alignment: 'good', eliminated: ['demon'] },
+			{ alignment: 'evil', eliminated: [], aliveAtMost: 2 }
 		]);
 		expect(teamLearnsItself(BOTC)).toBe(true);
 	});
@@ -85,8 +88,8 @@ describe('Werewolf ruleset', () => {
 
 	it('the Werewolves win by matching the Villagers, not at two alive', () => {
 		expect(alignmentWins(WEREWOLF)).toEqual([
-			{ alignment: 'good', eliminated: 'demon' },
-			{ alignment: 'evil', matchesOthers: true }
+			{ alignment: 'good', eliminated: ['demon'] },
+			{ alignment: 'evil', eliminated: [], matchesOthers: true }
 		]);
 	});
 
@@ -102,6 +105,27 @@ describe('rulesetOf', () => {
 		expect(rulesetOf({ meta: {} }).id).toBe('botc');
 		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
 		expect(rulesetOf(undefined).id).toBe('botc');
+	});
+});
+
+describe('types shown together', () => {
+	it("lists Ultimate Werewolf's Werewolf team with the Werewolves, as one group", () => {
+		// Trevor, 2026-12-18: the Werewolves and the Werewolf team "are the same" team. The
+		// rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook) still tells
+		// them apart for the Seer and the Villagers' win, so only the grouping changes.
+		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'minion')).toBe('demon');
+		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'demon')).toBe('demon');
+		expect(shownGroups(ULTIMATE_WEREWOLF)).toEqual([
+			{ type: 'townsfolk', members: ['townsfolk'] },
+			{ type: 'demon', members: ['minion', 'demon'] },
+			{ type: 'outsider', members: ['outsider'] }
+		]);
+	});
+
+	it('keeps every Blood on the Clocktower type its own group', () => {
+		expect(shownGroups(BOTC).every((g) => g.members.length === 1 && g.members[0] === g.type)).toBe(
+			true
+		);
 	});
 });
 

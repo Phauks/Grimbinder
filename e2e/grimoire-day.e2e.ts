@@ -362,7 +362,7 @@ test("the day's sections fold with their caret and their headers stick at the to
 });
 
 // https://wiki.bloodontheclocktower.com/Deviant: whether they were funny is the Storyteller's call.
-test('exiling a Deviant asks whether they survive', async ({ page }) => {
+test('exiling a Deviant asks whether they survive', { tag: '@rule-check' }, async ({ page }) => {
 	await startGame(page);
 	await addTraveller(page, 'Deviant', 'Good');
 	const status = await openStatus(page, 9);
@@ -385,158 +385,172 @@ test('exiling a Deviant asks whether they survive', async ({ page }) => {
 
 // Votes are run outside the app; the votes dialog lists each unusual vote for the
 // Storyteller's count (Trevor, 2026-11-01; M9e).
-test('the votes dialog notes a Thief’s negative vote (M9e)', async ({ page }) => {
-	await startGame(page);
-	await addThief(page);
-	await putReminder(page, 'Negative Vote', 2);
-	await openDay(page);
-	await page.getByTestId('votes-needed').tap();
-	const notes = page.getByTestId('vote-notes');
-	await expect(notes.locator('tbody tr')).toHaveCount(1);
-	await expect(notes.locator('tbody tr')).toHaveText(/Seat 2.*Vote counts as -1/);
-});
+test(
+	'the votes dialog notes a Thief’s negative vote (M9e)',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		await addThief(page);
+		await putReminder(page, 'Negative Vote', 2);
+		await openDay(page);
+		await page.getByTestId('votes-needed').tap();
+		const notes = page.getByTestId('vote-notes');
+		await expect(notes.locator('tbody tr')).toHaveCount(1);
+		await expect(notes.locator('tbody tr')).toHaveText(/Seat 2.*Vote counts as -1/);
+	}
+);
 
 // The Master shows as a player badge, never a raw seat id (Trevor, 2026-11-02).
-test('the votes dialog names the Butler’s Master as a player badge (M9e)', async ({ page }) => {
-	await startGame(page);
-	await chooseCharacter(page, 3, 'Butler');
-	await putReminder(page, 'Master', 1);
-	await openDay(page);
-	await page.getByTestId('votes-needed').tap();
-	const row = page.getByTestId('vote-notes').locator('tbody tr');
-	await expect(row).toHaveCount(1);
-	await expect(row).toHaveText(/Seat 3.*Votes only if\s*Seat 1\s*votes/);
-	await expect(row).not.toContainText('-');
-});
+test(
+	'the votes dialog names the Butler’s Master as a player badge (M9e)',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		await chooseCharacter(page, 3, 'Butler');
+		await putReminder(page, 'Master', 1);
+		await openDay(page);
+		await page.getByTestId('votes-needed').tap();
+		const row = page.getByTestId('vote-notes').locator('tbody tr');
+		await expect(row).toHaveCount(1);
+		await expect(row).toHaveText(/Seat 3.*Votes only if\s*Seat 1\s*votes/);
+		await expect(row).not.toContainText('-');
+	}
+);
 
-test('a Traveller is exiled, and a death offers only valid causes', async ({ page }) => {
-	const board = await startGame(page);
-	await addThief(page);
-	// The old day link opens the day sheet over the board.
-	await page.goto(`${board}/day`);
-	await expect(page).toHaveURL(board);
-	await expect(page.getByTestId('pane-day')).toBeVisible();
+test(
+	'a Traveller is exiled, and a death offers only valid causes',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		const board = await startGame(page);
+		await addThief(page);
+		// The old day link opens the day sheet over the board.
+		await page.goto(`${board}/day`);
+		await expect(page).toHaveURL(board);
+		await expect(page.getByTestId('pane-day')).toBeVisible();
 
-	await expect(page.getByTestId('alive-count')).toHaveAccessibleName('9 of 9 players alive');
-	// Deaths are marked on the board's Status dialog (Trevor, 2026-10-20).
-	await closeDay(page);
-	const thief = await openStatus(page, 9);
-	// A Traveller is exiled, not executed.
-	await expect(thief.getByRole('option')).toHaveText([
-		'Alive',
-		'Not in play',
-		'Exiled',
-		'The Demon'
-	]);
-	await thief.getByRole('option', { name: 'Exiled' }).tap();
-	await closeSeat(page);
-	await expect(boardSeat(page, 'Seat 9: no name, Thief')).toHaveAccessibleName(/dead/);
+		await expect(page.getByTestId('alive-count')).toHaveAccessibleName('9 of 9 players alive');
+		// Deaths are marked on the board's Status dialog (Trevor, 2026-10-20).
+		await closeDay(page);
+		const thief = await openStatus(page, 9);
+		// A Traveller is exiled, not executed.
+		await expect(thief.getByRole('option')).toHaveText([
+			'Alive',
+			'Not in play',
+			'Exiled',
+			'The Demon'
+		]);
+		await thief.getByRole('option', { name: 'Exiled' }).tap();
+		await closeSeat(page);
+		await expect(boardSeat(page, 'Seat 9: no name, Thief')).toHaveAccessibleName(/dead/);
 
-	// No characters are in play, so no character is offered.
-	const causes = await openStatus(page, 3);
-	// Only a Traveller is offered Not in play (Trevor, 2026-11-02).
-	await expect(causes.getByRole('option')).toHaveText(['Alive', 'Executed', 'The Demon']);
-	await causes.getByRole('option', { name: 'The Demon', exact: true }).tap();
-	await expect(causes).toBeHidden();
-	await closeSeat(page);
+		// No characters are in play, so no character is offered.
+		const causes = await openStatus(page, 3);
+		// Only a Traveller is offered Not in play (Trevor, 2026-11-02).
+		await expect(causes.getByRole('option')).toHaveText(['Alive', 'Executed', 'The Demon']);
+		await causes.getByRole('option', { name: 'The Demon', exact: true }).tap();
+		await expect(causes).toBeHidden();
+		await closeSeat(page);
 
-	const day = await openDay(page);
-	// 7 of 9 alive (the Thief exiled, Seat 3 dead): 4 votes.
-	await expect(page.getByTestId('alive-count')).toHaveAccessibleName('7 of 9 players alive');
-	await expect(page.getByTestId('votes-needed')).toHaveAttribute('aria-label', /\(7 alive\)$/);
-	// The Demon's kill is announced; the exile, a day death, is not.
-	const announcements = page.getByTestId('announcements');
-	await expect(announcements.getByTestId('spoken')).toHaveText([
-		'The player in seat 3 died in the night.'
-	]);
-	await expect(announcements.getByTestId('storyteller-only')).toHaveText(
-		'No character, killed by the Demon'
-	);
-	// Closed, the Announcements header counts what it lists.
-	const head = day.getByRole('button', { name: 'Announcements', exact: true });
-	await head.tap();
-	await expect(head.getByTestId('section-count')).toHaveText('1');
-	await head.tap();
-});
+		const day = await openDay(page);
+		// 7 of 9 alive (the Thief exiled, Seat 3 dead): 4 votes.
+		await expect(page.getByTestId('alive-count')).toHaveAccessibleName('7 of 9 players alive');
+		await expect(page.getByTestId('votes-needed')).toHaveAttribute('aria-label', /\(7 alive\)$/);
+		// The Demon's kill is announced; the exile, a day death, is not.
+		const announcements = page.getByTestId('announcements');
+		await expect(announcements.getByTestId('spoken')).toHaveText([
+			'The player in seat 3 died in the night.'
+		]);
+		await expect(announcements.getByTestId('storyteller-only')).toHaveText(
+			'No character, killed by the Demon'
+		);
+		// Closed, the Announcements header counts what it lists.
+		const head = day.getByRole('button', { name: 'Announcements', exact: true });
+		await head.tap();
+		await expect(head.getByTestId('section-count')).toHaveText('1');
+		await head.tap();
+	}
+);
 
 // Trevor, 2026-10-17: a day timer, usually 30 seconds per living player.
-test('the day timer starts at 30 seconds per living player and signals time up', async ({
-	page
-}) => {
-	await page.clock.install();
-	await page.addInitScript(() => {
-		(window as unknown as { vibrated: number }).vibrated = 0;
-		navigator.vibrate = () => {
-			(window as unknown as { vibrated: number }).vibrated++;
-			return true;
-		};
-	});
-	await startGame(page);
-	// The board's timer, opened as its sheet: the only timer since the Day moved into the
-	// pane (Trevor, 2026-11-16).
-	let timer = await boardTimer(page);
-	let clock = timer.getByRole('timer');
-	// 8 players alive: 4 minutes.
-	await expect(clock).toHaveText('4:00');
-	await expect(timer.getByRole('button', { name: 'Reset timer' })).toBeDisabled();
-	// A death before it starts follows the living players.
-	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('timer-sheet')).toBeHidden();
-	await markDead(page, 2, 'Executed');
-	timer = await boardTimer(page);
-	clock = timer.getByRole('timer');
-	await expect(clock).toHaveText('3:30');
-	// Changed by hand, before or while it runs.
-	await timer.getByRole('button', { name: '30 seconds less' }).tap();
-	await expect(clock).toHaveText('3:00');
-	const box = await timer.boundingBox();
-	await timer.getByRole('button', { name: 'Start timer' }).tap();
-	await page.clock.runFor(10_000);
-	await expect(clock).toHaveText('2:50');
-	// Ticking never moves anything.
-	expect(await timer.boundingBox()).toEqual(box);
-	await timer.getByRole('button', { name: 'Pause timer' }).tap();
-	await page.clock.runFor(60_000);
-	await expect(clock).toHaveText('2:50');
-	await timer.getByRole('button', { name: '30 seconds more' }).tap();
-	await expect(clock).toHaveText('3:20');
-	await timer.getByRole('button', { name: 'Start timer' }).tap();
-	await page.clock.runFor(201_000);
-	await expect(clock).toHaveText('0:00');
-	await expect(timer).toHaveAttribute('data-done', '');
-	await expect(timer.getByRole('button', { name: 'Start timer' })).toBeDisabled();
-	// Red but still: no flashing (Trevor, 2026-11-15: "Don't flash the timer is done").
-	expect(
-		await clock.evaluate((el) => {
-			const style = getComputedStyle(el);
-			return [style.animationName, style.opacity];
-		})
-	).toEqual(['none', '1']);
-	expect(await page.evaluate(() => (window as unknown as { vibrated: number }).vibrated)).toBe(1);
-	// The finishing sound is the Storyteller's choice, kept as a setting, in the Timer sheet:
-	// None, then every game sound, made first (Trevor, 2026-11-19: one list for every moment).
-	const sounds = page.getByTestId('timer-sheet');
-	const timerSound = sounds.getByRole('combobox', { name: 'Timer sound' });
-	await timerSound.tap();
-	await expect(page.getByRole('option').first()).toHaveText('None');
-	await expect(page.getByRole('option', { name: 'Clock tower chimes' })).toBeVisible();
-	await expect(page.getByRole('option', { name: 'Gallows trap' })).toBeAttached();
-	await page.getByRole('option', { name: 'Chime', exact: true }).tap();
-	await expect(timerSound).toContainText('Chime');
-	// "When timer is over, don't always make noise" (Trevor, 2026-11-15): None.
-	await timerSound.tap();
-	await page.getByRole('option', { name: 'None', exact: true }).tap();
-	await expect(timerSound).toContainText('None');
-	// Reset: back to 30 seconds per living player (7 alive).
-	await timer.getByRole('button', { name: 'Reset timer' }).tap();
-	await expect(clock).toHaveText('3:30');
-	await expect(timer).not.toHaveAttribute('data-done', '');
-	await page.keyboard.press('Escape');
-	await expect(sounds).toBeHidden();
-	await page.reload();
-	await boardTimer(page);
-	await expect(sounds.getByRole('combobox', { name: 'Timer sound' })).toContainText('None');
-});
+test(
+	'the day timer starts at 30 seconds per living player and signals time up',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.clock.install();
+		await page.addInitScript(() => {
+			(window as unknown as { vibrated: number }).vibrated = 0;
+			navigator.vibrate = () => {
+				(window as unknown as { vibrated: number }).vibrated++;
+				return true;
+			};
+		});
+		await startGame(page);
+		// The board's timer, opened as its sheet: the only timer since the Day moved into the
+		// pane (Trevor, 2026-11-16).
+		let timer = await boardTimer(page);
+		let clock = timer.getByRole('timer');
+		// 8 players alive: 4 minutes.
+		await expect(clock).toHaveText('4:00');
+		await expect(timer.getByRole('button', { name: 'Reset timer' })).toBeDisabled();
+		// A death before it starts follows the living players.
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('timer-sheet')).toBeHidden();
+		await markDead(page, 2, 'Executed');
+		timer = await boardTimer(page);
+		clock = timer.getByRole('timer');
+		await expect(clock).toHaveText('3:30');
+		// Changed by hand, before or while it runs.
+		await timer.getByRole('button', { name: '30 seconds less' }).tap();
+		await expect(clock).toHaveText('3:00');
+		const box = await timer.boundingBox();
+		await timer.getByRole('button', { name: 'Start timer' }).tap();
+		await page.clock.runFor(10_000);
+		await expect(clock).toHaveText('2:50');
+		// Ticking never moves anything.
+		expect(await timer.boundingBox()).toEqual(box);
+		await timer.getByRole('button', { name: 'Pause timer' }).tap();
+		await page.clock.runFor(60_000);
+		await expect(clock).toHaveText('2:50');
+		await timer.getByRole('button', { name: '30 seconds more' }).tap();
+		await expect(clock).toHaveText('3:20');
+		await timer.getByRole('button', { name: 'Start timer' }).tap();
+		await page.clock.runFor(201_000);
+		await expect(clock).toHaveText('0:00');
+		await expect(timer).toHaveAttribute('data-done', '');
+		await expect(timer.getByRole('button', { name: 'Start timer' })).toBeDisabled();
+		// Red but still: no flashing (Trevor, 2026-11-15: "Don't flash the timer is done").
+		expect(
+			await clock.evaluate((el) => {
+				const style = getComputedStyle(el);
+				return [style.animationName, style.opacity];
+			})
+		).toEqual(['none', '1']);
+		expect(await page.evaluate(() => (window as unknown as { vibrated: number }).vibrated)).toBe(1);
+		// The finishing sound is the Storyteller's choice, kept as a setting, in the Timer sheet:
+		// None, then every game sound, made first (Trevor, 2026-11-19: one list for every moment).
+		const sounds = page.getByTestId('timer-sheet');
+		const timerSound = sounds.getByRole('combobox', { name: 'Timer sound' });
+		await timerSound.tap();
+		await expect(page.getByRole('option').first()).toHaveText('None');
+		await expect(page.getByRole('option', { name: 'Clock tower chimes' })).toBeVisible();
+		await expect(page.getByRole('option', { name: 'Gallows trap' })).toBeAttached();
+		await page.getByRole('option', { name: 'Chime', exact: true }).tap();
+		await expect(timerSound).toContainText('Chime');
+		// "When timer is over, don't always make noise" (Trevor, 2026-11-15): None.
+		await timerSound.tap();
+		await page.getByRole('option', { name: 'None', exact: true }).tap();
+		await expect(timerSound).toContainText('None');
+		// Reset: back to 30 seconds per living player (7 alive).
+		await timer.getByRole('button', { name: 'Reset timer' }).tap();
+		await expect(clock).toHaveText('3:30');
+		await expect(timer).not.toHaveAttribute('data-done', '');
+		await page.keyboard.press('Escape');
+		await expect(sounds).toBeHidden();
+		await page.reload();
+		await boardTimer(page);
+		await expect(sounds.getByRole('combobox', { name: 'Timer sound' })).toContainText('None');
+	}
+);
 
 // Trevor, 2026-10-17: the timer can count up instead, past its target.
 test('the day timer counts up past its target when set to', async ({ page }) => {
@@ -727,214 +741,239 @@ test('before Start game the bank has no Execution; once started, Execution asks 
 
 // Whether the Demon voted and a Minion nominated is asked on the Flowergirl's and Town Crier's
 // night steps, not at Execution (Trevor, 2026-11-03).
-test('Execution does not ask whether the Demon voted or a Minion nominated', async ({ page }) => {
-	await startGame(page, 8, 'Sects & Violets');
-	await chooseCharacter(page, 3, 'Flowergirl');
-	await chooseCharacter(page, 4, 'Town Crier');
-	await startExecution(page);
-	const ask = page.getByTestId('execution-pick');
-	await expect(ask).toBeVisible();
-	await expect(ask.getByRole('checkbox', { name: 'Demon voted', includeHidden: true })).toHaveCount(
-		0
-	);
-	await expect(
-		ask.getByRole('checkbox', { name: 'Minion nominated', includeHidden: true })
-	).toHaveCount(0);
-});
+test(
+	'Execution does not ask whether the Demon voted or a Minion nominated',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page, 8, 'Sects & Violets');
+		await chooseCharacter(page, 3, 'Flowergirl');
+		await chooseCharacter(page, 4, 'Town Crier');
+		await startExecution(page);
+		const ask = page.getByTestId('execution-pick');
+		await expect(ask).toBeVisible();
+		await expect(
+			ask.getByRole('checkbox', { name: 'Demon voted', includeHidden: true })
+		).toHaveCount(0);
+		await expect(
+			ask.getByRole('checkbox', { name: 'Minion nominated', includeHidden: true })
+		).toHaveCount(0);
+	}
+);
 
-test('Execution names the player executed, who dies before tonight', async ({ page }) => {
-	await startGame(page);
-	await chooseCharacter(page, 3, 'Slayer');
-	await startExecution(page);
-	await pickExecuted(page, 'Seat 3');
-	await expect(walkThrough(page)).toBeVisible();
-	await expect(boardSeat(page, 'Seat 3')).toHaveAccessibleName(/dead/);
-	await expect(boardSeat(page, 'Seat 2')).not.toHaveAccessibleName(/dead/);
-});
+test(
+	'Execution names the player executed, who dies before tonight',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		await chooseCharacter(page, 3, 'Slayer');
+		await startExecution(page);
+		await pickExecuted(page, 'Seat 3');
+		await expect(walkThrough(page)).toBeVisible();
+		await expect(boardSeat(page, 'Seat 3')).toHaveAccessibleName(/dead/);
+		await expect(boardSeat(page, 'Seat 2')).not.toHaveAccessibleName(/dead/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Butcher: after the day's first execution, the Butcher
 // may nominate again.
-test('Execution offers to keep the day going while the Butcher may still nominate', async ({
-	page
-}) => {
-	await startGame(page);
-	// Trevor (2026-10-26): "Offer to keep the day going".
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: /^Butcher(,|$)/ }).tap();
-	await page
-		.getByRole('dialog', { name: 'Alignment' })
-		.getByRole('button', { name: 'Decide later' })
-		.tap();
-	await closeSeat(page);
-	await startExecution(page);
-	// While the Butcher may nominate, picking a player opens the sheet (executionAsks).
-	const ask = await pickExecuted(page, 'Seat 1');
-	const keep = ask.getByRole('checkbox', { name: 'Keep the day going', includeHidden: true });
-	const choose = async (choice: string) => {
+test(
+	'Execution offers to keep the day going while the Butcher may still nominate',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		// Trevor (2026-10-26): "Offer to keep the day going".
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: /^Butcher(,|$)/ }).tap();
+		await page
+			.getByRole('dialog', { name: 'Alignment' })
+			.getByRole('button', { name: 'Decide later' })
+			.tap();
+		await closeSeat(page);
+		await startExecution(page);
+		// While the Butcher may nominate, picking a player opens the sheet (executionAsks).
+		const ask = await pickExecuted(page, 'Seat 1');
+		const keep = ask.getByRole('checkbox', { name: 'Keep the day going', includeHidden: true });
+		const choose = async (choice: string) => {
+			await ask.getByRole('combobox', { name: 'Execution' }).tap();
+			await page.getByRole('option', { name: new RegExp(`\\b${choice}(\\s|$)`) }).tap();
+		};
+		// The Butcher executed dies, so has no nomination left.
+		await choose('Seat 1');
+		await expect(keep).toBeDisabled();
+		await choose('Seat 2');
+		await expect(keep).toBeEnabled();
+		await expect(keep).not.toBeChecked();
+		await ask.getByText('Keep the day going', { exact: true }).tap();
+		await expect(keep).toBeChecked();
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		// Seat 2 is executed and the day goes on.
+		await expect(ask).toBeHidden();
+		await expect(walkThrough(page)).toHaveCount(0);
+		await expect(boardSeat(page, 'Seat 2')).toHaveAttribute('data-dead', 'true');
+		// Execution again, with today's execution picked on the board: Confirm ends the day.
+		await startExecution(page);
+		await expect(page.getByTestId('execution-pick-question')).toContainText('Seat 2');
+		await page.locator('[data-tray]').getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(walkThrough(page)).toBeVisible();
+	}
+);
+
+test(
+	"Executed in a seat's status during the day asks as Execution does; a Sailor does not die",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.setTimeout(90_000);
+		// https://wiki.bloodontheclocktower.com/Sailor: the Sailor can't die.
+		await startGame(page, 8, 'Bad Moon Rising');
+		await chooseCharacter(page, 3, 'Sailor');
+		// Night 1, then day 1.
+		await toDayOne(page);
+		// The same as the day's Execution (Trevor, 2026-10-23): it asks, with the seat chosen.
+		const status = await openStatus(page, 3);
+		await status.getByRole('option', { name: 'Executed', exact: true }).tap();
+		const ask = page.getByRole('alertdialog', { name: 'End the day?' });
+		await expect(ask).toBeVisible();
+		await expect(ask.getByRole('combobox', { name: 'Execution' })).toContainText('Seat 3');
+		// Executed and does not die, named by the rule that saves them, before Confirm.
+		await expect(ask.getByTestId('execution-saved')).toContainText(
+			'Seat 3 has been executed and does not die'
+		);
+		await expect(ask.getByTestId('execution-saved')).toContainText('Sailor');
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(walkThrough(page)).toBeVisible();
+		await expect(boardSeat(page, 'Seat 3')).not.toHaveAccessibleName(/dead/);
+		const pane = await openPane(page, 'History');
+		await expect(pane.getByTestId('history')).toContainText(
+			'Seat 3 has been executed and does not die'
+		);
+		// History by stage, newest first (Trevor, 2026-11-19): the execution is Day 1's, the
+		// Sailor chosen in Setup.
+		const bands = pane.getByTestId('history').getByRole('button', { name: /^(Setup|Night|Day)/ });
+		await expect(bands.first()).toHaveAccessibleName(/^Day 1/);
+		await expect(bands.last()).toHaveAccessibleName(/^Setup/);
+	}
+);
+
+test(
+	"Execution's Saved by applies the Pacifist the Storyteller picks",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Pacifist: an executed good player might not die,
+		// the Storyteller's choice (Trevor, 2026-10-24: a modifier slot in the execution area).
+		await startGame(page, 8, 'Bad Moon Rising');
+		await chooseCharacter(page, 3, 'Pacifist');
+		await startExecution(page);
+		// A save in play: picking the player opens the sheet with them chosen.
+		const ask = await pickExecuted(page, 'Seat 3');
+		const savedBy = ask.getByRole('combobox', { name: 'Saved by' });
+		// The grimoire never applies the Pacifist unasked: None until the Storyteller picks it.
+		await expect(savedBy).toContainText('None');
+		await expect(ask.getByTestId('execution-saved')).not.toContainText('does not die');
+		await savedBy.tap();
+		await page.getByRole('option', { name: /Pacifist/ }).tap();
+		await expect(ask.getByTestId('execution-saved')).toContainText(
+			'Seat 3 has been executed and does not die'
+		);
+		await expect(ask.getByTestId('execution-saved')).toContainText('Pacifist');
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(walkThrough(page)).toBeVisible();
+		await expect(boardSeat(page, 'Seat 3')).not.toHaveAccessibleName(/dead/);
+	}
+);
+
+test(
+	"Execution can execute a good Scapegoat in a good player's place (M12a)",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Scapegoat: if a player of its alignment would be
+		// executed, the Storyteller may execute the Scapegoat instead.
+		await startGame(page);
+		await chooseCharacter(page, 1, 'Chef');
+		await chooseCharacter(page, 2, 'Imp');
+		const sheet = await openSeat(page, 3);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 3' })
+			.getByRole('button', { name: /^Scapegoat(, Recommended)?$/ })
+			.tap();
+		await page
+			.getByRole('dialog', { name: 'Alignment' })
+			.getByRole('button', { name: 'Good' })
+			.tap();
+		await closeSeat(page);
+		await startExecution(page);
+		// While the Scapegoat lives, picking a player opens the sheet (executionAsks).
+		const ask = await pickExecuted(page, 'Seat 2');
+		// There while the Scapegoat lives, disabled until a player of its alignment is chosen.
+		const instead = ask.getByRole('checkbox', { name: 'Scapegoat is executed instead' });
+		await expect(instead).toBeDisabled();
 		await ask.getByRole('combobox', { name: 'Execution' }).tap();
-		await page.getByRole('option', { name: new RegExp(`\\b${choice}(\\s|$)`) }).tap();
-	};
-	// The Butcher executed dies, so has no nomination left.
-	await choose('Seat 1');
-	await expect(keep).toBeDisabled();
-	await choose('Seat 2');
-	await expect(keep).toBeEnabled();
-	await expect(keep).not.toBeChecked();
-	await ask.getByText('Keep the day going', { exact: true }).tap();
-	await expect(keep).toBeChecked();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	// Seat 2 is executed and the day goes on.
-	await expect(ask).toBeHidden();
-	await expect(walkThrough(page)).toHaveCount(0);
-	await expect(boardSeat(page, 'Seat 2')).toHaveAttribute('data-dead', 'true');
-	// Execution again, with today's execution picked on the board: Confirm ends the day.
-	await startExecution(page);
-	await expect(page.getByTestId('execution-pick-question')).toContainText('Seat 2');
-	await page.locator('[data-tray]').getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(walkThrough(page)).toBeVisible();
-});
+		await page.getByRole('option', { name: /\bSeat 2\b/ }).tap();
+		await expect(instead).toBeDisabled();
+		await ask.getByRole('combobox', { name: 'Execution' }).tap();
+		await page.getByRole('option', { name: /\bSeat 1\b/ }).tap();
+		await expect(instead).toBeEnabled();
+		await ask.getByTestId('executed-instead').locator('[data-part="control"]').tap();
+		await expect(instead).toBeChecked();
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(walkThrough(page)).toBeVisible();
+		await expect(boardSeat(page, 'Seat 3')).toHaveAccessibleName(/dead/);
+		await expect(boardSeat(page, 'Seat 1')).not.toHaveAccessibleName(/dead/);
+	}
+);
 
-test("Executed in a seat's status during the day asks as Execution does; a Sailor does not die", async ({
-	page
-}) => {
-	test.setTimeout(90_000);
-	// https://wiki.bloodontheclocktower.com/Sailor: the Sailor can't die.
-	await startGame(page, 8, 'Bad Moon Rising');
-	await chooseCharacter(page, 3, 'Sailor');
-	// Night 1, then day 1.
-	await toDayOne(page);
-	// The same as the day's Execution (Trevor, 2026-10-23): it asks, with the seat chosen.
-	const status = await openStatus(page, 3);
-	await status.getByRole('option', { name: 'Executed', exact: true }).tap();
-	const ask = page.getByRole('alertdialog', { name: 'End the day?' });
-	await expect(ask).toBeVisible();
-	await expect(ask.getByRole('combobox', { name: 'Execution' })).toContainText('Seat 3');
-	// Executed and does not die, named by the rule that saves them, before Confirm.
-	await expect(ask.getByTestId('execution-saved')).toContainText(
-		'Seat 3 has been executed and does not die'
-	);
-	await expect(ask.getByTestId('execution-saved')).toContainText('Sailor');
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(walkThrough(page)).toBeVisible();
-	await expect(boardSeat(page, 'Seat 3')).not.toHaveAccessibleName(/dead/);
-	const pane = await openPane(page, 'History');
-	await expect(pane.getByTestId('history')).toContainText(
-		'Seat 3 has been executed and does not die'
-	);
-	// History by stage, newest first (Trevor, 2026-11-19): the execution is Day 1's, the
-	// Sailor chosen in Setup.
-	const bands = pane.getByTestId('history').getByRole('button', { name: /^(Setup|Night|Day)/ });
-	await expect(bands.first()).toHaveAccessibleName(/^Day 1/);
-	await expect(bands.last()).toHaveAccessibleName(/^Setup/);
-});
-
-test("Execution's Saved by applies the Pacifist the Storyteller picks", async ({ page }) => {
-	// https://wiki.bloodontheclocktower.com/Pacifist: an executed good player might not die,
-	// the Storyteller's choice (Trevor, 2026-10-24: a modifier slot in the execution area).
-	await startGame(page, 8, 'Bad Moon Rising');
-	await chooseCharacter(page, 3, 'Pacifist');
-	await startExecution(page);
-	// A save in play: picking the player opens the sheet with them chosen.
-	const ask = await pickExecuted(page, 'Seat 3');
-	const savedBy = ask.getByRole('combobox', { name: 'Saved by' });
-	// The grimoire never applies the Pacifist unasked: None until the Storyteller picks it.
-	await expect(savedBy).toContainText('None');
-	await expect(ask.getByTestId('execution-saved')).not.toContainText('does not die');
-	await savedBy.tap();
-	await page.getByRole('option', { name: /Pacifist/ }).tap();
-	await expect(ask.getByTestId('execution-saved')).toContainText(
-		'Seat 3 has been executed and does not die'
-	);
-	await expect(ask.getByTestId('execution-saved')).toContainText('Pacifist');
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(walkThrough(page)).toBeVisible();
-	await expect(boardSeat(page, 'Seat 3')).not.toHaveAccessibleName(/dead/);
-});
-
-test("Execution can execute a good Scapegoat in a good player's place (M12a)", async ({ page }) => {
-	// https://wiki.bloodontheclocktower.com/Scapegoat: if a player of its alignment would be
-	// executed, the Storyteller may execute the Scapegoat instead.
-	await startGame(page);
-	await chooseCharacter(page, 1, 'Chef');
-	await chooseCharacter(page, 2, 'Imp');
-	const sheet = await openSeat(page, 3);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 3' })
-		.getByRole('button', { name: /^Scapegoat(, Recommended)?$/ })
-		.tap();
-	await page.getByRole('dialog', { name: 'Alignment' }).getByRole('button', { name: 'Good' }).tap();
-	await closeSeat(page);
-	await startExecution(page);
-	// While the Scapegoat lives, picking a player opens the sheet (executionAsks).
-	const ask = await pickExecuted(page, 'Seat 2');
-	// There while the Scapegoat lives, disabled until a player of its alignment is chosen.
-	const instead = ask.getByRole('checkbox', { name: 'Scapegoat is executed instead' });
-	await expect(instead).toBeDisabled();
-	await ask.getByRole('combobox', { name: 'Execution' }).tap();
-	await page.getByRole('option', { name: /\bSeat 2\b/ }).tap();
-	await expect(instead).toBeDisabled();
-	await ask.getByRole('combobox', { name: 'Execution' }).tap();
-	await page.getByRole('option', { name: /\bSeat 1\b/ }).tap();
-	await expect(instead).toBeEnabled();
-	await ask.getByTestId('executed-instead').locator('[data-part="control"]').tap();
-	await expect(instead).toBeChecked();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(walkThrough(page)).toBeVisible();
-	await expect(boardSeat(page, 'Seat 3')).toHaveAccessibleName(/dead/);
-	await expect(boardSeat(page, 'Seat 1')).not.toHaveAccessibleName(/dead/);
-});
-
-test('executing the Boomdandy asks who lives, then who was pointed at most (M12b)', async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Boomdandy: executed, all but 3 players die; then
-	// the player most pointed at dies.
-	test.slow();
-	await startGame(page, 6);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Boomdandy', exact: true }).tap();
-	await closeSeat(page);
-	await chooseCharacter(page, 2, 'Imp');
-	await openDay(page);
-	await startExecution(page);
-	await endTheDay(page, 'Seat 1');
-	const lives = page.getByRole('alertdialog', { name: 'Boomdandy: who lives?' });
-	const note = lives.getByTestId('explosion-note');
-	await expect(note).toHaveText('0 of 3 live');
-	for (const seat of [3, 4]) {
+test(
+	'executing the Boomdandy asks who lives, then who was pointed at most (M12b)',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Boomdandy: executed, all but 3 players die; then
+		// the player most pointed at dies.
+		test.slow();
+		await startGame(page, 6);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Boomdandy', exact: true }).tap();
+		await closeSeat(page);
+		await chooseCharacter(page, 2, 'Imp');
+		await openDay(page);
+		await startExecution(page);
+		await endTheDay(page, 'Seat 1');
+		const lives = page.getByRole('alertdialog', { name: 'Boomdandy: who lives?' });
+		const note = lives.getByTestId('explosion-note');
+		await expect(note).toHaveText('0 of 3 live');
+		for (const seat of [3, 4]) {
+			await lives
+				.getByTestId('explosion-lives')
+				.locator('li')
+				.nth(seat - 2)
+				.locator('[data-part="control"]')
+				.tap();
+		}
+		// Leaving the Demon out is a note, never a lock.
+		await expect(note).toHaveText('2 of 3 live; the Demon is not among them');
 		await lives
 			.getByTestId('explosion-lives')
 			.locator('li')
-			.nth(seat - 2)
+			.nth(0)
 			.locator('[data-part="control"]')
 			.tap();
+		await expect(note).toHaveText('3 of 3 live');
+		await lives.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		const pointed = page.getByRole('dialog', { name: 'Who was pointed at most?' });
+		await pointed.getByText('Seat 3', { exact: true }).tap();
+		await expect(pointed).toBeHidden();
+		// The board under the two-alive game end prompt: Seat 2 (the Imp) and Seat 4 live.
+		for (const seat of [1, 3, 5, 6])
+			await expect(boardSeat(page, `Seat ${seat}`)).toHaveAttribute('data-dead', 'true');
+		for (const seat of [2, 4])
+			await expect(boardSeat(page, `Seat ${seat}`)).not.toHaveAttribute('data-dead');
 	}
-	// Leaving the Demon out is a note, never a lock.
-	await expect(note).toHaveText('2 of 3 live; the Demon is not among them');
-	await lives
-		.getByTestId('explosion-lives')
-		.locator('li')
-		.nth(0)
-		.locator('[data-part="control"]')
-		.tap();
-	await expect(note).toHaveText('3 of 3 live');
-	await lives.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	const pointed = page.getByRole('dialog', { name: 'Who was pointed at most?' });
-	await pointed.getByText('Seat 3', { exact: true }).tap();
-	await expect(pointed).toBeHidden();
-	// The board under the two-alive game end prompt: Seat 2 (the Imp) and Seat 4 live.
-	for (const seat of [1, 3, 5, 6])
-		await expect(boardSeat(page, `Seat ${seat}`)).toHaveAttribute('data-dead', 'true');
-	for (const seat of [2, 4])
-		await expect(boardSeat(page, `Seat ${seat}`)).not.toHaveAttribute('data-dead');
-});
+);
 
 test('an unnamed seat is named by its number in the day view', async ({ page }) => {
 	await startGame(page);
@@ -944,41 +983,45 @@ test('an unnamed seat is named by its number in the day view', async ({ page }) 
 	await expect(day.locator('li[data-character="slayer"]').first()).toContainText('Seat 3');
 });
 
-test('Announcements name a player brought back to life in the night', async ({ page }) => {
-	await startGame(page);
-	const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
-	const endNight = async () => {
-		await bank.getByRole('button', { name: 'End night', exact: true }).tap();
+test(
+	'Announcements name a player brought back to life in the night',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
+		const endNight = async () => {
+			await bank.getByRole('button', { name: 'End night', exact: true }).tap();
+			await page
+				.getByRole('alertdialog', { name: 'End the night?' })
+				.getByRole('button', { name: 'Confirm' })
+				.tap();
+		};
+		await startExecution(page);
+		await endTheDay(page);
+		// Night 2: seat 2 dies.
+		await markDead(page, 2, 'The Demon');
+		await endNight();
+		await startExecution(page);
+		await endTheDay(page);
+		// Night 3: seat 2 comes back (the Professor, say).
+		const sheet = await openSeat(page, 2);
+		await sheet.getByRole('combobox', { name: /^Status/ }).tap();
+		const status = page.getByRole('listbox');
+		await status.getByRole('option', { name: 'Alive', exact: true }).tap();
 		await page
-			.getByRole('alertdialog', { name: 'End the night?' })
+			.getByRole('alertdialog', { name: /back to life\?$/ })
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
-	};
-	await startExecution(page);
-	await endTheDay(page);
-	// Night 2: seat 2 dies.
-	await markDead(page, 2, 'The Demon');
-	await endNight();
-	await startExecution(page);
-	await endTheDay(page);
-	// Night 3: seat 2 comes back (the Professor, say).
-	const sheet = await openSeat(page, 2);
-	await sheet.getByRole('combobox', { name: /^Status/ }).tap();
-	const status = page.getByRole('listbox');
-	await status.getByRole('option', { name: 'Alive', exact: true }).tap();
-	await page
-		.getByRole('alertdialog', { name: /back to life\?$/ })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await closeSeat(page);
-	await endNight();
-	// Announcements must include people being revived (Trevor, 2026-10-20: L9).
-	const announcements = (await paneDay(page)).getByTestId('announcements');
-	await expect(announcements.getByTestId('revived')).toContainText(
-		'The player in seat 2 is alive.'
-	);
-	await expect(announcements).toContainText('Nobody died in the night.');
-});
+		await closeSeat(page);
+		await endNight();
+		// Announcements must include people being revived (Trevor, 2026-10-20: L9).
+		const announcements = (await paneDay(page)).getByTestId('announcements');
+		await expect(announcements.getByTestId('revived')).toContainText(
+			'The player in seat 2 is alive.'
+		);
+		await expect(announcements).toContainText('Nobody died in the night.');
+	}
+);
 
 test('holding the day timer or a new day resets it to the time per living player', async ({
 	page
@@ -1093,130 +1136,142 @@ test('the corner and Resume agree on the night or day', async ({ page }) => {
 	await expect(phase).toHaveText('Day 2');
 });
 
-test('a game that ends at an Execution ends on that day', async ({ page }) => {
-	test.setTimeout(90_000);
-	await startGame(page);
-	await chooseCharacter(page, 3, 'Imp');
-	const phase = page.getByTestId('board-phase');
-	// Start game, then End night: Day 1's Execution ticks Dusk, then End game: the game ended on Day 1 (Trevor, 2026-10-24).
-	await startExecution(page);
-	await endTheDay(page, 'Seat 3');
-	const end = page.getByRole('alertdialog', { name: 'End game?' });
-	await end.getByRole('combobox', { name: 'Winner' }).tap();
-	await page.getByRole('option', { name: 'Good', exact: true }).tap();
-	await end.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(end).toBeHidden();
-	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('game-over')).toBeVisible();
-	await expect(phase).toHaveText('Day 1');
-	await page.reload();
-	await expect(page.getByTestId('board-phase')).toHaveText('Day 1');
-});
+test(
+	'a game that ends at an Execution ends on that day',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.setTimeout(90_000);
+		await startGame(page);
+		await chooseCharacter(page, 3, 'Imp');
+		const phase = page.getByTestId('board-phase');
+		// Start game, then End night: Day 1's Execution ticks Dusk, then End game: the game ended on Day 1 (Trevor, 2026-10-24).
+		await startExecution(page);
+		await endTheDay(page, 'Seat 3');
+		const end = page.getByRole('alertdialog', { name: 'End game?' });
+		await end.getByRole('combobox', { name: 'Winner' }).tap();
+		await page.getByRole('option', { name: 'Good', exact: true }).tap();
+		await end.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(end).toBeHidden();
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('game-over')).toBeVisible();
+		await expect(phase).toHaveText('Day 1');
+		await page.reload();
+		await expect(page.getByTestId('board-phase')).toHaveText('Day 1');
+	}
+);
 
-test('a death marked by day on the Vizier is offered with a caution', async ({ page }) => {
-	test.setTimeout(90_000);
-	// https://wiki.bloodontheclocktower.com/Vizier: the Vizier cannot die during the day.
-	await startGame(page);
-	const sheet = await openSeat(page, 3);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 3' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Vizier', exact: true }).tap();
-	await closeSeat(page);
-	// Night 1 has no caution: the Vizier can die at night.
-	let status = await openStatus(page, 3);
-	await expect(status.getByTestId('cause-flag')).toHaveCount(0);
-	await page.keyboard.press('Escape');
-	await expect(status).toBeHidden();
-	await closeSeat(page);
-	// Start game, then End night: Day 1.
-	await toDayOne(page);
-	status = await openStatus(page, 3);
-	// The list marks the cause; once it is set, the row's warning says why.
-	await expect(
-		status.getByRole('option', { name: 'Executed' }).getByTestId('cause-flag')
-	).toHaveCount(0);
-	await expect(
-		status.getByRole('option', { name: 'The Demon' }).getByTestId('cause-flag')
-	).toHaveCount(1);
-	await status.getByRole('option', { name: 'The Demon' }).tap();
-	await seatSheet(page).getByRole('button', { name: 'Why The Demon is marked' }).tap();
-	const why = page.getByRole('dialog', { name: 'The Demon' });
-	await expect(why).toContainText(/Seat 3 can't die during the day\s*\(\s*Vizier\s*\)/);
-});
+test(
+	'a death marked by day on the Vizier is offered with a caution',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.setTimeout(90_000);
+		// https://wiki.bloodontheclocktower.com/Vizier: the Vizier cannot die during the day.
+		await startGame(page);
+		const sheet = await openSeat(page, 3);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 3' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Vizier', exact: true }).tap();
+		await closeSeat(page);
+		// Night 1 has no caution: the Vizier can die at night.
+		let status = await openStatus(page, 3);
+		await expect(status.getByTestId('cause-flag')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(status).toBeHidden();
+		await closeSeat(page);
+		// Start game, then End night: Day 1.
+		await toDayOne(page);
+		status = await openStatus(page, 3);
+		// The list marks the cause; once it is set, the row's warning says why.
+		await expect(
+			status.getByRole('option', { name: 'Executed' }).getByTestId('cause-flag')
+		).toHaveCount(0);
+		await expect(
+			status.getByRole('option', { name: 'The Demon' }).getByTestId('cause-flag')
+		).toHaveCount(1);
+		await status.getByRole('option', { name: 'The Demon' }).tap();
+		await seatSheet(page).getByRole('button', { name: 'Why The Demon is marked' }).tap();
+		const why = page.getByRole('dialog', { name: 'The Demon' });
+		await expect(why).toContainText(/Seat 3 can't die during the day\s*\(\s*Vizier\s*\)/);
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Puzzlemaster: marking the guess used asks whom they
 // guessed, then says what to tell them: the Demon for the player its Drunk is on, anyone but the
 // Demon otherwise. Either way the Puzzlemaster gets Guess Used (M10b).
-test('the Puzzlemaster’s guess asks who was guessed and says what to tell them', async ({
-	page
-}) => {
-	await startGame(page);
-	const sheet = await openSeat(page, 1);
-	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Puzzlemaster', exact: true }).tap();
-	await closeSeat(page);
-	await chooseCharacter(page, 2, 'Empath');
-	await chooseCharacter(page, 3, 'Imp');
-	await putReminder(page, 'Drunk', 2);
+test(
+	'the Puzzlemaster’s guess asks who was guessed and says what to tell them',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		const sheet = await openSeat(page, 1);
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Puzzlemaster', exact: true }).tap();
+		await closeSeat(page);
+		await chooseCharacter(page, 2, 'Empath');
+		await chooseCharacter(page, 3, 'Imp');
+		await putReminder(page, 'Drunk', 2);
 
-	const day = await openDay(page);
-	await day
-		.locator('li[data-character="puzzlemaster"]')
-		.getByRole('button', { name: /^Used: Puzzlemaster/ })
-		.tap();
-	const chooser = page.getByRole('dialog', { name: /^Who did Puzzlemaster .* guess\?$/ });
-	await chooser.getByRole('button', { name: /Seat 2$/ }).tap();
-	const confirm = page.getByRole('alertdialog', { name: /^Mark Puzzlemaster .* as used\?$/ });
-	const answer = confirm.getByTestId('day-use-answer');
-	await expect(answer).toHaveAttribute('data-kind', 'right');
-	await expect(answer).toContainText(/Right, so the Demon:\s*Imp\s+Seat 3/);
-	// A player without the Puzzlemaster's Drunk is a wrong guess.
-	await confirm.getByTestId('day-use-on').tap();
-	await chooser.getByRole('button', { name: /Seat 4$/ }).tap();
-	await expect(answer).toHaveAttribute('data-kind', 'wrong');
-	await expect(answer).toContainText(/Wrong, so anyone but the Demon:\s*Imp\s+Seat 3/);
-	await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await closeDay(page);
-	await expect(
-		page.locator('[data-testid="seat"][aria-label^="Seat 1: no name, Puzzlemaster"]')
-	).toHaveAttribute('aria-label', /1 reminder/);
-});
+		const day = await openDay(page);
+		await day
+			.locator('li[data-character="puzzlemaster"]')
+			.getByRole('button', { name: /^Used: Puzzlemaster/ })
+			.tap();
+		const chooser = page.getByRole('dialog', { name: /^Who did Puzzlemaster .* guess\?$/ });
+		await chooser.getByRole('button', { name: /Seat 2$/ }).tap();
+		const confirm = page.getByRole('alertdialog', { name: /^Mark Puzzlemaster .* as used\?$/ });
+		const answer = confirm.getByTestId('day-use-answer');
+		await expect(answer).toHaveAttribute('data-kind', 'right');
+		await expect(answer).toContainText(/Right, so the Demon:\s*Imp\s+Seat 3/);
+		// A player without the Puzzlemaster's Drunk is a wrong guess.
+		await confirm.getByTestId('day-use-on').tap();
+		await chooser.getByRole('button', { name: /Seat 4$/ }).tap();
+		await expect(answer).toHaveAttribute('data-kind', 'wrong');
+		await expect(answer).toContainText(/Wrong, so anyone but the Demon:\s*Imp\s+Seat 3/);
+		await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await closeDay(page);
+		await expect(
+			page.locator('[data-testid="seat"][aria-label^="Seat 1: no name, Puzzlemaster"]')
+		).toHaveAttribute('aria-label', /1 reminder/);
+	}
+);
 
 // M15b, https://wiki.bloodontheclocktower.com/Buddhist: for the first two minutes of each day
 // the veterans may not talk. With the Buddhist in play the day timer counts that down on its
 // top edge, in place of its mode's name, so nothing moves.
-test('with the Buddhist in play the day timer counts down the veterans’ quiet', async ({
-	page
-}) => {
-	await page.clock.install();
-	await startGame(page);
-	await paneButton(page, 'Seats', 'Add Fabled or Loric');
-	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
-		.getByRole('button', { name: 'Buddhist', exact: true })
-		.tap();
-	await expect(
-		page.getByRole('list', { name: 'Fabled and Loric' }).getByRole('button', { name: 'Buddhist' })
-	).toBeVisible();
-	await openDay(page);
-	const timer = await boardTimer(page);
-	const quiet = timer.getByTestId('timer-quiet');
-	await expect(quiet).toHaveText('Veterans quiet 2:00');
-	await expect(timer.getByTestId('timer-mode')).toHaveCount(0);
-	const height = (await timer.boundingBox())!.height;
-	await timer.getByRole('button', { name: 'Start timer' }).tap();
-	await page.clock.runFor(30_000);
-	await expect(quiet).toHaveText('Veterans quiet 1:30');
-	await expect(timer).toHaveAttribute('aria-label', /Veterans may not talk for 1:30 more/);
-	await page.clock.runFor(91_000);
-	// Over: the mode's name is back, in the same place.
-	await expect(quiet).toHaveCount(0);
-	await expect(timer.getByTestId('timer-mode')).toHaveText('Timer');
-	expect((await timer.boundingBox())!.height).toBeCloseTo(height, 0);
-});
+test(
+	'with the Buddhist in play the day timer counts down the veterans’ quiet',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.clock.install();
+		await startGame(page);
+		await paneButton(page, 'Seats', 'Add Fabled or Loric');
+		await page
+			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('button', { name: 'Buddhist', exact: true })
+			.tap();
+		await expect(
+			page.getByRole('list', { name: 'Fabled and Loric' }).getByRole('button', { name: 'Buddhist' })
+		).toBeVisible();
+		await openDay(page);
+		const timer = await boardTimer(page);
+		const quiet = timer.getByTestId('timer-quiet');
+		await expect(quiet).toHaveText('Veterans quiet 2:00');
+		await expect(timer.getByTestId('timer-mode')).toHaveCount(0);
+		const height = (await timer.boundingBox())!.height;
+		await timer.getByRole('button', { name: 'Start timer' }).tap();
+		await page.clock.runFor(30_000);
+		await expect(quiet).toHaveText('Veterans quiet 1:30');
+		await expect(timer).toHaveAttribute('aria-label', /Veterans may not talk for 1:30 more/);
+		await page.clock.runFor(91_000);
+		// Over: the mode's name is back, in the same place.
+		await expect(quiet).toHaveCount(0);
+		await expect(timer.getByTestId('timer-mode')).toHaveText('Timer');
+		expect((await timer.boundingBox())!.height).toBeCloseTo(height, 0);
+	}
+);
 
 /** Gives seat `number` a character from off the script, answering its alignment if asked. */
 async function chooseOffScript(page: Page, number: number, name: string) {
@@ -1231,182 +1286,194 @@ async function chooseOffScript(page: Page, number: number, name: string) {
 	await closeSeat(page);
 }
 
-test('Execution asks whether only evil voted while the Legion works; yes fails it and the day goes on (M9d)', async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Legion: an execution fails when only evil players
-	// voted. Votes aren't recorded, so the Storyteller answers.
-	await startGame(page);
-	await chooseCharacter(page, 1, 'Chef');
-	await chooseOffScript(page, 2, 'Legion');
-	await startExecution(page);
-	// While the Legion works, picking a player opens the sheet (executionAsks).
-	const ask = await pickExecuted(page, 'Seat 1');
-	const onlyEvil = ask.getByRole('checkbox', {
-		name: 'Only evil voted, for the Legion',
-		includeHidden: true
-	});
-	await expect(onlyEvil).toBeEnabled();
-	await ask.getByTestId('outcome-fails').locator('[data-part="control"]').tap();
-	await expect(onlyEvil).toBeChecked();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	// The execution failed: Seat 1 lives, and the day stays open for another nomination.
-	await expect(ask).toBeHidden();
-	await expect(walkThrough(page)).toHaveCount(0);
-	await expect(boardSeat(page, 'Seat 1')).not.toHaveAccessibleName(/dead/);
-});
+test(
+	'Execution asks whether only evil voted while the Legion works; yes fails it and the day goes on (M9d)',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Legion: an execution fails when only evil players
+		// voted. Votes aren't recorded, so the Storyteller answers.
+		await startGame(page);
+		await chooseCharacter(page, 1, 'Chef');
+		await chooseOffScript(page, 2, 'Legion');
+		await startExecution(page);
+		// While the Legion works, picking a player opens the sheet (executionAsks).
+		const ask = await pickExecuted(page, 'Seat 1');
+		const onlyEvil = ask.getByRole('checkbox', {
+			name: 'Only evil voted, for the Legion',
+			includeHidden: true
+		});
+		await expect(onlyEvil).toBeEnabled();
+		await ask.getByTestId('outcome-fails').locator('[data-part="control"]').tap();
+		await expect(onlyEvil).toBeChecked();
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		// The execution failed: Seat 1 lives, and the day stays open for another nomination.
+		await expect(ask).toBeHidden();
+		await expect(walkThrough(page)).toHaveCount(0);
+		await expect(boardSeat(page, 'Seat 1')).not.toHaveAccessibleName(/dead/);
+	}
+);
 
-test('a player nominates the Storyteller, who is executed, and good wins with the Atheist (M15l)', async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Atheist: any living player may nominate the
-	// Storyteller; executed, good wins if the Atheist is in play.
-	await startGame(page);
-	await chooseCharacter(page, 1, 'Chef');
-	await chooseOffScript(page, 2, 'Atheist');
-	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
-	await page.getByRole('dialog').getByRole('button', { name: 'Settings' }).tap();
-	const settings = page.getByRole('dialog', { name: 'Settings' });
-	await settings
-		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
-		.tap();
-	await settings.getByText('Track nominations', { exact: true }).tap();
-	await settings.getByRole('button', { name: 'Close' }).first().tap();
-	await expect(settings).toBeHidden();
-	// Start game, then End night: Day 1's nomination.
-	await toDayOne(page);
-	await page.getByTestId('seat').nth(0).getByTestId('nomination-marks').tap();
-	await page
-		.getByRole('dialog', { name: 'Who did Seat 1 nominate?' })
-		.getByTestId('choose-storyteller')
-		.tap();
-	await startExecution(page);
-	const ask = page.getByRole('alertdialog', { name: 'End the day?' });
-	await ask.getByRole('combobox', { name: 'Execution' }).tap();
-	await page.getByRole('option', { name: 'Storyteller', exact: true }).tap();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	const prompt = page.getByRole('alertdialog', { name: 'End game?' });
-	const end = prompt.locator('[data-rule="storyteller-executed"]');
-	await expect(end).toContainText('The Storyteller was executed, and the');
-	await expect(end.locator('[data-character-id="atheist"]')).toBeVisible();
-	await expect(prompt.getByTestId('game-end-prompt')).toContainText('Good wins');
-});
+test(
+	'a player nominates the Storyteller, who is executed, and good wins with the Atheist (M15l)',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Atheist: any living player may nominate the
+		// Storyteller; executed, good wins if the Atheist is in play.
+		await startGame(page);
+		await chooseCharacter(page, 1, 'Chef');
+		await chooseOffScript(page, 2, 'Atheist');
+		await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
+		await page.getByRole('dialog').getByRole('button', { name: 'Settings' }).tap();
+		const settings = page.getByRole('dialog', { name: 'Settings' });
+		await settings
+			.getByRole('navigation', { name: 'Settings sections' })
+			.getByRole('button', { name: 'Storyteller' })
+			.tap();
+		await settings.getByText('Track nominations', { exact: true }).tap();
+		await settings.getByRole('button', { name: 'Close' }).first().tap();
+		await expect(settings).toBeHidden();
+		// Start game, then End night: Day 1's nomination.
+		await toDayOne(page);
+		await page.getByTestId('seat').nth(0).getByTestId('nomination-marks').tap();
+		await page
+			.getByRole('dialog', { name: 'Who did Seat 1 nominate?' })
+			.getByTestId('choose-storyteller')
+			.tap();
+		await startExecution(page);
+		const ask = page.getByRole('alertdialog', { name: 'End the day?' });
+		await ask.getByRole('combobox', { name: 'Execution' }).tap();
+		await page.getByRole('option', { name: 'Storyteller', exact: true }).tap();
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		const prompt = page.getByRole('alertdialog', { name: 'End game?' });
+		const end = prompt.locator('[data-rule="storyteller-executed"]');
+		await expect(end).toContainText('The Storyteller was executed, and the');
+		await expect(end.locator('[data-character-id="atheist"]')).toBeVisible();
+		await expect(prompt.getByTestId('game-end-prompt')).toContainText('Good wins');
+	}
+);
 
-test("Execution records the Judge's forced pass and marks the ruling used (M9d)", async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Judge: once per game, on another player's
-	// nomination, the Judge may force the execution to pass; "No Ability" then marks it used.
-	await startGame(page);
-	await chooseCharacter(page, 1, 'Chef');
-	await chooseCharacter(page, 2, 'Empath');
-	await chooseOffScript(page, 3, 'Judge');
-	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
-	await page.getByRole('dialog').getByRole('button', { name: 'Settings' }).tap();
-	const settings = page.getByRole('dialog', { name: 'Settings' });
-	await settings
-		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
-		.tap();
-	await settings.getByText('Track nominations', { exact: true }).tap();
-	await settings.getByRole('button', { name: 'Close' }).first().tap();
-	await expect(settings).toBeHidden();
-	// Start game, then End night: Day 1's nomination.
-	await toDayOne(page);
-	await page.getByTestId('seat').nth(0).getByTestId('nomination-marks').tap();
-	await page
-		.getByRole('dialog', { name: 'Who did Seat 1 nominate?' })
-		.getByText('Seat 2', { exact: true })
-		.tap();
-	await startExecution(page);
-	// While the Judge's ruling is unused, picking a player opens the sheet (executionAsks).
-	const ask = await pickExecuted(page, 'Seat 2');
-	const ruling = ask.getByRole('combobox', { name: 'Ruling by the Judge' });
-	await expect(ruling).toBeEnabled();
-	await ruling.tap();
-	await page.getByRole('option', { name: 'Forced to pass' }).tap();
-	await expect(ruling).toContainText('Forced to pass');
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(walkThrough(page)).toBeVisible();
-	await expect(boardSeat(page, 'Seat 2')).toHaveAccessibleName(/dead/);
-	await expect(boardSeat(page, 'Seat 3')).toHaveAccessibleName(/1 reminder/);
-});
+test(
+	"Execution records the Judge's forced pass and marks the ruling used (M9d)",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Judge: once per game, on another player's
+		// nomination, the Judge may force the execution to pass; "No Ability" then marks it used.
+		await startGame(page);
+		await chooseCharacter(page, 1, 'Chef');
+		await chooseCharacter(page, 2, 'Empath');
+		await chooseOffScript(page, 3, 'Judge');
+		await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
+		await page.getByRole('dialog').getByRole('button', { name: 'Settings' }).tap();
+		const settings = page.getByRole('dialog', { name: 'Settings' });
+		await settings
+			.getByRole('navigation', { name: 'Settings sections' })
+			.getByRole('button', { name: 'Storyteller' })
+			.tap();
+		await settings.getByText('Track nominations', { exact: true }).tap();
+		await settings.getByRole('button', { name: 'Close' }).first().tap();
+		await expect(settings).toBeHidden();
+		// Start game, then End night: Day 1's nomination.
+		await toDayOne(page);
+		await page.getByTestId('seat').nth(0).getByTestId('nomination-marks').tap();
+		await page
+			.getByRole('dialog', { name: 'Who did Seat 1 nominate?' })
+			.getByText('Seat 2', { exact: true })
+			.tap();
+		await startExecution(page);
+		// While the Judge's ruling is unused, picking a player opens the sheet (executionAsks).
+		const ask = await pickExecuted(page, 'Seat 2');
+		const ruling = ask.getByRole('combobox', { name: 'Ruling by the Judge' });
+		await expect(ruling).toBeEnabled();
+		await ruling.tap();
+		await page.getByRole('option', { name: 'Forced to pass' }).tap();
+		await expect(ruling).toContainText('Forced to pass');
+		await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(walkThrough(page)).toBeVisible();
+		await expect(boardSeat(page, 'Seat 2')).toHaveAccessibleName(/dead/);
+		await expect(boardSeat(page, 'Seat 3')).toHaveAccessibleName(/1 reminder/);
+	}
+);
 
-test("the Cult Leader's cult vote asks whether every good player joined, then offers the win (M9d)", async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Cult_Leader: when every living good player joins
-	// the cult, the Cult Leader's team wins. Offered by End game, never automatic.
-	await startGame(page);
-	await chooseOffScript(page, 1, 'Cult Leader');
-	await chooseCharacter(page, 2, 'Chef');
-	await chooseCharacter(page, 3, 'Imp');
-	const day = await openDay(page);
-	await day
-		.locator('li[data-character="cultleader"]')
-		.getByRole('button', { name: /^Used: Cult Leader/ })
-		.tap();
-	// No player to pick: the confirm opens straight away, with the vote off.
-	const confirm = page.getByRole('alertdialog', { name: /^Mark Cult Leader .* as used\?$/ });
-	const joined = confirm.getByRole('checkbox', {
-		name: 'Every living good player joined',
-		includeHidden: true
-	});
-	await expect(joined).not.toBeChecked();
-	await confirm.getByTestId('day-use').locator('[data-part="control"]').tap();
-	await expect(joined).toBeChecked();
-	await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	const end = page.getByRole('alertdialog', { name: 'End game?' });
-	await expect(end.locator('li[data-rule="cult-joined"]')).toBeVisible();
-});
+test(
+	"the Cult Leader's cult vote asks whether every good player joined, then offers the win (M9d)",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Cult_Leader: when every living good player joins
+		// the cult, the Cult Leader's team wins. Offered by End game, never automatic.
+		await startGame(page);
+		await chooseOffScript(page, 1, 'Cult Leader');
+		await chooseCharacter(page, 2, 'Chef');
+		await chooseCharacter(page, 3, 'Imp');
+		const day = await openDay(page);
+		await day
+			.locator('li[data-character="cultleader"]')
+			.getByRole('button', { name: /^Used: Cult Leader/ })
+			.tap();
+		// No player to pick: the confirm opens straight away, with the vote off.
+		const confirm = page.getByRole('alertdialog', { name: /^Mark Cult Leader .* as used\?$/ });
+		const joined = confirm.getByRole('checkbox', {
+			name: 'Every living good player joined',
+			includeHidden: true
+		});
+		await expect(joined).not.toBeChecked();
+		await confirm.getByTestId('day-use').locator('[data-part="control"]').tap();
+		await expect(joined).toBeChecked();
+		await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		const end = page.getByRole('alertdialog', { name: 'End game?' });
+		await expect(end.locator('li[data-rule="cult-joined"]')).toBeVisible();
+	}
+);
 
 // https://wiki.bloodontheclocktower.com/Ferryman: the Storyteller declares the final day, and
 // every dead player who used their vote token gets it back (Trevor, 2026-11-14: a Final day
 // button on the Ferryman's row, the app never guesses which day it is).
-test("the Ferryman's Final day gives every used vote token back", async ({ page }) => {
-	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste
-		.getByLabel('Script JSON')
-		.fill(
-			JSON.stringify([
-				{ id: '_meta', name: 'Ferry Crossing' },
-				'chef',
-				'empath',
-				'monk',
-				'soldier',
-				'imp',
-				'ferryman'
-			])
-		);
-	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await page.goto('/new');
-	await pickScript(page, 'Ferry Crossing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
-	await toBoard(page);
-	for (const n of [2, 3]) {
-		const status = await openStatus(page, n);
-		await status.getByRole('option').nth(1).tap();
-		await expect(status).toBeHidden();
-		await closeSeat(page);
+test(
+	"the Ferryman's Final day gives every used vote token back",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/library');
+		await page.getByRole('button', { name: 'Add script' }).tap();
+		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await paste
+			.getByLabel('Script JSON')
+			.fill(
+				JSON.stringify([
+					{ id: '_meta', name: 'Ferry Crossing' },
+					'chef',
+					'empath',
+					'monk',
+					'soldier',
+					'imp',
+					'ferryman'
+				])
+			);
+		await paste.getByRole('button', { name: 'Confirm' }).tap();
+		await page.goto('/new');
+		await pickScript(page, 'Ferry Crossing');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await pickNumber(page, 'Players', 5);
+		await toBoard(page);
+		for (const n of [2, 3]) {
+			const status = await openStatus(page, n);
+			await status.getByRole('option').nth(1).tap();
+			await expect(status).toBeHidden();
+			await closeSeat(page);
+		}
+		const day = await openDay(page);
+		const finalDay = day.getByTestId('final-day');
+		// Nobody has used a vote token yet: nothing to give back.
+		await expect(finalDay).toBeDisabled();
+		await closeDay(page);
+		for (const n of [2, 3]) await toggleGhostVote(page, n);
+		await openDay(page);
+		await expect(page.getByTestId('ghost-votes')).toHaveText('0');
+		await finalDay.tap();
+		const confirm = page.getByRole('alertdialog', { name: 'Final day' });
+		await expect(confirm.getByTestId('player-badge')).toHaveText(['Seat 2', 'Seat 3']);
+		await expect(confirm).toContainText('used their vote token.');
+		await confirm.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(page.getByTestId('ghost-votes')).toHaveText('2');
+		await expect(finalDay).toBeDisabled();
 	}
-	const day = await openDay(page);
-	const finalDay = day.getByTestId('final-day');
-	// Nobody has used a vote token yet: nothing to give back.
-	await expect(finalDay).toBeDisabled();
-	await closeDay(page);
-	for (const n of [2, 3]) await toggleGhostVote(page, n);
-	await openDay(page);
-	await expect(page.getByTestId('ghost-votes')).toHaveText('0');
-	await finalDay.tap();
-	const confirm = page.getByRole('alertdialog', { name: 'Final day' });
-	await expect(confirm.getByTestId('player-badge')).toHaveText(['Seat 2', 'Seat 3']);
-	await expect(confirm).toContainText('used their vote token.');
-	await confirm.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('ghost-votes')).toHaveText('2');
-	await expect(finalDay).toBeDisabled();
-});
+);

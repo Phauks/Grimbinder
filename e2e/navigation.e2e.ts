@@ -21,7 +21,6 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Home',
 		'New game',
 		'Join game',
-		'Public games',
 		'History',
 		'Search',
 		'Library',
@@ -51,7 +50,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	await expect(drawer.getByRole('link').first()).toHaveText('Home');
 	await expect(
 		drawer.getByRole('list', { name: 'Play', exact: true }).getByRole('link')
-	).toHaveText(['New game', 'Join game', 'Public games']);
+	).toHaveText(['New game', 'Join game']);
 	// History sits under You with Account and Friends (Trevor, 2026-10-29).
 	await expect(drawer.getByRole('list', { name: 'You', exact: true }).getByRole('link')).toHaveText(
 		['Account', 'Friends', 'History']

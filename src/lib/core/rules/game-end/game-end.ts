@@ -25,9 +25,9 @@
  * every day closed by Dawn ("New day") before it.
  */
 import type { EndKind } from '#lib/core/data/parts/game-end.ts';
-import { ALIGNMENTS, type Alignment, type CharacterId } from '#lib/core/data/types.ts';
+import { type Alignment, type CharacterId } from '#lib/core/data/types.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { alignmentWins } from '#lib/core/data/ruleset/ports.ts';
+import { alignmentWins, type AlignmentWin } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, inPlay, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -352,59 +352,88 @@ function extraDay(
 }
 
 /**
- * Wins by who is left alive, for whichever alignment the game file gives them to: just two
- * alive (Blood on the Clocktower's evil), or a side's living players as many as everyone else
- * (Werewolf's werewolves).
+ * The ends `win`'s counts of the living give (`aliveAtMost`, `matchesOthers`), each with the
+ * players it rests on; undefined when one of them doesn't hold, and an empty list when the
+ * alignment has none of these conditions.
+ */
+function aliveEnds(
+	game: Game,
+	characters: CharacterLookup,
+	win: AlignmentWin,
+	winner: Alignment
+): GameEnd[] | undefined {
+	const alive = aliveNonTravellers(game, characters);
+	const ends: GameEnd[] = [];
+	if (win.aliveAtMost !== undefined) {
+		if (alive.length > win.aliveAtMost) return undefined;
+		ends.push({
+			key: 'two-alive',
+			rule: 'two-alive',
+			winner,
+			seats: alive,
+			wiki: `${W}Glossary`,
+			holds: []
+		});
+	}
+	if (win.matchesOthers) {
+		const side = alive.filter((seatId) => alignmentOf(game, seatId) === winner);
+		if (side.length === 0 || side.length * 2 < alive.length) return undefined;
+		ends.push({
+			key: 'matches-others',
+			rule: 'matches-others',
+			winner,
+			seats: side,
+			wiki: rulesetOf(game.script).source,
+			holds: []
+		});
+	}
+	return ends;
+}
+
+/**
+ * Wins by who is left alive, for an alignment whose every condition counts the living: just
+ * two alive (Blood on the Clocktower's evil), or a side's living players as many as everyone
+ * else (Werewolf's werewolves). An alignment with several conditions wins when all hold.
  */
 function aliveWins(game: Game, characters: CharacterLookup): GameEnd[] {
-	const ruleset = rulesetOf(game.script);
-	const alive = aliveNonTravellers(game, characters);
-	const out: GameEnd[] = [];
-	for (const win of alignmentWins(ruleset)) {
-		const winner = asAlignment(win.alignment);
-		if (!winner) continue;
-		if (win.aliveAtMost !== undefined && alive.length <= win.aliveAtMost) {
-			out.push({
-				key: 'two-alive',
-				rule: 'two-alive',
-				winner,
-				seats: alive,
-				wiki: `${W}Glossary`,
-				holds: []
-			});
-		}
-		const side = alive.filter((seatId) => alignmentOf(game, seatId) === winner);
-		if (win.matchesOthers && side.length > 0 && side.length * 2 >= alive.length) {
-			out.push({
-				key: 'matches-others',
-				rule: 'matches-others',
-				winner,
-				seats: side,
-				wiki: ruleset.source,
-				holds: []
-			});
-		}
-	}
-	return out;
+	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
+		if (win.eliminated.length > 0) return [];
+		const winner = win.alignment;
+		const ends = aliveEnds(game, characters, win, winner);
+		return ends && ends.length > 0 ? [ends[ends.length - 1]] : [];
+	});
 }
 
 /**
- * The engine's alignment for a game file's alignment id. Every game has good and evil for now;
- * a game's own teams come with its own types (the plan's step 2).
- */
-function asAlignment(id: string): Alignment | undefined {
-	return (ALIGNMENTS as readonly string[]).includes(id) ? (id as Alignment) : undefined;
-}
-
-/**
- * The game file's "every player of this type is dead" wins (`eliminatedTag`): Blood on the
+ * The game file's "every player of these types is dead" wins (`eliminatedTag`): Blood on the
  * Clocktower's good wins when every Demon is dead, as do Werewolf's villagers when every
- * werewolf is. A game with no such win has none of these ends.
+ * werewolf is. An alignment wins when all of its conditions hold: with several types, every
+ * player of each type in play is dead (a type nobody holds counts as gone, but at least one
+ * must have been in play), and any count of the living it also needs holds. What keeps the
+ * game going (the Scarlet Woman) is gathered from every type's end.
  */
 function eliminatedWins(game: Game, characters: CharacterLookup): GameEnd[] {
 	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
-		const winner = asAlignment(win.alignment);
-		return win.eliminated && winner ? typeDead(game, characters, win.eliminated, winner) : [];
+		if (win.eliminated.length === 0) return [];
+		const winner = win.alignment;
+		const ends: GameEnd[] = [];
+		for (const type of win.eliminated) {
+			if (seatsOfType(game, characters, type).length === 0) continue;
+			const dead = typeDead(game, characters, type, winner);
+			if (dead.length === 0) return [];
+			ends.push(...dead);
+		}
+		const alive = aliveEnds(game, characters, win, winner);
+		if (ends.length === 0 || !alive) return [];
+		if (ends.length === 1) return ends;
+		return [
+			{
+				...ends[0],
+				key: ends.map((e) => e.key).join('+'),
+				seats: [...new Set(ends.flatMap((e) => e.seats))],
+				holds: ends.flatMap((e) => e.holds)
+			}
+		];
 	});
 }
 

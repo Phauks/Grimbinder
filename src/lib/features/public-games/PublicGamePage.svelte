@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
 	import { seatedCount, type PublicGame } from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -57,6 +58,9 @@
 			: ''
 	);
 
+	/** Join game's Public tab (JoinTabs). */
+	const publicTab = `${resolve('/join')}#public` as ResolvedPathname;
+
 	function join() {
 		if (account.status !== 'signed-in') signIn = true;
 		else void goto(resolve('/join/[code]', { code }));
@@ -88,7 +92,7 @@
 	{/snippet}
 	{#if missing}
 		<NoneState text={t(missing === 'gone' ? 'public-games.gone' : 'public-games.loadFailed')} />
-		<Button icon="players" href={resolve('/public-games')}>{t('public-games.backToList')}</Button>
+		<Button icon="players" href={publicTab}>{t('public-games.backToList')}</Button>
 	{:else if game}
 		<PageSection title={t('public-games.about')}>
 			{#if game.listing.description}<p class="about">{game.listing.description}</p>{/if}
