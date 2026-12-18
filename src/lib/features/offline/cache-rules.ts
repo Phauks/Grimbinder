@@ -59,6 +59,20 @@ export function cachedOnUse(path: string): boolean {
 	);
 }
 
+/**
+ * True when a response for a file is the app's page instead of the file. Cloudflare answers
+ * any address it has no file for with the page, status 200 (`not_found_handling:
+ * "single-page-application"` in wrangler.jsonc), and a file asked for while a deploy is still
+ * reaching every location can be missing for a moment. Stored as a build file, that page broke
+ * every start of the app (Trevor, 2026-12-17: "Grimbinder couldn't start", a script "served
+ * as text/html"), and since a build file's name carries its content, each later build kept the
+ * copy. So such a response is neither stored nor served from storage.
+ */
+export function servedPageInstead(path: string, contentType: string | null): boolean {
+	if (path.endsWith('/') || path.endsWith('.html')) return false;
+	return (contentType ?? '').toLowerCase().startsWith('text/html');
+}
+
 /** Prefix of each build's precache name (`grim-games-<version>`). */
 export const BUILD_CACHE_PREFIX = 'grim-games-';
 
