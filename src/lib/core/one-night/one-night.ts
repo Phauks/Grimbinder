@@ -43,7 +43,7 @@ const MOST: Partial<Record<OneNightRole, number>> = { werewolf: 2, mason: 2, vil
 export const mostOf = (role: OneNightRole): number => MOST[role] ?? 1;
 
 /** The order roles wake in. Villager, Hunter and Tanner never wake. */
-export const WAKE_ORDER: readonly OneNightRole[] = [
+const WAKE_ORDER: readonly OneNightRole[] = [
 	'doppelganger',
 	'werewolf',
 	'minion',
@@ -237,12 +237,13 @@ export function nightCards(game: OneNightGame): NightCards {
 		applyMove(game, cards, doppel);
 	}
 	const afterDoppel = cards.map((c) => ({ ...c }));
-	const actsAs = (role: OneNightRole) =>
-		game.players.flatMap((_, s) => (game.dealt[s].role === role ? [s] : []));
-	for (const seat of actsAs('robber')) applyMove(game, cards, seat);
-	const afterRobber = cards.map((c) => ({ ...c }));
-	for (const seat of actsAs('troublemaker')) applyMove(game, cards, seat);
-	for (const seat of actsAs('drunk')) applyMove(game, cards, seat);
+	let afterRobber = afterDoppel;
+	// The rest move in wake order, each by the card they were dealt.
+	for (const role of WAKE_ORDER) {
+		if (!MOVERS.has(role)) continue;
+		game.players.forEach((_, s) => game.dealt[s].role === role && applyMove(game, cards, s));
+		if (role === 'robber') afterRobber = cards.map((c) => ({ ...c }));
+	}
 	return { afterDoppel, afterRobber, dawn: cards };
 }
 

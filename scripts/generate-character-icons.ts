@@ -22,7 +22,18 @@ import {
 	SCRIPT_COLLECTIONS,
 	type Character
 } from '../src/lib/core/data/index.ts';
-import { TABLE_GAME_ROLES } from '../src/lib/core/one-night/role-icons.ts';
+import { CHEESE_ROLES } from '../src/lib/core/one-night/cheese-thief.ts';
+import { ONE_NIGHT_ROLES } from '../src/lib/core/one-night/one-night.ts';
+
+/**
+ * Roles of games played without a script (One Night and Cheese Thief, Trevor 2026-12-18), which
+ * get an emoji each as a game's own characters do: `character-emoji.json` names them
+ * `<game>/<role>`, as `characterIcon` names a game's own character's icon.
+ */
+const TABLE_GAME_ROLES: readonly string[] = [
+	...ONE_NIGHT_ROLES.map((role) => `one-night/${role}`),
+	...CHEESE_ROLES.map((role) => `cheese-thief/${role}`)
+];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'static', 'data');

@@ -20,7 +20,8 @@ export const CHEESE_MAX_PLAYERS = 8;
 export const FALL_MOUSE_MIN_PLAYERS = 6;
 export const HOURS = [1, 2, 3, 4, 5, 6] as const;
 
-export type CheeseRole = 'thief' | 'sleepyhead' | 'fallmouse';
+export const CHEESE_ROLES = ['thief', 'sleepyhead', 'fallmouse'] as const;
+export type CheeseRole = (typeof CHEESE_ROLES)[number];
 export type CheesePhase = 'night' | 'learn' | 'day' | 'done';
 
 /**
@@ -276,6 +277,7 @@ export function readCheese(raw: unknown): CheeseGame | undefined {
 		game.format !== CHEESE_FORMAT ||
 		!Array.isArray(game.players) ||
 		!Array.isArray(game.roles) ||
+		!game.roles.every((r) => (CHEESE_ROLES as readonly string[]).includes(r)) ||
 		!Array.isArray(game.dice) ||
 		!Array.isArray(game.done)
 	)

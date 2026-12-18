@@ -25,7 +25,8 @@ export const oneNight = {
 	'one-night.problem.fallMouse': 'The Fall Mouse needs 6 players or more.',
 	'one-night.roles': 'Roles',
 	'one-night.cheeseDeal': 'One Cheese Thief, every other player a Sleepyhead.',
-	'one-night.followers.none': 'At 4 players everyone rolls two dice, and the Thief has no Followers.',
+	'one-night.followers.none':
+		'At 4 players everyone rolls two dice, and the Thief has no Followers.',
 	'one-night.followers.one': 'The Thief gains one Follower.',
 	'one-night.followers.two': 'The Thief gains two Followers.',
 	'one-night.fallMouse': 'Fall Mouse',
