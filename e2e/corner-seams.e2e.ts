@@ -20,8 +20,7 @@ const ROUTES = [
 	'/library',
 	'/info-tokens',
 	'/build-script',
-	'/build-character',
-	'/spikes/badges'
+	'/build-character'
 ];
 
 /** Seams seen today, by screen and component pair, each to fix in its own PR. Shrink only. */

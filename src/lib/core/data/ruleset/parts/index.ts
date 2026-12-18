@@ -4,7 +4,7 @@
  * and the reader (`read.ts`), the `Ruleset` type and the builder take it up from this list.
  */
 import { ALIGNMENTS } from './alignments.ts';
-import { CHAT } from './chat.ts';
+import { COMMUNICATION } from './communication.ts';
 import { DAY } from './day.ts';
 import { DEATH } from './death.ts';
 import { NIGHT } from './night.ts';
@@ -22,7 +22,7 @@ export const GAME_PARTS = {
 	death: DEATH,
 	night: NIGHT,
 	rounds: ROUNDS,
-	chat: CHAT
+	communication: COMMUNICATION
 } as const;
 
 export type GamePartKey = keyof typeof GAME_PARTS;
