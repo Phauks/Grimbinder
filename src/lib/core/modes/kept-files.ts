@@ -22,7 +22,9 @@ export type UpgradeStep = (file: Record<string, unknown>) => Record<string, unkn
 /** `UPGRADES[r]` takes a file from revision `r` to `r + 1`. */
 export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 23 added the optional `version` and `game` fields: older files read unchanged.
-	22: (file) => file
+	22: (file) => file,
+	// 24 let a mode change parts of its game (`game` in a mode file): older files read unchanged.
+	23: (file) => file
 };
 
 export type Upgraded = { ok: true; file: unknown } | { ok: false; issues: string[] };
