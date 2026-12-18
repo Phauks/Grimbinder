@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { menuButton } from './shell.ts';
 
 /** A character's row in the Character Lab's table (plan M47). */
@@ -161,18 +161,21 @@ test('Info cards lists the info cards a character brings, or None', async ({ pag
 	await expect(washerwoman.locator('[data-field="cards"]')).toContainText('None');
 });
 
-test('token leaves are drawn inside the token, with no setup flower', async ({ page }) => {
+test('token number badges are drawn inside the token, with no leaves or setup flower', async ({
+	page
+}) => {
 	// Trevor (2026-10-18): the setup change is shown inside the Reference, not as a flower.
+	// Trevor (2026-12-17): numbers replace the leaves.
 	await select(page, 'villageidiot');
 	const token = page.locator('.token[role="img"]').first();
 	await expect(token).toBeVisible();
 	const face = await token.locator('circle.face').boundingBox();
-	const leaves = token.locator('g.leaf');
-	await expect(token.locator('g.flower')).toHaveCount(0);
-	await expect(leaves.first()).toBeAttached();
+	const badges = token.locator('g.badge');
+	await expect(token.locator('g.flower, g.leaf')).toHaveCount(0);
+	await expect(token.getByTestId('reminder-count')).toHaveText('1');
 	expect(face).not.toBeNull();
-	for (const leaf of await leaves.all()) {
-		const box = await leaf.boundingBox();
+	for (const badge of await badges.all()) {
+		const box = await badge.boundingBox();
 		expect(box).not.toBeNull();
 		expect(box!.x).toBeGreaterThanOrEqual(face!.x);
 		expect(box!.y).toBeGreaterThanOrEqual(face!.y);
@@ -242,7 +245,7 @@ test('on a phone the tables stack into labelled rows instead of scrolling sidewa
 	expect(await sideways('.scroll')).toBe(false);
 });
 
-test('jinxes start folded; Wiki and Report sit under the name', async ({ page }) => {
+test('jinxes start folded; Report sits under the name', async ({ page }) => {
 	// Trevor (2026-10-16): "start jinxes collapsed"; "move report and wiki to under the name in
 	// table".
 	await select(page, 'alchemist');
@@ -255,7 +258,7 @@ test('jinxes start folded; Wiki and Report sit under the name', async ({ page })
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(row.locator('.jinx').first()).toBeVisible();
 	const name = row.locator('[data-field="name"]');
-	await expect(name.getByRole('link', { name: 'Wiki' })).toBeVisible();
+	await expect(name.getByRole('link')).toHaveCount(0);
 	await expect(name.getByRole('button', { name: 'Report a problem' })).toBeVisible();
 });
 

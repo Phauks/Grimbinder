@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Settings dialog and its built-in sections. */
 export const settings = {
@@ -16,7 +16,7 @@ export const settings = {
 	'settings.groupSetupPhase': 'Setup',
 	'settings.groupReminders': 'Reminders',
 	'settings.icons': 'Icons',
-	'settings.storyteller': 'Storyteller',
+	'settings.storyteller': '{Host}',
 	'settings.reset': 'Reset settings',
 	'settings.data': 'Data',
 	'settings.sectionLanguage': 'Language',
@@ -52,11 +52,11 @@ export const settings = {
 	'settings.soundOutput.all': 'Town Square and players’ phones',
 	'settings.soundOutput.phones': 'Players’ phones',
 	'settings.soundOutput.town': 'Town Square',
-	'settings.soundOutputTownHeard': 'Tap the screen to hear the Storyteller’s sounds',
-	'settings.storytellerSounds': 'Allow Storyteller to push sounds',
-	'settings.storytellerSoundsAsk': 'Allow Storyteller to push sounds to this device?',
+	'settings.soundOutputTownHeard': 'Tap the screen to hear the {Host}’s sounds',
+	'settings.storytellerSounds': 'Allow {Host} to push sounds',
+	'settings.storytellerSoundsAsk': 'Allow {Host} to push sounds to this device?',
 	'settings.storytellerSoundsWhat':
-		'Bells, the timer and day and night sound play on this device when the Storyteller sends them.',
+		'Bells, the timer and day and night sound play on this device when the {Host} sends them.',
 	'settings.speaker': 'Speaker',
 	'settings.speakerDefault': 'Device default',
 	'settings.speakerUnnamed': 'Speaker {n}',
@@ -105,7 +105,6 @@ export const settings = {
 	'settings.color.token-rim': 'Token rim',
 	'settings.color.token-flower': 'Token flower',
 	'settings.color.token-flower-centre': 'Flower centre',
-	'settings.color.leaf': 'Leaves',
 	'settings.color.sheet': 'Sheets',
 	'settings.color.on-sheet': 'Sheet text',
 	'settings.color.on-sheet-muted': 'Muted sheet text',
@@ -185,7 +184,7 @@ export const settings = {
 	'settings.reminderLines.never': 'Never',
 	'settings.groupCorner': 'Board corner',
 	'settings.warning': 'Warning',
-	'settings.storytellerLine': 'Storyteller: {name}',
+	'settings.storytellerLine': '{Host}: {name}',
 	'settings.rulesGrouped.each': 'Individual',
 	'settings.rulesGrouped.grouped': 'Stacked',
 	'settings.boardAdvanced': 'Advanced',
@@ -194,8 +193,8 @@ export const settings = {
 	'settings.groupShare': 'Share',
 	'settings.groupPins': 'PIN and locks',
 	'settings.coverPin': 'PIN to take the cover off',
-	'settings.coverPinHelp': 'The game’s Storyteller PIN, the same as the locked draw’s.',
-	'settings.storytellerPin': 'Storyteller PIN',
+	'settings.coverPinHelp': 'The game’s {Host} PIN, the same as the locked draw’s.',
+	'settings.storytellerPin': '{Host} PIN',
 	'settings.storytellerPinSet': 'Set for this game.',
 	'settings.storytellerPinNone': 'None for this game.',
 	'settings.storytellerPinNoGame': 'Each game has its own. Open a game to set or change it.',
@@ -268,8 +267,7 @@ export const settings = {
 		"Removes these from this device, then reloads the app. Saved games, notes, scripts and settings can't be brought back.",
 	'settings.storageSignOut': 'Clearing everything also signs you out.',
 	'settings.storage.games': 'Saved games',
-	'settings.storage.gamesHelp':
-		'Every Storyteller game, including one in progress, with its history.',
+	'settings.storage.gamesHelp': 'Every {Host} game, including one in progress, with its history.',
 	'settings.storage.notes': 'Player notes',
 	'settings.storage.notesHelp': 'Player view notebooks: notes, names, claims and seat layout.',
 	'settings.storage.scripts': 'Recent scripts',
@@ -277,11 +275,9 @@ export const settings = {
 		'Scripts loaded on this device. Scripts saved to your account stay.',
 	'settings.storage.settings': 'Settings',
 	'settings.storage.settingsHelp':
-		'Appearance, Storyteller settings, custom info tokens, the problem log and other choices.',
+		'Appearance, {Host} settings, custom info tokens, the problem log and other choices.',
 	'settings.storage.other-databases': 'Other saved data',
 	'settings.storage.other-databasesHelp': 'Data saved by other or newer parts of the app.',
-	'settings.storage.wiki': 'Wiki text copies',
-	'settings.storage.wikiHelp': 'Glossary and character pages; they download again when needed.',
 	'settings.storage.icons': 'Stored character icons',
 	'settings.storage.iconsHelp':
 		"They download again when needed; the current script's straight away.",

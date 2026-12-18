@@ -886,9 +886,10 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 	});
 
 	// Saved from Search at 1.0.0, searching BotC Scripts alone (the other sources aren't routed).
-	await page.addInitScript(() =>
-		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']))
-	);
+	await page.addInitScript(() => {
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']));
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+	});
 	await page.goto('/scripts');
 	await page
 		.getByRole('table', { name: 'Scripts' })
@@ -1025,7 +1026,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'tiny-mode',
 		name: 'Tiny Mode',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 3 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
 		setup: { counts: { kind: 'standard' }, restricted: { banned: ['pithag'] } }
@@ -1039,7 +1040,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'quiet-rule',
 		name: 'Quiet Rule',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 3 }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	});

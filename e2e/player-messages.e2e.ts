@@ -3,6 +3,7 @@ import {
 	closePane,
 	openPlayers,
 	openPlayerSheet,
+	paneBar,
 	paneIsSheet,
 	storytellerPane
 } from './players.ts';
@@ -67,21 +68,18 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	await cover.getByRole('button', { name: 'Close' }).tap();
 	await expect(cover).toBeHidden();
 
-	// On a phone the pane's button counts it, in the accent colour for a consult (plan M86);
-	// beside the board the Players tab does.
-	if (await paneIsSheet(page)) {
-		const paneButton = page.getByTestId('game-pane-button');
-		await expect(paneButton).toHaveAccessibleName('Game, 1 new message');
-		await expect(page.locator('.pane-slot [data-warn]')).toHaveText('1');
-	}
+	// The Players tab counts it, in the accent colour for a consult (plan M86): on a phone in the
+	// bar along the bottom, beside the board in the pane.
+	const subjects = ((await paneIsSheet(page)) ? paneBar(page) : storytellerPane(page)).getByRole(
+		'tablist',
+		{ name: 'Game', exact: true }
+	);
+	const playersTab = subjects.getByRole('tab', { name: /^Players/ });
+	await expect(playersTab).toContainText('1');
+	await expect(playersTab.locator('[data-warn]')).toHaveText('1');
 	// Players shows who has sent something (Trevor, 2026-10-29: Messages folded into Players);
 	// a consult makes the count stand out, on the tab and on the player's line.
 	const players = await openPlayers(page);
-	await expect(
-		players
-			.getByRole('tablist', { name: 'Game', exact: true })
-			.getByRole('tab', { name: /^Players/ })
-	).toContainText('1');
 	const row = players.getByTestId('room-player').filter({ hasText: 'Alex' });
 	await expect(row.getByTestId('room-player-waiting')).toHaveText('1');
 	await expect(row.getByTestId('room-player-waiting')).toHaveAttribute('data-warn', '');
@@ -98,8 +96,7 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	await expect(row.getByTestId('room-player-waiting')).toHaveCount(0);
 	await closePane(page);
 	await expect(page.getByRole('button', { name: /new message/ })).toHaveCount(0);
-	if (await paneIsSheet(page))
-		await expect(page.getByTestId('game-pane-button')).toHaveAccessibleName('Game');
+	await expect(playersTab).toHaveText('Players');
 	await page.getByTestId('cover-button').tap();
 	await expect(cover.getByTestId('cover-inbox')).toBeHidden();
 	await phoneContext.close();

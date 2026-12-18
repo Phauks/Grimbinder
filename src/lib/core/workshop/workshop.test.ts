@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest';
+import {
+	allNeeds,
+	fitsKind,
+	itemFacets,
+	MAX_ART_FILE,
+	MAX_FILE,
+	MAX_TESTS,
+	MAX_NAME,
+	parseItemPath,
+	readPublish
+} from './workshop.ts';
+
+const art = {
+	kind: 'art-pack',
+	format: 1,
+	id: 'inked',
+	name: 'Inked',
+	pictures: {
+		imp: { evil: 'https://art.test/imp.png' },
+		chef: { default: 'https://art.test/c.png' }
+	}
+};
+
+const mode = {
+	kind: 'game-mode',
+	name: '  Lantern Festival ',
+	about: 'Each dawn one player bears a lantern.',
+	game: 'botc',
+	players: { min: 7, max: 15 },
+	tags: ['Chaotic'],
+	notes: 'First version.',
+	listed: true,
+	needs: ['abcdefghij'],
+	file: { id: 'lantern-festival', name: 'Lantern Festival', setup: {} }
+};
+
+describe('readPublish', () => {
+	it('reads a game mode, trimming its name', () => {
+		expect(readPublish(mode)).toEqual({ ...mode, name: 'Lantern Festival' });
+	});
+
+	it('reads a new version of an item by its id', () => {
+		expect(readPublish({ ...mode, id: 'k3j4h5g6f7' })?.id).toBe('k3j4h5g6f7');
+	});
+
+	it('leaves players out when the author gave none', () => {
+		expect(readPublish({ ...mode, players: undefined })).not.toHaveProperty('players');
+	});
+
+	it('refuses an unknown kind, tag or a tag twice', () => {
+		expect(readPublish({ ...mode, kind: 'mod' })).toBeUndefined();
+		expect(readPublish({ ...mode, tags: ['Spicy'] })).toBeUndefined();
+		expect(readPublish({ ...mode, tags: ['Chaotic', 'Chaotic'] })).toBeUndefined();
+	});
+
+	it('refuses a name too long or empty', () => {
+		expect(readPublish({ ...mode, name: 'x'.repeat(MAX_NAME + 1) })).toBeUndefined();
+		expect(readPublish({ ...mode, name: '   ' })).toBeUndefined();
+	});
+
+	it('needs a game for anything but a game, and none for a game', () => {
+		expect(readPublish({ ...mode, game: undefined })).toBeUndefined();
+		const game = {
+			...mode,
+			kind: 'game',
+			game: undefined,
+			file: { id: 'hidden-wolves', game: { id: 'hidden-wolves' } }
+		};
+		expect(readPublish(game)?.kind).toBe('game');
+		expect(readPublish({ ...game, game: 'botc' })).toBeUndefined();
+	});
+
+	it('refuses players out of order', () => {
+		expect(readPublish({ ...mode, players: { min: 9, max: 5 } })).toBeUndefined();
+		expect(readPublish({ ...mode, players: { min: 0, max: 5 } })).toBeUndefined();
+	});
+
+	it('refuses needs that are not item ids, twice, or the item itself', () => {
+		expect(readPublish({ ...mode, needs: ['nope'] })).toBeUndefined();
+		expect(readPublish({ ...mode, needs: ['abcdefghij', 'abcdefghij'] })).toBeUndefined();
+		expect(readPublish({ ...mode, id: 'abcdefghij' })).toBeUndefined();
+	});
+
+	it('takes an art pack larger than other files, up to its own limit', () => {
+		const picture = `data:image/webp;base64,${'A'.repeat(MAX_FILE)}`;
+		const big = { ...art, pictures: { imp: { default: picture } } };
+		expect(readPublish({ ...mode, kind: 'art-pack', file: big })?.file).toEqual(big);
+		const huge = {
+			...art,
+			pictures: { imp: { default: `${picture}${'A'.repeat(MAX_ART_FILE)}` } }
+		};
+		expect(readPublish({ ...mode, kind: 'art-pack', file: huge })).toBeUndefined();
+	});
+
+	it('keeps a tests file beside the file, and leaves it out when there is none', () => {
+		const tests = { tests: [{ name: 'Night 1', checks: [] }] };
+		expect(readPublish({ ...mode, tests })?.tests).toEqual(tests);
+		expect(readPublish(mode)).not.toHaveProperty('tests');
+	});
+
+	it('refuses tests not shaped like a tests file, or too large', () => {
+		expect(readPublish({ ...mode, tests: [] })).toBeUndefined();
+		expect(readPublish({ ...mode, tests: { tests: ['Night 1'] } })).toBeUndefined();
+		expect(
+			readPublish({ ...mode, tests: { tests: [{ name: 'x'.repeat(MAX_TESTS) }] } })
+		).toBeUndefined();
+	});
+
+	it('refuses a file of the wrong kind or too large', () => {
+		expect(readPublish({ ...mode, kind: 'script' })).toBeUndefined();
+		expect(
+			readPublish({ ...mode, file: { id: 'big', about: 'x'.repeat(MAX_FILE) } })
+		).toBeUndefined();
+	});
+});
+
+describe('fitsKind', () => {
+	it('takes a script as a list and the rest as objects with an id', () => {
+		expect(fitsKind('script', [{ id: '_meta', name: 'Mine' }])).toBe(true);
+		expect(fitsKind('script', [])).toBe(false);
+		expect(fitsKind('character', { id: 'lamplighter' })).toBe(true);
+		expect(fitsKind('character', [])).toBe(false);
+	});
+
+	it('tells a game from a game mode by its game parts', () => {
+		expect(fitsKind('game', { id: 'g', game: {} })).toBe(true);
+		expect(fitsKind('game', { id: 'g' })).toBe(false);
+		expect(fitsKind('special-rule', { id: 'r', game: {} })).toBe(false);
+	});
+
+	it('takes a collection of official ids and whole characters', () => {
+		const lamplighter = { id: 'lamplighter', name: 'Lamplighter', team: 'townsfolk' };
+		expect(fitsKind('collection', { id: 'c', characters: ['imp', lamplighter] })).toBe(true);
+		expect(fitsKind('collection', { id: 'c', characters: [''] })).toBe(false);
+		expect(fitsKind('collection', { id: 'c' })).toBe(false);
+	});
+
+	it('takes an art pack only when the app can read it as one', () => {
+		expect(fitsKind('art-pack', art)).toBe(true);
+		expect(fitsKind('art-pack', { ...art, pictures: {} })).toBe(false);
+		expect(fitsKind('art-pack', { ...art, kind: 'collection' })).toBe(false);
+	});
+});
+
+describe('itemFacets', () => {
+	it("reads a character's type and a collection's size", () => {
+		expect(itemFacets('character', { id: 'x', team: 'outsider' })).toEqual({ type: 'outsider' });
+		expect(itemFacets('character', { id: 'x', team: 'Not a type!' })).toEqual({});
+		expect(itemFacets('collection', { id: 'c', characters: ['imp', 'spy'] })).toEqual({
+			count: 2
+		});
+		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
+		expect(itemFacets('art-pack', art)).toEqual({ count: 2 });
+	});
+});
+
+describe('item paths', () => {
+	it('round-trips an item and its actions', () => {
+		expect(parseItemPath('/api/workshop/items/abcdefghij')).toEqual({ id: 'abcdefghij' });
+		expect(parseItemPath('/api/workshop/items/abcdefghij/favourite')).toEqual({
+			id: 'abcdefghij',
+			action: 'favourite'
+		});
+	});
+
+	it('answers undefined for other paths', () => {
+		expect(parseItemPath('/api/workshop/items/ABC')).toBeUndefined();
+		expect(parseItemPath('/api/workshop/items/abcdefghij/sell')).toBeUndefined();
+	});
+});
+
+describe('allNeeds', () => {
+	const needs: Record<string, string[]> = {
+		mode: ['game', 'lamplighter'],
+		lamplighter: ['game'],
+		game: []
+	};
+	const needsOf = (id: string) => needs[id];
+
+	it('lists what is needed before what needs it, once each', () => {
+		expect(allNeeds('mode', needsOf)).toEqual(['game', 'lamplighter']);
+	});
+
+	it('leaves out items no longer published, and never loops', () => {
+		expect(allNeeds('a', (id) => ({ a: ['gone', 'b'], b: ['a'] })[id])).toEqual(['b']);
+	});
+});

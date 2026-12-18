@@ -13,6 +13,7 @@ import {
 	afterDawn,
 	nightOrder,
 	nightStages,
+	noTeamInfo,
 	sheetWithOwnPlaces,
 	suggestedNightPlace,
 	type NightOrderInput
@@ -100,6 +101,32 @@ describe('the 7+ player rule', () => {
 		expect(result.steps.map((s) => s.id)).not.toContain('minioninfo');
 		expect(result.omitted.map((o) => o.id)).toEqual(['minioninfo', 'demoninfo']);
 		expect(result.omitted[0].reason).toBe('Tor: no Minion or Demon info.');
+	});
+
+	// The game file's `informed` (data/ruleset/parts/alignments.ts): a game where no team learns
+	// itself has no team info steps at all.
+	it('skips them in a game where no team learns its own players, with a reason', () => {
+		const result = order({
+			inPlay: get('poisoner', 'imp'),
+			players: 10,
+			noTeamInfo: { game: 'X' }
+		});
+		expect(result.steps.map((s) => s.id)).toEqual(['dusk', 'poisoner', 'dawn']);
+		expect(result.omitted[0].reason).toBe('X: no team learns its own players.');
+	});
+
+	it('every bundled game has a team that learns itself', () => {
+		expect(noTeamInfo(undefined)).toEqual({ teamInfoFrom: 7 });
+		expect(noTeamInfo({ meta: { ruleset: 'werewolf' } })).toEqual({ teamInfoFrom: 0 });
+	});
+
+	it('keeps them below 7 in a game whose team learns itself at any number', () => {
+		expect(stepIds({ inPlay: [], players: 5, teamInfoFrom: 0 })).toEqual([
+			'dusk',
+			'minioninfo',
+			'demoninfo',
+			'dawn'
+		]);
 	});
 
 	it('keeps them at exactly 7', () => {

@@ -1,13 +1,14 @@
+/**
+ * The files a room keeps beside its state, served from the room's own paths: its pictures
+ * (core/sync/room-images.ts) and the Storyteller's art pack (core/sync/room-art.ts).
+ */
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { roomArt } from './room-art-store.ts';
 import { roomImage } from './room-image-store.ts';
 
-/**
- * A room's stored files by their path: its pictures and its character art. None for any other
- * path, which the room answers itself.
- */
+/** The answer for a request to one of the room's files; undefined for any other path. */
 export function roomFile(
 	storage: DurableObjectStorage,
 	request: Request,

@@ -7,7 +7,7 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
-import type { Alignment, Script } from '#lib/core/data/index.ts';
+import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { ProfileDetail } from '#lib/core/profile/index.ts';
@@ -202,6 +202,7 @@ export {
 export type * from './room-protocol.ts';
 export * from './room-transfer.ts';
 export * from './room-removed.ts';
+export * from './room-towns.ts';
 export * from './room-seating-open.ts';
 export * from './room-count-off.ts';
 export * from './room-traveller-pick.ts';
@@ -562,7 +563,7 @@ export function castVote(
 
 /**
  * The current game is over. A game-over for another game (one the room has moved on from)
- * is ignored, and so are a winner other than good or evil, a reason too long to be one and a
+ * is ignored, and so are a winner that can't be an alignment, a reason too long to be one and a
  * result that isn't a recap id. The Storyteller's device sends it again once the result is
  * shared, and again after a reconnect.
  */
@@ -575,7 +576,7 @@ export function gameOver(
 ): RoomState {
 	if (typeof gameId !== 'string' || gameId !== room.gameId) return room;
 	const ended: GameOver = { gameId };
-	if (winner === 'good' || winner === 'evil') {
+	if (isAlignmentId(winner)) {
 		ended.winner = winner;
 		if (typeof reason === 'string' && reason && reason.length <= MAX_END_REASON) {
 			ended.reason = reason;

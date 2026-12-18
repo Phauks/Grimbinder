@@ -9,6 +9,6 @@ export const probe: Probe = {
 	args: {},
 	run: (input) => {
 		const at = gameOf(input);
-		return blockThreshold(at.game, at.characters).needed;
+		return blockThreshold(at.game, at.characters).needed ?? null;
 	}
 };

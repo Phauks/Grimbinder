@@ -1,0 +1,94 @@
+/**
+ * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
+ * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
+ * rule, script, character, character collection or art pack someone else made is read by the app's own
+ * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
+ * bans eval, new Function and string timers everywhere, so no reader can start running one.
+ */
+import { readArtPack } from '#lib/core/art/art-pack.ts';
+import type { CharacterId } from '#lib/core/data/index.ts';
+import type { GameData } from '#lib/core/data/game-data.ts';
+import { readGameParts } from '#lib/core/data/ruleset/read.ts';
+import { loadScript } from '#lib/core/data/script.ts';
+import { isObject, Issues } from '#lib/core/data/validate.ts';
+import { readGameModeFile, readSpecialRuleFile, upgradeFile } from './kept-files.ts';
+
+/** Every kind of file people share, as the Workshop and the Library name them. */
+export const SHARED_KINDS = [
+	'game',
+	'game-mode',
+	'special-rule',
+	'script',
+	'character',
+	'collection',
+	'art-pack'
+] as const;
+export type SharedKind = (typeof SHARED_KINDS)[number];
+
+/** The file as this build reads it (upgraded to the current revision), or every problem found. */
+export type SharedCheck = { ok: true; file: unknown } | { ok: false; issues: string[] };
+
+const failed = (...issues: string[]): SharedCheck => ({ ok: false, issues });
+
+/** A list of characters read as a script would read it: errors only. */
+function checkCharacters(list: unknown[], data: GameData): string[] {
+	const loaded = loadScript(list, data);
+	return loaded.problems
+		.filter((p) => p.severity === 'error')
+		.map((p) => `${p.where}: ${p.message}`);
+}
+
+/**
+ * Checks a shared file of `kind` with the app's own readers: the same check before it is
+ * published and after it is downloaded. `known`: the character ids a mode or rule may name.
+ */
+export function checkSharedFile(
+	kind: SharedKind,
+	file: unknown,
+	data: GameData,
+	known?: ReadonlySet<CharacterId>
+): SharedCheck {
+	switch (kind) {
+		case 'game-mode':
+		case 'special-rule': {
+			const read =
+				kind === 'game-mode' ? readGameModeFile(file, known) : readSpecialRuleFile(file, known);
+			if (!read.ok) return read;
+			return { ok: true, file: 'mode' in read ? read.mode : read.rule };
+		}
+		case 'game': {
+			const up = upgradeFile(file);
+			if (!up.ok) return up;
+			if (!isObject(up.file) || typeof up.file.id !== 'string' || !isObject(up.file.game))
+				return failed('(file): a game has an id and its game parts');
+			const issues = new Issues();
+			readGameParts(up.file.game, 'game', issues, false);
+			return issues.list.length ? { ok: false, issues: [...issues.list] } : up;
+		}
+		case 'script': {
+			if (!Array.isArray(file)) return failed('(file): a script is a list');
+			const issues = checkCharacters(file, data);
+			return issues.length ? { ok: false, issues } : { ok: true, file };
+		}
+		case 'character': {
+			if (!isObject(file)) return failed('(file): a character is an object');
+			const issues = checkCharacters([file], data);
+			return issues.length ? { ok: false, issues } : { ok: true, file };
+		}
+		case 'collection': {
+			if (!isObject(file) || typeof file.id !== 'string' || typeof file.name !== 'string')
+				return failed('(file): a collection has an id and a name');
+			if (!Array.isArray(file.characters) || file.characters.length === 0)
+				return failed('characters: must list at least one character');
+			const issues = checkCharacters(file.characters, data);
+			return issues.length ? { ok: false, issues } : { ok: true, file };
+		}
+		case 'art-pack': {
+			// Pictures are links or image data, shown only as images; nothing in a pack is run.
+			const read = readArtPack(file);
+			return read.ok
+				? { ok: true, file: read.pack }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+	}
+}

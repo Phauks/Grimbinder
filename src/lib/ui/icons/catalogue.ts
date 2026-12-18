@@ -163,6 +163,8 @@ export const ICON_SLOTS = {
 	assistance: { label: 'Storyteller', choices: ['ph:lifebuoy', 'ph:hand-heart'] },
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
+	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
+	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },
 	/**
@@ -220,6 +222,8 @@ export const ICON_SLOTS = {
 	 * pulled down over the board (Trevor, 2026-10-27: "I do like projector screen. Feels like a
 	 * cover"). */
 	cover: { label: 'Cover the screen', choices: ['ph:projector-screen', 'ph:monitor'] },
+	/** A Public Town display, the screen in the middle of the table (Trevor, 2026-12-18). */
+	publicTown: { label: 'Public Town', choices: ['ph:device-tablet', 'ph:monitor'] },
 	/** A shared grim drawn in the Storyteller's board's shape (Trevor, 2026-10-27). */
 	boardShape: { label: "Storyteller's board shape", choices: ['ph:crop', 'ph:selection'] },
 	/** Someone is watching the view-only grimoire (Trevor, 2026-10-20). */

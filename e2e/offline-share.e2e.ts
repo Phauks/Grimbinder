@@ -136,42 +136,43 @@ test('a long script goes across as an animated code', async ({ page, browser }, 
 	await context.close();
 });
 
-test('a scanned script stays, though the phone was last in a room playing another', async ({
-	page,
-	browser
-}, testInfo) => {
-	// Trevor, 2026-10-27: an offline Fall of Rome turned into Bad Moon Rising, the script of the
-	// room the phone had joined before, once that room reconnected.
-	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await toBoard(page);
-	await page.goto(`${new URL(page.url()).pathname}/room`);
-	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
-	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+test(
+	'a scanned script stays, though the phone was last in a room playing another',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		// Trevor, 2026-10-27: an offline Fall of Rome turned into Bad Moon Rising, the script of the
+		// room the phone had joined before, once that room reconnected.
+		await page.goto('/new');
+		await chooseScript(page, 'Trouble Brewing');
+		await page.getByRole('button', { name: 'Create game' }).tap();
+		await toBoard(page);
+		await page.goto(`${new URL(page.url()).pathname}/room`);
+		await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+		const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 
-	const { url } = await offlineCode('https://grimbinder.com', { json: short });
-	const context = await browser.newContext({ ...testInfo.project.use });
-	const phone = await context.newPage();
-	await aimCamera(phone, qrSrc(renderSVG(url, { border: 2 })));
-	await phone.goto(`/join/${code}`);
-	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	await phone.goto('/join');
-	await phone.getByRole('button', { name: 'Scan a code' }).tap();
-	await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible({
-		timeout: 15_000
-	});
-	await expect(phone.getByTestId('offline-game')).toBeVisible();
-	// The room is still open, but the phone left it, so reopening the app keeps the script.
-	await phone.reload();
-	await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible();
-	await expect(phone.getByTestId('player-status-row')).toHaveCount(0);
-	await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible();
-	// The room is still in Your games, to join again.
-	await phone.goto('/join');
-	await expect(phone.getByTestId('recent-rooms').getByRole('button')).toHaveCount(1);
-	await context.close();
-});
+		const { url } = await offlineCode('https://grimbinder.com', { json: short });
+		const context = await browser.newContext({ ...testInfo.project.use });
+		const phone = await context.newPage();
+		await aimCamera(phone, qrSrc(renderSVG(url, { border: 2 })));
+		await phone.goto(`/join/${code}`);
+		await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+		await phone.goto('/join');
+		await phone.getByRole('button', { name: 'Scan a code' }).tap();
+		await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible({
+			timeout: 15_000
+		});
+		await expect(phone.getByTestId('offline-game')).toBeVisible();
+		// The room is still open, but the phone left it, so reopening the app keeps the script.
+		await phone.reload();
+		await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible();
+		await expect(phone.getByTestId('player-status-row')).toHaveCount(0);
+		await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible();
+		// The room is still in Your games, to join again.
+		await phone.goto('/join');
+		await expect(phone.getByTestId('recent-rooms').getByRole('button')).toHaveCount(1);
+		await context.close();
+	}
+);
 
 test("an animated code's frame opened by the camera app opens the scanner in the app", async ({
 	browser

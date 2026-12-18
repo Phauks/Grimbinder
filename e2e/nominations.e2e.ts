@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
 
@@ -126,168 +126,182 @@ test('the chooser marks who has nominated and been nominated today', async ({ pa
 	await expect(row(page, title, 4).getByTestId('chooser-nominated-mark')).toHaveCount(1);
 });
 
-test('a dead player may be nominated but is not offered as a nominator', async ({ page }) => {
-	// Trevor (2026-10-24): "a dead player can be nominated but not be the nominator".
-	await startGame(page);
-	await trackNominations(page);
-	const seat = await openSeat(page, 4);
-	await seat.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	await expect(seat.getByTestId('sheet-nominated')).toBeDisabled();
-	await closeSheet(page);
-	const dead = page.getByTestId('seat').nth(3);
-	await expect(dead.getByTestId('nominator-mark')).toHaveCount(0);
-	await expect(dead.getByTestId('nominated-mark')).toHaveCount(1);
-	// Their marks ask who nominated them.
-	await dead.getByTestId('nomination-marks').tap();
-	const by = page.getByRole('dialog', { name: /^Who nominated Seat 4\s?\?$/ });
-	await expect(by).toBeVisible();
-	await page.keyboard.press('Escape');
-	await expect(by).toBeHidden();
-	// Not offered as the nominator of anyone else.
-	const other = await openSeat(page, 6);
-	await other.getByTestId('sheet-nominated-by').tap();
-	const chooser = page.getByRole('dialog', { name: /^Who nominated Seat 6\s?\?$/ });
-	await expect(chooser.getByText('Seat 5', { exact: true })).toBeVisible();
-	await expect(chooser.getByText('Seat 4', { exact: true })).toHaveCount(0);
-	// But they may be nominated.
-	await page.keyboard.press('Escape');
-	await expect(chooser).toBeHidden();
-	await closeSheet(page);
-	await nominate(page, 1, 4);
-	await expect(dead.getByTestId('nominated-mark').and(page.locator('[data-on]'))).toHaveCount(1);
-});
+test(
+	'a dead player may be nominated but is not offered as a nominator',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-24): "a dead player can be nominated but not be the nominator".
+		await startGame(page);
+		await trackNominations(page);
+		const seat = await openSeat(page, 4);
+		await seat.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		await expect(seat.getByTestId('sheet-nominated')).toBeDisabled();
+		await closeSheet(page);
+		const dead = page.getByTestId('seat').nth(3);
+		await expect(dead.getByTestId('nominator-mark')).toHaveCount(0);
+		await expect(dead.getByTestId('nominated-mark')).toHaveCount(1);
+		// Their marks ask who nominated them.
+		await dead.getByTestId('nomination-marks').tap();
+		const by = page.getByRole('dialog', { name: /^Who nominated Seat 4\s?\?$/ });
+		await expect(by).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(by).toBeHidden();
+		// Not offered as the nominator of anyone else.
+		const other = await openSeat(page, 6);
+		await other.getByTestId('sheet-nominated-by').tap();
+		const chooser = page.getByRole('dialog', { name: /^Who nominated Seat 6\s?\?$/ });
+		await expect(chooser.getByText('Seat 5', { exact: true })).toBeVisible();
+		await expect(chooser.getByText('Seat 4', { exact: true })).toHaveCount(0);
+		// But they may be nominated.
+		await page.keyboard.press('Escape');
+		await expect(chooser).toBeHidden();
+		await closeSheet(page);
+		await nominate(page, 1, 4);
+		await expect(dead.getByTestId('nominated-mark').and(page.locator('[data-on]'))).toHaveCount(1);
+	}
+);
 
-test('a Banshee the Demon killed nominates twice a day and votes twice with no token', async ({
-	page
-}) => {
-	// Trevor (2026-10-24): "build special parameters for banshee to function". Killed by the
-	// Demon, the Banshee may nominate twice a day and vote twice on every nomination, with no
-	// vote token (https://wiki.bloodontheclocktower.com/Banshee).
-	await startGame(page);
-	await trackNominations(page);
-	let seat = await openSeat(page, 1);
-	await seat.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: 'Banshee', exact: true }).tap();
-	await seat.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	// Its death asks to place Has Ability; left off, the votes come from the death's cause.
-	await page
-		.getByRole('alertdialog', { name: 'Use the Banshee’s ability?' })
-		.getByRole('button', { name: 'Cancel', exact: true })
-		.tap();
-	// No ghost vote to spend: two votes on every nomination.
-	await expect(seat.getByRole('button', { name: 'Ghost vote' })).toBeDisabled();
-	await expect(seat.getByRole('button', { name: 'Ghost vote' })).toContainText('2 votes');
-	await closeSheet(page);
-	const banshee = page.getByTestId('seat').first();
-	await expect(banshee).toHaveAttribute('aria-label', /dead, 2 votes per nomination/);
-	await expect(banshee.getByTestId('nominator-mark')).toHaveCount(1);
-	// Two nominations, each its own entry, with no warning.
-	await nominate(page, 1, 3);
-	await nominate(page, 1, 5);
-	await expect(page.getByText('That player has already nominated today.')).toHaveCount(0);
-	seat = await openSeat(page, 1);
-	await expect(seat.getByTestId('sheet-nominated')).toHaveText('Seat 3, Seat 5');
-	await closeSheet(page);
-	for (const nominee of [3, 5])
-		await expect(
-			page
-				.getByTestId('seat')
-				.nth(nominee - 1)
-				.getByTestId('nominated-mark')
-				.and(page.locator('[data-on]'))
-		).toHaveCount(1);
-});
-
-test('after the day’s first execution the Butcher nominates again, with no warning', async ({
-	page
-}) => {
-	// Trevor (2026-10-26): nomination tracking accounts for the Butcher's extra nomination. After
-	// the day's first execution, the Butcher may nominate again, even a player already
-	// nominated (https://wiki.bloodontheclocktower.com/Butcher). Here the Virgin's execution of
-	// a Townsfolk nominator is that first execution, as it keeps the day going
-	// (https://wiki.bloodontheclocktower.com/Virgin).
-	await startGame(page);
-	await trackNominations(page);
-	for (const [number, name, offScript] of [
-		[1, 'Butcher', true],
-		[2, 'Chef', false],
-		[3, 'Virgin', false]
-	] as const) {
-		const seat = await openSeat(page, number);
+test(
+	'a Banshee the Demon killed nominates twice a day and votes twice with no token',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-24): "build special parameters for banshee to function". Killed by the
+		// Demon, the Banshee may nominate twice a day and vote twice on every nomination, with no
+		// vote token (https://wiki.bloodontheclocktower.com/Banshee).
+		await startGame(page);
+		await trackNominations(page);
+		let seat = await openSeat(page, 1);
 		await seat.getByRole('button', { name: 'Choose' }).first().tap();
-		const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
-		if (offScript) await picker.getByText('Include characters not on the script').tap();
-		await picker.getByRole('button', { name: new RegExp(`^${name}(,|$)`) }).tap();
-		// A Traveller asks for their alignment.
-		if (offScript)
-			await page
-				.getByRole('dialog', { name: 'Alignment' })
-				.getByRole('button', { name: 'Decide later' })
-				.tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: 'Banshee', exact: true }).tap();
+		await seat.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
+		// Its death asks to place Has Ability; left off, the votes come from the death's cause.
+		await page
+			.getByRole('alertdialog', { name: 'Use the Banshee’s ability?' })
+			.getByRole('button', { name: 'Cancel', exact: true })
+			.tap();
+		// No ghost vote to spend: two votes on every nomination.
+		await expect(seat.getByRole('button', { name: 'Ghost vote' })).toBeDisabled();
+		await expect(seat.getByRole('button', { name: 'Ghost vote' })).toContainText('2 votes');
+		await closeSheet(page);
+		const banshee = page.getByTestId('seat').first();
+		await expect(banshee).toHaveAttribute('aria-label', /dead, 2 votes per nomination/);
+		await expect(banshee.getByTestId('nominator-mark')).toHaveCount(1);
+		// Two nominations, each its own entry, with no warning.
+		await nominate(page, 1, 3);
+		await nominate(page, 1, 5);
+		await expect(page.getByText('That player has already nominated today.')).toHaveCount(0);
+		seat = await openSeat(page, 1);
+		await expect(seat.getByTestId('sheet-nominated')).toHaveText('Seat 3, Seat 5');
+		await closeSheet(page);
+		for (const nominee of [3, 5])
+			await expect(
+				page
+					.getByTestId('seat')
+					.nth(nominee - 1)
+					.getByTestId('nominated-mark')
+					.and(page.locator('[data-on]'))
+			).toHaveCount(1);
+	}
+);
+
+test(
+	'after the day’s first execution the Butcher nominates again, with no warning',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// Trevor (2026-10-26): nomination tracking accounts for the Butcher's extra nomination. After
+		// the day's first execution, the Butcher may nominate again, even a player already
+		// nominated (https://wiki.bloodontheclocktower.com/Butcher). Here the Virgin's execution of
+		// a Townsfolk nominator is that first execution, as it keeps the day going
+		// (https://wiki.bloodontheclocktower.com/Virgin).
+		await startGame(page);
+		await trackNominations(page);
+		for (const [number, name, offScript] of [
+			[1, 'Butcher', true],
+			[2, 'Chef', false],
+			[3, 'Virgin', false]
+		] as const) {
+			const seat = await openSeat(page, number);
+			await seat.getByRole('button', { name: 'Choose' }).first().tap();
+			const picker = page.getByRole('dialog', { name: `Character for Seat ${number}` });
+			if (offScript) await picker.getByText('Include characters not on the script').tap();
+			await picker.getByRole('button', { name: new RegExp(`^${name}(,|$)`) }).tap();
+			// A Traveller asks for their alignment.
+			if (offScript)
+				await page
+					.getByRole('dialog', { name: 'Alignment' })
+					.getByRole('button', { name: 'Decide later' })
+					.tap();
+			await closeSheet(page);
+		}
+		await nominate(page, 1, 4);
+		await nominate(page, 2, 3);
+		const ask = page.getByRole('alertdialog', { name: /^Virgin: execute/ });
+		await ask.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(ask).toBeHidden();
+		// The Butcher nominates again, Seat 4 a second time: a new nomination, no warning.
+		await nominate(page, 1, 4);
+		await expect(page.getByText('That player has already nominated today.')).toHaveCount(0);
+		await expect(page.getByText('That player has already been nominated today.')).toHaveCount(0);
+		const seat = await openSeat(page, 1);
+		await expect(seat.getByTestId('sheet-nominated')).toHaveText('Seat 4, Seat 4');
 		await closeSheet(page);
 	}
-	await nominate(page, 1, 4);
-	await nominate(page, 2, 3);
-	const ask = page.getByRole('alertdialog', { name: /^Virgin: execute/ });
-	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(ask).toBeHidden();
-	// The Butcher nominates again, Seat 4 a second time: a new nomination, no warning.
-	await nominate(page, 1, 4);
-	await expect(page.getByText('That player has already nominated today.')).toHaveCount(0);
-	await expect(page.getByText('That player has already been nominated today.')).toHaveCount(0);
-	const seat = await openSeat(page, 1);
-	await expect(seat.getByTestId('sheet-nominated')).toHaveText('Seat 4, Seat 4');
-	await closeSheet(page);
-});
+);
 
-test('while the Bishop’s ability works, a nomination is recorded with a warning', async ({
-	page
-}) => {
-	// https://wiki.bloodontheclocktower.com/Bishop: only the Storyteller nominates. The app warns
-	// and still records it, with the nominator the Storyteller picked (warn, never lock).
-	await startGame(page);
-	await trackNominations(page);
-	const seat = await openSeat(page, 1);
-	await seat.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: /^Bishop(,|$)/ }).tap();
-	await page
-		.getByRole('dialog', { name: 'Alignment' })
-		.getByRole('button', { name: 'Decide later' })
-		.tap();
-	await closeSheet(page);
-	await nominate(page, 2, 3);
-	await expect(page.getByText('Only the Storyteller may nominate now.')).toBeVisible();
-	const nominator = await openSeat(page, 2);
-	await expect(nominator.getByTestId('sheet-nominated')).toHaveText('Seat 3');
-	await closeSheet(page);
-});
+test(
+	'while the Bishop’s ability works, a nomination is recorded with a warning',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Bishop: only the Storyteller nominates. The app warns
+		// and still records it, with the nominator the Storyteller picked (warn, never lock).
+		await startGame(page);
+		await trackNominations(page);
+		const seat = await openSeat(page, 1);
+		await seat.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: /^Bishop(,|$)/ }).tap();
+		await page
+			.getByRole('dialog', { name: 'Alignment' })
+			.getByRole('button', { name: 'Decide later' })
+			.tap();
+		await closeSheet(page);
+		await nominate(page, 2, 3);
+		await expect(page.getByText('Only the Storyteller may nominate now.')).toBeVisible();
+		const nominator = await openSeat(page, 2);
+		await expect(nominator.getByTestId('sheet-nominated')).toHaveText('Seat 3');
+		await closeSheet(page);
+	}
+);
 
-test('a nomination by a spent Golem warns, naming the Golem as a badge', async ({ page }) => {
-	// https://wiki.bloodontheclocktower.com/Golem: the Golem may nominate once per game. The app
-	// warns and still records it (warn, never lock); the toast shows the Golem as a badge
-	// (Trevor, 2026-11-02).
-	await startGame(page);
-	await trackNominations(page);
-	const seat = await openSeat(page, 1);
-	await seat.getByRole('button', { name: 'Choose' }).first().tap();
-	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
-	await picker.getByText('Include characters not on the script').tap();
-	await picker.getByRole('button', { name: /^Golem(,|$)/ }).tap();
-	await closeSheet(page);
-	// May Not Nominate marks the Golem's nomination spent.
-	await putReminder(page, 'May Not Nominate', 1);
-	// The off-script notes clear first, as only a few toasts show at once.
-	await expect(page.locator('[data-scope="toast"][data-part="root"]')).toHaveCount(0);
-	await nominate(page, 1, 3);
-	const note = page
-		.locator('[data-scope="toast"][data-part="description"]')
-		.filter({ hasText: 'may not nominate again this game' });
-	await expect(note).toHaveText(/That player \(\s*Golem\s*\) may not nominate again this game\./);
-	await expect(note.getByText('Golem')).toBeVisible();
-});
+test(
+	'a nomination by a spent Golem warns, naming the Golem as a badge',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		// https://wiki.bloodontheclocktower.com/Golem: the Golem may nominate once per game. The app
+		// warns and still records it (warn, never lock); the toast shows the Golem as a badge
+		// (Trevor, 2026-11-02).
+		await startGame(page);
+		await trackNominations(page);
+		const seat = await openSeat(page, 1);
+		await seat.getByRole('button', { name: 'Choose' }).first().tap();
+		const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
+		await picker.getByText('Include characters not on the script').tap();
+		await picker.getByRole('button', { name: /^Golem(,|$)/ }).tap();
+		await closeSheet(page);
+		// May Not Nominate marks the Golem's nomination spent.
+		await putReminder(page, 'May Not Nominate', 1);
+		// The off-script notes clear first, as only a few toasts show at once.
+		await expect(page.locator('[data-scope="toast"][data-part="root"]')).toHaveCount(0);
+		await nominate(page, 1, 3);
+		const note = page
+			.locator('[data-scope="toast"][data-part="description"]')
+			.filter({ hasText: 'may not nominate again this game' });
+		await expect(note).toHaveText(/That player \(\s*Golem\s*\) may not nominate again this game\./);
+		await expect(note.getByText('Golem')).toBeVisible();
+	}
+);

@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
+import { openTab } from './tabs.ts';
 
 // Chat in online play (Trevor, 2026-12-17: "chats are separate, not one long chain"; he picked
 // "A: list of chats, then one chat" on a phone, both side by side where there is room). Replies,
@@ -34,7 +35,7 @@ async function joinSeated(
 	await openProfile(phone);
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await phone
 		.getByTestId('grim-seat')
 		.nth(seat - 1)

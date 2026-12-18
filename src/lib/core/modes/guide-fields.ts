@@ -7,10 +7,14 @@ import type { ModeSection, RuleOnlySection } from './types.ts';
 
 /**
  * The rolling revision of the format while it is developed (Trevor, 2026-10-18): it goes up
- * with every change to the format, however small. A numbered version replaces it at launch.
- * A file may say which revision it was written for in `revision`; it is read either way.
+ * with every change to the format, however small. A file says which revision it was written
+ * for in `revision`; from `KEPT_FROM_REVISION` on it is upgraded as it is read (kept-files.ts),
+ * so raising this needs that file's step too.
  */
-export const GAME_MODE_REVISION = 23;
+export const GAME_MODE_REVISION = 25;
+
+/** The first revision whose files every later build reads (kept-files.ts, Trevor 2026-12-17). */
+export const KEPT_FROM_REVISION = 22;
 
 export interface GuideField {
 	name: string;

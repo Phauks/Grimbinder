@@ -1,4 +1,4 @@
-import { openNotes } from './tabs.ts';
+import { openNotes, openTab } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNothingCovered } from './occlusion.ts';
 import { pickNumber } from './number-select.ts';
@@ -86,16 +86,22 @@ test("the Storyteller's player view after Game over covers nothing", async ({ pa
 	await expect(view.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
 	await expectNothingCovered(page, view);
 
+	// A phone's bar along the bottom of the game screen (PaneScreen); beside the pane there is
+	// none.
 	const scroll = view.getByTestId('script-scroll');
-	const bar = view.getByRole('tablist');
+	const bar = view.getByTestId('player-screen-bar');
+	const atBottom = async () => {
+		if (!(await bar.count())) return;
+		const scrollBox = (await scroll.boundingBox())!;
+		await expectBarAtBottom(bar, scrollBox.y + scrollBox.height);
+	};
 	await foldNotes(await openNotes(view));
-	const scrollBox = (await scroll.boundingBox())!;
-	await expectBarAtBottom(bar, scrollBox.y + scrollBox.height);
+	await atBottom();
 	await expectNothingCovered(page, view);
-	// Back to a long tab and to the short one again: the bar stays put.
-	await view.getByRole('tab', { name: 'Script' }).tap();
+	// Back to a long view and to the short one again: the bar stays put.
+	await openTab(view, 'Script');
 	await openNotes(view);
-	await expectBarAtBottom(bar, scrollBox.y + scrollBox.height);
+	await atBottom();
 });
 
 test('the players’ screen covers nothing, on paper or the theme', async ({ page }) => {
@@ -109,13 +115,13 @@ test('the players’ screen covers nothing, on paper or the theme', async ({ pag
 		if (!paper) await page.getByRole('button', { name: 'Trouble Brewing', exact: true }).tap();
 		await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
 		await expectNothingCovered(page);
-		await page.getByRole('tab', { name: 'Night' }).tap();
+		await openTab(page, 'Night');
 		await expectNothingCovered(page);
 		const notes = await openNotes(page);
 		await expectNothingCovered(page);
 		await foldNotes(notes);
 		await expectBarAtBottom(page.getByRole('tablist'), page.viewportSize()!.height);
-		await page.getByRole('tab', { name: 'Script' }).tap();
+		await openTab(page, 'Script');
 	}
 });
 

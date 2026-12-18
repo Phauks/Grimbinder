@@ -1,5 +1,6 @@
+import { expectOnGrim } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openPlayers } from './players.ts';
 
@@ -71,7 +72,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 	await expect(last).toHaveAccessibleName('Last game: Trouble Brewing');
 	await last.tap();
 	await expect(page).toHaveURL(/\/play$/);
-	await expect(page.getByRole('tab', { name: 'Grim' })).toHaveAttribute('aria-selected', 'true');
+	await expectOnGrim(page);
 });
 
 async function newGame(page: Page) {

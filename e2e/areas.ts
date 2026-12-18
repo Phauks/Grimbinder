@@ -86,6 +86,14 @@ export const E2E_AREAS: E2eArea[] = [
 			'homebrew-icon-fallback.e2e.ts',
 			'if-chosen.e2e.ts',
 			'imposter.e2e.ts',
+			'undercover.e2e.ts',
+			'spyfall.e2e.ts',
+			'insider.e2e.ts',
+			'werewords.e2e.ts',
+			'one-night.e2e.ts',
+			'cheese-thief.e2e.ts',
+			'secret-hitler.e2e.ts',
+			'fake-artist.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',
@@ -139,6 +147,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
@@ -193,7 +202,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'players-status.e2e.ts',
 			'start-flow.e2e.ts',
 			'timer-wake-lock.e2e.ts',
-			'traveller-pick.e2e.ts'
+			'traveller-pick.e2e.ts',
+			'werewolf-reveal.e2e.ts'
 		],
 		features: ['day', 'game', 'late-player', 'history']
 	},
@@ -278,7 +288,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-rating.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',
-			'scripts.e2e.ts'
+			'scripts.e2e.ts',
+			'workshop.e2e.ts'
 		],
 		features: [
 			'scripts',
@@ -289,7 +300,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-lab',
 			'mode-builder',
 			'reference',
-			'glossary'
+			'glossary',
+			'workshop'
 		]
 	}
 ];

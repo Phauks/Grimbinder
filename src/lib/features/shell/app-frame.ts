@@ -24,12 +24,54 @@ const READY = 'grimbinder:lab-ready';
 export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
-/** A game's own screen that is not in the menu: Imposter's, which New game opens. */
-export type GamePage = '/imposter';
+/** A game's own screen that is not in the menu: a word or election game's, which New game opens. */
+export type GamePage =
+	| '/imposter'
+	| '/undercover'
+	| '/spyfall'
+	| '/insider'
+	| '/werewords'
+	| '/fake-artist'
+	| '/secret-hitler'
+	| '/one-night'
+	| '/cheese-thief';
+const GAME_PAGES: readonly GamePage[] = [
+	'/imposter',
+	'/undercover',
+	'/spyfall',
+	'/insider',
+	'/werewords',
+	'/fake-artist',
+	'/secret-hitler',
+	'/one-night',
+	'/cheese-thief'
+];
 
 /** A frame page's address. */
-export const pagePath = (to: NavItem['path'] | GamePage): string =>
-	to === '/imposter' ? resolve('/imposter') : navHref(to);
+export function pagePath(to: NavItem['path'] | GamePage): string {
+	switch (to) {
+		case '/imposter':
+			return resolve('/imposter');
+		case '/undercover':
+			return resolve('/undercover');
+		case '/spyfall':
+			return resolve('/spyfall');
+		case '/insider':
+			return resolve('/insider');
+		case '/werewords':
+			return resolve('/werewords');
+		case '/fake-artist':
+			return resolve('/fake-artist');
+		case '/secret-hitler':
+			return resolve('/secret-hitler');
+		case '/one-night':
+			return resolve('/one-night');
+		case '/cheese-thief':
+			return resolve('/cheese-thief');
+		default:
+			return navHref(to);
+	}
+}
 
 /** A game id as the app makes them: letters, digits and hyphens only. */
 const GAME_ID = /^[\w-]+$/;
@@ -39,7 +81,7 @@ const VIEWS: readonly string[] = Object.values(PANE_VIEWS).flat();
 /** The pages a frame may be sent to: the menu's own, never any other address. */
 const PAGES: ReadonlySet<string> = new Set(
 	[...NAV_SECTIONS.flatMap((s) => s.items), ...APP_ITEMS].map((item) => item.path as string)
-).union(new Set(['/imposter']));
+).union(new Set(GAME_PAGES));
 
 const fromThisApp = (event: MessageEvent, from: Window | null | undefined) =>
 	event.origin === location.origin && !!from && event.source === from;

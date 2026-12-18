@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BRAND } from '#lib/core/brand.ts';
 import { recordError } from './app-error.ts';
 import {
 	diagnosticsFileName,
@@ -62,7 +63,7 @@ describe('setDiagnostic', () => {
 describe('formatting', () => {
 	it('names the download by date and formats sizes', () => {
 		expect(diagnosticsFileName(sample.gatheredAt)).toBe(
-			'grim-games-diagnostics-2026-10-16-200000.txt'
+			`${BRAND.fileSlug}-diagnostics-2026-10-16-200000.txt`
 		);
 		expect(formatBytes(2_500_000)).toBe('2.5 MB');
 		expect(formatBytes(12_400)).toBe('12 KB');

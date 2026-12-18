@@ -18,7 +18,7 @@
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
-	import { TYPE_LABELS } from '#lib/features/reference/labels.ts';
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import type { SetupGamePort } from '#lib/features/setup/game-port.ts';
 	import { setupSelection } from '#lib/features/setup/selection.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -202,7 +202,7 @@
 		{#each rowTypes as type, i (i)}
 			{@const extra = rows[i]}
 			<li class="extra">
-				<span class="muted">{TYPE_LABELS[type]}</span>
+				<span class="muted">{typeLabel(type)}</span>
 				<span class="pick">
 					{#if extra}
 						<CharacterPiece template="badge" characterId={extra.id} character={extra} />
@@ -213,7 +213,7 @@
 				<span class="tools">
 					<IconButton
 						icon="search"
-						label={t('modes.extras.choose', { type: TYPE_LABELS[type] })}
+						label={t('modes.extras.choose', { type: typeLabel(type) })}
 						disabled={official.length === 0}
 						onclick={() => {
 							choosing = i;
@@ -224,12 +224,12 @@
 						icon="random"
 						label={extra
 							? t('modes.extras.rollOne', { name: extra.name })
-							: t('modes.extras.rollType', { type: TYPE_LABELS[type] })}
+							: t('modes.extras.rollType', { type: typeLabel(type) })}
 						disabled={official.length === 0}
 						onclick={() => rollOne(i)}
 					/>
 					<DeleteButton
-						label={t('modes.extras.clear', { type: TYPE_LABELS[type] })}
+						label={t('modes.extras.clear', { type: typeLabel(type) })}
 						disabled={!extra}
 						onclick={() => set(i, undefined)}
 					/>
@@ -263,7 +263,7 @@
 
 <Dialog
 	bind:open={picking}
-	title={t('modes.extras.choose', { type: TYPE_LABELS[rowTypes[choosing] ?? 'townsfolk'] })}
+	title={t('modes.extras.choose', { type: typeLabel(rowTypes[choosing] ?? 'townsfolk') })}
 	size="full"
 >
 	<CharacterPicker

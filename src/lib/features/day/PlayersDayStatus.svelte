@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dayLabel, gameRuleset, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { untrack } from 'svelte';
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
 	import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
@@ -79,10 +80,10 @@
 		phase.kind === 'setup'
 			? t('day.setup')
 			: phase.kind === 'night'
-				? t('day.nightNumber', { number: phase.number })
+				? nightLabel(phase.number)
 				: phase.kind === 'town'
 					? t('day.town')
-					: t('day.titleNumber', { number: phase.number })
+					: dayLabel(phase.number)
 	);
 
 	let countsOpen = $state(false);
@@ -97,7 +98,9 @@
 		const lookup = characters?.() ?? officialData.current?.byId;
 		return seats && lookup ? townVoting(seats, lookup) : {};
 	});
-	const counts = $derived(!showsConnected && seats ? townCounts(seats, table) : undefined);
+	const counts = $derived(
+		!showsConnected && seats ? townCounts(seats, table, gameRuleset()) : undefined
+	);
 	const taps = $derived(showsConnected || !!counts);
 	const aliveLabel = $derived(
 		counts && t('day.aliveLabel', { count: counts.alive, total: counts.total })
@@ -106,7 +109,9 @@
 		counts &&
 			(table.noMajority
 				? t('day.count.mostVotes')
-				: t('day.votesBadgeLabel', { count: counts.needed, alive: counts.alive }))
+				: counts.needed === undefined
+					? undefined
+					: t('day.votesBadgeLabel', { count: counts.needed, alive: counts.alive }))
 	);
 	const exileLabel = $derived(
 		counts?.exile !== undefined
@@ -213,9 +218,7 @@
 	<span class="words">
 		<span class="title">{title}</span>
 		<!-- Town says which day it is too. -->
-		{#if phase.kind === 'town'}<span class="day"
-				>{t('day.titleNumber', { number: phase.number })}</span
-			>{/if}
+		{#if phase.kind === 'town'}<span class="day">{dayLabel(phase.number)}</span>{/if}
 	</span>
 	{#if wide}
 		<!-- Kept in every phase, so the row never changes height. -->
@@ -357,11 +360,14 @@
 					})}</CountBadge
 				><span>{aliveLabel}</span>
 			</li>
-			<li>
-				<CountBadge kind="votes" label={votesLabel!} testid="players-votes-needed"
-					><Icon name="vote" />{counts.needed}</CountBadge
-				><span>{votesLabel}</span>
-			</li>
+			<!-- None in a game with no day vote the app counts (its day part is none). -->
+			{#if counts.needed !== undefined}
+				<li>
+					<CountBadge kind="votes" label={votesLabel!} testid="players-votes-needed"
+						><Icon name="vote" />{counts.needed}</CountBadge
+					><span>{votesLabel}</span>
+				</li>
+			{/if}
 			{#if counts.exile !== undefined}
 				<!-- Only while a living Traveller is in play: nobody else can be exiled. -->
 				<li>
@@ -370,11 +376,13 @@
 					><span>{exileLabel}</span>
 				</li>
 			{/if}
-			<li>
-				<CountBadge kind="ghost" label={ghostLabel!} testid="players-ghost-votes"
-					><Icon name="ghostVote" weight="fill" />{counts.ghostVotes}</CountBadge
-				><span>{ghostLabel}</span>
-			</li>
+			<!-- None in a game whose dead don't vote (Werewolf). -->
+			{#if gameRuleset().death.vote !== 'none'}
+				<li>
+					<CountBadge kind="ghost" label={ghostLabel!} testid="players-ghost-votes"
+						><Icon name="ghostVote" weight="fill" />{counts.ghostVotes}</CountBadge
+					><span>{ghostLabel}</span>
+				</li>{/if}
 		</ul>
 	</Dialog>
 {/if}

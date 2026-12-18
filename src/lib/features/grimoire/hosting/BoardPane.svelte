@@ -1,31 +1,38 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
-	import BesidePane from '#lib/ui/layout/BesidePane.svelte';
+	import { paneSubjects, sidePane, type PaneTab } from '#lib/features/room/side-pane.svelte.ts';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { besidePlacement, rootRem, type BesidePlacement } from '#lib/ui/layout/beside.ts';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import StorytellerPane from './StorytellerPane.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import { playersWaiting } from './players-waiting.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
 	import HistoryDialog from '#lib/features/grimoire/HistoryDialog.svelte';
-	import DayCounts from '#lib/features/day/DayCounts.svelte';
-	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
 
 	/**
 	 * The board with the Storyteller's pane: the Day, the Night, Game notes and Players (the grim
 	 * as the home screen, Trevor 2026-11-16). Beside it where the screen is wide, under it on an
 	 * upright tablet, as player Notes are (plan E3), and always shown there, so the board never
-	 * changes size; over the screen on a phone, which has room for neither. A spectator's board
-	 * has the same pane, to read (Trevor, 2026-11-18).
+	 * changes size; over the board on a phone, which has room for neither, its subject picked
+	 * from the bar along the bottom (PaneScreen). A spectator's board has the same pane, to read
+	 * (Trevor, 2026-11-18).
 	 */
 	interface Props {
 		grimoire: Grimoire;
 		watching: boolean;
 		/** Showing the Grimoire to a player: the pane keeps its place, empty. */
 		hidden?: boolean;
+		/**
+		 * The board's height in a box smaller than the screen (Grim view's dialog), in pixels;
+		 * by default the screen's.
+		 */
+		boxHeight?: number;
 		/** Where the pane shows beside the board, if it can (none on a phone). */
 		beside?: BesidePlacement;
 		/** The Day tab's contents. */
@@ -44,6 +51,7 @@
 		grimoire,
 		watching,
 		hidden = false,
+		boxHeight,
 		beside = $bindable(),
 		day,
 		night,
@@ -61,19 +69,31 @@
 	$effect(() => {
 		sidePane.beside = !!beside;
 	});
+
+	const host = roomHost();
+	const gameCall = gameCallOf();
+	const tabs = $derived<{ value: PaneTab; label: string; icon: IconSlot }[]>([
+		{ value: 'board', label: t('room.pane.board'), icon: 'grimoire' },
+		...paneSubjects(watching, playersWaiting(host, gameCall?.call))
+	]);
+	// A spectator's bar has no Players: the pane shows Game in its place (StorytellerPane).
+	const tab = $derived(tabs.some((own) => own.value === sidePane.tab) ? sidePane.tab : 'game');
 </script>
 
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} />
 
 <!-- The board's height, the screen's within its safe areas, unless it shares it (--panel-room). -->
 <div class="board-pane">
-	<BesidePane
+	<PaneScreen
 		placement={beside}
 		label={t('room.players.pane')}
-		room="var(--board-room)"
-		solid
-		pane={beside ? pane : undefined}
-		><CallBeside toolbar>{@render children()}</CallBeside></BesidePane
+		room={boxHeight ? `${boxHeight}px` : 'var(--board-room)'}
+		edge={!boxHeight}
+		{tabs}
+		value={tab}
+		onChoose={(chosen) => sidePane.choose(chosen)}
+		locked={hidden}
+		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
 	>
 </div>
 
@@ -106,43 +126,13 @@
 {/snippet}
 {#snippet historyView()}<HistoryDialog inline {grimoire} />{/snippet}
 
-<!-- On a phone the day's counts sit small in the sheet's header, so the views gain a row
-     (Trevor, 2026-11-19, "B Header, compact"), on every view, in the title's place, from the left
-     (2026-11-20: "they should be on every screen on the top"; "Remove "Game" From header"). The
-     title is still read out. -->
-{#snippet dayCounts()}<DayCounts game={new LiveDay(grimoire.open)} compact />{/snippet}
-
 {#snippet pane()}
-	<div class="side-pane" data-at={beside} inert={hidden}>
+	<div class="side-pane" data-at={beside ?? 'over'} inert={hidden}>
 		{#if !hidden}{@render paneBody()}{/if}
 	</div>
 {/snippet}
 
-<Dialog
-	bind:open={() => sidePane.open && !beside, (on) => (sidePane.open = on)}
-	title={t('room.players.pane')}
-	size="full"
-	scroll={false}
-	headActions={dayCounts}
-	titleHidden
->
-	<div class="sheet-pane">
-		{@render paneBody()}
-	</div>
-</Dialog>
-
 <style>
-	/* On a phone each tab's scroll box reaches into the sheet's side padding, so a band reaching
-	   out (Collapsible) is not cut off at the scroll box's edge. */
-	.sheet-pane {
-		--pane-gutter: var(--space-2);
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-height: 0;
-		height: 100%;
-		margin-inline: calc(-1 * var(--pane-gutter));
-	}
 	.board-pane {
 		--board-room: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 	}

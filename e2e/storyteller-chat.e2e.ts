@@ -3,6 +3,7 @@ import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { openChat, phoneChat, words } from './storyteller-chat.ts';
+import { openTab } from './tabs.ts';
 
 // The Storyteller chat (Trevor, 2026-12-17: chat takes over players' messages to the
 // Storyteller, "Yes, as a two-way chat"; "Chat directionality is a game rule, that may depend if
@@ -30,7 +31,7 @@ test('players message the Storyteller one-way at a table, and both write once th
 	await openProfile(phone);
 	await setPlayerName(phone, 'Ann');
 	await phone.keyboard.press('Escape');
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await phone.getByTestId('grim-seat').first().tap();
 	await phone
 		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })

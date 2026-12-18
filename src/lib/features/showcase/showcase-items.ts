@@ -136,6 +136,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/new' }
 			},
 			{
+				id: 'how-to-win',
+				icon: 'feedback',
+				title: 'showcase.howToWin',
+				line: 'showcase.howToWinLine',
+				target: { page: '/new' }
+			},
+			{
 				id: 'imposter',
 				icon: 'players',
 				title: 'showcase.imposter',
@@ -143,18 +150,67 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/imposter' }
 			},
 			{
+				id: 'undercover',
+				icon: 'players',
+				title: 'showcase.undercover',
+				line: 'showcase.undercoverLine',
+				target: { page: '/undercover' }
+			},
+			{
+				id: 'spyfall',
+				icon: 'players',
+				title: 'showcase.spyfall',
+				line: 'showcase.spyfallLine',
+				target: { page: '/spyfall' }
+			},
+			{
+				id: 'insider',
+				icon: 'players',
+				title: 'showcase.insider',
+				line: 'showcase.insiderLine',
+				target: { page: '/insider' }
+			},
+			{
+				id: 'werewords',
+				icon: 'players',
+				title: 'showcase.werewords',
+				line: 'showcase.werewordsLine',
+				target: { page: '/werewords' }
+			},
+			{
+				id: 'secret-hitler',
+				icon: 'players',
+				title: 'showcase.secretHitler',
+				line: 'showcase.secretHitlerLine',
+				target: { page: '/secret-hitler' }
+			},
+			{
+				id: 'fake-artist',
+				icon: 'players',
+				title: 'showcase.fakeArtist',
+				line: 'showcase.fakeArtistLine',
+				target: { page: '/fake-artist' }
+			},
+			{
+				id: 'one-night',
+				icon: 'players',
+				title: 'showcase.oneNight',
+				line: 'showcase.oneNightLine',
+				target: { page: '/one-night' }
+			},
+			{
+				id: 'cheese-thief',
+				icon: 'players',
+				title: 'showcase.cheeseThief',
+				line: 'showcase.cheeseThiefLine',
+				target: { page: '/cheese-thief' }
+			},
+			{
 				id: 'join',
 				icon: 'join',
 				title: 'showcase.join',
 				line: 'showcase.joinLine',
 				target: { page: '/join' }
-			},
-			{
-				id: 'public-games',
-				icon: 'players',
-				title: 'showcase.publicGames',
-				line: 'showcase.publicGamesLine',
-				target: { page: '/public-games' }
 			},
 			{
 				id: 'scripts',

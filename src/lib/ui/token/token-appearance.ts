@@ -109,16 +109,14 @@ export interface TokenAppearance {
 	/** The character's icon on character tokens and on reminder tokens, on ICON_SCALE. */
 	tokenIconScale: number;
 	reminderIconScale: number;
-	/** The character's name curved along the bottom of grimoire tokens (Trevor, 2026-10-16). */
-	boardNames: boolean;
 	/**
 	 * Night order numbers in badges on the sides of a character who acts on the first night
 	 * (left) and other nights (right) (Trevor, 2026-10-17). They replace the night leaves
 	 * (Trevor, 2026-12-17: "remove leaves, just turn to numbers").
 	 */
 	nightBadges: boolean;
-	/** Size of those badges, on the same 50% to 200% range. */
-	nightBadgeScale: number;
+	/** Size of the number badges on tokens (night order, reminder count), on the same 50% to 200% range. */
+	badgeScale: number;
 	/** The widest a reminder's words run, on REMINDER_LABEL_WIDTH. */
 	reminderLabelWidth: number;
 	/** Words too long for that width go onto more lines instead of ending in "…". */
@@ -139,8 +137,11 @@ export interface TokenAppearance {
 	inlineNameTextScale: number;
 	inlineNameIconScale: number;
 	inlineNameBadgeScale: number;
-	/** The top leaves that count a character's reminder tokens (Trevor, 2026-10-18). */
-	reminderLeaves: boolean;
+	/**
+	 * A number at the top that counts a character's reminder tokens (Trevor, 2026-10-18; a
+	 * number in place of the leaves, 2026-12-17).
+	 */
+	reminderCount: boolean;
 	/**
 	 * The highlight on reminders that belong to a held seat or the night's step (Trevor,
 	 * 2026-10-20: "reminder glow effects, on/off and how they look").
@@ -166,9 +167,8 @@ export const DEFAULT_TOKEN_APPEARANCE: TokenAppearance = {
 	reminderScale: 1,
 	tokenIconScale: 1,
 	reminderIconScale: 1,
-	boardNames: false,
 	nightBadges: true,
-	nightBadgeScale: 1,
+	badgeScale: 1,
 	reminderLabelWidth: 1.5,
 	reminderLabelWrap: false,
 	inlineReminderScale: 1,
@@ -177,7 +177,7 @@ export const DEFAULT_TOKEN_APPEARANCE: TokenAppearance = {
 	inlineNameTextScale: 1,
 	inlineNameIconScale: 1,
 	inlineNameBadgeScale: 1,
-	reminderLeaves: true,
+	reminderCount: true,
 	reminderHighlight: true,
 	reminderHighlightLook: 'ring'
 };
@@ -196,21 +196,14 @@ export function parseTokenAppearance(raw: unknown): TokenAppearance {
 		const value = saved[key];
 		if (typeof value === 'string' && HEX.test(value)) colours[key] = value.toLowerCase();
 	}
-	// One text colour covered both kinds of token before 2026-10-18. Settings saved since then
-	// always carry reminderLeaves, which came in the same change.
-	if (colours.ink && !colours.reminderInk && input.reminderLeaves === undefined)
-		colours.reminderInk = colours.ink;
 	return {
 		colours,
 		tokenScale: parseScale(input.tokenScale),
 		reminderScale: parseScale(input.reminderScale),
 		tokenIconScale: parseIconScale(input.tokenIconScale),
 		reminderIconScale: parseIconScale(input.reminderIconScale),
-		// Earlier builds' `namePlacement` and `playerNamePlacement` are dropped: the character
-		// name always curves along the edge and the player name is always a badge.
-		boardNames: input.boardNames === true,
 		nightBadges: input.nightBadges !== false,
-		nightBadgeScale: parseScale(input.nightBadgeScale),
+		badgeScale: parseScale(input.badgeScale),
 		reminderLabelWidth: parseLabelWidth(input.reminderLabelWidth),
 		reminderLabelWrap: input.reminderLabelWrap === true,
 		inlineReminderScale: parseScale(input.inlineReminderScale),
@@ -221,7 +214,7 @@ export function parseTokenAppearance(raw: unknown): TokenAppearance {
 		inlineNameBadgeScale: parseScale(input.inlineNameBadgeScale),
 		// Earlier builds' `inlineReminderIcons` is dropped: chips in text always show the
 		// owner's icon (Trevor, 2026-10-18).
-		reminderLeaves: input.reminderLeaves !== false,
+		reminderCount: input.reminderCount !== false,
 		reminderHighlight: input.reminderHighlight !== false,
 		reminderHighlightLook: oneOf(REMINDER_HIGHLIGHT_LOOKS, input.reminderHighlightLook, 'ring')
 		// Earlier builds' `reminderIcon` switch is dropped: the owner's icon always shows, and
@@ -233,7 +226,7 @@ export function parseTokenAppearance(raw: unknown): TokenAppearance {
 
 /**
  * The CSS variables to write after the theme's: the sizes (`--token-scale`,
- * `--reminder-scale`, `--night-badge-scale`) and reminder words (`--reminder-label-width`,
+ * `--reminder-scale`, `--token-badge-scale`) and reminder words (`--reminder-label-width`,
  * `--reminder-label-wrap`, a white-space value, and `--reminder-label-min`, so wrapped
  * words never get cut), names and reminders in text (`--inline-reminder-scale`, the words, `--inline-reminder-icon`,
  * `--inline-reminder-badge`, `--inline-name-text`, `--inline-name-icon`, `--inline-name-badge`),
@@ -249,7 +242,7 @@ export function tokenVariables(appearance: TokenAppearance): Record<CssVariable,
 		'--reminder-scale': String(appearance.reminderScale),
 		'--token-icon': String(appearance.tokenIconScale),
 		'--reminder-icon': String(appearance.reminderIconScale),
-		'--night-badge-scale': String(appearance.nightBadgeScale),
+		'--token-badge-scale': String(appearance.badgeScale),
 		'--reminder-label-width': String(appearance.reminderLabelWidth),
 		'--reminder-label-wrap': appearance.reminderLabelWrap ? 'normal' : 'nowrap',
 		'--reminder-label-min': appearance.reminderLabelWrap ? 'min-content' : '0',

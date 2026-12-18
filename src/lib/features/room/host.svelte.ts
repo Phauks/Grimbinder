@@ -8,6 +8,7 @@
  * with the phone's name (an ordinary command, in History). After that, a seated player's name,
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
+import type { Alignment } from '#lib/core/data/types.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import {
@@ -38,6 +39,7 @@ import {
 	type ServerMessage,
 	type TransferStatus,
 	type SharedGrimoire,
+	type TownEntry,
 	type TownSoundCommand,
 	type TravellerPickHostView,
 	type VoteTally
@@ -104,6 +106,7 @@ export class RoomHost {
 	grimChoices = $state.raw<ShareChoices>(GRIM_CHOICES);
 	grimoireTooLarge = $state(false); // Too large to send to Grim view.
 	watchers = $state(0); // Phones with Grim view connected now (Trevor, 2026-10-20).
+	towns = $state.raw<readonly TownEntry[]>([]); // The room's Public Town displays (room-towns.ts).
 	readonly rolesShown = new RolesShown(); // Players may see their own character, for a minute.
 	rolesSeen = $state.raw<readonly SeatId[]>([]); // Their player held the character to see it.
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
@@ -141,8 +144,7 @@ export class RoomHost {
 	#corner = $state<{ gameId: string; corner: PublicCorner }>(); // For phones' corners (showCorner).
 	#board = new BoardLook(); // The open board's look and shape, for every shared grim.
 	#ended:
-		| { gameId: GameId; ended: { winner?: 'good' | 'evil'; reason?: string } | undefined }
-		| undefined;
+		{ gameId: GameId; ended: { winner?: Alignment; reason?: string } | undefined } | undefined;
 	#result: { gameId: GameId; result: string } | undefined;
 	#socket = $state.raw<RoomSocket>();
 	#game: OpenGame | undefined;
@@ -432,7 +434,7 @@ export class RoomHost {
 	}
 
 	/** The game that is over (End game), with how, as phones are told (Share grim, R5). */
-	ended = $state.raw<{ gameId: GameId; winner?: 'good' | 'evil'; reason?: string }>();
+	ended = $state.raw<{ gameId: GameId; winner?: Alignment; reason?: string }>();
 	/**
 	 * The final grimoire the room's phones were sent (Share grim, R5), for the player view too,
 	 * and what went with it, for changing that live (Trevor, 2026-11-16, option B).
@@ -525,11 +527,21 @@ export class RoomHost {
 		this.#socket?.send({ type: 'close-script-vote' });
 	}
 
+	/** Names a Public Town display, or gives it back its number with a blank name (Trevor, 2026-12-18). */
+	renameTown(id: string, name: string): void {
+		this.#socket?.send({ type: 'rename-town', id, name });
+	}
+
+	/** Closes a Public Town display and forgets it. */
+	removeTown(id: string): void {
+		this.#socket?.send({ type: 'remove-town', id });
+	}
+
 	/**
 	 * Tells the room the game is over (End game), or running again (`undefined`, Reopen). The
 	 * room stays open, so its phones see the end; kept and sent again after a reconnect.
 	 */
-	setEnded(gameId: GameId, ended: { winner?: 'good' | 'evil'; reason?: string } | undefined): void {
+	setEnded(gameId: GameId, ended: { winner?: Alignment; reason?: string } | undefined): void {
 		this.#ended = { gameId, ended };
 		this.ended = ended ? { gameId, ...ended } : undefined;
 		// Reopen takes the shared grimoire back (the room drops it too).
@@ -657,6 +669,8 @@ export class RoomHost {
 			if (this.#game) grantSit(this.#game, this.members, message, boardPlaces(this.#game));
 		} else if (message.type === 'watchers') {
 			this.watchers = message.count;
+		} else if (message.type === 'towns') {
+			this.towns = message.towns;
 		} else if (message.type === 'grimoire-wanted') {
 			this.#grimoireWanted = message.on;
 			// After a reconnect it may already be on, with the grimoire made: send it again.
@@ -713,6 +727,7 @@ export class RoomHost {
 		this.#socket?.stop();
 		this.#socket = undefined;
 		this.watchers = 0;
+		this.towns = [];
 		this.#grimoireWanted = false;
 		this.code = undefined;
 		this.members = [];

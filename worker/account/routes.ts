@@ -36,6 +36,7 @@ import {
 	USERNAME_MAX,
 	USERNAME_MIN
 } from '../../src/lib/features/account/account-protocol.ts';
+import { BRAND } from '../../src/lib/core/brand.ts';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import {
 	changeEmailCode,
@@ -48,6 +49,7 @@ import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/accou
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
+import { workshop } from '../workshop.ts';
 import {
 	hashPassword,
 	emailStub,
@@ -419,6 +421,8 @@ async function setUsername(
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
+	// What it published in the Workshop goes too, and its favourites stop counting.
+	await workshop(env)?.forget(userId);
 	const { email, username } = await userStub(env, userId).deleteAccount();
 	if (email) {
 		await emailStub(env, email).forget(userId);
@@ -506,7 +510,7 @@ export async function handleAccount(
 			...((await user.exportAll()) as object)
 		};
 		return json(data, 200, {
-			'Content-Disposition': 'attachment; filename="grim-games-account.json"'
+			'Content-Disposition': `attachment; filename="${BRAND.fileSlug}-account.json"`
 		});
 	}
 	if (path === '/api/account' && method === 'DELETE') {

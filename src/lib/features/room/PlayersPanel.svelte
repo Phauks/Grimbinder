@@ -17,6 +17,7 @@
 	import { playersDialog } from './players-dialog.svelte.ts';
 	import PlayerDisc, { type Phone } from './PlayerDisc.svelte';
 	import RemovedPlayers from './RemovedPlayers.svelte';
+	import TownsSection from './TownsSection.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -204,6 +205,8 @@
 			{/if}
 		</div>
 	</Collapsible>
+	<!-- Public Town displays (Trevor, 2026-12-18), while the room is open. -->
+	{#if host.code}<TownsSection />{/if}
 	{#if host.code}<RemovedPlayers />{/if}
 </div>
 

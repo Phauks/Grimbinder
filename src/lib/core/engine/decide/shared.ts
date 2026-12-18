@@ -1,4 +1,6 @@
 /** What the engine's deciders share: limits, refusing a command, and the checks they use. */
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
 	defaultAlignment,
 	isSeatable,
@@ -171,13 +173,14 @@ export function allowsDuplicates(character: Character): boolean {
 export function alignmentFromCharacters(
 	token: Character,
 	reminders: readonly Reminder[],
-	ctx: EngineContext
+	ctx: EngineContext,
+	ruleset: Ruleset
 ): Alignment | undefined {
 	for (const reminder of reminders) {
 		const source = replacedBy(reminder, ctx.characters);
-		if (source) return defaultAlignment(source.type);
+		if (source) return defaultAlignment(source.type, ruleset);
 	}
-	return defaultAlignment(token.type);
+	return defaultAlignment(token.type, ruleset);
 }
 
 /**
@@ -592,7 +595,7 @@ export function checkNomination(
 		warn('already-nominated', 'this player has already nominated today');
 	}
 	const nominees = others.map((e) => (e.kind === 'nomination' ? e.nominee : STORYTELLER));
-	if (nominees.includes(nominee)) {
+	if (rulesetOf(game.script).nominations.nominatedOnce && nominees.includes(nominee)) {
 		warn('already-nominee', 'this player has already been nominated today');
 	}
 }

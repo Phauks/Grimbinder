@@ -13,7 +13,27 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { characterIcon, GENERIC_ICON, loadGameData } from '../src/lib/core/data/index.ts';
+import {
+	characterIcon,
+	collectionScripts,
+	GENERIC_ICON,
+	loadGameData,
+	loadScript,
+	SCRIPT_COLLECTIONS,
+	type Character
+} from '../src/lib/core/data/index.ts';
+import { CHEESE_ROLES } from '../src/lib/core/one-night/cheese-thief.ts';
+import { ONE_NIGHT_ROLES } from '../src/lib/core/one-night/one-night.ts';
+
+/**
+ * Roles of games played without a script (One Night and Cheese Thief, Trevor 2026-12-18), which
+ * get an emoji each as a game's own characters do: `character-emoji.json` names them
+ * `<game>/<role>`, as `characterIcon` names a game's own character's icon.
+ */
+const TABLE_GAME_ROLES: readonly string[] = [
+	...ONE_NIGHT_ROLES.map((role) => `one-night/${role}`),
+	...CHEESE_ROLES.map((role) => `cheese-thief/${role}`)
+];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'static', 'data');
@@ -60,11 +80,23 @@ export function generatedIcons(): Map<string, string> {
 	const set = notoSet();
 	const emoji = characterEmoji();
 	const files = new Map<string, string>();
-	for (const character of gameData().characters) {
-		const name = emoji[character.id];
+	const data = gameData();
+	// Each game's own characters too, keyed `game/id` (Trevor, 2026-12-17: emoji for our games' roles).
+	const ownGame = SCRIPT_COLLECTIONS.flatMap(collectionScripts).flatMap((script) =>
+		(loadScript(script.json, data).script?.characters ?? []).filter((c) => c.game)
+	);
+	const key = (c: Character) => (c.game ? `${c.game}/${c.id}` : c.id);
+	for (const character of [...data.characters, ...ownGame]) {
+		const name = emoji[key(character)];
 		const file = characterIcon(character);
-		if (!name) throw new Error(`No emoji for ${character.id} in character-emoji.json`);
+		if (!name) throw new Error(`No emoji for ${key(character)} in character-emoji.json`);
 		if (file) files.set(file, emojiSvg(set, name));
+	}
+	// Roles of games played without a script (One Night, Cheese Thief), keyed `game/role` too.
+	for (const role of TABLE_GAME_ROLES) {
+		const name = emoji[role];
+		if (!name) throw new Error(`No emoji for ${role} in character-emoji.json`);
+		files.set(`${role}.svg`, emojiSvg(set, name));
 	}
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
 	const hash = createHash('sha256');

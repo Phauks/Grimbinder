@@ -6,8 +6,7 @@
  */
 import { STANDARD } from '#lib/core/modes/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
-import { findMode } from '#lib/features/modes/custom-modes.svelte.ts';
-import { readGameMode } from '#lib/features/modes/game-mode-store.ts';
+import { modeOfRecord, readGameMode } from '#lib/features/modes/game-mode-store.ts';
 
 export function gameModeName(gameId: GameId): string | undefined {
 	const names = gameModeNames(gameId);
@@ -27,6 +26,6 @@ function gameModeNames(gameId: GameId): string[] {
 export function gameModeParts(gameId: GameId): { mode?: string; rules: string[] } {
 	const record = readGameMode(gameId);
 	if (!record) return { rules: [] };
-	const mode = record.modeId !== STANDARD.id ? findMode(record.modeId)?.name : undefined;
+	const mode = record.modeId !== STANDARD.id ? modeOfRecord(record).name : undefined;
 	return { ...(mode ? { mode } : {}), rules: record.rules.map((r) => r.name) };
 }

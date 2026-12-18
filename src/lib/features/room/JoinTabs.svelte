@@ -1,0 +1,40 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import PublicGamesList from '#lib/features/public-games/PublicGamesList.svelte';
+	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import { readStored, writeStored } from '#lib/ui/stored.ts';
+
+	/**
+	 * Join game's two ways in (Trevor, 2026-12-18, picked B: Public games and Join game are one
+	 * screen): Private, a room code and this device's games, and Public, the listed games anyone
+	 * can join. The words match New game's Visibility. `#public` opens Public (a game page's way
+	 * back, New game); otherwise the tab last used on this device.
+	 */
+	let { privateTab }: { privateTab: Snippet } = $props();
+
+	type JoinTab = 'private' | 'public';
+	const KEY = 'grim-games:join-tab';
+
+	function firstTab(): JoinTab {
+		if (typeof location !== 'undefined' && location.hash === '#public') return 'public';
+		return readStored(KEY) === 'public' ? 'public' : 'private';
+	}
+
+	let tab = $state<JoinTab>(firstTab());
+	$effect(() => void writeStored(KEY, tab));
+</script>
+
+<Tabs
+	segmented
+	label={t('room.joinTitle')}
+	bind:value={tab}
+	tabs={[
+		{ value: 'private', label: t('room.tabPrivate') },
+		{ value: 'public', label: t('room.tabPublic') }
+	]}
+>
+	{#snippet panel(value)}
+		{#if value === 'private'}{@render privateTab()}{:else}<PublicGamesList />{/if}
+	{/snippet}
+</Tabs>

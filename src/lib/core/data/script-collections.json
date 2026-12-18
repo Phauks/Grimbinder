@@ -158,6 +158,11 @@
 				"scriptId": 65,
 				"version": "2.1.1",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "A Lleech of Distrust",
+						"author": "OJ"
+					},
 					"pixie",
 					"undertaker",
 					"exorcist",
@@ -427,6 +432,11 @@
 				"scriptId": 136,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Trouble with Violets",
+						"author": "Ben Burns"
+					},
 					"washerwoman",
 					"librarian",
 					"investigator",
@@ -458,6 +468,11 @@
 				"scriptId": 46,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Twinning / Nadinesyville",
+						"author": "Nadine"
+					},
 					"artist",
 					"snakecharmer",
 					"fortuneteller",
@@ -475,6 +490,11 @@
 				"scriptId": 469,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Loose Lips (Beginner Script)",
+						"author": "Quizoid"
+					},
 					"clockmaker",
 					"investigator",
 					"chef",
@@ -566,6 +586,11 @@
 				"scriptId": 65,
 				"version": "2.1.1",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "A Lleech of Distrust",
+						"author": "OJ"
+					},
 					"pixie",
 					"undertaker",
 					"exorcist",
@@ -609,6 +634,11 @@
 				"scriptId": 6,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Frankenstein's Mayor",
+						"author": "Ted"
+					},
 					"chef",
 					"undertaker",
 					"oracle",
@@ -669,6 +699,11 @@
 				"scriptId": 318,
 				"version": "1.6.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Late Night Drive By",
+						"author": "Aero"
+					},
 					"snakecharmer",
 					"lycanthrope",
 					"slayer",
@@ -689,6 +724,11 @@
 				"scriptId": 46,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Twinning / Nadinesyville",
+						"author": "Nadine"
+					},
 					"artist",
 					"snakecharmer",
 					"fortuneteller",
@@ -732,6 +772,10 @@
 				"scriptId": 7,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Vigormortis High School"
+					},
 					"chef",
 					"empath",
 					"chambermaid",
@@ -876,7 +920,8 @@
 					{
 						"id": "_meta",
 						"logo": "https://i.ibb.co/x81hFPQ/rochambeau43.png",
-						"name": "Rochambeau"
+						"name": "Rochambeau",
+						"author": "Habby"
 					},
 					"noble",
 					"bountyhunter",
@@ -1183,6 +1228,11 @@
 				"scriptId": 32,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Broken Circles",
+						"author": "Navean"
+					},
 					"clockmaker",
 					"grandmother",
 					"preacher",
@@ -1255,10 +1305,18 @@
 								"other": {
 									"stage": "learns"
 								}
-							}
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Seer chooses tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
 						},
-						"firstNightReminder": "The Seer points to a player. Nod if that player is a Werewolf; shake your head if not.",
-						"otherNightReminder": "The Seer points to a player. Nod if that player is a Werewolf; shake your head if not."
+						"firstNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
+						"otherNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
+						"reminders": ["Seen"]
 					},
 					{
 						"id": "werewolf",
@@ -1283,6 +1341,15 @@
 								"other": {
 									"stage": "demon-kills"
 								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "any",
+									"note": "The player the Werewolves choose tonight."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
 							}
 						},
 						"special": [
@@ -1291,8 +1358,684 @@
 								"name": "bag-duplicate"
 							}
 						],
-						"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player. That player dies.",
-						"otherNightReminder": "The Werewolves wake. Together, they point to a player. That player dies."
+						"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"otherNightReminder": "The Werewolves wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"reminders": ["Dead"]
+					}
+				]
+			}
+		]
+	},
+	{
+		"id": "ultimate-werewolf",
+		"scripts": [
+			{
+				"id": "ultimate-werewolf",
+				"json": [
+					{
+						"id": "_meta",
+						"name": "Ultimate Werewolf",
+						"author": "Ted Alspach",
+						"ruleset": "ultimate-werewolf"
+					},
+					{
+						"id": "villager",
+						"name": "Villager",
+						"team": "townsfolk",
+						"ability": "Your sole purpose is to find and execute the Werewolves.",
+						"rules": {},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-duplicate"
+							}
+						]
+					},
+					{
+						"id": "werewolf",
+						"name": "Werewolf",
+						"team": "demon",
+						"ability": "Each night, wake with the other Werewolves and together choose a player who is not a Werewolf: they are eliminated.",
+						"rules": {
+							"kills": {
+								"by": "demon",
+								"charged": {
+									"token": "Two Kills",
+									"count": 2
+								}
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"oneNightStep": true,
+							"evilInfo": {
+								"none": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "demon-kills"
+								},
+								"other": {
+									"stage": "demon-kills"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "any",
+									"note": "The player the Werewolves choose tonight."
+								},
+								"Two Kills": {
+									"seat": "self",
+									"types": ["demon"],
+									"note": "On a Werewolf the night after the Wolf Cub dies: the Werewolves choose two players."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							},
+							"reminderEnds": {
+								"Two Kills": "dawn"
+							}
+						},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-duplicate"
+							}
+						],
+						"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player who is not a Werewolf. Place the Dead token beside them.",
+						"otherNightReminder": "The Werewolves wake. Together, they point to a player who is not a Werewolf. Place the Dead token beside them.",
+						"reminders": ["Dead", "Two Kills"]
+					},
+					{
+						"id": "seer",
+						"name": "Seer",
+						"team": "townsfolk",
+						"ability": "Each night, point to a player: the Moderator shows you a thumbs-up if they are a Werewolf, and shakes their head if not.",
+						"rules": {
+							"learns": {
+								"measure": "any-of",
+								"choose": 1,
+								"types": ["demon", "outsider"]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns"
+								},
+								"other": {
+									"stage": "learns"
+								}
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Seer points to tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
+						},
+						"firstNightReminder": "The Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf or a Vampire; shake your head if not.",
+						"otherNightReminder": "The Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf or a Vampire; shake your head if not.",
+						"reminders": ["Seen"]
+					},
+					{
+						"id": "apprenticeseer",
+						"name": "Apprentice Seer",
+						"team": "townsfolk",
+						"ability": "When the Seer is eliminated, you become the Seer, and wake each night in their place.",
+						"rules": {
+							"learns": {
+								"measure": "any-of",
+								"choose": 1,
+								"types": ["demon", "outsider"]
+							},
+							"wakesWhen": {
+								"markedDied": "Seer"
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "learns"
+								}
+							},
+							"reminderTargets": {
+								"Seer": {
+									"seat": "other",
+									"note": "On the Seer, so you know when the Apprentice Seer takes over."
+								},
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Apprentice Seer points to tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
+						},
+						"otherNightReminder": "If the Seer is dead, the Apprentice Seer points to a player. Place the Seen token beside them. Thumbs-up if that player is a Werewolf or a Vampire; shake your head if not.",
+						"reminders": ["Seer", "Seen"]
+					},
+					{
+						"id": "priest",
+						"name": "Priest",
+						"team": "townsfolk",
+						"ability": "Once per game, at night, bless a player other than yourself: the next time they would be eliminated, they survive, and the blessing is lost.",
+						"rules": {
+							"protects": {
+								"who": "marked",
+								"token": "Blessed",
+								"from": "any"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "impairs"
+								},
+								"other": {
+									"stage": "impairs"
+								}
+							},
+							"reminderTargets": {
+								"Blessed": {
+									"seat": "other",
+									"note": "The player the Priest blessed, until they survive an elimination."
+								},
+								"No Ability": {
+									"seat": "self",
+									"note": "On the Priest once they have blessed a player."
+								}
+							},
+							"marksChoice": ["Blessed"]
+						},
+						"firstNightReminder": "If the Priest has not blessed anyone, they may point to another player: place the Blessed token beside them, and No Ability beside the Priest.",
+						"otherNightReminder": "If the Priest has not blessed anyone, they may point to another player: place the Blessed token beside them, and No Ability beside the Priest.",
+						"reminders": ["Blessed", "No Ability"]
+					},
+					{
+						"id": "bodyguard",
+						"name": "Bodyguard",
+						"team": "townsfolk",
+						"ability": "Each night, choose a player who cannot be eliminated that night. You may not choose yourself, or the same player two nights in a row.",
+						"rules": {
+							"protects": {
+								"who": "marked",
+								"token": "Protected",
+								"from": "demon"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "impairs"
+								},
+								"other": {
+									"stage": "impairs"
+								}
+							},
+							"reminderTargets": {
+								"Protected": {
+									"seat": "other",
+									"note": "The player the Bodyguard protects tonight.",
+									"differsFrom": {
+										"by": "player",
+										"from": "last-night"
+									}
+								}
+							},
+							"marksChoice": ["Protected"],
+							"reminderEnds": {
+								"Protected": "dawn"
+							}
+						},
+						"firstNightReminder": "The Bodyguard points to a player other than themselves. Place the Protected token beside them: the Werewolves cannot eliminate them tonight.",
+						"otherNightReminder": "The Bodyguard points to a player other than themselves and not last night's choice. Place the Protected token beside them: the Werewolves cannot eliminate them tonight.",
+						"reminders": ["Protected"]
+					},
+					{
+						"id": "uwwitch",
+						"name": "Witch",
+						"team": "townsfolk",
+						"ability": "Once per game, at night, you may save the player the Werewolves chose. Once per game, at night, you may eliminate a player. You may do both on the same night.",
+						"rules": {
+							"protects": {
+								"who": "marked",
+								"token": "Saved",
+								"from": "demon"
+							},
+							"kills": {
+								"by": "other"
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "kills"
+								},
+								"other": {
+									"stage": "kills"
+								}
+							},
+							"reminderTargets": {
+								"Saved": {
+									"seat": "any",
+									"note": "The Werewolves' choice tonight, if the Witch saves them."
+								},
+								"Dead": {
+									"seat": "any",
+									"note": "The player the Witch eliminates."
+								},
+								"No Save": {
+									"seat": "self",
+									"note": "On the Witch once they have saved a player."
+								},
+								"No Kill": {
+									"seat": "self",
+									"note": "On the Witch once they have eliminated a player."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"firstNightReminder": "Point to the player the Werewolves chose. The Witch may save them (place Saved, and No Save beside the Witch) and may point to a player to eliminate (place Dead, and No Kill beside the Witch). Call the Witch every night, even after both are used.",
+						"otherNightReminder": "Point to the player the Werewolves chose. The Witch may save them (place Saved, and No Save beside the Witch) and may point to a player to eliminate (place Dead, and No Kill beside the Witch). Call the Witch every night, even after both are used.",
+						"reminders": ["Saved", "Dead", "No Save", "No Kill"]
+					},
+					{
+						"id": "hunter",
+						"name": "Hunter",
+						"team": "townsfolk",
+						"ability": "If you are eliminated, you immediately choose a player: they are eliminated too. If you are eliminated at night, you choose in the morning.",
+						"rules": {
+							"actsWhenDead": true,
+							"onDeath": {
+								"by": "any"
+							},
+							"kills": {
+								"by": "other"
+							},
+							"dayUse": {
+								"who": "chosen"
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "other",
+									"life": "alive",
+									"note": "The player the Hunter takes with them."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "cupid",
+						"name": "Cupid",
+						"team": "townsfolk",
+						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup"
+								}
+							},
+							"linkedDeath": {
+								"token": "Lover"
+							},
+							"reminderTargets": {
+								"Lover": {
+									"seat": "any",
+									"note": "One of the two Lovers Cupid chose."
+								}
+							},
+							"marksChoice": ["Lover"]
+						},
+						"firstNightReminder": "Cupid points to two players. Place a Lover token beside each. Wake the two Lovers so they see each other.",
+						"reminders": ["Lover", "Lover"]
+					},
+					{
+						"id": "uwmayor",
+						"name": "Mayor",
+						"team": "townsfolk",
+						"ability": "Your vote counts twice. The Moderator counts it twice in secret.",
+						"rules": {
+							"voteWeight": {
+								"self": true,
+								"weight": 2
+							}
+						}
+					},
+					{
+						"id": "prince",
+						"name": "Prince",
+						"team": "townsfolk",
+						"ability": "If you would be executed, you reveal your role and survive.",
+						"rules": {
+							"protects": {
+								"who": "self",
+								"from": "execution"
+							}
+						}
+					},
+					{
+						"id": "lycan",
+						"name": "Lycan",
+						"team": "townsfolk",
+						"ability": "You are a Villager, but the Seer sees you as a Werewolf.",
+						"rules": {
+							"registersAs": {
+								"self": {
+									"alignments": ["evil"],
+									"types": ["demon"]
+								}
+							}
+						}
+					},
+					{
+						"id": "mason",
+						"name": "Mason",
+						"team": "townsfolk",
+						"ability": "On the first night, wake with the other Masons and see each other.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup"
+								}
+							}
+						},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-duplicate"
+							}
+						],
+						"firstNightReminder": "The Masons wake and see each other."
+					},
+					{
+						"id": "cursed",
+						"name": "Cursed",
+						"team": "townsfolk",
+						"ability": "You are a Villager, but if the Werewolves choose you, you become a Werewolf instead of being eliminated.",
+						"rules": {
+							"protects": {
+								"who": "self",
+								"from": "demon"
+							},
+							"becomes": {
+								"token": "Werewolf",
+								"into": "demon",
+								"when": "placed"
+							},
+							"reminderTargets": {
+								"Werewolf": {
+									"seat": "self",
+									"note": "On the Cursed once the Werewolves have chosen them."
+								}
+							}
+						},
+						"reminders": ["Werewolf"]
+					},
+					{
+						"id": "diseased",
+						"name": "Diseased",
+						"team": "townsfolk",
+						"ability": "If the Werewolves eliminate you, they do not eliminate anyone the following night.",
+						"rules": {
+							"onDeath": {
+								"by": "demon",
+								"places": "No Kill",
+								"placesOn": "chosen"
+							},
+							"stopsKilling": {
+								"token": "No Kill",
+								"type": "demon"
+							},
+							"reminderTargets": {
+								"No Kill": {
+									"seat": "any",
+									"types": ["demon"],
+									"note": "On a Werewolf the night after the Werewolves eliminate the Diseased."
+								}
+							}
+						},
+						"reminders": ["No Kill"]
+					},
+					{
+						"id": "wolfcub",
+						"name": "Wolf Cub",
+						"team": "demon",
+						"ability": "You are a Werewolf, and wake with them. If you are eliminated, the Werewolves choose two players to eliminate the following night.",
+						"rules": {
+							"actsWhenDead": true,
+							"onDeath": {
+								"by": "any"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "stops-kills"
+								},
+								"other": {
+									"stage": "stops-kills"
+								}
+							}
+						},
+						"firstNightReminder": "The Wolf Cub wakes with the Werewolves.",
+						"otherNightReminder": "If the Wolf Cub died since last night, place Two Kills beside a Werewolf: the Werewolves point to two players tonight."
+					},
+					{
+						"id": "stalwart",
+						"name": "Stalwart",
+						"team": "townsfolk",
+						"ability": "If the Werewolves choose you, you are not eliminated that night, but the following night.",
+						"rules": {
+							"protects": {
+								"who": "self",
+								"from": "demon"
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "reacts"
+								}
+							},
+							"reminderTargets": {
+								"Wounded": {
+									"seat": "self",
+									"note": "On the Stalwart the night the Werewolves choose them."
+								},
+								"Dead": {
+									"seat": "self",
+									"withLabel": "Wounded",
+									"note": "On the Stalwart the night after they were wounded."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"firstNightReminder": "If the Werewolves chose the Stalwart, place Wounded beside them: they survive tonight.",
+						"otherNightReminder": "If the Stalwart is Wounded from last night, they are eliminated: place Dead beside them. If the Werewolves chose them tonight, place Wounded instead.",
+						"reminders": ["Wounded", "Dead"]
+					},
+					{
+						"id": "elder",
+						"name": "Elder",
+						"team": "townsfolk",
+						"ability": "You are eliminated on the night after as many nights as there are Werewolves, plus one, as well as anyone else that night. Each Werewolf eliminated shortens your life by a night.",
+						"rules": {
+							"nightOrder": {
+								"other": {
+									"stage": "reacts"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "self",
+									"note": "On the Elder the night their time runs out."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"otherNightReminder": "Count the nights: if this is the night after as many nights as living Werewolves plus one, the Elder is eliminated: place Dead beside them.",
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "uwdrunk",
+						"name": "Drunk",
+						"team": "townsfolk",
+						"ability": "You believe you are a Villager. On the third night, you are shown your real role.",
+						"rules": {
+							"believesOtherCharacter": true,
+							"believesType": "townsfolk",
+							"wakesWhen": {
+								"nightAfterDay": 2
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "changes"
+								}
+							}
+						},
+						"otherNightReminder": "On the third night, wake the Drunk and show them their real role."
+					},
+					{
+						"id": "minion",
+						"name": "Minion",
+						"team": "minion",
+						"ability": "You are on the Werewolf team, and you know who the Werewolves are, but you do not wake with them. The Seer sees you as a Villager.",
+						"rules": {
+							"evilInfo": {
+								"anyPlayerCount": true
+							},
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "minion",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "townsfolk",
+										"values": [-1]
+									}
+								]
+							}
+						},
+						"firstNightReminder": "The Minion wakes. The Werewolves raise their hands so the Minion sees who they are, without opening their eyes."
+					},
+					{
+						"id": "sorceress",
+						"name": "Sorceress",
+						"team": "minion",
+						"ability": "You are on the Werewolf team. Each night, point to a player: the Moderator tells you if they are the Seer. Neither you nor the Werewolves know each other.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "seer"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "seer"
+								}
+							},
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "minion",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "townsfolk",
+										"values": [-1]
+									}
+								]
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Sorceress points to tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
+						},
+						"firstNightReminder": "The Sorceress points to a player. Place the Seen token beside them. Thumbs-up if that player is the Seer; shake your head if not.",
+						"otherNightReminder": "The Sorceress points to a player. Place the Seen token beside them. Thumbs-up if that player is the Seer; shake your head if not.",
+						"reminders": ["Seen"]
+					},
+					{
+						"id": "vampire",
+						"name": "Vampire",
+						"team": "outsider",
+						"ability": "Each night, wake with the other Vampires and together choose a player. They are eliminated the next day, once the village has voted on an execution. The Werewolves cannot eliminate you.",
+						"rules": {
+							"protects": {
+								"who": "self",
+								"from": "demon"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "kills"
+								},
+								"other": {
+									"stage": "kills"
+								}
+							},
+							"setupModifier": {
+								"summary": "Replaces a Werewolf",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "outsider",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "demon",
+										"values": [-1]
+									}
+								]
+							},
+							"reminderTargets": {
+								"Bitten": {
+									"seat": "any",
+									"note": "The player the Vampires choose tonight; they die tomorrow after the execution vote."
+								}
+							},
+							"marksChoice": ["Bitten"]
+						},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-duplicate"
+							}
+						],
+						"firstNightReminder": "The Vampires wake and see each other. Together, they point to a player who is not a Vampire. Place the Bitten token beside them: they die tomorrow, after the execution vote.",
+						"otherNightReminder": "The Vampires wake. Together, they point to a player who is not a Vampire. Place the Bitten token beside them: they die tomorrow, after the execution vote.",
+						"reminders": ["Bitten"]
+					},
+					{
+						"id": "uwfool",
+						"name": "Fool",
+						"team": "townsfolk",
+						"ability": "You always vote to execute.",
+						"rules": {}
+					},
+					{
+						"id": "uwpacifist",
+						"name": "Pacifist",
+						"team": "townsfolk",
+						"ability": "You always vote against execution.",
+						"rules": {}
 					}
 				]
 			}
@@ -1341,10 +2084,18 @@
 								"other": {
 									"stage": "learns"
 								}
-							}
+							},
+							"reminderTargets": {
+								"Checked": {
+									"seat": "any",
+									"note": "The player the Detective chooses tonight."
+								}
+							},
+							"marksChoice": ["Checked"]
 						},
-						"firstNightReminder": "The Detective points to a player. Nod if that player is a Mafioso; shake your head if not.",
-						"otherNightReminder": "The Detective points to a player. Nod if that player is a Mafioso; shake your head if not."
+						"firstNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
+						"otherNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
+						"reminders": ["Checked"]
 					},
 					{
 						"id": "doctor",
@@ -1403,6 +2154,15 @@
 								"other": {
 									"stage": "demon-kills"
 								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "any",
+									"note": "The player the Mafia choose tonight."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
 							}
 						},
 						"special": [
@@ -1411,8 +2171,9 @@
 								"name": "bag-duplicate"
 							}
 						],
-						"firstNightReminder": "The Mafia wake and see each other. Together, they point to a player. That player dies.",
-						"otherNightReminder": "The Mafia wake. Together, they point to a player. That player dies."
+						"firstNightReminder": "The Mafia wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"otherNightReminder": "The Mafia wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
+						"reminders": ["Dead"]
 					}
 				]
 			}

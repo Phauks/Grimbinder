@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Script builder page (src/lib/features/script-builder). */
 export const scriptBuilder = {
@@ -10,6 +10,10 @@ export const scriptBuilder = {
 	'script-builder.version': 'Version',
 	'script-builder.description': 'Description',
 	'script-builder.teensyville': 'Teensyville',
+	'script-builder.game': 'Game',
+	'script-builder.gameChangeTitle': 'Build a {game} script?',
+	'script-builder.gameChangeBody':
+		'The characters on the script are taken off, as each game has its own. The name, author, version and description stay.',
 	'script-builder.expected': 'Expected counts',
 	'script-builder.expectedReset': 'Back to the usual counts',
 	'script-builder.selectedOnly': 'Show only selected',

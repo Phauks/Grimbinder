@@ -149,6 +149,31 @@ export class Sfu {
 			force: true
 		});
 	}
+
+	/**
+	 * Streams one published microphone to `endpoint` as 48 kHz PCM over a WebSocket, for
+	 * transcription (developers.cloudflare.com/realtime/sfu/media-transport-adapters/websocket-adapter/).
+	 * Returns the adapter's id, to close it with.
+	 */
+	async openAudioAdapter(sessionId: string, trackName: string, endpoint: string): Promise<string> {
+		const json = await this.#call<{ tracks?: { adapterId?: string; errorCode?: string }[] }>(
+			'POST',
+			'/adapters/websocket/new',
+			{ tracks: [{ location: 'remote', sessionId, trackName, endpoint, outputCodec: 'pcm' }] }
+		);
+		const track = json.tracks?.[0];
+		if (!track?.adapterId || track.errorCode)
+			throw new SfuError(`SFU adapters/new: ${track?.errorCode ?? 'no adapter'}`);
+		return track.adapterId;
+	}
+
+	/** Stops streaming to the adapters' endpoints; closing a closed one is fine. */
+	async closeAdapters(adapterIds: string[]): Promise<void> {
+		if (!adapterIds.length) return;
+		await this.#call('POST', '/adapters/websocket/close', {
+			tracks: adapterIds.map((adapterId) => ({ adapterId }))
+		});
+	}
 }
 
 /**

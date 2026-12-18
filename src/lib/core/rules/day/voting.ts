@@ -20,8 +20,11 @@ import { deadVoteFree, mostVotesWins, type TownVoting } from './voting-table.ts'
 export interface BlockThreshold {
 	/** Living players (Travellers included). */
 	alive: number;
-	/** Votes needed to put a nominee on the block, with nobody on it yet. */
-	needed: number;
+	/**
+	 * Votes needed to put a nominee on the block, with nobody on it yet. Undefined in a game
+	 * with no day vote the app counts (its `day` is `none`).
+	 */
+	needed?: number;
 	/**
 	 * The character whose ability needs no majority today (the Voudon): one vote is enough
 	 * and the most votes wins (`voting-table.ts`). Set only when `characters` were given.
@@ -38,14 +41,15 @@ export function blockThreshold(full: Game, characters: CharacterLookup): BlockTh
 	const alive = game.seating.filter((s) => !game.seats[s].dead).length;
 	const mostVotes = characters && mostVotesWins(full, characters);
 	if (mostVotes) return { alive, needed: 1, mostVotes };
-	return { alive, needed: neededToBlock(rulesetOf(full.script), alive) };
+	const needed = neededToBlock(rulesetOf(full.script), alive);
+	return needed === undefined ? { alive } : { alive, needed };
 }
 
 /**
  * Votes needed to put the first nominee on the block: the game's day vote (half the living,
- * rounded up, or a majority of them).
+ * rounded up, or a majority of them), or undefined when it has none.
  */
-function neededToBlock(ruleset: Ruleset, alive: number): number {
+function neededToBlock(ruleset: Ruleset, alive: number): number | undefined {
 	return votesToBlock(ruleset, alive);
 }
 
@@ -94,8 +98,14 @@ export interface TownCounts extends BlockThreshold {
  * would already have access to"). The town's view is all a phone has, so a player who only
  * seems dead counts as dead here. `table` is the table's voting rules the town knows of
  * (`townVoting`): with the Voudon's, one vote is needed and every dead player has a vote.
+ * `ruleset` is the game being played, whose day vote sets the votes needed (a majority in
+ * Werewolf).
  */
-export function townCounts(all: readonly TownSeat[], table: TownVoting = {}): TownCounts {
+export function townCounts(
+	all: readonly TownSeat[],
+	table: TownVoting = {},
+	ruleset: Ruleset = BOTC
+): TownCounts {
 	const seats = all.filter((s) => !s.notInPlay);
 	const alive = seats.filter((s) => !s.dead).length;
 	const free = table.deadNeedNoToken ? 1 : undefined;
@@ -103,11 +113,12 @@ export function townCounts(all: readonly TownSeat[], table: TownVoting = {}): To
 		(sum, s) => sum + (s.dead ? (s.votes ?? free ?? (s.ghostVote === 'used' ? 0 : 1)) : 0),
 		0
 	);
+	// The game's own day vote, as the Storyteller's count has it (`blockThreshold`).
+	const needed = table.noMajority ? 1 : neededToBlock(ruleset, alive);
 	const counts: TownCounts = {
 		alive,
 		total: seats.length,
-		// A phone has no game, so it counts as Blood on the Clocktower does for now.
-		needed: table.noMajority ? 1 : neededToBlock(BOTC, alive),
+		...(needed === undefined ? {} : { needed }),
 		ghostVotes
 	};
 	if (seats.some((s) => s.traveller && !s.dead)) counts.exile = neededToExile(seats.length);
@@ -131,6 +142,8 @@ export interface LivingByTeam {
 	evil: number;
 	/** Alive with no alignment yet (a Traveller before the Storyteller sets it). */
 	unknown: number;
+	/** Any other team a game has. */
+	[alignment: string]: number;
 }
 
 /** Living players on each team, by the alignment the rules use (overrides win). */
@@ -141,7 +154,7 @@ export function livingByTeam(game: Game): LivingByTeam {
 		if (game.seats[seatId].dead || game.seats[seatId].notInPlay) continue;
 		out.alive++;
 		const alignment = alignmentOf(game, seatId);
-		if (alignment) out[alignment]++;
+		if (alignment) out[alignment] = (out[alignment] ?? 0) + 1;
 		else out.unknown++;
 	}
 	return out;
@@ -171,6 +184,8 @@ export function votesWithoutToken(
 	seatId: SeatId,
 	characters: CharacterLookup
 ): number | undefined {
+	// A game whose dead never vote (Werewolf's `death.vote`: none) has no ghost votes at all.
+	if (!deadVote(game) && registersAsDead(game, seatId, characters)) return 0;
 	const own = afterDeath(game, seatId, characters)?.votes;
 	if (own !== undefined) return own;
 	return registersAsDead(game, seatId, characters) && deadVoteFree(game, characters)
@@ -190,8 +205,17 @@ export function publicVotesWithoutToken(
 	seatId: SeatId,
 	characters: CharacterLookup
 ): number | undefined {
+	if (!deadVote(game) && game.seats[seatId]?.dead) return 0;
 	if (game.seats[seatId]?.deathCause === undefined) return undefined;
 	return afterDeath(game, seatId, characters)?.votes;
+}
+
+/**
+ * Whether the dead keep a vote in this game (its `death` part): once in Blood on the Clocktower,
+ * never in Werewolf (Trevor, 2026-12-17: ghost votes are specific to Clocktower).
+ */
+export function deadVote(game: Game): boolean {
+	return rulesetOf(game.script).death.vote !== 'none';
 }
 
 /** A day count the Storyteller can open to see how it was worked out (Trevor, 2026-10-19). */

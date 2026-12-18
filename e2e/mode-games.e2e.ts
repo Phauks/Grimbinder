@@ -25,27 +25,31 @@ test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await expect(page.getByRole('option')).toHaveText(['Standard']);
 });
 
-test('a mode written for newer rules is marked, and Inspect names its games', async ({ page }) => {
-	await page.goto('/new');
-	await panel(page).getByRole('button', { name: 'Add mode' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
-	await dialog.getByTestId('mode-file').fill(
-		JSON.stringify({
-			format: 2,
-			id: 'later-buffet',
-			name: 'Later Buffet',
-			games: [{ id: 'botc', version: 2 }],
-			sources: [],
-			setup: { assignment: { kind: 'bag' } }
-		})
-	);
-	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(dialog).toHaveCount(0);
-	const modes = panel(page).getByRole('combobox', { name: 'Game mode' });
-	await expect(modes).toContainText('Later Buffet (Beta, for newer rules)');
-	await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
-	const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
-	await expect(inspect.getByTestId('inspect-games')).toHaveText(
-		'Blood on the Clocktower, version 2 (this app plays version 1)'
-	);
-});
+test(
+	'a mode written for newer rules is marked, and Inspect names its games',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await page.goto('/new');
+		await panel(page).getByRole('button', { name: 'Add mode' }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
+		await dialog.getByTestId('mode-file').fill(
+			JSON.stringify({
+				format: 2,
+				id: 'later-buffet',
+				name: 'Later Buffet',
+				games: [{ id: 'botc', version: 4 }],
+				sources: [],
+				setup: { assignment: { kind: 'bag' } }
+			})
+		);
+		await dialog.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(dialog).toHaveCount(0);
+		const modes = panel(page).getByRole('combobox', { name: 'Game mode' });
+		await expect(modes).toContainText('Later Buffet (Beta, for newer rules)');
+		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
+		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
+		await expect(inspect.getByTestId('inspect-games')).toHaveText(
+			'Blood on the Clocktower, version 4 (this app plays version 3)'
+		);
+	}
+);

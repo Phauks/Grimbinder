@@ -39,6 +39,11 @@ export type DayRule = PartValue<'day'>;
 export type DeathRule = PartValue<'death'>;
 /** Who runs the night (`parts/night.ts`). */
 export type NightRule = PartValue<'night'>;
+/** How the game moves through its rounds, and their names (`parts/rounds.ts`). */
+export type RoundsRule = PartValue<'rounds'>;
+
+/** One rules term and its definition (`parts/rulebook.ts`). */
+export type RulebookEntry = PartValue<'rulebook'>[number];
 
 /** Every part of a game (`parts/index.ts`). */
 export type GameParts = { [K in keyof typeof GAME_PARTS]: PartValue<K> };
@@ -56,4 +61,9 @@ export type Ruleset = {
 	version: number;
 	/** Where the rules come from. */
 	source: string;
+	/**
+	 * What the game is, in a line or two: New game shows it under the Game drop-down (Trevor,
+	 * 2026-12-18), and a game published to the Workshop starts its description from it.
+	 */
+	about?: string;
 } & GameParts;

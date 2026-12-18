@@ -1,0 +1,203 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import {
+		MAX_ABOUT,
+		MAX_NAME,
+		MAX_NOTES,
+		MAX_TAGS,
+		WORKSHOP_TAGS,
+		type WorkshopKind,
+		type WorkshopTag
+	} from '#lib/core/workshop/workshop.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Chip from '#lib/ui/primitives/Chip.svelte';
+	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { loadMine, publishedItem, publishItem } from './workshop-publish.svelte.ts';
+
+	/**
+	 * Publishes a Library item to the Workshop for anyone to find and add (Trevor, 2026-12-17),
+	 * or a new version of one already published
+	 * from this device: name, description, tags from a fixed list, what's new, and whether
+	 * Search lists it. Needs an account with a username, since Search names the author. Mount
+	 * it only while open.
+	 */
+	interface Props {
+		open: boolean;
+		kind: WorkshopKind;
+		/** The Library item's key, so its next Publish is a new version of the same item. */
+		itemKey: string;
+		/** The file as the Library would save it. */
+		file: unknown;
+		name: string;
+		about?: string;
+		/** The game it is for; left out for a game. */
+		game?: string;
+	}
+
+	let { open = $bindable(), kind, itemKey, file, name, about = '', game }: Props = $props();
+
+	let title = $state('');
+	let description = $state('');
+	let notes = $state('');
+	let tags = $state<WorkshopTag[]>([]);
+	let listed = $state(true);
+	let busy = $state(false);
+
+	const earlier = $derived(publishedItem(itemKey));
+
+	// Mounted when opened: the fields start from what was published last, once that is known.
+	let ready = $state(false);
+	onMount(() => {
+		title = name;
+		description = about;
+		void loadMine().then(() => {
+			const last = publishedItem(itemKey);
+			if (last) {
+				title = last.name;
+				description = last.about;
+				tags = [...last.tags];
+				listed = last.listed;
+			}
+			ready = true;
+		});
+	});
+
+	const signedIn = $derived(account.status === 'signed-in');
+	const named = $derived(Boolean(account.user?.username));
+	const ok = $derived(
+		ready && signedIn && named && !busy && title.trim().length > 0 && notes.trim().length > 0
+	);
+
+	function toggle(tag: WorkshopTag) {
+		tags = tags.includes(tag)
+			? tags.filter((other) => other !== tag)
+			: tags.length < MAX_TAGS
+				? [...tags, tag]
+				: tags;
+	}
+
+	async function publish() {
+		if (!ok) return;
+		busy = true;
+		try {
+			const id = await publishItem(itemKey, {
+				...(earlier ? { id: earlier.id } : {}),
+				kind,
+				name: title.trim(),
+				about: description.trim(),
+				...(game ? { game } : {}),
+				tags,
+				notes: notes.trim(),
+				listed,
+				needs: [],
+				file
+			});
+			open = false;
+			toast(t('workshop.publish.done'));
+			await goto(resolve('/workshop/[id]', { id }));
+		} catch (e) {
+			toast(t('workshop.publish.failed'), errorMessage(e));
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<Dialog
+	bind:open
+	title={earlier
+		? t('workshop.publish.newVersion', { name })
+		: t('workshop.publish.title', { name })}
+>
+	<div class="form">
+		{#if !signedIn || !named}
+			<p class="needs-account">
+				{signedIn ? t('workshop.publish.needsUsername') : t('workshop.publish.needsAccount')}
+				<a href={resolve('/account')}>{t('workshop.publish.toAccount')}</a>
+			</p>
+		{/if}
+		<TextField label={t('workshop.publish.name')} bind:value={title} maxlength={MAX_NAME} />
+		<TextField
+			label={t('workshop.publish.about')}
+			bind:value={description}
+			multiline
+			rows={3}
+			maxlength={MAX_ABOUT}
+		/>
+		<fieldset class="tags">
+			<legend>{t('workshop.fact.tags')}</legend>
+			<div class="chips">
+				{#each WORKSHOP_TAGS as tag (tag)}
+					<Chip pressed={tags.includes(tag)} onclick={() => toggle(tag)}>{tag}</Chip>
+				{/each}
+			</div>
+		</fieldset>
+		<TextField
+			label={t('workshop.publish.notes')}
+			bind:value={notes}
+			multiline
+			rows={2}
+			maxlength={MAX_NOTES}
+		/>
+		<Toggle
+			label={t('workshop.publish.listed')}
+			checked={listed}
+			onChange={(on) => (listed = on)}
+		/>
+		<p class="version">
+			{earlier
+				? t('workshop.publish.versionNext', {
+						version: earlier.version + 1,
+						was: earlier.version
+					})
+				: t('workshop.versionName', { version: 1 })}
+		</p>
+	</div>
+	{#snippet actions()}
+		<ModalActions
+			onCancel={() => (open = false)}
+			onConfirm={() => void publish()}
+			disabled={!ok}
+			confirmLabel={t('workshop.publish.confirm')}
+		/>
+	{/snippet}
+</Dialog>
+
+<style>
+	.form {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.needs-account {
+		margin: 0;
+	}
+	.tags {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+	.tags legend {
+		padding: 0;
+		margin-bottom: var(--space-2);
+		color: var(--on-surface-muted);
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	.version {
+		margin: 0;
+		color: var(--on-surface-muted);
+	}
+</style>

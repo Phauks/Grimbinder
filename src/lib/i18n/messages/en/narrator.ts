@@ -4,8 +4,6 @@
  */
 export const narrator = {
 	'narrator.title': 'Narrator',
-	'narrator.night': 'Night {number}',
-	'narrator.day': 'Day {number}',
 	'narrator.step': 'Step {number} of {count}',
 	'narrator.ready':
 		'Put this device where everyone can hear it. When everyone knows their character, tap Start.',
@@ -21,6 +19,6 @@ export const narrator = {
 	'narrator.loading': 'Loading the night',
 	'narrator.hostApp': 'The app (Beta)',
 	'narrator.hostAppHint':
-		'The app reads each night step aloud, so everyone plays. For games that need no Storyteller.',
-	'narrator.hostAppNeedsGame': '{game} needs a Storyteller. Choose a Werewolf script.'
+		'The app reads each night step aloud, so everyone plays. For games that need no {Host}.',
+	'narrator.hostAppNeedsGame': '{game} needs a {Host}. Choose a Werewolf script.'
 } as const;

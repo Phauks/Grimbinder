@@ -80,6 +80,7 @@ import ph_cylinder_light from '~icons/ph/cylinder-light';
 import ph_database_light from '~icons/ph/database-light';
 import ph_desk_light from '~icons/ph/desk-light';
 import ph_device_mobile_light from '~icons/ph/device-mobile-light';
+import ph_device_tablet_light from '~icons/ph/device-tablet-light';
 import ph_diamond_light from '~icons/ph/diamond-light';
 import ph_dice_five_light from '~icons/ph/dice-five-light';
 import ph_door_light from '~icons/ph/door-light';
@@ -235,6 +236,7 @@ import ph_star_light from '~icons/ph/star-light';
 import ph_star_half_light from '~icons/ph/star-half-light';
 import ph_stop_light from '~icons/ph/stop-light';
 import ph_stop_circle_light from '~icons/ph/stop-circle-light';
+import ph_storefront_light from '~icons/ph/storefront-light';
 import ph_sun_light from '~icons/ph/sun-light';
 import ph_sun_horizon_light from '~icons/ph/sun-horizon-light';
 import ph_swap_light from '~icons/ph/swap-light';
@@ -355,6 +357,7 @@ const icons: IconMap = {
 	'ph:database-light': ph_database_light,
 	'ph:desk-light': ph_desk_light,
 	'ph:device-mobile-light': ph_device_mobile_light,
+	'ph:device-tablet-light': ph_device_tablet_light,
 	'ph:diamond-light': ph_diamond_light,
 	'ph:dice-five-light': ph_dice_five_light,
 	'ph:door-light': ph_door_light,
@@ -510,6 +513,7 @@ const icons: IconMap = {
 	'ph:star-half-light': ph_star_half_light,
 	'ph:stop-light': ph_stop_light,
 	'ph:stop-circle-light': ph_stop_circle_light,
+	'ph:storefront-light': ph_storefront_light,
 	'ph:sun-light': ph_sun_light,
 	'ph:sun-horizon-light': ph_sun_horizon_light,
 	'ph:swap-light': ph_swap_light,

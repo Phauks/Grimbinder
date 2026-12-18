@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Character builder page (src/lib/features/character-builder). */
 export const characterBuilder = {
@@ -6,6 +6,7 @@ export const characterBuilder = {
 	'character-builder.heading': 'Character builder',
 	'character-builder.character': 'Character',
 	'character-builder.name': 'Name',
+	'character-builder.game': 'Game',
 	'character-builder.type': 'Character type',
 	'character-builder.ability': 'Ability',
 	'character-builder.flavor': 'Flavour text',
@@ -49,7 +50,7 @@ export const characterBuilder = {
 	'character-builder.setupChangeMenu': '{text} options',
 	'character-builder.setupKind': 'Change',
 	'character-builder.setupKind.count': 'How many of a type',
-	'character-builder.setupKind.any': 'Storyteller picks how many',
+	'character-builder.setupKind.any': '{Host} picks how many',
 	'character-builder.setupKind.none': 'None of a type',
 	'character-builder.setupKind.copies': 'More of this character',
 	'character-builder.setupKind.character': 'Another character in play',

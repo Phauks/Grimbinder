@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** History: ended games and the stats worked out from them (Trevor, 2026-10-16). */
 export const history = {
@@ -18,7 +18,7 @@ export const history = {
 	'history.scripts': 'Scripts',
 	'history.scriptFeedback': 'Player feedback on {script}',
 	'history.storytellers': 'Storytellers',
-	'history.storyteller': 'Storyteller',
+	'history.storyteller': '{Host}',
 	'history.characters': 'Characters',
 	'history.players': 'Players',
 	'history.script': 'Script',
@@ -38,7 +38,7 @@ export const history = {
 	'history.exportTitle': 'Export game',
 	'history.exportLog': 'History',
 	'history.exportImage': 'Grimoire',
-	'history.exportNotes': 'Storyteller notes',
+	'history.exportNotes': '{Host} notes',
 	'history.exportPicture': 'Image',
 	'history.exportDownload': 'Download',
 	'history.exportShare': 'Share',

@@ -9,39 +9,103 @@ export function dealtRange(ruleset: Ruleset): { min: number; max: number } {
 	return { min: ruleset.setup.min, max: ruleset.setup.max };
 }
 
-/** Counts by tag (a character type) for `players` dealt, or undefined outside the table. */
+/**
+ * Whether players beyond the table join as extra players with characters of their own, as
+ * Blood on the Clocktower's Travellers do (https://wiki.bloodontheclocktower.com/Travellers):
+ * only a game with a Traveller type has them.
+ */
+export function joinsBeyondTable(ruleset: Ruleset): boolean {
+	return ruleset.types.some((t) => t.id === 'traveller');
+}
+
+/**
+ * How many players a game can start with: its table, and up to `beyond` when players past the
+ * table join as Travellers (`joinsBeyondTable`).
+ */
+export function playerRange(ruleset: Ruleset, beyond: number): { min: number; max: number } {
+	const table = dealtRange(ruleset);
+	return {
+		min: table.min,
+		max: joinsBeyondTable(ruleset) ? Math.max(table.max, beyond) : table.max
+	};
+}
+
+/**
+ * Counts by tag (a character type) for `players` dealt, or undefined outside the table and in a
+ * game with no setup sheet (`free`), where the host picks them.
+ */
 export function setupCounts(
 	ruleset: Ruleset,
 	players: number
 ): Readonly<Record<string, number>> | undefined {
-	return ruleset.setup.counts[players];
+	return ruleset.setup.kind === 'table' ? ruleset.setup.counts[players] : undefined;
+}
+
+/** Whether the host picks how many of each character type, with no setup sheet. */
+export function freeSetup(ruleset: Ruleset): boolean {
+	return ruleset.setup.kind === 'free';
 }
 
 /**
  * Votes needed to put the first nominee of the day on the block: half the living, rounded up
- * (`block`), or more than half of them (`majority`).
+ * (`block`), or more than half of them (`majority`). Undefined in a game with no day vote the
+ * app counts (`none`).
  */
-export function votesToBlock(ruleset: Ruleset, alive: number): number {
+export function votesToBlock(ruleset: Ruleset, alive: number): number | undefined {
 	switch (ruleset.day.kind) {
 		case 'block':
 			return Math.ceil(alive / 2);
 		case 'majority':
 			return Math.floor(alive / 2) + 1;
+		case 'none':
+			return undefined;
 	}
 }
 
-/** The most players alive at which `alignment` wins (`aliveAtMost`), if it wins that way. */
-export function winsAtAlive(ruleset: Ruleset, alignment: AlignmentId): number | undefined {
-	for (const condition of ruleset.alignments.find((a) => a.id === alignment)?.win ?? []) {
-		if ('aliveAtMost' in condition) return condition.aliveAtMost;
-	}
-	return undefined;
+/** One alignment's win, as the game file gives it: it wins when all of these hold. */
+export interface AlignmentWin {
+	alignment: AlignmentId;
+	/** Every player whose character has one of these types is dead (`eliminatedTag`). */
+	eliminated: string[];
+	/** No more than this many players live (`aliveAtMost`). */
+	aliveAtMost?: number;
+	/** Its living players are at least as many as everyone else alive (`matchesOthers`). */
+	matchesOthers?: true;
 }
 
-/** Whether `alignment` wins once its living players are as many as everyone else alive. */
-export function winsMatchingOthers(ruleset: Ruleset, alignment: AlignmentId): boolean {
-	const rule = ruleset.alignments.find((a) => a.id === alignment);
-	return rule?.win.some((condition) => 'matchesOthers' in condition) ?? false;
+/**
+ * Each alignment's win conditions, read from the game file, so the rules never assume which
+ * side wins how: in Blood on the Clocktower good wins when the Demon type is gone and evil at
+ * two alive; in Werewolf the wolves win once they match the villagers.
+ */
+export function alignmentWins(ruleset: Ruleset): AlignmentWin[] {
+	return ruleset.alignments
+		.filter((a) => a.win.length > 0)
+		.map((a) => {
+			const win: AlignmentWin = { alignment: a.id, eliminated: [] };
+			for (const condition of a.win) {
+				if ('eliminatedTag' in condition) win.eliminated.push(condition.eliminatedTag);
+				else if ('aliveAtMost' in condition) win.aliveAtMost = condition.aliveAtMost;
+				else win.matchesOthers = true;
+			}
+			return win;
+		});
+}
+
+/** Whether some alignment learns its own players at the start (`informed`). */
+export function teamLearnsItself(ruleset: Ruleset): boolean {
+	return ruleset.alignments.some((a) => a.informed);
+}
+
+/**
+ * The fewest players at which a team learns its own players at the start: 7 in Blood on the
+ * Clocktower, whose evil team learns each other only from 7 players
+ * (https://wiki.bloodontheclocktower.com/Teensyville); 0 in a game whose informed team always
+ * does (`informedFrom` left out).
+ */
+export function teamInfoFrom(ruleset: Ruleset): number {
+	const from = ruleset.alignments.filter((a) => a.informed).map((a) => a.informedFrom ?? 0);
+	return from.length === 0 ? 0 : Math.min(...from);
 }
 
 /** A character type's name in the ruleset's words; an unknown type reads as its id. */
@@ -53,4 +117,22 @@ export function typeWord(ruleset: Ruleset, type: string): Word {
 /** The alignment a type's characters start with, if the ruleset gives it one. */
 export function startingAlignment(ruleset: Ruleset, type: string): AlignmentId | undefined {
 	return ruleset.types.find((t) => t.id === type)?.alignment;
+}
+
+/** The type whose group shows a type's characters: its own, or the one it is `shownWith`. */
+export function shownTypeOf<T extends string>(ruleset: Ruleset, type: T): T {
+	return (ruleset.types.find((t) => t.id === type)?.shownWith as T | undefined) ?? type;
+}
+
+/**
+ * The groups the app shows, in the game's order: each type not shown with another, with every
+ * type its group holds (Ultimate Werewolf's Werewolves hold the Werewolf team's other roles).
+ */
+export function shownGroups(ruleset: Ruleset): { type: string; members: string[] }[] {
+	return ruleset.types
+		.filter((t) => !t.shownWith)
+		.map((t) => ({
+			type: t.id,
+			members: ruleset.types.filter((u) => u.id === t.id || u.shownWith === t.id).map((u) => u.id)
+		}));
 }

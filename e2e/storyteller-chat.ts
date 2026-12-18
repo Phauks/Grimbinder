@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { openTab } from './tabs.ts';
 
 // The Storyteller chat in the chat screen (Trevor, 2026-12-17: chat takes over players'
 // messages to the Storyteller, "Yes, as a two-way chat").
@@ -16,7 +17,7 @@ export const words = (chat: Locator, text: string) =>
 
 /** A phone's chat with the Storyteller, on its Chat tab. */
 export async function phoneChat(phone: Page): Promise<Locator> {
-	await phone.getByRole('tab', { name: /^Chat/ }).tap();
+	await openTab(phone, 'Chat');
 	return openChat(phone.getByTestId('chat-panel'), 'Storyteller');
 }
 

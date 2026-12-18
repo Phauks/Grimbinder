@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
+import { openTab } from './tabs.ts';
 
 // The call in a game (online play, Trevor 2026-12-17: video is part of the game, no Join or
 // Leave; his pick "A: Faces on the seats", with Beside the board as another view). The
@@ -27,7 +28,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	const context = await browser.newContext({ ...testInfo.project.use });
 	const phone = await context.newPage();
 	await phone.goto(`/join/${code}`);
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	// No call until the Storyteller starts one: the board is as it always was.
 	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
@@ -57,10 +58,10 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
-	// Chat is part of the game too: a player's own Chat tab, the Storyteller's Players pane.
-	await phone.getByRole('tab', { name: /^Chat/ }).tap();
+	// Chat is part of the game too: in the Players of a player's pane and of the Storyteller's.
+	await openTab(phone, 'Chat');
 	await expect(phone.getByTestId('chat-panel')).toBeVisible();
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	const chat = await openPane(page, 'Chat');
 	await expect(chat.getByTestId('chat-panel')).toBeVisible();
 	await closePane(page);
@@ -122,14 +123,14 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.goto(board);
 
-	// A seated player: only they have a Chat tab.
+	// A seated player, with Chat in their pane.
 	const context = await browser.newContext({ ...testInfo.project.use });
 	const phone = await context.newPage();
 	await phone.goto(`/join/${code}`);
 	await openProfile(phone);
 	await setPlayerName(phone, 'Ann');
 	await phone.keyboard.press('Escape');
-	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(phone, 'Grim');
 	await phone.getByTestId('grim-seat').first().tap();
 	await phone
 		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })
@@ -147,7 +148,7 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 
 	// No call: no faces on the board, but Town's chat works.
 	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
-	await phone.getByRole('tab', { name: /^Chat/ }).tap();
+	await openTab(phone, 'Chat');
 	await phone.locator('[data-testid="chat-list-item"][data-chat="room"]').tap();
 	const town = phone.getByTestId('chat-thread');
 	await town.getByRole('textbox').fill('Anyone there?');

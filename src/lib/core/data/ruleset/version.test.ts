@@ -11,16 +11,27 @@ import { ALL_RULESETS } from './index.ts';
 
 /**
  * Each game's file at each version. Changing a ruleset's file fails this test: raise its
- * `version`, then record the new hash here.
+ * `version`, then record the new hash here. The `about` line is left out: it summarises the
+ * game for people choosing it, and a mode written for the game is unaffected when it changes.
  */
 const FILE_HASH: Record<string, Record<number, string>> = {
-	botc: { 1: 'dbda35b875df445f' },
-	mafia: { 1: 'c8b8eeca4d667638' },
-	werewolf: { 1: '0321d63db9492992', 2: '33d35395a5b6cd04' }
+	botc: { 1: 'dbda35b875df445f', 2: '72742e0845dce08c', 3: 'b412e96bde4e8213' },
+	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64' },
+	werewolf: { 1: '0321d63db9492992', 2: '33d35395a5b6cd04', 3: '886d3ad2f7b66076' },
+	'ultimate-werewolf': {
+		1: 'db12839613788bd6',
+		2: '5a6e1702810ecdb1',
+		3: 'f00b4932b5c71494',
+		4: 'babb9361875802a7',
+		5: '1477edbe0cdfc29a'
+	}
 };
 
 function fileHash(id: string): string {
-	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8');
+	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8').replace(
+		/^\t"about": .*,\n/m,
+		''
+	);
 	return createHash('sha256').update(text).digest('hex').slice(0, 16);
 }
 

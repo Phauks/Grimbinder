@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickOption } from './new-game.ts';
 
 // The Character Lab (plan M37, Trevor 2026-11-03: "lock philosopher and tea lady on a script
 // and then just keep cycling through or manually changing like the different opposing
@@ -258,7 +259,8 @@ test('Start on opens the game on a later day', async ({ page }) => {
 		await endGame.getByRole('button', { name: 'Cancel' }).tap();
 	}
 	await expect(execution).toBeVisible();
-	await expect(board.getByText('Day 2', { exact: true }).first()).toBeVisible();
+	// The corner's phase line, which a phone's board may fold away when its corner is crowded.
+	await expect(board.getByTestId('board-phase').first()).toHaveText('Day 2');
 	await expect(board.getByRole('button', { name: 'End night', exact: true })).toHaveCount(0);
 });
 
@@ -293,6 +295,26 @@ test('tests a character made in the Character builder', async ({ page }) => {
 	await loadGame(page);
 	const seats = await labSeats(page);
 	await expect(seats.first()).toHaveAttribute('aria-label', /Lantern Keeper/);
+});
+
+// Trevor, 2026-12-18: the Character analyzer chooses the game it tests, "same for character
+// designer". Werewolf's own characters are listed under its own types, and the lab game is a
+// Werewolf game: its seats are filled with Villagers and Werewolves.
+test('analyses a character of another game, in a game of that game', async ({ page }) => {
+	await page.goto('/character-analyzer');
+	await pickOption(page, page.getByTestId('lab-game'), 'Werewolf');
+	await page.getByRole('button', { name: 'Select character' }).tap();
+	const picker = page.getByRole('dialog', { name: 'Select character' });
+	await expect(picker.getByText('Villagers', { exact: true })).toBeVisible();
+	await expect(picker.getByText('Townsfolk', { exact: true })).toHaveCount(0);
+	await picker.getByRole('button', { name: /^Seer/ }).tap();
+	await expect(picker).toBeHidden();
+	await expect(page.getByTestId('lab-core')).toContainText('Seer');
+	await loadGame(page);
+	const seats = await labSeats(page);
+	await expect(seats.first()).toHaveAttribute('aria-label', /Seer/);
+	const labels = await seats.evaluateAll((all) => all.map((seat) => seat.ariaLabel ?? ''));
+	expect(labels.some((label) => /Werewolf/.test(label))).toBe(true);
 });
 
 // Trevor, 2026-11-05: "make sure that the name of the url matches the title of the page".

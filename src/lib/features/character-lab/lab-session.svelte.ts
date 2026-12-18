@@ -4,7 +4,9 @@
  * "the whole lock system is weird ... Just allow setting what the core one is on the left
  * side, start empty"). This holds what the page, the lab panel and the phone's bar share.
  */
-import type { Character, CharacterId, Jinx } from '#lib/core/data/index.ts';
+import type { Character, CharacterId, GameData, Jinx } from '#lib/core/data/index.ts';
+import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import {
 	labOpponents,
 	stepCharacter,
@@ -18,13 +20,20 @@ import { lab } from './lab-store.svelte.ts';
 import { loadLabGame } from './load-lab-game.ts';
 
 export class LabSession {
-	/** The official data and this device's custom characters, once loaded. */
-	data = $state<LabData>();
+	/** TPI's characters, once loaded. */
+	official = $state.raw<GameData>();
 	loading = $state(false);
 	/** Bumped on each load, so a frame opens the new game even at the same address. */
 	loads = $state(0);
 
 	readonly setup = $derived(lab.current);
+	/** The game the lab tests in (Trevor, 2026-12-18), Blood on the Clocktower by default. */
+	readonly game: string = $derived(this.setup.game ?? DEFAULT_GAME);
+	readonly ruleset: Ruleset = $derived(builderRuleset(this.game));
+	/** The game's characters and this device's custom ones for it, once loaded. */
+	readonly data: LabData | undefined = $derived(
+		this.official ? labData(this.official, this.game) : undefined
+	);
 	/** The core character, which Previous and Next character swap; none until one is picked. */
 	readonly core: CharacterId | undefined = $derived(this.setup.core);
 	readonly #kept = $derived(this.core ? [this.core] : []);
@@ -39,6 +48,23 @@ export class LabSession {
 	readonly pairJinxes: Jinx[] = $derived(this.current?.jinxes ?? []);
 
 	byId = (id: CharacterId): Character | undefined => this.data?.byId.get(id);
+
+	/** Tests in another game: its characters, so no core character yet. */
+	setGame(game: string): void {
+		if (game === this.game) return;
+		const setup = builderRuleset(game).setup;
+		const playerCount =
+			setup.kind === 'table'
+				? Math.min(Math.max(this.setup.playerCount, setup.min), setup.max)
+				: this.setup.playerCount;
+		lab.update({
+			playerCount,
+			game: game === DEFAULT_GAME ? undefined : game,
+			core: undefined,
+			index: 0,
+			filler: 'all'
+		});
+	}
 
 	/** Makes `id` the core character, or clears it. */
 	setCore(id: CharacterId | undefined): void {
@@ -58,7 +84,7 @@ export class LabSession {
 		if (this.loading) return;
 		this.loading = true;
 		try {
-			const data = this.data ?? labData(await loadOfficialData());
+			const data = this.data ?? labData(await loadOfficialData(), this.game);
 			const kept = this.core ? [this.core] : [];
 			const list = this.core ? labOpponents(data, kept, { kind: 'jinxes' }) : [];
 			const i = Math.min(Math.max(0, index), Math.max(0, list.length - 1));
@@ -72,7 +98,8 @@ export class LabSession {
 					// setting").
 					place: 'in-play',
 					filler: this.setup.filler,
-					setupTokens: this.setup.setupTokens
+					setupTokens: this.setup.setupTokens,
+					ruleset: this.ruleset
 				},
 				this.setup.gameId,
 				this.setup.startDay

@@ -25,9 +25,9 @@
  * every day closed by Dawn ("New day") before it.
  */
 import type { EndKind } from '#lib/core/data/parts/game-end.ts';
-import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
+import { type Alignment, type CharacterId } from '#lib/core/data/types.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { winsAtAlive, winsMatchingOthers } from '#lib/core/data/ruleset/ports.ts';
+import { alignmentWins, type AlignmentWin } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, inPlay, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -45,6 +45,7 @@ import {
 	carrying,
 	days,
 	demonSeats,
+	seatsOfType,
 	guessesEvilTeam,
 	endedDays,
 	endName,
@@ -184,8 +185,18 @@ function spentBefore(
 	);
 }
 
-function demonDead(game: Game, characters: CharacterLookup): GameEnd[] {
-	const demons = demonSeats(game, characters);
+/**
+ * Every player of `type` is dead, so `winner` wins: the Demons for good in Blood on the
+ * Clocktower. What may keep it going (the Scarlet Woman, a Demon passing on) comes from the
+ * characters' own rules.
+ */
+function typeDead(
+	game: Game,
+	characters: CharacterLookup,
+	type: string,
+	winner: Alignment
+): GameEnd[] {
+	const demons = seatsOfType(game, characters, type);
 	if (demons.length === 0 || demons.some((id) => aliveForEnd(game, id, characters))) return [];
 	// A Demon among the first to die while players are reborn (the Hindu's first four) is not
 	// reborn: its death ends the game as any Demon's would, so the Scarlet Woman or a star pass
@@ -267,7 +278,7 @@ function demonDead(game: Game, characters: CharacterLookup): GameEnd[] {
 		{
 			key: `demon-dead:${demons.join(',')}`,
 			rule: 'demon-dead',
-			winner: 'good',
+			winner,
 			...(rebirth ? { characterId: rebirth } : {}),
 			seats: demons,
 			wiki: rebirth ? wikiOf(rebirth, characters) : `${W}Glossary`,
@@ -341,36 +352,89 @@ function extraDay(
 }
 
 /**
- * Evil's wins by who is left alive, as the game's ruleset gives them: just two alive (Blood on
- * the Clocktower), or as many evil players alive as everyone else (Werewolf).
+ * The ends `win`'s counts of the living give (`aliveAtMost`, `matchesOthers`), each with the
+ * players it rests on; undefined when one of them doesn't hold, and an empty list when the
+ * alignment has none of these conditions.
  */
-function aliveWins(game: Game, characters: CharacterLookup): GameEnd[] {
-	const ruleset = rulesetOf(game.script);
+function aliveEnds(
+	game: Game,
+	characters: CharacterLookup,
+	win: AlignmentWin,
+	winner: Alignment
+): GameEnd[] | undefined {
 	const alive = aliveNonTravellers(game, characters);
-	const out: GameEnd[] = [];
-	const most = winsAtAlive(ruleset, 'evil');
-	if (most !== undefined && alive.length <= most) {
-		out.push({
+	const ends: GameEnd[] = [];
+	if (win.aliveAtMost !== undefined) {
+		if (alive.length > win.aliveAtMost) return undefined;
+		ends.push({
 			key: 'two-alive',
 			rule: 'two-alive',
-			winner: 'evil',
+			winner,
 			seats: alive,
 			wiki: `${W}Glossary`,
 			holds: []
 		});
 	}
-	const evil = alive.filter((seatId) => alignmentOf(game, seatId) === 'evil');
-	if (winsMatchingOthers(ruleset, 'evil') && evil.length > 0 && evil.length * 2 >= alive.length) {
-		out.push({
+	if (win.matchesOthers) {
+		const side = alive.filter((seatId) => alignmentOf(game, seatId) === winner);
+		if (side.length === 0 || side.length * 2 < alive.length) return undefined;
+		ends.push({
 			key: 'matches-others',
 			rule: 'matches-others',
-			winner: 'evil',
-			seats: evil,
-			wiki: ruleset.source,
+			winner,
+			seats: side,
+			wiki: rulesetOf(game.script).source,
 			holds: []
 		});
 	}
-	return out;
+	return ends;
+}
+
+/**
+ * Wins by who is left alive, for an alignment whose every condition counts the living: just
+ * two alive (Blood on the Clocktower's evil), or a side's living players as many as everyone
+ * else (Werewolf's werewolves). An alignment with several conditions wins when all hold.
+ */
+function aliveWins(game: Game, characters: CharacterLookup): GameEnd[] {
+	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
+		if (win.eliminated.length > 0) return [];
+		const winner = win.alignment;
+		const ends = aliveEnds(game, characters, win, winner);
+		return ends && ends.length > 0 ? [ends[ends.length - 1]] : [];
+	});
+}
+
+/**
+ * The game file's "every player of these types is dead" wins (`eliminatedTag`): Blood on the
+ * Clocktower's good wins when every Demon is dead, as do Werewolf's villagers when every
+ * werewolf is. An alignment wins when all of its conditions hold: with several types, every
+ * player of each type in play is dead (a type nobody holds counts as gone, but at least one
+ * must have been in play), and any count of the living it also needs holds. What keeps the
+ * game going (the Scarlet Woman) is gathered from every type's end.
+ */
+function eliminatedWins(game: Game, characters: CharacterLookup): GameEnd[] {
+	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
+		if (win.eliminated.length === 0) return [];
+		const winner = win.alignment;
+		const ends: GameEnd[] = [];
+		for (const type of win.eliminated) {
+			if (seatsOfType(game, characters, type).length === 0) continue;
+			const dead = typeDead(game, characters, type, winner);
+			if (dead.length === 0) return [];
+			ends.push(...dead);
+		}
+		const alive = aliveEnds(game, characters, win, winner);
+		if (ends.length === 0 || !alive) return [];
+		if (ends.length === 1) return ends;
+		return [
+			{
+				...ends[0],
+				key: ends.map((e) => e.key).join('+'),
+				seats: [...new Set(ends.flatMap((e) => e.seats))],
+				holds: ends.flatMap((e) => e.holds)
+			}
+		];
+	});
 }
 
 /**
@@ -546,7 +610,7 @@ export function gameEnds(
 		),
 		...(options.demonExecutedBy ? demonExecuted(game, characters, options.demonExecutedBy) : [])
 	];
-	const demon = demonDead(game, characters);
+	const demon = eliminatedWins(game, characters);
 	for (const end of demon) {
 		const mind = extraDay(game, characters, options, end);
 		if (mind === undefined) out.push(end);
@@ -624,7 +688,7 @@ export function starPass(
 ):
 	| { characterId: CharacterId; heirs: SeatId[]; preferred?: SeatId; preferredBy?: CharacterId }
 	| undefined {
-	const holds = demonDead(game, characters).flatMap((end) => end.holds);
+	const holds = eliminatedWins(game, characters).flatMap((end) => end.holds);
 	const pass = holds.find((h) => h.rule === 'death-passes');
 	if (!pass) return undefined;
 	const rule = holds.find(
