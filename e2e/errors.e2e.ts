@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/app-name.ts';
 import { theMenu } from './shell.ts';
 
-const CHOOSER = 'https://github.com/Phauks/Grim-Games/issues/new/choose';
+const CHOOSER = 'https://github.com/Phauks/Grimbinder/issues/new/choose';
 
 /** Fills the in-app Report form, sends it, and returns what reached the Worker. */
 async function sendReport(page: Page): Promise<Record<string, string>> {
@@ -321,7 +321,7 @@ test('Diagnostics gathers build, device and problems on the device, without game
 	await expect(panel.getByRole('link', { name: /^[0-9a-f]{7,}$/ })).toHaveCount(0);
 	await expect(
 		page.getByRole('main').getByRole('link', { name: /^[0-9a-f]{7,}$/ })
-	).toHaveAttribute('href', /^https:\/\/github\.com\/Phauks\/Grim-Games\/commit\//);
+	).toHaveAttribute('href', /^https:\/\/github\.com\/Phauks\/Grimbinder\/commit\//);
 	await expect(panel.locator('dt:text-is("Timestamp") + dd')).toHaveText(/\d{1,2}:\d{2}:\d{2}/);
 	await expect(panel.getByRole('link', { name: 'Manage data' })).toHaveCount(0);
 

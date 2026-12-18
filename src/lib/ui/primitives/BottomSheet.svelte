@@ -2,6 +2,7 @@
 	import { Drawer } from '@ark-ui/svelte/drawer';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
+	import { fieldTakesEscape } from './own-escape.ts';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { layerStyle, openLayer } from './layers.ts';
@@ -85,6 +86,7 @@
 	lazyMount
 	unmountOnExit
 	initialFocusEl={focusFirstField ? undefined : () => false}
+	onEscapeKeyDown={fieldTakesEscape}
 >
 	<Portal container={portalTarget()}>
 		<Drawer.Backdrop style={layerStyle(layer, 'backdrop')} />

@@ -48,7 +48,12 @@ export default defineConfig({
 		reducedMotion: 'reduce',
 		baseURL: `http://localhost:${PORT}`,
 		launchOptions: { executablePath },
-		trace: 'retain-on-failure',
+		// Recording a trace costs every test about a sixth of its time (grimoire-day on the tablet:
+		// 2.9 min without, 3.4 min with, 2026-12-17), and on CI pushed tablet tests past their 30 s.
+		// CI records only the retry of a failed test; a test that failed first keeps its
+		// screenshot and error context. Local runs, with no retries, keep a failed test's trace.
+		trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
+		screenshot: 'only-on-failure',
 		// Every test's phone has said yes to the Storyteller's sounds, so the join question
 		// (features/sound/storyteller-sounds.svelte.ts) doesn't cover the screen;
 		// e2e/storyteller-sounds.e2e.ts starts with no answer to test the question itself.

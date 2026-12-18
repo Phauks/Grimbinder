@@ -115,6 +115,7 @@ import {
 	type TransferRoom
 } from './room-transfer.ts';
 import { voiceMessage, voiceSocketGone } from './room-voice.ts';
+import * as listing from './room-listing.ts';
 import type { RealtimeEnv } from './realtime-sfu.ts';
 
 export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv {
@@ -192,9 +193,10 @@ export class Room extends DurableObject<RoomEnv> {
 	 * Claims a fresh room for a Storyteller; false if the code is already in use. The room keeps
 	 * its own code for the admins' list (rooms opened before it was kept are not listed).
 	 */
-	async open(hostKeyHash: string, code?: string): Promise<boolean> {
+	async open(hostKeyHash: string, code?: string, country?: string): Promise<boolean> {
 		if (await this.load()) return false;
 		await this.ctx.storage.put('room', newStoredRoom(hostKeyHash));
+		if (country) await this.ctx.storage.put(listing.COUNTRY_KEY, country);
 		if (code) {
 			await this.ctx.storage.put('code', code);
 			await liveGameIndex(this.env).add(code);
@@ -202,6 +204,12 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		await this.touch();
 		return true;
+	}
+
+	/** What Public games shows of this room (also its ping); undefined unless listed. */
+	async publicGame(code: string) {
+		const room = await this.load();
+		return room && listing.roomPublicGame(this.ctx.storage, code, room);
 	}
 
 	/**
@@ -330,6 +338,7 @@ export class Room extends DurableObject<RoomEnv> {
 				send(ws, hostView(room, this.present()));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
 				if (openAdmins(this.ctx) > 0) send(ws, { type: 'grimoire-wanted', on: true });
+				await listing.sendListing(this.ctx.storage, ws);
 				return;
 			}
 			if (message.role === 'claim') {
@@ -352,6 +361,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
+			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId)) return;
 			const joined = join(room, memberId, this.present());
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });
@@ -386,6 +396,8 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type.startsWith('voice-')) {
 			return voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
 		}
+		if (message.type === 'listing' && who.role === 'host')
+			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
 
 		if (who.role === 'player') {
 			const id = who.memberId;

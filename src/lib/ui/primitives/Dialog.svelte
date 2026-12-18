@@ -3,6 +3,7 @@
 	import { Dialog } from '@ark-ui/svelte/dialog';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
+	import { fieldTakesEscape } from './own-escape.ts';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { layerStyle, openLayer } from './layers.ts';
@@ -146,7 +147,7 @@
 	{role}
 	lazyMount
 	unmountOnExit
-	onEscapeKeyDown={guard}
+	onEscapeKeyDown={(event) => fieldTakesEscape(event) || guard(event)}
 	onInteractOutside={guard}
 	onRequestDismiss={dismissedByParent}
 	initialFocusEl={initialFocus}
