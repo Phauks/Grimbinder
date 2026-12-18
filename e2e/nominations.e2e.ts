@@ -17,6 +17,23 @@ async function startGame(page: Page) {
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 }
 
+/** Turns a switch in Settings > Storyteller, which the game on screen takes too. */
+async function storytellerSetting(page: Page, label: string) {
+	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
+	await page
+		.getByRole('dialog', { name: APP_NAME })
+		.getByRole('button', { name: 'Settings' })
+		.tap();
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Storyteller' })
+		.tap();
+	await settings.getByText(label, { exact: true }).tap();
+	await settings.getByRole('button', { name: 'Close' }).first().tap();
+	await expect(settings).toBeHidden();
+}
+
 async function trackNominations(page: Page) {
 	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
 	await page
@@ -323,4 +340,14 @@ test("players' Day lists today's nominations and executions, as the town saw the
 		'Seat 1 nominated Seat 3'
 	]);
 	await expect(day.getByTestId('player-day-executions')).toHaveText('None');
+
+	// A Storyteller who keeps the day off phones (Trevor, 2026-12-18: "some storytellers don't
+	// want this shown"): phones are sent neither, so players have no Day.
+	await page.keyboard.press('Escape');
+	await expect(screen).toBeHidden();
+	await storytellerSetting(page, 'Day on players’ phones');
+	await page.getByRole('button', { name: 'Script', exact: true }).tap();
+	await openTab(screen, 'Night');
+	await expect(screen.getByRole('tab', { name: 'Day', exact: true })).toHaveCount(0);
+	await expect(screen.getByTestId('player-day')).toHaveCount(0);
 });

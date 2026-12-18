@@ -377,10 +377,13 @@
 	);
 	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
 	const held = holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
-	/** The day as the town saw it, for the pane's Day: what the room sends every phone. */
+	/**
+	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
+	 * Storyteller shows it (Game settings).
+	 */
 	const townDay = $derived.by(() => {
 		const table = held.player?.view?.public;
-		return table && { seats: table.seats, today: table.today };
+		return table?.today && { seats: table.seats, today: table.today };
 	});
 
 	/** The script came from an offline code and no room sent it: the game is offline. */
