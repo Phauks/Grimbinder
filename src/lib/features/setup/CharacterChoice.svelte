@@ -38,6 +38,13 @@
 		onToggle: () => void;
 		onAddCopy?: () => void;
 		onRemoveCopy?: () => void;
+		/**
+		 * The icon opens the character's page; off for a game with no page for it (One Night's
+		 * cards, which have no wiki).
+		 */
+		info?: boolean;
+		/** Off once the game allows no more copies (One Night's two Werewolves). */
+		canAdd?: boolean;
 	}
 
 	let {
@@ -54,7 +61,9 @@
 		note,
 		onToggle,
 		onAddCopy,
-		onRemoveCopy
+		onRemoveCopy,
+		info = true,
+		canAdd = true
 	}: Props = $props();
 	const selected = $derived(copies > 0);
 	/** In play, but its own token stays out of the bag (Drunk, Marionette, Lil' Monsta). */
@@ -82,7 +91,7 @@
 <CharacterPiece
 	template="row"
 	{character}
-	info
+	{info}
 	pressed={selected}
 	dashed={offScript}
 	{label}
@@ -140,6 +149,7 @@
 				class="step"
 				aria-label={t('setup.addAnotherOf', { name: character.name })}
 				title={t('setup.addAnother')}
+				disabled={!canAdd}
 				data-testid="add-copy"
 				onclick={onAddCopy}><Icon name="add" /></button
 			>

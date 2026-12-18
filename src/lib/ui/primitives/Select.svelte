@@ -16,6 +16,11 @@
 		description?: string;
 		/** The heading the option is listed under; options of one group are given together. */
 		group?: string;
+		/**
+		 * Listed but not choosable: a choice that is coming (no reflow when it arrives; One
+		 * Night's Played on, Trevor 2026-12-18: "Design for multiple options").
+		 */
+		disabled?: boolean;
 	}
 
 	interface Props {
@@ -364,6 +369,10 @@
 	}
 	:global(:is([data-scope='select'], [data-scope='combobox'])[data-part='item'][data-highlighted]) {
 		background: var(--surface-selected);
+	}
+	:global(:is([data-scope='select'], [data-scope='combobox'])[data-part='item'][data-disabled]) {
+		opacity: 0.5;
+		cursor: default;
 	}
 	:global(
 		:is([data-scope='select'], [data-scope='combobox'])[data-part='item'][data-state='checked']
