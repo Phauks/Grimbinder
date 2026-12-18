@@ -73,6 +73,7 @@ import ph_cross_light from '~icons/ph/cross-light';
 import ph_crown_light from '~icons/ph/crown-light';
 import ph_database_light from '~icons/ph/database-light';
 import ph_device_mobile_light from '~icons/ph/device-mobile-light';
+import ph_device_tablet_light from '~icons/ph/device-tablet-light';
 import ph_diamond_light from '~icons/ph/diamond-light';
 import ph_dice_five_light from '~icons/ph/dice-five-light';
 import ph_door_light from '~icons/ph/door-light';
@@ -330,6 +331,7 @@ const icons: IconMap = {
 	'ph:crown-light': ph_crown_light,
 	'ph:database-light': ph_database_light,
 	'ph:device-mobile-light': ph_device_mobile_light,
+	'ph:device-tablet-light': ph_device_tablet_light,
 	'ph:diamond-light': ph_diamond_light,
 	'ph:dice-five-light': ph_dice_five_light,
 	'ph:door-light': ph_door_light,

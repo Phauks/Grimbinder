@@ -73,6 +73,7 @@ import ph_cross_duotone from '~icons/ph/cross-duotone';
 import ph_crown_duotone from '~icons/ph/crown-duotone';
 import ph_database_duotone from '~icons/ph/database-duotone';
 import ph_device_mobile_duotone from '~icons/ph/device-mobile-duotone';
+import ph_device_tablet_duotone from '~icons/ph/device-tablet-duotone';
 import ph_diamond_duotone from '~icons/ph/diamond-duotone';
 import ph_dice_five_duotone from '~icons/ph/dice-five-duotone';
 import ph_door_duotone from '~icons/ph/door-duotone';
@@ -330,6 +331,7 @@ const icons: IconMap = {
 	'ph:crown-duotone': ph_crown_duotone,
 	'ph:database-duotone': ph_database_duotone,
 	'ph:device-mobile-duotone': ph_device_mobile_duotone,
+	'ph:device-tablet-duotone': ph_device_tablet_duotone,
 	'ph:diamond-duotone': ph_diamond_duotone,
 	'ph:dice-five-duotone': ph_dice_five_duotone,
 	'ph:door-duotone': ph_door_duotone,

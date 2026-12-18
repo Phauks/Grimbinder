@@ -50,6 +50,7 @@ import {
 	setNewestBuild,
 	setStorytellerBuild,
 	supportsProtocol,
+	townId,
 	townView,
 	unseat,
 	type GrimoireView,
@@ -76,6 +77,7 @@ import {
 } from './room-ledger.ts';
 import { setRoomPushAddress, type PushEnv } from './push.ts';
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
+import { hostTownMessage, tellTowns, townJoined, townShape } from './room-towns.ts';
 import {
 	roomFriends,
 	roomFriendsView,
@@ -329,6 +331,7 @@ export class Room extends DurableObject<RoomEnv> {
 				if (built !== room) await this.save((room = built));
 				send(ws, hostView(room, this.present()));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
+				await tellTowns(this.ctx, { to: ws });
 				if (openAdmins(this.ctx) > 0) send(ws, { type: 'grimoire-wanted', on: true });
 				return;
 			}
@@ -339,14 +342,15 @@ export class Room extends DurableObject<RoomEnv> {
 			}
 			if (message.role === 'town') {
 				// A Public Town display: the public table and the script, as every phone has
-				// them, and no member, so it is in no list or count.
-				ws.serializeAttachment({ role: 'town' } satisfies Attachment);
+				// them, and no member, so it is in no member list or count.
 				const script = await this.ctx.storage.get<ScriptView>('script');
 				if (script) send(ws, script);
 				send(ws, townView(room));
 				// The finished grimoire, as phones get it: the town is the players' grim.
 				const reveal = await this.ctx.storage.get<RevealView>('reveal');
 				if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
+				// Listed in the Storyteller's Players by its key (Trevor, 2026-12-18).
+				await townJoined(this.ctx, ws, townId(hash), message.shape);
 				return;
 			}
 			const memberId = hash.slice(0, 24);
@@ -381,7 +385,11 @@ export class Room extends DurableObject<RoomEnv> {
 			await claimMessage(this.transferRoom(), ws, who.keyHash, message, room);
 			return;
 		}
-		if (!who || who.role === 'town') return;
+		if (who?.role === 'town') {
+			if (message.type === 'town-shape') await townShape(this.ctx, ws, who.townId, message.on);
+			return;
+		}
+		if (!who) return;
 		// Online play's voice and video (spike): its own messages, in room-voice.ts.
 		if (message.type.startsWith('voice-')) {
 			return voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
@@ -459,6 +467,7 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 
+		if (await hostTownMessage(this.ctx, message)) return;
 		switch (message.type) {
 			case 'publish':
 				if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
@@ -686,6 +695,7 @@ export class Room extends DurableObject<RoomEnv> {
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
 		}
 		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
+		if (who?.role === 'town') this.ctx.waitUntil(tellTowns(this.ctx, { going: ws }));
 		const env = { ctx: this.ctx, env: this.env };
 		this.ctx.waitUntil(this.load().then((room) => voiceSocketGone(env, ws, room)));
 		if (who?.role === 'player' || who?.role === 'claim') {

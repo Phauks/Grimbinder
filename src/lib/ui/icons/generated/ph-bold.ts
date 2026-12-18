@@ -73,6 +73,7 @@ import ph_cross_bold from '~icons/ph/cross-bold';
 import ph_crown_bold from '~icons/ph/crown-bold';
 import ph_database_bold from '~icons/ph/database-bold';
 import ph_device_mobile_bold from '~icons/ph/device-mobile-bold';
+import ph_device_tablet_bold from '~icons/ph/device-tablet-bold';
 import ph_diamond_bold from '~icons/ph/diamond-bold';
 import ph_dice_five_bold from '~icons/ph/dice-five-bold';
 import ph_door_bold from '~icons/ph/door-bold';
@@ -330,6 +331,7 @@ const icons: IconMap = {
 	'ph:crown-bold': ph_crown_bold,
 	'ph:database-bold': ph_database_bold,
 	'ph:device-mobile-bold': ph_device_mobile_bold,
+	'ph:device-tablet-bold': ph_device_tablet_bold,
 	'ph:diamond-bold': ph_diamond_bold,
 	'ph:dice-five-bold': ph_dice_five_bold,
 	'ph:door-bold': ph_door_bold,
