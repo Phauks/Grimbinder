@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-	closePane,
-	openPlayers,
-	openPlayerSheet,
-	paneButton,
-	storytellerPane
-} from './players.ts';
+import { closePane, openPlayers, openPlayerSheet, paneButton, storytellerPane } from './players.ts';
 import { messageStoryteller, words } from './storyteller-chat.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
