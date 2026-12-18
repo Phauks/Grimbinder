@@ -17,6 +17,8 @@ import {
 	setRoomCount,
 	STORYTELLER,
 	switchCall,
+	hasMedia,
+	chatOn,
 	TOWN,
 	voiceView,
 	type Communication,
@@ -299,12 +301,23 @@ describe('voice and video apart', () => {
 		expect(receives(charades, members, 'ann', 'bob', 'audio')).toBe(false);
 	});
 
-	it('turning one off keeps the other; both off ends the call', () => {
+	it('turning one off keeps the other; all of voice, video and chat off ends it', () => {
 		const audioOnly = switchCall(newVoiceState(), false, 'video')!;
 		expect(receives(audioOnly, members, 'ann', 'bob', 'audio')).toBe(true);
 		expect(receives(audioOnly, members, 'ann', 'bob', 'video')).toBe(false);
-		expect(switchCall(audioOnly, false, 'audio')).toBeUndefined();
 		expect(switchCall(audioOnly, true, 'video')).toEqual(newVoiceState());
+		const chatOnly = switchCall(audioOnly, false, 'audio')!;
+		expect(hasMedia(chatOnly)).toBe(false);
+		expect(chatOn(chatOnly)).toBe(true);
+		expect(switchCall(chatOnly, false, 'chat')).toBeUndefined();
+	});
+
+	it('turning chat on alone starts no call for phones to connect to', () => {
+		const chatOnly = switchCall(undefined, true, 'chat')!;
+		expect(hasMedia(chatOnly)).toBe(false);
+		expect(receives(chatOnly, members, 'ann', 'bob', 'audio')).toBe(false);
+		expect(hasMedia(switchCall(undefined, true, 'audio'))).toBe(true);
+		expect(chatOn(switchCall(undefined, true, 'audio'))).toBe(false);
 	});
 
 	it('the whole call turns on or off with no kind', () => {

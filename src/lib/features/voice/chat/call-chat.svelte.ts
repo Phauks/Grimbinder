@@ -19,6 +19,8 @@ const CHAT_KEPT = 200;
 
 /** What the room's view of the call says this device may write. */
 interface ChatAllowed {
+	on: boolean;
+	noChat?: boolean;
 	chat?: boolean;
 	spectatorChat?: boolean;
 	privateTo?: string[];
@@ -32,6 +34,8 @@ export abstract class CallChat {
 	 * empties when this device moves to another room, the call or Town.
 	 */
 	chat = $state<ChatLine[]>([]);
+	/** The Storyteller has typed chat on (a switch of its own beside voice and video). */
+	chatOn = $state(false);
 	/** This device may type in room chat now. */
 	canChat = $state(false);
 	/** Room chat's last message didn't go (not allowed now, or too fast). */
@@ -116,6 +120,7 @@ export abstract class CallChat {
 
 	/** Who this device may write to now, from the room's latest view of the call. */
 	protected chatAllowed(view: ChatAllowed): void {
+		this.chatOn = view.on && !view.noChat;
 		this.canChat = view.chat === true;
 		this.canSpectatorChat = view.spectatorChat === true;
 		if (!this.canSpectatorChat) this.spectatorChat = [];

@@ -14,7 +14,7 @@ import {
 } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
-import type { Communication, MediaKind, VoicePhase, VoiceView } from './room-voice.ts';
+import type { CallPart, Communication, VoicePhase, VoiceView } from './room-voice.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name and kind. */
 export interface LocalTrack extends PublishedTrack {
@@ -64,8 +64,8 @@ export type VoiceClientMessage =
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
 	// The Storyteller's only:
-	/** The call on or off, or with `kind` only its voice or its video (the call is on while either is). */
-	| { type: 'voice-on'; on: boolean; kind?: MediaKind }
+	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
+	| { type: 'voice-on'; on: boolean; kind?: CallPart }
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
@@ -127,9 +127,10 @@ export type VoiceServerMessage =
 			you?: string;
 			/** This device may type in room chat now. */
 			chat?: true;
-			/** The Storyteller turned the call's voice off, or its video (VoiceState). */
+			/** The Storyteller turned the call's voice off, its video, or typed chat (VoiceState). */
 			noVoice?: true;
 			noVideo?: true;
+			noChat?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */
@@ -326,7 +327,7 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-on':
 			if (typeof m.on !== 'boolean') return null;
 			if (m.kind === undefined) return { type: 'voice-on', on: m.on };
-			return m.kind === 'audio' || m.kind === 'video'
+			return m.kind === 'audio' || m.kind === 'video' || m.kind === 'chat'
 				? { type: 'voice-on', on: m.on, kind: m.kind }
 				: null;
 		case 'voice-call':

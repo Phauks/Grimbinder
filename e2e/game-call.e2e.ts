@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
+import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 
 // The call in a game (online play, Trevor 2026-12-17: video is part of the game, no Join or
@@ -101,5 +102,73 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('call-beside')).toHaveCount(0);
 	await closePane(page);
 	await expect(page.getByTestId('board-centre-call')).toHaveCount(0);
+	await context.close();
+});
+
+// Trevor, 2026-12-17: "even if voice and video is on, having chat on is still a storyteller
+// decision". Chat is a switch of its own, and works with the call off.
+test("the Storyteller's Chat switch: chat with no call, and none once it is off", async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.goto(board);
+
+	// A seated player: only they have a Chat tab.
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	await phone.goto(`/join/${code}`);
+	await openProfile(phone);
+	await setPlayerName(phone, 'Ann');
+	await phone.keyboard.press('Escape');
+	await phone.getByRole('tab', { name: 'Grim' }).tap();
+	await phone.getByTestId('grim-seat').first().tap();
+	await phone
+		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+
+	const session = await openPane(page, 'Session');
+	const chatSwitch = session.getByRole('checkbox', { name: 'Chat', exact: true });
+	await expect(chatSwitch).not.toBeChecked();
+	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(chatSwitch).toBeChecked();
+	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).not.toBeChecked();
+	await expect(session.getByRole('checkbox', { name: 'Video', exact: true })).not.toBeChecked();
+	await closePane(page);
+
+	// No call: no faces on the board, but Town's chat works.
+	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
+	await phone.getByRole('tab', { name: /^Chat/ }).tap();
+	await phone.locator('[data-testid="chat-list-item"][data-chat="room"]').tap();
+	const town = phone.getByTestId('chat-thread');
+	await town.getByRole('textbox').fill('Anyone there?');
+	await town.getByRole('button', { name: 'Send', exact: true }).tap();
+	await expect(
+		town.getByTestId('chat-line-text').filter({ hasText: 'Anyone there?' })
+	).toBeVisible();
+
+	const chat = await openPane(page, 'Chat');
+	const room = chat.locator('[data-testid="chat-list-item"][data-chat="room"]');
+	if (await room.isVisible()) await room.tap();
+	await expect(
+		chat.getByTestId('chat-line-text').filter({ hasText: 'Anyone there?' })
+	).toBeVisible();
+	await closePane(page);
+
+	// Chat off: nobody can type.
+	const again = await openPane(page, 'Session');
+	await again.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(again.getByRole('checkbox', { name: 'Chat', exact: true })).not.toBeChecked();
+	await closePane(page);
+	await expect(town.getByRole('textbox')).toBeDisabled();
 	await context.close();
 });

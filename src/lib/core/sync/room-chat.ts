@@ -8,6 +8,7 @@
  * recommendation, as at a real table).
  */
 import {
+	chatOn,
 	communicationOf,
 	modeOf,
 	reaches,
@@ -109,7 +110,7 @@ export function chatRecipients(
  */
 export function canChat(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
 	const mode = modeOf(voice, 'chat');
-	if (mode === 'off') return false;
+	if (mode === 'off' || !chatOn(voice)) return false;
 	if (who === STORYTELLER) return mode === 'open' || inCall(voice, who);
 	const member = members.find((m) => m.memberId === who);
 	if (!member) return false;
@@ -144,7 +145,7 @@ export function canMessage(
 	from: string,
 	to: string
 ): boolean {
-	if (from === to) return false;
+	if (from === to || !chatOn(voice)) return false;
 	const known = (who: string) => who === STORYTELLER || members.some((m) => m.memberId === who);
 	if (!known(from) || !known(to)) return false;
 	if (from === STORYTELLER || to === STORYTELLER) return true;
@@ -178,7 +179,7 @@ export function canSpectatorChat(
 	members: readonly VoiceMember[],
 	who: string
 ): boolean {
-	if (!communicationOf(voice).spectatorChat) return false;
+	if (!communicationOf(voice).spectatorChat || !chatOn(voice)) return false;
 	return who === STORYTELLER || isSpectator(members, who);
 }
 
