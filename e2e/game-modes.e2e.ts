@@ -103,7 +103,8 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 	page
 }) => {
 	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
-	await page.setViewportSize({ width: 1920, height: 1200 });
+	// A window tall enough for every settings card (Public games joined them).
+	await page.setViewportSize({ width: 2560, height: 1440 });
 	await page.goto('/new');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();

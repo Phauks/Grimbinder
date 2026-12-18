@@ -1,0 +1,48 @@
+# Renaming the app
+
+Trevor, 2026-12-17: "our name will be changing in the near future, make sure the framework is ready so that swapping is easy". Everything people see reads the name, tagline, addresses, repository and icons from one file, `src/lib/core/brand.ts`. This checklist is the rest: what that file can't reach.
+
+## 1. In the repository (one PR into beta)
+
+- [ ] Change `BRAND` in `src/lib/core/brand.ts`: `name`, `shortName`, `tagline`, `description`, `domain`, `signInEmail`, `fileSlug`, `githubRepo` (if the repository is renamed too, step 3).
+- [ ] Run `npm run brand:sync`. It copies the brand into the files that can't import it (listed in `scripts/lib/brand-files.ts`): the web app manifest, the start-up failure screen (`static/boot-failure.js`), the Apple touch icon link in `src/app.html`, the sign-in sender in `wrangler.jsonc`, the Room bots workflow's site choice and the Question issue form. `scripts/brand-files.test.ts` fails until they match.
+- [ ] New logo: replace the files in `static/icons/` under the same names (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`), or change `BRAND.icons` and sync.
+- [ ] The privacy page names the sign-in sender from `BRAND`, so its text changes: bump `PRIVACY_VERSION` in `src/lib/features/account/account-protocol.ts`.
+- [ ] By hand, for developers only: the titles of `README.md` and `CLAUDE.md`, and the "not affiliated" line at the end of the README.
+- [ ] `npm run verify`. `scripts/brand-files.test.ts` also fails if code spells the name or domain out instead of reading `BRAND` (comments and test examples may).
+
+## 2. Cloudflare (dashboard, Trevor)
+
+- [ ] Register the new domain and add it to the Cloudflare account.
+- [ ] Attach it to the `grim-games` Worker as a Custom Domain, and serve the beta Preview on `beta.<new domain>` the way `beta.grimbinder.com` is set up today. `wrangler.jsonc` lists no routes on purpose (its comment says why), so this is dashboard only.
+- [ ] Onboard the new domain under Email Sending (Cloudflare Email Service) before the release, or sign-in emails from `signInEmail` fail.
+- [ ] Decide what the old domain does (below), then add a redirect rule for it if wanted. Keep the old domain registered so old links and printed QR codes still land somewhere.
+
+### What a new domain does to people's devices
+
+Browsers keep everything by site, so on the new domain the app starts empty for each person:
+
+- Games, notes, Library scripts, settings and anything else kept only on the device stay on the old domain. Signed-in people get their synced data back (Library, settings, profile) after signing in once more. This matches the no-migrations rule (Trevor, 2026-11-10), but it is the one visible cost of a rename.
+- The installed app (Home Screen) keeps opening the old domain. People install again from the new one.
+- Back to town notifications are tied to the old domain; people turn them on again.
+- Live rooms, accounts, shared scripts and reports live on the server and work on both domains.
+
+Keeping the old domain serving the app for a while (no redirect at first) lets people finish games in progress and export what they need before it redirects.
+
+## 3. GitHub (optional)
+
+- [ ] Rename the repository under Settings, General. GitHub redirects the old address, but set `BRAND.githubRepo` and sync so links, the changelog and reports use the new one.
+- [ ] Check that Cloudflare Workers Builds still builds from the renamed repository; reconnect it under the Worker's Settings, Builds if not.
+
+## Names that stay, on purpose
+
+Nobody sees these, and changing them costs data or deploys for nothing:
+
+| Name                                                                               | Where                                                                                                    | Why it stays                                                                                                                     |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `grim-games`, `grim-games-data`                                                    | Worker names (`wrangler.jsonc`, `wrangler.data.jsonc`), Workers Builds, `scripts/delete-old-previews.ts` | A new Worker name is a new Worker, with new, empty Durable Objects: every room, account, shared script and report would be gone. |
+| `Room`, `SharedScript`, `AccountUser`, `AccountEmail`, `ReportBox`, `ScriptMirror` | Durable Object classes                                                                                   | Renaming needs a migration and loses their storage.                                                                              |
+| `grim-games:*`                                                                     | localStorage keys, IndexedDB and cache names                                                             | Changing them wipes every device's games and settings (allowed, but nothing gains).                                              |
+| `grimbinder-account`                                                               | Account export format id (`import-file.ts`)                                                              | Older exports stop importing.                                                                                                    |
+| `grimbinder`                                                                       | The `abilityLook` setting's value, test-room frame names, `grimbinder:lab-*` messages                    | Internal ids; the screen shows words from the i18n catalogue.                                                                    |
+| `grim-games`                                                                       | `package.json` name, Vite plugin names, the `grim/` lint rules                                           | Developer-only.                                                                                                                  |

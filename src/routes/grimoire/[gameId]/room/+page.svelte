@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import RoomPage from '#lib/features/room/RoomPage.svelte';
 	import type { PageProps } from './$types';

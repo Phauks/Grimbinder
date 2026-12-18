@@ -1,7 +1,6 @@
 import { STANDARD, type GameMode, type SpecialRule } from '#lib/core/modes/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
-import { findMode } from './custom-modes.svelte.ts';
-import { readGameMode } from './game-mode-store.ts';
+import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 
 /**
  * The game's mode and special rules that set a part, so a screen one of them opens can show
@@ -14,9 +13,9 @@ export function spawnedBy(
 ): (GameMode | SpecialRule)[] {
 	const record = readGameMode(gameId);
 	if (!record) return [];
-	const mode = findMode(record.modeId);
+	const mode = modeOfRecord(record);
 	return [
-		...(mode && mode.id !== STANDARD.id && has(mode) ? [mode] : []),
+		...(mode.id !== STANDARD.id && has(mode) ? [mode] : []),
 		...record.rules.filter((rule) => has(rule))
 	];
 }
