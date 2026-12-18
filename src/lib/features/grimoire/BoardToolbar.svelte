@@ -109,13 +109,8 @@
 					><CountBadge count={count.tokens.length} total={count.size} /></span
 				>{/if}</Button
 		>
-		<Button
-			variant="quiet"
-			icon="spread"
-			aria-label="Distribute"
-			disabled={!canSpread(grimoire.layout)}
-			onclick={() => seatArr.spread()}><span class="tool-label">Distribute</span></Button
-		>
+		<!-- Distribute is in the Room map sheet with the furniture (where everyone sits in the
+		     room), so the bar keeps seven squares across a phone. -->
 		<Button
 			variant="quiet"
 			icon="roomMap"
@@ -179,6 +174,15 @@
 </div>
 
 <BottomSheet bind:open={mapOpen} title={t('room.map.title')}>
+	<Button
+		variant="quiet"
+		icon="spread"
+		disabled={!canSpread(grimoire.layout)}
+		onclick={() => {
+			seatArr.spread();
+			mapOpen = false;
+		}}>Distribute</Button
+	>
 	<RoomMapTools pieces={seatArr.pieces} onAdded={() => (mapOpen = false)} />
 </BottomSheet>
 

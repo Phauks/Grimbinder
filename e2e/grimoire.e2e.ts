@@ -55,7 +55,7 @@ import {
 	tapToSeat
 } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
-import { addSeat, seatingTools } from './seating.ts';
+import { addSeat, distributeButton, seatingTools } from './seating.ts';
 import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
@@ -960,8 +960,10 @@ test('seats can be arranged: dragged anywhere, kept through a rotation, distribu
 
 	// Distribute (Trevor, 2026-11-01: was Spread evenly) puts everyone back round the table.
 	await menu(page, 'Seating');
-	await toolbar.getByRole('button', { name: 'Distribute' }).tap();
-	await expect(toolbar.getByRole('button', { name: 'Distribute' })).toBeDisabled();
+	await (await distributeButton(page)).tap();
+	await expect(await distributeButton(page)).toBeDisabled();
+	if (await page.getByRole('dialog', { name: 'Room map' }).count())
+		await page.keyboard.press('Escape');
 	const spread = await centre(1);
 	expect(Math.abs(spread.x - from.x)).toBeLessThan(4);
 	expect(Math.abs(spread.y - from.y)).toBeLessThan(4);
@@ -979,7 +981,7 @@ test('seats can be arranged: dragged anywhere, kept through a rotation, distribu
 	await page.mouse.move((c2.x + past.x) / 2, (c2.y + past.y) / 2, { steps: 4 });
 	await page.mouse.move(past.x, past.y, { steps: 4 });
 	await page.mouse.up();
-	await toolbar.getByRole('button', { name: 'Distribute' }).tap();
+	await (await distributeButton(page)).tap();
 	// Seats 3 and 4 move up one place; the dragged seat is now Seat 4, where seat 4 was.
 	const four = await centre(4);
 	expect(Math.abs(four.x - c4.x)).toBeLessThan(4);
