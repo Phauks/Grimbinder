@@ -98,7 +98,9 @@ const botc = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
 );
 const botcParts = Object.fromEntries(
-	Object.entries(botc).filter(([key]) => !['id', 'name', 'version', 'source', 'about'].includes(key))
+	Object.entries(botc).filter(
+		([key]) => !['id', 'name', 'version', 'source', 'about'].includes(key)
+	)
 );
 
 // A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
