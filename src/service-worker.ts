@@ -114,11 +114,11 @@ async function storedFile(path: string, cache?: Cache): Promise<Response | undef
 
 /**
  * Fetches a file. A build file is taken from the browser's own cache when it has one, without
- * asking the server again (its name carries its content; static/_headers has the browser
- * check build files, which slowed the install down by a request each). When the answer is the
- * app's page instead (servedPageInstead), it asks once more past the browser's cache, which may
- * hold that page from a deploy that was still arriving; the second answer is returned as it
- * is, for the caller to check.
+ * asking the server again (its name carries its content). When the answer is the app's page
+ * instead (servedPageInstead), it asks once more past the browser's cache, which keeps build
+ * files for a year (static/_headers) and may hold that page from a deploy that was still
+ * arriving; the second answer replaces it there and is returned as it is, for the caller to
+ * check.
  */
 async function fetchFile(path: string): Promise<Response> {
 	const response = await fetch(

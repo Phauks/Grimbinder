@@ -81,6 +81,19 @@
 		} catch {
 			// Reloading anyway is the best left to try.
 		}
+		// The browser keeps build files for a year (static/_headers), and one asked for while a
+		// deploy was still arriving may be the app's page instead (2026-12-17: "Grimbinder
+		// couldn't start", a script served as text/html). Asking again past its cache replaces
+		// every build file this page loaded.
+		try {
+			var files = performance
+				.getEntriesByType('resource')
+				.map((entry) => entry.name)
+				.filter((name) => new URL(name).pathname.startsWith('/_app/immutable/'));
+			await Promise.all(files.map((file) => fetch(file, { cache: 'reload' }).catch(() => {})));
+		} catch {
+			// As above.
+		}
 		location.reload();
 	}
 	function show() {

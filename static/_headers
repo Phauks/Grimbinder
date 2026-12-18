@@ -1,12 +1,11 @@
 # Cloudflare static asset headers (developers.cloudflare.com/workers/static-assets/headers/).
-# Build files are checked with the server each time the browser's own cache is used (a 304
-# when unchanged), not kept for a year. A build file asked for while a deploy is still
-# arriving is answered with the app's page (not_found_handling in wrangler.jsonc, same path,
-# same headers), and a year-long "immutable" kept that page as the script, so the app could
-# not start until the browser's cache was emptied (2026-12-17). The service worker serves
-# the app's files from its own storage, so this costs a request only when it has none.
+# Build files carry a content hash in their names, so a browser can keep them for a year
+# without asking again; everything else keeps the default revalidation. A build file asked
+# for while a deploy is still arriving gets the app's page under these headers too
+# (not_found_handling in wrangler.jsonc); the service worker and boot-failure.js's "Load the
+# latest version" fetch such a file again past the browser's cache (2026-12-17).
 /_app/immutable/*
-  Cache-Control: public, no-cache
+  Cache-Control: public, max-age=31536000, immutable
 
 # Every page: the browser never guesses a file's type, other sites can't show the app in a
 # frame (the app's own frames, such as the Test room's phones, still can), and links to other
