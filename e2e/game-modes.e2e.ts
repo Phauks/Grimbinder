@@ -17,6 +17,7 @@ import { openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import { pickNumber } from './number-select.ts';
+import { withMotion } from './motion.ts';
 
 /**
  * Game modes on New game (Trevor, 2026-10-17): choose a mode, inspect every part of it, and
@@ -759,6 +760,8 @@ test('Sushi Buffet with the slot machine on: reels spin in each offer, one more 
 	page
 }) => {
 	// Trevor (2026-10-23): the 3-2-1 reel is Sushi Buffet's offers of 3, 2 and 1.
+	// The reels only spin with motion on.
+	await withMotion(page);
 	await page.addInitScript(() =>
 		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ slotMachine: true }))
 	);
