@@ -20,7 +20,13 @@
 	],
 	"alignments": [
 		{ "id": "good", "name": "Good", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
-		{ "id": "evil", "name": "Evil", "informed": true, "win": [{ "aliveAtMost": 2 }] }
+		{
+			"id": "evil",
+			"name": "Evil",
+			"informed": true,
+			"informedFrom": 7,
+			"win": [{ "aliveAtMost": 2 }]
+		}
 	],
 	"setup": {
 		"kind": "table",

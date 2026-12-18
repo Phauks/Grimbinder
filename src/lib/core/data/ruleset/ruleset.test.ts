@@ -14,6 +14,7 @@ import {
 	votesToBlock,
 	alignmentWins,
 	freeSetup,
+	teamInfoFrom,
 	teamLearnsItself
 } from './ports.ts';
 import { bundledGame } from './read.ts';
@@ -136,5 +137,17 @@ describe('a game with every optional part left out', () => {
 
 	it('keeps a host-run night', () => {
 		expect(bare.night).toEqual({ kind: 'host' });
+	});
+});
+
+describe('when a team learns its own players', () => {
+	it('is from 7 players in Blood on the Clocktower, the game file says', () => {
+		// https://wiki.bloodontheclocktower.com/Teensyville: below 7 players the Minions and Demon
+		// don't learn each other.
+		expect(teamInfoFrom(BOTC)).toBe(7);
+	});
+
+	it('is at any number in a game whose file sets no threshold', () => {
+		expect(teamInfoFrom(WEREWOLF)).toBe(0);
 	});
 });

@@ -382,6 +382,7 @@ export const modes = {
 	'modes.field.alignments.id': 'Alignment id',
 	'modes.field.alignments.name': 'Shown as',
 	'modes.field.alignments.informed': 'Learn each other',
+	'modes.field.alignments.informedFrom': 'Learn each other from this many players',
 	'modes.field.alignments.win': 'Wins when',
 	'modes.field.setup.counts': 'Counts by player count',
 	'modes.field.day.votes': 'Votes taken',
