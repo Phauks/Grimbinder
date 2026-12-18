@@ -9,7 +9,7 @@ import {
 	allToTown,
 	setMovementLocked,
 	STORYTELLER,
-	newVoiceState,
+	switchCall,
 	closeRoom,
 	lockRoom,
 	moveTo,
@@ -181,6 +181,8 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			seats,
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
+			...(voice.noVoice && { noVoice: true as const }),
+			...(voice.noVideo && { noVideo: true as const }),
 			...(canSpectatorChat(roster, speaker) && { spectatorChat: true as const })
 		});
 	}
@@ -453,12 +455,15 @@ export function voiceMessage(
 				return;
 			}
 			if (message.type === 'voice-on') {
-				if (message.on && !voice) await ctx.storage.put(VOICE_KEY, newVoiceState());
-				if (!message.on && voice) {
+				const next = switchCall(voice, message.on, message.kind);
+				if (next) await ctx.storage.put(VOICE_KEY, next);
+				else if (voice) {
 					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY, MODERATION_KEY]);
 				}
-				tellViews(ctx, await ctx.storage.get<VoiceState>(VOICE_KEY), room);
+				tellViews(ctx, next, room);
 				tellModeration(await loadModeration(ctx), rosterOf(room), voiceSockets(ctx));
+				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
+				if (next && voice && sfu) await syncAll(host, sfu, room);
 				return;
 			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });

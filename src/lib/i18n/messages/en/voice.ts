@@ -7,7 +7,8 @@ export const voice = {
 	// The call bar and camera tiles in a game (Trevor, 2026-12-17: "i meant actual in-game";
 	// the tiles beside the board as mocked, picked "Build as mocked").
 	'voice.call.title': 'Call',
-	'voice.call.on': 'Voice and video',
+	'voice.call.voice': 'Voice',
+	'voice.call.video': 'Video',
 	'voice.call.town': 'Town',
 	'voice.call.storyteller': 'Storyteller',
 	'voice.call.withStoryteller': 'With the Storyteller',

@@ -33,10 +33,17 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('call-views')).toBeVisible();
 
 	const session = await openPane(page, 'Session');
-	const callSwitch = session.getByRole('checkbox', { name: 'Voice and video' });
-	await expect(callSwitch).not.toBeChecked();
-	await session.getByText('Voice and video', { exact: true }).tap();
-	await expect(callSwitch).toBeChecked();
+	// Voice and video apart (Trevor, 2026-12-17: "a game can have one but not the other"):
+	// either one starts the call.
+	const voice = session.getByRole('checkbox', { name: 'Voice', exact: true });
+	const video = session.getByRole('checkbox', { name: 'Video', exact: true });
+	await expect(voice).not.toBeChecked();
+	await expect(video).not.toBeChecked();
+	await session.getByText('Voice', { exact: true }).tap();
+	await expect(voice).toBeChecked();
+	await expect(video).not.toBeChecked();
+	await session.getByText('Video', { exact: true }).tap();
+	await expect(video).toBeChecked();
 	await closePane(page);
 
 	// On the seats: your own face in the middle of the board, your microphone and camera on it,
@@ -77,10 +84,12 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(centre).toHaveCount(0);
 	await expect(beside.getByTestId('grim-seat').first()).toBeVisible();
 
-	// Off again: the call goes from every screen.
+	// Both off again: the call goes from every screen.
 	const again = await openPane(page, 'Session');
-	await again.getByText('Voice and video', { exact: true }).tap();
-	await expect(again.getByRole('checkbox', { name: 'Voice and video' })).not.toBeChecked();
+	await again.getByText('Voice', { exact: true }).tap();
+	await expect(phone.getByTestId('call-beside')).toBeVisible();
+	await again.getByText('Video', { exact: true }).tap();
+	await expect(again.getByRole('checkbox', { name: 'Video', exact: true })).not.toBeChecked();
 	await expect(phone.getByTestId('call-beside')).toHaveCount(0);
 	await closePane(page);
 	await expect(page.getByTestId('board-centre-call')).toHaveCount(0);

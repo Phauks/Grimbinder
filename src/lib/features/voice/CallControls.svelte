@@ -10,7 +10,8 @@
 	 * controls for yourself should be on your video, not separate places"; no Join or Leave: in
 	 * the room is in the call while the game has it on). Before this device is in the call they
 	 * set how it joins; in it they turn each on and off, and either way are remembered for the
-	 * next game.
+	 * next game. Each stays in place, off, while the Storyteller has the call's voice or video
+	 * off (CallSwitch).
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -41,7 +42,7 @@
 		icon={micOn ? 'mic' : 'micOff'}
 		label={micOn ? t('voice.call.micOff') : t('voice.call.micOn')}
 		aria-pressed={!micOn}
-		disabled={!usable}
+		disabled={!usable || !call.voiceOn}
 		data-testid="call-mic"
 		onclick={() => toggle('audio')}
 	/>
@@ -50,7 +51,7 @@
 		icon={cameraOn ? 'camera' : 'cameraOff'}
 		label={cameraOn ? t('voice.call.cameraOff') : t('voice.call.cameraOn')}
 		aria-pressed={!cameraOn}
-		disabled={!usable}
+		disabled={!usable || !call.videoOn}
 		data-testid="call-camera"
 		onclick={() => toggle('video')}
 	/>

@@ -95,6 +95,14 @@ export class VoiceCall implements KeptCall {
 	/** The room's voice state as this device may know it; `on` false until the Storyteller starts it. */
 	on = $state(false);
 	view = $state<VoiceView>();
+	/**
+	 * The call carries voice, and video (Trevor, 2026-12-17: "a game can have one but not the
+	 * other"): the Storyteller's Voice and Video switches. One that is off is off on every phone.
+	 */
+	voiceOn = $state(true);
+	videoOn = $state(true);
+	/** What the Storyteller's switch turned off here, to turn on again when it is back on. */
+	#offByRoom = new Set<MediaKind>();
 	names = $state<Record<string, string>>({});
 	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
 	pictures = $state<Record<string, string>>({});
@@ -289,6 +297,11 @@ export class VoiceCall implements KeptCall {
 		if (this.status !== 'ready' || this.moderation.removed) return;
 		this.status = 'joining';
 		this.problem = undefined;
+		// What the call doesn't carry starts off, and comes on with it.
+		if (mic && !this.voiceOn) this.#offByRoom.add('audio');
+		if (camera && !this.videoOn) this.#offByRoom.add('video');
+		mic &&= this.voiceOn;
+		camera &&= this.videoOn;
 		this.muted = { audio: !mic, video: !camera };
 		try {
 			const pc = this.#connection();
@@ -443,9 +456,24 @@ export class VoiceCall implements KeptCall {
 	 * Turns this device's microphone or camera on or off, without leaving. One the Storyteller
 	 * turned off stays off (the room sends it to nobody anyway).
 	 */
+	/** The Storyteller turned `kind` on or off for the call: off here too, and back on after. */
+	#carry(kind: MediaKind, on: boolean): void {
+		const was = kind === 'audio' ? this.voiceOn : this.videoOn;
+		if (kind === 'audio') this.voiceOn = on;
+		else this.videoOn = on;
+		if (was === on || !this.local) return;
+		if (!on && !this.muted[kind]) {
+			this.#offByRoom.add(kind);
+			this.mute(kind, true);
+		} else if (on && this.#offByRoom.delete(kind)) {
+			this.mute(kind, false);
+		}
+	}
+
 	mute(kind: MediaKind, muted: boolean): void {
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
-		const off = muted || held === true;
+		const carried = kind === 'audio' ? this.voiceOn : this.videoOn;
+		const off = muted || held === true || !carried;
 		this.muted = { ...this.muted, [kind]: off };
 		void this.#switch(kind, off).catch((error) => {
 			this.problem = error instanceof Error ? error.message : String(error);
@@ -600,6 +628,7 @@ export class VoiceCall implements KeptCall {
 				// The Storyteller ended the call: out of it, ready to be in it again when it restarts.
 				if (!message.on && this.on && (this.#pc || this.local)) {
 					this.#want = undefined;
+					this.#offByRoom.clear();
 					this.keeper.left();
 					this.#closeConnection();
 					this.status = 'ready';
@@ -620,6 +649,8 @@ export class VoiceCall implements KeptCall {
 					])
 				);
 				this.seats = message.seats ?? {};
+				this.#carry('audio', message.on && !message.noVoice);
+				this.#carry('video', message.on && !message.noVideo);
 				this.canChat = message.chat === true;
 				this.canSpectatorChat = message.spectatorChat === true;
 				if (!this.canSpectatorChat) this.spectatorChat = [];

@@ -35,17 +35,14 @@
 
 <style>
 	.own {
-		position: relative;
-		display: block;
+		display: grid;
+		gap: var(--space-1);
 		inline-size: 100%;
 	}
-	/* Along the top, clear of the name at the foot. */
+	/* Under the face, outside its frame, so they never cover it or your name (Trevor,
+	   2026-12-17: "need better placement of controls"; mockup A). */
 	.controls {
-		position: absolute;
-		inset-inline: 0;
-		inset-block-start: var(--space-1);
 		display: flex;
 		justify-content: center;
-		z-index: var(--z-above);
 	}
 </style>

@@ -53,6 +53,11 @@ export interface VoiceState {
 	 * part says which (Trevor 2026-12-17: "designed into the game", not the Storyteller's
 	 * choice). The room still stores none. */
 	chatKept?: true;
+	/** The Storyteller turned voice off: nobody hears anyone (Trevor, 2026-12-17: "a game can
+	 * have one but not the other", such as charades). */
+	noVoice?: true;
+	/** The Storyteller turned video off: nobody sees anyone (an audio only game). */
+	noVideo?: true;
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */
@@ -64,6 +69,30 @@ export interface VoiceMember {
 
 export function newVoiceState(): VoiceState {
 	return { phase: 'day', rooms: [], at: {} };
+}
+
+/** Whether the room's call carries `kind` now. */
+export function carries(voice: VoiceState, kind: MediaKind): boolean {
+	return kind === 'audio' ? !voice.noVoice : !voice.noVideo;
+}
+
+/**
+ * The room's call after the Storyteller turns voice or video (`kind`) on or off, or the whole
+ * call with no `kind`. The call is on while either is; `undefined` is no call.
+ */
+export function switchCall(
+	voice: VoiceState | undefined,
+	on: boolean,
+	kind?: MediaKind
+): VoiceState | undefined {
+	if (!kind) return on ? (voice ?? newVoiceState()) : undefined;
+	const next: VoiceState = voice
+		? { ...voice }
+		: { ...newVoiceState(), noVoice: true, noVideo: true };
+	const flag = kind === 'audio' ? 'noVoice' : 'noVideo';
+	if (on) delete next[flag];
+	else next[flag] = true;
+	return next.noVoice && next.noVideo ? undefined : next;
 }
 
 /** Where `who` is: a room id, or Town. */
@@ -96,7 +125,7 @@ export function receives(
 	speaker: string,
 	kind: MediaKind
 ): boolean {
-	if (listener === speaker) return false;
+	if (listener === speaker || !carries(voice, kind)) return false;
 	const st = (who: string) => who === STORYTELLER;
 	if (!st(listener) && !isMember(members, listener)) return false;
 	if (!st(speaker) && !isMember(members, speaker)) return false;
