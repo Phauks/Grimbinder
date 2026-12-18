@@ -36,6 +36,7 @@
 		"into": "carrier-alignment",
 		"evenIfImpaired": true
 	},
+	"optionalRuleText": "The Ogre always has the alignment of the player it chose, even if that player's alignment changes later.",
 	"optionalRule": {
 		"becomes": {
 			"token": "Friend",

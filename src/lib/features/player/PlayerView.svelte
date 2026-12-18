@@ -3,6 +3,7 @@
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -334,6 +335,15 @@
 	const localGame = $derived(
 		!!script && !inRoom && !join && !!key && !!keptLocalTown(key)?.seats.length
 	);
+	/**
+	 * The Local Grim games shown as the game screen (PlayerPane). A town begun on the script
+	 * page's Grim tab moves there once the player turns from that tab, not while a seat is being
+	 * named on it; one opened as a game, or kept from before, is there from the start.
+	 */
+	const framed = new SvelteSet<string>();
+	$effect(() => {
+		if (key && localGame && (tab !== 'grim' || startedLocal)) framed.add(key);
+	});
 	let newGameOpen = $state(false);
 	/** Counts the games started here, so the tabs open the new, empty one. */
 	let localGeneration = $state(0);
@@ -458,7 +468,8 @@
 	{:else if !script}
 		<p class="muted">{t('player.loading')}</p>
 	{:else}
-		<!-- The same screen the Storyteller's player view shows (PlayerScreen). -->
+		<!-- The same screen the Storyteller's player view shows (PlayerScreen): the game screen in
+		     a room or a Local Grim game, the script's page of tabs otherwise. -->
 		<!-- In a room, the table's own column of the Players breakdown is picked for the player
 		     (Trevor, 2026-10-26: "so players don't have to think"). -->
 		{#key localGeneration}{#await playerScreen}<p class="muted">
@@ -474,6 +485,7 @@
 					rules={roomTable.rules}
 					ruleCharacters={roomTable.ruleCharacters}
 					notesKey={key}
+					game={!!inRoom || (localGame && !!key && framed.has(key))}
 					bind:tab
 				/>{/await}{/key}
 	{/if}

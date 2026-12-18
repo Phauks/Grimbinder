@@ -51,7 +51,7 @@
 </script>
 
 <span class="split" style:--token-size="{size}px" data-testid="split-guesses">
-	<span class="layer"><TokenFace label="" leaves={blank} {size} /></span>
+	<span class="layer"><TokenFace label="" marks={blank} {size} /></span>
 	{#each entries as entry, i (entry.id)}
 		{@const slice = slices[i]}
 		<span class="layer slice" style:clip-path={slice.clip} data-testid="guess-slice"

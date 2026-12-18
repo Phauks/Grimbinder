@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { paneDay } from './players.ts';
 import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
@@ -1201,7 +1202,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		revision: 8,
 		id: 'tiny-buffet',
 		name: 'Tiny Buffet',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 2 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -2463,7 +2464,7 @@ test('the Script sheet’s background choice sits beside Print and Share, and co
 		'background-color',
 		'rgb(218, 218, 218)'
 	);
-	await sheet.getByRole('tab', { name: 'Night' }).tap();
+	await openTab(sheet, 'Night');
 	await expect(sheet.getByTestId('night-sheet')).toHaveCSS(
 		'background-color',
 		'rgb(218, 218, 218)'
@@ -2471,7 +2472,7 @@ test('the Script sheet’s background choice sits beside Print and Share, and co
 	// A character type's band marks where it starts, with no line above it (Trevor,
 	// 2026-10-31), nor above the section after a band. Players has its own gold outline
 	// band now (2026-11-03, picked "B"), so no line above it either.
-	await sheet.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(sheet, 'Script');
 	const sections = sheet.getByTestId('script-copy').locator('.section-stack > section');
 	await expect(sections.nth(1)).toHaveCSS('border-top-width', '0px');
 	await expect(sections.first()).toHaveCSS('border-top-width', '0px');
@@ -2519,7 +2520,7 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 		format: 2,
 		id: 'house-rule',
 		name: 'Our House Rule',
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'botc', version: 2 }],
 		sources: [{ title: 'Our group', url: 'https://example.com/house' }],
 		setup: { text: ['Our house rule.'] }
 	};
@@ -2562,7 +2563,7 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 			format: 2,
 			id: 'tiny-mode',
 			name: 'Tiny Mode',
-			games: [{ id: 'botc', version: 1 }],
+			games: [{ id: 'botc', version: 2 }],
 			sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 			// Dealt from the bag: a whole-game part, so the file is a game mode (2026-11-01).
 			setup: { assignment: { kind: 'bag' }, restricted: { banned: ['pithag'] } }

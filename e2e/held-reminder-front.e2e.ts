@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { inHand, tapToSeat } from './reminder-bank.ts';
@@ -57,7 +58,7 @@ test("the Storyteller's board token in hand is drawn over the tokens beside it",
 
 test("a player's grim token in hand is drawn over the tokens beside it", async ({ page }) => {
 	await page.goto('/play#e=tb');
-	await page.getByRole('tab', { name: 'Grim' }).tap();
+	await openTab(page, 'Grim');
 	const tray = page.getByRole('list', { name: 'Reminder bank' });
 	const seat = page.getByTestId('grim-seat').nth(1);
 	// The tray's first three tokens (it keeps them), on one seat.

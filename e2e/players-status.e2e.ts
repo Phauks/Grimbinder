@@ -74,7 +74,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	await expect(gameSettings).toBeHidden();
 	// Alone on its row, across the whole of it (Trevor, 2026-10-27: "the game status bar should
 	// then take up the entire horizontal of that line area").
-	const across = (await phone.getByRole('tablist').boundingBox())!.width;
+	const across = (await status.locator('xpath=..').boundingBox())!.width;
 	expect((await status.boundingBox())!.width).toBeGreaterThan(across * 0.95);
 
 	// One character, so the bank offers Start game; the first night shows no timer.
