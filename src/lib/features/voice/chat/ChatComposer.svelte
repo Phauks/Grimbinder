@@ -1,0 +1,181 @@
+<script lang="ts">
+	import {
+		mentionChoices,
+		mentionQuery,
+		withMention,
+		type Mentionable
+	} from '#lib/core/sync/chat-mentions.ts';
+	import { MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import TextField from '#lib/ui/primitives/TextField.svelte';
+
+	/**
+	 * Where a chat's message is typed: what it answers or that it changes an earlier one above
+	 * it, and the people in the chat to pick after an @ (Trevor, 2026-12-17: "allow @ mentioning
+	 * people in chat"), shown over the chat so nothing moves.
+	 */
+	interface Props {
+		value: string;
+		/** Whom it goes to, for the field's name: "Message Ann". */
+		to: string;
+		canSend: boolean;
+		people: readonly Mentionable[];
+		/** What it answers or changes, above the field. */
+		about?: { icon: IconSlot; title: string; text: string; cancel: string };
+		/** Why the last message or change didn't go; reserved so nothing moves. */
+		problem?: string;
+		editing: boolean;
+		onSend: () => void;
+		onCancel: () => void;
+	}
+	let {
+		value = $bindable(''),
+		to,
+		canSend,
+		people,
+		about,
+		problem,
+		editing,
+		onSend,
+		onCancel
+	}: Props = $props();
+
+	const query = $derived(canSend ? mentionQuery(value) : undefined);
+	const choices = $derived(query === undefined ? [] : mentionChoices(people, query));
+
+	let say = $state<HTMLElement>();
+	/** Puts `name` in for the @ being typed, and the caret after it to type on. */
+	function mention(name: string): void {
+		value = withMention(value, name);
+		requestAnimationFrame(() => {
+			const input = say?.querySelector('input');
+			input?.focus();
+			input?.setSelectionRange(value.length, value.length);
+		});
+	}
+
+	function send(): boolean {
+		if (canSend && value.trim()) onSend();
+		return false;
+	}
+</script>
+
+<div class="composer">
+	{#if choices.length}
+		<ul class="mentions" aria-label={t('voice.chat.mention')} data-testid="chat-mentions">
+			{#each choices as person (person.id)}
+				<li>
+					<button type="button" class="person" onclick={() => mention(person.name)}
+						>@{person.name}</button
+					>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if about}
+		<div class="about" data-testid="chat-composer-about">
+			<Icon name={about.icon} />
+			<span class="quote">
+				<span class="title">{about.title}</span>
+				<span class="text">{about.text}</span>
+			</span>
+			<IconButton icon="close" label={about.cancel} onclick={onCancel} />
+		</div>
+	{/if}
+	<div class="say" bind:this={say}>
+		<TextField
+			label={canSend ? t('voice.chat.messageTo', { name: to }) : t('voice.chat.closed')}
+			hideLabel
+			placeholder={canSend ? t('voice.chat.messageTo', { name: to }) : t('voice.chat.closed')}
+			bind:value
+			maxlength={MAX_CHAT_TEXT}
+			enterkeyhint="send"
+			disabled={!canSend}
+			oncommit={send}
+			testid="chat-field"
+		/>
+		<Button variant="accent" disabled={!canSend || !value.trim()} onclick={send}>
+			{editing ? t('voice.chat.save') : t('voice.chat.send')}
+		</Button>
+	</div>
+	<p class="problem" aria-live="polite" data-testid="chat-problem">{problem ?? ''}</p>
+</div>
+
+<style>
+	.composer {
+		position: relative;
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-2) var(--space-3) 0;
+		border-block-start: 1px solid var(--border);
+	}
+	.mentions {
+		position: absolute;
+		inset-block-end: 100%;
+		inset-inline: var(--space-3);
+		list-style: none;
+		margin: 0;
+		padding: var(--space-1);
+		max-block-size: 40dvh;
+		overflow: auto;
+		background: var(--surface-raised);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow);
+		z-index: var(--z-popover);
+	}
+	.person {
+		all: unset;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		inline-size: 100%;
+		min-block-size: var(--tap-target);
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+	.person:hover,
+	.person:focus-visible {
+		background: var(--surface-hover);
+	}
+	.about {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		gap: var(--space-2);
+		align-items: center;
+		color: var(--heading);
+	}
+	.quote {
+		display: grid;
+		min-inline-size: 0;
+		padding-inline-start: var(--space-2);
+		border-inline-start: 0.2rem solid var(--heading);
+		font-size: 0.85em;
+	}
+	.title {
+		font-weight: 600;
+	}
+	.text {
+		color: var(--on-surface-muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.say {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--space-2);
+		align-items: end;
+	}
+	.problem {
+		margin: 0;
+		min-block-size: 1.4em;
+		color: var(--on-surface-muted);
+		font-size: 0.85em;
+	}
+</style>

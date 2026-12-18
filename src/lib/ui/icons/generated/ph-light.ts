@@ -5,6 +5,7 @@ import ph_anchor_light from '~icons/ph/anchor-light';
 import ph_archive_light from '~icons/ph/archive-light';
 import ph_arrow_arc_left_light from '~icons/ph/arrow-arc-left-light';
 import ph_arrow_arc_right_light from '~icons/ph/arrow-arc-right-light';
+import ph_arrow_bend_up_left_light from '~icons/ph/arrow-bend-up-left-light';
 import ph_arrow_bend_up_right_light from '~icons/ph/arrow-bend-up-right-light';
 import ph_arrow_clockwise_light from '~icons/ph/arrow-clockwise-light';
 import ph_arrow_counter_clockwise_light from '~icons/ph/arrow-counter-clockwise-light';
@@ -270,6 +271,7 @@ const icons: IconMap = {
 	'ph:archive-light': ph_archive_light,
 	'ph:arrow-arc-left-light': ph_arrow_arc_left_light,
 	'ph:arrow-arc-right-light': ph_arrow_arc_right_light,
+	'ph:arrow-bend-up-left-light': ph_arrow_bend_up_left_light,
 	'ph:arrow-bend-up-right-light': ph_arrow_bend_up_right_light,
 	'ph:arrow-clockwise-light': ph_arrow_clockwise_light,
 	'ph:arrow-counter-clockwise-light': ph_arrow_counter_clockwise_light,

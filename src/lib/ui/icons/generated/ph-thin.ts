@@ -5,6 +5,7 @@ import ph_anchor_thin from '~icons/ph/anchor-thin';
 import ph_archive_thin from '~icons/ph/archive-thin';
 import ph_arrow_arc_left_thin from '~icons/ph/arrow-arc-left-thin';
 import ph_arrow_arc_right_thin from '~icons/ph/arrow-arc-right-thin';
+import ph_arrow_bend_up_left_thin from '~icons/ph/arrow-bend-up-left-thin';
 import ph_arrow_bend_up_right_thin from '~icons/ph/arrow-bend-up-right-thin';
 import ph_arrow_clockwise_thin from '~icons/ph/arrow-clockwise-thin';
 import ph_arrow_counter_clockwise_thin from '~icons/ph/arrow-counter-clockwise-thin';
@@ -270,6 +271,7 @@ const icons: IconMap = {
 	'ph:archive-thin': ph_archive_thin,
 	'ph:arrow-arc-left-thin': ph_arrow_arc_left_thin,
 	'ph:arrow-arc-right-thin': ph_arrow_arc_right_thin,
+	'ph:arrow-bend-up-left-thin': ph_arrow_bend_up_left_thin,
 	'ph:arrow-bend-up-right-thin': ph_arrow_bend_up_right_thin,
 	'ph:arrow-clockwise-thin': ph_arrow_clockwise_thin,
 	'ph:arrow-counter-clockwise-thin': ph_arrow_counter_clockwise_thin,

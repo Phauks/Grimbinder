@@ -5,6 +5,7 @@ import ph_anchor_bold from '~icons/ph/anchor-bold';
 import ph_archive_bold from '~icons/ph/archive-bold';
 import ph_arrow_arc_left_bold from '~icons/ph/arrow-arc-left-bold';
 import ph_arrow_arc_right_bold from '~icons/ph/arrow-arc-right-bold';
+import ph_arrow_bend_up_left_bold from '~icons/ph/arrow-bend-up-left-bold';
 import ph_arrow_bend_up_right_bold from '~icons/ph/arrow-bend-up-right-bold';
 import ph_arrow_clockwise_bold from '~icons/ph/arrow-clockwise-bold';
 import ph_arrow_counter_clockwise_bold from '~icons/ph/arrow-counter-clockwise-bold';
@@ -270,6 +271,7 @@ const icons: IconMap = {
 	'ph:archive-bold': ph_archive_bold,
 	'ph:arrow-arc-left-bold': ph_arrow_arc_left_bold,
 	'ph:arrow-arc-right-bold': ph_arrow_arc_right_bold,
+	'ph:arrow-bend-up-left-bold': ph_arrow_bend_up_left_bold,
 	'ph:arrow-bend-up-right-bold': ph_arrow_bend_up_right_bold,
 	'ph:arrow-clockwise-bold': ph_arrow_clockwise_bold,
 	'ph:arrow-counter-clockwise-bold': ph_arrow_counter_clockwise_bold,

@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_arrow_arc_left from '~icons/ph/arrow-arc-left';
 import ph_arrow_arc_right from '~icons/ph/arrow-arc-right';
+import ph_arrow_bend_up_left from '~icons/ph/arrow-bend-up-left';
 import ph_arrow_bend_up_right from '~icons/ph/arrow-bend-up-right';
 import ph_arrow_clockwise from '~icons/ph/arrow-clockwise';
 import ph_arrow_counter_clockwise from '~icons/ph/arrow-counter-clockwise';
@@ -122,6 +123,7 @@ import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
 import ph_skull from '~icons/ph/skull';
 import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
+import ph_smiley from '~icons/ph/smiley';
 import ph_sparkle from '~icons/ph/sparkle';
 import ph_speaker_high from '~icons/ph/speaker-high';
 import ph_squares_four from '~icons/ph/squares-four';
@@ -152,6 +154,7 @@ import ph_yin_yang from '~icons/ph/yin-yang';
 const icons: IconMap = {
 	'ph:arrow-arc-left': ph_arrow_arc_left,
 	'ph:arrow-arc-right': ph_arrow_arc_right,
+	'ph:arrow-bend-up-left': ph_arrow_bend_up_left,
 	'ph:arrow-bend-up-right': ph_arrow_bend_up_right,
 	'ph:arrow-clockwise': ph_arrow_clockwise,
 	'ph:arrow-counter-clockwise': ph_arrow_counter_clockwise,
@@ -272,6 +275,7 @@ const icons: IconMap = {
 	'ph:sign-in': ph_sign_in,
 	'ph:skull': ph_skull,
 	'ph:sliders-horizontal': ph_sliders_horizontal,
+	'ph:smiley': ph_smiley,
 	'ph:sparkle': ph_sparkle,
 	'ph:speaker-high': ph_speaker_high,
 	'ph:squares-four': ph_squares_four,

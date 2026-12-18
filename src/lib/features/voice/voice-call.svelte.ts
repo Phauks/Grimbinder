@@ -160,6 +160,12 @@ export class VoiceCall implements KeptCall {
 	privateRefused = $state(false);
 	/** The last edit or reaction didn't go (too fast, or a line the room no longer knows). */
 	changeRefused = $state(false);
+	/**
+	 * When this device last read each chat (chat/conversations.ts), by chat id, in ms since the
+	 * epoch: what the chat list's unread counts start from. On this device only, while it is in
+	 * the call.
+	 */
+	chatRead = $state<Record<string, number>>({});
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
 	/**
@@ -320,6 +326,11 @@ export class VoiceCall implements KeptCall {
 	react(id: string, emoji: Reaction, on: boolean): void {
 		this.changeRefused = false;
 		this.#send({ type: 'voice-chat-react', id, emoji, on });
+	}
+
+	/** This device has read chat `id` up to `at`, its last line's time. */
+	markRead(id: string, at: number): void {
+		if ((this.chatRead[id] ?? 0) < at) this.chatRead = { ...this.chatRead, [id]: at };
 	}
 
 	/** Applies a change to whichever chat holds the line. */

@@ -122,6 +122,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'badges.e2e.ts',
 			'call-health.e2e.ts',
 			'call-moderation.e2e.ts',
+			'chat-screen.e2e.ts',
 			'feedback-account.e2e.ts',
 			'friends.e2e.ts',
 			'game-call.e2e.ts',

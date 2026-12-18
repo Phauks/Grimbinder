@@ -5,6 +5,7 @@ import ph_anchor_fill from '~icons/ph/anchor-fill';
 import ph_archive_fill from '~icons/ph/archive-fill';
 import ph_arrow_arc_left_fill from '~icons/ph/arrow-arc-left-fill';
 import ph_arrow_arc_right_fill from '~icons/ph/arrow-arc-right-fill';
+import ph_arrow_bend_up_left_fill from '~icons/ph/arrow-bend-up-left-fill';
 import ph_arrow_bend_up_right_fill from '~icons/ph/arrow-bend-up-right-fill';
 import ph_arrow_clockwise_fill from '~icons/ph/arrow-clockwise-fill';
 import ph_arrow_counter_clockwise_fill from '~icons/ph/arrow-counter-clockwise-fill';
@@ -270,6 +271,7 @@ const icons: IconMap = {
 	'ph:archive-fill': ph_archive_fill,
 	'ph:arrow-arc-left-fill': ph_arrow_arc_left_fill,
 	'ph:arrow-arc-right-fill': ph_arrow_arc_right_fill,
+	'ph:arrow-bend-up-left-fill': ph_arrow_bend_up_left_fill,
 	'ph:arrow-bend-up-right-fill': ph_arrow_bend_up_right_fill,
 	'ph:arrow-clockwise-fill': ph_arrow_clockwise_fill,
 	'ph:arrow-counter-clockwise-fill': ph_arrow_counter_clockwise_fill,

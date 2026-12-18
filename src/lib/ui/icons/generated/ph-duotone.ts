@@ -5,6 +5,7 @@ import ph_anchor_duotone from '~icons/ph/anchor-duotone';
 import ph_archive_duotone from '~icons/ph/archive-duotone';
 import ph_arrow_arc_left_duotone from '~icons/ph/arrow-arc-left-duotone';
 import ph_arrow_arc_right_duotone from '~icons/ph/arrow-arc-right-duotone';
+import ph_arrow_bend_up_left_duotone from '~icons/ph/arrow-bend-up-left-duotone';
 import ph_arrow_bend_up_right_duotone from '~icons/ph/arrow-bend-up-right-duotone';
 import ph_arrow_clockwise_duotone from '~icons/ph/arrow-clockwise-duotone';
 import ph_arrow_counter_clockwise_duotone from '~icons/ph/arrow-counter-clockwise-duotone';
@@ -270,6 +271,7 @@ const icons: IconMap = {
 	'ph:archive-duotone': ph_archive_duotone,
 	'ph:arrow-arc-left-duotone': ph_arrow_arc_left_duotone,
 	'ph:arrow-arc-right-duotone': ph_arrow_arc_right_duotone,
+	'ph:arrow-bend-up-left-duotone': ph_arrow_bend_up_left_duotone,
 	'ph:arrow-bend-up-right-duotone': ph_arrow_bend_up_right_duotone,
 	'ph:arrow-clockwise-duotone': ph_arrow_clockwise_duotone,
 	'ph:arrow-counter-clockwise-duotone': ph_arrow_counter_clockwise_duotone,

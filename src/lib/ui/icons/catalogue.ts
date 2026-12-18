@@ -228,6 +228,10 @@ export const ICON_SLOTS = {
 	feedback: { label: 'Player feedback', choices: ['ph:star-half', 'ph:chat-centered-text'] },
 	/** Players' messages to the Storyteller, and the Storyteller's Messages (Trevor, 2026-10-27). */
 	messages: { label: 'Messages', choices: ['ph:chat-text', 'ph:envelope-simple'] },
+	/** Answer one chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines"). */
+	reply: { label: 'Reply', choices: ['ph:arrow-bend-up-left'] },
+	/** React to one chat line. */
+	react: { label: 'React', choices: ['ph:smiley'] },
 	/** A player's phone on Players (Trevor, 2026-10-30: "a checkmark, x or none or some other symbols"). */
 	phoneHere: { label: 'Phone here', choices: ['ph:check-circle', 'ph:device-mobile'] },
 	phoneAway: { label: 'Phone away', choices: ['ph:moon', 'ph:clock'] },
