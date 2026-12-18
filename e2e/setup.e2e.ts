@@ -629,8 +629,10 @@ test('with Require a name, the token stays hidden until a name is given', async 
 	await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Bag draw' }).tap();
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
-	await page.getByRole('button', { name: 'Storyteller', exact: true }).tap();
-	await page.getByText('Require a name before drawing', { exact: true }).tap();
+	// Bag draw's own copy of the switch is still on the page while that dialog closes.
+	const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+	await settings.getByRole('button', { name: 'Storyteller', exact: true }).tap();
+	await settings.getByText('Require a name before drawing', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
