@@ -13,7 +13,6 @@ import {
 	pickScript,
 	toBoard
 } from './new-game.ts';
-import { expectMatchingIconRow } from './icon-row.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
 import { savesSettled, trackSaves } from './saves.ts';
@@ -2489,10 +2488,12 @@ test('the Script sheet’s background choice sits beside Settings in Theme, and 
 	const choice = sheet.getByTestId('sheet-background');
 	await expect(choice).toHaveCount(1);
 	await expect(sheet.getByTestId('script-copy').getByTestId('sheet-background')).toHaveCount(0);
-	// The same button as Settings beside it (Trevor, 2026-10-26).
+	// A drop-down with its colours named, Settings beside it.
 	const trigger = choice.getByRole('combobox', { name: 'Sheet background' });
-	await expect(trigger.locator('[data-icon="ph:paint-bucket"]')).toBeVisible();
-	await expectMatchingIconRow(choice.locator('xpath=..'), ['Sheet background', 'Settings']);
+	await expect(trigger).toBeVisible();
+	await expect(
+		choice.locator('xpath=..').getByRole('button', { name: 'Settings', exact: true })
+	).toBeVisible();
 	await trigger.tap();
 	await page.getByRole('option', { name: 'Grey' }).tap();
 	await openTab(sheet, 'Script');
