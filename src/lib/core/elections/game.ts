@@ -10,7 +10,7 @@
  * draws cards, discards one and passes the rest; the partner enacts one (or, once unlocked,
  * asks to veto). A filled track space may give the leader a power. The lead passes clockwise.
  */
-import { electionRules, powerAt, roleOf, teamOf, type ElectionRules, type Power } from './rules.ts';
+import { electionRules, powerAt, roleOf, type ElectionRules, type Power } from './rules.ts';
 
 export type Random = () => number;
 
