@@ -98,7 +98,9 @@
 		const lookup = characters?.() ?? officialData.current?.byId;
 		return seats && lookup ? townVoting(seats, lookup) : {};
 	});
-	const counts = $derived(!showsConnected && seats ? townCounts(seats, table) : undefined);
+	const counts = $derived(
+		!showsConnected && seats ? townCounts(seats, table, gameRuleset()) : undefined
+	);
 	const taps = $derived(showsConnected || !!counts);
 	const aliveLabel = $derived(
 		counts && t('day.aliveLabel', { count: counts.alive, total: counts.total })

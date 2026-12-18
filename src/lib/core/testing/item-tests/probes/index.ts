@@ -12,6 +12,8 @@ import { scriptGame } from './script-game.ts';
 import { scriptProblems } from './script-problems.ts';
 import { setupCheck } from './setup-check.ts';
 import { setupCountsProbe } from './setup-counts.ts';
+import { setupTravellers } from './setup-players.ts';
+import { townVotesNeeded } from './town-votes-needed.ts';
 import { votesNeeded } from './votes-needed.ts';
 
 export const PROBES = {
@@ -20,8 +22,10 @@ export const PROBES = {
 	'script.custom': scriptCustom,
 	'setup.counts': setupCountsProbe,
 	'setup.check': setupCheck,
+	'setup.travellers': setupTravellers,
 	'night.steps': nightSteps,
 	'day.votesNeeded': votesNeeded,
+	'day.townVotesNeeded': townVotesNeeded,
 	'day.deadVotes': deadVotes,
 	'game.ends': gameEndsProbe
 } satisfies Record<string, Probe>;

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { BOTC } from './botc.ts';
 import {
 	dealtRange,
+	playerRange,
 	setupCounts,
 	startingAlignment,
 	typeWord,
@@ -22,6 +23,14 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(dealtRange(BOTC)).toEqual({ min: 5, max: 15 });
 		expect(setupCounts(BOTC, 7)).toEqual({ townsfolk: 5, outsider: 0, minion: 1, demon: 1 });
 		expect(setupCounts(BOTC, 16)).toBeUndefined();
+	});
+
+	it('starts with 5 players, and more than 15 when the rest join as Travellers', () => {
+		// Players past the setup sheet's 15 join as Travellers
+		// (https://wiki.bloodontheclocktower.com/Travellers); New game goes up to 20.
+		expect(playerRange(BOTC, 20)).toEqual({ min: 5, max: 20 });
+		// Werewolf has no Travellers, so it starts within its own table.
+		expect(playerRange(WEREWOLF, 20)).toEqual({ min: 6, max: 15 });
 	});
 
 	it('every table size deals one Demon and as many characters as players', () => {

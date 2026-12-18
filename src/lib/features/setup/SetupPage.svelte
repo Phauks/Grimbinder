@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -110,8 +111,8 @@
 				)
 			: []
 	);
-	// Travellers past 15 players, with every other Traveller listed when too few (core).
-	const travellersNeeded = $derived(travellerRange(s.players).min);
+	// Travellers past the game's table, with every other Traveller listed when too few (core).
+	const travellersNeeded = $derived(travellerRange(s.players, 0, rulesetOf(game?.script)).min);
 	const otherTravellers = $derived(
 		data ? moreTravellers([...choices, ...editionTravellers], data.characters) : []
 	);

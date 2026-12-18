@@ -9,6 +9,27 @@ export function dealtRange(ruleset: Ruleset): { min: number; max: number } {
 	return { min: ruleset.setup.min, max: ruleset.setup.max };
 }
 
+/**
+ * Whether players beyond the table join as extra players with characters of their own, as
+ * Blood on the Clocktower's Travellers do (https://wiki.bloodontheclocktower.com/Travellers):
+ * only a game with a Traveller type has them.
+ */
+export function joinsBeyondTable(ruleset: Ruleset): boolean {
+	return ruleset.types.some((t) => t.id === 'traveller');
+}
+
+/**
+ * How many players a game can start with: its table, and up to `beyond` when players past the
+ * table join as Travellers (`joinsBeyondTable`).
+ */
+export function playerRange(ruleset: Ruleset, beyond: number): { min: number; max: number } {
+	const table = dealtRange(ruleset);
+	return {
+		min: table.min,
+		max: joinsBeyondTable(ruleset) ? Math.max(table.max, beyond) : table.max
+	};
+}
+
 /** Counts by tag (a character type) for `players` dealt, or undefined outside the table. */
 export function setupCounts(
 	ruleset: Ruleset,
