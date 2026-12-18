@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import type { PlayerName, Script } from '#lib/core/data/index.ts';
+import type { SeatId } from '#lib/core/model/index.ts';
+import {
+	filterPublicGames,
+	hasFreeSeat,
+	parseListing,
+	parsePublicGamePath,
+	publicGame,
+	seatedCount,
+	sortPublicGames,
+	type PublicGame,
+	type PublicListing
+} from './public-games.ts';
+import type { PublicGameState } from './public-projection.ts';
+import { newStoredRoom } from './room-state.ts';
+import type { RoomState } from './room.ts';
+
+const NOW = 1_800_000_000_000;
+const listing: PublicListing = {
+	name: 'Friday night town',
+	description: 'Relaxed, teaching as we go.',
+	tags: ['beginners', 'teaching'],
+	language: 'en',
+	talk: 'video'
+};
+
+describe('parseListing', () => {
+	it('keeps a good listing, tags in their fixed order', () => {
+		expect(parseListing({ ...listing, tags: ['teaching', 'beginners'] }, NOW)).toEqual(listing);
+	});
+
+	it('trims the name and description', () => {
+		expect(parseListing({ ...listing, name: '  Town  ', description: ' Hi ' }, NOW)).toMatchObject({
+			name: 'Town',
+			description: 'Hi'
+		});
+	});
+
+	it('refuses a missing or too long name, an unknown tag, language or talk', () => {
+		for (const bad of [
+			{ ...listing, name: ' ' },
+			{ ...listing, name: 'x'.repeat(61) },
+			{ ...listing, description: 'x'.repeat(401) },
+			{ ...listing, tags: ['spicy'] },
+			{ ...listing, language: 'xx' },
+			{ ...listing, talk: 'text' },
+			{ ...listing, seats: 0 },
+			{ ...listing, seats: 2.5 },
+			{ ...listing, startsAt: NOW + 8 * 24 * 60 * 60 * 1000 },
+			null,
+			'listing'
+		])
+			expect(parseListing(bad, NOW)).toBeUndefined();
+	});
+
+	it('keeps a start time ahead, and reads one already passed as now', () => {
+		expect(parseListing({ ...listing, startsAt: NOW + 600_000 }, NOW)?.startsAt).toBe(
+			NOW + 600_000
+		);
+		expect(parseListing({ ...listing, startsAt: NOW - 1 }, NOW)).not.toHaveProperty('startsAt');
+	});
+});
+
+describe('parsePublicGamePath', () => {
+	it('reads a listed game and its ping', () => {
+		expect(parsePublicGamePath('/api/public-games/482913')).toEqual({
+			code: '482913',
+			ping: false
+		});
+		expect(parsePublicGamePath('/api/public-games/482913/ping')).toEqual({
+			code: '482913',
+			ping: true
+		});
+		expect(parsePublicGamePath('/api/public-games/48291')).toBeUndefined();
+		expect(parsePublicGamePath('/api/public-games')).toBeUndefined();
+	});
+});
+
+function seatedRoom(seats: number, seated: string[]): RoomState {
+	const room = newStoredRoom('a'.repeat(64));
+	const ids = Array.from({ length: seats }, (_, i) => `s${i + 1}` as SeatId);
+	room.public = {
+		seats: ids.map((seatId, i) => ({
+			seatId,
+			seatNumber: i + 1,
+			dead: false,
+			...(seated[i] ? { playerName: seated[i] as PlayerName } : {})
+		})),
+		corner: { modes: [] }
+	} as unknown as PublicGameState;
+	room.members = seated.map((name, i) => ({ memberId: `m${i}`, name, seatId: ids[i] }));
+	return room;
+}
+
+describe('publicGame', () => {
+	const script = { meta: { name: 'Trouble Brewing' }, entries: [] } as unknown as Script;
+
+	it('shows the board’s seats live, with who sits in them', () => {
+		const game = publicGame('482913', seatedRoom(5, ['Ana', 'Ben']), script, listing, {
+			host: 'mira',
+			country: 'US'
+		});
+		expect(game).toMatchObject({
+			code: '482913',
+			script: 'Trouble Brewing',
+			host: 'mira',
+			country: 'US',
+			game: { id: 'botc', host: 'Storyteller' }
+		});
+		expect(game.seats).toEqual(['Ana', 'Ben', null, null, null]);
+		expect(seatedCount(game)).toBe(2);
+		expect(hasFreeSeat(game)).toBe(true);
+	});
+
+	it('uses the planned seats until the board has its own', () => {
+		const room = newStoredRoom('a'.repeat(64));
+		expect(publicGame('482913', room, undefined, { ...listing, seats: 8 }, {}).seats).toHaveLength(
+			8
+		);
+	});
+
+	it('says the game is playing once it has begun, and has no free seat then', () => {
+		const room = seatedRoom(5, ['Ana']);
+		room.public!.corner = { modes: [], phase: { kind: 'day', number: 2 } };
+		const game = publicGame('482913', room, script, listing, {});
+		expect(game.playing).toEqual({ kind: 'day', number: 2 });
+		expect(hasFreeSeat(game)).toBe(false);
+	});
+
+	it('names a werewolf game’s host by its own word', () => {
+		const werewolf = {
+			meta: { name: 'Classic', ruleset: 'werewolf' },
+			entries: []
+		} as unknown as Script;
+		const game = publicGame('482913', seatedRoom(5, []), werewolf, listing, {});
+		expect(game.game).toEqual({ id: 'werewolf', name: 'Werewolf', host: 'Moderator' });
+	});
+});
+
+describe('filter and sort', () => {
+	const make = (code: string, over: Partial<PublicGame> = {}, l: Partial<PublicListing> = {}) =>
+		({
+			code,
+			listing: { ...listing, ...l },
+			game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
+			seats: ['Ana', null],
+			...over
+		}) as PublicGame;
+	const games = [
+		make('111111', { script: 'Bad Moon Rising' }, { startsAt: NOW + 60_000, language: 'de' }),
+		make('222222', { playing: { kind: 'night', number: 1 } }),
+		make(
+			'333333',
+			{ game: { id: 'werewolf', name: 'Werewolf', host: 'Moderator' } },
+			{ tags: ['casual'] }
+		),
+		make('444444', { seats: ['Ana', 'Ben'] })
+	];
+
+	it('searches every word in the name, code, script, host and description', () => {
+		expect(filterPublicGames(games, { search: 'moon rising' }).map((g) => g.code)).toEqual([
+			'111111'
+		]);
+		expect(filterPublicGames(games, { search: '3333' }).map((g) => g.code)).toEqual(['333333']);
+	});
+
+	it('filters by game, language, free seat and tags', () => {
+		expect(filterPublicGames(games, { game: 'werewolf' }).map((g) => g.code)).toEqual(['333333']);
+		expect(filterPublicGames(games, { language: 'de' }).map((g) => g.code)).toEqual(['111111']);
+		expect(filterPublicGames(games, { freeSeat: true }).map((g) => g.code)).toEqual([
+			'111111',
+			'333333'
+		]);
+		expect(filterPublicGames(games, { tags: ['casual'] }).map((g) => g.code)).toEqual(['333333']);
+	});
+
+	it('puts games starting now first, then later starts, then games in play', () => {
+		expect(sortPublicGames(games, NOW).map((g) => g.code)).toEqual([
+			'333333',
+			'444444',
+			'111111',
+			'222222'
+		]);
+	});
+});

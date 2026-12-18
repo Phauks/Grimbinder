@@ -56,7 +56,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'number-token.e2e.ts',
 			'reminder-tray-parity.e2e.ts',
 			'scratch-pad.e2e.ts',
-			'seat-sheet.e2e.ts',
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
 			'step-seat-badge.e2e.ts',
@@ -79,7 +78,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'bounty-hunter-setup.e2e.ts',
 			'character-changes.e2e.ts',
 			'character-picker.e2e.ts',
-			'character-piece.e2e.ts',
 			'fabled-abilities.e2e.ts',
 			'fake-team.e2e.ts',
 			'fang-gu-jump.e2e.ts',
@@ -137,6 +135,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'player-status.e2e.ts',
 			'player-view-parity.e2e.ts',
 			'players-feedback.e2e.ts',
+			'public-games.e2e.ts',
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
@@ -162,7 +161,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'show',
 			'sound',
 			'test-room',
-			'voice'
+			'voice',
+			'public-games'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.
@@ -174,7 +174,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'back-to-town.e2e.ts',
 			'back-to-town-push.e2e.ts',
 			'claims.e2e.ts',
-			'day.e2e.ts',
 			'deal.e2e.ts',
 			'end-screens.e2e.ts',
 			'execution-pick.e2e.ts',
@@ -226,7 +225,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'none-state.e2e.ts',
 			'nothing-covered.e2e.ts',
 			'offline.e2e.ts',
-			'overlay-stack.e2e.ts',
 			'page-layout.e2e.ts',
 			'pull-to-refresh.e2e.ts',
 			'report-offline.e2e.ts',

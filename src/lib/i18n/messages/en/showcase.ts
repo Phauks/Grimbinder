@@ -52,6 +52,8 @@ export const showcase = {
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine': 'Players join on their phones with the room code.',
+	'showcase.publicGames': 'Public games',
+	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find official and community scripts.',
 	'showcase.library': 'Library',

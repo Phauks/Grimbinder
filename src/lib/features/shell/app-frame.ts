@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { tick } from 'svelte';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
-import { APP_ITEMS, NAV_SECTIONS, type NavItem } from '#lib/features/shell/nav.ts';
+import { APP_ITEMS, NAV_SECTIONS, navHref, type NavItem } from '#lib/features/shell/nav.ts';
 import { PANE_VIEWS, sidePane, type PaneView } from '#lib/features/room/side-pane.svelte.ts';
 
 /**
@@ -48,7 +48,7 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 		case '/werewords':
 			return resolve('/werewords');
 		default:
-			return resolve(to);
+			return navHref(to);
 	}
 }
 
