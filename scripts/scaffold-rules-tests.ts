@@ -1,29 +1,29 @@
 /**
- * Creates the missing rules test files (04-architecture.md §10): one per character in
- * src/lib/core/rules-tests/characters/<id>.test.ts and one per jinx pair in
- * src/lib/core/rules-tests/jinxes/<a>__<b>.test.ts. Existing files are never touched, so run it after a
- * data sync adds a character or jinx, then write the scenarios.
+ * Adds the missing tests (M100): a tests file for each official character that has none
+ * (src/lib/core/data/rules/<id>.tests.json), and a test for each jinx that no test names, in
+ * the tests file of the character whose rules hold the jinx (else the first of the two by id).
+ * Each new test waits until someone writes it; existing tests are never touched, so run it
+ * after a data sync adds a character or jinx, then write the tests.
  *
- *   npm run scaffold:rules-tests                      generic `it.todo('wiki examples')`
- *   npm run scaffold:rules-tests -- --fetch-examples  one todo per wiki example, fetched live
- *   npm run scaffold:rules-tests -- --examples <file> todo titles from a local JSON file,
+ *   npm run scaffold:rules-tests                      one generic test to write per character
+ *   npm run scaffold:rules-tests -- --fetch-examples  one test per wiki example, fetched live
+ *   npm run scaffold:rules-tests -- --examples <file> test names from a local JSON file,
  *                                                     { "<characterId>": ["short gist", ...] }
  *
  * `--fetch-examples` reads each new character's wiki page through the MediaWiki API and only
  * counts its examples (titles "Example 1", "Example 2", ...); no wiki text is written. An
  * `--examples` file holds titles you paraphrased yourself; keep it out of the repository.
- * If the wiki can't be reached, the generic todo is used.
+ * If the wiki can't be reached, the generic test is used.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { format, resolveConfig } from 'prettier';
-import { ROOT, readGameData } from './lib/game-data-files.ts';
+import { pairKey } from '../src/lib/core/data/parse.ts';
+import { ROOT, readGameData, readItemTestFiles } from './lib/game-data-files.ts';
 import {
-	ABILITIES_DIR,
-	characterTestFile,
-	JINXES_DIR,
-	jinxTestFile,
-	renderCharacterTest,
+	ITEM_TESTS_DIR,
+	readItemTests,
+	renderCharacterTests,
 	renderJinxTest,
 	WIKI_BASE
 } from './lib/rules-tests.ts';
@@ -63,6 +63,14 @@ async function fetchExampleCount(name: string): Promise<number> {
 	return section.parse?.wikitext?.match(/class\s*=\s*["']example["']/g)?.length ?? 0;
 }
 
+/** Whether `owner`'s rules file holds a jinx with `partner`. */
+function holdsJinx(owner: string, partner: string): boolean {
+	const file = path.join(ROOT, ITEM_TESTS_DIR, `${owner}.json`);
+	if (!existsSync(file)) return false;
+	const rules = JSON.parse(readFileSync(file, 'utf8')) as { jinxes?: Record<string, unknown> };
+	return rules.jinxes?.[partner] !== undefined;
+}
+
 async function main(): Promise<void> {
 	const data = readGameData();
 	const examplesFile = option('examples');
@@ -71,46 +79,58 @@ async function main(): Promise<void> {
 		: {};
 	const fetchExamples = process.argv.includes('--fetch-examples');
 
-	const prettierConfig = await resolveConfig(path.join(ROOT, ABILITIES_DIR, 'x.test.ts'));
-	const write = async (dir: string, file: string, source: string) => {
-		const full = path.join(ROOT, dir, file);
-		mkdirSync(path.dirname(full), { recursive: true });
-		writeFileSync(full, await format(source, { ...prettierConfig, filepath: full }));
+	const existing = readItemTestFiles(ITEM_TESTS_DIR);
+	const files = new Map<string, { tests: unknown[] }>();
+	const fileOf = (id: string) => {
+		let file = files.get(id);
+		if (!file) {
+			const json = existing.get(id);
+			file = json === undefined ? { tests: [] } : (JSON.parse(json) as { tests: unknown[] });
+			files.set(id, file);
+		}
+		return file;
 	};
 
 	let wikiReachable = fetchExamples;
-	const created = { characters: 0, jinxes: 0, todos: 0 };
+	const created = { characters: 0, jinxes: 0 };
 	for (const character of data.characters) {
-		const file = characterTestFile(character.id);
-		if (existsSync(path.join(ROOT, ABILITIES_DIR, file))) continue;
+		if (existing.has(character.id)) continue;
 		let titles = examples[character.id];
 		if (!titles && wikiReachable) {
 			try {
 				const count = await fetchExampleCount(character.name);
 				titles = Array.from({ length: count }, () => '');
 			} catch (error) {
-				console.warn(`Wiki not reachable, using a generic todo from now on: ${String(error)}`);
+				console.warn(`Wiki not reachable, using a generic test from now on: ${String(error)}`);
 				wikiReachable = false;
 			}
 		}
-		const source = renderCharacterTest(character, data.nightSheet, titles);
-		await write(ABILITIES_DIR, file, source);
+		fileOf(character.id).tests.unshift(...renderCharacterTests(character, titles).tests);
 		created.characters++;
-		created.todos += titles?.length || 1;
 	}
 
+	const named = new Set<string>();
+	for (const [id, json] of existing) {
+		const file = readItemTests(json);
+		if (typeof file === 'string') continue;
+		for (const t of file.tests) if (t.jinx) named.add(pairKey(id, t.jinx));
+	}
 	for (const { characters } of data.jinxes.all) {
-		const file = jinxTestFile(...characters);
-		if (existsSync(path.join(ROOT, JINXES_DIR, file))) continue;
-		const [a, b] = characters.map((id) => data.byId.get(id)!);
-		await write(JINXES_DIR, file, renderJinxTest(a, b));
+		if (named.has(pairKey(...characters))) continue;
+		const [a, b] = [...characters].sort();
+		const [owner, partner] = !holdsJinx(a, b) && holdsJinx(b, a) ? [b, a] : [a, b];
+		fileOf(owner).tests.push(renderJinxTest(data.byId.get(owner)!, data.byId.get(partner)!));
 		created.jinxes++;
-		created.todos++;
 	}
 
+	for (const [id, file] of files) {
+		const full = path.join(ROOT, ITEM_TESTS_DIR, `${id}.tests.json`);
+		const config = await resolveConfig(full);
+		writeFileSync(full, await format(JSON.stringify(file), { ...config, filepath: full }));
+	}
 	console.log(
-		`Created ${created.characters} character and ${created.jinxes} jinx test file(s) ` +
-			`with ${created.todos} todo(s). Existing files were left unchanged.`
+		`Added tests to write for ${created.characters} character(s) and ${created.jinxes} jinx(es). ` +
+			`Existing tests were left unchanged.`
 	);
 }
 

@@ -1,0 +1,138 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Steward learns good ally is Undertaker",
+			"source": "https://wiki.bloodontheclocktower.com/Steward#Examples",
+			"quote": "The Steward learns that Alex is good. Alex is the Undertaker.",
+			"cast": ["steward", "undertaker", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "steward",
+					"character": "steward",
+					"choice": {
+						"seats": ["@undertaker"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "steward",
+					"character": "steward",
+					"choice": {
+						"seats": ["@poisoner"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Hag-created Steward sees Spy seeming good",
+			"source": "https://wiki.bloodontheclocktower.com/Steward#Examples",
+			"quote": "The Pit-Hag turns the Poppy Grower into the Steward. That night, the Steward learns that Abdallah is good. Abdallah is the Spy, and is registering as good.",
+			"cast": ["poppygrower", "spy", "chef", "pithag", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["poppygrower", "steward"]
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "poppygrower",
+					"character": "steward",
+					"choice": {
+						"seats": ["@spy"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "poppygrower",
+					"character": "steward",
+					"choice": {
+						"seats": ["@imp"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "prepares Know on a good player, never an evil one",
+			"source": "https://wiki.bloodontheclocktower.com/Steward#How_to_Run",
+			"quote": "While preparing the first night, put the KNOW reminder by any good character token.",
+			"cast": ["steward", "undertaker", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "steward",
+					"matches": [
+						{
+							"tokens": ["Know"],
+							"target": "a good player"
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "steward",
+						"label": "Know"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "steward",
+						"label": "Know"
+					},
+					"seat": "poisoner",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "steward",
+						"label": "Know"
+					},
+					"seat": "imp",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "shows the Steward the player marked Know",
+			"source": "https://wiki.bloodontheclocktower.com/Steward#How_to_Run",
+			"quote": "During the first night, wake the Steward. Point to the player marked KNOW. Put the Steward to sleep.",
+			"cast": ["steward", "undertaker", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"reminder": ["chef", "steward", "Know"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "steward",
+					"character": "steward",
+					"at": "reminders",
+					"is": {
+						"each": "Know"
+					}
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "steward",
+					"character": "steward",
+					"choice": {
+						"seats": ["@chef"]
+					},
+					"is": true
+				}
+			]
+		}
+	]
+}

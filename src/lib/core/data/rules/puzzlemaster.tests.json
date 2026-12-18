@@ -1,0 +1,312 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: guessing the player it made drunk learns the Demon player",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster#Examples",
+			"quote": "Alex is the Demon. Sarah is the Empath who has been made drunk by the Puzzlemaster and is getting false information. The Puzzlemaster publicly guesses that Sarah is drunk, and is told “Alex is the Demon” privately by the Storyteller.",
+			"cast": ["puzzlemaster", "imp", "empath", "sailor", "chef"],
+			"steps": [
+				{
+					"reminder": ["empath", "puzzlemaster", "Drunk"]
+				},
+				{
+					"probe": "dayUseAnswer",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
+					"target": "empath",
+					"is": {
+						"kind": "right",
+						"demons": ["@imp"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: a player drunk by another ability is a wrong guess",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster#Examples",
+			"quote": "Lewis is the Demon. Ben is dead and is drunk due to the Puzzlemaster. Marianna is alive and drunk due to the Sailor. The Puzzlemaster privately guesses Marianna, and is told “Evin is the Demon” privately by the Storyteller.",
+			"cast": ["puzzlemaster", "imp", "empath", "sailor", "chef"],
+			"steps": [
+				{
+					"reminder": ["chef", "puzzlemaster", "Drunk"]
+				},
+				{
+					"reminder": ["sailor", "sailor", "Drunk"]
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "dayUseAnswer",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
+					"target": "sailor",
+					"is": {
+						"kind": "wrong",
+						"demons": ["@imp"]
+					}
+				}
+			]
+		},
+		{
+			"name": "the guess: asks whom they guessed, and marks it Guess Used",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster",
+			"cast": ["puzzlemaster", "imp", "empath", "sailor", "chef"],
+			"steps": [
+				{
+					"probe": "dayUseOf",
+					"character": "puzzlemaster",
+					"is": {
+						"who": "guessed",
+						"spentToken": "Guess Used",
+						"answer": "demon-if-marked"
+					}
+				}
+			]
+		},
+		{
+			"name": "the guess: gives any player while the Puzzlemaster is poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster",
+			"cast": ["puzzlemaster", "imp", "empath", "sailor", "chef"],
+			"steps": [
+				{
+					"reminder": [2, "puzzlemaster", "Drunk"]
+				},
+				{
+					"becomes": [4, "poisoner"]
+				},
+				{
+					"poisoned": 0
+				},
+				{
+					"probe": "dayUseAnswer",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
+					"target": 2,
+					"is": {
+						"kind": "any"
+					}
+				}
+			]
+		},
+		{
+			"name": "the guess: gives nothing once the Puzzlemaster is dead, the dead may not guess",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster",
+			"cast": ["puzzlemaster", "imp", "empath", "sailor", "chef"],
+			"steps": [
+				{
+					"reminder": [2, "puzzlemaster", "Drunk"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "dayUseAnswer",
+					"seat": "puzzlemaster",
+					"character": "puzzlemaster",
+					"target": 2,
+					"is": {
+						"kind": "dead"
+					}
+				}
+			]
+		},
+		{
+			"name": "prepares Drunk on any one player, who is then drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster#How_to_Run",
+			"quote": "While preparing the first night, mark any player with the Puzzlemaster’s DRUNK reminder. This player is drunk.",
+			"cast": ["puzzlemaster", "imp", "empath", "sailor", "poisoner"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "puzzlemaster",
+					"matches": [
+						{
+							"tokens": ["Drunk"]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "puzzlemaster",
+						"label": "Drunk"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				},
+				{
+					"reminder": ["poisoner", "puzzlemaster", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "poisoner",
+					"matches": {
+						"works": false,
+						"impairments": [
+							{
+								"reason": "drunk"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "lets the information of the player it makes drunk be false: any player fits its token (sober)",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster#How_to_Run",
+			"quote": "Alex is the Demon. Sarah is the Empath who has been made drunk by the Puzzlemaster and is getting false information.",
+			"cast": ["puzzlemaster", "grandmother", "noble", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Grandchild"
+					},
+					"seat": "imp",
+					"is": ["alignment"]
+				},
+				{
+					"reminder": ["imp", "noble", "Know"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "noble",
+						"label": "Know"
+					},
+					"seat": "poisoner",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "lets the information of the player it makes drunk be false: any player fits its token (drunk)",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster#How_to_Run",
+			"quote": "Alex is the Demon. Sarah is the Empath who has been made drunk by the Puzzlemaster and is getting false information.",
+			"cast": ["puzzlemaster", "grandmother", "noble", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"reminder": ["grandmother", "puzzlemaster", "Drunk"]
+				},
+				{
+					"reminder": ["noble", "puzzlemaster", "Drunk"]
+				},
+				{
+					"reminder": ["imp", "noble", "Know"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Grandchild"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "grandmother",
+						"label": "Grandchild"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "noble",
+						"label": "Know"
+					},
+					"seat": "poisoner",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "lists its Drunk first among the setup reminders, as the Drunk is",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster#How_to_Run",
+			"quote": "While preparing the first night, mark any player with the Puzzlemaster’s DRUNK reminder. This player is drunk.",
+			"cast": ["puzzlemaster", "imp", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"at": "0",
+					"matches": {
+						"characterId": "puzzlemaster",
+						"label": "Drunk",
+						"first": true
+					}
+				}
+			]
+		},
+		{
+			"name": "marks the Puzzlemaster Guess Used after a guess, and allows only one",
+			"source": "https://wiki.bloodontheclocktower.com/Puzzlemaster#How_to_Run",
+			"quote": "Either way, mark the Puzzlemaster with the GUESS USED reminder.",
+			"cast": ["puzzlemaster", "imp", "empath", "sailor", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["empath", "puzzlemaster", "Drunk"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "puzzlemaster",
+						"label": "Guess Used"
+					},
+					"seat": "empath",
+					"contains": "not-self"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@puzzlemaster",
+						"characterId": "puzzlemaster",
+						"on": "@empath"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@puzzlemaster.reminders",
+					"includes": {
+						"characterId": "puzzlemaster",
+						"label": "Guess Used"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@puzzlemaster",
+						"characterId": "puzzlemaster",
+						"on": "@empath"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-used"
+				}
+			]
+		}
+	]
+}

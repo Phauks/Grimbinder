@@ -15,7 +15,12 @@ import type {
 import { homebrewJson } from '#lib/core/data/script.ts';
 import { DAY_GROUP_TITLES } from '#lib/core/data/parts/day-reminders.ts';
 import type { Night } from '#lib/core/model/overrides.ts';
-import { actsTonight, nightOrder, type NightStep } from '#lib/core/rules/night/night-order.ts';
+import {
+	actsTonight,
+	nightOrder,
+	noTeamInfo,
+	type NightStep
+} from '#lib/core/rules/night/night-order.ts';
 import { detectDayReminders } from '#lib/core/rules/day/day-reminders.ts';
 import { setupModifierFor } from './setup-modifiers.ts';
 import { textHash } from '#lib/core/text/hash.ts';
@@ -94,7 +99,8 @@ function nightCheck(character: Character, night: Night, input: CustomCheckInput)
 			? input.inPlay
 			: [...input.inPlay, character],
 		players: input.players,
-		customOrder: night === 'first' ? input.script.meta?.firstNight : input.script.meta?.otherNight
+		customOrder: night === 'first' ? input.script.meta?.firstNight : input.script.meta?.otherNight,
+		...noTeamInfo(input.script)
 	});
 	const at = steps.findIndex((s) => s.kind === 'character' && s.id === character.id);
 	if (at < 0) return { wakes: false };

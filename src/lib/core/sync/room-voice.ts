@@ -12,6 +12,9 @@
  * word. Spectators (members with no seat) hear and see Town only.
  */
 
+import { COMMUNICATION } from '#lib/core/data/ruleset/parts/communication.ts';
+import type { GameParts } from '#lib/core/data/ruleset/types.ts';
+
 /** Town's room id: everyone is here unless they went somewhere else. */
 export const TOWN = 'town';
 /** The Storyteller's speaker id; members go by their member id. */
@@ -22,6 +25,11 @@ export const MAX_ROOMS = 12;
 export const MAX_ROOM_NAME = 40;
 
 export type VoicePhase = 'day' | 'night';
+/** How people may talk in this game: its communication part (Trevor, 2026-12-17: "available
+ * methods of communication are decided by the game file"). */
+export type Communication = GameParts['communication'];
+/** What a room plays with until the Storyteller's app says what its game allows. */
+export const DEFAULT_COMMUNICATION: Communication = COMMUNICATION.fallback!;
 export type MediaKind = 'audio' | 'video';
 
 /** A room players can go to by day, made by the Storyteller. */
@@ -49,10 +57,8 @@ export interface VoiceState {
 	spectatorsSpeak?: true;
 	/** Only the Storyteller moves people between rooms (Trevor, 2026-12-17: "control movement"). */
 	movementLocked?: true;
-	/** Phones keep room chat when its people move, instead of forgetting it: the game's chat
-	 * part says which (Trevor 2026-12-17: "designed into the game", not the Storyteller's
-	 * choice). The room still stores none. */
-	chatKept?: true;
+	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
+	communication?: Communication;
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */
@@ -60,6 +66,18 @@ export interface VoiceMember {
 	memberId: string;
 	/** Has a seat in the current game; members with none are spectators. */
 	seated: boolean;
+	/** The seat's place clockwise round the table, from 0, when seated. */
+	seat?: number;
+}
+
+/** Whether a game lets people talk aloud or see each other at any time: if not, it has no call. */
+export function hasCall(rules: Communication): boolean {
+	return [rules.day, rules.night].some((p) => p.voice !== 'off' || p.video !== 'off');
+}
+
+/** What the game in `voice` allows. */
+export function communicationOf(voice: VoiceState): Communication {
+	return voice.communication ?? DEFAULT_COMMUNICATION;
 }
 
 export function newVoiceState(): VoiceState {
@@ -84,10 +102,53 @@ function isMember(members: readonly VoiceMember[], who: string): boolean {
 	return members.some((member) => member.memberId === who);
 }
 
+/** How a channel works now: with everyone in the same room, only in the Storyteller's call, or not at all. */
+export type ChannelMode = Communication['day']['voice'];
+
+/** How `channel` works in the current phase, as the game says. */
+export function modeOf(voice: VoiceState, channel: 'voice' | 'video' | 'chat'): ChannelMode {
+	return communicationOf(voice)[voice.phase][channel];
+}
+
 /**
- * Whether `listener` receives `speaker`'s `kind` of media. Nobody receives their own. The
- * Storyteller's call comes first: those in it hear only each other and the Storyteller, by
- * day or night.
+ * Whether `listener` gets what `speaker` says on a channel working as `mode`. Nobody gets their
+ * own. The Storyteller's call comes first: those in it get only each other and the Storyteller.
+ * In `call` mode nobody else gets anything; `watch` lets the Storyteller see every seat then,
+ * as at a real table at night.
+ */
+export function reaches(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	listener: string,
+	speaker: string,
+	mode: ChannelMode,
+	watch = false
+): boolean {
+	if (listener === speaker || mode === 'off') return false;
+	const st = (who: string) => who === STORYTELLER;
+	if (!st(listener) && !isMember(members, listener)) return false;
+	if (!st(speaker) && !isMember(members, speaker)) return false;
+	if (watch && mode === 'call' && st(listener) && seatedOf(members, speaker)) return true;
+	const listenerCalled = st(listener) || inCall(voice, listener);
+	const speakerCalled = st(speaker) || inCall(voice, speaker);
+	const callOpen = (voice.call?.length ?? 0) > 0;
+	// The Storyteller's call: its people get only each other.
+	if (callOpen && (listenerCalled || speakerCalled)) {
+		return listenerCalled && speakerCalled;
+	}
+	if (mode === 'call') return false;
+	// Open. A spectator is in Town, heard there only when the Storyteller allows.
+	if (!st(speaker) && !seatedOf(members, speaker) && !voice.spectatorsSpeak) return false;
+	const listenerAt = st(listener) || !seatedOf(members, listener) ? TOWN : roomOf(voice, listener);
+	const speakerAt = st(speaker) ? TOWN : roomOf(voice, speaker);
+	if (listenerAt === speakerAt) return true;
+	// The Storyteller may listen in to the rooms, unheard there (a room setting).
+	return st(listener) && voice.storytellerListens === true;
+}
+
+/**
+ * Whether `listener` receives `speaker`'s `kind` of media, as the game's voice and video work
+ * in the current phase. With cameras limited to the call, the Storyteller still sees every seat.
  */
 export function receives(
 	voice: VoiceState,
@@ -96,30 +157,8 @@ export function receives(
 	speaker: string,
 	kind: MediaKind
 ): boolean {
-	if (listener === speaker) return false;
-	const st = (who: string) => who === STORYTELLER;
-	if (!st(listener) && !isMember(members, listener)) return false;
-	if (!st(speaker) && !isMember(members, speaker)) return false;
-	const listenerCalled = st(listener) || inCall(voice, listener);
-	const speakerCalled = st(speaker) || inCall(voice, speaker);
-	const callOpen = (voice.call?.length ?? 0) > 0;
-	// At night the Storyteller watches the whole table, as at a real one, call or no call.
-	const watching =
-		voice.phase === 'night' && st(listener) && kind === 'video' && seatedOf(members, speaker);
-	if (watching) return true;
-	// The Storyteller's call: its people hear and see only each other.
-	if (callOpen && (listenerCalled || speakerCalled)) {
-		return listenerCalled && speakerCalled;
-	}
-	// Nobody else sees or hears anyone at night.
-	if (voice.phase === 'night') return false;
-	// Day. A spectator is in Town, heard there only when the Storyteller allows.
-	if (!st(speaker) && !seatedOf(members, speaker) && !voice.spectatorsSpeak) return false;
-	const listenerAt = st(listener) || !seatedOf(members, listener) ? TOWN : roomOf(voice, listener);
-	const speakerAt = st(speaker) ? TOWN : roomOf(voice, speaker);
-	if (listenerAt === speakerAt) return true;
-	// The Storyteller may listen in to the rooms, unheard there (a room setting).
-	return st(listener) && voice.storytellerListens === true;
+	const mode = modeOf(voice, kind === 'audio' ? 'voice' : 'video');
+	return reaches(voice, members, listener, speaker, mode, kind === 'video');
 }
 
 /** The speakers `listener` receives `kind` from, in `speakers`' order. */
@@ -300,8 +339,8 @@ export interface VoiceView {
 	called?: true;
 	/** Players can't move themselves now; the Storyteller moves them. */
 	movementLocked?: true;
-	/** Keep room chat on moving rather than forget it. */
-	chatKept?: true;
+	/** How people may talk in this game. */
+	communication: Communication;
 }
 
 /**
@@ -323,11 +362,11 @@ export function voiceView(
 		phase: voice.phase,
 		rooms: voice.rooms,
 		people,
-		here: viewer === STORYTELLER ? TOWN : roomOf(voice, viewer)
+		here: viewer === STORYTELLER ? TOWN : roomOf(voice, viewer),
+		communication: communicationOf(voice)
 	};
 	if (voice.call && (viewer === STORYTELLER || voice.phase === 'day')) view.call = voice.call;
 	if (inCall(voice, viewer)) view.called = true;
 	if (voice.movementLocked) view.movementLocked = true;
-	if (voice.chatKept) view.chatKept = true;
 	return view;
 }

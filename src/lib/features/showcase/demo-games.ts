@@ -1,7 +1,7 @@
 import { editionScript, type GameData, type Script } from '#lib/core/data/index.ts';
 import { DEMO_EDITION, DEMO_END, DEMO_SEATS, demoGameSteps } from '#lib/core/demo/demo-game.ts';
 import type { GameId } from '#lib/core/model/index.ts';
-import { endedGames, gameStarts } from '#lib/features/board/device-notes.ts';
+import { endedGames, gameStarts, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
@@ -37,6 +37,8 @@ export function demoGameIds(): GameId[] {
 
 async function buildGame(data: GameData, script: Script, upTo: 'day2' | 'over'): Promise<GameId> {
 	const open = await OpenGame.create(data, script, DEMO_SEATS.length);
+	// The demo is the same table on every device, without this device's room map.
+	seatLayouts.forget(open.game.gameId);
 	for (const step of demoGameSteps(open.game.seating, upTo))
 		open.run(typeof step === 'function' ? step(open.game) : step);
 	await open.save();

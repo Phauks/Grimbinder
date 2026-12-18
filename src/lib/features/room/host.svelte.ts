@@ -55,7 +55,7 @@ import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
-import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';
+import { parseSeatLayout, sitsPlaced } from '#lib/ui/seating/seat-layout.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
@@ -65,6 +65,9 @@ import { BoardLook } from './board-look.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { offerArt } from '#lib/features/art/room-offer.ts';
+import type { RoomArt } from '#lib/core/sync/room-art.ts';
 import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
@@ -258,11 +261,13 @@ export class RoomHost {
 				// Where the board draws the seats, so phones draw the town the same way (plan J13).
 				const layout = notes ? parseSeatLayout(notes().layout) : seatLayouts.read(game.game.gameId);
 				const corner = this.#corner?.gameId === game.game.gameId ? this.#corner.corner : undefined;
+				// Phones draw no furniture yet: a seat on the room map goes where its place is.
+				const { aspect } = this.#board.aspectOf(game.game.gameId);
 				const state = tableState(
 					this,
 					game.game,
 					game.characters,
-					{ ...layout, ...this.#board.aspectOf(game.game.gameId) },
+					{ ...sitsPlaced(layout, aspect), ...(aspect !== undefined ? { aspect } : {}) },
 					corner
 				);
 				this.#publish({ gameId: game.game.gameId, state });
@@ -299,6 +304,14 @@ export class RoomHost {
 				if (JSON.stringify(script) === JSON.stringify(this.#script)) return;
 				this.#script = script;
 				this.#socket?.send({ type: 'script', script });
+			});
+			// The character art this device shows, offered to the phones (Trevor, 2026-12-17).
+			$effect(() => {
+				const pack = characterArt.active;
+				const stored = readStored<StoredRoom>(STORAGE_KEY);
+				if (this.status !== 'open' || !this.code || stored?.code !== this.code) return;
+				const send = (art: RoomArt | null) => this.#socket?.send({ type: 'art', art }) ?? false;
+				void offerArt(this.code, stored.key, pack, send);
 			});
 		});
 	}

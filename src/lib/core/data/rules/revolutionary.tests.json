@@ -1,0 +1,189 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Deaf player paired with Poisoner-Imp duo",
+			"source": "https://wiki.bloodontheclocktower.com/Revolutionary#Examples",
+			"quote": "Mathew is deaf. He teams up with Davo, via the Revolutionary. Mathew draws the Poisoner, and Davo draws the Imp. They can scheme in private, using sign language, so that Mathew can still participate.",
+			"cast": ["poisoner", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"rule": "revolutionary"
+				},
+				{
+					"reminder": ["poisoner", "revolutionary", "Aligned"]
+				},
+				{
+					"reminder": ["imp", "revolutionary", "Aligned"]
+				},
+				{
+					"reminder": ["poisoner", "revolutionary", "Register Falsely?"]
+				},
+				{
+					"probe": "registrations",
+					"matches": [
+						{
+							"seatId": "@poisoner",
+							"alignments": ["evil", "good"],
+							"source": {
+								"characterId": "revolutionary"
+							}
+						},
+						{
+							"seatId": "@imp"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Young player paired with parent, Fortune Teller",
+			"source": "https://wiki.bloodontheclocktower.com/Revolutionary#Examples",
+			"quote": "Hannah is 12 years old. She is keen to play, but does not understand many of the intricacies of how the characters work. She gets the Ravenkeeper and teams up with her father, who is the Fortune Teller.",
+			"cast": ["ravenkeeper", "fortuneteller", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "revolutionary"
+				},
+				{
+					"reminder": ["ravenkeeper", "revolutionary", "Aligned"]
+				},
+				{
+					"reminder": ["fortuneteller", "revolutionary", "Aligned"]
+				},
+				{
+					"reminder": ["ravenkeeper", "revolutionary", "Register Falsely?"]
+				},
+				{
+					"probe": "registrations",
+					"matches": [
+						{
+							"seatId": "@ravenkeeper"
+						},
+						{
+							"seatId": "@fortuneteller",
+							"alignments": ["good", "evil"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "asks at setup for Register Falsely? between two neighbours",
+			"source": "https://wiki.bloodontheclocktower.com/Revolutionary#How_to_Run",
+			"quote": "When setting up the game, before giving the bag to the players, declare that the Revolutionary is in play and which two neighboring players are Revolutionaries. Add the Revolutionary token to the Grimoire. Mark the Revolutionaries with the REGISTER FALSELY? reminder between their character tokens.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "revolutionary"
+				},
+				{
+					"probe": "setupReminders",
+					"character": "revolutionary",
+					"matches": [
+						{
+							"label": "Register Falsely?",
+							"choice": "between 2 neighbours of the same alignment"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "pairs only neighbours as the two Revolutionaries",
+			"source": "https://wiki.bloodontheclocktower.com/Revolutionary#How_to_Run",
+			"quote": "which two neighboring players are Revolutionaries.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "revolutionary"
+				},
+				{
+					"reminder": ["chef", "revolutionary", "Aligned"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "revolutionary",
+						"label": "Aligned"
+					},
+					"seat": "empath",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "revolutionary",
+						"label": "Aligned"
+					},
+					"seat": "monk",
+					"is": ["neighbour"]
+				}
+			]
+		},
+		{
+			"name": "flags a second Revolutionary of the other alignment",
+			"source": "https://wiki.bloodontheclocktower.com/Revolutionary#How_to_Run",
+			"quote": "Look at their token, choose a token of the same alignment from the bag, and give it to the other Revolutionary.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "revolutionary"
+				},
+				{
+					"reminder": ["chef", "revolutionary", "Aligned"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "revolutionary",
+						"label": "Aligned"
+					},
+					"seat": "imp",
+					"contains": "alignment"
+				}
+			]
+		},
+		{
+			"name": "lets neither Revolutionary register falsely once Register Falsely? is removed",
+			"source": "https://wiki.bloodontheclocktower.com/Revolutionary#How_to_Run",
+			"quote": "Once per game, you can make one player marked REGISTER FALSELY? register as a different character and alignment, then remove the REGISTER FALSELY? reminder.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "revolutionary"
+				},
+				{
+					"reminder": ["chef", "revolutionary", "Aligned"]
+				},
+				{
+					"reminder": ["empath", "revolutionary", "Aligned"]
+				},
+				{
+					"reminder": ["chef", "revolutionary", "Register Falsely?"]
+				},
+				{
+					"probe": "registrations",
+					"matches": [{}, {}]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders.1",
+					"matches": {
+						"label": "Register Falsely?",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-9"
+					}
+				},
+				{
+					"probe": "registrations",
+					"is": []
+				}
+			]
+		}
+	]
+}

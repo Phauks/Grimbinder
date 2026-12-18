@@ -1,0 +1,269 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Mathematician is drunk, so night info misleads",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#Examples",
+			"quote": "The Sweetheart dies. The Mathematician is now drunk, and may get false information at night.",
+			"cast": ["sweetheart", "mathematician", "chef", "vortox", "witch"],
+			"steps": [
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"reminder": ["mathematician", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "reliability",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"at": "unreliable",
+					"is": "drunk"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Mutant may break madness without risk",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#Examples",
+			"quote": "The Sweetheart dies. The Mutant is now drunk. The Mutant may safely come out as the Mutant, but they do not know this.",
+			"cast": ["sweetheart", "mutant", "chef", "vortox", "witch"],
+			"steps": [
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "mutant",
+					"not": true,
+					"is": null
+				},
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"reminder": ["mutant", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "mutant",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Demon's nightly kill fails",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#Examples",
+			"quote": "The Sweetheart dies. The Demon is now drunk, so their attack at night won’t kill anyone.",
+			"cast": ["sweetheart", "chef", "empath", "vortox", "witch"],
+			"steps": [
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"reminder": ["vortox", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "vortox",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "vortox",
+					"includes": {
+						"kind": "impaired",
+						"seatId": "@vortox",
+						"works": false,
+						"impairments": [
+							{
+								"reason": "drunk"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "any death of the Sweetheart, an execution too, makes a player drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#How_to_Run",
+			"quote": "If the Sweetheart dies, you choose any one player to become drunk - mark this player with the DRUNK reminder.",
+			"cast": ["sweetheart", "mathematician", "chef", "vortox", "witch"],
+			"steps": [
+				{
+					"execute": "sweetheart"
+				},
+				{
+					"probe": "onDeathTrigger",
+					"character": "sweetheart",
+					"is": {
+						"by": "any",
+						"places": "Drunk",
+						"placesOn": "chosen"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@sweetheart.deathCause",
+					"is": "execution"
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": {
+						"by": "any",
+						"places": "Drunk",
+						"placesOn": "chosen"
+					},
+					"cause": "execution",
+					"is": true
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": {
+						"by": "any",
+						"places": "Drunk",
+						"placesOn": "chosen"
+					},
+					"cause": "vortox",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Drunk may go on any one player",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#How_to_Run",
+			"quote": "If the Sweetheart dies, you choose any one player to become drunk - mark this player with the DRUNK reminder.",
+			"cast": ["sweetheart", "mathematician", "chef", "vortox", "witch"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "sweetheart",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Drunk",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "sweetheart",
+						"label": "Drunk"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the player stays drunk on later days, though the Sweetheart is dead",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#How_to_Run",
+			"quote": "The Sweetheart does not lose this ability when dead.",
+			"cast": ["sweetheart", "mathematician", "chef", "vortox", "witch"],
+			"steps": [
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"reminder": ["chef", "sweetheart", "Drunk"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "chef",
+					"matches": {
+						"works": false,
+						"impairments": [
+							{
+								"reason": "drunk",
+								"source": {
+									"characterId": "sweetheart"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "offers its Drunk for a player the Storyteller picks, once",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#How_to_Run",
+			"quote": "If the Sweetheart dies, you choose any one player to become drunk - mark this player with the DRUNK reminder.",
+			"cast": ["sweetheart", "mathematician", "chef", "vortox", "witch"],
+			"steps": [
+				{
+					"execute": "sweetheart"
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "sweetheart",
+					"cause": "execution",
+					"is": {
+						"characterId": "sweetheart",
+						"label": "Drunk",
+						"chosen": true
+					}
+				},
+				{
+					"reminder": ["chef", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "sweetheart",
+					"cause": "execution",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "offers nothing while the Sweetheart is drunk or poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Sweetheart#How_to_Run",
+			"quote": "If the Sweetheart dies, you choose any one player to become drunk - mark this player with the DRUNK reminder.",
+			"cast": ["sweetheart", "mathematician", "chef", "vortox", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "sweetheart"
+				},
+				{
+					"execute": "sweetheart"
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "sweetheart",
+					"cause": "execution",
+					"is": null
+				}
+			]
+		}
+	]
+}

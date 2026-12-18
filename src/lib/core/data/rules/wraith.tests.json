@@ -1,0 +1,79 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Wraith signals to kill suspected Fortune Teller",
+			"source": "https://wiki.bloodontheclocktower.com/Wraith#Examples",
+			"quote": "During the first night the Wraith peeks at other players, and notices which good players wake and which do not. During the second night, the Wraith opens their eyes more fully and notices that Doug was woken and pointed to two players tonight. During the 3rd night, when both the Wraith and the Demon wake together, the Wraith uses body language and points to the character sheet to communicate to the Demon to kill Doug, whom the Wraith believes is the Fortune Teller.",
+			"steps": [
+				{
+					"probe": "nightOrder",
+					"night": "other",
+					"inPlay": ["wraith", "fortuneteller", "chef", "empath", "imp"],
+					"players": 5,
+					"at": "steps",
+					"includes": { "id": "wraith" }
+				},
+				{
+					"probe": "nightOrder",
+					"night": "other",
+					"inPlay": ["wraith", "fortuneteller", "chef", "empath", "imp"],
+					"players": 5,
+					"at": "steps",
+					"includes": { "id": "imp", "notes": ["Wraith wakes too."] }
+				},
+				{
+					"probe": "nightOrder",
+					"night": "other",
+					"inPlay": ["wraith", "fortuneteller", "chef", "empath", "imp"],
+					"players": 5,
+					"at": "steps",
+					"includes": { "id": "fortuneteller", "notes": [] }
+				}
+			]
+		},
+		{
+			"name": "wakes the Wraith at every evil player's step, and at no good player's",
+			"source": "https://wiki.bloodontheclocktower.com/Wraith#How_to_Run",
+			"quote": "Each time you wake an evil player at night, first wake the Wraith. When you put that evil player to sleep, put the Wraith to sleep.",
+			"cast": ["wraith", "poisoner", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"includes": { "id": "poisoner", "notes": ["Wraith wakes too."] }
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"includes": { "id": "imp", "notes": ["Wraith wakes too."] }
+				},
+				{ "probe": "boardNightSteps", "night": "other", "includes": { "id": "monk", "notes": [] } }
+			]
+		},
+		{
+			"name": "stops waking the Wraith with evil once it loses its ability while alive",
+			"source": "https://wiki.bloodontheclocktower.com/Wraith#How_to_Run",
+			"quote": "If the Wraith loses their ability while alive, privately tell the Wraith that they may not choose to open their eyes tonight, and do not wake them when other evil players wake.",
+			"cast": ["wraith", "poisoner", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{ "poisoned": "wraith" },
+				{ "probe": "boardNightSteps", "night": "other", "includes": { "id": "imp", "notes": [] } }
+			]
+		},
+		{
+			"name": "optional rule off: no day reminder",
+			"source": "https://wiki.bloodontheclocktower.com/Wraith",
+			"cast": ["chef", "empath", "monk", "wraith", "imp"],
+			"steps": [{ "probe": "dayReminders", "character": "wraith", "is": [] }]
+		},
+		{
+			"name": "optional rule on: a madness reminder",
+			"source": "https://wiki.bloodontheclocktower.com/Wraith",
+			"cast": ["chef", "empath", "monk", "wraith", "imp"],
+			"steps": [
+				{ "do": { "type": "SetOptionalRule", "characterId": "wraith", "on": true } },
+				{ "probe": "dayReminders", "character": "wraith", "matches": [{ "group": "madness" }] }
+			]
+		}
+	]
+}
