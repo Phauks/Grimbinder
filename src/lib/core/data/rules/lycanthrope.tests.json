@@ -1,0 +1,131 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Lycanthrope kills General; Imp's attack fails",
+			"source": "https://wiki.bloodontheclocktower.com/Lycanthrope#Examples",
+			"quote": "The Lycanthrope attacks the General. The General dies. Later that night, the Imp attacks the Amnesiac. The Amnesiac does not die, because the Imp cannot kill tonight.",
+			"cast": ["lycanthrope", "general", "amnesiac", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "deathVerdict",
+					"seat": "lycanthrope",
+					"character": "lycanthrope",
+					"choice": { "seatId": "@general" },
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@general"],
+						"demonKills": false,
+						"because": "registers-good"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Farmer dies and successor appears; Magician survives",
+			"source": "https://wiki.bloodontheclocktower.com/Lycanthrope#Examples",
+			"quote": "The Lycanthrope attacks the Farmer. The Farmer dies, and another good player becomes a Farmer. The Magician was poisoned by the Pukka last night but does not die tonight, because the Pukka cannot kill tonight.",
+			"cast": ["lycanthrope", "farmer", "magician", "chef", "poisoner", "pukka"],
+			"steps": [
+				{ "reminder": ["magician", "pukka", "Poisoned"] },
+				{
+					"probe": "deathVerdict",
+					"seat": "lycanthrope",
+					"character": "lycanthrope",
+					"choice": { "seatId": "@farmer" },
+					"matches": { "kind": "dies", "seatIds": ["@farmer"], "demonKills": false }
+				},
+				{ "probe": "onDeathTrigger", "character": "farmer", "is": { "by": "any", "night": true } },
+				{
+					"probe": "onDeathApplies",
+					"trigger": { "by": "any", "night": true },
+					"cause": "lycanthrope",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Evil target survives; Demon kills the Lycanthrope",
+			"source": "https://wiki.bloodontheclocktower.com/Lycanthrope#Examples",
+			"quote": "The Lycanthrope attacks the Godfather. The Godfather does not die, because the Godfather is evil. The Lycanthrope attacks the Zealot, who is registering as evil due to the Lycanthrope’s ability. The Zealot does not die. The Demon attacks the Lycanthrope and the Lycanthrope dies.",
+			"cast": ["lycanthrope", "godfather", "zealot", "chef", "empath", "imp"],
+			"steps": [
+				{ "reminder": ["zealot", "lycanthrope", "Faux Paw"] },
+				{
+					"probe": "deathVerdict",
+					"seat": "lycanthrope",
+					"character": "lycanthrope",
+					"choice": { "seatId": "@godfather" },
+					"matches": { "kind": "no-death", "because": "registers-evil" }
+				},
+				{
+					"probe": "deathVerdict",
+					"seat": "lycanthrope",
+					"character": "lycanthrope",
+					"choice": { "seatId": "@zealot" },
+					"matches": { "kind": "no-death", "because": "registers-evil" }
+				},
+				{ "probe": "protection", "seat": "lycanthrope", "by": "demon", "is": null }
+			]
+		},
+		{
+			"name": "lists the Faux Paw reminder to place during setup",
+			"source": "https://wiki.bloodontheclocktower.com/Lycanthrope#How_to_Run",
+			"quote": "During setup, mark one good player with the Lycanthrope’s FAUX PAW reminder.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "lycanthrope",
+					"matches": [{ "tokens": ["Faux Paw"] }]
+				}
+			]
+		},
+		{
+			"name": "puts Faux Paw only on a good player",
+			"source": "https://wiki.bloodontheclocktower.com/Lycanthrope#How_to_Run",
+			"quote": "During setup, mark one good player with the Lycanthrope’s FAUX PAW reminder.",
+			"cast": ["lycanthrope", "general", "amnesiac", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "lycanthrope", "label": "Faux Paw" },
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "lycanthrope", "label": "Faux Paw" },
+					"seat": "poisoner",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "marks a good chosen player Dead on nights after the first",
+			"source": "https://wiki.bloodontheclocktower.com/Lycanthrope#How_to_Run",
+			"quote": "Each night except the first, wake the Lycanthrope. They point at any player. Put the Lycanthrope to sleep. If the chosen player is good, that player dies—mark them with the Lycanthrope’s DEAD reminder.",
+			"cast": ["lycanthrope", "general", "amnesiac", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "nightTextSegments",
+					"character": "lycanthrope",
+					"night": "other",
+					"includes": { "kind": "dead", "action": "place" }
+				},
+				{ "newDay": true },
+				{ "dusk": true },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "lycanthrope", "label": "Dead" },
+					"seat": "general",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "lycanthrope", "label": "Dead" },
+					"seat": "imp",
+					"is": ["alignment"]
+				}
+			]
+		}
+	]
+}

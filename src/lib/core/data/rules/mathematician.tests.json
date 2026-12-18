@@ -1,0 +1,975 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Poisoned Oracle miscounts evil players, one error",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Examples",
+			"quote": "The poisoned Oracle learns that two dead players are evil, when three dead players are actually evil. All other character abilities work normally. Later that night, the Mathematician learns a \"1\".",
+			"cast": [
+				"mathematician",
+				"oracle",
+				"nodashii",
+				"witch",
+				"cerenovus",
+				"pithag",
+				"chef",
+				"empath",
+				"sage"
+			],
+			"steps": [
+				{
+					"reminder": ["oracle", "nodashii", "Poisoned"]
+				},
+				{
+					"dies": "witch"
+				},
+				{
+					"dies": "cerenovus"
+				},
+				{
+					"dies": "pithag"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "oracle",
+					"character": "oracle",
+					"matches": {
+						"kind": "number",
+						"value": 3,
+						"unreliable": "poisoned"
+					}
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@oracle",
+						"characterId": "oracle",
+						"text": "Shown 2",
+						"abnormal": [
+							{
+								"reason": "poisoned",
+								"characterId": "nodashii",
+								"seatId": "@nodashii"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 1,
+						"because": ["@oracle"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Savant's single false fact causes one malfunction",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Examples",
+			"quote": "The poisoned Snake Charmer chooses a Townsfolk player, and nothing happens. The drunk Juggler gets correct information. The Savant learns two pieces of true information. Later that night, the Mathematician learns a \"1\" because the Snake Charmer and Juggler's abilities worked as normal, whilst one of the Savant's facts was true when it should have been false.",
+			"cast": [
+				"mathematician",
+				"snakecharmer",
+				"nodashii",
+				"savant",
+				"juggler",
+				"philosopher",
+				"witch",
+				"chef"
+			],
+			"steps": [
+				{
+					"reminder": ["snakecharmer", "nodashii", "Poisoned"]
+				},
+				{
+					"reminder": ["savant", "nodashii", "Poisoned"]
+				},
+				{
+					"reminder": ["juggler", "philosopher", "Drunk"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reliability",
+					"seat": "savant",
+					"character": "savant",
+					"at": "unreliable",
+					"is": "poisoned"
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@snakecharmer",
+						"characterId": "snakecharmer",
+						"text": "Chose a Townsfolk: nothing happened"
+					}
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@juggler",
+						"characterId": "juggler",
+						"text": "Shown the true count"
+					}
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@savant",
+						"characterId": "savant",
+						"text": "Two true facts",
+						"abnormal": [
+							{
+								"reason": "poisoned",
+								"characterId": "nodashii",
+								"seatId": "@nodashii"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 1,
+						"because": ["@savant"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Vortox makes the count undercount real malfunctions",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Examples",
+			"quote": "A Vortox is in play. Five good players got false information. The Witch is drunk, and when their cursed player nominated, nothing happened. Even though six abilities worked abnormally, the Mathematician learns a \"4\" due to the Vortox's ability.",
+			"cast": [
+				"mathematician",
+				"clockmaker",
+				"dreamer",
+				"oracle",
+				"flowergirl",
+				"seamstress",
+				"sweetheart",
+				"witch",
+				"vortox"
+			],
+			"steps": [
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"reminder": ["witch", "sweetheart", "Drunk"]
+				},
+				{
+					"reminder": ["clockmaker", "mathematician", "Abnormal"]
+				},
+				{
+					"reminder": ["dreamer", "mathematician", "Abnormal"]
+				},
+				{
+					"reminder": ["oracle", "mathematician", "Abnormal"]
+				},
+				{
+					"reminder": ["flowergirl", "mathematician", "Abnormal"]
+				},
+				{
+					"reminder": ["seamstress", "mathematician", "Abnormal"]
+				},
+				{
+					"reminder": ["witch", "mathematician", "Abnormal"]
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 6,
+						"mustBeFalse": true,
+						"falseBy": "vortox"
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 6,
+						"misregister": [],
+						"registrations": [],
+						"impairments": [],
+						"mustBeFalse": true,
+						"falseSeat": "@vortox",
+						"falseBy": "vortox",
+						"characterId": "mathematician",
+						"seatId": "@mathematician",
+						"because": [
+							"@clockmaker",
+							"@dreamer",
+							"@oracle",
+							"@flowergirl",
+							"@seamstress",
+							"@witch"
+						],
+						"abnormal": [],
+						"why": {
+							"facts": [
+								{
+									"seatId": "@clockmaker",
+									"characterId": "clockmaker",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@dreamer",
+									"characterId": "dreamer",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@oracle",
+									"characterId": "oracle",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@flowergirl",
+									"characterId": "flowergirl",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@seamstress",
+									"characterId": "seamstress",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@witch",
+									"characterId": "witch",
+									"type": "minion"
+								}
+							],
+							"alternatives": []
+						}
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"a": {
+						"kind": "number",
+						"value": 6,
+						"misregister": [],
+						"registrations": [],
+						"impairments": [],
+						"mustBeFalse": true,
+						"falseSeat": "@vortox",
+						"falseBy": "vortox",
+						"characterId": "mathematician",
+						"seatId": "@mathematician",
+						"because": [
+							"@clockmaker",
+							"@dreamer",
+							"@oracle",
+							"@flowergirl",
+							"@seamstress",
+							"@witch"
+						],
+						"abnormal": [],
+						"why": {
+							"facts": [
+								{
+									"seatId": "@clockmaker",
+									"characterId": "clockmaker",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@dreamer",
+									"characterId": "dreamer",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@oracle",
+									"characterId": "oracle",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@flowergirl",
+									"characterId": "flowergirl",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@seamstress",
+									"characterId": "seamstress",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@witch",
+									"characterId": "witch",
+									"type": "minion"
+								}
+							],
+							"alternatives": []
+						}
+					},
+					"contains": {
+						"reason": "invalid",
+						"value": {
+							"kind": "number",
+							"value": 6
+						}
+					}
+				},
+				{
+					"probe": "answerOptions",
+					"a": {
+						"kind": "number",
+						"value": 6,
+						"misregister": [],
+						"registrations": [],
+						"impairments": [],
+						"mustBeFalse": true,
+						"falseSeat": "@vortox",
+						"falseBy": "vortox",
+						"characterId": "mathematician",
+						"seatId": "@mathematician",
+						"because": [
+							"@clockmaker",
+							"@dreamer",
+							"@oracle",
+							"@flowergirl",
+							"@seamstress",
+							"@witch"
+						],
+						"abnormal": [],
+						"why": {
+							"facts": [
+								{
+									"seatId": "@clockmaker",
+									"characterId": "clockmaker",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@dreamer",
+									"characterId": "dreamer",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@oracle",
+									"characterId": "oracle",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@flowergirl",
+									"characterId": "flowergirl",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@seamstress",
+									"characterId": "seamstress",
+									"type": "townsfolk"
+								},
+								{
+									"seatId": "@witch",
+									"characterId": "witch",
+									"type": "minion"
+								}
+							],
+							"alternatives": []
+						}
+					},
+					"contains": {
+						"reason": "false-info",
+						"value": {
+							"kind": "number",
+							"value": 4
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Abnormal may go on any player whose ability misfired",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#How_to_Run",
+			"quote": "Each time a character's ability works abnormally due to another character's ability, mark them with an ABNORMAL reminder.",
+			"cast": ["mathematician", "oracle", "chef", "empath", "witch", "nodashii"],
+			"steps": [
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "mathematician",
+						"label": "Abnormal"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "learns the number of Abnormal reminders, on the first night too",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#How_to_Run",
+			"quote": "Each night, wake the Mathematician. Show fingers (0, 1, 2, etc.) equaling the number of characters with ABNORMAL reminders.",
+			"cast": ["mathematician", "oracle", "chef", "empath", "witch", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["oracle", "mathematician", "Abnormal"]
+				},
+				{
+					"reminder": ["empath", "mathematician", "Abnormal"]
+				},
+				{
+					"probe": "nightAnswerWith",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"night": "first",
+					"matches": {
+						"kind": "number",
+						"value": 2
+					}
+				},
+				{
+					"probe": "nightAnswerWith",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"night": "other",
+					"matches": {
+						"kind": "number",
+						"value": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "takes every Abnormal reminder off after the Mathematician learns",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#How_to_Run",
+			"quote": "Put the Mathematician to sleep. Remove all ABNORMAL reminders.",
+			"cast": ["mathematician", "oracle", "chef", "empath", "witch", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["oracle", "mathematician", "Abnormal"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@oracle.reminders",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: is data in the Mathematician's rules",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "The Mathematician learns if the",
+			"script": ["mathematician", "chef", "imp", "empath", "monk", "drunk"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"drunk": "chef"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "mathematician",
+					"partner": "drunk",
+					"is": {
+						"abnormalCounts": {
+							"counts": "self-caused"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: counts the partner's player shown false info",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "ability yielded false info",
+			"script": ["mathematician", "chef", "imp", "empath", "monk", "drunk"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"drunk": "chef"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"at": "impairments",
+					"matches": [
+						{
+							"source": {
+								"characterId": "drunk",
+								"seatId": "@chef"
+							}
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@chef",
+						"characterId": "chef",
+						"text": "Shown 2",
+						"abnormal": [
+							{
+								"reason": "drunk",
+								"characterId": "drunk",
+								"seatId": "@chef"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 1,
+						"because": ["@chef"],
+						"abnormal": [
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: counts nothing when they were not shown false info",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "ability yielded false info or failed to work properly",
+			"script": ["mathematician", "chef", "imp", "empath", "monk", "drunk"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"drunk": "chef"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@chef",
+						"characterId": "chef",
+						"text": "Shown 0"
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 0
+					}
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: leaves the drunk's own doing out off the jinxed script",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "The Mathematician learns if the",
+			"script": ["mathematician", "chef", "imp", "empath", "monk"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"drunk": "chef"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@chef",
+						"characterId": "chef",
+						"text": "Shown 2",
+						"abnormal": [
+							{
+								"reason": "drunk",
+								"characterId": "drunk",
+								"seatId": "@chef"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 0,
+						"abnormal": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: is data in the Mathematician's rules",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "The Mathematician learns if the",
+			"script": ["mathematician", "chef", "imp", "empath", "monk", "marionette"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["chef", "marionette", "Is The Marionette"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "mathematician",
+					"partner": "marionette",
+					"is": {
+						"abnormalCounts": {
+							"counts": "self-caused"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: counts the partner's player shown false info",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "ability yielded false info",
+			"script": ["mathematician", "chef", "imp", "empath", "monk", "marionette"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["chef", "marionette", "Is The Marionette"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"at": "impairments",
+					"matches": [
+						{
+							"source": {
+								"characterId": "marionette",
+								"seatId": "@chef"
+							}
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@chef",
+						"characterId": "chef",
+						"text": "Shown 2",
+						"abnormal": [
+							{
+								"reason": "no-ability",
+								"characterId": "marionette",
+								"seatId": "@chef"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 1,
+						"because": ["@chef"],
+						"abnormal": [
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: counts nothing when they were not shown false info",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "ability yielded false info or failed to work properly",
+			"script": ["mathematician", "chef", "imp", "empath", "monk", "marionette"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["chef", "marionette", "Is The Marionette"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@chef",
+						"characterId": "chef",
+						"text": "Shown 0"
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 0
+					}
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: leaves the marionette's own doing out off the jinxed script",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "The Mathematician learns if the",
+			"script": ["mathematician", "chef", "imp", "empath", "monk"],
+			"cast": ["mathematician", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"reminder": ["chef", "marionette", "Is The Marionette"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "RecordNightInfo",
+						"seatId": "@chef",
+						"characterId": "chef",
+						"text": "Shown 2",
+						"abnormal": [
+							{
+								"reason": "no-ability",
+								"characterId": "marionette",
+								"seatId": "@chef"
+							}
+						]
+					}
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"matches": {
+						"kind": "number",
+						"value": 0,
+						"abnormal": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Lunatic jinx: is data in the Mathematician's rules",
+			"jinx": "lunatic",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "The Mathematician learns if the Lunatic attacks a different player than the real Demon attacked.",
+			"script": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"cast": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "mathematician",
+					"partner": "lunatic",
+					"is": {
+						"abnormalCounts": {
+							"counts": "unlike-demon"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Lunatic jinx: counts the Lunatic when the Demon killed someone else",
+			"jinx": "lunatic",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "The Mathematician learns if the Lunatic attacks a different player than the real Demon attacked.",
+			"script": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"cast": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "lunatic", "Chosen"]
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"probe": "nightAnswerWith",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"today": {
+						"died": ["@empath"]
+					},
+					"matches": {
+						"kind": "number",
+						"value": 1,
+						"because": ["@lunatic"],
+						"abnormal": [
+							{
+								"seatId": "@lunatic",
+								"characterId": "lunatic"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Lunatic jinx: counts nothing when the Demon killed the player the Lunatic chose",
+			"jinx": "lunatic",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "attacks a different player than the real Demon attacked",
+			"script": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"cast": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "lunatic", "Chosen"]
+				},
+				{
+					"dies": ["chef", "imp"]
+				},
+				{
+					"probe": "nightAnswerWith",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"today": {
+						"died": ["@chef"]
+					},
+					"matches": {
+						"kind": "number",
+						"value": 0,
+						"abnormal": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Lunatic jinx: leaves it to the Storyteller when no Demon kill is recorded",
+			"jinx": "lunatic",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "than the real Demon attacked",
+			"script": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"cast": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "lunatic", "Chosen"]
+				},
+				{
+					"probe": "nightAnswerWith",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"today": {
+						"died": []
+					},
+					"matches": {
+						"kind": "number",
+						"value": 0
+					}
+				},
+				{
+					"reminder": ["lunatic", "mathematician", "Abnormal"]
+				},
+				{
+					"probe": "nightAnswerWith",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"today": {
+						"died": []
+					},
+					"matches": {
+						"value": 1,
+						"because": ["@lunatic"]
+					}
+				}
+			]
+		},
+		{
+			"name": "Lunatic jinx: counts nothing off the jinxed script",
+			"jinx": "lunatic",
+			"source": "https://wiki.bloodontheclocktower.com/Mathematician#Related_Jinxes",
+			"quote": "The Mathematician learns if the Lunatic",
+			"script": ["mathematician", "imp", "chef", "empath", "monk"],
+			"cast": ["mathematician", "lunatic", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "lunatic", "Chosen"]
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"probe": "nightAnswerWith",
+					"seat": "mathematician",
+					"character": "mathematician",
+					"today": {
+						"died": ["@empath"]
+					},
+					"matches": {
+						"kind": "number",
+						"value": 0
+					}
+				}
+			]
+		}
+	]
+}

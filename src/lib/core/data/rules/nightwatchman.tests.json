@@ -1,0 +1,146 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Nightwatchman confirms themself to one player",
+			"source": "https://wiki.bloodontheclocktower.com/Nightwatchman#Examples",
+			"quote": "Lachlan is the Nightwatchman. He chooses Abdallah. Abdallah learns that Lachlan is the Nightwatchman.",
+			"cast": ["nightwatchman", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "nightwatchman",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "filledInfoToken",
+					"character": "nightwatchman",
+					"tokenId": "this-player-is",
+					"count": 1,
+					"is": {
+						"characterIds": ["nightwatchman"],
+						"upTo": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Nightwatchman's target stays asleep",
+			"source": "https://wiki.bloodontheclocktower.com/Nightwatchman#Examples",
+			"quote": "Marianna is the drunk Nightwatchman. She chooses Amy. Amy does not wake, and does not learn that Marianna is the Nightwatchman, because the Nightwatchman has no ability.",
+			"cast": ["nightwatchman", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"drunk": "nightwatchman"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "nightwatchman",
+					"matches": {
+						"works": false,
+						"impairments": [
+							{
+								"reason": "drunk"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Vortox makes the Nightwatchman's reveal false",
+			"source": "https://wiki.bloodontheclocktower.com/Nightwatchman#Examples",
+			"quote": "Ben is the Nightwatchman and Vortox is in play. Ben chooses Sarah. Sarah learns that Lewis is the Nightwatchman. Even though the Nightwatchman has their ability, the information is false.",
+			"cast": ["nightwatchman", "chef", "empath", "poisoner", "vortox"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "nightwatchman",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "reliability",
+					"seat": "nightwatchman",
+					"character": "nightwatchman",
+					"matches": {
+						"mustBeFalse": true,
+						"falseBy": "vortox",
+						"falseSeat": "@vortox"
+					}
+				}
+			]
+		},
+		{
+			"name": "marks the Nightwatchman No Ability at its step once they choose a player",
+			"source": "https://wiki.bloodontheclocktower.com/Nightwatchman#How_to_Run",
+			"quote": "The Nightwatchman loses their ability – mark them with a NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["nightwatchman", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "nightTextSegments",
+					"character": "nightwatchman",
+					"night": "first",
+					"includes": {
+						"kind": "reminder",
+						"label": "No Ability",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "nightTextSegments",
+					"character": "nightwatchman",
+					"night": "other",
+					"includes": {
+						"kind": "reminder",
+						"label": "No Ability",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nightwatchman",
+						"label": "No Ability"
+					},
+					"seat": "nightwatchman",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nightwatchman",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "stops waking the Nightwatchman once they are marked No Ability",
+			"source": "https://wiki.bloodontheclocktower.com/Nightwatchman#How_to_Run",
+			"quote": "Each night, wake the Nightwatchman. The Nightwatchman either shakes their head or points at any player. Put the Nightwatchman to sleep. The Nightwatchman loses their ability – mark them with a NO ABILITY reminder and remove their night token from the night sheet.",
+			"cast": ["nightwatchman", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "wakeConditionMet",
+					"character": "nightwatchman",
+					"seat": "nightwatchman",
+					"diedTonight": [],
+					"is": true
+				},
+				{
+					"reminder": ["nightwatchman", "nightwatchman", "No Ability"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "nightwatchman",
+					"seat": "nightwatchman",
+					"diedTonight": [],
+					"is": false
+				}
+			]
+		}
+	]
+}

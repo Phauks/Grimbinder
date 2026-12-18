@@ -1,0 +1,309 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Pukka kills Moonchild; curse takes the Exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#Examples",
+			"quote": "The Pukka kills the Moonchild. The next morning, the Moonchild chooses a player, who is the Exorcist. That night, the Exorcist dies.",
+			"cast": ["moonchild", "exorcist", "pukka", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": ["moonchild", "pukka"]
+				},
+				{
+					"reminder": ["exorcist", "moonchild", "Dead"]
+				},
+				{
+					"probe": "onDeathTrigger",
+					"character": "moonchild",
+					"is": { "by": "any" }
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": { "by": "any" },
+					"cause": "pukka",
+					"is": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "moonchild",
+						"label": "Dead"
+					},
+					"seat": "exorcist",
+					"is": []
+				},
+				{
+					"probe": "validDeathCausesInFull",
+					"seat": "exorcist",
+					"includes": {
+						"cause": "moonchild",
+						"flags": []
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "moonchild",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Pacifist saves executed Moonchild; no curse",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#Examples",
+			"quote": "The Pacifist is in play. The Moonchild is executed but remains alive. The Moonchild does not choose a player, because the Moonchild did not die.",
+			"cast": ["moonchild", "pacifist", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@moonchild",
+						"savedBy": "pacifist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@moonchild.dead",
+					"is": false
+				},
+				{
+					"probe": "dayReminders",
+					"character": "moonchild",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Pacifist saves executed Moonchild; no curse (had the execution killed)",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#Examples",
+			"quote": "The Pacifist is in play. The Moonchild is executed but remains alive. The Moonchild does not choose a player, because the Moonchild did not die.",
+			"cast": ["moonchild", "pacifist", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"execute": "moonchild"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "moonchild",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: Assassin survives first curse; Gossip dies later",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#Examples",
+			"quote": "The Shabaloth eats the Moonchild. The Moonchild chooses the Assassin, who remains alive. The Shabaloth regurgitates the Moonchild. A few nights later, the Shabaloth eats the Moonchild again. This time, the Moonchild chooses the Gossip, who dies.",
+			"cast": ["moonchild", "assassin", "shabaloth", "gossip", "chef"],
+			"steps": [
+				{
+					"dies": ["moonchild", "shabaloth"]
+				},
+				{
+					"probe": "onDeathTrigger",
+					"character": "moonchild",
+					"is": { "by": "any" }
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": { "by": "any" },
+					"cause": "shabaloth",
+					"is": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "moonchild",
+						"label": "Dead"
+					},
+					"seat": "assassin",
+					"is": ["alignment"]
+				},
+				{
+					"probe": "validDeathCausesInFull",
+					"seat": "assassin",
+					"not": true,
+					"includes": {
+						"cause": "moonchild"
+					}
+				},
+				{
+					"do": {
+						"type": "SetDead",
+						"seatId": "@moonchild",
+						"dead": false
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["moonchild", "shabaloth"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "moonchild",
+						"label": "Dead"
+					},
+					"seat": "gossip",
+					"is": []
+				},
+				{
+					"probe": "validDeathCausesInFull",
+					"seat": "gossip",
+					"includes": {
+						"cause": "moonchild",
+						"flags": []
+					}
+				}
+			]
+		},
+		{
+			"name": "prompts the Moonchild to choose when their death is declared, by night or by day (imp)",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#How_to_Run",
+			"quote": "When you declare that the Moonchild’s player has died, the Moonchild chooses any alive player.",
+			"cast": ["moonchild", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["moonchild", "imp"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "moonchild",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "prompts the Moonchild to choose when their death is declared, by night or by day (execution)",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#How_to_Run",
+			"quote": "When you declare that the Moonchild’s player has died, the Moonchild chooses any alive player.",
+			"cast": ["moonchild", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["moonchild", "execution"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "moonchild",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "lets the Moonchild choose only an alive player",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#How_to_Run",
+			"quote": "the Moonchild chooses any alive player.",
+			"cast": ["moonchild", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["empath", "imp"]
+				},
+				{
+					"dies": ["moonchild", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "moonchild",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "moonchild",
+						"label": "Dead"
+					},
+					"seat": "empath",
+					"is": ["life"]
+				}
+			]
+		},
+		{
+			"name": "marks the chosen player Dead only if they are good",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#How_to_Run",
+			"quote": "If the chosen player is good, mark their character token with the DEAD reminder.",
+			"cast": ["moonchild", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["moonchild", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "moonchild",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "moonchild",
+						"label": "Dead"
+					},
+					"seat": "poisoner",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "kills the marked player that night, with no one woken",
+			"source": "https://wiki.bloodontheclocktower.com/Moonchild#How_to_Run",
+			"quote": "Tonight, the player marked with the Moonchild’s DEAD reminder dies.",
+			"cast": ["moonchild", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["moonchild", "execution"]
+				},
+				{
+					"reminder": ["chef", "moonchild", "Dead"]
+				},
+				{
+					"probe": "nightTextSegments",
+					"character": "moonchild",
+					"night": "other",
+					"includes": {
+						"kind": "dead",
+						"action": "place"
+					}
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "moonchild",
+					"night": "other",
+					"is": false
+				},
+				{
+					"probe": "validDeathCausesInFull",
+					"seat": "chef",
+					"includes": {
+						"cause": "moonchild",
+						"flags": []
+					}
+				}
+			]
+		}
+	]
+}

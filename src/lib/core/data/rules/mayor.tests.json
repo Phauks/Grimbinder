@@ -1,0 +1,188 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Imp's attack on Mayor bounces to Ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Mayor#Examples",
+			"quote": "The Imp attacks the Mayor. The Storyteller chooses that the Ravenkeeper dies instead.",
+			"cast": ["mayor", "ravenkeeper", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["mayor", "imp", "Dead"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "may-bounce",
+						"seatId": "@mayor",
+						"works": true,
+						"source": {
+							"characterId": "mayor"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Three alive and no execution: good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Mayor#Examples",
+			"quote": "There are three players alive. There are no nominations for execution today. Good wins.",
+			"cast": ["mayor", "chef", "empath", "baron", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"dies": ["empath", "demon"]
+				},
+				{
+					"probe": "gameEndsWithOptions",
+					"dayEnded": true,
+					"matches": [
+						{
+							"rule": "alive-at-dusk",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Tied vote spares everyone; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Mayor#Examples",
+			"quote": "There are five players alive, including two Travellers. Both Travellers are exiled, and the vote is tied between the remaining players. Because a tied vote means neither player is executed, good wins.",
+			"cast": ["mayor", "chef", "imp", "beggar", "gunslinger"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@beggar",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "evil"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@beggar"
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@gunslinger"
+					}
+				},
+				{
+					"probe": "gameEndsWithOptions",
+					"dayEnded": true,
+					"matches": [
+						{
+							"rule": "alive-at-dusk",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "flags that the Mayor's death may bounce on the Demon's night step",
+			"source": "https://wiki.bloodontheclocktower.com/Mayor#How_to_Run",
+			"quote": "During the night, if the Mayor would die, you choose if the Mayor actually dies, or if the Mayor remains alive and another character dies instead—put the Demon's DEAD reminder token by that character token instead of the Mayor, and put a shroud on that character token instead of the Mayor.",
+			"cast": ["mayor", "ravenkeeper", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"includes": {
+						"kind": "may-bounce",
+						"seatId": "@mayor",
+						"source": {
+							"characterId": "mayor"
+						},
+						"works": true
+					}
+				}
+			]
+		},
+		{
+			"name": "marks the player who dies instead with the Demon's Dead reminder",
+			"source": "https://wiki.bloodontheclocktower.com/Mayor#How_to_Run",
+			"quote": "During the night, if the Mayor would die, you choose if the Mayor actually dies, or if the Mayor remains alive and another character dies instead—put the Demon's DEAD reminder token by that character token instead of the Mayor, and put a shroud on that character token instead of the Mayor.",
+			"cast": ["mayor", "ravenkeeper", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["ravenkeeper", "imp", "Dead"]
+				},
+				{
+					"dies": ["ravenkeeper", "demon"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mayor.dead",
+					"is": false
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "ravenkeeper",
+					"contains": "demon"
+				}
+			]
+		},
+		{
+			"name": "gives no win at dusk on a day with an execution",
+			"source": "https://wiki.bloodontheclocktower.com/Mayor#How_to_Run",
+			"quote": "At dusk, if exactly three players are alive and no player was executed today, declare that the game ends and good wins.",
+			"cast": ["mayor", "chef", "empath", "baron", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "gameEndsWithOptions",
+					"dayEnded": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "gives the win only once the day ends",
+			"source": "https://wiki.bloodontheclocktower.com/Mayor#How_to_Run",
+			"quote": "At dusk, if exactly three players are alive and no player was executed today, declare that the game ends and good wins.",
+			"cast": ["mayor", "chef", "empath", "baron", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["chef", "demon"]
+				},
+				{
+					"dies": ["empath", "demon"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		}
+	]
+}
