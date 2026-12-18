@@ -42,7 +42,7 @@ describe('a game of one’s own', () => {
 	});
 
 	it('plays a part it leaves out as nothing, not as Blood on the Clocktower', () => {
-		const { setup: _setup, ...noSetup } = parts;
+		const noSetup = { terms: parts.terms, types: parts.types, alignments: parts.alignments };
 		const read = parseGame({ ...header, version: 1, game: noSetup });
 		if (!read.ok) throw new Error(read.issues.join('\n'));
 		expect(read.game.game.setup).toEqual({ kind: 'free', min: 3, max: 20 });
