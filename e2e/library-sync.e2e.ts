@@ -174,7 +174,7 @@ async function addMode(page: Page, id: string, name: string) {
 			format: 2,
 			id,
 			name,
-			games: [{ id: 'botc', version: 5 }],
+			games: [{ id: 'botc', version: 6 }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } }
 		})
