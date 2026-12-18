@@ -85,6 +85,9 @@ export const showcase = {
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
+	'showcase.soundPacks': 'Sound packs',
+	'showcase.soundPacksLine':
+		'Recordings for Dusk, Dawn and every other game moment, from Search or your own files. Settings > Sound plays them.',
 	'showcase.art': 'Character art',
 	'showcase.artLine':
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",

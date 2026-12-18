@@ -15,7 +15,8 @@ export const KIND_ICON: Record<WorkshopKind, IconSlot> = {
 	character: 'buildCharacter',
 	collection: 'players',
 	'art-pack': 'appearance',
-	background: 'boardSettings'
+	background: 'boardSettings',
+	'sound-pack': 'sound'
 };
 
 /** The players an item suits: "7 to 15", one number, or "Any". */

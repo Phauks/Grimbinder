@@ -5,6 +5,7 @@
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
+import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
@@ -23,7 +24,8 @@ export const SHARED_KINDS = [
 	'character',
 	'collection',
 	'art-pack',
-	'background'
+	'background',
+	'sound-pack'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];
 
@@ -96,6 +98,13 @@ export function checkSharedFile(
 			// A scene the app already draws and its settings, never a drawing of its own.
 			const read = readBackgroundFile(file);
 			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
+		}
+		case 'sound-pack': {
+			// Recordings held in the file, only ever played as sound; nothing in a pack is run.
+			const read = readSoundPack(file);
+			return read.ok
+				? { ok: true, file: read.pack }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 	}
 }

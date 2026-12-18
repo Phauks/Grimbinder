@@ -4,6 +4,8 @@
  * this device remembers which version of which item each is, so an item's page can say
  * "In your Library".
  */
+import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
+import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { loadScript } from '#lib/core/data/script.ts';
@@ -67,6 +69,8 @@ function present(entry: Downloaded): boolean {
 			return characterArt.pack(entry.ref) !== undefined;
 		case 'background':
 			return libraryBackgrounds.get(entry.ref) !== undefined;
+		case 'sound-pack':
+			return soundPacks.pack(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -112,6 +116,14 @@ async function saveArt(file: unknown): Promise<string> {
 	const read = readArtPack(file);
 	if (!read.ok) throw new AddError(t(`art.problem.${read.problem}`, { where: read.where ?? '' }));
 	await characterArt.add(read.pack, false);
+	return read.pack.id;
+}
+
+async function saveSounds(file: unknown): Promise<string> {
+	// Already read by checkSharedFile; read again for the pack's own shape.
+	const read = readSoundPack(file);
+	if (!read.ok) throw new AddError(`${read.where ?? '(file)'}: ${read.problem}`);
+	await soundPacks.add(read.pack);
 	return read.pack.id;
 }
 
@@ -176,6 +188,8 @@ async function save(
 				...(file as BackgroundFile),
 				id: previous ?? `workshop-${download.id}`
 			});
+		case 'sound-pack':
+			return saveSounds(file);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}
