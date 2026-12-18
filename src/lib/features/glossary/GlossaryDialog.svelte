@@ -11,6 +11,7 @@
 	import { clearTermHandler } from './term-handler.ts';
 	import { currentScript, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { almanacPage } from '#lib/features/scripts/saved-scripts.ts';
+	import { outsideLink } from '#lib/core/text/outside-link.ts';
 
 	$effect(() => {
 		if (glossaryDialog.open) void restoreScripts();
@@ -35,6 +36,8 @@
 	// The current script's almanac (Trevor, backlog P1); shown disabled when it has none, so
 	// the header never moves.
 	const almanac = $derived(almanacPage(currentScript.current?.meta, currentScript.saved?.source));
+	/** The almanac's site, named in its button so its link can't hide where it goes. */
+	const almanacHost = $derived(outsideLink(almanac)?.host);
 </script>
 
 <!--
@@ -71,7 +74,9 @@
 	{#snippet headActions()}
 		<IconButton
 			icon="script"
-			label={t('glossary.openAlmanac')}
+			label={almanacHost
+				? t('glossary.openAlmanacOn', { host: almanacHost })
+				: t('glossary.openAlmanac')}
 			href={almanac}
 			disabled={!almanac}
 		/>

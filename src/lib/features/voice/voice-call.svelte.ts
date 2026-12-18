@@ -405,7 +405,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	rejoin(): void {
 		const want = this.#want;
-		if (!want) return;
+		// Out of the call: no way back in until the Storyteller lets them.
+		if (!want || this.moderation.removed) return;
 		const kept = this.local?.getTracks().every((t) => t.readyState === 'live')
 			? this.local
 			: undefined;
@@ -597,9 +598,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.moderation = view;
 		if (view.muted && !before.muted) this.mute('audio', true);
 		if (view.cameraOff && !before.cameraOff) this.mute('video', true);
-		if (view.removed && !before.removed && this.#pc) {
-			this.#closeConnection();
-			this.status = 'ready';
+		if (view.removed && !before.removed) {
+			// Out of the call: the keeper stops rejoining too, until the person joins again.
+			this.#want = undefined;
+			this.keeper.left();
+			if (this.#pc) {
+				this.#closeConnection();
+				this.status = 'ready';
+			}
 		}
 	}
 

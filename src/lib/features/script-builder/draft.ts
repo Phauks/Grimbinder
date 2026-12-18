@@ -90,10 +90,10 @@ function readVariationOf(raw: unknown): VariationOf | undefined {
 
 function readExpected(raw: unknown): Partial<TypeCounts> | undefined {
 	if (!isObject(raw)) return undefined;
-	const set = Object.fromEntries(
+	const set: Partial<TypeCounts> = Object.fromEntries(
 		SEATED_TYPES.flatMap((type) => {
 			const n = raw[type];
-			return Number.isInteger(n) && (n as number) >= 0 && (n as number) <= MAX_EXPECTED_COUNT
+			return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_EXPECTED_COUNT
 				? [[type, n]]
 				: [];
 		})
