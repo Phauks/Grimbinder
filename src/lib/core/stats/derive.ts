@@ -5,6 +5,7 @@
  */
 import type { Alignment, CharacterId, GameData } from '#lib/core/data/index.ts';
 import { applyEvent, type SavedGame } from '#lib/core/engine/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
 	alignmentOf,
 	characterLookup,
@@ -133,6 +134,7 @@ export function deriveGameRecord(
 	const record: GameRecord = {
 		recordVersion: GAME_RECORD_VERSION,
 		gameId: game.gameId,
+		game: rulesetOf(game.script).id,
 		role,
 		createdAt: game.createdAt,
 		endedAt: ending.endedAt,

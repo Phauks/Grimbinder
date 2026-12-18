@@ -171,6 +171,7 @@ function record(overrides: Partial<GameRecord>): GameRecord {
 	return {
 		recordVersion: 1,
 		gameId: 'g',
+		game: 'botc',
 		role: 'storyteller',
 		createdAt: 0,
 		endedAt: 0,

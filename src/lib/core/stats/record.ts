@@ -61,6 +61,8 @@ export interface RecordDay {
 export interface GameRecord {
 	recordVersion: typeof GAME_RECORD_VERSION;
 	gameId: GameId;
+	/** The game played (its ruleset id), so a game's achievements count only its own games. */
+	game: string;
 	role: RecordRole;
 	/** Milliseconds since the epoch. */
 	createdAt: number;
