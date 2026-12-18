@@ -7,6 +7,7 @@
 	says (https://wiki.bloodontheclocktower.com/Plague_Doctor).
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { rulesOf } from '#lib/core/data/rules/index.ts';
 	import {
@@ -165,7 +166,7 @@
 				<button
 					type="button"
 					class="rule"
-					aria-label={`Storyteller's ability: ${character.name}`}
+					aria-label={t('day.hostAbilityOf', { character: character.name })}
 					onclick={() => onShowAbility(held.via)}
 				>
 					<CharacterToken {character} size={tokenSize} showName />

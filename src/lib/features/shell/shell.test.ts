@@ -19,12 +19,12 @@ describe('showsAppShell', () => {
 
 describe('lockedDrawHidesShell', () => {
 	it("hides the shell on the locked game's screens only", () => {
-		expect(lockedDrawHidesShell('/grimoire/g1/draw', 'g1')).toBe(true);
-		expect(lockedDrawHidesShell('/grimoire/g1', 'g1')).toBe(true);
-		expect(lockedDrawHidesShell('/grimoire/g10/draw', 'g1')).toBe(false);
-		expect(lockedDrawHidesShell('/grimoire/g2/draw', 'g1')).toBe(false);
+		expect(lockedDrawHidesShell('/game/g1/draw', 'g1')).toBe(true);
+		expect(lockedDrawHidesShell('/game/g1', 'g1')).toBe(true);
+		expect(lockedDrawHidesShell('/game/g10/draw', 'g1')).toBe(false);
+		expect(lockedDrawHidesShell('/game/g2/draw', 'g1')).toBe(false);
 		expect(lockedDrawHidesShell('/', 'g1')).toBe(false);
-		expect(lockedDrawHidesShell('/grimoire/g1/draw', undefined)).toBe(false);
+		expect(lockedDrawHidesShell('/game/g1/draw', undefined)).toBe(false);
 	});
 });
 
@@ -49,7 +49,7 @@ describe('leaving a game', () => {
 
 describe('leaving without asking', () => {
 	it('passes a set guard once, as when a Room transfer puts the old device out', () => {
-		const from = new URL('https://grim.test/grimoire/g1');
+		const from = new URL('https://grim.test/game/g1');
 		const to = new URL('https://grim.test/join/123456');
 		let asked = false;
 		const remove = setLeaveGuard(() => (asked = true));
@@ -68,18 +68,18 @@ describe('which navigations ask before leaving', () => {
 	const at = (path: string) => new URL(path, 'https://grim.test');
 
 	it('asks only while a guard is set, for paths outside the screen', () => {
-		const from = at('/grimoire/g1');
+		const from = at('/game/g1');
 		expect(mustAskBeforeLeaving(at('/scripts'), 'link', from)).toBe(false);
 
 		const remove = setLeaveGuard(
 			() => {},
-			(url) => url.pathname.startsWith('/grimoire/g1')
+			(url) => url.pathname.startsWith('/game/g1')
 		);
 		expect(mustAskBeforeLeaving(at('/scripts'), 'link', from)).toBe(true);
 		expect(mustAskBeforeLeaving(at('/scripts'), 'popstate', from)).toBe(true);
 		// Inside the game, the same page, or closing the tab: no question.
-		expect(mustAskBeforeLeaving(at('/grimoire/g1/day'), 'link', from)).toBe(false);
-		expect(mustAskBeforeLeaving(at('/grimoire/g1#x'), 'link', from)).toBe(false);
+		expect(mustAskBeforeLeaving(at('/game/g1/day'), 'link', from)).toBe(false);
+		expect(mustAskBeforeLeaving(at('/game/g1#x'), 'link', from)).toBe(false);
 		expect(mustAskBeforeLeaving(at('/scripts'), 'leave', from)).toBe(false);
 		remove();
 		expect(mustAskBeforeLeaving(at('/scripts'), 'link', from)).toBe(false);

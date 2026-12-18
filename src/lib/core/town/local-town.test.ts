@@ -55,6 +55,11 @@ describe('local town', () => {
 		expect(localPublicSeats(town)[0]).toEqual({ seatId: 's1', seatNumber: 1, dead: false });
 	});
 
+	it('gives no ghost vote in a game whose dead do not vote', () => {
+		const town = setDead(withSeatCount(emptyTown(), 5), 's1', true);
+		expect(localPublicSeats(town, false)[0]).toEqual({ seatId: 's1', seatNumber: 1, dead: true });
+	});
+
 	it('draws names, numbers and Travellers as a room sends them', () => {
 		let town = withSeatCount(emptyTown(), 5);
 		town = setTraveller(renameSeat(town, 's3', 'Jo'), 's3', 'gunslinger');

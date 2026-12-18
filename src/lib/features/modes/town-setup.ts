@@ -20,7 +20,7 @@ import { townGroupOf, type TownGroup } from './town-groups.ts';
 export function townSetupHref(group: TownGroup, index: number, players: number): ResolvedPathname {
 	const gameId = group.gameIds[index];
 	seedInPlay(gameId, players, inPlayFor(findMode(group.modeId) ?? STANDARD, index));
-	return resolve('/grimoire/[gameId]/setup', { gameId });
+	return resolve('/game/[gameId]/setup', { gameId });
 }
 
 /**
@@ -41,7 +41,7 @@ export async function afterTownBag(
 		const mode = findMode(group.modeId) ?? STANDARD;
 		const players = next.game.seating.length;
 		return {
-			href: resolve('/grimoire/[gameId]/setup', { gameId: nextId }),
+			href: resolve('/game/[gameId]/setup', { gameId: nextId }),
 			seed: () => seedInPlay(nextId, players, inPlayFor(mode, index + 1))
 		};
 	}
@@ -53,5 +53,5 @@ export async function afterTownBag(
 export function townDrawHref(group: TownGroup, mode: GameMode | undefined): ResolvedPathname {
 	if (mode?.setup.towns?.samePlayers)
 		return resolve('/towns/[groupId]/draw', { groupId: group.groupId });
-	return resolve('/grimoire/[gameId]/draw', { gameId: group.gameIds[0] });
+	return resolve('/game/[gameId]/draw', { gameId: group.gameIds[0] });
 }

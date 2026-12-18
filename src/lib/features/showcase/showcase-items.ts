@@ -220,6 +220,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
+				id: 'groups',
+				icon: 'groups',
+				title: 'showcase.groups',
+				line: 'showcase.groupsLine',
+				target: { page: '/groups' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',
