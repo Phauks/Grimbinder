@@ -265,12 +265,13 @@
 			</li>
 		</ul>
 		<p>
-			Transcription is a test on our beta site only. It is off until the Storyteller turns it on,
-			and even then your voice is transcribed only if you turn on Transcribe my voice yourself.
-			While it is on, Cloudflare's Realtime service also sends your microphone to our server, which
-			leaves out the silence and sends each thing you say to Cloudflare Workers AI to be turned into
-			text (OpenAI's Whisper and Deepgram's Nova-3, both run by Cloudflare). Workers AI keeps
-			neither the audio nor the text once it answers, and does not train on them (<a
+			Transcription is a test, offered only on test copies of the app and not on this site. It is
+			off until the Storyteller turns it on, and even then your voice is transcribed only if you
+			turn on Transcribe my voice yourself. While it is on, Cloudflare's Realtime service also sends
+			your microphone to our server, which leaves out the silence and sends each thing you say to
+			Cloudflare Workers AI to be turned into text (OpenAI's Whisper and Deepgram's Nova-3, both run
+			by Cloudflare). Workers AI keeps neither the audio nor the text once it answers, and does not
+			train on them (<a
 				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a
