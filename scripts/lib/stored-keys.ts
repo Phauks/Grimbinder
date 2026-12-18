@@ -77,6 +77,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
+	'grim-games:backgrounds:library:v1': {
+		home: 'device',
+		why: 'backgrounds added from the Workshop, on this device until Workshop items sync'
+	},
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:character-art:v1': {
