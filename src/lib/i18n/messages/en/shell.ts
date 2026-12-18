@@ -28,7 +28,7 @@ export const shell = {
 	'shell.leave.town': 'Your town stays on this phone',
 	'shell.leave.notes': 'Your notes stay on this phone',
 	'shell.navSectionGames': 'Play',
-	'shell.navSectionPrepare': 'Prepare',
+	'shell.navSectionWorkshop': 'Workshop',
 	'shell.navSectionCreate': 'Create',
 	'shell.navSectionYou': 'You',
 	'shell.navSectionApp': 'App',

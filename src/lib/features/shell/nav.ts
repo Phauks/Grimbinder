@@ -50,7 +50,7 @@ export function navHref(path: NavItem['path']): ResolvedPathname {
 
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
 export interface NavSection {
-	id: 'games' | 'prepare' | 'build' | 'you';
+	id: 'games' | 'workshop' | 'build' | 'you';
 	label: MessageKey;
 	items: readonly NavItem[];
 }
@@ -72,8 +72,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		]
 	},
 	{
-		id: 'prepare',
-		label: 'shell.navSectionPrepare',
+		// The Workshop's own section, where Prepare was (Trevor, 2026-12-18, option A: one row
+		// each for Search, Charts, Updates and My items, then the Library).
+		id: 'workshop',
+		label: 'shell.navSectionWorkshop',
 		items: [
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
 			// Everything the user has saved or made (Trevor, 2026-10-16).
@@ -81,7 +83,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		]
 	},
 	{
-		// The builders in their own section, apart from Prepare (Trevor, 2026-10-31: "we have a
+		// The builders in their own section, apart from the Workshop (Trevor, 2026-10-31: "we have a
 		// lot of builders, we should separate that into a Builder Section"), headed Create
 		// (Trevor, 2026-11-01).
 		id: 'build',
