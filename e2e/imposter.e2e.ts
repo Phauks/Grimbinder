@@ -16,12 +16,12 @@ async function startImposter(page: Page, grid = false): Promise<void> {
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	const create = page.getByRole('button', { name: 'Create game' });
 	await expect(create).toBeDisabled();
-	await expect(page.getByTestId('imposter-problem')).toHaveText(
+	await expect(page.getByTestId('word-game-problem')).toHaveText(
 		'Each player needs their own name.'
 	);
-	const names = page.getByTestId('imposter-players').getByRole('textbox');
+	const names = page.getByTestId('word-game-players').getByRole('textbox');
 	for (const [i, name] of PLAYERS.entries()) await names.nth(i).fill(name);
-	await expect(page.getByTestId('imposter-problem')).toHaveText('');
+	await expect(page.getByTestId('word-game-problem')).toHaveText('');
 	if (grid) await page.getByText('Word grid', { exact: true }).tap();
 	await create.tap();
 	await expect(page).toHaveURL(/\/imposter$/);
@@ -38,9 +38,9 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 	const game = page.getByTestId('imposter');
 	for (const [seat, name] of PLAYERS.entries()) {
 		await expect(game).toContainText(new RegExp(`Pass the phone to\\s*${name}`));
-		const hold = page.getByTestId('imposter-card');
+		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
-		await expect(page.getByTestId('imposter-secret')).toHaveText(
+		await expect(page.getByTestId('word-game-secret')).toHaveText(
 			seat === round.imposter ? /You are the\s*Imposter\s*Places/ : new RegExp(round.word)
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
@@ -49,7 +49,7 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 			.tap();
 	}
 	await expect(game).toHaveAttribute('data-phase', 'clues');
-	await expect(page.getByTestId('imposter-turns').locator('li')).toHaveCount(3);
+	await expect(page.getByTestId('word-game-turns').locator('li')).toHaveCount(3);
 	await duringClues?.();
 	for (let clue = 0; clue < 5; clue++)
 		await page.getByRole('button', { name: 'Next player' }).tap();

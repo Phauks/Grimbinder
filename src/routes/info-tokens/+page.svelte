@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import { onMount } from 'svelte';
 	import { isSeatable } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';

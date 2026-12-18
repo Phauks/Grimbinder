@@ -18,6 +18,7 @@
  * secret word among them, so the Imposter knows the word is one of the 16 and can blend in.
  */
 import { WORD_LISTS, type WordList } from './word-lists.ts';
+import { cleanWords, OWN_WORDS, pick, playersProblem, sourceWords, type Random } from './table.ts';
 
 export type ImposterPhase = 'deal' | 'clues' | 'vote' | 'guess' | 'done';
 
@@ -66,9 +67,6 @@ export interface ImposterGame {
 }
 
 export const IMPOSTER_FORMAT = 1;
-export const OWN_WORDS = 'own';
-export const MIN_IMPOSTER_PLAYERS = 3;
-export const MAX_IMPOSTER_PLAYERS = 20;
 export const CLUE_ROUND_CHOICES = [1, 2, 3] as const;
 /** Words in a word grid: four rows of four. */
 export const GRID_SIZE = 16;
@@ -81,29 +79,13 @@ export interface ImposterSetup {
 	grid?: boolean;
 }
 
-type Random = () => number;
-const pick = (count: number, random: Random) => Math.floor(random() * count);
-
-/** The host's typed words, trimmed, without blanks or repeats. */
-export function cleanWords(words: readonly string[]): string[] {
-	const seen = new Set<string>();
-	return words
-		.map((w) => w.trim())
-		.filter((w) => w && !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase()));
-}
-
 /** What keeps the setup from starting, or none: names, player count, a word to draw. */
 export function setupProblem(
 	setup: ImposterSetup
 ): 'players' | 'names' | 'words' | 'list' | 'grid' | undefined {
-	const names = setup.players.map((n) => n.trim());
-	if (names.length < MIN_IMPOSTER_PLAYERS || names.length > MAX_IMPOSTER_PLAYERS) return 'players';
-	if (names.some((n) => !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length)
-		return 'names';
-	const words =
-		setup.list === OWN_WORDS
-			? cleanWords(setup.ownWords ?? [])
-			: WORD_LISTS.find((l) => l.id === setup.list)?.words;
+	const players = playersProblem(setup.players);
+	if (players) return players;
+	const words = sourceWords(setup.list, setup.ownWords);
 	if (!words) return 'list';
 	if (!words.length) return 'words';
 	return setup.grid && words.length < GRID_SIZE ? 'grid' : undefined;

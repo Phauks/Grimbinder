@@ -35,7 +35,7 @@ import {
 	toBoard,
 	chooseScript
 } from './new-game.ts';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { openMenu, openSettingsDialog, theMenu } from './shell.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import {
@@ -1800,7 +1800,7 @@ test('the board can go full screen from the app menu, and back', async ({ page }
 	const toolbar = page.getByRole('toolbar', { name: 'Grimoire' });
 	await expect(toolbar.getByRole('button', { name: 'Full screen' })).toHaveCount(0);
 	// The drawer closes as an item runs, so each look opens the menu again.
-	const drawer = page.getByRole('dialog', { name: 'Grimbinder' });
+	const drawer = page.getByRole('dialog', { name: APP_NAME });
 	const item = async () =>
 		((await drawer.isVisible()) ? drawer : await theMenu(page)).getByRole('button', {
 			name: 'Full screen',
