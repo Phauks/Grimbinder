@@ -89,7 +89,8 @@ function listedGames(): ListedGame[] {
 		})),
 		...PARTY_GAMES.map((game) => ({
 			value: game,
-			label: t('modes.beta', { name: t(`${game}.name`) })
+			label: t('modes.beta', { name: t(`${game}.name`) }),
+			categories: [t('modes.game.partyGames')]
 		})),
 		...customGames.list.map((g) => ({
 			value: `${OWN}${g.id}`,

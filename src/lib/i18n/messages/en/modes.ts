@@ -293,6 +293,7 @@ export const modes = {
 	'modes.game.favourite': 'Add {name} to Favourites',
 	'modes.game.unfavourite': 'Take {name} off Favourites',
 	'modes.game.wordGames': 'Word games',
+	'modes.game.partyGames': 'Party games',
 	'modes.game.electionGames': 'Election games',
 	'modes.game.oneNightGames': 'One-night games',
 	'modes.builder.labelGame': 'Game, version {version}',

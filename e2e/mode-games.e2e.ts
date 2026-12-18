@@ -113,7 +113,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		id: 'no-minions',
 		name: 'No Minions',
 		version: 1,
-		categories: ['Execution games', 'Party games'],
+		categories: ['Execution games', 'Homebrew games'],
 		sources: [],
 		setup: {},
 		game: { ...botcParts, setup }
@@ -131,7 +131,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 			await page.getByTestId('new-game-games').locator('[data-part="item"]').allTextContents()
 		).map((o) => o.trim());
 	};
-	expect(await listed('Party games')).toEqual(['No Minions (Custom)']);
+	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
 	expect(await listed('Execution games')).toContain('No Minions (Custom)');
 	expect(await listed('Execution games')).toContain('Werewolf');
 	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
