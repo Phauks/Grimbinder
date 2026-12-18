@@ -8,9 +8,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  */
 export function storytellerPane(page: Page): Locator {
 	const name = 'Game';
-	return page
-		.getByRole('complementary', { name, exact: true })
-		.or(page.getByRole('region', { name, exact: true }));
+	return (
+		page
+			.getByRole('complementary', { name, exact: true })
+			.or(page.getByRole('region', { name, exact: true }))
+			// Not New game's own Game card, in its dialog over the board.
+			.and(page.locator(':not([role="dialog"] *)'))
+	);
 }
 
 /** A phone's bar along the bottom: Grim, then the pane's subjects. */
