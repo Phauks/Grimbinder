@@ -1,16 +1,19 @@
 /**
- * The signed-in account's groups (plan F6), loaded from `worker/friends/groups.ts` with the
- * Friends page and the room's Share, and again when the app comes back to the front, so a
- * group's new game shows without anything being sent (Trevor, 2026-10-31: not spammy).
+ * The signed-in account's groups (plans F6, M119), loaded from `worker/friends/groups.ts` with
+ * the Groups pages and the room's Share, and again when the app comes back to the front, so a
+ * group's new game, or an approved request, shows without anything being sent.
  */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import {
+	GROUP_APPROVE_API,
 	GROUP_CREATE_API,
+	GROUP_DECLINE_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_MEMBERS_API,
+	GROUP_NOTIFY_API,
 	GROUP_REMOVE_API,
 	GROUP_ROOM_API,
 	GROUPS_API,
@@ -21,7 +24,6 @@ import {
 	type GroupsResponse,
 	type GroupSummary
 } from './groups-protocol.ts';
-import type { FriendAccount } from './friends-protocol.ts';
 
 let data = $state.raw<GroupSummary[] | undefined>(undefined);
 /** Bumped when the account changes, so an answer for the previous one is dropped. */
@@ -59,19 +61,31 @@ export const groups = {
 	create(name: string): Promise<GroupChangeResponse> {
 		return update(() => call<GroupChangeResponse>(GROUP_CREATE_API, 'POST', { name }));
 	},
+	/** Asks to join by code (plan M119): the group waits for its owner. */
 	join(code: string): Promise<GroupChangeResponse> {
 		return update(() => call<GroupChangeResponse>(GROUP_JOIN_API, 'POST', { code }));
 	},
-	/** Leaves the group; its owner's leaving deletes it. */
+	/** Leaves the group, or cancels a request to join it; its owner's leaving deletes it. */
 	async leave(code: string): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_LEAVE_API, 'POST', { code }));
 	},
-	/** The group's members, for its owner. */
-	async members(code: string): Promise<FriendAccount[]> {
-		return (await call<GroupMembersResponse>(GROUP_MEMBERS_API, 'POST', { code })).members;
+	/** This account's notifications of the group's new games, on or off. */
+	async notify(code: string, notify: boolean): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_NOTIFY_API, 'POST', { code, notify }));
 	},
-	async remove(code: string, id: string): Promise<FriendAccount[]> {
-		return (await call<GroupMembersResponse>(GROUP_REMOVE_API, 'POST', { code, id })).members;
+	/** The group's members and requests to join, for its owner. */
+	members(code: string): Promise<GroupMembersResponse> {
+		return call<GroupMembersResponse>(GROUP_MEMBERS_API, 'POST', { code });
+	},
+	remove(code: string, id: string): Promise<GroupMembersResponse> {
+		return call<GroupMembersResponse>(GROUP_REMOVE_API, 'POST', { code, id });
+	},
+	/** The owner answers a request to join. */
+	answer(code: string, id: string, approve: boolean): Promise<GroupMembersResponse> {
+		return call<GroupMembersResponse>(approve ? GROUP_APPROVE_API : GROUP_DECLINE_API, 'POST', {
+			code,
+			id
+		});
 	},
 	/** Which of the Storyteller's groups show their room, after an optional change. */
 	async room(request: GroupRoomRequest): Promise<string[]> {

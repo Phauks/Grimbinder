@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import FriendRows from './FriendRows.svelte';
+	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import type { GroupGame } from './groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 
@@ -29,7 +29,7 @@
 {#snippet label(game: Listed)}
 	<span class="title">{game.title || t('friends.invites')}</span>
 	<span class="from"
-		>{t('friends.groups.storyteller', {
+		>{t('groups.storyteller', {
 			name: game.storyteller.username ?? t('friends.noUsername')
 		})} · {game.group}</span
 	>
@@ -40,7 +40,7 @@
 {/snippet}
 
 {#if account.status === 'signed-in' && games.length}
-	<PageSection title={t('friends.groups.gamesOn')}>
+	<PageSection title={t('groups.gamesOn')}>
 		<FriendRows
 			items={games}
 			key={(game) => `${game.group}:${game.room}`}
