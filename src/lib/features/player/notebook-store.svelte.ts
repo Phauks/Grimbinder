@@ -70,6 +70,8 @@ async function write(book: PlayerNotebook): Promise<void> {
  * save from a view just closed can't bring the notes back after they were thrown away (the grim
  * cover's Player view, closed at once with Reduce motion on).
  */
+// Not shown anywhere, so not reactive.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
 const waiting = new Map<string, () => void>();
 
 /** Deletes one notebook from this device: the grim cover's, which starts blank each time. */
