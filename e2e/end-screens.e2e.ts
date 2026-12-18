@@ -96,50 +96,61 @@ test('the fiddle contest runs in its own dialog and opens End game with its resu
 	await expect(page.getByTestId('game-over')).toBeVisible();
 });
 
-test('a Politician is a Winner of its own beside evil', async ({ page }) => {
-	await startGame(page);
-	await choose(page, 1, 'Politician', true);
-	await choose(page, 2, 'Imp');
-	await menu(page, 'End game');
-	const end = page.getByRole('alertdialog', { name: 'End game?' });
-	await end.getByRole('combobox', { name: 'Winner' }).tap();
-	// Good, Evil, Evil and the Politician, Not recorded: the Politician always wins with good.
-	await expect(page.getByRole('option')).toHaveCount(4);
-	await page.getByRole('option', { name: /^Evil\s*and/ }).tap();
-	await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText(/Evil\s*and/);
-	await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText('Politician');
-	await end.screenshot({ path: `test-results/politician-wins-${test.info().project.name}.png` });
-	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(page.getByTestId('game-over')).toBeVisible();
-});
+test(
+	'a Politician is a Winner of its own beside evil',
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		await startGame(page);
+		await choose(page, 1, 'Politician', true);
+		await choose(page, 2, 'Imp');
+		await menu(page, 'End game');
+		const end = page.getByRole('alertdialog', { name: 'End game?' });
+		await end.getByRole('combobox', { name: 'Winner' }).tap();
+		// Good, Evil, Evil and the Politician, Not recorded: the Politician always wins with good.
+		await expect(page.getByRole('option')).toHaveCount(4);
+		await page.getByRole('option', { name: /^Evil\s*and/ }).tap();
+		await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText(/Evil\s*and/);
+		await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText('Politician');
+		await end.screenshot({ path: `test-results/politician-wins-${test.info().project.name}.png` });
+		await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(page.getByTestId('game-over')).toBeVisible();
+	}
+);
 
-test("a dead player's vote token is added on the Beggar's sheet", async ({ page }) => {
-	test.slow();
-	await startGame(page);
-	await choose(page, 2, 'Recluse');
-	await markDead(page, 2);
-	let seat = await openSeat(page, 1);
-	await seat.getByRole('button', { name: 'Choose' }).first().tap();
-	await page
-		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: /^Beggar/ })
-		.first()
-		.tap();
-	await page.getByRole('dialog', { name: 'Alignment' }).getByRole('button', { name: 'Good' }).tap();
-	await expect(seat.getByTestId('vote-token-count')).toHaveText('0');
-	await seat.getByTestId('vote-token-add').tap();
-	const add = page.getByRole('alertdialog', { name: 'Add vote token' });
-	// The only dead player gives it; a Recluse may register as evil, so either may be told.
-	await expect(add.getByRole('combobox', { name: 'From' })).toContainText('Seat 2');
-	await expect(add.getByTestId('vote-token-tell')).toHaveText(/Good\s*or\s*Evil/);
-	await add.screenshot({ path: `test-results/beggar-token-${test.info().project.name}.png` });
-	await add.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(seat.getByTestId('vote-token-count')).toHaveText('1');
-	await closeSeat(page);
-	// The giver's ghost vote is spent.
-	seat = await openSeat(page, 2);
-	await expect(seat.getByRole('button', { name: 'Ghost vote' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-});
+test(
+	"a dead player's vote token is added on the Beggar's sheet",
+	{ tag: '@rule-check' },
+	async ({ page }) => {
+		test.slow();
+		await startGame(page);
+		await choose(page, 2, 'Recluse');
+		await markDead(page, 2);
+		let seat = await openSeat(page, 1);
+		await seat.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: 'Character for Seat 1' })
+			.getByRole('button', { name: /^Beggar/ })
+			.first()
+			.tap();
+		await page
+			.getByRole('dialog', { name: 'Alignment' })
+			.getByRole('button', { name: 'Good' })
+			.tap();
+		await expect(seat.getByTestId('vote-token-count')).toHaveText('0');
+		await seat.getByTestId('vote-token-add').tap();
+		const add = page.getByRole('alertdialog', { name: 'Add vote token' });
+		// The only dead player gives it; a Recluse may register as evil, so either may be told.
+		await expect(add.getByRole('combobox', { name: 'From' })).toContainText('Seat 2');
+		await expect(add.getByTestId('vote-token-tell')).toHaveText(/Good\s*or\s*Evil/);
+		await add.screenshot({ path: `test-results/beggar-token-${test.info().project.name}.png` });
+		await add.getByRole('button', { name: 'Confirm', exact: true }).tap();
+		await expect(seat.getByTestId('vote-token-count')).toHaveText('1');
+		await closeSeat(page);
+		// The giver's ghost vote is spent.
+		seat = await openSeat(page, 2);
+		await expect(seat.getByRole('button', { name: 'Ghost vote' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+	}
+);

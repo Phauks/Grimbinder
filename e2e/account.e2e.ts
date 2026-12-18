@@ -153,40 +153,46 @@ async function profileDocCount(page: Page, kind: string): Promise<number> {
 }
 
 // Scripts are managed in the Library (Trevor, 2026-10-18); the profile keeps them in sync.
-test('scripts added on the device are saved to the profile', async ({ page }) => {
-	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(JSON.stringify(homebrew));
-	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Storm Front');
+test(
+	'scripts added on the device are saved to the profile',
+	{ tag: '@data-check' },
+	async ({ page }) => {
+		await page.goto('/library');
+		await page.getByRole('button', { name: 'Add script' }).tap();
+		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await paste.getByLabel('Script JSON').fill(JSON.stringify(homebrew));
+		await paste.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(page.getByTestId('script-details-name')).toHaveText('Storm Front');
 
-	await signInWithCode(page, uniqueEmail('scripts'));
-	// The first sign-in on this device offers what it already has (sync plan step 2).
-	const offer = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
-	await expect(
-		offer.getByRole('checkbox', { name: '1 script', includeHidden: true })
-	).toBeChecked();
-	await offer.getByRole('button', { name: 'Confirm' }).tap();
-	await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
-	// The Account page no longer lists scripts.
-	await expect(page.getByTestId('profile-scripts')).toHaveCount(0);
+		await signInWithCode(page, uniqueEmail('scripts'));
+		// The first sign-in on this device offers what it already has (sync plan step 2).
+		const offer = page.getByRole('alertdialog', {
+			name: "Add this device's data to your account?"
+		});
+		await expect(
+			offer.getByRole('checkbox', { name: '1 script', includeHidden: true })
+		).toBeChecked();
+		await offer.getByRole('button', { name: 'Confirm' }).tap();
+		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
+		// The Account page no longer lists scripts.
+		await expect(page.getByTestId('profile-scripts')).toHaveCount(0);
 
-	// Adding a script while signed in saves it straight away.
-	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const again = page.getByRole('dialog', { name: 'Add script' });
-	await again
-		.getByLabel('Script JSON')
-		.fill(JSON.stringify([{ id: '_meta', name: 'Second Wind' }, ...homebrew.slice(1)]));
-	const saving = page.waitForResponse(
-		(r) => r.url().endsWith('/api/account/sync') && r.request().method() === 'POST'
-	);
-	await again.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Second Wind');
-	expect((await saving).status()).toBe(200);
-	await expect.poll(() => profileScriptNames(page)).toContain('Second Wind');
-});
+		// Adding a script while signed in saves it straight away.
+		await page.goto('/library');
+		await page.getByRole('button', { name: 'Add script' }).tap();
+		const again = page.getByRole('dialog', { name: 'Add script' });
+		await again
+			.getByLabel('Script JSON')
+			.fill(JSON.stringify([{ id: '_meta', name: 'Second Wind' }, ...homebrew.slice(1)]));
+		const saving = page.waitForResponse(
+			(r) => r.url().endsWith('/api/account/sync') && r.request().method() === 'POST'
+		);
+		await again.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(page.getByTestId('script-details-name')).toHaveText('Second Wind');
+		expect((await saving).status()).toBe(200);
+		await expect.poll(() => profileScriptNames(page)).toContain('Second Wind');
+	}
+);
 
 /** Adds a pasted script in the Library. */
 async function addScript(page: Page, name: string) {
@@ -243,87 +249,89 @@ async function strikeGhostVotes(page: Page, on: boolean) {
 
 // Settings follow the account, sizes stay with each device (Trevor, 2026-11-09: settings
 // profiles removed for "A: Remove, sizes per device").
-test('settings sync between two devices, each keeping its own sizes', async ({
-	page,
-	browser
-}, testInfo) => {
-	const email = uniqueEmail('settings');
-	const other = await browser.newContext({ ...testInfo.project.use });
-	const second = await other.newPage();
-	const part = () => Math.floor(Math.random() * 254) + 1;
-	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
-	// The second device reads bigger text.
-	await second.addInitScript(() => {
-		if (!localStorage.getItem('grim-games:preferences:v1'))
-			localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ textScale: 1.3 }));
-	});
+test(
+	'settings sync between two devices, each keeping its own sizes',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		const email = uniqueEmail('settings');
+		const other = await browser.newContext({ ...testInfo.project.use });
+		const second = await other.newPage();
+		const part = () => Math.floor(Math.random() * 254) + 1;
+		await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
+		// The second device reads bigger text.
+		await second.addInitScript(() => {
+			if (!localStorage.getItem('grim-games:preferences:v1'))
+				localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ textScale: 1.3 }));
+		});
 
-	// The first device to sign in fills the account.
-	await signInWithCode(page, email);
-	await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
-	await strikeGhostVotes(page, true);
+		// The first device to sign in fills the account.
+		await signInWithCode(page, email);
+		await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
+		await strikeGhostVotes(page, true);
 
-	// The second takes the account's settings and keeps its own text size.
-	await signInWithCode(second, email, false);
-	await expect.poll(() => savedLooks(second)).toEqual({ ghostVote: 'struck', textScale: 1.3 });
+		// The second takes the account's settings and keeps its own text size.
+		await signInWithCode(second, email, false);
+		await expect.poll(() => savedLooks(second)).toEqual({ ghostVote: 'struck', textScale: 1.3 });
 
-	// A change there comes back; the first device's text size is untouched.
-	await strikeGhostVotes(second, false);
-	await expect
-		.poll(async () => {
-			await page.reload();
-			return savedLooks(page);
-		})
-		.toEqual({ ghostVote: 'hollow', textScale: 1 });
-	await other.close();
-});
+		// A change there comes back; the first device's text size is untouched.
+		await strikeGhostVotes(second, false);
+		await expect
+			.poll(async () => {
+				await page.reload();
+				return savedLooks(page);
+			})
+			.toEqual({ ghostVote: 'hollow', textScale: 1 });
+		await other.close();
+	}
+);
 
 // Account sync (Storage thread's plan, Trevor 2026-10-18): one account, two devices, kept in step.
-test('scripts sync between two devices, unless a device turns it off', async ({
-	page,
-	browser
-}, testInfo) => {
-	const email = uniqueEmail('sync');
-	const other = await browser.newContext({ ...testInfo.project.use });
-	const second = await other.newPage();
-	const part = () => Math.floor(Math.random() * 254) + 1;
-	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
+test(
+	'scripts sync between two devices, unless a device turns it off',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		const email = uniqueEmail('sync');
+		const other = await browser.newContext({ ...testInfo.project.use });
+		const second = await other.newPage();
+		const part = () => Math.floor(Math.random() * 254) + 1;
+		await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
 
-	await signInWithCode(page, email);
-	await addScript(page, 'Storm Front');
-	await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
+		await signInWithCode(page, email);
+		await addScript(page, 'Storm Front');
+		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
 
-	// The second device gets it when it signs in, without adding anything itself.
-	await signInWithCode(second, email, false);
-	await second.goto('/library');
-	await expect(libraryRow(second, 'Storm Front')).toBeVisible();
+		// The second device gets it when it signs in, without adding anything itself.
+		await signInWithCode(second, email, false);
+		await second.goto('/library');
+		await expect(libraryRow(second, 'Storm Front')).toBeVisible();
 
-	// And sends its own back.
-	await addScript(second, 'Second Wind');
-	await expect.poll(() => profileScriptNames(second)).toContain('Second Wind');
-	await page.goto('/library');
-	await expect(libraryRow(page, 'Second Wind')).toBeVisible();
+		// And sends its own back.
+		await addScript(second, 'Second Wind');
+		await expect.poll(() => profileScriptNames(second)).toContain('Second Wind');
+		await page.goto('/library');
+		await expect(libraryRow(page, 'Second Wind')).toBeVisible();
 
-	// Switched off on the second device: it no longer takes the first device's changes.
-	await second.goto('/');
-	const off = await scriptsSwitch(second);
-	await expect(off.input).toBeChecked();
-	await off.label.tap();
-	await expect(off.input).not.toBeChecked();
-	await addScript(page, 'Third Rain');
-	await expect.poll(() => profileScriptNames(page)).toContain('Third Rain');
-	await second.goto('/library');
-	await expect(libraryRow(second, 'Second Wind')).toBeVisible();
-	await expect(libraryRow(second, 'Third Rain')).toHaveCount(0);
+		// Switched off on the second device: it no longer takes the first device's changes.
+		await second.goto('/');
+		const off = await scriptsSwitch(second);
+		await expect(off.input).toBeChecked();
+		await off.label.tap();
+		await expect(off.input).not.toBeChecked();
+		await addScript(page, 'Third Rain');
+		await expect.poll(() => profileScriptNames(page)).toContain('Third Rain');
+		await second.goto('/library');
+		await expect(libraryRow(second, 'Second Wind')).toBeVisible();
+		await expect(libraryRow(second, 'Third Rain')).toHaveCount(0);
 
-	// Back on: it catches up on everything it skipped.
-	const on = await scriptsSwitch(second);
-	await on.label.tap();
-	await expect(on.input).toBeChecked();
-	await second.goto('/library');
-	await expect(libraryRow(second, 'Third Rain')).toBeVisible();
-	await other.close();
-});
+		// Back on: it catches up on everything it skipped.
+		const on = await scriptsSwitch(second);
+		await on.label.tap();
+		await expect(on.input).toBeChecked();
+		await second.goto('/library');
+		await expect(libraryRow(second, 'Third Rain')).toBeVisible();
+		await other.close();
+	}
+);
 
 test('deleting the account signs out and removes it', async ({ page }) => {
 	const email = uniqueEmail('delete');
@@ -538,44 +546,45 @@ test('Account in the menu keeps the account icon with a character token chosen',
 });
 
 // Trevor (2026-10-18): what Download my data saves, Import data reads back in.
-test('a downloaded data file imports into another account, adding only what is missing', async ({
-	page,
-	browser
-}, testInfo) => {
-	await signInWithCode(page, uniqueEmail('export'));
-	await addScript(page, 'Storm Front');
-	await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
-	await page.goto('/account');
-	const downloading = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Download my data' }).tap();
-	const file = testInfo.outputPath('my-data.json');
-	await (await downloading).saveAs(file);
+test(
+	'a downloaded data file imports into another account, adding only what is missing',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		await signInWithCode(page, uniqueEmail('export'));
+		await addScript(page, 'Storm Front');
+		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
+		await page.goto('/account');
+		const downloading = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Download my data' }).tap();
+		const file = testInfo.outputPath('my-data.json');
+		await (await downloading).saveAs(file);
 
-	// Another account on another device, which has never seen the script.
-	const other = await browser.newContext({ ...testInfo.project.use });
-	const second = await other.newPage();
-	const part = () => Math.floor(Math.random() * 254) + 1;
-	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
-	await signInWithCode(second, uniqueEmail('import'));
-	// The new account gets the device's settings shortly after sign-in; an import planned
-	// before then counts them as new too (CI flake, 2026-10-26 and 27).
-	await expect.poll(() => profileDocCount(second, 'settings')).toBe(1);
-	const importOnce = async () => {
-		await second.locator('input[type="file"][aria-label="Import data"]').setInputFiles(file);
-		return second.getByRole('alertdialog', { name: 'Import data' });
-	};
-	let dialog = await importOnce();
-	const plan = dialog.getByTestId('import-plan');
-	await expect(plan.getByRole('row', { name: 'Items to add' })).toContainText('1');
-	// Each account starts with its first device's settings (Trevor, 2026-11-09); both are the
-	// app's defaults, so they are already there.
-	await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('1');
-	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect.poll(() => profileScriptNames(second)).toEqual(['Storm Front']);
+		// Another account on another device, which has never seen the script.
+		const other = await browser.newContext({ ...testInfo.project.use });
+		const second = await other.newPage();
+		const part = () => Math.floor(Math.random() * 254) + 1;
+		await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
+		await signInWithCode(second, uniqueEmail('import'));
+		// The new account gets the device's settings shortly after sign-in; an import planned
+		// before then counts them as new too (CI flake, 2026-10-26 and 27).
+		await expect.poll(() => profileDocCount(second, 'settings')).toBe(1);
+		const importOnce = async () => {
+			await second.locator('input[type="file"][aria-label="Import data"]').setInputFiles(file);
+			return second.getByRole('alertdialog', { name: 'Import data' });
+		};
+		let dialog = await importOnce();
+		const plan = dialog.getByTestId('import-plan');
+		await expect(plan.getByRole('row', { name: 'Items to add' })).toContainText('1');
+		// Each account starts with its first device's settings (Trevor, 2026-11-09); both are the
+		// app's defaults, so they are already there.
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('1');
+		await dialog.getByRole('button', { name: 'Confirm' }).tap();
+		await expect.poll(() => profileScriptNames(second)).toEqual(['Storm Front']);
 
-	// The same file again has nothing to add.
-	dialog = await importOnce();
-	await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
-	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-	await other.close();
-});
+		// The same file again has nothing to add.
+		dialog = await importOnce();
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
+		await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+		await other.close();
+	}
+);
