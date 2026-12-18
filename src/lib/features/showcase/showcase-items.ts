@@ -199,13 +199,6 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/fake-artist' }
 			},
 			{
-				id: 'two-rooms',
-				icon: 'players',
-				title: 'showcase.twoRooms',
-				line: 'showcase.twoRoomsLine',
-				target: { page: '/two-rooms' }
-			},
-			{
 				id: 'one-night',
 				icon: 'players',
 				title: 'showcase.oneNight',
