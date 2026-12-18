@@ -31,7 +31,8 @@ import {
 	pullChanges,
 	wantedTracks,
 	type Publication,
-	type Pull
+	type Pull,
+	type Unseen
 } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
 	parseVoiceMessage,
@@ -71,6 +72,8 @@ interface SfuState {
 	dirty: Record<string, true>;
 	/** The one face each device shows big, by speaker id. */
 	spotlight?: Record<string, string>;
+	/** Faces each device can't see now, by speaker id (`voice-unseen`). */
+	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
 }
@@ -230,7 +233,14 @@ async function syncOne(
 		state.pubs,
 		speaker,
 		affordable(
-			wantedTracks(voice, roster, state.pubs, speaker, state.spotlight?.[speaker]),
+			wantedTracks(
+				voice,
+				roster,
+				state.pubs,
+				speaker,
+				state.spotlight?.[speaker],
+				state.unseen?.[speaker]
+			),
 			state,
 			level
 		)
@@ -347,6 +357,7 @@ async function drop(
 	delete state.pending[speaker];
 	delete state.dirty[speaker];
 	delete state.spotlight?.[speaker];
+	delete state.unseen?.[speaker];
 	const wasMirrored = state.mirrored?.[speaker];
 	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -560,6 +571,18 @@ export function voiceMessage(
 				await syncAll(host, sfu, room);
 				return;
 			}
+			if (message.type === 'voice-unseen') {
+				const state = await loadSfu(ctx);
+				if (!state.pubs[speaker]) return;
+				const unseen = { ...state.unseen };
+				if (message.all) unseen[speaker] = { all: true };
+				else if (message.speakers?.length) unseen[speaker] = { speakers: message.speakers };
+				else delete unseen[speaker];
+				state.unseen = unseen;
+				await ctx.storage.put(SFU_KEY, state);
+				await syncAll(host, sfu, room);
+				return;
+			}
 			if (message.type === 'voice-mirror') {
 				const state = await loadSfu(ctx);
 				// Only someone in the call: their mirror goes when their session does (drop).
@@ -621,12 +644,27 @@ export function voiceMessage(
  * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
  * only their own camera, a player saw both).
  */
-export function voiceRosterKey(room: RoomState): string {
+function voiceRosterKey(room: RoomState): string {
 	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room), seatsOf(room)]);
 }
 
+/** The roster each room's call last followed; forgotten when the room sleeps, which is fine. */
+const followed = new WeakMap<DurableObjectState, string>();
+
+/** The room was saved: when who hears whom may have changed, the call follows (in the background). */
+export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
+	const roster = voiceRosterKey(room);
+	if (followed.get(host.ctx) === roster) return;
+	followed.set(host.ctx, roster);
+	host.ctx.waitUntil(
+		voiceRosterChanged(host, room).catch((error: unknown) =>
+			console.error('voice roster', String(error))
+		)
+	);
+}
+
 /** Someone joined, left, took a seat or was renamed: the call follows, while voice is on. */
-export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
+function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
 		const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 		if (!voice) return;

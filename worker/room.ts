@@ -114,7 +114,7 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
-import { voiceMessage, voiceRosterChanged, voiceRosterKey, voiceSocketGone } from './room-voice.ts';
+import { followVoiceRoster, voiceMessage, voiceSocketGone } from './room-voice.ts';
 import * as listing from './room-listing.ts';
 import type { RealtimeEnv } from './realtime-sfu.ts';
 
@@ -153,8 +153,6 @@ const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 export class Room extends DurableObject<RoomEnv> {
 	/** When the last Back to town call went out; forgotten if the room sleeps, which is fine. */
 	private lastCallTown: number | undefined;
-	/** The roster the call last followed (voiceRosterKey); forgotten when the room sleeps. */
-	private voiceRoster: string | undefined;
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -773,15 +771,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
-		const roster = voiceRosterKey(room);
-		if (roster !== this.voiceRoster) {
-			this.voiceRoster = roster;
-			this.ctx.waitUntil(
-				voiceRosterChanged({ ctx: this.ctx, env: this.env }, room).catch((error: unknown) =>
-					console.error('voice roster', String(error))
-				)
-			);
-		}
+		followVoiceRoster({ ctx: this.ctx, env: this.env }, room);
 		const present = this.present();
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));
