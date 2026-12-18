@@ -158,6 +158,11 @@
 				"scriptId": 65,
 				"version": "2.1.1",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "A Lleech of Distrust",
+						"author": "OJ"
+					},
 					"pixie",
 					"undertaker",
 					"exorcist",
@@ -427,6 +432,11 @@
 				"scriptId": 136,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Trouble with Violets",
+						"author": "Ben Burns"
+					},
 					"washerwoman",
 					"librarian",
 					"investigator",
@@ -458,6 +468,11 @@
 				"scriptId": 46,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Twinning / Nadinesyville",
+						"author": "Nadine"
+					},
 					"artist",
 					"snakecharmer",
 					"fortuneteller",
@@ -475,6 +490,11 @@
 				"scriptId": 469,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Loose Lips (Beginner Script)",
+						"author": "Quizoid"
+					},
 					"clockmaker",
 					"investigator",
 					"chef",
@@ -566,6 +586,11 @@
 				"scriptId": 65,
 				"version": "2.1.1",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "A Lleech of Distrust",
+						"author": "OJ"
+					},
 					"pixie",
 					"undertaker",
 					"exorcist",
@@ -609,6 +634,11 @@
 				"scriptId": 6,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Frankenstein's Mayor",
+						"author": "Ted"
+					},
 					"chef",
 					"undertaker",
 					"oracle",
@@ -669,6 +699,11 @@
 				"scriptId": 318,
 				"version": "1.6.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Late Night Drive By",
+						"author": "Aero"
+					},
 					"snakecharmer",
 					"lycanthrope",
 					"slayer",
@@ -689,6 +724,11 @@
 				"scriptId": 46,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Twinning / Nadinesyville",
+						"author": "Nadine"
+					},
 					"artist",
 					"snakecharmer",
 					"fortuneteller",
@@ -732,6 +772,10 @@
 				"scriptId": 7,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Vigormortis High School"
+					},
 					"chef",
 					"empath",
 					"chambermaid",
@@ -876,7 +920,8 @@
 					{
 						"id": "_meta",
 						"logo": "https://i.ibb.co/x81hFPQ/rochambeau43.png",
-						"name": "Rochambeau"
+						"name": "Rochambeau",
+						"author": "Habby"
 					},
 					"noble",
 					"bountyhunter",
@@ -1183,6 +1228,11 @@
 				"scriptId": 32,
 				"version": "1.0.0",
 				"json": [
+					{
+						"id": "_meta",
+						"name": "Broken Circles",
+						"author": "Navean"
+					},
 					"clockmaker",
 					"grandmother",
 					"preacher",

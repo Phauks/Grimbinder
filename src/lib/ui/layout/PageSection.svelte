@@ -108,8 +108,9 @@
 		max-height: 100%;
 		grid-template-rows: auto minmax(0, 1fr);
 	}
+	/* No overscroll containment: on a phone, where the card is as tall as its content, a
+	   swipe over it must still scroll the page (Trevor, 2026-12-18). */
 	.scroll .body {
 		overflow-y: auto;
-		overscroll-behavior: contain;
 	}
 </style>
