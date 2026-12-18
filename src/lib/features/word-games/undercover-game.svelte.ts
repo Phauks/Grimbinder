@@ -15,7 +15,7 @@ const GAME_KEY = 'grim-games:undercover-game:v1';
 const SETUP_KEY = 'grim-games:undercover-setup:v1';
 
 const DEFAULT_SETUP: UndercoverSetup = {
-	players: ['', '', '', ''],
+	players: [],
 	list: 'animals',
 	undercovers: 1,
 	mrWhite: false
