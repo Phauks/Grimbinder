@@ -27,6 +27,7 @@ import type { PushAddress } from './web-push.ts';
 import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
+import type { RoomArt } from './room-art.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
@@ -210,6 +211,8 @@ export type ClientMessage =
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
 	/** Lets spectators message the Storyteller, or stops them (Trevor, 2026-11-03). */
 	| { type: 'spectator-messages'; allow: boolean }
+	// The character art pack offered to phones (room-art.ts), or null for none.
+	| { type: 'art'; art: RoomArt | null }
 	/** Opens a room transfer with this code's hash, or changes whether it brings the game. */
 	| { type: 'open-transfer'; codeHash: string; bringGame: boolean }
 	| { type: 'close-transfer' }
@@ -342,6 +345,7 @@ export interface PlayerView {
 	seatingOpen?: true; // This phone may drag its own disc (plan J38).
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
+	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 }
 
 /**

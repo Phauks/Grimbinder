@@ -1,0 +1,249 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: False info and unexplained deaths in one night (with the Atheist the Storyteller may give any information, and players die whenever the Storyteller says)",
+			"source": "https://wiki.bloodontheclocktower.com/Atheist#Examples",
+			"quote": "The Investigator learns that either the Grandmother or the Seamstress is the Boomdandy. The Sweetheart nominates, and dies, even though there is no Witch in play. The Slayer uses their ability on the Gossip, who dies.",
+			"cast": [
+				"atheist",
+				"investigator",
+				"grandmother",
+				"seamstress",
+				"sweetheart",
+				"slayer",
+				"gossip"
+			],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "investigator",
+					"character": "investigator",
+					"at": "anyBy",
+					"is": "atheist"
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "investigator",
+					"character": "investigator",
+					"choice": {
+						"seats": ["@grandmother", "@seamstress"],
+						"characterId": "boomdandy"
+					},
+					"is": true
+				},
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"dies": "gossip"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@sweetheart.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@gossip.dead",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Extra Outsider appears; executing Storyteller wins (nine players with the Atheist: no Minion or Demon, and any number of Outsiders)",
+			"source": "https://wiki.bloodontheclocktower.com/Atheist#Examples",
+			"quote": "There are three Outsiders in play, when there should be two. The players execute the Storyteller. Good wins.",
+			"cast": [
+				"atheist",
+				"investigator",
+				"grandmother",
+				"seamstress",
+				"slayer",
+				"gossip",
+				"sweetheart",
+				"butler",
+				"saint"
+			],
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 9,
+					"inPlay": [
+						"atheist",
+						"investigator",
+						"grandmother",
+						"seamstress",
+						"slayer",
+						"gossip",
+						"sweetheart",
+						"butler",
+						"saint"
+					],
+					"at": "expected.outsider",
+					"contains": 3
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 9,
+					"inPlay": [
+						"atheist",
+						"investigator",
+						"grandmother",
+						"seamstress",
+						"slayer",
+						"gossip",
+						"sweetheart",
+						"butler",
+						"saint"
+					],
+					"at": "warnings",
+					"includes": {
+						"code": "count-mismatch"
+					},
+					"not": true
+				},
+				{
+					"probe": "endCharacters",
+					"contains": "atheist"
+				},
+				{
+					"do": {
+						"type": "NominateStoryteller",
+						"nominator": "@gossip"
+					}
+				},
+				{
+					"do": {
+						"type": "ExecuteStoryteller"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0",
+					"matches": {
+						"rule": "storyteller-executed",
+						"winner": "good",
+						"characterId": "atheist"
+					}
+				}
+			]
+		},
+		{
+			"name": "breaks the rules: lists any other information as valid, marked as allowed by the Atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Atheist (the Storyteller may break the rules: its breaksRules rule)",
+			"cast": ["atheist", "investigator", "grandmother", "seamstress", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "anyAllowed",
+					"is": true
+				},
+				{
+					"probe": "validInformation",
+					"seat": "chef",
+					"character": "chef",
+					"at": "0",
+					"matches": {
+						"reason": "true",
+						"number": 0
+					}
+				},
+				{
+					"probe": "anyInfoSource",
+					"is": {
+						"seatId": "@atheist",
+						"characterId": "atheist"
+					}
+				}
+			]
+		},
+		{
+			"name": "breaks the rules: still counts once the Atheist is dead, as their character is in play",
+			"source": "https://wiki.bloodontheclocktower.com/Atheist (the Storyteller may break the rules: its breaksRules rule)",
+			"cast": ["atheist", "investigator", "grandmother", "seamstress", "chef", "empath"],
+			"steps": [
+				{
+					"dies": "atheist"
+				},
+				{
+					"probe": "reliability",
+					"seat": "chef",
+					"character": "chef",
+					"at": "anyBy",
+					"is": "atheist"
+				}
+			]
+		},
+		{
+			"name": "breaks the rules: allows nothing extra without the Atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Atheist (the Storyteller may break the rules: its breaksRules rule)",
+			"cast": ["investigator", "grandmother", "seamstress", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "anyAllowed",
+					"is": false
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "anyBy",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "flags a bag that still holds an evil character with the Atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Atheist#How_to_Run",
+			"quote": "During setup, before giving the bag to the players, remove all evil character tokens and add Townsfolk or Outsider character tokens to match the player count.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 5,
+					"inPlay": ["atheist", "chef", "empath", "monk", "imp"],
+					"at": "expected",
+					"matches": {
+						"minion": [0],
+						"demon": [0]
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 5,
+					"inPlay": ["atheist", "chef", "empath", "monk", "imp"],
+					"at": "warnings",
+					"includes": {
+						"code": "count-mismatch"
+					}
+				}
+			]
+		},
+		{
+			"name": "takes an evil character's reminder without a warning",
+			"source": "https://wiki.bloodontheclocktower.com/Atheist#How_to_Run",
+			"quote": "Break any game rules, as you see fit. Use evil reminder tokens if you need them.",
+			"cast": ["atheist", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"do": {
+						"type": "AddReminder",
+						"seatId": "@chef",
+						"reminder": {
+							"characterId": "poisoner",
+							"label": "Poisoned"
+						}
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		}
+	]
+}

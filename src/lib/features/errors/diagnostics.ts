@@ -1,4 +1,4 @@
-import { APP_NAME } from '#lib/core/app-name.ts';
+import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import { errorDetails, scrubUrls, type AppError } from './app-error.ts';
 
@@ -69,10 +69,10 @@ export function diagnosticsText(
 	return lines.join('\n');
 }
 
-/** File name for the download, in UTC, e.g. `grim-games-diagnostics-2026-10-16-231502.txt`. */
+/** File name for the download, in UTC, e.g. `grimbinder-diagnostics-2026-10-16-231502.txt`. */
 export function diagnosticsFileName(gatheredAt: number): string {
 	const iso = new Date(gatheredAt).toISOString();
-	return `grim-games-diagnostics-${iso.slice(0, 10)}-${iso.slice(11, 19).replaceAll(':', '')}.txt`;
+	return `${BRAND.fileSlug}-diagnostics-${iso.slice(0, 10)}-${iso.slice(11, 19).replaceAll(':', '')}.txt`;
 }
 
 /** Bytes as MB with one decimal (or KB below 1 MB), for the Storage section. */

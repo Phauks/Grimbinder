@@ -1,0 +1,185 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Seven players: Baron adds two Outsiders",
+			"source": "https://wiki.bloodontheclocktower.com/Baron#Examples",
+			"quote": "The game is being set up for seven players, with five Townsfolk, one Minion, and one Demon. Because the Minion is the Baron, the Storyteller removes two Townsfolk tokens and adds a Saint and a Butler token. In total, three Townsfolk, two Outsider, one Minion, and one Demon tokens go in the bag for the players to draw from.",
+			"cast": ["chef", "empath", "monk", "saint", "butler", "baron", "imp"],
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "saint", "butler", "baron", "imp"],
+					"at": "expected",
+					"is": {
+						"townsfolk": [3],
+						"outsider": [2],
+						"minion": [1],
+						"demon": [1]
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "saint", "butler", "baron", "imp"],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Hidden Drunk is actually an Outsider (fifteen players: the Recluse replaces the Monk, and the Drunk goes in as a Townsfolk token with the Drunk's reminder, so the bag holds eight Townsfolk tokens)",
+			"source": "https://wiki.bloodontheclocktower.com/Baron#Examples",
+			"quote": "The game is being set up for fifteen players, with nine Townsfolk, two Outsiders, three Minions, and one Demon. Because the Baron is in play, the Storyteller must add a Drunk and a Recluse. So, they remove the Monk token and add a Recluse token. Then, instead of adding the Drunk character token, they add the Drunk's “Is the Drunk” reminder token to the Grimoire... because this game, one player isn’t a Townsfolk—they are an Outsider: the Drunk. All these character tokens go into the bag for the players to draw from.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 15,
+					"inPlay": [
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"chef",
+						"empath",
+						"fortuneteller",
+						"undertaker",
+						"slayer",
+						"drunk",
+						"recluse",
+						"saint",
+						"butler",
+						"baron",
+						"poisoner",
+						"spy",
+						"imp"
+					],
+					"at": "expected",
+					"matches": {
+						"outsider": [4],
+						"minion": [3],
+						"demon": [1]
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 15,
+					"inPlay": [
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"chef",
+						"empath",
+						"fortuneteller",
+						"undertaker",
+						"slayer",
+						"drunk",
+						"recluse",
+						"saint",
+						"butler",
+						"baron",
+						"poisoner",
+						"spy",
+						"imp"
+					],
+					"at": "chosen",
+					"is": {
+						"townsfolk": 8,
+						"outsider": 4,
+						"minion": 3,
+						"demon": 1
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 15,
+					"inPlay": [
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"chef",
+						"empath",
+						"fortuneteller",
+						"undertaker",
+						"slayer",
+						"drunk",
+						"recluse",
+						"saint",
+						"butler",
+						"baron",
+						"poisoner",
+						"spy",
+						"imp"
+					],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: Hidden Drunk is actually an Outsider (in the grimoire the Drunk sits as the Townsfolk they think they are)",
+			"source": "https://wiki.bloodontheclocktower.com/Baron#Examples",
+			"quote": "The game is being set up for fifteen players, with nine Townsfolk, two Outsiders, three Minions, and one Demon. Because the Baron is in play, the Storyteller must add a Drunk and a Recluse. So, they remove the Monk token and add a Recluse token. Then, instead of adding the Drunk character token, they add the Drunk's “Is the Drunk” reminder token to the Grimoire... because this game, one player isn’t a Townsfolk—they are an Outsider: the Drunk. All these character tokens go into the bag for the players to draw from.",
+			"cast": ["slayer", "recluse", "baron", "imp", "chef"],
+			"steps": [
+				{
+					"drunk": "slayer"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@slayer.characterId",
+					"is": "slayer"
+				}
+			]
+		},
+		{
+			"name": "flags a bag that still holds the Townsfolk the Baron swaps for two Outsiders",
+			"source": "https://wiki.bloodontheclocktower.com/Baron#How_to_Run",
+			"quote": "While setting up the game, remove any two Townsfolk character tokens and add any two Outsider character tokens. These Outsider tokens go into the bag instead of the Townsfolk tokens.",
+			"steps": [
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "slayer", "soldier", "baron", "imp"],
+					"at": "reasons.outsider",
+					"is": ["Baron: +2 Outsiders"]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "slayer", "soldier", "baron", "imp"],
+					"at": "expected",
+					"matches": {
+						"townsfolk": [3],
+						"outsider": [2]
+					}
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["chef", "empath", "monk", "slayer", "soldier", "baron", "imp"],
+					"at": "warnings",
+					"includes": {
+						"code": "count-mismatch"
+					}
+				}
+			]
+		},
+		{
+			"name": "adds the Drunk's own setup step when one of the Outsiders is the Drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Baron#How_to_Run",
+			"quote": "(If you add the Drunk, remember to follow its setup instructions as well.)",
+			"cast": ["chef", "empath", "monk", "drunk", "butler", "baron", "imp"],
+			"steps": [
+				{
+					"probe": "setupReminders",
+					"at": "0",
+					"matches": {
+						"characterId": "drunk",
+						"label": "Is The Drunk",
+						"seatId": "@drunk"
+					}
+				}
+			]
+		}
+	]
+}

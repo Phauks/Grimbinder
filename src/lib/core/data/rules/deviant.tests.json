@@ -1,0 +1,186 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Storyteller saves funny Deviant from exile",
+			"source": "https://wiki.bloodontheclocktower.com/Deviant#Examples",
+			"quote": "The evil Deviant cracks a few jokes, and gets a few laughs, but the players nevertheless decide to exile them. Even though there are enough votes, the Storyteller decides to keep the Deviant alive.",
+			"cast": ["deviant", "chef", "empath", "monk", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@deviant",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "exileThreshold",
+					"not": true,
+					"is": null
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@deviant",
+						"savedBy": "deviant"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "exile",
+							"seatId": "@deviant",
+							"died": false,
+							"savedBy": {
+								"characterId": "deviant"
+							}
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@deviant.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Spared after mild humour, exiled after a flop",
+			"source": "https://wiki.bloodontheclocktower.com/Deviant#Examples",
+			"quote": "On the third day, the Deviant was slightly funny, and cannot be exiled. On the fourth day, the Deviant was not very funny, and is successfully exiled.",
+			"cast": ["deviant", "chef", "empath", "monk", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@deviant",
+						"alignment": "good"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@deviant",
+						"savedBy": "deviant"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@deviant.dead",
+					"is": false
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@deviant"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@deviant",
+					"matches": {
+						"dead": true,
+						"deathCause": "exile"
+					}
+				}
+			]
+		},
+		{
+			"name": "offers the Storyteller the Deviant to keep the exiled Deviant alive",
+			"source": "https://wiki.bloodontheclocktower.com/Deviant#How_to_Run",
+			"quote": "If the Deviant would be exiled, you may declare that the Deviant remains alive.",
+			"cast": ["deviant", "chef", "empath", "gunslinger", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@deviant",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "exileSavers",
+					"seat": "deviant",
+					"contains": {
+						"source": {
+							"characterId": "deviant",
+							"seatId": "@deviant"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps only the Deviant alive, never another exiled Traveller",
+			"source": "https://wiki.bloodontheclocktower.com/Deviant#How_to_Run",
+			"quote": "If the Deviant would be exiled, you may declare that the Deviant remains alive.",
+			"cast": ["deviant", "chef", "empath", "gunslinger", "witch", "nodashii"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@deviant",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@gunslinger",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "exileSavers",
+					"seat": "gunslinger",
+					"includes": {
+						"source": {
+							"characterId": "deviant"
+						},
+						"problem": "not-this-player"
+					}
+				},
+				{
+					"probe": "exileSavers",
+					"seat": "gunslinger",
+					"not": true,
+					"contains": {
+						"source": {
+							"characterId": "deviant",
+							"seatId": "@deviant"
+						}
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@gunslinger",
+						"savedBy": "deviant"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "save-may-not-apply"
+				}
+			]
+		}
+	]
+}

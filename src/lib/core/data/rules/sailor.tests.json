@@ -1,0 +1,132 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Sailor picks Exorcist, survives attack and execution",
+			"source": "https://wiki.bloodontheclocktower.com/Sailor#Examples",
+			"quote": "The Sailor chooses the Exorcist, and the Storyteller decides that the Exorcist is drunk. That night, the Sailor is attacked by the Shabaloth. The Sailor remains alive. The next day, the Sailor is executed but remains alive.",
+			"cast": ["sailor", "exorcist", "shabaloth", "chef", "poisoner"],
+			"steps": [
+				{ "reminder": ["exorcist", "sailor", "Drunk"] },
+				{ "reminder": ["sailor", "shabaloth", "Dead"] },
+				{
+					"probe": "nightStepAlerts",
+					"character": "shabaloth",
+					"includes": {
+						"kind": "protected",
+						"seatId": "@sailor",
+						"works": true,
+						"source": { "characterId": "sailor", "seatId": "@sailor" }
+					}
+				},
+				{ "newDay": true },
+				{ "execute": "sailor" },
+				{ "probe": "game.at", "path": "seats.@sailor.dead", "is": false }
+			]
+		},
+		{
+			"name": "Example 2: Self-drunk Sailor dies to Gossip's kill",
+			"source": "https://wiki.bloodontheclocktower.com/Sailor#Examples",
+			"quote": "During the day, the Gossip made a public statement they thought was false, but was actually true. That night, the Gossip ability kills a player. The Sailor has made themself drunk, and the Storyteller decides that the Sailor dies.",
+			"cast": ["sailor", "gossip", "imp", "chef", "poisoner"],
+			"steps": [
+				{ "reminder": ["sailor", "sailor", "Drunk"] },
+				{ "probe": "protection", "seat": "sailor", "by": "other", "is": null },
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "sailor",
+					"includes": { "cause": "gossip", "flags": [] }
+				}
+			]
+		},
+		{
+			"name": "Example 3: Drunk Sailor dies after requesting execution",
+			"source": "https://wiki.bloodontheclocktower.com/Sailor#Examples",
+			"quote": "The Sailor chooses the Mastermind, but the Storyteller decides that the Sailor is drunk. The next day, the Sailor asks to be executed to “prove they are the Sailor,” but dies because they're drunk.",
+			"cast": ["sailor", "mastermind", "imp", "chef", "poisoner"],
+			"steps": [
+				{ "reminder": ["sailor", "sailor", "Drunk"] },
+				{ "probe": "protection", "seat": "sailor", "by": "execution", "is": null },
+				{ "newDay": true },
+				{ "execute": "sailor" },
+				{ "probe": "game.at", "path": "seats.@sailor.dead", "is": true }
+			]
+		},
+		{
+			"name": "marks the Sailor or the chosen player Drunk, on the first night and every other night",
+			"source": "https://wiki.bloodontheclocktower.com/Sailor#How_to_Run",
+			"quote": "Each night, wake the Sailor. They point at any player. Put the Sailor to sleep. Either the Sailor or this chosen player becomes drunk—mark them with the DRUNK reminder.",
+			"cast": ["sailor", "exorcist", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "sailor", "label": "Drunk" },
+					"seat": "sailor",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "sailor", "label": "Drunk" },
+					"seat": "exorcist",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "sailor", "label": "Drunk" },
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "sailor",
+					"night": "first",
+					"is": [{ "tokens": [{ "label": "Drunk", "action": "place" }] }]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "sailor",
+					"night": "other",
+					"is": [{ "tokens": [{ "label": "Drunk", "action": "place" }] }]
+				},
+				{ "reminder": ["exorcist", "sailor", "Drunk"] },
+				{
+					"probe": "abilityState",
+					"seat": "exorcist",
+					"at": "impairments",
+					"matches": [{ "reason": "drunk", "source": { "characterId": "sailor" } }]
+				}
+			]
+		},
+		{
+			"name": "keeps a sober, healthy Sailor alive whatever would kill them, only the Sailor",
+			"source": "https://wiki.bloodontheclocktower.com/Sailor#How_to_Run",
+			"quote": "If the sober Sailor would die, the Sailor remains alive. If the sober Sailor is executed, declare that this player is executed but remains alive. (Do not say why.)",
+			"cast": ["sailor", "exorcist", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{ "reminder": ["exorcist", "sailor", "Drunk"] },
+				{
+					"probe": "protection",
+					"seat": "sailor",
+					"by": "demon",
+					"matches": { "characterId": "sailor", "seatId": "@sailor" }
+				},
+				{
+					"probe": "protection",
+					"seat": "sailor",
+					"by": "other",
+					"matches": { "characterId": "sailor", "seatId": "@sailor" }
+				},
+				{
+					"probe": "protection",
+					"seat": "sailor",
+					"by": "execution",
+					"matches": { "characterId": "sailor", "seatId": "@sailor" }
+				},
+				{ "probe": "protection", "seat": "chef", "by": "demon", "is": null },
+				{ "probe": "protection", "seat": "chef", "by": "other", "is": null },
+				{ "probe": "protection", "seat": "chef", "by": "execution", "is": null },
+				{ "poisoned": "sailor" },
+				{ "probe": "protection", "seat": "sailor", "by": "demon", "is": null }
+			]
+		}
+	]
+}

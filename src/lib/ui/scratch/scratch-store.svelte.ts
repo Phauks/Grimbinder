@@ -92,8 +92,17 @@ async function list(base: string): Promise<{ key: string; value: unknown }[]> {
 		);
 }
 
+/**
+ * Each pad's save still waiting for its delay, by key. Removing a notebook's pads drops theirs,
+ * so a save from a view just closed can't bring a pad back (the grim cover's Player view).
+ */
+// Not shown anywhere, so not reactive.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const waiting = new Map<string, () => void>();
+
 /** Deletes every pad under `base` from this device (a notebook thrown away whole). */
 export async function removePads(base: string): Promise<void> {
+	for (const [key, drop] of waiting) if (key.startsWith(`${base}:`)) drop();
 	for (const { key } of await list(base)) await remove(key);
 }
 
@@ -155,7 +164,8 @@ export class ScratchPadState {
 	save(delay = SAVE_DELAY_MS): Promise<void> {
 		clearTimeout(this.#timer);
 		return new Promise((resolve) => {
-			this.#timer = setTimeout(() => {
+			const timer = setTimeout(() => {
+				waiting.delete(this.key);
 				write(this.key, this.pad).then(
 					() => {
 						this.saveError = false;
@@ -168,6 +178,12 @@ export class ScratchPadState {
 					}
 				);
 			}, delay);
+			this.#timer = timer;
+			waiting.set(this.key, () => {
+				clearTimeout(timer);
+				waiting.delete(this.key);
+				resolve();
+			});
 		});
 	}
 

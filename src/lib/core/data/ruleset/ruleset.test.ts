@@ -11,8 +11,8 @@ import {
 	startingAlignment,
 	typeWord,
 	votesToBlock,
-	winsAtAlive,
-	winsMatchingOthers
+	alignmentWins,
+	teamLearnsItself
 } from './ports.ts';
 import { rulesetOf } from './index.ts';
 import { WEREWOLF } from './werewolf.ts';
@@ -37,9 +37,12 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(votesToBlock(BOTC, 7)).toBe(4);
 	});
 
-	it('evil wins with two players alive; good wins another way', () => {
-		expect(winsAtAlive(BOTC, 'evil')).toBe(2);
-		expect(winsAtAlive(BOTC, 'good')).toBeUndefined();
+	it('good wins when the Demons are dead, evil with two alive, and evil learns itself', () => {
+		expect(alignmentWins(BOTC)).toEqual([
+			{ alignment: 'good', eliminated: 'demon' },
+			{ alignment: 'evil', aliveAtMost: 2 }
+		]);
+		expect(teamLearnsItself(BOTC)).toBe(true);
 	});
 
 	// https://wiki.bloodontheclocktower.com/Character_Types: Townsfolk and Outsiders start good,
@@ -56,10 +59,6 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(typeWord(BOTC, 'outsider')).toEqual({ one: 'Outsider', many: 'Outsiders' });
 		expect(typeWord(BOTC, 'unknown')).toEqual({ one: 'unknown', many: 'unknown' });
 	});
-
-	it('evil does not win by matching good in numbers', () => {
-		expect(winsMatchingOthers(BOTC, 'evil')).toBe(false);
-	});
 });
 
 describe('Werewolf ruleset', () => {
@@ -71,8 +70,10 @@ describe('Werewolf ruleset', () => {
 	});
 
 	it('the Werewolves win by matching the Villagers, not at two alive', () => {
-		expect(winsMatchingOthers(WEREWOLF, 'evil')).toBe(true);
-		expect(winsAtAlive(WEREWOLF, 'evil')).toBeUndefined();
+		expect(alignmentWins(WEREWOLF)).toEqual([
+			{ alignment: 'good', eliminated: 'demon' },
+			{ alignment: 'evil', matchesOthers: true }
+		]);
 	});
 
 	it('names its own types', () => {
