@@ -20,10 +20,8 @@ export const BRAND = {
 	tagline: 'A digital toolkit for players of social deduction games.',
 	/** What an install prompt or app store listing says the app is (the web app manifest). */
 	description: 'A touch-first grimoire for Blood on the Clocktower.',
-	/** Production's host. Previews are served as `<alias>.<domain>`. */
+	/** Production's host. */
 	domain: 'grimbinder.com',
-	/** The beta Worker Preview's alias, so beta is `beta.<domain>`. */
-	betaAlias: 'beta',
 	/** The address sign-in emails come from (Cloudflare Email Service, onboarded per domain). */
 	signInEmail: 'sign-in@grimbinder.com',
 	/** The start of every file the app names for a download, such as an account export. */
