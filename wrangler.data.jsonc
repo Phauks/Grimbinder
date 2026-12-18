@@ -27,7 +27,9 @@
 			{ "name": "ACCOUNT_DIRECTORY", "class_name": "AccountDirectory" },
 			// Groups by join code: name, members and the live games shown in each (worker/friends/group.ts).
 			{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" },
-			{ "name": "GAME_LEDGER", "class_name": "GameLedger" }
+			{ "name": "GAME_LEDGER", "class_name": "GameLedger" },
+			// Published games, modes, rules, scripts and characters (worker/workshop.ts).
+			{ "name": "WORKSHOPS", "class_name": "Workshop" }
 		]
 	},
 	"migrations": [
@@ -44,6 +46,7 @@
 		{ "tag": "v2", "new_sqlite_classes": ["FriendBook"] },
 		{ "tag": "v3", "new_sqlite_classes": ["AccountDirectory"] },
 		{ "tag": "v4", "new_sqlite_classes": ["FriendGroup"] },
-		{ "tag": "v5", "new_sqlite_classes": ["GameLedger"] }
+		{ "tag": "v5", "new_sqlite_classes": ["GameLedger"] },
+		{ "tag": "v6", "new_sqlite_classes": ["Workshop"] }
 	]
 }

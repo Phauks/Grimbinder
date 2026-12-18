@@ -28,8 +28,11 @@
 			/** The count in the accent colour, when it needs attention. */
 			warn?: boolean;
 		}[];
-		/** Renders the panel for one tab. */
-		panel: Snippet<[T]>;
+		/**
+		 * Renders the panel for one tab. Leave out for the bar alone, its host showing what is
+		 * chosen itself (PaneScreen's bar on a phone, over a board that stays laid out).
+		 */
+		panel?: Snippet<[T]>;
 		label?: string;
 		/**
 		 * Every panel takes the tallest one's height, so switching tabs never moves what is
@@ -130,7 +133,7 @@
 	// A bottom bar starts at the bottom of the screen or dialog, however short the panel.
 	$effect(() => {
 		const root = bar?.parentElement;
-		if (bottom && root) return fillToBottom(root);
+		if (bottom && panel && root) return fillToBottom(root);
 	});
 
 	const onRow = $derived.by(() => {
@@ -147,9 +150,9 @@
 </script>
 
 {#snippet panels()}
-	{#each tabs as tab (tab.value)}
-		<Tabs.Content value={tab.value}>{@render panel(tab.value)}</Tabs.Content>
-	{/each}
+	{#if panel}{#each tabs as tab (tab.value)}
+			<Tabs.Content value={tab.value}>{@render panel(tab.value)}</Tabs.Content>
+		{/each}{/if}
 {/snippet}
 
 {#snippet contents()}

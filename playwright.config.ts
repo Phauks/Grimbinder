@@ -41,6 +41,11 @@ export default defineConfig({
 			]
 		: 'list',
 	use: {
+		// Every test runs as a device with Reduce motion on, so the app's animations are off
+		// (ui/animations.svelte.ts) and taps don't wait for things to stop moving: grimoire-day on
+		// the tablet took 158 s instead of 205 s (Trevor, 2026-12-18: animation tests keep them).
+		// A test of an animation turns them back on with `withMotion` (e2e/motion.ts).
+		reducedMotion: 'reduce',
 		baseURL: `http://localhost:${PORT}`,
 		launchOptions: { executablePath },
 		// Recording a trace costs every test about a sixth of its time (grimoire-day on the tablet:

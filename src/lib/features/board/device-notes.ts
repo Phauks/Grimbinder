@@ -15,6 +15,7 @@ import {
 	parseRoomCarry,
 	parseSeatLayout,
 	roomCarry,
+	type RoomCarry,
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
@@ -133,14 +134,27 @@ export const roomMaps = {
 			// Storage full or blocked: the next game starts without the map.
 		}
 	},
-	/** Starts the new game `gameId` in the remembered room, its seats back in their places. */
-	startIn(gameId: GameId, seating: readonly SeatId[]): void {
+	/** The remembered room, read fresh: undefined when there is none (New game's Room map row). */
+	read(): RoomCarry | undefined {
 		try {
 			const raw = globalThis.localStorage?.getItem(ROOM_MAP_KEY);
-			if (raw) seatLayouts.write(gameId, fromRoomCarry(parseRoomCarry(JSON.parse(raw)), seating));
+			const carry = raw ? parseRoomCarry(JSON.parse(raw)) : undefined;
+			return carry?.map.pieces.length ? carry : undefined;
 		} catch {
-			// Unreadable: the game starts without the map.
+			return undefined;
 		}
+	},
+	/**
+	 * Starts the new game `gameId` in the remembered room: its furniture, and with `seated`
+	 * each seat back in the place it had by seating order.
+	 */
+	startIn(gameId: GameId, seating: readonly SeatId[], { seated = true } = {}): void {
+		const carry = this.read();
+		if (carry)
+			seatLayouts.write(
+				gameId,
+				fromRoomCarry(seated ? carry : { map: carry.map, sitting: [] }, seating)
+			);
 	}
 };
 

@@ -16,6 +16,22 @@ describe('room vote choices', () => {
 		).toBe('Whale Buffet · Bad Moon Rising · Seat 7 · Warrens');
 	});
 
+	// Trevor, 2026-12-17: "allow room vote to also vote on the kind of game, not just the
+	// specifics of a clocktower game".
+	it('names the game first, and keeps it in the id', () => {
+		expect(choiceLabel({ game: 'Blood on the Clocktower', mode: 'Sushi Buffet', rules: [] })).toBe(
+			'Blood on the Clocktower · Sushi Buffet'
+		);
+		const choice = { game: 'werewolf', script: 'collection:classic-werewolf', rules: [] };
+		expect(parseChoiceId(choiceId(choice))).toEqual(choice);
+		expect(choiceId({ game: 'mafia', rules: [] })).not.toBe(
+			choiceId({ game: 'werewolf', rules: [] })
+		);
+		expect(isEmptyChoice({ game: 'imposter', rules: [] })).toBe(false);
+		// Rules for one game are still a rules vote, kept with switches.
+		expect(isRulesOnly({ game: 'botc', rules: ['plus-one'] })).toBe(true);
+	});
+
 	it('gives the same id whatever order the rules came in', () => {
 		expect(choiceId({ script: 'tb', rules: ['seat-7', 'plus-one'] })).toBe(
 			choiceId({ script: 'tb', rules: ['plus-one', 'seat-7', 'plus-one'] })

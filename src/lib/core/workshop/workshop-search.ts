@@ -1,0 +1,97 @@
+/**
+ * Search's Workshop table (layout A, Trevor 2026-12-17): the listed items narrowed by the typed
+ * words and the Kind, Game and Tags drop-downs, then sorted by a column.
+ */
+import { foldForSearch } from '#lib/core/text/fold.ts';
+import type { WorkshopItem, WorkshopKind, WorkshopTag } from './workshop.ts';
+
+/** What the drop-downs and search box ask for. `game` is a game id, or undefined for any. */
+export interface WorkshopFilter {
+	term: string;
+	kind?: WorkshopKind;
+	game?: string;
+	/** Every tag picked must be on the item. */
+	tags: readonly WorkshopTag[];
+	/** A character type, as the engine names it, in one game: Characters' Type drop-down. */
+	type?: { game: string; type: string };
+}
+
+/** The game an item is for: its own id when it is a game, so a game is found under itself. */
+export function itemGame(item: WorkshopItem): string | undefined {
+	return item.kind === 'game' ? item.id : item.game;
+}
+
+/**
+ * The items that match. Words match the name, author, tags and the game's name (each word
+ * anywhere, in any order, ignoring case and accents).
+ */
+export function filterItems(
+	items: readonly WorkshopItem[],
+	filter: WorkshopFilter,
+	gameName: (game: string | undefined) => string
+): WorkshopItem[] {
+	const words = foldForSearch(filter.term).split(/\s+/).filter(Boolean);
+	return items.filter((item) => {
+		if (filter.kind && item.kind !== filter.kind) return false;
+		if (filter.game && itemGame(item) !== filter.game) return false;
+		if (!filter.tags.every((tag) => item.tags.includes(tag))) return false;
+		if (filter.type && (item.type !== filter.type.type || item.game !== filter.type.game)) {
+			return false;
+		}
+		if (words.length === 0) return true;
+		const haystack = foldForSearch(
+			[item.name, item.author, ...item.tags, gameName(itemGame(item))].join('\n')
+		);
+		return words.every((word) => haystack.includes(word));
+	});
+}
+
+export type WorkshopSortColumn = 'name' | 'players' | 'downloads' | 'favourites' | 'updated';
+
+export interface WorkshopSort {
+	column: WorkshopSortColumn;
+	descending: boolean;
+}
+
+/** Most downloaded first, as the Workshop lists them. */
+export const DEFAULT_SORT: WorkshopSort = { column: 'downloads', descending: true };
+
+/**
+ * Tapping a header: a new column starts the way people want it most (numbers and dates
+ * biggest or newest first, names A to Z), a second tap turns it round, a third goes back to
+ * most downloaded.
+ */
+export function nextWorkshopSort(current: WorkshopSort, column: WorkshopSortColumn): WorkshopSort {
+	const first = column !== 'name';
+	if (current.column !== column) return { column, descending: first };
+	if (current.descending === first) return { column, descending: !first };
+	return DEFAULT_SORT;
+}
+
+function sortValue(item: WorkshopItem, column: WorkshopSortColumn): number | string {
+	switch (column) {
+		case 'name':
+			return foldForSearch(item.name);
+		case 'players':
+			// An item for any number of players sorts after every range.
+			return item.players ? item.players.min : Number.MAX_SAFE_INTEGER;
+		case 'downloads':
+			return item.downloads;
+		case 'favourites':
+			return item.favourites;
+		case 'updated':
+			return item.updated;
+	}
+}
+
+/** A sorted copy; ties keep the order they came in (most downloaded first). */
+export function sortItems(items: readonly WorkshopItem[], sort: WorkshopSort): WorkshopItem[] {
+	const sign = sort.descending ? -1 : 1;
+	return items
+		.map((item, index) => ({ item, index, value: sortValue(item, sort.column) }))
+		.sort((a, b) => {
+			if (a.value === b.value) return a.index - b.index;
+			return (a.value < b.value ? -1 : 1) * sign;
+		})
+		.map(({ item }) => item);
+}

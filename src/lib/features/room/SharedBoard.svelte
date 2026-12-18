@@ -41,9 +41,23 @@
 		history?: boolean;
 		/** False leaves out the board's toolbar, for a board in a dialog of its own (the final grimoire). */
 		toolbar?: boolean;
+		/**
+		 * The board's height in a box smaller than the screen (Grim view's dialog), in pixels;
+		 * by default the screen's.
+		 */
+		boxHeight?: number;
 	}
 
-	let { shared, onReady, onProblem, over, room, history = false, toolbar = true }: Props = $props();
+	let {
+		shared,
+		onReady,
+		onProblem,
+		over,
+		room,
+		history = false,
+		toolbar = true,
+		boxHeight
+	}: Props = $props();
 
 	let board = $state.raw<Grimoire>();
 	/** The Storyteller's day timer, as sent with the grimoire. */
@@ -101,6 +115,7 @@
 			{over}
 			watchedHistory={history}
 			{toolbar}
+			{boxHeight}
 		/>
 	</ErrorBoundary>
 {/if}

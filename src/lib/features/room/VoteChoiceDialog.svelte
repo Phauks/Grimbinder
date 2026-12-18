@@ -1,10 +1,16 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { choiceId, isEmptyChoice, type VoteChoice } from '#lib/core/sync/vote-choice.ts';
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
+	import { allRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { forGame } from '#lib/features/modes/game-fit.ts';
 	import {
-		choiceId,
-		choiceLabel,
-		isEmptyChoice,
-		type VoteChoice
-	} from '#lib/core/sync/vote-choice.ts';
+		firstChoiceOf,
+		gameOfChoice,
+		gameOptions,
+		isWordGame
+	} from '#lib/features/modes/game-choice.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import type {
 		ScriptChoice,
@@ -13,13 +19,17 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { choiceName, mixesGames } from './choice-name.ts';
 
 	/**
-	 * One choice on the room vote's ballot (Trevor, 2026-11-03, plan M33, mockup B): a script,
-	 * a game mode and special rules, each optional, and the name the ballot will show. "+ New
-	 * choice" opens it empty; a row's pencil opens it on that choice.
+	 * One choice on the room vote's ballot (Trevor, 2026-11-03, plan M33, mockup B): the game
+	 * (Trevor, 2026-12-17: the vote is "also on the kind of game"), then a script, a game mode
+	 * and special rules for that game, each optional, and the name the ballot will show. "+ New
+	 * choice" opens it empty; a row's pencil opens it on that choice. A game with no scripts,
+	 * modes or rules (a secret word game) keeps those controls in place, off.
 	 */
 	interface Props {
 		open: boolean;
@@ -29,57 +39,68 @@
 		choice?: VoteChoice;
 		/** The scripts New game offers, by its own ids, for the script's name. */
 		scripts: ScriptChoiceOption[];
-		/** New game's game modes, Standard first. */
-		modes: { value: string; label: string }[];
-		/** New game's special rules. */
-		rules: { value: string; label: string }[];
-		/** The other choices' ids: the same choice can't be on the ballot twice. */
-		taken: string[];
+		/**
+		 * The ballot's other choices: the same choice can't be on it twice, and the name says
+		 * the game when they are for other games.
+		 */
+		others: VoteChoice[];
 		onSave: (choice: VoteChoice) => void;
 	}
 
-	let {
-		open = $bindable(),
-		number,
-		choice,
-		scripts,
-		modes,
-		rules,
-		taken,
-		onSave
-	}: Props = $props();
+	let { open = $bindable(), number, choice, scripts, others, onSave }: Props = $props();
 
+	let game = $state('botc');
 	let withScript = $state(true);
 	let script = $state<ScriptChoice>('tb');
 	let mode = $state('');
 	let ruleIds = $state<string[]>([]);
 
+	/** The game's own rules; a secret word game has no script, game mode or special rules. */
+	const ruleset = $derived(rulesetById(game));
+	const hasScripts = $derived(!isWordGame(game));
 	/** None first: a choice with no game mode keeps New game's own. */
-	const modeOptions = $derived([{ value: '', label: t('common.none') }, ...modes]);
+	const modes = $derived(ruleset ? modeOptions(ruleset, mode) : []);
+	const modeChoices = $derived([{ value: '', label: t('common.none') }, ...modes]);
+	const rules = $derived(
+		ruleset ? forGame(allRules(), ruleset).map((r) => ({ value: r.id, label: r.name })) : []
+	);
 
 	// Each opening starts from the choice it edits, or from Trouble Brewing alone.
 	$effect(() => {
 		if (!open) return;
-		withScript = choice ? !!choice.script : true;
-		script = (choice?.script as ScriptChoice | undefined) ?? 'tb';
-		mode = choice?.mode ?? '';
-		ruleIds = choice ? [...choice.rules] : [];
+		const from = choice;
+		// Only opening, or another choice, starts it again: never what it reads to start.
+		untrack(() => {
+			const chosen = from?.script as ScriptChoice | undefined;
+			const start = from?.game ?? (chosen ? gameOfChoice(chosen) : 'botc');
+			game = start;
+			withScript = from ? !!from.script : true;
+			script = chosen ?? firstChoiceOf(start) ?? 'tb';
+			mode = from?.mode ?? '';
+			ruleIds = from ? [...from.rules] : [];
+		});
 	});
 
+	/** Another game: its first script, and only the mode and rules it also has. */
+	function chooseGame(next: string) {
+		game = next;
+		if (gameOfChoice(script) !== next) script = firstChoiceOf(next) ?? script;
+		if (!modes.some((m) => m.value === mode)) mode = '';
+		ruleIds = ruleIds.filter((id) => rules.some((r) => r.value === id));
+	}
+
 	const draft = $derived<VoteChoice>({
-		...(withScript ? { script } : {}),
+		game,
+		...(withScript && hasScripts ? { script } : {}),
 		...(mode ? { mode } : {}),
 		rules: rules.map((r) => r.value).filter((id) => ruleIds.includes(id))
 	});
 	const label = $derived(
-		choiceLabel({
-			script:
-				draft.script && (scripts.find((s) => s.value === draft.script)?.label ?? draft.script),
-			mode: draft.mode && modes.find((m) => m.value === draft.mode)?.label,
-			rules: draft.rules.map((id) => rules.find((r) => r.value === id)?.label ?? id)
-		})
+		choiceName(draft, { scripts, modes, rules }, mixesGames([...others, draft]))
 	);
-	const savable = $derived(!isEmptyChoice(draft) && !taken.includes(choiceId(draft)));
+	const savable = $derived(
+		!isEmptyChoice(draft) && !others.some((c) => choiceId(c) === choiceId(draft))
+	);
 
 	function setRule(id: string, on: boolean) {
 		ruleIds = on ? [...ruleIds, id] : ruleIds.filter((r) => r !== id);
@@ -106,23 +127,34 @@
 			<span class="muted">{t('room.scriptVote.onBallot')}</span>
 			<span class:muted={!label}>{label || t('common.none')}</span>
 		</p>
+		<!-- The game first, as on New game (Trevor, 2026-12-17). -->
+		<Select
+			label={t('modes.game')}
+			options={gameOptions()}
+			value={game}
+			onChange={chooseGame}
+			testid="vote-choice-game"
+		/>
 		<Toggle
 			label={t('room.scriptVote.withScript')}
-			checked={withScript}
+			checked={withScript && hasScripts}
+			disabled={!hasScripts}
 			onChange={(on) => (withScript = on)}
 		/>
 		<!-- Kept in place while off, so nothing moves (Trevor: no reflow). -->
-		<div class="script" class:off={!withScript} inert={!withScript}>
+		<div class="script" class:off={!withScript || !hasScripts} inert={!withScript || !hasScripts}>
 			<ScriptPicker
 				label={t('room.scriptVote.subject.script')}
 				value={script}
 				onChange={(v) => (script = v)}
+				game={hasScripts ? game : undefined}
 			/>
 		</div>
 		<Select
 			label={t('room.scriptVote.subject.mode')}
-			options={modeOptions}
+			options={modeChoices}
 			value={mode}
+			disabled={!ruleset}
 			onChange={(v) => (mode = v)}
 		/>
 		<fieldset class="rules">
@@ -133,6 +165,8 @@
 					checked={ruleIds.includes(rule.value)}
 					onChange={(on) => setRule(rule.value, on)}
 				/>
+			{:else}
+				<NoneState />
 			{/each}
 		</fieldset>
 		<ModalActions submit disabled={!savable} onCancel={() => (open = false)} />
