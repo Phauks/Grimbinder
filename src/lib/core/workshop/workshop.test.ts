@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	allNeeds,
+	canonicalJson,
 	fitsKind,
 	itemFacets,
 	MAX_ART_FILE,
@@ -8,7 +9,8 @@ import {
 	MAX_TESTS,
 	MAX_NAME,
 	parseItemPath,
-	readPublish
+	readPublish,
+	workshopChecksum
 } from './workshop.ts';
 
 const art = {
@@ -32,7 +34,8 @@ const mode = {
 	notes: 'First version.',
 	listed: true,
 	needs: ['abcdefghij'],
-	file: { id: 'lantern-festival', name: 'Lantern Festival', setup: {} }
+	file: { id: 'lantern-festival', name: 'Lantern Festival', setup: {} },
+	checksum: `sha256-${'0'.repeat(64)}`
 };
 
 describe('readPublish', () => {
@@ -184,5 +187,35 @@ describe('allNeeds', () => {
 
 	it('leaves out items no longer published, and never loops', () => {
 		expect(allNeeds('a', (id) => ({ a: ['gone', 'b'], b: ['a'] })[id])).toEqual(['b']);
+	});
+});
+
+describe('checksums', () => {
+	it('refuses a publish without a well-formed checksum', () => {
+		expect(readPublish({ ...mode, checksum: undefined })).toBeUndefined();
+		expect(readPublish({ ...mode, checksum: 'md5-abc' })).toBeUndefined();
+		expect(readPublish({ ...mode, checksum: `sha256-${'A'.repeat(64)}` })).toBeUndefined();
+	});
+
+	it('writes the same data the same way whatever order its keys came in', () => {
+		expect(canonicalJson({ b: [1, { d: 'x', c: null }], a: true })).toBe(
+			'{"a":true,"b":[1,{"c":null,"d":"x"}]}'
+		);
+		expect(canonicalJson({ a: undefined, b: 1 })).toBe('{"b":1}');
+	});
+
+	it('gives one SHA-256 for a file however it was sent, and another when it changes', async () => {
+		const sum = await workshopChecksum({ id: 'x', name: 'X' });
+		expect(sum).toMatch(/^sha256-[0-9a-f]{64}$/);
+		expect(await workshopChecksum(JSON.parse('{"name":"X","id":"x"}'))).toBe(sum);
+		expect(await workshopChecksum({ id: 'x', name: 'Y' })).not.toBe(sum);
+		expect(await workshopChecksum({ id: 'x', name: 'X' }, { tests: [] })).not.toBe(sum);
+	});
+
+	it('is SHA-256 of the canonical JSON, so any tool can check it', async () => {
+		// echo -n '{"file":"abc"}' | sha256sum
+		expect(await workshopChecksum('abc')).toBe(
+			'sha256-71349a96fa33705691d6a81eaea898d9f6e22e758246353fbd93f05d5c586799'
+		);
 	});
 });

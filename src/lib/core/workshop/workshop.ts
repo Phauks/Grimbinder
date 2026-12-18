@@ -110,6 +110,11 @@ export interface WorkshopPublish {
 	tests?: unknown;
 }
 
+/** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
+export interface WorkshopPublishRequest extends WorkshopPublish {
+	checksum: string;
+}
+
 /** One item, as Search lists it. */
 export interface WorkshopItem {
 	id: string;
@@ -146,6 +151,8 @@ export interface WorkshopVersion {
 	notes: string;
 	/** Its file is still kept, so it can be downloaded. */
 	kept: boolean;
+	/** The checksum of its file and tests (`workshopChecksum`), while they are kept. */
+	checksum?: string;
 }
 
 /** `GET /api/workshop/items/<id>`: an item's page. */
@@ -176,6 +183,11 @@ export interface WorkshopDownload {
 	file: unknown;
 	/** The version's tests file, when its author published one. */
 	tests?: unknown;
+	/**
+	 * The checksum of `file` and `tests` (`workshopChecksum`), taken when the version was
+	 * published; the app checks it before anything reaches the Library.
+	 */
+	checksum: string;
 }
 
 /** `GET /api/workshop/mine`: what the signed-in account published and favourited. */
@@ -270,7 +282,7 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
  * The publish request in `body`, checked; undefined when any part is missing or wrong. The
  * file's own contents are the app's to check when it opens: here only its shape and size.
  */
-export function readPublish(body: unknown): WorkshopPublish | undefined {
+export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!isObject(body)) return undefined;
 	const kind = WORKSHOP_KINDS.find((k) => k === body.kind);
 	const name = text(body.name, MAX_NAME);
@@ -305,6 +317,7 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 		return undefined;
 	}
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
+	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
 
 	return {
 		...(body.id === undefined ? {} : { id: body.id as string }),
@@ -318,7 +331,8 @@ export function readPublish(body: unknown): WorkshopPublish | undefined {
 		listed: body.listed,
 		needs: needs as string[],
 		file: body.file,
-		...(body.tests === undefined ? {} : { tests: body.tests })
+		...(body.tests === undefined ? {} : { tests: body.tests }),
+		checksum: body.checksum
 	};
 }
 
@@ -350,4 +364,33 @@ export function allNeeds(id: string, needsOf: (id: string) => string[] | undefin
 	};
 	visit(id);
 	return order;
+}
+
+/** A checksum's shape: the hash's name, then its 64 hex digits. */
+const CHECKSUM = /^sha256-[0-9a-f]{64}$/;
+
+/**
+ * `value` as JSON with every object's keys in order, so the same data always gives the same
+ * text, whichever order a sender wrote its keys in.
+ */
+export function canonicalJson(value: unknown): string {
+	if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+	if (isObject(value)) {
+		const keys = Object.keys(value)
+			.filter((key) => value[key] !== undefined)
+			.sort();
+		return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
+	}
+	return JSON.stringify(value) ?? 'null';
+}
+
+/**
+ * The checksum of one version (Trevor, 2026-12-18: "all downloads should have a checksum"):
+ * SHA-256 of its file and tests as canonical JSON. Publish sends it, the Workshop checks and
+ * keeps it, and the app checks a download against it before anything reaches the Library.
+ */
+export async function workshopChecksum(file: unknown, tests?: unknown): Promise<string> {
+	const text = canonicalJson(tests === undefined ? { file } : { file, tests });
+	const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+	return `sha256-${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }

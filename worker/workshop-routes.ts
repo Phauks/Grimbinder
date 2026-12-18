@@ -10,6 +10,7 @@ import {
 	MAX_TESTS,
 	parseItemPath,
 	readPublish,
+	workshopChecksum,
 	WORKSHOP_API,
 	WORKSHOP_LIST_API,
 	WORKSHOP_MINE_API,
@@ -87,6 +88,10 @@ export async function handleWorkshop(
 			await readBody(request, MAX_ART_FILE + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000)
 		);
 		if (!item) return fail(400, 'This cannot be published.');
+		// What arrived is what the app checked and summed: nothing changed on the way.
+		if ((await workshopChecksum(item.file, item.tests)) !== item.checksum) {
+			return fail(400, 'This did not arrive whole. Try again.');
+		}
 		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
 	}
 
