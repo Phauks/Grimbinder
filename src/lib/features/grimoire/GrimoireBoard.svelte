@@ -151,6 +151,7 @@
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
+	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
 
 	interface Props {
 		grimoire: Grimoire;
@@ -842,6 +843,7 @@
 						: undefined}
 				/>
 			{/if}
+			{#if !watching}<BoardCentreCall />{/if}
 			<BoardSeats
 				{grimoire}
 				{shown}

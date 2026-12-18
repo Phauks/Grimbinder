@@ -16,6 +16,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
+	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
@@ -105,10 +107,7 @@
 		fullScreen?: boolean;
 		/** More of that corner, before Full screen; told whether the town fills the screen. */
 		corner?: Snippet<[boolean]>;
-		/**
-		 * The player screen's notebook key: with no room and no Storyteller's town, the player
-		 * keeps their own town under it (plan M55, a players-only game).
-		 */
+		/** The notebook key: with no room or Storyteller's town, the player's own town (plan M55). */
 		localKey?: string;
 	}
 
@@ -168,10 +167,8 @@
 		reminders.load(kept);
 		book = kept ? seatNotes(kept) : undefined;
 	});
-	/**
-	 * The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
-	 * on, the town shows only what the table knows, with none of this player's guesses or notes.
-	 */
+	// The eye (Trevor, 2026-10-26: "Hide grim guesses, eyeball feature like we use in notes"):
+	// on, the town shows only what the table knows, with none of this player's guesses or notes.
 	const hiding = $derived(playerSettings.current.hideGuesses);
 	const notes = $derived(hiding ? {} : (book?.notes ?? {}));
 	/** The player's own reminders, hidden by the eye with their guesses. */
@@ -474,6 +471,7 @@
 					onfail={() => (logoFailed = true)}
 				/>
 			{/if}
+			{#if !display}<BoardCentreCall />{/if}
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
@@ -519,7 +517,9 @@
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						marks={notes[seat.seatId] ? marks : undefined}
+						{camera}
 					/>
+					{#snippet camera(covers: boolean)}<SeatCamera seatId={seat.seatId} {covers} />{/snippet}
 					{#snippet marks()}
 						<!-- The board's own mark (SeatNoteMark): tapping it opens the note, as on the board. -->
 						<SeatNoteMark />

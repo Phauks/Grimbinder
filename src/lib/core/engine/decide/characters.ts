@@ -5,6 +5,7 @@ import {
 	isOnScript,
 	registersAsDead,
 	replacedBy,
+	typeJoins,
 	typeOf
 } from '#lib/core/model/index.ts';
 import { extraEvilPlayers } from '#lib/core/rules/setup/extra-evil.ts';
@@ -80,7 +81,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 	AssignCharacter(game, command, ctx, warn) {
 		const seat = seatOf(game, command.seatId);
 		const character = seatableCharacter(ctx, command.characterId);
-		if (character.type !== 'traveller' && !isOnScript(game.script, character.id)) {
+		if (!typeJoins(game, character.type) && !isOnScript(game.script, character.id)) {
 			warn('not-on-script', `${character.name} is not on the script`, [character.id]);
 		}
 		const elsewhere = game.seating.some(
@@ -134,7 +135,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 			reminderId: r.reminderId
 		}));
 		// Only a Traveller sits out (Trevor, 2026-11-02): any other character comes into play.
-		if (seat.notInPlay && character.type !== 'traveller') {
+		if (seat.notInPlay && !typeJoins(game, character.type)) {
 			lifted.push({ type: 'SeatInPlaySet', seatId: seat.seatId, inPlay: true });
 		}
 		return [assigned, ...lifted];
@@ -330,7 +331,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 		const seat = seatOf(game, command.seatId);
 		const character = seatableCharacter(ctx, command.characterId);
 		if (!seat.dead) refuse('not-dead', 'only a dead player is reincarnated');
-		if (character.type !== 'traveller')
+		if (!typeJoins(game, character.type))
 			warn('not-traveller', `${character.name} is not a Traveller`);
 		const elsewhere = game.seating.some(
 			(id) => id !== seat.seatId && game.seats[id].characterId === character.id

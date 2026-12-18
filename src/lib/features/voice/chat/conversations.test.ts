@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_COMMUNICATION, STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
+import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { conversationsOf, unreadCount, type ChatSource } from './conversations.ts';
+
+const line = (id: string, from: string, at: number): ChatLine => ({
+	id,
+	from,
+	at,
+	text: id,
+	scope: 'town'
+});
+
+const view: VoiceView = {
+	phase: 'day',
+	rooms: [{ id: 'r1', name: 'Library' }],
+	people: { r1: ['cal'] },
+	here: 'town',
+	communication: DEFAULT_COMMUNICATION
+};
+
+const source: ChatSource = {
+	you: 'ann',
+	view,
+	names: { ann: 'Ann', ben: 'Ben', cal: 'Cal', dee: 'Dee' },
+	chat: [line('a', 'ben', 10), line('b', 'ann', 11), line('c', 'dee', 12)],
+	canChat: true,
+	spectatorChat: [],
+	canSpectatorChat: false,
+	privateChats: { cal: [line('p', 'cal', 5)] },
+	privateTo: ['ben', STORYTELLER]
+};
+
+describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', () => {
+	it('lists where you are, then the Storyteller, then people by name', () => {
+		const chats = conversationsOf(source);
+		expect(chats.map((c) => [c.id, c.title, c.canSend])).toEqual([
+			['room', 'Town', true],
+			[STORYTELLER, 'Storyteller', true],
+			['ben', 'Ben', true],
+			// Messages from Cal stay, though the rules no longer let you write back.
+			['cal', 'Cal', false]
+		]);
+	});
+
+	it('counts what others said since you last read each chat', () => {
+		expect(conversationsOf(source).find((c) => c.id === 'room')?.unread).toBe(2);
+		expect(conversationsOf(source, { room: 10 }).find((c) => c.id === 'room')?.unread).toBe(1);
+		expect(unreadCount(source, { room: 12 })).toBe(1);
+	});
+
+	it('mentions only people who read the chat: Town leaves out those in a room', () => {
+		const room = conversationsOf(source)[0];
+		expect(room.people).toEqual([STORYTELLER, 'ben', 'dee']);
+		const library = conversationsOf({ ...source, view: { ...view, here: 'r1' } })[0];
+		expect(library.title).toBe('Library');
+		expect(library.people).toEqual([STORYTELLER, 'cal', 'ben', 'dee']);
+	});
+
+	it('has no room chat in a game without typed chat, and a spectators chat only for them', () => {
+		const off = { ...DEFAULT_COMMUNICATION.day, chat: 'off' as const };
+		const silent = { ...view, communication: { ...view.communication, day: off, night: off } };
+		expect(conversationsOf({ ...source, view: silent, chat: [] }).map((c) => c.id)).not.toContain(
+			'room'
+		);
+		expect(conversationsOf({ ...source, canSpectatorChat: true }).map((c) => c.id)).toContain(
+			'spectators'
+		);
+	});
+});

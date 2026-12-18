@@ -10,6 +10,15 @@ import { lookForNewerBuild } from './newer-build.ts';
 
 export type RoomStatus = 'connecting' | 'open' | 'offline' | 'refused' | 'closed';
 
+/**
+ * Online play's call (features/voice) riding a room's socket, so a device keeps one socket per
+ * room: it hears the room's `voice-*` messages, and each (re)open, to ask for voice again.
+ */
+export interface VoiceListener {
+	receive(message: ServerMessage): void;
+	opened(): void;
+}
+
 const MAX_BACKOFF_MS = 15_000;
 
 export class RoomSocket {
@@ -25,6 +34,7 @@ export class RoomSocket {
 	#attempt = 0;
 	#stopped = false;
 	#unregister: () => void;
+	#voice: VoiceListener | undefined;
 
 	/**
 	 * `onOpen` runs after each hello, to resend what the room may have missed. `path` is the
@@ -60,6 +70,15 @@ export class RoomSocket {
 		return true;
 	}
 
+	/** Hands the room's voice messages to `listener` until the returned function is called. */
+	listenForVoice(listener: VoiceListener): () => void {
+		this.#voice = listener;
+		if (this.#ws?.readyState === WebSocket.OPEN) listener.opened();
+		return () => {
+			if (this.#voice === listener) this.#voice = undefined;
+		};
+	}
+
 	stop(): void {
 		this.#stopped = true;
 		this.#unregister();
@@ -78,6 +97,7 @@ export class RoomSocket {
 			this.#attempt = 0;
 			ws.send(JSON.stringify(this.#hello));
 			this.#onOpen?.();
+			this.#voice?.opened();
 		};
 		ws.onmessage = (event) => {
 			let message: ServerMessage;
@@ -98,7 +118,9 @@ export class RoomSocket {
 			} else {
 				this.status = 'open';
 			}
-			this.#onMessage(message);
+			// The room's own protocol doesn't list the call's messages.
+			if ((message.type as string).startsWith('voice-')) this.#voice?.receive(message);
+			else this.#onMessage(message);
 		};
 		ws.onclose = () => {
 			if (this.#ws !== ws || this.#stopped) return;
