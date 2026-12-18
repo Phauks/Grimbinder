@@ -1,3 +1,12 @@
+<script lang="ts" module>
+	/**
+	 * The room whose Game over sheet is open. Kept outside the panel: when the game screen
+	 * finishes loading, the page moves the room's row and this panel starts again, and a sheet
+	 * opened on Join game meanwhile closed with it.
+	 */
+	let ratingRoom = $state<string>();
+</script>
+
 <script lang="ts">
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -191,7 +200,14 @@
 	// Specters: a spectators' vote opens over the page, once for each new vote.
 	const vote = $derived(view?.vote);
 	let voting = $state(false);
-	let rating = $state(false);
+	const rating = {
+		get open() {
+			return !!valid && ratingRoom === valid;
+		},
+		set open(on: boolean) {
+			ratingRoom = on && valid ? valid : undefined;
+		}
+	};
 	let seenVote: string | undefined;
 	$effect(() => {
 		const id = vote?.voteId;
@@ -492,7 +508,7 @@
 		{link}
 		choosing={!!view?.choosing}
 		over={view?.ended}
-		rate={view?.endedGameId ? () => (rating = true) : undefined}
+		rate={view?.endedGameId ? () => (rating.open = true) : undefined}
 		character={view?.role ? () => yourCharacter?.show() : undefined}
 		characterUntil={view?.roleUntil}
 		selectSeat={askSeat}
@@ -532,7 +548,7 @@
 	</ul>
 </Dialog>
 
-{#if player}<FeedbackSheet {player} bind:open={rating} />{/if}
+{#if player}<FeedbackSheet {player} bind:open={rating.open} />{/if}
 {#if player}<TransferClaimDialog bind:open={offerOpen} roomCode={player.code} offered />{/if}
 
 <style>
