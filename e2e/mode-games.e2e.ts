@@ -49,7 +49,7 @@ test(
 		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
-			'Blood on the Clocktower, version 6 (this app plays version 5)'
+			'Blood on the Clocktower, version 7 (this app plays version 6)'
 		);
 	}
 );
