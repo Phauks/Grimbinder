@@ -34,6 +34,8 @@ import {
 	showScriptVoteTally,
 	openVote,
 	parseClientMessage,
+	partyAct,
+	partyHostMessage,
 	setLook,
 	playerView,
 	publish,
@@ -88,8 +90,10 @@ import {
 } from './room-friends.ts';
 import {
 	closeSocket,
+	hostConnected,
 	memberSockets,
 	openAdmins,
+	presentMembers,
 	refuseRemoved,
 	send,
 	sendText,
@@ -120,6 +124,7 @@ import {
 import * as voice from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
+import { cryptoRandom } from './random.ts';
 
 export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
 	ROOMS: DurableObjectNamespace<Room>;
@@ -221,8 +226,8 @@ export class Room extends DurableObject<RoomEnv> {
 		const expires = await this.ctx.storage.getAlarm();
 		const active = expires === null ? Date.now() : expires - ROOM_IDLE_MS;
 		return liveGame(code, room, script?.script, {
-			phones: this.present().size,
-			storyteller: this.storytellerHere(),
+			phones: presentMembers(this.ctx).size,
+			storyteller: hostConnected(this.ctx),
 			games: await gamesRun(this.ctx.storage),
 			active,
 			...(opened === undefined ? {} : { opened })
@@ -232,14 +237,6 @@ export class Room extends DurableObject<RoomEnv> {
 	/** A finished game to the admins' history, after this message is answered. */
 	private sendToHistory(game: LedgerGame | undefined): void {
 		if (game) this.ctx.waitUntil(sendFinished(this.env, game));
-	}
-
-	/** Whether the Storyteller's device is connected now. */
-	private storytellerHere(): boolean {
-		return this.ctx.getWebSockets().some((socket) => {
-			const who = socket.deserializeAttachment() as Attachment | null;
-			return who?.role === 'host' && socket.readyState === WebSocket.OPEN;
-		});
 	}
 
 	/** The account in a seat or the Storyteller's, for `requester` to friend (room-accounts.ts). */
@@ -337,7 +334,7 @@ export class Room extends DurableObject<RoomEnv> {
 				// Its app says whether it shows players' messages; phones offer to send one only then.
 				const built = setInbox(setStorytellerBuild(room, message.builtAt), message.inbox);
 				if (built !== room) await this.save((room = built));
-				send(ws, hostView(room, this.present()));
+				send(ws, hostView(room, presentMembers(this.ctx)));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
 				await tellTowns(this.ctx, { to: ws });
 				if (openAdmins(this.ctx) > 0) send(ws, { type: 'grimoire-wanted', on: true });
@@ -354,7 +351,7 @@ export class Room extends DurableObject<RoomEnv> {
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
 			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId)) return;
-			const joined = join(room, memberId, this.present());
+			const joined = join(room, memberId, presentMembers(this.ctx));
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });
 				closeSocket(ws, 4429, 'Room full');
@@ -366,7 +363,7 @@ export class Room extends DurableObject<RoomEnv> {
 			// Saved even when nothing changed, so the Storyteller sees this phone is here now. A
 			// phone built after the Storyteller's app tells it there is an update to look for.
 			await this.save(markHere(setNewestBuild(joined, message.builtAt), memberId));
-			await notePhones(this.ctx.storage, this.present().size);
+			await notePhones(this.ctx.storage, presentMembers(this.ctx).size);
 			const script = await this.ctx.storage.get<ScriptView>('script');
 			if (script) send(ws, script);
 			// A phone joining after the Storyteller shared the finished grimoire gets it too.
@@ -457,6 +454,10 @@ export class Room extends DurableObject<RoomEnv> {
 				const wish = sitWish(room, id, message);
 				if (wish) this.toHosts(JSON.stringify(wish));
 				return;
+			} else if (message.type === 'party-act') {
+				const next = partyAct(room, { memberId: id }, message.action, cryptoRandom, Date.now());
+				if (next === room) return;
+				room = next;
 			} else if (message.type === 'push') {
 				return setRoomPushAddress(this.ctx.storage, id, message.address);
 			} else if (message.type === 'showing') {
@@ -473,7 +474,7 @@ export class Room extends DurableObject<RoomEnv> {
 			case 'publish':
 				if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
 				if (room.gameId !== message.gameId) await restartStorytellers(this.ctx);
-				room = publish(room, message.gameId, message.state, this.present());
+				room = publish(room, message.gameId, message.state, presentMembers(this.ctx));
 				await this.dropReveal(room);
 				this.sendToHistory(
 					await notePublished(
@@ -481,7 +482,7 @@ export class Room extends DurableObject<RoomEnv> {
 						this.env,
 						await this.ctx.storage.get<string>('code'),
 						room,
-						this.present().size,
+						presentMembers(this.ctx).size,
 						Date.now()
 					)
 				);
@@ -666,6 +667,12 @@ export class Room extends DurableObject<RoomEnv> {
 			case 'town-sound':
 				playTownSound(this.ctx, message);
 				return;
+			case 'party':
+			case 'party-start':
+			case 'party-act':
+			case 'party-close':
+				room = partyHostMessage(room, message, () => crypto.randomUUID(), cryptoRandom, Date.now());
+				break;
 			case 'close':
 				this.broadcastClosed('Room closed');
 				await this.forget('closed', Date.now());
@@ -706,20 +713,9 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 	}
 
-	/** The members with a phone connected now, leaving out one that is going. */
-	private present(going?: WebSocket): Set<string> {
-		const ids = new Set<string>();
-		for (const socket of this.ctx.getWebSockets()) {
-			const who = socket.deserializeAttachment() as Attachment | null;
-			if (who?.role === 'player' && socket !== going && socket.readyState === WebSocket.OPEN)
-				ids.add(who.memberId);
-		}
-		return ids;
-	}
-
 	/** Sends the Storyteller's device its view, without storing anything. */
 	private tellHost(room: RoomState, going?: WebSocket): void {
-		this.toHosts(JSON.stringify(hostView(room, this.present(going))));
+		this.toHosts(JSON.stringify(hostView(room, presentMembers(this.ctx, going))));
 	}
 
 	private toHosts(text: string): void {
@@ -731,7 +727,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Sends each phone its view again, without storing anything: who is here has changed. */
 	private tellPlayers(room: RoomState, going: WebSocket): void {
-		const present = this.present(going);
+		const present = presentMembers(this.ctx, going);
 		for (const socket of this.ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
 			if (who?.role === 'player' && socket !== going)
@@ -742,7 +738,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** Phones with Grim view connected now, leaving out one that is going. */
 	private watchers(room: RoomState, going?: WebSocket): number {
 		const viewers = grimViewersOf(room);
-		return [...this.present(going)].filter((id) => viewers.includes(id)).length;
+		return [...presentMembers(this.ctx, going)].filter((id) => viewers.includes(id)).length;
 	}
 
 	/** Tells the Storyteller's device whether an admin wants the whole grimoire now. */
@@ -767,7 +763,7 @@ export class Room extends DurableObject<RoomEnv> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
 		voice.followVoiceRoster({ ctx: this.ctx, env: this.env }, room);
-		const present = this.present();
+		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));
 		for (const socket of this.ctx.getWebSockets()) {
