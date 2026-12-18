@@ -86,7 +86,7 @@
 			flush: true,
 			align: 'end',
 			width: '10.5rem',
-			wide: true,
+			wider: true,
 			value: (i) => i.favourites
 		},
 		{
@@ -95,7 +95,7 @@
 			sortable: true,
 			flush: true,
 			width: '10rem',
-			wide: true,
+			wider: true,
 			value: (i) => i.updated
 		}
 	]);
