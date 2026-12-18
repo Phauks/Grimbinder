@@ -77,6 +77,9 @@ export const ICON_SLOTS = {
 	/** The call bar in a game (online play, Trevor 2026-12-17: "i meant actual in-game"). */
 	mic: { label: 'Microphone on', choices: ['ph:microphone'] },
 	camera: { label: 'Camera', choices: ['ph:video-camera'] },
+	/** Pins a face first among the call's faces, several at once (Trevor, 2026-12-17). */
+	pinFace: { label: 'Pin', choices: ['ph:push-pin'] },
+	unpinFace: { label: 'Unpin', choices: ['ph:push-pin-slash'] },
 	/** Where this device shows the call's faces (Trevor, 2026-12-17: "We need options, alternative views"). */
 	cameraView: { label: 'Where faces show', choices: ['ph:squares-four', 'ph:sidebar-simple'] },
 	/**

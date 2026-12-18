@@ -50,10 +50,10 @@
 		z-index: var(--z-above);
 		pointer-events: none;
 	}
-	/* Each 4:3, as wide as two of its own buttons and a gap at least, a quarter of the board at most. */
+	/* Each as wide as two of its own buttons and a gap at least (with room for a circle's
+	   curve), a quarter of the board at most; its frame's shape sets its height. */
 	.tile {
-		inline-size: clamp(calc(2 * var(--tap-target) + 3 * var(--space-1)), 24cqmin, 24vmin);
-		aspect-ratio: 4 / 3;
+		inline-size: clamp(calc(3 * var(--tap-target)), 24cqmin, 24vmin);
 		pointer-events: auto;
 	}
 </style>

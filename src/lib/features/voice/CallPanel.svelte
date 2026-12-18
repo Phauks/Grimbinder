@@ -2,8 +2,10 @@
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { callFaces, ownFace, type CallFace } from './call-faces.ts';
+	import { dragReorder } from '#lib/ui/drag-reorder.ts';
+	import { arrangeFaces, callFaces, ownFace, type CallFace } from './call-faces.ts';
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
 	import OwnFace from './OwnFace.svelte';
@@ -26,9 +28,16 @@
 	}
 	let { call, layout }: Props = $props();
 
-	const faces = $derived(callFaces(facesOf(call), false));
+	const all = $derived(callFaces(facesOf(call), false));
+	const faces = $derived(arrangeFaces(all, call.pinned, call.order, call.spotlit));
+	const reorder = (id: string, onto: string) =>
+		call.arrange(
+			id,
+			onto,
+			faces.map((face) => face.id)
+		);
 	const own = $derived(ownFace(facesOf(call)));
-	const spotlit = $derived(faces.find((face) => face.id === call.spotlit));
+	const spotlit = $derived(all.find((face) => face.id === call.spotlit));
 	const unavailable = $derived(call.status === 'unavailable' || call.status === 'failed');
 
 	function nameOf(face: CallFace): string {
@@ -68,17 +77,30 @@
 			{/if}
 			<ul class="tiles">
 				{#each faces as face (face.id)}
-					<li data-spot={face.id === call.spotlit || undefined}>
+					{@const pinned = call.pinned.includes(face.id)}
+					<li
+						data-pinned={pinned || undefined}
+						data-reorder-id={face.id}
+						data-testid="call-tile"
+						{@attach dragReorder({ id: face.id, onmove: reorder })}
+					>
 						<button
 							type="button"
-							aria-pressed={face.id === call.spotlit}
-							aria-label={face.id === call.spotlit
-								? t('voice.call.spotlit', { name: nameOf(face) })
-								: t('voice.call.spotlight', { name: nameOf(face) })}
+							class="enlarge"
+							aria-label={t('voice.call.spotlight', { name: nameOf(face) })}
 							onclick={() => tap(face)}
 						>
 							<CallFaceView {face} speaking={call.speaking.includes(face.id)} {...marks(face)} />
 						</button>
+						<span class="pin"
+							><IconButton
+								icon={pinned ? 'unpinFace' : 'pinFace'}
+								label={t(pinned ? 'voice.call.unpin' : 'voice.call.pin', { name: nameOf(face) })}
+								aria-pressed={pinned}
+								data-testid="call-pin"
+								onclick={() => call.pin(face.id, !pinned)}
+							/></span
+						>
 					</li>
 				{/each}
 				<li><OwnFace {call} face={own} /></li>
@@ -108,18 +130,25 @@
 		grid-template-columns: 1fr;
 	}
 	li {
-		aspect-ratio: 4 / 3;
-	}
-	li {
 		position: relative;
 		min-inline-size: 0;
 		border-radius: var(--radius-md);
 	}
-	li[data-spot] {
-		outline: calc(0.15 * var(--u)) solid var(--accent);
-		outline-offset: calc(-0.15 * var(--u));
+	/* Each face's pin, in its top corner, clear of the name at its foot. */
+	.pin {
+		position: absolute;
+		inset-inline-start: var(--space-1);
+		inset-block-start: var(--space-1);
+		z-index: var(--z-above);
 	}
-	li > button {
+	/* Being dragged to another place (dragReorder): lifted above the others. */
+	li:global([data-reordering]) {
+		z-index: var(--z-above-2);
+		scale: 1.05;
+		box-shadow: var(--shadow);
+		cursor: grabbing;
+	}
+	li > .enlarge {
 		all: unset;
 		display: block;
 		inline-size: 100%;
@@ -128,15 +157,12 @@
 		cursor: pointer;
 		border-radius: var(--radius-md);
 	}
-	li > button:focus-visible {
+	li > .enlarge:focus-visible {
 		box-shadow: var(--focus-glow);
 	}
 	.spot {
 		display: grid;
 		gap: var(--space-1);
-	}
-	.big {
-		aspect-ratio: 4 / 3;
 	}
 	.spot-bar {
 		display: flex;

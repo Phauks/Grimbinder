@@ -58,10 +58,6 @@
 	}
 	.big {
 		inline-size: 100%;
-		aspect-ratio: 4 / 3;
-		border-radius: var(--radius-md);
-		outline: calc(0.15 * var(--u)) solid var(--accent);
-		outline-offset: calc(-0.15 * var(--u));
 	}
 	.bar {
 		display: flex;

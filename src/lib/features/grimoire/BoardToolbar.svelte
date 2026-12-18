@@ -178,7 +178,7 @@
 		/* A fixed height, so swapping in the arranging controls never moves the board. */
 		flex: none;
 		box-sizing: border-box;
-		height: calc(var(--tap-target) + var(--space-2));
+		height: var(--board-toolbar-height);
 		display: flex;
 		align-items: center;
 		/* One spacing step everywhere (Trevor, 2026-10-16): the same inset from the screen's

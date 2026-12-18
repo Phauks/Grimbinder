@@ -4,6 +4,7 @@
  * device's microphone and camera, and receives the tracks the room offers it. The room decides
  * what arrives; this side only answers its offers, so it can't pick who to hear.
  */
+import { moveOnto } from '#lib/ui/drag-reorder.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { ROOM_PROTOCOL, type ClientMessage, type ServerMessage } from '#lib/core/sync/room.ts';
 import type {
@@ -135,6 +136,38 @@ export class VoiceCall implements KeptCall {
 	spectatorChatRefused = $state(false);
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
+	/**
+	 * Faces this device keeps first, in the order pinned (Trevor, 2026-12-17: "allow pinning
+	 * multiples"; "enlarging is not pinning"). This device's own choice: the room never hears it.
+	 */
+	pinned = $state<string[]>([]);
+
+	/**
+	 * The order this device dragged the other faces into (Trevor, 2026-12-17: "allow dragging to
+	 * rearrange players"), by speaker id; faces it never placed follow in the room's order.
+	 */
+	order = $state<string[]>([]);
+
+	/** Pins `speaker`'s face first, after any pinned before, or unpins it. */
+	pin(speaker: string, on: boolean): void {
+		const others = this.pinned.filter((id) => id !== speaker);
+		this.pinned = on ? [...others, speaker] : others;
+	}
+	/**
+	 * Moves `speaker`'s face to where `onto`'s is, among the faces `shown` now: among the pinned
+	 * when both are pinned, else among the rest.
+	 */
+	arrange(speaker: string, onto: string, shown: readonly string[]): void {
+		if (this.pinned.includes(speaker) && this.pinned.includes(onto)) {
+			this.pinned = moveOnto(this.pinned, speaker, onto);
+		} else {
+			this.order = moveOnto(
+				shown.filter((id) => !this.pinned.includes(id)),
+				speaker,
+				onto
+			);
+		}
+	}
 	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
 	reported = $state<string[]>([]);
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */

@@ -268,7 +268,7 @@
 		};
 	});
 	const gameCall = followGameCall(
-		() => callRoom && { socket: callRoom.voiceSocket, code: callRoom.code },
+		() => callRoom && { socket: callRoom.voiceSocket, code: callRoom.code, player: callRoom },
 		'player'
 	);
 	watchModeration(() => gameCall.call);

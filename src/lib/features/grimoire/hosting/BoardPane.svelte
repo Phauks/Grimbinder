@@ -72,7 +72,8 @@
 		label={t('room.players.pane')}
 		room="var(--board-room)"
 		solid
-		pane={beside ? pane : undefined}><CallBeside>{@render children()}</CallBeside></BesidePane
+		pane={beside ? pane : undefined}
+		><CallBeside toolbar>{@render children()}</CallBeside></BesidePane
 	>
 </div>
 

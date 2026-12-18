@@ -107,6 +107,9 @@
 	--ghost-vote: rgb(244 236 218);
 	--ghost-vote-rim: rgb(232 222 200);
 	--ghost-vote-badge: rgb(16 12 20);
+	/* The Storyteller board's toolbar row (BoardToolbar): a fixed height, so the call's column
+	   beside the board starts under it and never covers a control (CallBeside). */
+	--board-toolbar-height: calc(var(--tap-target) + var(--space-2));
 	/* A name over a face in the call (online play): the theme's surface, seen through. */
 	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
 	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame

@@ -2,6 +2,7 @@
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import CallMarks from './moderation/CallMarks.svelte';
+	import { callSettings } from './call-settings.svelte.ts';
 
 	/**
 	 * Someone's face on their seat (the On the seats view, Trevor's pick 2026-12-17: "A"): their
@@ -9,6 +10,9 @@
 	 * else small at its top left so the token stays readable. Lit up while they talk, as their
 	 * tile is (Trevor, 2026-12-17: "you should see their video get highlighted"), and a seat
 	 * with neither camera nor picture still lights up. Shows only: the seat beneath takes the tap.
+	 * Big faces (CameraViewMenu) fill the seat and the token shrinks to a badge on them (Trevor,
+	 * 2026-12-17: "takes up the space of the token, and the token they are is small"); the frame
+	 * is this device's shape, a circle, a square or the camera's own rectangle.
 	 */
 	interface Props {
 		seatId: string;
@@ -25,6 +29,15 @@
 	);
 	const muted = $derived(held?.muted ?? false);
 	const cameraOff = $derived(held?.cameraOff ?? false);
+	const big = $derived(
+		callSettings.current.size === 'big' && !!face && !!(face.video || face.picture)
+	);
+	const shape = $derived(callSettings.current.shape);
+	let ratio = $state(4 / 3);
+	function measure(event: Event) {
+		const video = event.currentTarget as HTMLVideoElement;
+		if (video.videoWidth && video.videoHeight) ratio = video.videoWidth / video.videoHeight;
+	}
 
 	function show(stream: MediaStream) {
 		return (video: HTMLVideoElement) => {
@@ -38,14 +51,25 @@
 
 {#if face && (face.video || face.picture || speaking || muted || cameraOff)}<span
 		class="seat-camera"
-		data-covers={covers || undefined}
+		data-covers={covers || big || undefined}
+		data-camera-big={big || undefined}
+		data-shape={shape}
+		style:aspect-ratio={shape === 'video' && face.video ? ratio : undefined}
 		data-speaking={speaking || undefined}
 		data-testid="seat-camera"
 		aria-hidden="true"
 	>
 		{#if face.video}
 			<!-- Never their sound: that plays once, from CallAudio. -->
-			<video muted autoplay playsinline class:mirror={face.you} {@attach show(face.video)}></video>
+			<video
+				muted
+				autoplay
+				playsinline
+				class:mirror={face.you}
+				onloadedmetadata={measure}
+				onresize={measure}
+				{@attach show(face.video)}
+			></video>
 		{:else if face.picture}
 			<img src={face.picture} alt="" />
 		{/if}
@@ -67,6 +91,16 @@
 		inset: 0;
 		inline-size: 100%;
 		block-size: 100%;
+	}
+	/* The camera's own rectangle: as wide as the seat, centred on it, as tall as the picture. */
+	.seat-camera[data-covers][style*='aspect-ratio'] {
+		inset-block: auto;
+		inset-block-start: 50%;
+		translate: 0 -50%;
+		block-size: auto;
+	}
+	.seat-camera:not([data-covers])[style*='aspect-ratio'] {
+		block-size: auto;
 	}
 	video,
 	img {
@@ -106,5 +140,10 @@
 		inset-block-end: -10%;
 		display: flex;
 		font-size: 0.75rem;
+	}
+	/* A square or the camera's rectangle: soft corners, the talking frame with them. */
+	.seat-camera:not([data-shape='circle']) :is(video, img),
+	.seat-camera:not([data-shape='circle'])::after {
+		border-radius: var(--radius-sm);
 	}
 </style>

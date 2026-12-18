@@ -91,3 +91,30 @@ export function seatFaces(faces: readonly CallFace[]): ReadonlyMap<string, CallF
 		faces.flatMap((face) => (face.seatId && !face.you ? [[face.seatId, face] as const] : []))
 	);
 }
+
+/**
+ * The faces in the order this device shows them (the Beside the board view): pinned first, in
+ * the order pinned, then the rest in the order dragged (faces never dragged after, in the
+ * room's order), and the enlarged one left out, as it shows big (Trevor, 2026-12-17: "we
+ * don't need to duplicate", "allow pinning multiples", "allow dragging to rearrange").
+ */
+export function arrangeFaces(
+	faces: readonly CallFace[],
+	pinned: readonly string[],
+	order: readonly string[],
+	spotlit?: string
+): CallFace[] {
+	const shown = faces.filter((face) => face.id !== spotlit);
+	const rank = (id: string) => {
+		const at = order.indexOf(id);
+		return at === -1 ? order.length : at;
+	};
+	return [
+		...pinned.flatMap((id) => shown.filter((face) => face.id === id)),
+		...shown
+			.filter((face) => !pinned.includes(face.id))
+			.map((face, at) => ({ face, at }))
+			.sort((a, b) => rank(a.face.id) - rank(b.face.id) || a.at - b.at)
+			.map(({ face }) => face)
+	];
+}

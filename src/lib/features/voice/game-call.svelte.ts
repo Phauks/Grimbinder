@@ -7,12 +7,15 @@ import { getContext, setContext, untrack } from 'svelte';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
 
 export class GameCall {
 	call = $state.raw<VoiceCall>();
+	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
+	player = $state.raw<RoomPlayer>();
 	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
@@ -28,7 +31,7 @@ const KEY = Symbol('game-call');
  * once it goes. Call from a component's setup; its descendants find it with `gameCallOf`.
  */
 export function followGameCall(
-	socket: () => { socket: VoiceSocket; code: string } | undefined,
+	socket: () => { socket: VoiceSocket; code: string; player?: RoomPlayer } | undefined,
 	role: 'host' | 'player'
 ): GameCall {
 	const held = new GameCall();
@@ -38,6 +41,7 @@ export function followGameCall(
 		if (!current) return;
 		const call = new VoiceCall(current.socket, role, current.code);
 		held.call = call;
+		held.player = current.player;
 		return () => {
 			call.stop();
 			if (held.call === call) held.call = undefined;

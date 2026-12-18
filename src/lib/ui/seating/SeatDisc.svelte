@@ -206,6 +206,16 @@
 		border-radius: 50%;
 		box-shadow: var(--shadow);
 	}
+	/* A big face from the call fills the seat (voice/SeatCamera): the token shrinks to a badge
+	   at its foot, over the face, and its frame with it. */
+	.disc:has(> :global([data-camera-big])) > :is(.face, .frame-box) {
+		z-index: var(--z-above);
+		scale: 0.42;
+		transform-origin: 100% 100%;
+	}
+	.disc:has(> :global([data-camera-big])) > .face {
+		position: relative;
+	}
 	.empty {
 		display: grid;
 		place-items: center;

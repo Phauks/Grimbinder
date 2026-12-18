@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-import { callFaces, ownFace, seatFaces, YOU, type FacesOf } from './call-faces.ts';
+import {
+	arrangeFaces,
+	callFaces,
+	ownFace,
+	seatFaces,
+	YOU,
+	type CallFace,
+	type FacesOf
+} from './call-faces.ts';
 import type { RemoteMedia } from './voice-call.svelte.ts';
 
 /** A stand-in stream: callFaces only passes remote ones on and asks the local one for video. */
@@ -70,5 +78,15 @@ describe('ownFace', () => {
 			name: 'Cy',
 			picture: '/api/room/ABC/image/c'
 		});
+	});
+
+	it('arranges faces pinned first, then as dragged, and leaves the enlarged one out', () => {
+		const faces = ['a', 'b', 'c', 'd', 'e'].map((id): CallFace => ({ id, name: id }));
+		const ids = (pinned: string[], order: string[], spotlit?: string) =>
+			arrangeFaces(faces, pinned, order, spotlit).map((face) => face.id);
+		expect(ids([], [])).toEqual(['a', 'b', 'c', 'd', 'e']);
+		expect(ids(['d', 'b'], [])).toEqual(['d', 'b', 'a', 'c', 'e']);
+		expect(ids([], ['c', 'a'])).toEqual(['c', 'a', 'b', 'd', 'e']);
+		expect(ids(['e'], ['c', 'a'], 'c')).toEqual(['e', 'a', 'b', 'd']);
 	});
 });

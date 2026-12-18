@@ -1,30 +1,77 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import { CAMERA_VIEWS, callSettings, type CameraView } from './call-settings.svelte.ts';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Popover from '#lib/ui/primitives/Popover.svelte';
+	import {
+		CAMERA_VIEWS,
+		FACE_SHAPES,
+		FACE_SIZES,
+		callSettings,
+		type CameraView,
+		type FaceShape,
+		type FaceSize
+	} from './call-settings.svelte.ts';
 
 	/**
-	 * Where this device shows the call's faces (Trevor, 2026-12-17: "We need options, alternative
-	 * views, so that it could be on the board, or on the side"): one choice per view, each its own
-	 * layout fed the same faces, so a new view is one more entry. Remembered on this device.
+	 * How this device shows the call's faces, in one small panel (Trevor, 2026-12-17): where
+	 * they show ("options, alternative views, so that it could be on the board, or on the side"),
+	 * how big on a seat ("takes up the space of the token, and the token they are is small") and
+	 * their frame ("circles or squares/rectangles of the original video"). Each view is its own
+	 * layout fed the same faces, so a new view is one more choice. Remembered on this device.
 	 */
-	const ICON = { seats: 'players', beside: 'preview' } as const satisfies Record<
-		CameraView,
-		string
-	>;
-	const items = $derived(
-		CAMERA_VIEWS.map((view) => ({
-			value: view,
-			label: t(`voice.call.view.${view}`),
-			icon: view === callSettings.current.view ? ('check' as const) : ICON[view],
-			onSelect: () => callSettings.update({ view })
-		}))
-	);
+	let open = $state(false);
+	let anchor = $state<HTMLElement>();
+	const seats = $derived(callSettings.current.view === 'seats');
 </script>
 
-<Menu
-	label={t('voice.call.views')}
-	icon="cameraView"
-	{items}
-	triggerAttrs={{ 'data-testid': 'call-views' }}
-/>
+<span bind:this={anchor} class="anchor"
+	><IconButton
+		icon="cameraView"
+		label={t('voice.call.views')}
+		aria-expanded={open}
+		data-testid="call-views"
+		onclick={() => (open = !open)}
+	/></span
+>
+<Popover bind:open {anchor} title={t('voice.call.views')}>
+	<div class="faces-panel" data-testid="call-faces-panel">
+		<ChoiceGroup
+			label={t('voice.call.where')}
+			layout="joined"
+			value={callSettings.current.view}
+			options={CAMERA_VIEWS.map((view) => ({ value: view, label: t(`voice.call.view.${view}`) }))}
+			onChange={(view: CameraView) => callSettings.update({ view })}
+		/>
+		<!-- Only the seats have a token to make room on; kept in place, off, for the other views. -->
+		<ChoiceGroup
+			label={t('voice.call.size')}
+			layout="joined"
+			disabled={!seats}
+			value={callSettings.current.size}
+			options={FACE_SIZES.map((size) => ({ value: size, label: t(`voice.call.size.${size}`) }))}
+			onChange={(size: FaceSize) => callSettings.update({ size })}
+		/>
+		<ChoiceGroup
+			label={t('voice.call.shape')}
+			layout="joined"
+			value={callSettings.current.shape}
+			options={FACE_SHAPES.map((shape) => ({
+				value: shape,
+				label: t(`voice.call.shape.${shape}`)
+			}))}
+			onChange={(shape: FaceShape) => callSettings.update({ shape })}
+		/>
+	</div>
+</Popover>
+
+<style>
+	.anchor {
+		display: inline-flex;
+	}
+	.faces-panel {
+		display: grid;
+		gap: var(--space-3);
+		min-inline-size: min(calc(20 * var(--u)), 80vw);
+	}
+</style>

@@ -49,9 +49,26 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
-	// Beside the board: the faces move to a column, which says why there is no call here.
+	// The Faces panel: the frame's shape and a big face on the seat, kept on this phone.
 	await phone.getByTestId('call-views').tap();
-	await phone.getByRole('menuitem', { name: 'Beside the board' }).tap();
+	const panel = phone.getByTestId('call-faces-panel');
+	await expect(panel).toBeVisible();
+	await panel.getByText('Square', { exact: true }).tap();
+	await expect(centre.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
+	await expect(
+		panel.getByRole('radio', { name: 'Big, token small', includeHidden: true })
+	).toBeEnabled();
+
+	// Beside the board: the faces move to a column, which says why there is no call here, and
+	// the seats' size is off, as only the seats have a token to make room on.
+	await panel.getByText('Beside the board', { exact: true }).tap();
+	// The board moves into the column, and its panel closes with it.
+	await expect(panel).toHaveCount(0);
+	await phone.getByTestId('call-views').tap();
+	await expect(
+		panel.getByRole('radio', { name: 'Big, token small', includeHidden: true })
+	).toBeDisabled();
+	await phone.keyboard.press('Escape');
 	const beside = phone.getByTestId('call-beside');
 	await expect(beside).toBeVisible();
 	await expect(beside.getByTestId('call-problem')).toHaveText(

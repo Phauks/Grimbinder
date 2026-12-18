@@ -14,8 +14,14 @@
 	 */
 	interface Props {
 		children: Snippet;
+		/**
+		 * The board has its toolbar along its top (the Storyteller's): the column starts under
+		 * it, so the whole top bar stays for controls (Trevor, 2026-12-17: "reserve the top bar
+		 * area for controls so it doesn't overlap potential videos").
+		 */
+		toolbar?: boolean;
 	}
-	let { children }: Props = $props();
+	let { children, toolbar = false }: Props = $props();
 
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
@@ -30,7 +36,7 @@
 			{@render children()}
 			{#if !wide.current}<SpotlightFace {call} />{/if}
 		</div>
-		<aside class="faces" class:wide={wide.current}>
+		<aside class="faces" class:wide={wide.current} class:toolbar>
 			<CallPanel {call} layout={wide.current ? 'column' : 'narrow'} />
 		</aside>
 	</div>
@@ -58,5 +64,8 @@
 	}
 	.faces.wide {
 		inline-size: calc(20 * var(--u));
+	}
+	.faces.toolbar {
+		margin-block-start: var(--board-toolbar-height);
 	}
 </style>
