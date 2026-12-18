@@ -5,7 +5,13 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * pane's Game, Notes of its Players, and the Grim is the board, with a tab of its own only in a
  * phone's bar.
  */
-const PANE_SUBJECT: Record<string, string> = { Script: 'Game', Night: 'Game', Notes: 'Players' };
+const PANE_SUBJECT: Record<string, string> = {
+	Script: 'Game',
+	Night: 'Game',
+	Notes: 'Players',
+	Theme: 'More',
+	Session: 'More'
+};
 
 /** The player's game screen, the grim with the pane, rather than the script's page of tabs. */
 export function playerFrame(scope: Page | Locator): Locator {

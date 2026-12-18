@@ -2,9 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ThemeSheet from '#lib/features/settings/ThemeSheet.svelte';
-	import type { RoomPlayer } from './player.svelte.ts';
-	import { releaseRoom, useRoom } from './room-connection.ts';
-	import { joinedRoom } from './joined-room.svelte.ts';
+	import { holdJoinedRoom } from './joined-room.svelte.ts';
 
 	/**
 	 * The player screen's settings cog, among the title's icon buttons, the same button as Print
@@ -21,21 +19,10 @@
 
 	let { room }: Props = $props();
 
-	let player = $state.raw<RoomPlayer>();
-	$effect(() => {
-		if (!room) return;
-		const p = useRoom(room);
-		player = p;
-		const clear = joinedRoom.set(p);
-		return () => {
-			clear();
-			releaseRoom(p);
-			player = undefined;
-		};
-	});
+	const held = holdJoinedRoom(() => room);
 
 	/** The name this phone shows in the room, once it has one. */
-	const me = $derived(player?.view?.me.name);
+	const me = $derived(held.player?.view?.me.name);
 	let themeOpen = $state(false);
 </script>
 

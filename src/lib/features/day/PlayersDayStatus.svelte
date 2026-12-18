@@ -422,7 +422,8 @@
 		justify-content: center;
 		min-width: 0;
 		aspect-ratio: 270 / 60;
-		max-height: 7rem;
+		/* Its box sets a lower ceiling where it sits in a toolbar (PlayerPane). */
+		max-height: var(--sky-max, 7rem);
 	}
 	.sky-slot .players-timer {
 		width: 100%;

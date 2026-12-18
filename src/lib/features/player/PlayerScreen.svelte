@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
@@ -34,6 +35,11 @@
 		/** In a game (a room, or a Local Grim game): the game screen. With a town, always. */
 		game?: boolean;
 		tab?: string;
+		/** The game screen's toolbar: where the game is up to, then its buttons (PlayerPane). */
+		status?: Snippet;
+		actions?: Snippet;
+		/** More's Session in the game screen (PlayerPane). */
+		session?: Snippet;
 	}
 
 	let {
@@ -46,7 +52,10 @@
 		town,
 		notesKey,
 		game = !!town,
-		tab = $bindable('script')
+		tab = $bindable('script'),
+		status,
+		actions,
+		session
 	}: Props = $props();
 
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
@@ -66,6 +75,9 @@
 		{ruleCharacters}
 		{grim}
 		{notes}
+		{status}
+		{actions}
+		{session}
 		bind:tab
 	/>
 {:else}

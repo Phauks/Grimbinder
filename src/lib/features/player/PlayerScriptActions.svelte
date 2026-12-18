@@ -45,6 +45,11 @@
 		 * header, not on the Grim tab, since it touches both (Trevor, 2026-11-10).
 		 */
 		newGame?: () => void;
+		/**
+		 * The game screen's toolbar (PlayerPane): only Message, Print and Share. The light
+		 * background switch and the looks are More > Theme there, New game More > Session.
+		 */
+		game?: boolean;
 	}
 
 	let {
@@ -56,7 +61,8 @@
 		storyteller = false,
 		rules,
 		cog = true,
-		newGame
+		newGame,
+		game = false
 	}: Props = $props();
 	const target = $derived.by(() => {
 		if (!share) return undefined;
@@ -67,7 +73,7 @@
 
 <!-- A message to the Storyteller, first, while this phone is in a room (Trevor, 2026-10-27). -->
 <MessageButton room={storyteller ? room : joined} preview={storyteller} />
-{#if newGame}<IconButton
+{#if newGame && !game}<IconButton
 		icon="reset"
 		label={t('player.local.newGame')}
 		data-testid="local-new-game"
@@ -75,7 +81,7 @@
 	/>{/if}
 <!-- One switch for the Script and Night tabs, beside Print and Share (Trevor, 2026-10-23). -->
 {#if script}
-	<SheetBackgroundSelect compact />
+	{#if !game}<SheetBackgroundSelect compact />{/if}
 	<PrintScriptButton {script} {version} {rules} {share} />
 	<ShareControl
 		what="script"
@@ -87,4 +93,4 @@
 		{room}
 	/>
 {/if}
-{#if cog}<YouButton room={joined} />{/if}
+{#if cog && !game}<YouButton room={joined} />{/if}

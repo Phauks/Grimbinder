@@ -1,0 +1,89 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	/**
+	 * The one row over a game's board, the Storyteller's and a player's alike (Trevor,
+	 * 2026-12-17: "storyteller view seems much better, so we should look into consolidation"):
+	 * ☰ and what sits beside it at the left (GameLead), the game's own buttons at the right. A
+	 * fixed height, so what swaps in (Seating's tools, a player's status) never moves the board.
+	 * Its buttons show icons on a phone and their words (`.tool-label`) where there is room.
+	 */
+	interface Props {
+		/** What a screen reader calls the row. */
+		label: string;
+		/** Seating's own tools fill the row (BoardToolbar). */
+		seating?: boolean;
+		children: Snippet;
+	}
+
+	let { label, seating = false, children }: Props = $props();
+</script>
+
+<!-- Left out of the board's picture (screenshot.ts): it is the app's, not the game's. -->
+<div
+	class="toolbar game-toolbar"
+	class:seating
+	role="toolbar"
+	aria-label={label}
+	data-screenshot="skip"
+>
+	{@render children()}
+</div>
+
+<style>
+	.toolbar {
+		/* A fixed height, so swapping in other controls never moves the board. */
+		flex: none;
+		box-sizing: border-box;
+		height: calc(var(--tap-target) + var(--space-2));
+		display: flex;
+		align-items: center;
+		/* One spacing step everywhere (Trevor, 2026-10-16): the same inset from the screen's
+		   top and sides as the board's margin, and between buttons, narrowing only on the
+		   smallest phones so six buttons still fit at 320px. No dividing line: the dashed
+		   outline shows the board's edge while arranging. */
+		gap: var(--menu-gap);
+		padding: var(--menu-inset) var(--menu-inset) 0;
+	}
+	/* Over a background, the toolbar's buttons get the reminder bank's backing, so they read
+	   on any image (Trevor, 2026-10-18). Only the toolbar's own: the grim cover is a <dialog>
+	   inside the toolbar, and its Player view's seats and buttons took this backing too (Trevor,
+	   2026-10-31: dark boxes over every seat). */
+	:global(.grimoire:has(> .backdrop))
+		.toolbar
+		:global(
+			button:not([data-variant='accent']):not([data-variant='danger']):not(
+					[aria-pressed='true']
+				):not(dialog *)
+		) {
+		background: var(--board-bar-background);
+	}
+	/* A count on a button's corner, so the button keeps its size. It sits inside the button,
+	   since ⋯ is at the screen's edge and a count over its corner was cut off (Trevor,
+	   2026-10-28). */
+	.toolbar :global(.button:has(> .count)) {
+		position: relative;
+	}
+	/* Solid, so the board's background never shows through; the day timer on the board has
+	   the same fill and edge (Trevor, 2026-10-23). A hover still shows its wash. */
+	.toolbar :global(.button[data-variant='quiet']:not(:hover):not([aria-pressed='true'])),
+	.toolbar :global(.icon-button[data-outlined]:not([aria-pressed='true'])) {
+		background: var(--surface);
+	}
+	/* Phones show the toolbar's icons only; wider screens add the words. */
+	.toolbar :global(.tool-label) {
+		display: none;
+	}
+	@container beside (max-width: 719.98px) {
+		.toolbar:not(.seating) :global(.button:has(.tool-label)) {
+			min-width: var(--tap-target);
+			padding: 0;
+			gap: 0;
+		}
+	}
+	@container beside (min-width: 720px) {
+		.toolbar :global(.tool-label) {
+			display: inline;
+		}
+	}
+</style>

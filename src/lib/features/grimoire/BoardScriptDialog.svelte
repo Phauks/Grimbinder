@@ -1,16 +1,14 @@
 <!--
 	The players' screen over the board, exactly as players see it on /play (Trevor,
-	2026-10-19): byline, Print, Share and tabs, the settings cog, and the logo and name under
-	the buttons (Trevor, 2026-10-26). The board's Script and the grim cover's Player view both
-	open it.
+	2026-10-19): the game screen's toolbar (where the game is up to, Message, Print, Share), the
+	grim and the pane beside it, under the script's logo and name. The board's Script and the
+	grim cover's Player view both open it.
 -->
 <script lang="ts">
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import BoardPlayerView from '#lib/features/grimoire/BoardPlayerView.svelte';
 	import PlayerScriptActions from '#lib/features/player/PlayerScriptActions.svelte';
 	import { scriptVersion } from '#lib/features/player/player-script.ts';
-	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
-	import { storytellerLook } from '#lib/features/room/storyteller-look.svelte.ts';
 	import { gameSheetRules } from '#lib/features/modes/sheet-rules.ts';
 	import { gameShareable } from '#lib/features/scripts/game-shareable.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
@@ -78,22 +76,8 @@
 	bind:open
 	title={game.script.meta?.name || 'Script'}
 	size="max"
-	titleBelow
-	actionSlots={5}
 	lead={logo ? logoLead : undefined}
 >
-	{#snippet headActions()}
-		<PlayerScriptActions {script} {version} {share} {room} {rules} storyteller />
-	{/snippet}
-	{#snippet subtitle()}
-		<ScriptByline
-			author={script?.meta.author}
-			{version}
-			storyteller={game.storytellerName}
-			profile={room ? { roomCode: room, look: storytellerLook(room) } : undefined}
-			inline
-		/>
-	{/snippet}
 	<!-- A max-size dialog doesn't scroll itself: its content does. -->
 	<div class="script-scroll" data-testid={testid}>
 		{#if script && painted}
@@ -110,18 +94,22 @@
 				{pictureRoom}
 				{notebook}
 				{watched}
+				{actions}
 			/>
 		{/if}
 	</div>
 </Dialog>
+
+<!-- Every button a phone in the room has in its toolbar, without acting as a player of it. -->
+{#snippet actions()}
+	<PlayerScriptActions {script} {version} {share} {room} {rules} storyteller game />
+{/snippet}
 
 <style>
 	/* Out into the dialog's padding, with that room given back inside, so the players' sheets
 	   can reach into it as they do into /play's gutter (PlayerScriptTabs) without being
 	   clipped by this scroll box. */
 	.script-scroll {
-		/* The status row sits the dialog's side padding under the byline (PlayerStatusRow). */
-		--player-status-gap: var(--space-4);
 		flex: 1;
 		min-height: 0;
 		margin-inline: calc(-1 * var(--space-3));
