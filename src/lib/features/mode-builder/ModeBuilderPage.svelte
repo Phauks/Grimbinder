@@ -160,7 +160,7 @@
 	);
 	/** A file's text without its revision stamp, which this device's saved copies leave off. */
 	const unstampedText = (m: GameMode | SpecialRule | GameFile) =>
-		modeFileText({ ...m, revision: undefined } as typeof m);
+		JSON.stringify(m, (key, value: unknown) => (key === 'revision' ? undefined : value));
 	const isSaved = $derived(
 		!!savedOne && !!built && unstampedText(savedOne) === unstampedText(built)
 	);
