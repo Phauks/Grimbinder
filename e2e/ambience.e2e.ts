@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { walkThrough } from './night-step.ts';
 import { expectInRoom } from './player-status.ts';
 import { expect, test } from '@playwright/test';
@@ -41,7 +42,7 @@ test('day and night sound plays on phones in the room once the night begins, nev
 	await phone.goto(`/join/${code}`);
 	await expectInRoom(phone);
 	// Any tap lets the page make sounds later (browsers' rule).
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 	await page.goto(board);
 
 	// From the board's ⋯ > Settings, which opens all of Settings (Trevor, 2026-10-27).

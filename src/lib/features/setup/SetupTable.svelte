@@ -3,7 +3,7 @@
 	import { dealtTypes, distribution, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-	import { dealtRange } from '#lib/core/data/ruleset/ports.ts';
+	import { dealtRange, freeSetup } from '#lib/core/data/ruleset/ports.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 	interface Props {
@@ -34,7 +34,8 @@
 	const rows = $derived(distribution(ruleset));
 	const columns = $derived(Object.keys(rows).map(Number));
 	const top = $derived(dealtRange(ruleset).max);
-	const types = $derived(dealtTypes(ruleset));
+	/** A game with no setup sheet has no counts to show, only the player counts to pick. */
+	const types = $derived(freeSetup(ruleset) ? [] : dealtTypes(ruleset));
 	// Beyond the table the extra players are Travellers, so its last column still applies.
 	const current = $derived(
 		players === undefined

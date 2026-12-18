@@ -61,17 +61,17 @@
 {#if shows('token')}<SettingGroup title={t('characters.group.token')}>
 		<TokenAppearanceRow key="tokenScale" {value} {onChange} />
 		<TokenAppearanceRow key="tokenIconScale" {value} {onChange} />
-		<TokenAppearanceRow key="boardNames" {value} {onChange} />
-		<!-- Night order numbers on the sides, in place of the night leaves (Trevor, 2026-12-17). -->
+		<!-- Numbers in place of the printed tokens' leaves (Trevor, 2026-12-17): night order on the
+	     sides, the reminder count at the top. -->
 		<TokenAppearanceRow key="nightBadges" {value} {onChange} />
-		<!-- Always shown, so switching the badges on or off never moves the settings below;
-	     disabled while they are off. -->
-		<TokenAppearanceRow key="nightBadgeScale" {value} {onChange} disabled={!value.nightBadges} />
-		<SettingToggle
-			label={t('characters.reminderLeaves')}
-			description={t('characters.reminderLeavesHelp')}
-			checked={value.reminderLeaves}
-			onChange={(reminderLeaves) => onChange({ ...value, reminderLeaves })}
+		<TokenAppearanceRow key="reminderCount" {value} {onChange} />
+		<!-- Always shown, so switching the numbers on or off never moves the settings below;
+	     disabled while both are off. -->
+		<TokenAppearanceRow
+			key="badgeScale"
+			{value}
+			{onChange}
+			disabled={!value.nightBadges && !value.reminderCount}
 		/>
 		<!-- The player name badge under each seat's token (Trevor, 2026-10-20: "player name badges
 	     should have settings in tokens under character tokens") -->

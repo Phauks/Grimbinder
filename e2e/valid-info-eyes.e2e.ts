@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
+import { closePane } from './players.ts';
 import { nightStep, openWalkStep, walkThrough } from './night-step.ts';
 import { putReminder } from './reminder-bank.ts';
 
@@ -94,7 +95,6 @@ test('every Valid Information eye is at the night step’s right edge', async ({
 		await page.screenshot({
 			path: `test-results/valid-info-eyes-${title.replace(' ', '-')}-${test.info().project.name}.png`
 		});
-		if (await page.getByRole('dialog', { name: 'Game' }).isVisible())
-			await page.keyboard.press('Escape');
+		await closePane(page);
 	}
 });

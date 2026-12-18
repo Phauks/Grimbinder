@@ -21,16 +21,9 @@ export const characters = {
 	'characters.effect.other': 'Something else',
 	'characters.effectNote': 'Note',
 	'characters.effectMarkDead': 'Mark dead',
-	'characters.wikiPage': 'Wiki page',
-	'characters.moreFromWiki': 'More from the wiki',
-	'characters.wikiLoading': 'Loading the wiki page…',
-	'characters.wikiFailed':
-		"The wiki page can't be loaded right now. Open it with the wiki button at the top.",
-	'characters.openWiki': 'Open wiki',
 	'characters.openSourcePage': 'Open source page',
-	'characters.noWiki': 'No wiki entry',
-	'characters.wikiIntroduction': 'Introduction',
 	'characters.summary': 'Summary',
+	'characters.more': 'About this character',
 	'characters.jinxes': 'Jinxes',
 	'characters.jinxCount': { one: '{count} jinx', other: '{count} jinxes' },
 	'characters.relation.holds': 'Also has',
@@ -46,11 +39,6 @@ export const characters = {
 	'characters.groupSource': 'Source',
 	'characters.groupType': 'Character type',
 	'characters.allSources': 'All Sources',
-	'characters.artist': 'Artist: {name}',
-	'characters.example': 'Example {number}',
-	'characters.tip': 'Tip {number}',
-	'characters.bluffingTip': 'Bluffing tip {number}',
-	'characters.fightingTip': 'Fighting tip {number}',
 	'characters.previewReminder': 'Poisoned',
 	'characters.tokenSize': 'Character token size',
 	'characters.tokenSizeHelp':
@@ -61,14 +49,14 @@ export const characters = {
 	'characters.tokenIconSizeHelp': "The character's picture inside character tokens.",
 	'characters.reminderIconSize': 'Character icon size',
 	'characters.reminderIconSizeHelp': "The character's picture inside reminder tokens.",
-	'characters.boardNames': 'Show character names on tokens',
-	'characters.boardNamesHelp':
-		'Writes each character’s name on its token: on the grimoire board, the player Grim tab, in Show to player and in the seat sheet. Small icons in lists stay plain.',
 	'characters.nightBadges': 'Night order numbers',
 	'characters.nightBadgesHelp':
 		'A number on the left for a character who acts on the first night, on the right for other nights, giving the night order: on the grimoire, among the characters in this game; on Reference, among every character.',
-	'characters.nightBadgeSize': 'Night order badge size',
-	'characters.nightBadgeSizeHelp': 'The night order badges on tokens.',
+	'characters.reminderCount': 'Reminder count',
+	'characters.reminderCountHelp':
+		'A number at the top of a token: how many reminder tokens the character has.',
+	'characters.badgeSize': 'Number badge size',
+	'characters.badgeSizeHelp': 'The night order numbers and reminder count on tokens.',
 	'characters.reminderLabelWidth': 'Reminder words width',
 	'characters.reminderLabelWidthHelp':
 		'How wide the words on a reminder token may run, compared with the token.',
@@ -109,9 +97,6 @@ export const characters = {
 	'characters.colour.rimHelp': 'The line round character tokens.',
 	'characters.colour.reminderInk': 'Reminder text',
 	'characters.colour.reminderInkHelp': 'The words on reminder tokens.',
-	'characters.reminderLeaves': 'Reminder leaves',
-	'characters.reminderLeavesHelp':
-		'Leaves across the top of a token, one per reminder token the character has.',
 	'characters.reminderHighlight': 'Highlight reminders',
 	'characters.reminderHighlightHelp':
 		'Marks the reminders of a seat you hold, and of the night step you are on.',

@@ -12,7 +12,6 @@
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 	import CharacterDialog from './CharacterDialog.svelte';
-	import { prefetchWikiPage } from './wiki-page.svelte.ts';
 	import { loadOfficialData, officialData } from './game-data.svelte.ts';
 	import { contextCharacters, shownCharacter } from './character-context.ts';
 
@@ -112,9 +111,6 @@
 		data-character-id={characterId}
 		data-joined={joined}
 		aria-haspopup="dialog"
-		onpointerenter={() => character && prefetchWikiPage(character)}
-		onpointerdown={() => character && prefetchWikiPage(character)}
-		onfocus={() => character && prefetchWikiPage(character)}
 		onclick={() => {
 			used = true;
 			open = true;

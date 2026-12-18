@@ -471,13 +471,20 @@
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}
-	/* Character icon size (Theme > Character tokens). */
+	/* Character icon size (Theme > Character tokens). The icon runs under the rim, never over
+	   it (Trevor, 2026-12-17: "icon must be under the frame"): it is cut to the face inside the
+	   rim, a circle of the token's middle. The icon's box starts at the top of the face and is
+	   84% of it (times the icon size), so the face's middle and radius in the box's own
+	   percentages are 50% + 9.52% and 59.52%, each divided by the icon size. */
 	img {
 		width: calc(84% * var(--reminder-icon, 1));
 		height: calc(84% * var(--reminder-icon, 1));
 		margin-top: -16%; /* overlap-ok: places the number inside the token */
 		object-fit: contain;
 		pointer-events: none;
+		clip-path: circle(
+			calc(59.52% / var(--reminder-icon, 1)) at 50% calc(50% + 9.52% / var(--reminder-icon, 1))
+		);
 	}
 	/* The words sit across the bottom of the token, on a band so they stay legible. How wide
 	   they may run and whether they wrap are settings (Board and tokens). The first line sits
@@ -544,6 +551,8 @@
 		width: 100%;
 		height: 100%;
 		margin-top: 0;
+		/* Its own round token already cuts it to its rim. */
+		clip-path: none;
 	}
 	.more {
 		font: 600 0.85rem / 1 var(--font-control);
