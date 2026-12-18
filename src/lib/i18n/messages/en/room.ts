@@ -149,6 +149,7 @@ export const room = {
 	'room.gameOver': 'Game over',
 	'room.gameOverGood': 'Game over: Good won',
 	'room.gameOverEvil': 'Game over: Evil won',
+	'room.gameOverTeam': 'Game over: {team} won',
 	'room.finalGrimoire': 'Final {board}',
 	'room.shareGrim.button': 'Share grim',
 	'room.shareGrim.title': 'Share the grimoire?',

@@ -1,3 +1,4 @@
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { defaultAlignment } from '#lib/core/data/index.ts';
 import { isKnownReminder, type Tile, type TileId } from '#lib/core/model/index.ts';
 import { SHOWN_OWN_CHARACTER } from '#lib/core/rules/night/character-changes.ts';
@@ -75,7 +76,7 @@ export const LATE_PLAYER_DECIDERS: Deciders<'AddLatePlayer'> = {
 				seatId: seat.seatId,
 				characterId: character.id
 			};
-			const alignment = defaultAlignment(character.type);
+			const alignment = defaultAlignment(character.type, rulesetOf(game.script));
 			if (alignment !== undefined) assigned.alignment = alignment;
 			events.push(assigned);
 			// First thing on the first night, before Minion and Demon info: a changed player

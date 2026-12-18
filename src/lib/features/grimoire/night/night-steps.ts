@@ -3,6 +3,8 @@
  * keys and wording. The night order itself, and who wakes for each step, are pure rules in
  * `core/rules/night/board-steps.ts`.
  */
+import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
+import type { Alignment } from '#lib/core/data/types.ts';
 import type { GameData, NightMarker } from '#lib/core/data/index.ts';
 import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 import { diedSinceNewDay, revivedSinceNewDay } from '#lib/core/rules/night/night-numbers.ts';
@@ -118,8 +120,14 @@ export function answerValueText(v: AnswerValue): string {
 }
 
 /** A General's answer in words: Good, Evil or Neither. */
-export function alignmentText(value: 'good' | 'evil' | 'neither'): string {
-	return value === 'good' ? 'Good' : value === 'evil' ? 'Evil' : 'Neither';
+export function alignmentText(value: Alignment | 'neither'): string {
+	return value === 'good'
+		? 'Good'
+		: value === 'evil'
+			? 'Evil'
+			: value === 'neither'
+				? 'Neither'
+				: alignmentLabel(value);
 }
 
 /**

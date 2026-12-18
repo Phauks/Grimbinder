@@ -65,3 +65,8 @@ export function dayLabel(number: number): string {
 export function nightOrderLabel(night: 'first' | 'other'): string {
 	return nightOrderHeading(active, night);
 }
+
+/** An alignment's name in the game's words ("Good", "Werewolves"), or its id if the game has none. */
+export function alignmentLabel(id: string): string {
+	return active.alignments.find((a) => a.id === id)?.name ?? id;
+}
