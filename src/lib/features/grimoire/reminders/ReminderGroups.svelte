@@ -76,8 +76,6 @@
 		border-radius: var(--radius-full);
 		color: var(--on-surface-muted);
 		font: 600 0.65rem / 1.6 var(--font-control);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 	}
 	ul {
 		display: flex;

@@ -46,7 +46,7 @@ Every key a character's rules block may have, 101 in all. Each is one file in
 **Becomes.** Its token says a player changed character or alignment.
 
 - Part: `src/lib/core/data/parts/becomes.ts`
-- Read by: `core/rules/abilities/becomes.ts`, `core/rules/abilities/death-causes.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/reminders/reminder-targets.ts`, `core/rules-tests/jinxes/legion.test-support.ts`, `features/grimoire/night/ChangeCharacterStep.svelte`
+- Read by: `core/rules/abilities/becomes.ts`, `core/rules/abilities/death-causes.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/reminders/reminder-targets.ts`, `features/grimoire/night/ChangeCharacterStep.svelte`
 
 ### believesOtherCharacter
 

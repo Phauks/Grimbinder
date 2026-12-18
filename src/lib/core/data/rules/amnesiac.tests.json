@@ -1,0 +1,357 @@
+{
+	"tests": [
+		{
+			"name": "its ability, as the Storyteller decides it, is picked from its own seat only",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac#How_to_Run",
+			"quote": "During setup, decide what ability the Amnesiac player has. During the game, treat that player as if they had that ability, waking them when needed, prompting them to choose players when needed, or whatever else is appropriate.",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "abilityGivers",
+					"seat": 0,
+					"is": ["amnesiac"]
+				},
+				{
+					"probe": "abilityGivers",
+					"seat": 1,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "its ability holds nothing until the Storyteller picks",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac#How_to_Run",
+			"quote": "During setup, decide what ability the Amnesiac player has. During the game, treat that player as if they had that ability, waking them when needed, prompting them to choose players when needed, or whatever else is appropriate.",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": 0,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the daily guess is a claim the day log keeps",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac (each day the Amnesiac guesses its ability in private, and the Storyteller answers Cold, Warm, Hot or Bingo)",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "dayClaim",
+					"character": "amnesiac",
+					"is": "ability-guess"
+				}
+			]
+		},
+		{
+			"name": "the daily guess keeps the Storyteller's answer, and a later edit changes it",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac (each day the Amnesiac guesses its ability in private, and the Storyteller answers Cold, Warm, Hot or Bingo)",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "amnesiac",
+						"seatId": "@0",
+						"text": "Is it about Minions?",
+						"answer": "hot"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "note",
+							"entryId": "id-7",
+							"answer": "hot"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "EditDayNote",
+						"entryId": "id-7",
+						"text": "Do I detect Minions among two players?",
+						"answer": "bingo"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "note",
+							"seatId": "@0",
+							"answer": "bingo"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the daily guess leaves out an answer that is not one of the four",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac (each day the Amnesiac guesses its ability in private, and the Storyteller answers Cold, Warm, Hot or Bingo)",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "amnesiac",
+						"seatId": "@0",
+						"text": "Is it about Minions?",
+						"answer": "lukewarm"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "note"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.answer",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the daily guess keeps an answer in the Storyteller's own words, and a standard one replaces it (the answers are a range, Trevor 2026-10-31)",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac (each day the Amnesiac guesses its ability in private, and the Storyteller answers Cold, Warm, Hot or Bingo)",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "amnesiac",
+						"seatId": "@0",
+						"text": "Is it about Minions?",
+						"customAnswer": "  Lukewarm "
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "note",
+							"entryId": "id-7",
+							"customAnswer": "Lukewarm"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.answer",
+					"is": null
+				},
+				{
+					"do": {
+						"type": "EditDayNote",
+						"entryId": "id-7",
+						"text": "Is it about Minions?",
+						"answer": "warm",
+						"customAnswer": "Lukewarm"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0",
+					"matches": {
+						"answer": "warm"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.customAnswer",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 1: Ability: check two players for a Minion (the Storyteller notes the ability at setup; the day log keeps the guess and its answer)",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac#Examples",
+			"quote": "Each night, the Amnesiac wakes and is prompted to point at two players. The Storyteller shakes their head on the first night, and nods on the second. The Amnesiac guesses “Am I learning if both players are Minions?” The Storyteller says “Hot” because their ability is that they detect if either of the two players are a Minion.",
+			"cast": ["amnesiac", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetPrepValue",
+						"key": "amnesiac.ability",
+						"value": "Detects whether either of two players is a Minion"
+					}
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "amnesiac",
+						"seatId": "@amnesiac",
+						"text": "Am I learning if both players are Minions?",
+						"answer": "hot"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "prepValues",
+					"matches": {
+						"amnesiac.ability": "Detects whether either of two players is a Minion"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"includes": {
+						"kind": "note",
+						"seatId": "@amnesiac",
+						"answer": "hot"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: an ability like the Empath's wakes the Amnesiac at the Empath's time",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac#Examples",
+			"quote": "Each night, the Amnesiac learns a number. The Amnesiac is learning how many of their living neighbours are Townsfolk.",
+			"cast": ["amnesiac", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@amnesiac",
+						"via": "amnesiac",
+						"characterId": "empath"
+					}
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "amnesiac",
+					"is": [
+						{
+							"characterId": "empath",
+							"via": "amnesiac",
+							"works": true
+						}
+					]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"includes": {
+						"gained": {
+							"characterId": "empath",
+							"seatId": "@amnesiac"
+						},
+						"reminder": "Give a finger signal."
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "poisoner", "monk", "imp", "amnesiac", "amnesiac@id-1:empath", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "asks the Storyteller at setup to decide and note the Amnesiac's ability",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac#How_to_Run",
+			"quote": "During setup, decide what ability the Amnesiac player has.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "amnesiac",
+					"matches": [
+						{
+							"tokens": ["?"],
+							"value": {
+								"key": "ability",
+								"label": "Ability"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "keeps the noted ability in the day reminders, to treat the player as having it",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac#How_to_Run",
+			"quote": "During the game, treat that player as if they had that ability, waking them when needed, prompting them to choose players when needed, or whatever else is appropriate.",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetPrepValue",
+						"key": "amnesiac.ability",
+						"value": "Learns a number"
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "amnesiac",
+					"includes": {
+						"text": "[amnesiac · Ana] ability is (Learns a number)"
+					}
+				}
+			]
+		},
+		{
+			"name": "the ? reminders may go on any player",
+			"source": "https://wiki.bloodontheclocktower.com/Amnesiac#How_to_Run",
+			"quote": "Use the Amnesiac’s ? reminders if you need to.",
+			"cast": ["amnesiac", "chef", "imp", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "amnesiac",
+						"label": "?"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "amnesiac",
+						"label": "?"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "amnesiac",
+						"label": "?"
+					},
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "amnesiac",
+						"label": "?"
+					},
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "amnesiac",
+						"label": "?"
+					},
+					"seat": 4,
+					"is": []
+				}
+			]
+		}
+	]
+}

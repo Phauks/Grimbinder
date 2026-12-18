@@ -16,6 +16,7 @@
 	import { DEFAULT_PREFERENCES, ICON_SCALE } from '#lib/ui/preferences.ts';
 	import { intl } from '#lib/i18n/locale.svelte.ts';
 	import { BOARD_MARKS } from './board-marks.ts';
+	import CharacterArtSetting from '#lib/features/art/CharacterArtSetting.svelte';
 
 	interface Props {
 		/**
@@ -45,6 +46,9 @@
 		preferences.update({ iconOverrides: overrides });
 	}
 </script>
+
+<!-- Character pictures first: the icons people notice most (art packs, Trevor 2026-12-17). -->
+{#if !boardMarks}<CharacterArtSetting />{/if}
 
 <!-- Next to the icon style and choices it scales (Trevor, 2026-10-17). -->
 {#if !boardMarks}<SettingSlider

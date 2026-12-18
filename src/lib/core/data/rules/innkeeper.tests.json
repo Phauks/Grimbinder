@@ -1,0 +1,293 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Drunk Fool dies at execution without acting",
+			"source": "https://wiki.bloodontheclocktower.com/Innkeeper#Examples",
+			"quote": "The Innkeeper protects the Fool and the Chambermaid. The Storyteller chooses that the Fool becomes drunk. Tomorrow, when the Fool is executed, they die, even though they hadn’t used their ability yet.",
+			"cast": ["innkeeper", "fool", "chambermaid", "chef", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["fool", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["chambermaid", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["fool", "innkeeper", "Drunk"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "survivesFirstDeath",
+					"seat": "fool",
+					"cause": "execution",
+					"is": null
+				},
+				{
+					"execute": "fool"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@fool",
+					"matches": {
+						"dead": true,
+						"deathCause": "execution"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Assassin's kill attempt fizzles",
+			"source": "https://wiki.bloodontheclocktower.com/Innkeeper#Examples",
+			"quote": "The Innkeeper protects the Assassin and the Po. The Storyteller chooses that the Assassin becomes drunk. Later that night, the Assassin uses their ability, but nothing happens.",
+			"cast": ["innkeeper", "chef", "empath", "assassin", "po"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["assassin", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["po", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["assassin", "innkeeper", "Drunk"]
+				},
+				{
+					"reminder": ["chef", "assassin", "Dead"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "assassin",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Self-protection backfires; Demon kills the Pacifist",
+			"source": "https://wiki.bloodontheclocktower.com/Innkeeper#Examples",
+			"quote": "The Innkeeper protects themself and the Pacifist. The Storyteller chooses that the Innkeeper becomes drunk. The Pacifist is attacked by the Demon tonight and dies.",
+			"cast": ["innkeeper", "pacifist", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["innkeeper", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["pacifist", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["innkeeper", "innkeeper", "Drunk"]
+				},
+				{
+					"reminder": ["pacifist", "imp", "Dead"]
+				},
+				{
+					"probe": "protection",
+					"seat": "pacifist",
+					"by": "demon",
+					"is": null
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"seatId": "@pacifist",
+						"works": true,
+						"kind": "protected"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"seatId": "@pacifist",
+						"works": true,
+						"kind": "may-bounce"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"not": true,
+					"includes": {
+						"seatId": "@pacifist",
+						"works": true,
+						"kind": "survives-first-death"
+					}
+				}
+			]
+		},
+		{
+			"name": "marks two players Safe and one of those two Drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Innkeeper#How_to_Run",
+			"quote": "Each night except the first, wake the Innkeeper. They point at any two players. Put the Innkeeper to sleep. Mark the two chosen players with SAFE reminders. One of the chosen players becomes drunk—mark them with the DRUNK reminder.",
+			"cast": ["innkeeper", "chef", "empath", "monk", "godfather", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "innkeeper",
+						"label": "Safe"
+					},
+					"seat": "innkeeper",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "innkeeper",
+						"label": "Safe"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "innkeeper",
+						"label": "Safe"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"reminder": ["chef", "innkeeper", "Safe"]
+				},
+				{
+					"reminder": ["empath", "innkeeper", "Safe"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "innkeeper",
+						"label": "Drunk"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "innkeeper",
+						"label": "Drunk"
+					},
+					"seat": "monk",
+					"is": ["with-label"]
+				},
+				{
+					"reminder": ["chef", "innkeeper", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "chef",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk",
+							"source": {
+								"characterId": "innkeeper"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "keeps a Safe player from dying tonight, by the Demon or by another ability",
+			"source": "https://wiki.bloodontheclocktower.com/Innkeeper#How_to_Run",
+			"quote": "The players marked SAFE cannot die tonight.",
+			"cast": ["innkeeper", "chef", "empath", "monk", "godfather", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "innkeeper", "Safe"]
+				},
+				{
+					"probe": "protection",
+					"seat": "chef",
+					"by": "demon",
+					"matches": {
+						"characterId": "innkeeper"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "chef",
+					"by": "other",
+					"matches": {
+						"characterId": "innkeeper"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "empath",
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "takes the Safe reminders off at dawn",
+			"source": "https://wiki.bloodontheclocktower.com/Innkeeper#How_to_Run",
+			"quote": "At dawn, remove the SAFE reminders.",
+			"cast": ["innkeeper", "chef", "empath", "monk", "godfather", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "innkeeper", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "takes the Drunk reminder off at dusk",
+			"source": "https://wiki.bloodontheclocktower.com/Innkeeper#How_to_Run",
+			"quote": "At dusk, remove the DRUNK reminder.",
+			"cast": ["innkeeper", "chef", "empath", "monk", "godfather", "imp"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["chef", "innkeeper", "Drunk"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.reminders",
+					"is": []
+				}
+			]
+		}
+	]
+}

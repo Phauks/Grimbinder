@@ -28,6 +28,7 @@ import {
 } from '#lib/core/rules/night/info/steps.ts';
 import {
 	nightOrder,
+	noTeamInfo,
 	sheetWithOwnPlaces,
 	type NightStep
 } from '#lib/core/rules/night/night-order.ts';
@@ -85,7 +86,8 @@ export function boardNightSteps(
 			players: inPlay.filter((c) => isSeatable(c.type) && c.type !== 'traveller').length,
 			customOrder: night === 'first' ? game.script.meta?.firstNight : game.script.meta?.otherNight,
 			overrides: game.nightOrderOverrides,
-			noAbility: evilInfoNotesLeftOut(game, characters)
+			noAbility: evilInfoNotesLeftOut(game, characters),
+			...noTeamInfo(game.script)
 		}).steps;
 	// The Storyteller's pretend evil team (M26) wakes too, so the table hears it: a step for each
 	// pretend character no one really is. Only its own steps: the night's markers (Minion info,

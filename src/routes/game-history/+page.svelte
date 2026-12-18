@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/app-name.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import GameHistoryPage from '#lib/features/room/GameHistoryPage.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 </script>
