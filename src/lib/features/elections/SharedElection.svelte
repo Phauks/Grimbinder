@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { seatView, startProblem, tableView, waitingOn } from '#lib/core/elections/game.ts';
 	import { electionRules } from '#lib/core/elections/rules.ts';
 	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
@@ -21,9 +22,11 @@
 	 */
 	interface Props {
 		game: string;
+		/** Over the setup: the choice between this device and each player's own. */
+		playOn?: Snippet;
 	}
 
-	let { game }: Props = $props();
+	let { game, playOn }: Props = $props();
 
 	const store = $derived(sharedElection(game));
 	const rules = $derived(electionRules(game));
@@ -112,6 +115,7 @@
 	<!-- An unknown game: nothing to set up. -->
 {:else if !shared || !table}
 	<Page title={rules.name} gameMenu>
+		{@render playOn?.()}
 		<PlayersSection bind:players />
 		<SetupProblem problem={problemText} onstart={() => store.start(players)} />
 	</Page>

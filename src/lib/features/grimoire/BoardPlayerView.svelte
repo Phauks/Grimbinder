@@ -114,6 +114,7 @@
 	ruleCharacters={town.ruleCharacters}
 	town={{
 		seats: town.seats,
+		today: town.today,
 		layout: town.layout,
 		storytellerName: town.storytellerName,
 		storyteller: town.storyteller,

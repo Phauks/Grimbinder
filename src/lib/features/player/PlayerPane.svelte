@@ -1,12 +1,13 @@
 <script lang="ts" module>
 	/**
-	 * The player's pane: Game holds the Script and the Night, Players the player's own Notes
+	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
+	 * room), Players the player's own Notes
 	 * and, in online play, the game's Chat after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
-		game: ['script', 'night'],
+		game: ['script', 'night', 'day'],
 		players: ['notes', 'chat'],
 		more: ['theme', 'session']
 	} as const;
@@ -56,6 +57,8 @@
 		grim: Snippet;
 		/** The player's own notes. */
 		notes: Snippet;
+		/** The day as the town saw it (PlayerDay), in a room or the Storyteller's player view. */
+		day?: Snippet;
 		/** The game's chat, in a room with one; `chatUnread` lines not yet read. */
 		chat?: Snippet;
 		chatUnread?: number;
@@ -66,7 +69,7 @@
 		status?: Snippet;
 		/** The toolbar's buttons, at its right (Print, Share). */
 		actions?: Snippet;
-		/** More's Session: leaving the game, a Local Grim's New game. None, no Session. */
+		/** More's Session: leaving the game, a Local game's New game. None, no Session. */
 		session?: Snippet;
 		/**
 		 * The screen's tab as the script page names them (`script`, `night`, `grim`, `notes`):
@@ -84,6 +87,7 @@
 		ruleCharacters,
 		grim,
 		notes,
+		day,
 		chat,
 		chatUnread = 0,
 		status,
@@ -146,15 +150,20 @@
 	const labels: Record<View, string> = {
 		script: t('player.tab.script'),
 		night: t('player.tab.night'),
+		day: t('player.tab.day'),
 		chat: t('voice.chat.title'),
 		notes: t('player.tab.notes'),
 		theme: t('settings.theme.title'),
 		session: t('room.pane.session')
 	};
-	// Chat only in a room with one, Session only where there is a way out of the game.
+	// Chat only in a room with one, Day only where the room tells the day, Session only where
+	// there is a way out of the game.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
-			.filter((view) => (view !== 'chat' || chat) && (view !== 'session' || session))
+			.filter(
+				(view) =>
+					(view !== 'chat' || chat) && (view !== 'session' || session) && (view !== 'day' || day)
+			)
 			.map((view) => ({ value: view, label: labels[view] }));
 </script>
 
@@ -235,6 +244,8 @@
 							<ThemePanel />
 						{:else if view === 'session'}
 							{@render session?.()}
+						{:else if view === 'day'}
+							{@render day?.()}
 						{:else if view === 'chat'}
 							{@render chat?.()}
 						{:else}

@@ -53,3 +53,32 @@ test(
 		);
 	}
 );
+
+// A mode that changes parts of its game plays them over the game's own (Trevor, 2026-12-17:
+// games and modes "are the same"), and Inspect lists each changed part with the rest.
+test('a mode that changes a part of its game shows the part in Inspect', async ({ page }) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	await chooseCollection(page, 'Werewolf');
+	await chooseScript(page, 'Classic Werewolf');
+	await panel(page).getByRole('button', { name: 'Add mode' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
+	await dialog.getByTestId('mode-file').fill(
+		JSON.stringify({
+			format: 2,
+			id: 'werewolf-on-the-block',
+			name: 'Werewolf on the block',
+			games: [{ id: 'werewolf', version: 3 }],
+			sources: [],
+			setup: {},
+			game: { day: { kind: 'block', votes: 'sequence' } }
+		})
+	);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog).toHaveCount(0);
+	await panel(page).getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
+	const inspect = page.getByRole('dialog', { name: 'Werewolf on the block' });
+	const day = inspect.locator('[data-part="game.day"]');
+	await expect(day).toContainText('Day vote');
+	await expect(day).toContainText('block');
+});
