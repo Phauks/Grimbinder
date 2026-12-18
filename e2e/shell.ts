@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/app-name.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 
 /**
  * The hamburger. There is no app header (2026-10-22): it heads the sidebar, sits before a
