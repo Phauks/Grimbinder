@@ -113,7 +113,7 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 	async #readers(key: string): Promise<string[]> {
 		const expected = await this.ctx.storage.get<Expected>(key);
 		if (!expected) return [];
-		return this.#room(expected.room).transcriptReaders(expected.speaker);
+		return this.#room(expected.room).transcript({ speaker: expected.speaker });
 	}
 
 	#room(hex: string) {
@@ -146,7 +146,7 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 						endedAt,
 						heardAt: Date.now()
 					};
-					await this.#room(expected.room).deliverTranscript(line, atStart);
+					await this.#room(expected.room).transcript({ line, atStart });
 				} catch (error) {
 					console.error('transcribe', model.model, String(error));
 				}

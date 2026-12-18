@@ -114,13 +114,11 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
-import { sendTranscript, speakerReaders, voiceMessage, voiceSocketGone } from './room-voice.ts';
+import { transcriptCall, voiceMessage, voiceSocketGone, type TranscriptAsk } from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
-import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
-import type { RealtimeEnv } from './realtime-sfu.ts';
+import * as listing from './room-listing.ts';
 
-export interface RoomEnv
-	extends PushEnv, RoomLedgerEnv, AccountEnv, RealtimeEnv, TranscribeRoomEnv {
+export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -137,15 +135,10 @@ export interface RoomEnv
  * nothing then (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
  */
 const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
-/**
- * Public state is small (names and flags for at most a few dozen seats). Only the
- * Storyteller's device may send more, for a script with its own characters or the whole
- * grimoire for the view-only link.
- */
+/** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
 const MAX_MESSAGE_BYTES = 64 * 1024;
 const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 
-/** A room's picture as stored: its bytes and type (core/sync/room-images.ts). */
 /**
  * One live room (07-accounts-and-multi-device.md §4.2). The rules live in
  * `core/sync/room.ts`; this object stores the state, checks who is talking, and sends
@@ -195,9 +188,10 @@ export class Room extends DurableObject<RoomEnv> {
 	 * Claims a fresh room for a Storyteller; false if the code is already in use. The room keeps
 	 * its own code for the admins' list (rooms opened before it was kept are not listed).
 	 */
-	async open(hostKeyHash: string, code?: string): Promise<boolean> {
+	async open(hostKeyHash: string, code?: string, country?: string): Promise<boolean> {
 		if (await this.load()) return false;
 		await this.ctx.storage.put('room', newStoredRoom(hostKeyHash));
+		if (country) await this.ctx.storage.put(listing.COUNTRY_KEY, country);
 		if (code) {
 			await this.ctx.storage.put('code', code);
 			await liveGameIndex(this.env).add(code);
@@ -205,6 +199,12 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		await this.touch();
 		return true;
+	}
+
+	/** What Public games shows of this room (also its ping); undefined unless listed. */
+	async publicGame(code: string) {
+		const room = await this.load();
+		return room && listing.roomPublicGame(this.ctx.storage, code, room);
 	}
 
 	/**
@@ -275,15 +275,10 @@ export class Room extends DurableObject<RoomEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	/** For the room's Transcriber (room-transcribe.ts): who reads what `speaker` says now. */
-	async transcriptReaders(speaker: string): Promise<string[]> {
+	/** For the room's Transcriber (room-voice.ts `transcriptCall`). */
+	async transcript(ask: TranscriptAsk): Promise<string[]> {
 		const room = await this.load();
-		return room ? speakerReaders(this.ctx, room, speaker) : [];
-	}
-
-	async deliverTranscript(line: TranscriptLine, atStart: string[]): Promise<void> {
-		const room = await this.load();
-		if (room) await sendTranscript(this.ctx, room, line, atStart);
+		return room ? transcriptCall(this.ctx, room, ask) : [];
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -345,6 +340,7 @@ export class Room extends DurableObject<RoomEnv> {
 				send(ws, hostView(room, this.present()));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
 				if (openAdmins(this.ctx) > 0) send(ws, { type: 'grimoire-wanted', on: true });
+				await listing.sendListing(this.ctx.storage, ws);
 				return;
 			}
 			if (message.role === 'claim') {
@@ -367,6 +363,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
+			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId)) return;
 			const joined = join(room, memberId, this.present());
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });
@@ -401,6 +398,8 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type.startsWith('voice-')) {
 			return voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
 		}
+		if (message.type === 'listing' && who.role === 'host')
+			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
 
 		if (who.role === 'player') {
 			const id = who.memberId;

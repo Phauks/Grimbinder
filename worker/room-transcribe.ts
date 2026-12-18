@@ -20,12 +20,12 @@ import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
-import type { Sfu } from './realtime-sfu.ts';
+import type { RealtimeEnv, Sfu } from './realtime-sfu.ts';
 import { sendText } from './room-sockets.ts';
 import { transcribersOf, type TranscribeEnv } from './transcribe/adapters/index.ts';
 import type { RoomTranscriber } from './transcribe/room-transcriber.ts';
 
-export interface TranscribeRoomEnv extends TranscribeEnv {
+export interface TranscribeRoomEnv extends TranscribeEnv, RealtimeEnv {
 	ROOM_TRANSCRIBERS?: DurableObjectNamespace<RoomTranscriber>;
 }
 

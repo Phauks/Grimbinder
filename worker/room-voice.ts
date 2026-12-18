@@ -314,26 +314,24 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 	);
 }
 
-/** Who reads what `speaker` says now (the Room's `transcriptReaders`, for the Transcriber). */
-export async function speakerReaders(
+/** What the room's Transcriber asks the Room: who hears a speaker now, or a finished line. */
+export type TranscriptAsk = { speaker: string } | { line: TranscriptLine; atStart: string[] };
+
+/**
+ * Answers the Transcriber (the Room's `transcript`): who reads what a speaker says now, or
+ * sends a finished line to those who heard it from start to end.
+ */
+export async function transcriptCall(
 	ctx: DurableObjectState,
 	room: RoomState,
-	speaker: string
+	ask: TranscriptAsk
 ): Promise<string[]> {
+	const speaker = 'line' in ask ? ask.line.speaker : ask.speaker;
 	const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 	const inCall = Object.keys((await loadSfu(ctx)).pubs);
-	return transcriptReaders(ctx, voice, rosterOf(room), inCall, speaker);
-}
-
-/** Sends a transcript line to those who heard it from start to end. */
-export async function sendTranscript(
-	ctx: DurableObjectState,
-	room: RoomState,
-	line: TranscriptLine,
-	atStart: string[]
-): Promise<void> {
-	const atEnd = await speakerReaders(ctx, room, line.speaker);
-	await deliverLine(voiceSockets(ctx), line, atStart, atEnd);
+	const readers = await transcriptReaders(ctx, voice, rosterOf(room), inCall, speaker);
+	if ('line' in ask) await deliverLine(voiceSockets(ctx), ask.line, ask.atStart, readers);
+	return readers;
 }
 
 /** Forgets a speaker's session: everyone stops receiving its tracks. */
