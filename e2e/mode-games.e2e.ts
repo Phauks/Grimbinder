@@ -127,10 +127,9 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	// "allow games to be categorized"; 2026-12-18: a drop-down for the category).
 	const listed = async (category: string) => {
 		await chooseGameCategory(page, category);
-		await page.getByTestId('new-game-game').tap();
-		const options = (await page.getByRole('option').allTextContents()).map((o) => o.trim());
-		await page.keyboard.press('Escape');
-		return options;
+		return (
+			await page.getByTestId('new-game-games').locator('[data-part="item"]').allTextContents()
+		).map((o) => o.trim());
 	};
 	expect(await listed('Party games')).toEqual(['No Minions (Custom)']);
 	expect(await listed('Execution games')).toContain('No Minions (Custom)');
@@ -143,4 +142,26 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	await pickNumber(page, 'Players', 5);
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody [data-current]')).toHaveText(['4', '0', '0', '1']);
+});
+
+// A starred game is listed under Favourites (Trevor, 2026-12-18: "add a favorites category and
+// a way to delineate a game as a favorite"), kept on the device.
+test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
+	await star.tap();
+	await expect(page.getByRole('button', { name: 'Take Werewolf off Favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	const favourites = async () => {
+		await chooseGameCategory(page, 'Favourites');
+		await expect(page.getByTestId('new-game-games').locator('[data-part="item"]')).toHaveText([
+			'Werewolf'
+		]);
+	};
+	await favourites();
+	await page.reload();
+	await favourites();
 });

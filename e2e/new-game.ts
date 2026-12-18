@@ -48,18 +48,22 @@ export async function chooseScript(
 }
 
 /**
- * Sets New game's Game drop-down (Trevor, 2026-12-17), which lists only that game's
- * collections and picks its first script. Its Category drop-down shows All games first, so
- * every game is listed (Trevor, 2026-12-18: the category loads the list of games).
+ * Chooses New game's game (Trevor, 2026-12-17), which lists only that game's collections and
+ * picks its first script: All games in the Category drop-down, then the game's line in the
+ * list it loads (Trevor, 2026-12-18).
  */
 export async function chooseGame(page: Page, name: string): Promise<void> {
-	const game = page.getByTestId('new-game-game');
-	if ((await game.textContent())?.trim() === name) return;
+	const chosen = page.getByTestId('new-game-game');
+	if ((await chosen.textContent())?.trim() === name) return;
 	await chooseGameCategory(page, 'All games');
-	await pickOption(page, game, name);
+	const line = page.getByTestId('new-game-games').getByText(name, { exact: true });
+	// A tap on touch screens, a click in a computer window.
+	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await line.tap();
+	else await line.click();
+	await expect(chosen).toHaveText(name);
 }
 
-/** Sets New game's Category drop-down, which loads the Game drop-down's list. */
+/** Sets New game's Category drop-down, which loads the list of its games. */
 export async function chooseGameCategory(page: Page, name: string): Promise<void> {
 	await pickOption(page, page.getByTestId('new-game-category'), name);
 }
