@@ -26,10 +26,8 @@ export interface SpyfallPlace {
 }
 
 export const SPYFALL_PLACES: readonly SpyfallPlace[] = placesData;
-export const SPYFALL_FORMAT = 1;
+export const SPYFALL_FORMAT = 2;
 export const SPYFALL_MAX_PLAYERS = 12;
-export const MINUTE_CHOICES = [6, 8, 10] as const;
-const MINUTE = 60_000;
 
 export type SpyfallPhase = 'deal' | 'ask' | 'accuse' | 'guess' | 'final' | 'done';
 /**
@@ -66,7 +64,8 @@ export interface SpyfallRound {
 export interface SpyfallGame {
 	format: typeof SPYFALL_FORMAT;
 	players: string[];
-	minutes: number;
+	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
+	seconds: number;
 	/** Places already played this game. */
 	used: string[];
 	points: number[];
@@ -75,13 +74,14 @@ export interface SpyfallGame {
 
 export interface SpyfallSetup {
 	players: readonly string[];
-	minutes: number;
+	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
+	seconds: number;
 }
 
 /** What keeps the setup from starting, or none. */
-export function setupProblem(setup: SpyfallSetup): 'players' | 'names' | undefined {
+export function setupProblem(setup: SpyfallSetup): 'players' | 'names' | 'clock' | undefined {
 	if (setup.players.length > SPYFALL_MAX_PLAYERS) return 'players';
-	return playersProblem(setup.players);
+	return playersProblem(setup.players) ?? (setup.seconds > 0 ? undefined : 'clock');
 }
 
 function newRound(game: Omit<SpyfallGame, 'round'>, random: Random): SpyfallGame {
@@ -105,7 +105,7 @@ function newRound(game: Omit<SpyfallGame, 'round'>, random: Random): SpyfallGame
 			roles: game.players.map((_, seat) => (seat === spy ? null : role())),
 			spy,
 			dealt: 0,
-			clock: { left: game.minutes * MINUTE },
+			clock: { left: game.seconds * 1000 },
 			asking: dealer,
 			accusers: [],
 			phase: 'deal'
@@ -122,7 +122,7 @@ export function startSpyfall(setup: SpyfallSetup, random: Random = Math.random):
 		{
 			format: SPYFALL_FORMAT,
 			players,
-			minutes: setup.minutes,
+			seconds: setup.seconds,
 			used: [],
 			points: players.map(() => 0)
 		},

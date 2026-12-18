@@ -18,7 +18,7 @@ const SETUP_KEY = 'grim-games:one-night-setup:v1';
 
 /** The rulebook's first game for 3 players, and five minutes of talk (our default). */
 const DEFAULT_SETUP: OneNightSetup = {
-	players: ['', '', ''],
+	players: [],
 	cards: { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 },
 	clockSeconds: 300
 };

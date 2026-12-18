@@ -23,7 +23,17 @@
 	 * posted, hosts or goes to (Join game's Private tab); `public` the ones anyone may see (its
 	 * Public tab); a group's code, that group's.
 	 */
-	let { list }: { list: 'mine' | 'public' | { group: string } } = $props();
+	let {
+		list,
+		level = 3
+	}: {
+		list: 'mine' | 'public' | { group: string };
+		/** Its heading's level: 2 on a group's page, beside the group's other sections. */
+		level?: 2 | 3;
+	} = $props();
+
+	/** Which list it is, as one value, so a group refreshed with the same code reads nothing again. */
+	const key = $derived(typeof list === 'string' ? list : `group:${list.group}`);
 
 	let games = $state<ScheduleSummary[]>();
 	let scheduling = $state(false);
@@ -47,7 +57,7 @@
 	// On showing, and again on signing in or out, which changes what is shown.
 	$effect(() => {
 		void account.status;
-		void list;
+		void key;
 		untrack(() => void load());
 	});
 
@@ -98,7 +108,7 @@
 	{/if}
 {/snippet}
 
-<PageSection title={t('schedule.comingUp')} level={3} count={games?.length}>
+<PageSection title={t('schedule.comingUp')} {level} count={games?.length}>
 	{#snippet aside()}
 		<Button variant="quiet" icon="add" onclick={schedule} data-testid="schedule-game"
 			>{t('schedule.schedule')}</Button

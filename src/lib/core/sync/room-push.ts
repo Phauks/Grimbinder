@@ -4,7 +4,7 @@
  * such phone that isn't showing the app. A phone showing it hears the call on its socket.
  */
 import type { ScheduleOpenPushMessage } from '#lib/core/schedule/schedule-push.ts';
-import type { InvitePushMessage } from './invite-push.ts';
+import type { GroupGamePushMessage, InvitePushMessage } from './invite-push.ts';
 import type { PushAddress } from './web-push.ts';
 
 /** What the room pushes; the service worker shows it as a notification (src/service-worker.ts). */
@@ -15,10 +15,11 @@ export interface CallTownPushMessage {
 }
 
 /**
- * Every push the Worker sends: Back to town, a friend's game invite (plan F8), or a scheduled
- * game opening (plan M117).
+ * Every push the Worker sends: Back to town, a friend's game invite (plan F8), a new game in
+ * one of the account's groups (plan M119), or a scheduled game opening (plan M117).
  */
-export type PushMessage = CallTownPushMessage | InvitePushMessage | ScheduleOpenPushMessage;
+export type PushMessage =
+	CallTownPushMessage | InvitePushMessage | GroupGamePushMessage | ScheduleOpenPushMessage;
 
 /**
  * A call is about now: a phone out of signal for longer than this would only hear it late, so

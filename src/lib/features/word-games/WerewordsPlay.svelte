@@ -19,11 +19,11 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { werewords } from './werewords-game.svelte.ts';
 	import PassThePhone from './PassThePhone.svelte';
 	import TableVote from './TableVote.svelte';
 	import WordClock from './WordClock.svelte';
+	import WerewordsSetup from './WerewordsSetup.svelte';
 	import WordGameScreen from './WordGameScreen.svelte';
 
 	/**
@@ -51,10 +51,7 @@
 </script>
 
 {#if !game || !round}
-	<NoneState text={t('word-games.noGame', { game: t('word-games.werewords') })} />
-	<div class="actions">
-		<Button variant="accent" icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
-	</div>
+	<WerewordsSetup />
 {:else}
 	<WordGameScreen
 		testid="werewords"

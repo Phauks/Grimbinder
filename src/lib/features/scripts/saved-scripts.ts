@@ -20,6 +20,7 @@ import { scriptPageUrl } from './botcscripts-api.ts';
 import { CAROUSEL_COLLECTION, collectionDocUrl } from './collection-api.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
 import { workshopItemHref } from '#lib/core/workshop/workshop.ts';
+import { outsideLink } from '#lib/core/text/outside-link.ts';
 
 export const SAVED_SCRIPT_VERSION = 1;
 /** How many scripts the Recent list keeps. */
@@ -177,8 +178,9 @@ export function almanacPage(
 	meta: { almanac?: string } | undefined,
 	source: ScriptSource | undefined
 ): string | undefined {
+	// https only: it comes from the script's own file (Workshop security review W7).
 	const own = meta?.almanac?.trim();
-	if (own && isSpecificPage(own)) return own;
+	if (own && outsideLink(own) && isSpecificPage(own)) return own;
 	const page = source?.kind === 'link' ? source.page : undefined;
 	return page?.startsWith(`${BLOODSTAR_ORIGIN}/`) && page.endsWith('/almanac.html')
 		? page

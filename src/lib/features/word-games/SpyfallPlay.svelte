@@ -22,13 +22,14 @@
 	} from '#lib/core/word-games/spyfall.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import PassThePhone from './PassThePhone.svelte';
 	import PointsTable from './PointsTable.svelte';
+	import { formatClock } from './clock-text.ts';
 	import { spyfall } from './spyfall-game.svelte.ts';
 	import WordClock from './WordClock.svelte';
+	import SpyfallSetup from './SpyfallSetup.svelte';
 	import WordGameScreen from './WordGameScreen.svelte';
 	import WordGrid from './WordGrid.svelte';
 
@@ -67,16 +68,9 @@
 </script>
 
 {#if !game || !round}
-	<NoneState text={t('word-games.noGame', { game: t('word-games.spyfall') })} />
-	<div class="actions">
-		<Button variant="accent" icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
-	</div>
+	<SpyfallSetup />
 {:else}
-	<WordGameScreen
-		testid="spyfall"
-		phase={round.phase}
-		pills={[t('word-games.minutes', { count: game.minutes })]}
-	>
+	<WordGameScreen testid="spyfall" phase={round.phase} pills={[formatClock(game.seconds * 1000)]}>
 		{#if round.phase === 'deal' && seeing !== undefined && card}
 			<PassThePhone
 				name={name(seeing)}

@@ -95,13 +95,6 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'seats' }
 			},
 			{
-				id: 'room-map',
-				icon: 'roomMap',
-				title: 'showcase.roomMap',
-				line: 'showcase.roomMapLine',
-				target: { demo: 'day', view: 'seats' }
-			},
-			{
 				id: 'sounds',
 				icon: 'sound',
 				title: 'showcase.sounds',
@@ -235,6 +228,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
+				id: 'groups',
+				icon: 'groups',
+				title: 'showcase.groups',
+				line: 'showcase.groupsLine',
+				target: { page: '/groups' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',
@@ -289,6 +289,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.infoTokens',
 				line: 'showcase.infoTokensLine',
 				target: { page: '/info-tokens' }
+			},
+			{
+				id: 'room-map',
+				icon: 'roomMap',
+				title: 'showcase.roomMap',
+				line: 'showcase.roomMapLine',
+				target: { page: '/room-map' }
 			},
 			{
 				id: 'analyzer',

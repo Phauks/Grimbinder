@@ -61,6 +61,11 @@ export interface RecordDay {
 export interface GameRecord {
 	recordVersion: typeof GAME_RECORD_VERSION;
 	gameId: GameId;
+	/**
+	 * The game played: its ruleset's id (`rulesetOf`), so History tells each game apart and
+	 * names its teams in that game's words.
+	 */
+	game: string;
 	role: RecordRole;
 	/** Milliseconds since the epoch. */
 	createdAt: number;
@@ -76,8 +81,9 @@ export interface GameRecord {
 	 */
 	endReason?: EndReason;
 	/**
-	 * Whether exactly 3 players were alive at some point after the first Dawn, not counting
-	 * Travellers (the final 3 before the "just 2 alive" end).
+	 * Whether the game reached its final round: exactly as many players alive at some point
+	 * after the first Dawn as `finalAlive` gives (3 in Blood on the Clocktower, before the "just
+	 * 2 alive" end), not counting Travellers. Always false in a game with no such end.
 	 */
 	finalThree: boolean;
 	/** The day the game ended on (0 if it ended during the first night). */

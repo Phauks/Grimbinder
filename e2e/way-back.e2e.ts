@@ -26,6 +26,7 @@ function routes(dir = 'src/routes'): string[] {
 /** Opened with made-up ids: each of these draws its page (and its hamburger) for any id. */
 const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',
+	'/groups/[code]': '/groups/ABCD2345',
 	'/join/[code]': '/join/000000',
 	'/live-games/[code]': '/live-games/000000',
 	'/public-games/[code]': '/public-games/000000',

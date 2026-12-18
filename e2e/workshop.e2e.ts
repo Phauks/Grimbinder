@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
+import { openTheme } from './theme.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -514,4 +515,62 @@ test('Update shows what is new, then replaces the copy in the Library', async ({
 
 	await page.goto('/library');
 	await expect(page.getByText('Steady Rule', { exact: true })).toHaveCount(1);
+});
+
+// Backgrounds (Trevor, 2026-12-18: "allow animations and backgrounds for games to be workshop
+// items"; "if a background is customizable, then we should profer those controls in the store
+// as well"): one of the app's scenes and its settings, tried and changed on its page.
+test('a background is tried on its page, then used on the board from the Library', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'painter');
+	const mark = `${Date.now() % 100000}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'background',
+		name: `Ember Hearth ${mark}`,
+		about: 'A low fire.',
+		tags: ['Moving', 'Calm'],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: {
+			id: 'ember-hearth',
+			name: `Ember Hearth ${mark}`,
+			scene: { kind: 'moving', id: 'fire', params: {} }
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'decorator');
+	await page.goto(`/workshop/${published.body.id}`);
+	await expect(page.getByTestId('background-preview')).toBeVisible();
+	// Its own settings, as Customise shows them, change the preview before it is added.
+	const settings = page.getByTestId('background-customise');
+	await settings.getByRole('combobox', { name: 'Preset' }).tap();
+	await page.getByRole('option', { name: 'Hearth' }).tap();
+	await expect(settings.getByRole('combobox', { name: 'Preset' })).toHaveText(/Hearth/);
+
+	await page.getByRole('button', { name: 'Use on the board' }).tap();
+	await expect(page.getByText('Now the background of every game without its own')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await openTheme(page, 'Background');
+	const tile = page.getByRole('button', { name: `Ember Hearth ${mark}` });
+	await expect(tile).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Fire', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+
+	// Anyone may share a background as they have set it.
+	await page.getByRole('button', { name: 'Customise Fire' }).tap();
+	await page
+		.getByRole('dialog', { name: 'Customise Fire' })
+		.getByRole('button', { name: 'Publish to the Workshop' })
+		.tap();
+	const publish = page.getByRole('dialog', { name: 'Publish Fire' });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	await expect(page.getByTestId('background-preview')).toBeVisible();
 });

@@ -460,6 +460,11 @@ test('after End game a phone rates the game in half stars and sends accolades', 
 	// The feedback stays with the script too (Trevor, 2026-10-20): History's Scripts table
 	// rates Trouble Brewing from its games, and the rating opens their feedback.
 	await page.goto('/history');
+	// The game's own stats (Trevor, 2026-12-18): its name in By game picks it.
+	await page
+		.getByTestId('history-games')
+		.getByRole('button', { name: 'Blood on the Clocktower', exact: true })
+		.tap();
 	const scripts = page.getByTestId('history-scripts');
 	const rating = scripts.getByRole('button', { name: '3 of 5' });
 	await rating.tap();

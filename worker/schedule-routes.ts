@@ -28,7 +28,7 @@ import {
 	scheduleOpenMessage
 } from '../src/lib/core/schedule/schedule-push.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
-import { normaliseGroupCode } from '../src/lib/features/friends/groups-protocol.ts';
+import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
 import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import { userStub } from './account/objects.ts';

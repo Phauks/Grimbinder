@@ -12,13 +12,13 @@
 		voted
 	} from '#lib/core/word-games/imposter.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ClueTurns from './ClueTurns.svelte';
 	import { imposter } from './imposter-game.svelte.ts';
 	import PassThePhone from './PassThePhone.svelte';
 	import PointsTable from './PointsTable.svelte';
 	import TableVote from './TableVote.svelte';
+	import ImposterSetup from './ImposterSetup.svelte';
 	import WordGameScreen from './WordGameScreen.svelte';
 	import WordGrid from './WordGrid.svelte';
 
@@ -55,10 +55,7 @@
 {/snippet}
 
 {#if !game || !round}
-	<NoneState text={t('word-games.noGame', { game: t('word-games.imposter') })} />
-	<div class="actions">
-		<Button variant="accent" icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
-	</div>
+	<ImposterSetup />
 {:else}
 	<WordGameScreen
 		testid="imposter"

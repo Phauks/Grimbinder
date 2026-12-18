@@ -17,7 +17,7 @@
 	} from '#lib/core/schedule/schedule.ts';
 	import { PUBLIC_TAGS, type PublicTag } from '#lib/core/sync/public-games.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
-	import { groups } from '#lib/features/friends/groups.svelte.ts';
+	import { groups } from '#lib/features/groups/groups.svelte.ts';
 	import { gameOptions } from '#lib/features/modes/game-choice.ts';
 	import { tagText } from '#lib/features/public-games/public-game-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -125,12 +125,14 @@
 					{ value: 'needed', label: t('schedule.hostNeeded') }
 				]
 	);
+	/** The groups this account is in, not those it only asked to join. */
+	const member = $derived((groups.data ?? []).filter((g) => !g.pending));
 	const visibilityOptions = $derived([
 		{ value: PUBLIC_VISIBILITY, label: t('schedule.public') },
-		...(groups.data ?? []).map((g) => ({ value: g.code, label: g.name })),
+		...member.map((g) => ({ value: g.code, label: g.name })),
 		// A group the game shows in that this account isn't in now.
 		...draft.visibility
-			.filter((v) => v !== PUBLIC_VISIBILITY && !groups.data?.some((g) => g.code === v))
+			.filter((v) => v !== PUBLIC_VISIBILITY && !member.some((g) => g.code === v))
 			.map((v) => ({ value: v, label: v }))
 	]);
 
