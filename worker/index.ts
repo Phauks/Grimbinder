@@ -12,6 +12,8 @@ import { handleScriptRating } from './script-ratings.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handleTranscribe, type TranscribeRoutesEnv } from './transcribe/routes.ts';
+import { handleRecordings } from './record/routes.ts';
+import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
@@ -54,7 +56,8 @@ export interface Env
 		LiveGamesEnv,
 		ReportsEnv,
 		MirrorEnv,
-		TranscribeRoutesEnv {
+		TranscribeRoutesEnv,
+		RecordEnv {
 	ASSETS: Fetcher;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
@@ -82,6 +85,8 @@ export default {
 		if (room) return room;
 		const transcribe = await handleTranscribe(request, env, url);
 		if (transcribe) return transcribe;
+		const recordings = await handleRecordings(request, env, url);
+		if (recordings) return recordings;
 		const liveGames = await handleLiveGames(request, env, url);
 		if (liveGames) return liveGames;
 		const publicGames = await handlePublicGames(request, env, url);

@@ -11,13 +11,24 @@ import { SpeechGate, type GateEvent } from '../../src/lib/core/transcribe/speech
 import type { Hints, TranscriptLine } from '../../src/lib/core/transcribe/transcriber.ts';
 import type { Room } from '../room.ts';
 import { transcribersOf, type TranscribeEnv } from './adapters/index.ts';
+import { readersOfLine } from '../../src/lib/core/transcribe/transcribe-rules.ts';
+import { lineKey, lineMetadata } from '../../src/lib/core/record/recording.ts';
+import { wavOf } from '../../src/lib/core/record/wav.ts';
 
 export interface TranscriberEnv extends TranscribeEnv {
 	ROOMS: DurableObjectNamespace<Room>;
+	/** Recording (test builds only, room-record.ts). */
+	RECORDINGS?: R2Bucket;
 }
 
-/** A stream the Room asked for: whose microphone, which room, and the room's hints. */
-interface Expected {
+/** What a stream is for: transcribing, recording to the recording `record`, or both. */
+export interface StreamPurpose {
+	transcribe: boolean;
+	record?: string;
+}
+
+/** A stream the Room asked for: whose microphone, which room, the room's hints, and what for. */
+interface Expected extends StreamPurpose {
 	speaker: string;
 	room: string;
 	hints: Hints;
@@ -29,8 +40,8 @@ interface Live {
 	/** 16 kHz samples heard so far, and when the last frame came. */
 	samples: number;
 	at: number;
-	/** The current line's readers when it started, and its first sample. */
-	line?: { start: number; readers: Promise<string[]> };
+	/** The current line's readers when it started (transcript, recording), and its first sample. */
+	line?: { start: number; readers: Promise<string[]>; listeners: Promise<string[]> };
 }
 
 const PATH = /^\/api\/transcribe\/([0-9a-f]{64})\/([0-9a-f]{64})$/;
@@ -38,9 +49,15 @@ const PATH = /^\/api\/transcribe\/([0-9a-f]{64})\/([0-9a-f]{64})$/;
 export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 	readonly #live = new Map<string, Live>();
 
-	/** The Room expects the SFU to stream `speaker`'s microphone to `key`. */
-	async expect(key: string, speaker: string, room: string, hints: Hints): Promise<void> {
-		await this.ctx.storage.put<Expected>(key, { speaker, room, hints });
+	/** The Room expects the SFU to stream `speaker`'s microphone to `key`, for `purpose`. */
+	async expect(
+		key: string,
+		speaker: string,
+		room: string,
+		hints: Hints,
+		purpose: StreamPurpose
+	): Promise<void> {
+		await this.ctx.storage.put<Expected>(key, { speaker, room, hints, ...purpose });
 	}
 
 	/** The Room stopped that stream: close its socket and forget it. */
@@ -93,7 +110,11 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 	#handle(key: string, live: Live, events: GateEvent[]): void {
 		for (const event of events) {
 			if (event.kind === 'start') {
-				live.line = { start: event.start, readers: this.#readers(key) };
+				live.line = {
+					start: event.start,
+					readers: this.#readers(key, false),
+					listeners: this.#readers(key, true)
+				};
 				continue;
 			}
 			const line = live.line;
@@ -107,13 +128,50 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 			this.ctx.waitUntil(
 				this.#transcribe(key, event.start, event.pcm, startedAt, endedAt, line.readers)
 			);
+			this.ctx.waitUntil(this.#record(key, event.pcm, startedAt, endedAt, line.listeners));
 		}
 	}
 
-	async #readers(key: string): Promise<string[]> {
+	/** Who hears the speaker now: for the transcript, or (`record`) for the recording. */
+	async #readers(key: string, record: boolean): Promise<string[]> {
 		const expected = await this.ctx.storage.get<Expected>(key);
-		if (!expected) return [];
-		return this.#room(expected.room).transcript({ speaker: expected.speaker });
+		if (!expected || (record ? !expected.record : expected.transcribe === false)) return [];
+		return this.#room(expected.room).transcript({ speaker: expected.speaker, record });
+	}
+
+	/**
+	 * Writes a finished line to the recording, for the people who heard all of it live: those
+	 * who heard its start and still hear the speaker at its end. Nobody, nothing is kept.
+	 */
+	async #record(
+		key: string,
+		pcm: Int16Array,
+		startedAt: number,
+		endedAt: number,
+		listeners: Promise<string[]>
+	): Promise<void> {
+		const expected = await this.ctx.storage.get<Expected>(key);
+		if (!expected?.record || !this.env.RECORDINGS) return;
+		try {
+			const atStart = await listeners;
+			if (!atStart.length) return;
+			const atEnd = await this.#readers(key, true);
+			const readers = readersOfLine(atStart, atEnd);
+			if (!readers.length) return;
+			const line = {
+				id: crypto.randomUUID(),
+				speaker: expected.speaker,
+				startedAt,
+				endedAt,
+				readers
+			};
+			await this.env.RECORDINGS.put(lineKey(expected.record, line.id), wavOf(pcm, MODEL_RATE), {
+				httpMetadata: { contentType: 'audio/wav' },
+				customMetadata: lineMetadata(line)
+			});
+		} catch (error) {
+			console.error('record line', String(error));
+		}
 	}
 
 	#room(hex: string) {

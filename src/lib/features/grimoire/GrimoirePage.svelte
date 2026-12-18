@@ -3,6 +3,7 @@
 	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
+	import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
 	import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { twoWay } from '#lib/core/sync/storyteller-chat.ts';
@@ -55,6 +56,11 @@
 		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
 	});
 	watchModeration(() => gameCall.call);
+	// A recording of the call (test builds) gets the game's timeline beside its voices.
+	keepRecordingTimeline(
+		() => gameCall.call,
+		() => grimoire?.open.session.log.entries
+	);
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);
 

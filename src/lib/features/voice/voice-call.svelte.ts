@@ -11,6 +11,7 @@ import type {
 	IncomingTrack,
 	LocalTrack,
 	VoiceClientMessage,
+	VoiceRecording,
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
@@ -30,6 +31,7 @@ import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
+import { rememberRecording } from './recordings.ts';
 
 /** The most transcript lines a device keeps while open (spike). */
 const TRANSCRIPT_KEPT = 500;
@@ -176,6 +178,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	transcription = $state({ available: false, on: false, me: false, speakers: [] as string[] });
 	/** The lines this device heard live, oldest first; kept only on this device while it's open. */
 	transcript = $state<TranscriptLine[]>([]);
+	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
+	recording = $state<VoiceRecording>({ available: false, on: false, me: false, speakers: [] });
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
 	/**
@@ -319,6 +323,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** Opts this device's own voice in or out. */
 	transcribeMe(on: boolean): void {
 		this.#send({ type: 'voice-transcribe-me', on });
+	}
+
+	/** The Storyteller's recording switch, or (`me`) this device agreeing to be recorded. */
+	record(on: boolean, me = false): void {
+		this.#send({ type: me ? 'voice-record-me' : 'voice-record', on });
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -748,6 +757,16 @@ export class VoiceCall extends CallChat implements KeptCall {
 					me: message.me,
 					speakers: message.speakers
 				};
+				return;
+			case 'voice-recording':
+				this.recording = {
+					available: message.available,
+					on: message.on,
+					me: message.me,
+					speakers: message.speakers,
+					...(message.recording && { recording: message.recording })
+				};
+				if (message.recording) rememberRecording(message.recording);
 				return;
 			case 'voice-transcript':
 				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
