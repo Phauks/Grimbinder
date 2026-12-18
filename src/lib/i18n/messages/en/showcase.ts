@@ -62,9 +62,8 @@ export const showcase = {
 	'showcase.fakeArtistLine':
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.join': 'Join game',
-	'showcase.joinLine': 'Players join on their phones with the room code.',
-	'showcase.publicGames': 'Public games',
-	'showcase.publicGamesLine': 'Online games anyone can find and join, each with its own page.',
+	'showcase.joinLine':
+		'Players join on their phones with the room code, or find a public game to join.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
