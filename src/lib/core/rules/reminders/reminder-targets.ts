@@ -18,7 +18,7 @@ import type {
 	NeighbourRule,
 	TargetRule
 } from '#lib/core/data/parts/reminder-targets.ts';
-import type { CharacterId, ReminderLabel } from '#lib/core/data/types.ts';
+import { isGoodOrEvil, type CharacterId, type ReminderLabel } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import {
 	aliveNeighbours,
@@ -306,7 +306,7 @@ export function reminderTargetMisses(
 	}
 	if (rule.alignmentCounts) {
 		const alignment = alignmentOf(game, seatId);
-		const max = alignment ? rule.alignmentCounts[alignment] : undefined;
+		const max = isGoodOrEvil(alignment) ? rule.alignmentCounts[alignment] : undefined;
 		if (max !== undefined) {
 			const self = 'reminderId' in reminder ? (reminder as ReminderInstance).reminderId : undefined;
 			const placed = game.seating

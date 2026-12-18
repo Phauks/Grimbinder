@@ -12,6 +12,7 @@
  * The page is /recap/<id>. The id is 128 random bits rather than a short code, because a
  * recap names the players: it is only ever opened from the link or QR code, never typed.
  */
+import { isAlignmentId } from '#lib/core/data/types.ts';
 import type { GameRecap, RecapLine, RecapNote, RecapParts, RecapSeat } from './recap-html.ts';
 
 export const RECAP_API = '/api/recap';
@@ -117,7 +118,7 @@ function isCharacter(v: unknown): boolean {
 		isObject(v) &&
 		text(v.name) &&
 		optionalText(v.id) &&
-		(v.alignment === undefined || v.alignment === 'good' || v.alignment === 'evil')
+		(v.alignment === undefined || isAlignmentId(v.alignment))
 	);
 }
 

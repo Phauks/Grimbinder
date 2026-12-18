@@ -1,0 +1,72 @@
+/**
+ * The words of the game being played (Trevor, 2026-12-17: names come from the social deduction
+ * game). A screen showing a game names its ruleset here; everything that names a character type
+ * reads it, so a Werewolf game says Villagers and Werewolves, never Townsfolk and Demons. With no
+ * game open, Blood on the Clocktower's words.
+ */
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import type { CharacterType } from '#lib/core/data/types.ts';
+import { locale } from '#lib/i18n/locale.svelte.ts';
+
+let active = $state.raw<Ruleset>(BOTC);
+
+/** The ruleset of the game on screen, or Blood on the Clocktower's. */
+export function gameRuleset(): Ruleset {
+	return active;
+}
+
+/**
+ * Shows a screen's game in its own words while the calling component is mounted. Call it in a
+ * component's script; `get` may return nothing while the game is still opening.
+ */
+export function useGameWords(get: () => Ruleset | undefined): void {
+	$effect(() => {
+		const ruleset = get();
+		if (!ruleset) return;
+		active = ruleset;
+		locale.useGame(ruleset);
+		return () => {
+			if (active !== ruleset) return;
+			active = BOTC;
+			locale.useGame(BOTC);
+		};
+	});
+}
+
+/** One character type's name, in the game's words. */
+export function typeLabel(type: CharacterType): string {
+	return typeWord(active, type).one;
+}
+
+/** A group of a character type, in the game's words. */
+export function typePlural(type: CharacterType): string {
+	return typeWord(active, type).many;
+}
+
+/** Whether the game has this character type at all (Werewolf has no Travellers or Fabled). */
+export function gameHasType(type: CharacterType): boolean {
+	return active.types.some((t) => t.id === type);
+}
+
+/** Night `number` (counted from 1) in the game's words: "Night 1", "Night 0" or "Prologue". */
+export function nightLabel(number: number): string {
+	return nightName(active, number);
+}
+
+/** Day `number` in the game's words. */
+export function dayLabel(number: number): string {
+	return dayName(active, number);
+}
+
+/** The night order's heading for the first night, or every later night, in the game's words. */
+export function nightOrderLabel(night: 'first' | 'other'): string {
+	return nightOrderHeading(active, night);
+}
+
+/** An alignment's name in the game's words ("Good", "Werewolves"), or its id if the game has none. */
+export function alignmentLabel(id: string): string {
+	return active.alignments.find((a) => a.id === id)?.name ?? id;
+}

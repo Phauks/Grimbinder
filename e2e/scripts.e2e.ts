@@ -167,8 +167,10 @@ test('Save is one toggle: un-saving asks first, and the script stays shown', asy
 	// Saved again from the same details.
 	await saveToggle(page).tap();
 	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'true');
-	await backToList(page);
-	await expect(details(page)).toBeVisible({ visible: test.info().project.name !== 'phone' });
+	// Where the details slide over the list (under 56rem wide, phone and tablet portrait), Back
+	// hides them; beside the list there is no Back and they stay.
+	const covered = await backToList(page);
+	await expect(details(page)).toBeVisible({ visible: !covered });
 });
 
 /** A just-added script's dialog in the Library. */
@@ -178,9 +180,12 @@ const added = (page: Page, name: string) => page.getByRole('dialog', { name });
 const saveToggle = (page: Page) => details(page).getByRole('button', { name: 'Save', exact: true });
 
 /** Phones: the details cover the list until Back. */
-async function backToList(page: Page) {
+/** Taps the details' Back when it shows (the details cover the list); true when it did. */
+async function backToList(page: Page): Promise<boolean> {
 	const back = details(page).getByRole('button', { name: 'Back', exact: true });
-	if (await back.isVisible()) await back.tap();
+	if (!(await back.isVisible())) return false;
+	await back.tap();
+	return true;
 }
 
 test('a pasted script with a typo is checked, then saved anyway', async ({ page }) => {

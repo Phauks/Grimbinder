@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
@@ -23,7 +24,7 @@
 </script>
 
 <header class="head">
-	<h2>{night === 'first' ? 'First night' : 'Other nights'}</h2>
+	<h2>{nightOrderLabel(night)}</h2>
 	<span class="end">
 		<IconButton icon="showToPlayer" label="Show to player" disabled={noShow} onclick={onShow} />
 		{#if onStop}<span bind:this={focusButton}

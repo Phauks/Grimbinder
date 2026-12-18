@@ -19,7 +19,7 @@
 	import { borrowedAbilitiesOf } from '#lib/core/rules/abilities/borrowed-abilities.ts';
 	import { madAsOf } from '#lib/core/rules/abilities/mad-as.ts';
 	import { mayNominate, seatNominations } from '#lib/core/rules/day/nominations.ts';
-	import { votesWithoutToken } from '#lib/core/rules/day/voting.ts';
+	import { deadVote, votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 	import { type ImpairmentReason } from '#lib/core/data/parts/impairs.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import MarkedCharacterRows, {
@@ -398,42 +398,49 @@
 				<SeatStatus {grimoire} {seatId} {statusText} sheetOpen={open} {onExecute} />
 			</div>
 
-			<!-- Always here, so nothing moves when the player dies (Trevor, 2026-10-17). -->
-			<div class="row">
-				<span class="label" id={`ghost-${seat.seatId}`}>Ghost vote</span>
-				<!-- One toggle, as wide as the buttons around it (Trevor, 2026-10-18): two states. -->
-				<button
-					type="button"
-					class="value ghost"
-					aria-labelledby={`ghost-${seat.seatId}`}
-					aria-pressed={seat.dead && tokenFreeVotes === undefined ? seat.ghostVoteUsed : undefined}
-					disabled={!seat.dead || tokenFreeVotes !== undefined}
-					onclick={() =>
-						grimoire.run({
-							type: seat.ghostVoteUsed ? 'RestoreGhostVote' : 'SpendGhostVote',
-							seatId: seat.seatId
-						})}
-				>
-					<!-- The board's badge (Trevor, 2026-10-19: one ghost vote look in and out of the sheet). -->
-					<DeadBadge
-						vote={tokenFreeVotes !== undefined ? undefined : seat.ghostVoteUsed ? 'used' : 'unused'}
-						usedLook={boardLooks.current.usedGhostVote}
-						testid="sheet-ghost-vote"
-					/>
-					<!-- As wide as "Not used", so toggling moves only the text (Trevor, 2026-10-19). Not
+			<!-- Always here, so nothing moves when the player dies (Trevor, 2026-10-17); never in a
+			     game whose dead don't vote (Werewolf, Trevor 2026-12-17). -->
+			{#if deadVote(game)}<div class="row">
+					<span class="label" id={`ghost-${seat.seatId}`}>Ghost vote</span>
+					<!-- One toggle, as wide as the buttons around it (Trevor, 2026-10-18): two states. -->
+					<button
+						type="button"
+						class="value ghost"
+						aria-labelledby={`ghost-${seat.seatId}`}
+						aria-pressed={seat.dead && tokenFreeVotes === undefined
+							? seat.ghostVoteUsed
+							: undefined}
+						disabled={!seat.dead || tokenFreeVotes !== undefined}
+						onclick={() =>
+							grimoire.run({
+								type: seat.ghostVoteUsed ? 'RestoreGhostVote' : 'SpendGhostVote',
+								seatId: seat.seatId
+							})}
+					>
+						<!-- The board's badge (Trevor, 2026-10-19: one ghost vote look in and out of the sheet). -->
+						<DeadBadge
+							vote={tokenFreeVotes !== undefined
+								? undefined
+								: seat.ghostVoteUsed
+									? 'used'
+									: 'unused'}
+							usedLook={boardLooks.current.usedGhostVote}
+							testid="sheet-ghost-vote"
+						/>
+						<!-- As wide as "Not used", so toggling moves only the text (Trevor, 2026-10-19). Not
 					     the longer "None while alive", which only shows while alive: reserving that
 					     left "Not used" off centre in its button (Trevor, 2026-10-23). -->
-					<span class="ghost-text" data-reserve="Not used"
-						>{!seat.dead
-							? 'None while alive'
-							: tokenFreeVotes !== undefined
-								? `${tokenFreeVotes} votes`
-								: seat.ghostVoteUsed
-									? 'Used'
-									: 'Not used'}</span
-					>
-				</button>
-			</div>
+						<span class="ghost-text" data-reserve="Not used"
+							>{!seat.dead
+								? 'None while alive'
+								: tokenFreeVotes !== undefined
+									? `${tokenFreeVotes} votes`
+									: seat.ghostVoteUsed
+										? 'Used'
+										: 'Not used'}</span
+						>
+					</button>
+				</div>{/if}
 
 			<!-- The Beggar's vote tokens, and a dead player giving one (Trevor, 2026-11-03). -->
 			{#if takesVoteTokens(game, seat.seatId, characters)}
