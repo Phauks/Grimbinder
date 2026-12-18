@@ -171,13 +171,6 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
-				id: 'public-games',
-				icon: 'players',
-				title: 'showcase.publicGames',
-				line: 'showcase.publicGamesLine',
-				target: { page: '/public-games' }
-			},
-			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',

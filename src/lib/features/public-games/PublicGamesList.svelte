@@ -17,7 +17,6 @@
 	import { phaseText } from '#lib/features/game/phase-text.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Page from '#lib/ui/layout/Page.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
@@ -34,10 +33,12 @@
 
 	/**
 	 * Public games (online play, lobbies step 1; Trevor 2026-12-17): every listed game, soonest
-	 * first. A row opens the game's own page (option B). The list asks each room what it holds,
-	 * so seats are the game's own as they change.
+	 * first, on Join game's Public tab (Trevor, 2026-12-18, picked B: one screen, Private and
+	 * Public tabs). A row opens the game's own page. The list asks each room what it holds, so
+	 * seats are the game's own as they change.
 	 */
-	const wide = new MediaQuery('min-width: 56rem', true);
+	// Every filter and Host on one row once there is room for them; otherwise Filters opens them.
+	const wide = new MediaQuery('min-width: 72rem', true);
 	let games = $state<PublicGame[]>();
 	let failed = $state(false);
 	const pings = new SvelteMap<string, number | undefined>();
@@ -170,47 +171,43 @@
 	}
 </script>
 
-<Page title={t('public-games.title')} iconActions={!wide.current}>
-	{#snippet actions()}
-		{#if wide.current}<Button icon="add" href={hostHref}>{t('public-games.host')}</Button
-			>{:else}<IconButton icon="add" label={t('public-games.host')} href={hostHref} />{/if}
-	{/snippet}
-	{#snippet toolbar()}
-		<div class="filters" class:wide={wide.current}>
-			<SearchField
-				label={t('public-games.search')}
-				placeholder={wide.current ? t('public-games.searchHint') : t('public-games.search')}
-				bind:value={search}
+<div class="public">
+	<div class="filters" class:wide={wide.current}>
+		<SearchField
+			label={t('public-games.search')}
+			placeholder={wide.current ? t('public-games.searchHint') : t('public-games.search')}
+			bind:value={search}
+		/>
+		{#if wide.current}
+			<Select
+				label={t('public-games.game')}
+				hideLabel
+				value={game}
+				options={gameOptions}
+				onChange={(v) => (game = v)}
 			/>
-			{#if wide.current}
-				<Select
-					label={t('public-games.game')}
-					hideLabel
-					value={game}
-					options={gameOptions}
-					onChange={(v) => (game = v)}
-				/>
-				<Select
-					label={t('public-games.language')}
-					hideLabel
-					value={language}
-					options={languageOptions}
-					onChange={(v) => (language = v as PublicLanguage | '')}
-				/>
-				<Toggle
-					label={t('public-games.freeSeat')}
-					checked={freeSeat}
-					onChange={(v) => (freeSeat = v)}
-				/>
-			{:else}
-				<IconButton
-					icon="filter"
-					label={t('public-games.filters')}
-					onclick={() => (filters = true)}
-				/>
-			{/if}
-		</div>
-	{/snippet}
+			<Select
+				label={t('public-games.language')}
+				hideLabel
+				value={language}
+				options={languageOptions}
+				onChange={(v) => (language = v as PublicLanguage | '')}
+			/>
+			<Toggle
+				label={t('public-games.freeSeat')}
+				checked={freeSeat}
+				onChange={(v) => (freeSeat = v)}
+			/>
+			<Button icon="add" href={hostHref}>{t('public-games.host')}</Button>
+		{:else}
+			<IconButton
+				icon="filter"
+				label={t('public-games.filters')}
+				onclick={() => (filters = true)}
+			/>
+			<IconButton icon="add" label={t('public-games.host')} href={hostHref} />
+		{/if}
+	</div>
 	{#if failed && !games}
 		<NoneState text={t('public-games.loadFailed')} />
 	{:else}
@@ -272,7 +269,7 @@
 			</DataTable>
 		</div>
 	{/if}
-</Page>
+</div>
 
 <BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
@@ -309,15 +306,19 @@
 </BottomSheet>
 
 <style>
+	.public {
+		display: grid;
+		gap: var(--space-3);
+	}
 	.filters {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 		align-items: center;
 		gap: var(--space-2);
 		inline-size: 100%;
 	}
 	.filters.wide {
-		grid-template-columns: minmax(14rem, 1fr) 15rem 11rem auto;
+		grid-template-columns: minmax(14rem, 1fr) 13rem 11rem auto auto;
 		gap: var(--space-3);
 	}
 	.cell {
