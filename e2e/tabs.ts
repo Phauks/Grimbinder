@@ -8,6 +8,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 const PANE_SUBJECT: Record<string, string> = {
 	Script: 'Game',
 	Night: 'Game',
+	Day: 'Game',
 	Chat: 'Players',
 	Notes: 'Players',
 	Theme: 'More',

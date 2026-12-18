@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
+import { openTab } from './tabs.ts';
 
 // Track nominations (Settings > Storyteller): the marks on each seat and the "Who did X
 // nominate?" chooser. Nominations follow https://wiki.bloodontheclocktower.com/Glossary
@@ -305,3 +306,21 @@ test(
 		await expect(note.getByText('Golem')).toBeVisible();
 	}
 );
+
+test("players' Day lists today's nominations and executions, as the town saw them", async ({
+	page
+}) => {
+	// The one game screen's plan (Dec 17 2026): a player's Game has a Day, "what the town was
+	// told". The board's Script is the players' screen, so it shows what a phone shows.
+	await startGame(page);
+	await trackNominations(page);
+	await nominate(page, 1, 3);
+	await page.getByRole('button', { name: 'Script', exact: true }).tap();
+	const screen = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	await openTab(screen, 'Day');
+	const day = screen.getByTestId('player-day');
+	await expect(day.getByTestId('player-day-nominations').getByRole('listitem')).toHaveText([
+		'Seat 1 nominated Seat 3'
+	]);
+	await expect(day.getByTestId('player-day-executions')).toHaveText('None');
+});
