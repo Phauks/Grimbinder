@@ -47,6 +47,17 @@ describe('reading a game file', () => {
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
 	});
 
+	it('reads named phases, and only the shape the engine plays: a night-run phase, then a day-run one', () => {
+		const phases = (...runs: string[]) => ({
+			phases: runs.map((r) => ({ runs: r, name: `${r} {number}` })),
+			nightOrder: { first: 'First', other: 'Other' }
+		});
+		expect(problems({ ...werewolf, rounds: phases('night', 'day') })).toEqual([]);
+		const wrong = 'rounds.phases: must be one phase run as a night, then one run as a day, for now';
+		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([wrong]);
+	});
+
 	it("reads a game's summary when it has one, and only as text", () => {
 		// Trevor, 2026-12-18: New game shows the chosen game's description, "summary of game".
 		const read = readGame(werewolf);
