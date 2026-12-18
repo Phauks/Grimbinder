@@ -14,12 +14,25 @@ export type WordGame = (typeof WORD_GAMES)[number];
 export const isWordGame = (game: string): game is WordGame =>
 	(WORD_GAMES as readonly string[]).includes(game);
 
+/**
+ * Games played in the live room on everyone's own phone, the hidden cards on the room server
+ * (core/party). New game only picks one (Trevor, 2026-12-18); its own screen sets it up.
+ */
+export const PARTY_GAMES = ['two-rooms'] as const;
+export type PartyGame = (typeof PARTY_GAMES)[number];
+export const isPartyGame = (game: string): game is PartyGame =>
+	(PARTY_GAMES as readonly string[]).includes(game);
+
 export function gameOptions(): { value: string; label: string }[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
 		...WORD_GAMES.map((game) => ({
 			value: game,
 			label: t('modes.beta', { name: t(`word-games.${game}`) })
+		})),
+		...PARTY_GAMES.map((game) => ({
+			value: game,
+			label: t('modes.beta', { name: t(`${game}.name`) })
 		}))
 	];
 }

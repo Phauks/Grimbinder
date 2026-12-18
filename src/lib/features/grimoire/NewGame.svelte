@@ -50,6 +50,7 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
+		isPartyGame,
 		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
 	import ImposterSetup from '#lib/features/word-games/ImposterSetup.svelte';
@@ -57,6 +58,7 @@
 	import WerewordsSetup from '#lib/features/word-games/WerewordsSetup.svelte';
 	import SpyfallSetup from '#lib/features/word-games/SpyfallSetup.svelte';
 	import UndercoverSetup from '#lib/features/word-games/UndercoverSetup.svelte';
+	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 
 	interface Props {
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
@@ -140,7 +142,7 @@
 	let game = $state('botc');
 	function chooseGame(next: string) {
 		game = next;
-		if (isWordGame(next) || gameOfChoice(edition) === next) return;
+		if (isWordGame(next) || isPartyGame(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 	}
@@ -311,7 +313,11 @@
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
-	{#if isWordGame(game)}
+	{#if isPartyGame(game)}
+		<!-- New game only picks the game (Trevor, 2026-12-18); its own screen sets it up. -->
+		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
+	{:else if isWordGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		{#if game === 'undercover'}
 			<UndercoverSetup />
