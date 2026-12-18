@@ -55,6 +55,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'note-lists.e2e.ts',
 			'number-token.e2e.ts',
 			'reminder-tray-parity.e2e.ts',
+			'room-map.e2e.ts',
 			'scratch-pad.e2e.ts',
 			'seat-sheet.e2e.ts',
 			'seat-token-size.e2e.ts',
