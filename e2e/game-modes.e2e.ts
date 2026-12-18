@@ -1958,7 +1958,8 @@ test('New game groups its settings in cards, and the script is a line in a list 
 test('the Game card says what the chosen game is, as the Game mode card does for the mode', async ({
 	page
 }) => {
-	// Trevor, 2026-12-18, option A: Description, Authors and Sources under the Game drop-down.
+	// Trevor, 2026-12-18, option A: Description, Authors and Additional resources under the Game
+	// drop-down.
 	await page.goto('/new');
 	const about = page.getByTestId('game-about');
 	// Trevor approved each game's summary word for word ("Those are fine for now").

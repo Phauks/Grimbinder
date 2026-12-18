@@ -11,7 +11,8 @@
 	import SignInDialog from './SignInDialog.svelte';
 
 	/**
-	 * New game's Public games section: list the game about to start, and its listing. Off, and
+	 * New game's Visibility card (Trevor, 2026-12-18: "public or private toggle"): Public lists the
+	 * game about to start in Public games, Private doesn't; and its listing. Off, and
 	 * kept in place, for Local Grim, which has no room. `/new#public` (Public games' Host a
 	 * public game) starts with it on.
 	 */
@@ -68,18 +69,13 @@
 	}
 </script>
 
-<PageSection title={t('public-games.title')} card>
+<PageSection title={t('public-games.visibility')} card>
 	{#snippet aside()}
 		<Button variant="quiet" icon="edit" {disabled} onclick={() => (editing = true)}
 			>{t('public-games.listing')}</Button
 		>
 	{/snippet}
-	<Toggle
-		label={t('public-games.listOnStart')}
-		checked={on && !disabled}
-		{disabled}
-		onChange={turn}
-	/>
+	<Toggle label={t('public-games.public')} checked={on && !disabled} {disabled} onChange={turn} />
 </PageSection>
 <ListingDialog
 	bind:open={editing}
