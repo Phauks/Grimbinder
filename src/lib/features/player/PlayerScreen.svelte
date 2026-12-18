@@ -45,10 +45,10 @@
 		tab = $bindable('script')
 	}: Props = $props();
 
-	// A player's own room has the game's chat as a tab (Trevor, 2026-12-17: messages are
-	// foundational); the Storyteller's player view doesn't, as theirs is in the pane.
+	// The room's game has its chat as a tab (Trevor, 2026-12-17: messages are foundational),
+	// on a phone and in the Storyteller's player view alike, which has every tab a phone has.
 	const gameCall = gameCallOf();
-	const call = $derived(gameCall?.player ? gameCall.call : undefined);
+	const call = $derived(gameCall?.call);
 	const chatUnread = $derived(call ? unreadCount(call, call.chatRead) : 0);
 
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
