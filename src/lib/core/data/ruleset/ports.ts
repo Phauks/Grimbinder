@@ -3,6 +3,7 @@
  * module the ruleset names, so the rules never ask which game is being played.
  */
 import type { AlignmentId, Ruleset, Word } from './types.ts';
+import type { TypeRole } from './parts/types.ts';
 
 /** The players a ruleset's setup deals characters to: its smallest and largest table. */
 export function dealtRange(ruleset: Ruleset): { min: number; max: number } {
@@ -10,12 +11,26 @@ export function dealtRange(ruleset: Ruleset): { min: number; max: number } {
 }
 
 /**
+ * How a type's characters come into the game: dealt from the bag, joining beyond the table, or
+ * a rule beside the game (`TypeRole`). Undefined for a type the game doesn't have.
+ */
+export function typeRole(ruleset: Ruleset, type: string | undefined): TypeRole | undefined {
+	const entry = ruleset.types.find((t) => t.id === type);
+	return entry && (entry.role ?? 'dealt');
+}
+
+/**
  * Whether players beyond the table join as extra players with characters of their own, as
  * Blood on the Clocktower's Travellers do (https://wiki.bloodontheclocktower.com/Travellers):
- * only a game with a Traveller type has them.
+ * only a game with a type that joins has them.
  */
 export function joinsBeyondTable(ruleset: Ruleset): boolean {
-	return ruleset.types.some((t) => t.id === 'traveller');
+	return ruleset.types.some((t) => t.role === 'joins');
+}
+
+/** Whether characters of `type` join beyond the table in this game (`typeRole`). */
+export function joinsGame(ruleset: Ruleset, type: string | undefined): boolean {
+	return typeRole(ruleset, type) === 'joins';
 }
 
 /**

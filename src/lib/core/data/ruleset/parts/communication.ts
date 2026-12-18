@@ -38,13 +38,24 @@ export const COMMUNICATION = gamePart(
 				'When a player moves to another room: `forget` clears their typed chat, `keep` keeps it.',
 				oneOf(['forget', 'keep'])
 			),
-			spectatorChat: about('Spectators chat among themselves, and the Storyteller reads it.', B)
+			spectatorChat: about('Spectators chat among themselves, and the Storyteller reads it.', B),
+			storyteller: about(
+				"Players' messages to the Storyteller, at a table (`inPerson`) and online: `one-way`, the Storyteller reads and nothing comes back, not even the player's own message; or `two-way`, a chat both can write in.",
+				obj({
+					inPerson: oneOf(['one-way', 'two-way']),
+					online: oneOf(['one-way', 'two-way'])
+				})
+			)
 		})
 	),
 	{
 		day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
 		night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
 		chatOnMove: 'forget',
-		spectatorChat: true
+		spectatorChat: true,
+		// Trevor, 2026-12-17: "Chat directionality is a game rule, that may depend if the game is
+		// in person or not". At a table, players can't see a message once sent (2026-10-27);
+		// online, as in the official app, it is a chat.
+		storyteller: { inPerson: 'one-way', online: 'two-way' }
 	}
 );

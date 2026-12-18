@@ -158,6 +158,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'show-to-player.e2e.ts',
 			'soundboard.e2e.ts',
 			'spectator-messages.e2e.ts',
+			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
 			'test-room.e2e.ts',
 			'two-rooms.e2e.ts'

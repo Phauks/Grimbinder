@@ -182,29 +182,24 @@ describe('private messages (Trevor, 2026-12-17: "in botc online, you can send me
 	});
 
 	it('lets a player message their neighbours and the Storyteller by day, as Blood on the Clocktower does', () => {
-		expect(messageable(day, table, 'ann', all)).toEqual([STORYTELLER, 'bob', 'dee']);
+		expect(messageable(day, table, 'ann', all)).toEqual(['bob', 'dee']);
 		expect(canMessage(day, table, 'ann', 'cat')).toBe(false);
 	});
 
-	it('at night leaves only the Storyteller', () => {
+	it("at night leaves nobody, as the Storyteller chat is the room's own", () => {
 		const night = setPhase(day, 'night');
-		expect(messageable(night, table, 'ann', all)).toEqual([STORYTELLER]);
-		expect(canMessage(night, table, STORYTELLER, 'cat')).toBe(true);
+		expect(messageable(night, table, 'ann', all)).toEqual([]);
+		expect(canMessage(night, table, STORYTELLER, 'cat')).toBe(false);
 	});
 
 	it('follows the game: anyone, or nobody but the Storyteller', () => {
-		expect(messageable(withRule('anyone'), table, 'ann', all)).toEqual([
-			STORYTELLER,
-			'bob',
-			'cat',
-			'dee'
-		]);
-		expect(messageable(withRule('none'), table, 'ann', all)).toEqual([STORYTELLER]);
+		expect(messageable(withRule('anyone'), table, 'ann', all)).toEqual(['bob', 'cat', 'dee']);
+		expect(messageable(withRule('none'), table, 'ann', all)).toEqual([]);
 	});
 
-	it('lets a spectator message only the Storyteller, and the Storyteller message anyone', () => {
-		expect(messageable(withRule('anyone'), table, 'spec', all)).toEqual([STORYTELLER]);
-		expect(messageable(day, table, STORYTELLER, all)).toEqual(['ann', 'bob', 'cat', 'dee', 'spec']);
+	it('lets a spectator message no player', () => {
+		expect(messageable(withRule('anyone'), table, 'spec', all)).toEqual([]);
+		expect(messageable(day, table, STORYTELLER, all)).toEqual([]);
 		expect(canMessage(day, table, 'ann', 'stranger')).toBe(false);
 	});
 
@@ -258,7 +253,7 @@ describe("the Storyteller's Chat switch", () => {
 		const voice = switchCall(newVoiceState(), false, 'chat')!;
 		expect(canChat(voice, members, 'ann')).toBe(false);
 		expect(canChat(voice, members, STORYTELLER)).toBe(false);
-		expect(canMessage(voice, members, 'ann', STORYTELLER)).toBe(false);
+		expect(canMessage(voice, members, 'ann', 'bob')).toBe(false);
 		expect(canSpectatorChat(voice, members, 'spec')).toBe(false);
 	});
 
@@ -266,7 +261,7 @@ describe("the Storyteller's Chat switch", () => {
 		const voice = switchCall(undefined, true, 'chat')!;
 		expect(canChat(voice, members, 'ann')).toBe(true);
 		expect(chatRecipients(voice, members, 'ann', everyone)).toContain('bob');
-		expect(canMessage(voice, members, 'ann', STORYTELLER)).toBe(true);
+		expect(canSpectatorChat(voice, members, 'spec')).toBe(true);
 	});
 });
 

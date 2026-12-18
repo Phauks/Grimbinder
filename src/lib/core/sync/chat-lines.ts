@@ -12,6 +12,11 @@ export interface ChatLine extends ChatMessage {
 	history?: { text: string; at: number }[];
 	/** Who reacted with each reaction, by speaker id, in the order they did. */
 	reactions?: Partial<Record<Reaction, string[]>>;
+	/**
+	 * Not a message: other phones reported this player's picture (the Storyteller's side of
+	 * their chat), by its hash, how many times, until the Storyteller judges it.
+	 */
+	report?: { picture: string; count: number };
 }
 
 /** `lines` with `message` added at the end, keeping at most `max`. */

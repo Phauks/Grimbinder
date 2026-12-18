@@ -10,8 +10,8 @@
 
 	/**
 	 * Cameras players reported, for the Storyteller only (Trevor, 2026-12-17: "Storyteller
-	 * only", never the app's Reports page), drawn as the Players inbox draws a reported picture
-	 * (room/PlayerInbox.svelte): a row with when and how many, opened on its own to judge. Opened,
+	 * only", never the app's Reports page), drawn as the Players inbox drew a reported picture:
+	 * a row with when and how many, opened on its own to judge. Opened,
 	 * it shows the camera as it is now, and the Storyteller lets it stand or turns it off; either
 	 * settles it (core/sync/room-voice-moderation.ts). Never says who reported it.
 	 */

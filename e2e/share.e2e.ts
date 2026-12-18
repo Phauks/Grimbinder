@@ -29,7 +29,7 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	await startGame(page);
 	const sheet = await openScript(page);
 	// The same screens a player has (Trevor, 2026-10-23: "grim, notes, etc").
-	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players']);
+	await expect.poll(() => frameNames(sheet)).toEqual(['Grim', 'Game', 'Players', 'More']);
 	await openTab(sheet, 'Grim');
 	// The town as the phones see it: eight seats, no characters.
 	await expect(sheet.getByTestId('grim-seat')).toHaveCount(8);

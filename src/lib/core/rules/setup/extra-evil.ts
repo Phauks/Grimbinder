@@ -6,7 +6,7 @@
  */
 import type { Character } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { alignmentOf, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
+import { alignmentOf, trueCharacter, typeJoins, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { analyseSetup } from './setup.ts';
 
@@ -18,7 +18,7 @@ export function extraEvilPlayers(
 ): number {
 	const dealt = game.seating.filter((id) => {
 		const type = typeOf(game, id, characters);
-		return type !== undefined && type !== 'traveller';
+		return type !== undefined && !typeJoins(game, type);
 	});
 	const evil = dealt.filter((id) => id === turning || alignmentOf(game, id) === 'evil');
 	const goodTypes = evil.filter((id) => {

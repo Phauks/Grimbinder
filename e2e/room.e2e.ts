@@ -3,7 +3,7 @@ import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
 import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
@@ -17,7 +17,8 @@ import {
 	paneButton,
 	paneIsSheet,
 	openPane,
-	timerControls
+	timerControls,
+	storytellerPane
 } from './players.ts';
 import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
@@ -165,7 +166,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await phone.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await expectInRoom(phone);
-	await expect(phone.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expectSettingsNamed(phone, 'Alex');
 	// A phone with a seat to pick lands on its Grim, where seats are picked (Trevor,
 	// 2026-11-16; a seated phone still lands on the script, 2026-10-23).
 	await expectOnGrim(phone);
@@ -198,7 +199,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await nameSeat(page, 3, 'Alex');
 
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
-	await expect(phone.getByRole('button', { name: 'Settings: Alex' })).toBeVisible();
+	await expectSettingsNamed(phone, 'Alex');
 	await openTab(phone, 'Grim');
 	await expect(phone.getByTestId('grim-seat').nth(2)).toHaveAttribute(
 		'aria-label',
@@ -209,7 +210,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await setPlayerName(phone, 'Alex K');
 	await phone.keyboard.press('Escape');
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
-	await expect(phone.getByRole('button', { name: 'Settings: Alex K' })).toBeVisible();
+	await expectSettingsNamed(phone, 'Alex K');
 	await page.goto(`${board}/players`);
 	await expect(alex).toContainText('Alex K');
 	await expect(alex).not.toContainText('No seat');
@@ -231,7 +232,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	// A phone with a seat opens on the script.
 	await expect(phone.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
-	await expect(phone.getByRole('button', { name: 'Settings: Alex K' })).toBeVisible();
+	await expectSettingsNamed(phone, 'Alex K');
 	const again = await seatSheet(phone);
 	await expect(again.getByTestId('player-name')).toHaveText('Alex K');
 	await again.getByRole('button', { name: 'Edit your name' }).tap();
@@ -1373,10 +1374,19 @@ test('a typed code shows the game it opens before the phone joins', async ({
 	await join.tap();
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	await expectInRoom(phone);
-	await expect(phone.getByTestId('script-byline')).toContainText('Storyteller: Sam');
-	// The player's script names the Storyteller too (Trevor, 2026-10-19).
+	// The game screen names the Storyteller in Game info, from the grim's corner (Trevor,
+	// 2026-10-19: the player's script names the Storyteller too).
+	const storytellerNamed = async () => {
+		await openTab(phone, 'Grim');
+		await phone.getByTestId('grim-game-info').tap();
+		const info = phone.getByRole('dialog', { name: 'Game info', exact: true });
+		await expect(info.getByTestId('game-info')).toContainText('Sam');
+		await phone.keyboard.press('Escape');
+		await expect(info).toBeHidden();
+	};
+	await storytellerNamed();
 	await phone.goto('/play');
-	await expect(phone.getByTestId('script-byline')).toContainText('Storyteller: Sam');
+	await storytellerNamed();
 	await phoneContext.close();
 });
 
@@ -1567,7 +1577,7 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// Script is the players' own view, as the Storyteller's Script opens it.
 	await toolbar.getByRole('button', { name: 'Script', exact: true }).tap();
 	const players = viewer.getByRole('dialog', { name: 'Trouble Brewing' });
-	await expect.poll(() => frameNames(players)).toEqual(['Grim', 'Game', 'Players']);
+	await expect.poll(() => frameNames(players)).toEqual(['Grim', 'Game', 'Players', 'More']);
 	await viewer.keyboard.press('Escape');
 	await expect(players).toHaveCount(0);
 	// Share hands on the game's link and join code.
@@ -2574,8 +2584,8 @@ test("on a laptop the player's screen shows the script's logo, and the guess she
 	const phone = await laptop.newPage();
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	// The script's logo before its name (Trevor, 2026-10-23).
-	await expect(phone.getByRole('heading', { level: 1 }).getByTestId('script-logo')).toHaveAttribute(
+	// The script's logo before its name (Trevor, 2026-10-23), in the grim's corner.
+	await expect(phone.getByTestId('player-grim').getByTestId('script-logo').first()).toHaveAttribute(
 		'data-logo',
 		/.+/
 	);
@@ -2652,7 +2662,7 @@ test("a player's initials and frame go on their seat, until a guess covers their
 	await expect(page.getByTestId('status-players')).toHaveText('1 player');
 	await nameSeat(page, 3, 'Alex Kim');
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
-	await expect(phone.getByRole('button', { name: 'Settings: Alex Kim' })).toBeVisible();
+	await expectSettingsNamed(phone, 'Alex Kim');
 
 	// On the board: the seat has no character yet, so the initials are its face.
 	const seat = page.locator('[data-testid="seat"][aria-label^="Seat 3: Alex Kim"]');
@@ -2920,16 +2930,14 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	await expect(sam.getByRole('menuitem', { name: 'Picture reported' })).toBeDisabled();
 	await sam.keyboard.press('Escape');
 
-	// The report waits on Alex's sheet in the Storyteller's Players (Trevor, 2026-10-27:
-	// "Combine into a communication menu"; 2026-10-29: into Players), where the picture is
-	// removed for this game.
-	const report = (await openPlayerSheet(page, 'Alex Kim')).getByTestId('inbox-item');
+	// The report waits in Alex's chat with the Storyteller (Trevor, 2026-10-27: "Combine into a
+	// communication menu"; 2026-12-17: chat takes over messaging), where the picture is removed
+	// for this game.
+	await (await openPlayerSheet(page, 'Alex Kim')).getByTestId('player-chat').tap();
+	const report = storytellerPane(page).getByTestId('chat-report');
 	await expect(report).toContainText('Picture reported by 1 player');
-	await report.tap();
-	const opened = page.getByRole('dialog', { name: 'Reported picture' });
-	await expect(opened.getByRole('img', { name: "Alex Kim's picture" })).toBeVisible();
-	await opened.getByRole('button', { name: "Remove Alex Kim's picture for this game" }).tap();
-	await expect(opened).toBeHidden();
+	await expect(report.getByRole('img', { name: "Alex Kim's picture" })).toBeVisible();
+	await report.getByRole('button', { name: "Remove Alex Kim's picture for this game" }).tap();
 	await expect(report).toHaveCount(0);
 	await closePane(page);
 	await expect(seat.getByTestId('avatar-face')).toHaveText('AK');

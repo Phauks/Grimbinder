@@ -6,7 +6,8 @@ import {
 	MAX_MESSAGE_LENGTH,
 	MAX_MESSAGES_PER_MEMBER,
 	MAX_ROOM_MESSAGE_CHARS,
-	MESSAGE_GAP_MS
+	MESSAGE_GAP_MS,
+	readMessages
 } from './room-messages.ts';
 import {
 	hostView,
@@ -14,7 +15,6 @@ import {
 	newRoom,
 	playerView,
 	publish,
-	readMessages,
 	seat,
 	sendMessage,
 	setName,
@@ -119,14 +119,6 @@ describe('player messages', () => {
 		expect(read.messages?.map((m) => m.read)).toEqual([true, undefined]);
 		expect(readMessages(read, ['m1'])).toBe(read);
 		expect(readMessages(read, 'm2')).toBe(read);
-	});
-
-	it('can be marked unread again (Trevor, 2026-10-28)', () => {
-		const r = readMessages(sendMessage(room(), 'alex', 'One', 1000, 'm1'), ['m1']);
-		const unread = readMessages(r, ['m1'], false);
-		expect(unread.messages?.[0]).not.toHaveProperty('read');
-		expect(hostView(unread).messages?.[0].read).toBeUndefined();
-		expect(readMessages(unread, ['m1'], false)).toBe(unread);
 	});
 
 	it('belong to their game: a new game empties the inbox', () => {
