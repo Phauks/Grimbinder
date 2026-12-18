@@ -625,12 +625,27 @@ export function voiceMessage(
  * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
  * only their own camera, a player saw both).
  */
-export function voiceRosterKey(room: RoomState): string {
+function voiceRosterKey(room: RoomState): string {
 	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room), seatsOf(room)]);
 }
 
+/** The roster each room's call last followed; forgotten when the room sleeps, which is fine. */
+const followed = new WeakMap<DurableObjectState, string>();
+
+/** The room was saved: when who hears whom may have changed, the call follows (in the background). */
+export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
+	const roster = voiceRosterKey(room);
+	if (followed.get(host.ctx) === roster) return;
+	followed.set(host.ctx, roster);
+	host.ctx.waitUntil(
+		voiceRosterChanged(host, room).catch((error: unknown) =>
+			console.error('voice roster', String(error))
+		)
+	);
+}
+
 /** Someone joined, left, took a seat or was renamed: the call follows, while voice is on. */
-export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
+function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
 		const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 		if (!voice) return;
