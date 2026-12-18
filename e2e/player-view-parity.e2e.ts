@@ -186,7 +186,11 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
 	const boardButtons = await playerScreenButtons(script, script.getByTestId('dialog-head-actions'));
-	expect(boardButtons).toEqual(phoneButtons);
+	// Only a phone has Chat as a tab: the Storyteller's chat is in their pane (PlayerScreen).
+	expect(boardButtons).toEqual({
+		...phoneButtons,
+		tabs: phoneButtons.tabs.filter((tab) => tab !== 'Chat')
+	});
 
 	// The status row sits as far under the byline as the screen's side margin, on both
 	// (Trevor, 2026-10-28: "Increase space after author name to status bar").
