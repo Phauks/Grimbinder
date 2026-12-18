@@ -55,7 +55,6 @@
 		isElectionGame,
 		isPartyGame,
 		isScriptless,
-		isPartyGame,
 		isTableGame,
 		isWordGame
 	} from '#lib/features/modes/game-choice.ts';
