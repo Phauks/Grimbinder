@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-	import { textRuns, type Mentionable } from '#lib/core/sync/chat-mentions.ts';
+	import { mentions, textRuns, type Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -63,7 +63,7 @@
 	const own = $derived(line.from === you);
 	const storyteller = $derived(line.from === STORYTELLER);
 	const runs = $derived(textRuns(line.text, people));
-	const mentionsYou = $derived(!own && runs.some((run) => 'mention' in run && run.mention === you));
+	const mentionsYou = $derived(!own && !!you && mentions(line.text, people, you));
 	const time = $derived(intl.date(line.at, { hour: 'numeric', minute: '2-digit' }));
 	const edited = $derived((line.history?.length ?? 0) > 0);
 	const reactions = $derived(
@@ -342,20 +342,15 @@
 	.reaction:focus-visible {
 		box-shadow: var(--focus-glow);
 	}
+	/* Beside the bubble, never over a line: their place is kept, so showing them moves nothing. */
 	.tools {
-		position: absolute;
-		inset-block-start: -1.4rem;
-		inset-inline-end: 0;
 		display: flex;
+		flex: none;
+		align-self: center;
 		visibility: hidden;
 		background: var(--surface-raised);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-full);
-		z-index: var(--z-raised);
-	}
-	.own .tools {
-		inset-inline-end: auto;
-		inset-inline-start: 0;
 	}
 	.line:hover .tools,
 	.line:focus-within .tools,

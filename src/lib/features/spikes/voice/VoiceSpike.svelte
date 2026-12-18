@@ -9,6 +9,8 @@
 	import { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import CallHealth from '#lib/features/voice/CallHealth.svelte';
 	import ChatPanel from '#lib/features/voice/chat/ChatPanel.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { readStored } from '#lib/ui/stored.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -308,7 +310,7 @@
 		<ModerationBench {call} {isStoryteller} {people} {nameOf} />
 
 		<section>
-			<h2>Chat</h2>
+			<h2>Chat <CountBadge count={unreadCount(call, call.chatRead)} testid="chat-unread-all" /></h2>
 			<div class="chat-box">
 				<ChatPanel {call} layout={wide.current ? 'wide' : 'narrow'} />
 			</div>

@@ -13,14 +13,8 @@ import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
-import { CALL, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
-import {
-	addLine,
-	editLine,
-	privatePartner,
-	reactLine,
-	type ChatLine
-} from '#lib/core/sync/chat-lines.ts';
+import { CALL } from '#lib/core/sync/room-chat.ts';
+import { CallChat } from './chat/call-chat.svelte.ts';
 import type {
 	ModerationAction,
 	ModerationClientMessage,
@@ -83,9 +77,6 @@ function scaleTo(width: number | undefined, target: number): number {
 	return width && width > target ? width / target : 1;
 }
 
-/** Room chat keeps at most this many messages on the device. */
-const CHAT_KEPT = 200;
-
 /** How long to wait for ICE candidates before sending an offer or answer anyway. */
 const GATHER_MS = 1500;
 
@@ -102,7 +93,7 @@ function gathered(pc: RTCPeerConnection): Promise<void> {
 	});
 }
 
-export class VoiceCall implements KeptCall {
+export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
 	/** Why voice can't be used here, when `status` is `unavailable` or `failed`. */
 	problem = $state<string>();
@@ -134,45 +125,10 @@ export class VoiceCall implements KeptCall {
 	/** Who went where by day (the Storyteller's only), oldest first. */
 	moves = $state<VoiceMove[]>([]);
 	/**
-	 * Room chat said where this device is now, oldest first. Nothing is kept anywhere else: it
-	 * empties when this device moves to another room, the call or Town.
-	 */
-	chat = $state<ChatLine[]>([]);
-	/** This device may type in room chat now. */
-	canChat = $state(false);
-	/** Room chat's last message didn't go (not allowed now, or too fast). */
-	chatRefused = $state(false);
-	/**
 	 * What the Storyteller did in the call (room-voice-moderation.ts): to this device, or to
 	 * everyone and the camera reports when this is the Storyteller's.
 	 */
 	moderation = $state<ModerationView>({});
-	/**
-	 * The spectators' chat, oldest first: spectators and the Storyteller only, never a player.
-	 * Kept on this device while it stays in the call; moving rooms doesn't clear it.
-	 */
-	spectatorChat = $state<ChatLine[]>([]);
-	/** This device reads and types in the spectators' chat (a spectator or the Storyteller). */
-	canSpectatorChat = $state(false);
-	/** The spectators' chat's last message didn't go. */
-	spectatorChatRefused = $state(false);
-	/**
-	 * Private messages, by the other person's speaker id, oldest first. Kept on this device while
-	 * it stays in the call; moving rooms doesn't clear them.
-	 */
-	privateChats = $state<Record<string, ChatLine[]>>({});
-	/** Who this device may message privately now, by speaker id (the game decides). */
-	privateTo = $state<string[]>([]);
-	/** The last private message didn't go. */
-	privateRefused = $state(false);
-	/** The last edit or reaction didn't go (too fast, or a line the room no longer knows). */
-	changeRefused = $state(false);
-	/**
-	 * When this device last read each chat (chat/conversations.ts), by chat id, in ms since the
-	 * epoch: what the chat list's unread counts start from. On this device only, while it is in
-	 * the call.
-	 */
-	chatRead = $state<Record<string, number>>({});
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
 	/**
@@ -242,6 +198,7 @@ export class VoiceCall implements KeptCall {
 	 * that socket, so the device stays one member with one socket (room-socket.svelte.ts).
 	 */
 	constructor(socket: VoiceSocket, role: 'host' | 'player', code?: string) {
+		super();
 		this.#role = role;
 		this.keeper = new CallKeeper(this);
 		this.#code = code;
@@ -262,6 +219,11 @@ export class VoiceCall implements KeptCall {
 	}
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
+	/** CallChat: a chat message goes to the room on the call's socket. */
+	protected sendChat(message: VoiceClientMessage): void {
+		this.#send(message);
+	}
+
 	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
 	}
@@ -336,54 +298,6 @@ export class VoiceCall implements KeptCall {
 	spotlight(speaker: string | undefined): void {
 		this.spotlit = speaker;
 		this.#send(speaker ? { type: 'voice-spotlight', speaker } : { type: 'voice-spotlight' });
-	}
-
-	/**
-	 * Types `text` in room chat, to everyone who would hear this device speak now; `replyTo`
-	 * answers that line.
-	 */
-	say(text: string, replyTo?: string): void {
-		this.chatRefused = false;
-		this.#send({ type: 'voice-chat', text, ...(replyTo && { replyTo }) });
-	}
-
-	/** Types `text` in the spectators' chat, to the spectators and the Storyteller. */
-	sayToSpectators(text: string, replyTo?: string): void {
-		this.spectatorChatRefused = false;
-		this.#send({ type: 'voice-chat', text, channel: SPECTATORS, ...(replyTo && { replyTo }) });
-	}
-
-	/** Sends `text` privately to `to` alone. */
-	message(to: string, text: string, replyTo?: string): void {
-		this.privateRefused = false;
-		this.#send({ type: 'voice-chat', text, to, ...(replyTo && { replyTo }) });
-	}
-
-	/** Changes this device's own line `id` to say `text`, for everyone who got it. */
-	edit(id: string, text: string): void {
-		this.changeRefused = false;
-		this.#send({ type: 'voice-chat-edit', id, text });
-	}
-
-	/** Adds (`on`) or takes back a reaction to line `id`. */
-	react(id: string, emoji: Reaction, on: boolean): void {
-		this.changeRefused = false;
-		this.#send({ type: 'voice-chat-react', id, emoji, on });
-	}
-
-	/** This device has read chat `id` up to `at`, its last line's time. */
-	markRead(id: string, at: number): void {
-		if ((this.chatRead[id] ?? 0) < at) this.chatRead = { ...this.chatRead, [id]: at };
-	}
-
-	/** Applies a change to whichever chat holds the line. */
-	#change(step: (lines: readonly ChatLine[]) => readonly ChatLine[]): void {
-		this.chat = step(this.chat) as ChatLine[];
-		this.spectatorChat = step(this.spectatorChat) as ChatLine[];
-		const chats: Record<string, ChatLine[]> = {};
-		for (const [who, lines] of Object.entries(this.privateChats))
-			chats[who] = step(lines) as ChatLine[];
-		this.privateChats = chats;
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -710,6 +624,7 @@ export class VoiceCall implements KeptCall {
 
 	#receive(raw: ServerMessage): void {
 		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage;
+		if (this.chatMessage(message)) return;
 		switch (message.type) {
 			case 'voice-moderation':
 				this.#moderated(message.view);
@@ -761,32 +676,8 @@ export class VoiceCall implements KeptCall {
 				this.seats = message.seats ?? {};
 				this.#carry('audio', message.on && !message.noVoice);
 				this.#carry('video', message.on && !message.noVideo);
-				this.canChat = message.chat === true;
-				this.canSpectatorChat = message.spectatorChat === true;
-				if (!this.canSpectatorChat) this.spectatorChat = [];
-				this.privateTo = message.privateTo ?? [];
+				this.chatAllowed(message);
 				this.#rescope(message.view);
-				return;
-			case 'voice-chat': {
-				const line = message.message;
-				const partner = this.you && privatePartner(line, this.you);
-				if (partner)
-					this.privateChats = {
-						...this.privateChats,
-						[partner]: addLine(this.privateChats[partner] ?? [], line, CHAT_KEPT)
-					};
-				else if (line.scope === SPECTATORS)
-					this.spectatorChat = addLine(this.spectatorChat, line, CHAT_KEPT);
-				else this.chat = addLine(this.chat, line, CHAT_KEPT);
-				return;
-			}
-			case 'voice-chat-edit':
-				this.#change((lines) => editLine(lines, message.id, message.text, message.at));
-				return;
-			case 'voice-chat-react':
-				this.#change((lines) =>
-					reactLine(lines, message.id, message.from, message.emoji, message.on)
-				);
 				return;
 			case 'voice-joined':
 				this.#queue(async () => {
@@ -825,22 +716,7 @@ export class VoiceCall implements KeptCall {
 				for (const mid of message.mids) delete this.#incoming[mid];
 				return;
 			case 'voice-error':
-				if (message.reason === 'voice-chat') {
-					this.chatRefused = true;
-					return;
-				}
-				if (message.reason === 'voice-chat-spectators') {
-					this.spectatorChatRefused = true;
-					return;
-				}
-				if (message.reason === 'voice-chat-private') {
-					this.privateRefused = true;
-					return;
-				}
-				if (message.reason === 'voice-chat-change') {
-					this.changeRefused = true;
-					return;
-				}
+				if (this.chatRefusal(message.reason)) return;
 				this.problem = `The room could not do that (${message.reason}).`;
 				return;
 		}
