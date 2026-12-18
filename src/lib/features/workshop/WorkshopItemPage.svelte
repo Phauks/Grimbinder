@@ -44,6 +44,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import ConnectorReaches from './ConnectorReaches.svelte';
 	import PictureHosts from './PictureHosts.svelte';
 	import ReplaceDialog from './ReplaceDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -602,6 +603,7 @@
 			</ol>
 		</PageSection>
 		<PictureHosts {id} kind={page.item.kind} hidden={page.hidden} />
+		{#if page.item.kind === 'connector'}<ConnectorReaches {id} hidden={page.hidden} />{/if}
 	{/if}
 </Page>
 

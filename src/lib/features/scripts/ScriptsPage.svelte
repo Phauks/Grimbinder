@@ -159,7 +159,11 @@
 			/>
 			<!-- Each kind's own filter in one place, so the row keeps its length: Scripts by source
 			     (in the page, not the header, Trevor 2026-12-18), Characters by type. -->
-			{#if scripts}<ScriptSearchBar part="source" bind:sources />{:else}<Select
+			{#if scripts}<ScriptSearchBar
+					part="source"
+					bind:sources
+					onfindconnectors={() => chooseKind('connector')}
+				/>{:else}<Select
 					label={t('workshop.filter.type')}
 					hideLabel
 					value={pickedType}

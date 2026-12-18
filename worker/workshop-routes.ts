@@ -2,7 +2,8 @@
  * `/api/workshop/*` (src/lib/core/workshop/workshop.ts): anyone may list items, open an item's
  * page and download it; publishing, favourites and taking an item down need an account, and
  * publishing a username, since Search names the author. Admins hide an item after a report, or
- * take any item down; a hidden item lists nowhere and downloads for nobody.
+ * take any item down; a hidden item lists nowhere and downloads for nobody. A connector's list
+ * is read from its site here (`workshop-connector.ts`).
  */
 import {
 	MAX_ABOUT,
@@ -23,10 +24,14 @@ import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed, type ShareEnv } from './share.ts';
 import { workshop } from './workshop.ts';
+import { connectorScripts } from './workshop-connector.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
-	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'>;
+	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
+		/** `off` in tests: a connector never asks its site. */
+		OTHER_SITES?: string;
+	};
 
 const TOO_MANY = 'Too many tries. Wait a minute and try again.';
 
@@ -69,6 +74,15 @@ export async function handleWorkshop(
 		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
 		const file = await store.file(target.id, target.version);
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
+	}
+
+	if (target?.action === 'connector') {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		// Tests fake this answer, as they do the other sites'.
+		if (env.OTHER_SITES === 'off') return fail(503, 'Other sites are off');
+		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+		return connectorScripts(store, target);
 	}
 
 	if (target?.action === 'download') {

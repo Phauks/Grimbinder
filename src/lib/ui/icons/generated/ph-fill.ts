@@ -191,6 +191,7 @@ import ph_phone_x_fill from '~icons/ph/phone-x-fill';
 import ph_plant_fill from '~icons/ph/plant-fill';
 import ph_play_fill from '~icons/ph/play-fill';
 import ph_play_circle_fill from '~icons/ph/play-circle-fill';
+import ph_plugs_connected_fill from '~icons/ph/plugs-connected-fill';
 import ph_plus_fill from '~icons/ph/plus-fill';
 import ph_plus_circle_fill from '~icons/ph/plus-circle-fill';
 import ph_plus_square_fill from '~icons/ph/plus-square-fill';
@@ -474,6 +475,7 @@ const icons: IconMap = {
 	'ph:plant-fill': ph_plant_fill,
 	'ph:play-fill': ph_play_fill,
 	'ph:play-circle-fill': ph_play_circle_fill,
+	'ph:plugs-connected-fill': ph_plugs_connected_fill,
 	'ph:plus-fill': ph_plus_fill,
 	'ph:plus-circle-fill': ph_plus_circle_fill,
 	'ph:plus-square-fill': ph_plus_square_fill,

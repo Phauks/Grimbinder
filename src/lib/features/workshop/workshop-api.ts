@@ -12,6 +12,7 @@ import {
 	type WorkshopPage,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Every item listed in Search, most downloaded first. */
@@ -69,4 +70,12 @@ export async function takeDown(id: string): Promise<void> {
 /** An admin hides an item after a report, or shows it again. */
 export async function setHidden(id: string, hidden: boolean): Promise<void> {
 	await call(itemPath(id, 'hide'), 'POST', { hidden });
+}
+
+/**
+ * The scripts a connector's list holds, read by our server from the link the published version
+ * holds (`worker/workshop-connector.ts`); each is checked like any script before it is listed.
+ */
+export function fetchConnectorScripts(id: string, version?: number): Promise<ConnectorList> {
+	return call<ConnectorList>(itemPath(id, 'connector', version));
 }

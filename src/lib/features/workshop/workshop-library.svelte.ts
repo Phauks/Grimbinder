@@ -21,6 +21,8 @@ import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
+import type { ConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
@@ -87,6 +89,8 @@ function present(entry: Downloaded): boolean {
 			return achievementSets.get(entry.ref) !== undefined;
 		case 'laurel':
 			return libraryLaurels.get(entry.ref) !== undefined;
+		case 'connector':
+			return libraryConnectors.get(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -292,6 +296,9 @@ async function save(
 			return saveAchievements(file);
 		case 'laurel':
 			return saveLaurel(file);
+		case 'connector':
+			// Kept by its item, since its list is read through the item.
+			return libraryConnectors.save(download.id, download.version, file as ConnectorFile);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}

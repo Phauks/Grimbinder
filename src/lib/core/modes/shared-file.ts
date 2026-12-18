@@ -12,6 +12,7 @@ import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
@@ -32,7 +33,8 @@ export const SHARED_KINDS = [
 	'sound-pack',
 	'achievements',
 	'laurel',
-	'info-tokens'
+	'info-tokens',
+	'connector'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];
 
@@ -133,6 +135,11 @@ export function checkSharedFile(
 			return read.ok
 				? { ok: true, file: laurelFile(read.laurel) }
 				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+		case 'connector': {
+			// A link to a list of scripts our server fetches; each script is checked when listed.
+			const read = readConnectorFile(file);
+			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
 		}
 	}
 }

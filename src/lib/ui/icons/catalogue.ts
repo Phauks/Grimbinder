@@ -165,6 +165,7 @@ export const ICON_SLOTS = {
 	assistance: { label: 'Storyteller', choices: ['ph:lifebuoy', 'ph:hand-heart'] },
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
+	connector: { label: 'Connector', choices: ['ph:plugs-connected'] },
 	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
 	/** An achievement, and the Workshop's and Library's achievements sets (2026-12-18). */
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
