@@ -20,6 +20,8 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
+	'showcase.chat': 'Chat',
+	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',

@@ -64,6 +64,12 @@
 		 * Regrow laurel draws in once, not again every few seconds (Trevor, 2026-12-16).
 		 */
 		growIn?: boolean;
+		/**
+		 * The player's face in a call (online play, the On the seats view): over the token,
+		 * under the name. Told whether the seat shows a face of its own (`covers` false), so a
+		 * camera can sit at its edge rather than hide a token.
+		 */
+		camera?: Snippet<[covers: boolean]>;
 	}
 
 	let {
@@ -83,7 +89,8 @@
 		misfit = false,
 		drop = false,
 		from = false,
-		growIn = true
+		growIn = true,
+		camera
 	}: Props = $props();
 
 	const framed = $derived(frame !== undefined && frame.drawing.length > 0);
@@ -134,6 +141,7 @@
 					onanimationend={() => (growing = false)}><FrameDrawing {frame} once={!growIn} /></span
 				>{/if}</span
 		>
+		{#if camera}{@render camera(!face)}{/if}
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->
 		<!-- One name badge for every seat, named or empty (Trevor, 2026-10-19). -->
 		<PlayerNameMark {name} />
@@ -197,6 +205,16 @@
 		height: 100%;
 		border-radius: 50%;
 		box-shadow: var(--shadow);
+	}
+	/* A big face from the call fills the seat (voice/SeatCamera): the token shrinks to a badge
+	   at its foot, over the face, and its frame with it. */
+	.disc:has(> :global([data-camera-big])) > :is(.face, .frame-box) {
+		z-index: var(--z-above);
+		scale: 0.42;
+		transform-origin: 100% 100%;
+	}
+	.disc:has(> :global([data-camera-big])) > .face {
+		position: relative;
 	}
 	.empty {
 		display: grid;

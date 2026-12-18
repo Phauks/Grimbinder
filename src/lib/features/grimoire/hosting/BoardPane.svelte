@@ -8,6 +8,9 @@
 	import { besidePlacement, rootRem, type BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import StorytellerPane from './StorytellerPane.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
 	import HistoryDialog from '#lib/features/grimoire/HistoryDialog.svelte';
@@ -68,10 +71,13 @@
 	});
 
 	const host = roomHost();
+	const gameCall = gameCallOf();
 	const tabs = $derived<{ value: PaneTab; label: string; icon: IconSlot }[]>([
 		{ value: 'board', label: t('room.pane.board'), icon: 'grimoire' },
 		...paneSubjects(watching, {
-			unread: host.code ? host.inbox.unread : 0,
+			unread:
+				(host.code ? host.inbox.unread : 0) +
+				(gameCall?.call ? unreadCount(gameCall.call, gameCall.call.chatRead) : 0),
 			urgent: host.inbox.urgent
 		})
 	]);
@@ -92,7 +98,7 @@
 		value={tab}
 		onChoose={(chosen) => sidePane.choose(chosen)}
 		locked={hidden}
-		{pane}>{@render children()}</PaneScreen
+		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
 	>
 </div>
 

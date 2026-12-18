@@ -202,6 +202,11 @@ export class RoomPlayer {
 	/** The Storyteller's sounds, when Play on includes players' phones (Trevor, 2026-10-30). */
 	readonly #sounds = new RoomSounds('phones');
 
+	/** The room's socket, for online play's call to ride (features/voice). */
+	get voiceSocket(): Pick<RoomSocket, 'send' | 'listenForVoice'> {
+		return this.#socket;
+	}
+
 	constructor(code: string) {
 		this.code = code;
 		writeStoredText(LAST_ROOM_KEY, code);

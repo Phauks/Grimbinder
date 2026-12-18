@@ -24,6 +24,7 @@ import {
 	setCall,
 	setPhase,
 	STORYTELLER,
+	switchCall,
 	TOWN,
 	type VoiceMember,
 	type VoiceState
@@ -248,6 +249,24 @@ describe('the game decides typed chat', () => {
 			'cat',
 			'spec'
 		]);
+	});
+});
+
+// Trevor, 2026-12-17: "even if voice and video is on, having chat on is still a storyteller decision".
+describe("the Storyteller's Chat switch", () => {
+	it('chat off: nobody types, messages or uses the spectators chat, though voice is on', () => {
+		const voice = switchCall(newVoiceState(), false, 'chat')!;
+		expect(canChat(voice, members, 'ann')).toBe(false);
+		expect(canChat(voice, members, STORYTELLER)).toBe(false);
+		expect(canMessage(voice, members, 'ann', STORYTELLER)).toBe(false);
+		expect(canSpectatorChat(voice, members, 'spec')).toBe(false);
+	});
+
+	it('chat on alone works with voice and video off', () => {
+		const voice = switchCall(undefined, true, 'chat')!;
+		expect(canChat(voice, members, 'ann')).toBe(true);
+		expect(chatRecipients(voice, members, 'ann', everyone)).toContain('bob');
+		expect(canMessage(voice, members, 'ann', STORYTELLER)).toBe(true);
 	});
 });
 

@@ -97,6 +97,17 @@ export function teamLearnsItself(ruleset: Ruleset): boolean {
 	return ruleset.alignments.some((a) => a.informed);
 }
 
+/**
+ * The fewest players at which a team learns its own players at the start: 7 in Blood on the
+ * Clocktower, whose evil team learns each other only from 7 players
+ * (https://wiki.bloodontheclocktower.com/Teensyville); 0 in a game whose informed team always
+ * does (`informedFrom` left out).
+ */
+export function teamInfoFrom(ruleset: Ruleset): number {
+	const from = ruleset.alignments.filter((a) => a.informed).map((a) => a.informedFrom ?? 0);
+	return from.length === 0 ? 0 : Math.min(...from);
+}
+
 /** A character type's name in the ruleset's words; an unknown type reads as its id. */
 export function typeWord(ruleset: Ruleset, type: string): Word {
 	const rule = ruleset.types.find((t) => t.id === type);

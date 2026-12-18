@@ -4,13 +4,12 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { onMount, tick } from 'svelte';
-	import type { GameData } from '#lib/core/data/index.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { characterReference } from '#lib/core/rules/reference.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import LabDock from '#lib/features/character-lab/LabDock.svelte';
 	import LabPanel from '#lib/features/character-lab/LabPanel.svelte';
 	import LabSelect from '#lib/features/character-lab/LabSelect.svelte';
-	import { labData } from '#lib/features/character-lab/lab-data.ts';
 	import { LabSession } from '#lib/features/character-lab/lab-session.svelte.ts';
 	import { provideCharacters } from '#lib/features/characters/character-context.ts';
 	import LabFrame from '#lib/features/character-lab/LabFrame.svelte';
@@ -18,17 +17,20 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CharacterReference from './CharacterReference.svelte';
 
-	let data = $state<GameData>();
 	let error = $state<string>();
-
-	// Built at runtime from the same data and rules code the app uses.
-	const entries = $derived(data ? characterReference(data) : []);
 
 	// The Character Lab is this page, for everyone (plans M45, M47): pick the core character
 	// with + on the left, and test it against each of its jinx partners on the right. Empty
 	// until one is picked (Trevor, 2026-11-05: "Just allow setting what the core one is on the
 	// left side, start empty").
 	const session = new LabSession();
+	/** The chosen game's characters, with this device's custom ones for it (plan M63). */
+	const data = $derived(session.data);
+	// The game's own words for its types (Trevor, 2026-12-18: the analyzer chooses its game).
+	useGameWords(() => session.ruleset);
+
+	// Built at runtime from the same data and rules code the app uses.
+	const entries = $derived(data ? characterReference(data) : []);
 	/** CSS pixels: the frame's border (DeviceFrame's inset), its gap from the bar, and a floor. */
 	const FRAME_EDGE = 6;
 	const FRAME_GAP = 16;
@@ -55,9 +57,7 @@
 
 	onMount(async () => {
 		try {
-			// With this device's custom characters, to test as any other (plan M63).
-			data = labData(await loadOfficialData());
-			session.data = data;
+			session.official = await loadOfficialData();
 		} catch (e) {
 			// Shown in place below, so no corner card as well.
 			error = describeThrown(e).message;
@@ -66,7 +66,7 @@
 		}
 		// A link to one character (#witch, from a bug report) makes it the core one.
 		const id = decodeURIComponent(location.hash.slice(1));
-		if (id && data.byId.has(id)) {
+		if (id && session.data?.byId.has(id)) {
 			if (session.core !== id) session.setCore(id);
 			await tick();
 			// After the frame that lays out the lab beside the table, so the row stays put.
