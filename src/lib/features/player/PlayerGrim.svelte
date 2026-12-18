@@ -420,14 +420,14 @@
 			name: nameOf(seat),
 			mine: seat.seatId === mine,
 			traveller: characterOf(seat.traveller)?.name,
+			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
 			note: !!notes[seat.seatId]
 		});
 </script>
 
-<!-- Loaded only once a final grimoire arrives: it brings the Storyteller's whole board, which
-     every joining phone would otherwise download before Join game shows. -->
+<!-- Loaded only with a final grimoire, so joining phones don't download the whole board first. -->
 {#if final}{#await import('./FinalGrimoireDialog.svelte') then { default: FinalGrimoireDialog }}<FinalGrimoireDialog
 			bind:open={showFinal}
 			grimoire={final.grimoire}
@@ -477,7 +477,7 @@
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
-				{@const known = characterOf(seat.traveller)}
+				{@const known = characterOf(seat.traveller ?? seat.revealed)}
 				<!-- A Traveller's seat takes only an alignment, shown in its icon's colour. -->
 				{@const team = known && !hiding ? travellerTeam(guesses, seat.seatId)?.team : undefined}
 				<!-- Every guess on the token at once, split when there are two or three (Trevor,
