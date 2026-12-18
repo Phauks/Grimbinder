@@ -18,9 +18,8 @@ import { scriptRules, scriptRulesCarrier } from '#lib/core/data/script-rules.ts'
 import type { SetupGamePort } from '#lib/features/setup/game-port.ts';
 import { setupSelection } from '#lib/features/setup/selection.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
-import { findMode } from './custom-modes.svelte.ts';
 import { findRule } from './custom-rules.svelte.ts';
-import { readGameMode, writeGameMode } from './game-mode-store.ts';
+import { modeOfRecord, readGameMode, writeGameMode } from './game-mode-store.ts';
 import { readExtras, writeExtras } from './mode-extras.ts';
 import { saveDraft } from './new-game-draft.ts';
 import { switched, type SwitchChoices } from './rule-switches.ts';
@@ -64,7 +63,7 @@ export async function applyGameRules(
 		}
 	}
 	writeGameMode(gameId, { ...record, rules });
-	const base = findMode(record.modeId) ?? STANDARD;
+	const base = modeOfRecord(record);
 	const before = withRules(base, record.rules);
 	const after = withRules(base, rules);
 	setupSelection.open(gameId, game.seating.length);
