@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { openTab } from './tabs.ts';
 
@@ -518,4 +519,31 @@ test('a rule naming a character picks it, and asks for no words of ours (M84)', 
 	await expect(dialog.getByRole('combobox', { name: 'On whom' })).toBeVisible();
 	for (const words of ['Step text', 'Why', 'Hint'])
 		await expect(dialog.getByRole('textbox', { name: words, exact: true })).toHaveCount(0);
+});
+
+// Trevor, 2026-12-18: the Character builder chooses the game it is built for (a Game drop-down
+// first, as in the Mode builder), and its types are that game's.
+test("builds a character for another game, with that game's types", async ({ page }) => {
+	await page.goto('/build-character');
+	await pickOption(page, page.getByTestId('character-game'), 'Werewolf');
+	await page.getByRole('combobox', { name: 'Character type' }).tap();
+	await expect(page.getByRole('option')).toHaveText(['Villager', 'Werewolf']);
+	await page.getByRole('option', { name: 'Werewolf', exact: true }).tap();
+	await page.getByTestId('character-name').fill('Alpha');
+	await page.getByTestId('character-ability').fill('Each night, choose a player: they die.');
+	await page.getByRole('button', { name: 'Save', exact: true }).tap();
+
+	// It is one of My characters on a Werewolf script, never on a Blood on the Clocktower one.
+	await page.goto('/build-script');
+	const mine = async () => {
+		await page.getByRole('combobox', { name: 'Characters from' }).tap();
+		await page.getByRole('option', { name: 'My characters', exact: true }).tap();
+	};
+	await mine();
+	await expect(page.getByTestId('character-picker').getByText('Alpha')).toHaveCount(0);
+	await pickOption(page, page.getByTestId('builder-game'), 'Werewolf');
+	await mine();
+	await expect(
+		page.getByTestId('character-picker').getByRole('button', { name: 'Alpha', exact: true })
+	).toBeVisible();
 });

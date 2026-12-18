@@ -17,7 +17,8 @@
 		type GameMode,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -25,6 +26,7 @@
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
+	import { provideBuilderGame } from './builder-game.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
@@ -110,6 +112,9 @@
 	);
 	const baseGame = $derived(kind === 'game' ? undefined : games.find((g) => g.id === firstGame));
 	const gameChoice = $derived(kind === 'game' ? NEW_GAME : baseGame?.id);
+	provideBuilderGame(() => baseGame?.id);
+	// Its characters' types in the game's own words, as on Choose characters.
+	useGameWords(() => (baseGame ? rulesetById(baseGame.id) : undefined));
 	const gameOptions = $derived([
 		...games.map((g) => ({
 			value: g.id,

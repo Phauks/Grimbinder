@@ -214,6 +214,10 @@
 		height: calc(74% * var(--token-icon, 1));
 		translate: -50% -50%;
 		object-fit: contain;
+		/* Under the face's edge, never over it (Trevor, 2026-12-17: "icon must be under the
+		   frame"): cut to the face inside its rim, radius 47% of the token, which is 47/74 of
+		   the icon's box divided by the icon size. */
+		clip-path: circle(calc(63.5% / var(--token-icon, 1)));
 	}
 	/* With the name along the bottom, the icon is smaller and higher, so the name has its own
 	   band and never runs over the picture (Trevor, 2026-12-17: "better fit emojis with
@@ -224,6 +228,10 @@
 		top: 35%;
 		width: calc(48% * var(--token-icon, 1));
 		height: calc(48% * var(--token-icon, 1));
+		/* The face's middle is 15% of the token below the icon's: 15/48 of its box. */
+		clip-path: circle(
+			calc(97.9% / var(--token-icon, 1)) at 50% calc(50% + 31.25% / var(--token-icon, 1))
+		);
 	}
 	.name {
 		fill: var(--on-token);

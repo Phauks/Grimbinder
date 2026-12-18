@@ -6,6 +6,7 @@ export const characterBuilder = {
 	'character-builder.heading': 'Character builder',
 	'character-builder.character': 'Character',
 	'character-builder.name': 'Name',
+	'character-builder.game': 'Game',
 	'character-builder.type': 'Character type',
 	'character-builder.ability': 'Ability',
 	'character-builder.flavor': 'Flavour text',

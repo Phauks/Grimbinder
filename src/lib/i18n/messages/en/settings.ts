@@ -279,8 +279,6 @@ export const settings = {
 		'Appearance, {Host} settings, custom info tokens, the problem log and other choices.',
 	'settings.storage.other-databases': 'Other saved data',
 	'settings.storage.other-databasesHelp': 'Data saved by other or newer parts of the app.',
-	'settings.storage.wiki': 'Wiki text copies',
-	'settings.storage.wikiHelp': 'Glossary and character pages; they download again when needed.',
 	'settings.storage.icons': 'Stored character icons',
 	'settings.storage.iconsHelp':
 		"They download again when needed; the current script's straight away.",

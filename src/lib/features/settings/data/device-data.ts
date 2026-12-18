@@ -16,9 +16,6 @@ const APP_PREFIX = 'grim-games';
 export const NOTES_DB = 'grim-games-player';
 export { GAMES_DB, SCRIPTS_DB_NAME as SCRIPTS_DB };
 
-/** Copies of wiki text kept on this device (glossary and character pages). */
-const WIKI_KEYS = ['grim-games:wiki-glossary', 'grim-games:wiki-pages'];
-
 export interface StorageUse {
 	/** Bytes used by this site on this device, or null when the browser doesn't say. */
 	total: number | null;
@@ -67,11 +64,6 @@ export function removeKeys(storage: Storage, matches: (key: string) => boolean):
 /** True for a key this app wrote (`grim-games:…`, `grim-games.…`, `grim-games-…`). */
 export function isAppKey(key: string): boolean {
 	return key === APP_PREFIX || /^grim-games[:.-]/.test(key);
-}
-
-/** True for a wiki text copy, any version (`grim-games:wiki-glossary:v2` included). */
-export function isWikiKey(key: string): boolean {
-	return WIKI_KEYS.some((prefix) => key === prefix || key.startsWith(`${prefix}:`));
 }
 
 export async function clearDatabases(names: readonly string[]): Promise<void> {

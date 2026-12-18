@@ -106,8 +106,20 @@ export async function removePads(base: string): Promise<void> {
 	for (const { key } of await list(base)) await remove(key);
 }
 
+/**
+ * What ScratchCanvas draws on: a saved scratch pad (`ScratchPadState`), or any other drawing
+ * kept elsewhere, such as A Fake Artist Goes to New York's shared drawing.
+ */
+export interface ScratchSurface {
+	readonly strokes: readonly ScratchStroke[];
+	readonly paper: ScratchPaper;
+	/** Looked at, never drawn on. */
+	readonly locked: boolean;
+	add(stroke: ScratchStroke): void;
+}
+
 /** One reactive pad, saved shortly after every change. Undo history lasts for the visit. */
-export class ScratchPadState {
+export class ScratchPadState implements ScratchSurface {
 	history = $state.raw<ScratchHistory>({ strokes: [], undone: [] });
 	title = $state('');
 	paper = $state<ScratchPaper>('leather');

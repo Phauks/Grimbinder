@@ -199,3 +199,21 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 	await expect(problems).toContainText('game.terms missing');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 });
+
+// Trevor, 2026-12-18: the builders choose the game they are built for, so a mode for Werewolf
+// names Werewolf's characters.
+test("a mode for another game chooses from that game's characters", async ({ page }) => {
+	await page.goto('/build-mode');
+	const builder = page.getByTestId('mode-builder');
+	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
+	await page.getByRole('option', { name: /^Werewolf/ }).tap();
+	await builder
+		.locator('[data-part="restricted"]')
+		.getByRole('button', { name: /^Choose characters/ })
+		.first()
+		.tap();
+	const picker = page.getByRole('dialog').getByTestId('character-picker');
+	await expect(picker.getByRole('button', { name: 'Seer', exact: true })).toBeVisible();
+	await expect(picker.getByRole('button', { name: 'Chef', exact: true })).toHaveCount(0);
+	await expect(picker.getByRole('heading', { name: /^Villagers/ })).toBeVisible();
+});

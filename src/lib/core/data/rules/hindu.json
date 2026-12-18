@@ -23,6 +23,7 @@
 	"reincarnates": {
 		"first": 4
 	},
+	"optionalRuleText": "If the Demon is one of the first players to die, it is reborn as a Traveller too, and a living Minion becomes the Demon.",
 	"optionalRule": {
 		"reincarnates": {
 			"first": 4,

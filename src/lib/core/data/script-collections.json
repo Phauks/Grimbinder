@@ -1669,6 +1669,31 @@
 						"reminders": ["Dead"]
 					},
 					{
+						"id": "cupid",
+						"name": "Cupid",
+						"team": "townsfolk",
+						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup"
+								}
+							},
+							"linkedDeath": {
+								"token": "Lover"
+							},
+							"reminderTargets": {
+								"Lover": {
+									"seat": "any",
+									"note": "One of the two Lovers Cupid chose."
+								}
+							},
+							"marksChoice": ["Lover"]
+						},
+						"firstNightReminder": "Cupid points to two players. Place a Lover token beside each. Wake the two Lovers so they see each other.",
+						"reminders": ["Lover", "Lover"]
+					},
+					{
 						"id": "uwmayor",
 						"name": "Mayor",
 						"team": "townsfolk",
