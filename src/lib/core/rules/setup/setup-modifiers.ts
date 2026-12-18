@@ -37,6 +37,8 @@ export interface SetupModifier {
 	 * whether an official character may repeat at all is TPI's `special` data.
 	 */
 	copies?: readonly number[];
+	/** The change applies once for each copy dealt (each Vampire replaces a Werewolf). */
+	perCopy?: true;
 	/** Which characters may repeat while this one is in play, over TPI's data (the Pope's). */
 	duplicates?: readonly Alignment[];
 	/** Extra Storyteller notes for setup (bag contents, seating), in our words. */
@@ -78,6 +80,7 @@ function fromRules(character: Character, entry: SetupModifierRules): SetupModifi
 		...(entry.requires ? { requires: entry.requires } : {}),
 		...(entry.alignments ? { alignments: entry.alignments } : {}),
 		...(entry.copies ? { copies: entry.copies } : {}),
+		...(entry.perCopy ? { perCopy: entry.perCopy } : {}),
 		...(entry.duplicates ? { duplicates: entry.duplicates } : {}),
 		notes: entry.notes ?? [],
 		...(wiki ? { wiki } : {}),

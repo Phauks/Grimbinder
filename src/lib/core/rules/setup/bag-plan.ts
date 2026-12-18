@@ -27,6 +27,7 @@ import { jinxSetupWarnings, type ScriptJinx } from '#lib/core/rules/jinxes/jinxe
 import { abilityJinxSetup } from '#lib/core/rules/jinxes/jinx-setup.ts';
 import {
 	isBagDisabled,
+	isBagDuplicate,
 	isNotDealt,
 	isReplacedAfterDraw,
 	replacementReminder,
@@ -382,10 +383,15 @@ export function randomSelection(input: RandomSelectionInput): Record<CharacterId
 	const joins = (type: CharacterType | undefined) => joinsGame(ruleset, type);
 	const take = (fits: (type: CharacterType) => boolean, n: number) => {
 		const pool = input.scriptCharacters.filter((c) => fits(c.type) && !(selection[c.id] > 0));
-		for (let i = 0; i < n && pool.length > 0; i++) {
+		let i = 0;
+		for (; i < n && pool.length > 0; i++) {
 			const [character] = pool.splice(Math.floor(input.random() * pool.length), 1);
 			selection[character.id] = 1;
 		}
+		// Past the script's own characters, one that may repeat fills the rest with copies
+		// (Werewolf's Villagers and Werewolves are dealt many times).
+		const copies = input.scriptCharacters.find((c) => fits(c.type) && isBagDuplicate(c));
+		if (copies) for (; i < n; i++) selection[copies.id] = (selection[copies.id] ?? 0) + 1;
 	};
 	const travellersSelected = () =>
 		Object.keys(selection).filter((id) => selection[id] > 0 && joins(input.lookup(id)?.type))

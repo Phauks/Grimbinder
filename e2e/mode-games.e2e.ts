@@ -37,7 +37,7 @@ test(
 				format: 2,
 				id: 'later-buffet',
 				name: 'Later Buffet',
-				games: [{ id: 'botc', version: 5 }],
+				games: [{ id: 'botc', version: 6 }],
 				sources: [],
 				setup: { assignment: { kind: 'bag' } }
 			})
@@ -49,7 +49,7 @@ test(
 		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
-			'Blood on the Clocktower, version 5 (this app plays version 4)'
+			'Blood on the Clocktower, version 6 (this app plays version 5)'
 		);
 	}
 );
