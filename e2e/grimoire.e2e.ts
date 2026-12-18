@@ -25,6 +25,7 @@ import {
 	paneDay,
 	paneButton,
 	closeTimerSheet,
+	roomAboveBar,
 	timerControls
 } from './players.ts';
 import {
@@ -303,17 +304,6 @@ async function watchStep(page: Page, title: string) {
 }
 
 /** End night in the bank, confirmed. */
-/**
- * A phone's board as tall as it was before the bar along the bottom took its room (Trevor,
- * 2026-12-17, "B Bottom tabs"), for tests that measure how a crowded seat's reminders spread:
- * on a shorter board they pile sooner, which the reminder piles tests cover.
- */
-async function roomAboveBar(page: Page) {
-	if (test.info().project.name !== 'phone') return;
-	const size = page.viewportSize()!;
-	await page.setViewportSize({ width: size.width, height: size.height + 72 });
-}
-
 async function endNight(page: Page) {
 	await bankNight(page, 'End night').tap();
 	await page

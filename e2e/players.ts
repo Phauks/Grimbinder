@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * The Storyteller's pane, "Game": the Day, the Night, Notes and Players (plan M86; the grim as
@@ -184,4 +184,15 @@ export async function paneButton(page: Page, view: PaneTab, name: string | RegEx
 	await press(pane.getByRole('button', { name, exact: typeof name === 'string' }));
 	// Each of these goes back to the board on a phone first.
 	if (sheet) await expect(storytellerPane(page)).toBeHidden();
+}
+
+/**
+ * A phone's board as tall as it was before the bar along the bottom took its room (Trevor,
+ * 2026-12-17, "B Bottom tabs"), for tests that measure how the board lays out a crowded seat's
+ * reminders or the corner's lines: on the shorter board they run out of room sooner.
+ */
+export async function roomAboveBar(page: Page) {
+	if (test.info().project.name !== 'phone') return;
+	const size = page.viewportSize()!;
+	await page.setViewportSize({ width: size.width, height: size.height + 72 });
 }
