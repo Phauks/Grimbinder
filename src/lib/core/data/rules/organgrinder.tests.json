@@ -1,0 +1,210 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Secret votes, Imp executed, good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Organ_Grinder#Examples",
+			"quote": "There are 8 players alive. The Noble is nominated. All players close eyes to vote and the Noble gets 5 votes. The Imp is nominated. All players close eyes to vote and the Imp gets 7 votes. The Pixie is nominated. All players close eyes to vote and the Pixie gets 4 votes. After nominations close, the Storyteller declares that Doug (the Imp) is executed and dies, and that good has won.",
+			"cast": ["organgrinder", "noble", "imp", "pixie", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"probe": "votesSecret",
+					"is": true
+				},
+				{
+					"probe": "blockThreshold",
+					"is": {
+						"alive": 8,
+						"needed": 4
+					}
+				},
+				{
+					"nominate": ["chef", "noble"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.entryId",
+					"is": "id-10"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-10",
+						"voters": ["@chef", "@empath", "@monk", "@soldier", "@pixie"]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.0.votes.voters.length",
+					"is": 5
+				},
+				{
+					"nominate": ["chef", "imp"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.1.entryId",
+					"is": "id-11"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-11",
+						"voters": ["@chef", "@empath", "@monk", "@soldier", "@pixie", "@noble", "@organgrinder"]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.1.votes.voters.length",
+					"is": 7
+				},
+				{
+					"nominate": ["chef", "pixie"]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.2.entryId",
+					"is": "id-12"
+				},
+				{
+					"do": {
+						"type": "RecordVotes",
+						"entryId": "id-12",
+						"voters": ["@chef", "@empath", "@monk", "@soldier"]
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries.2.votes.voters.length",
+					"is": 4
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts Drunk only on the Organ Grinder, who is then drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Organ_Grinder#How_to_Run",
+			"quote": "Each night, wake the Organ Grinder. The Organ Grinder either nods or shakes their head. If they nod their head, mark them with the DRUNK reminder.",
+			"cast": ["organgrinder", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "organgrinder",
+						"label": "Drunk"
+					},
+					"seat": "organgrinder",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "organgrinder",
+						"label": "Drunk"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				},
+				{
+					"reminder": ["organgrinder", "organgrinder", "Drunk"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "organgrinder",
+					"matches": {
+						"works": false
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps votes secret only while the Organ Grinder is sober",
+			"source": "https://wiki.bloodontheclocktower.com/Organ_Grinder#How_to_Run",
+			"quote": "When a player has been nominated and a vote is just about to begin, and the Organ Grinder is sober, ask all players to close their eyes.",
+			"cast": ["organgrinder", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "votesSecret",
+					"is": true
+				},
+				{
+					"reminder": ["organgrinder", "organgrinder", "Drunk"]
+				},
+				{
+					"probe": "votesSecret",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "marks a living nominee with enough votes About To Die",
+			"source": "https://wiki.bloodontheclocktower.com/Organ_Grinder#How_to_Run",
+			"quote": "If there were enough votes to execute the nominee, mark them with the ABOUT TO DIE reminder.",
+			"cast": ["organgrinder", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": "empath"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "organgrinder",
+						"label": "About To Die"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "organgrinder",
+						"label": "About To Die"
+					},
+					"seat": "imp",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "organgrinder",
+						"label": "About To Die"
+					},
+					"seat": "empath",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "takes Drunk off the Organ Grinder at each dusk",
+			"source": "https://wiki.bloodontheclocktower.com/Organ_Grinder#How_to_Run",
+			"quote": "Each dusk, remove the DRUNK reminder.",
+			"cast": ["organgrinder", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["organgrinder", "organgrinder", "Drunk"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@organgrinder.reminders.0.reminderId",
+					"is": "id-7"
+				},
+				{
+					"probe": "remindersEndingAt",
+					"turn": "dusk",
+					"contains": "id-7"
+				}
+			]
+		}
+	]
+}

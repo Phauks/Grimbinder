@@ -1,0 +1,722 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Philosopher copies Dreamer on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "During the first night, the Philosopher chooses to gain the Dreamer's ability. They gain the Dreamer's ability from now on and act when the Dreamer normally acts.",
+			"cast": ["philosopher", "chef", "empath", "witch", "nodashii"],
+			"steps": [
+				{
+					"becomes": ["philosopher", "dreamer"]
+				},
+				{
+					"reminder": ["philosopher", "philosopher", "Is The Philosopher"]
+				},
+				{
+					"probe": "trueCharacter",
+					"seat": "philosopher",
+					"is": "philosopher"
+				},
+				{
+					"probe": "rulesOf",
+					"character": "philosopher",
+					"at": "gainedFrom",
+					"is": {
+						"token": "Drunk",
+						"swapped": true,
+						"wakes": true,
+						"choose": ["townsfolk", "outsider"]
+					}
+				},
+				{
+					"probe": "gainedBy",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"rule": {
+						"token": "Drunk",
+						"swapped": true,
+						"wakes": true,
+						"choose": ["townsfolk", "outsider"]
+					},
+					"is": {
+						"characterId": "dreamer",
+						"status": "has-ability"
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "dreamer"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "dreamer"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Philosopher becomes Clockmaker on night three",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "During the third night, the Philosopher chooses to gain the Clockmaker's ability. That night, they learn the distance from the Demon to their nearest Minion.",
+			"cast": ["philosopher", "nodashii", "chef", "witch", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["philosopher", "clockmaker"]
+				},
+				{
+					"reminder": ["philosopher", "philosopher", "Is The Philosopher"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "philosopher",
+					"character": "clockmaker",
+					"at": "range.truth",
+					"is": 2
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"includes": {
+						"gained": {
+							"characterId": "clockmaker"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Copying in-play Artist drunk until Philosopher dies",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "An Artist is in play. The Philosopher chooses to gain the Artist's ability. The original Artist becomes drunk. Later, the Philosopher dies, so the original Artist becomes sober again. (The original Artist would also become sober if the Philosopher became drunk.)",
+			"cast": ["philosopher", "artist", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["artist", "philosopher", "Drunk"]
+				},
+				{
+					"probe": "rulesOf",
+					"character": "philosopher",
+					"at": "gainedFrom",
+					"is": {
+						"token": "Drunk",
+						"swapped": true,
+						"wakes": true,
+						"choose": ["townsfolk", "outsider"]
+					}
+				},
+				{
+					"probe": "gainedBy",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"rule": {
+						"token": "Drunk",
+						"swapped": true,
+						"wakes": true,
+						"choose": ["townsfolk", "outsider"]
+					},
+					"matches": {
+						"characterId": "artist",
+						"fromSeat": "@artist"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "artist",
+					"matches": {
+						"works": false,
+						"impairments": [
+							{
+								"reason": "drunk",
+								"source": {
+									"characterId": "philosopher"
+								}
+							}
+						]
+					}
+				},
+				{
+					"dies": ["philosopher", "nodashii"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "artist",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 3: Copying in-play Artist drunk until Philosopher dies (Philosopher poisoned)",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "An Artist is in play. The Philosopher chooses to gain the Artist's ability. The original Artist becomes drunk. Later, the Philosopher dies, so the original Artist becomes sober again. (The original Artist would also become sober if the Philosopher became drunk.)",
+			"cast": ["philosopher", "artist", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["artist", "philosopher", "Drunk"]
+				},
+				{
+					"reminder": ["philosopher", "nodashii", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "artist",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "each night places either Drunk or Is The Philosopher",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#How_to_Run",
+			"quote": "Each night, wake the Philosopher. They either shake their head no or point at any Townsfolk icon or any Outsider icon on their character sheet.",
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "philosopher",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Drunk",
+									"action": "place"
+								},
+								{
+									"label": "Is The Philosopher",
+									"action": "place"
+								}
+							],
+							"either": true
+						}
+					]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "philosopher",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Drunk",
+									"action": "place"
+								},
+								{
+									"label": "Is The Philosopher",
+									"action": "place"
+								}
+							],
+							"either": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Is The Philosopher goes on the Philosopher only",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#How_to_Run",
+			"quote": "If they pointed to an icon of a character not in play, swap the Philosopher token with the chosen character token and mark them with the IS THE PHILOSOPHER reminder.",
+			"cast": ["philosopher", "artist", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "philosopher",
+						"label": "Is The Philosopher"
+					},
+					"seat": "philosopher",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "philosopher",
+						"label": "Is The Philosopher"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "Drunk goes on the player of a good character in play, never on evil or the Philosopher",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#How_to_Run",
+			"quote": "If they pointed to an icon of a character in play, the player of the chosen character becomes drunk - mark them with the DRUNK reminder.",
+			"cast": ["philosopher", "artist", "mutant", "witch", "nodashii"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "philosopher",
+						"label": "Drunk"
+					},
+					"seat": "artist",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "philosopher",
+						"label": "Drunk"
+					},
+					"seat": "mutant",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "philosopher",
+						"label": "Drunk"
+					},
+					"seat": "witch",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "philosopher",
+						"label": "Drunk"
+					},
+					"seat": "philosopher",
+					"contains": "self"
+				}
+			]
+		},
+		{
+			"name": "takes the Drunk reminder off when the Philosopher dies",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#How_to_Run",
+			"quote": "If the Philosopher dies, the player made drunk by the Philosopher becomes sober - remove the DRUNK reminder.",
+			"cast": ["philosopher", "artist", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["artist", "philosopher", "Drunk"]
+				},
+				{
+					"dies": ["philosopher", "nodashii"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@artist.reminders",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "choosing on the step: a character not in play is held by the Philosopher, whose token stays",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "During the first night, the Philosopher chooses to gain the Dreamer's ability. They gain the Dreamer's ability from now on and act when the Dreamer normally acts.",
+			"cast": ["philosopher", "chef", "empath", "witch", "nodashii"],
+			"steps": [
+				{
+					"probe": "abilityChoice",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"character": "dreamer",
+					"is": {
+						"dropReminders": [],
+						"hold": "dreamer"
+					}
+				},
+				{
+					"do": {
+						"type": "GiveAbility",
+						"seatId": "@philosopher",
+						"ability": {
+							"characterId": "dreamer",
+							"via": "philosopher"
+						}
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@philosopher.characterId",
+					"is": "philosopher"
+				},
+				{
+					"probe": "chosenAbility",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"is": {
+						"characterId": "dreamer"
+					}
+				}
+			]
+		},
+		{
+			"name": "choosing on the step: a character in play puts Drunk on its player",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#How_to_Run",
+			"quote": "If they pointed to an icon of a character in play, the player of the chosen character becomes drunk - mark them with the DRUNK reminder.",
+			"cast": ["philosopher", "artist", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"probe": "abilityChoice",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"character": "artist",
+					"is": {
+						"dropReminders": [],
+						"tokenOn": "@artist"
+					}
+				},
+				{
+					"reminder": ["artist", "philosopher", "Drunk"]
+				},
+				{
+					"probe": "chosenAbility",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"is": {
+						"characterId": "artist",
+						"fromSeat": "@artist"
+					}
+				}
+			]
+		},
+		{
+			"name": "choosing on the step: choosing again takes back the earlier choice",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#How_to_Run",
+			"quote": "If the Philosopher dies, the player made drunk by the Philosopher becomes sober - remove the DRUNK reminder.",
+			"cast": ["philosopher", "artist", "chef", "witch", "nodashii"],
+			"steps": [
+				{
+					"reminder": ["artist", "philosopher", "Drunk"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@artist.reminders.0.reminderId",
+					"is": "id-7"
+				},
+				{
+					"probe": "abilityChoice",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"character": "dreamer",
+					"is": {
+						"dropReminders": ["id-7"],
+						"hold": "dreamer"
+					}
+				},
+				{
+					"do": {
+						"type": "GiveAbility",
+						"seatId": "@philosopher",
+						"ability": {
+							"characterId": "dreamer",
+							"via": "philosopher"
+						}
+					}
+				},
+				{
+					"probe": "abilityChoice",
+					"seat": "philosopher",
+					"via": "philosopher",
+					"is": {
+						"dropHeld": "dreamer",
+						"dropReminders": ["id-7"]
+					}
+				}
+			]
+		},
+		{
+			"name": "waking at the gained ability's place: acts when the chosen character normally acts, not at the end of the night",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "The Philosopher chooses to gain the Dreamer ability. From now on, they act when the Dreamer normally acts.",
+			"cast": ["philosopher", "chef", "empath", "witch", "nodashii", "artist"],
+			"steps": [
+				{
+					"do": {
+						"type": "GiveAbility",
+						"seatId": "@philosopher",
+						"ability": {
+							"characterId": "monk",
+							"via": "philosopher"
+						}
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "dusk"
+						},
+						{
+							"id": "philosopher"
+						},
+						{
+							"gained": {
+								"characterId": "monk"
+							}
+						},
+						{
+							"id": "witch"
+						},
+						{
+							"id": "nodashii"
+						},
+						{
+							"id": "empath"
+						},
+						{
+							"id": "dawn"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "waking at the gained ability's place: acts when the chosen character normally acts, not at the end of the night (first night)",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "The Philosopher chooses to gain the Dreamer ability. From now on, they act when the Dreamer normally acts.",
+			"cast": ["philosopher", "chef", "empath", "witch", "nodashii", "artist"],
+			"steps": [
+				{
+					"do": {
+						"type": "GiveAbility",
+						"seatId": "@philosopher",
+						"ability": {
+							"characterId": "snakecharmer",
+							"via": "philosopher"
+						}
+					}
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"matches": [
+						{
+							"id": "dusk"
+						},
+						{
+							"id": "philosopher"
+						},
+						{
+							"gained": {
+								"characterId": "snakecharmer"
+							}
+						},
+						{
+							"id": "witch"
+						},
+						{
+							"id": "chef"
+						},
+						{
+							"id": "empath"
+						},
+						{
+							"id": "dawn"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "waking at the gained ability's place: a first-night ability gained later wakes at its first-night place, not before Dawn",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Examples",
+			"quote": "During the third night, the Philosopher chooses to gain the Clockmaker ability. That night, they learn the distance from the Demon to the nearest Minion.",
+			"cast": ["philosopher", "chef", "empath", "witch", "nodashii", "artist"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "GiveAbility",
+						"seatId": "@philosopher",
+						"ability": {
+							"characterId": "washerwoman",
+							"via": "philosopher"
+						}
+					}
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "dusk"
+						},
+						{
+							"id": "philosopher"
+						},
+						{
+							"id": "witch"
+						},
+						{
+							"id": "nodashii"
+						},
+						{
+							"gained": {
+								"characterId": "washerwoman"
+							}
+						},
+						{
+							"id": "empath"
+						},
+						{
+							"id": "dawn"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "waking at the gained ability's place: still wakes at that place when drunk or poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Abilities",
+			"quote": "A poisoned player has no ability but thinks they do, and the Storyteller acts like they do. If their ability would give them information, the Storyteller may give them false information.",
+			"cast": ["philosopher", "chef", "empath", "witch", "nodashii", "artist"],
+			"steps": [
+				{
+					"do": {
+						"type": "GiveAbility",
+						"seatId": "@philosopher",
+						"ability": {
+							"characterId": "monk",
+							"via": "philosopher"
+						}
+					}
+				},
+				{
+					"reminder": ["philosopher", "witch", "Poisoned"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "dusk"
+						},
+						{
+							"id": "philosopher"
+						},
+						{
+							"gained": {
+								"characterId": "monk"
+							}
+						},
+						{
+							"id": "witch"
+						},
+						{
+							"id": "nodashii"
+						},
+						{
+							"id": "empath"
+						},
+						{
+							"id": "dawn"
+						}
+					]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"includes": {
+						"gained": {
+							"characterId": "monk"
+						},
+						"impaired": [
+							{
+								"impairments": [
+									{
+										"reason": "poisoned"
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Bounty Hunter jinx: is data in the Philosopher's rules",
+			"jinx": "bountyhunter",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Related_Jinxes",
+			"quote": "If the Philosopher gains the Bounty Hunter ability, a Townsfolk might turn evil.",
+			"script": ["philosopher", "bountyhunter", "chef", "empath", "imp"],
+			"cast": ["bountyhunter", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": [0, "philosopher", "Is The Philosopher"]
+				},
+				{
+					"probe": "ownJinxRules",
+					"owner": "philosopher",
+					"partner": "bountyhunter",
+					"is": {
+						"partnerSetup": {}
+					}
+				},
+				{
+					"probe": "gainedPartnerJinx",
+					"seat": 0,
+					"matches": {
+						"owner": "philosopher",
+						"partner": "bountyhunter"
+					}
+				}
+			]
+		},
+		{
+			"name": "Bounty Hunter jinx: says at the Bounty Hunter step that its setup change may be made now",
+			"jinx": "bountyhunter",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Related_Jinxes",
+			"quote": "a Townsfolk might turn evil.",
+			"script": ["philosopher", "bountyhunter", "chef", "empath", "imp"],
+			"cast": ["bountyhunter", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"reminder": [0, "philosopher", "Is The Philosopher"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "bountyhunter",
+					"includes": {
+						"kind": "partner-setup",
+						"seatId": "@0",
+						"source": {
+							"characterId": "philosopher"
+						},
+						"partner": "bountyhunter"
+					}
+				}
+			]
+		},
+		{
+			"name": "Bounty Hunter jinx: says nothing for the real Bounty Hunter",
+			"jinx": "bountyhunter",
+			"source": "https://wiki.bloodontheclocktower.com/Philosopher#Related_Jinxes",
+			"quote": "If the Philosopher gains the Bounty Hunter ability",
+			"script": ["philosopher", "bountyhunter", "chef", "empath", "imp"],
+			"cast": ["bountyhunter", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "bountyhunter",
+					"not": true,
+					"includes": {
+						"kind": "partner-setup"
+					}
+				}
+			]
+		}
+	]
+}

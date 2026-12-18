@@ -2,6 +2,7 @@
  * Share links for scripts, all in the URL hash so nothing lands in a query string or a
  * Worker log (CLAUDE.md). Shortest first (08-script-loading.md §5.5):
  * - `#e=tb`: an official edition;
+ * - `#k=classic-mafia`: a script built into the app (`bundled-scripts.ts`), by its key;
  * - `#bs=1234/1.0.0`: a BotC Scripts script (version optional), loaded through our Worker;
  * - `#c=482913`: a six-digit code for a script stored on our Worker (older links may
  *   carry a four-word code, which still opens);
@@ -98,11 +99,13 @@ export async function decodeSharedScript(payload: string): Promise<unknown> {
 /** What a share link points at. */
 export type SharedRef =
 	| { kind: 'edition'; edition: string }
+	| { kind: 'bundled'; key: string }
 	| { kind: 'botcscripts'; ref: Extract<BotcScriptsRef, { kind: 'script' }> }
 	| { kind: 'code'; code: string }
 	| { kind: 'inline'; payload: string };
 
 const EDITION = /^[a-z]{1,16}$/;
+const BUNDLED = /^[\w-]{1,64}$/;
 const BOTC = /^(\d{1,9})(?:\/([\w.-]{1,32}))?$/;
 
 /**
@@ -127,6 +130,8 @@ export function sharedRefFromHash(hash: string): SharedRef | undefined {
 	const params = new URLSearchParams(hash.replace(/^#/, ''));
 	const edition = params.get('e');
 	if (edition !== null && EDITION.test(edition)) return { kind: 'edition', edition };
+	const bundled = params.get('k');
+	if (bundled !== null && BUNDLED.test(bundled)) return { kind: 'bundled', key: bundled };
 	const botc = BOTC.exec(params.get('bs') ?? '');
 	if (botc) {
 		const scriptId = Number(botc[1]);
@@ -159,6 +164,8 @@ export function sharedRefHash(ref: SharedRef): string {
 	switch (ref.kind) {
 		case 'edition':
 			return `#e=${ref.edition}`;
+		case 'bundled':
+			return `#k=${ref.key}`;
 		case 'botcscripts':
 			return `#bs=${ref.ref.scriptId}${ref.ref.version ? `/${ref.ref.version}` : ''}`;
 		case 'code':
@@ -179,7 +186,7 @@ export const OFFLINE_SINGLE_MAX = 1000;
 
 /**
  * A script for phones with no internet (Trevor, 2026-10-26): its link on /play with the
- * whole script in it (`#e=` or `#s=`, never a code the server holds) and `&o=1`. When the link
+ * whole script in it (`#e=`, `#k=` or `#s=`, never a code the server holds) and `&o=1`. When the link
  * is too long for one code, `frames` cycle on screen and the app's scanner collects them;
  * `tooLarge` when even that would take too long.
  */
@@ -209,11 +216,17 @@ export function offlineHash(bytes: Uint8Array): string {
 	return `${sharedRefHash({ kind: 'inline', payload: PREFIX + toBase64Url(bytes) })}&o=1`;
 }
 
+/**
+ * `bundled`: the key of the app's own script this is (`bundledScriptKey`), named in place of
+ * the script since every phone has it (Trevor, 2026-12-17: "assume all ppl on latest version").
+ */
 export async function offlineCode(
 	origin: string,
-	from: { edition?: string; json: unknown }
+	from: { edition?: string; bundled?: string; json: unknown }
 ): Promise<OfflineCode> {
 	if (from.edition) return { url: `${origin}/play#e=${from.edition}&o=1` };
+	if (from.bundled)
+		return { url: `${origin}/play${sharedRefHash({ kind: 'bundled', key: from.bundled })}&o=1` };
 	const bytes = await deflateScript(withoutFlavour(from.json));
 	const url = `${origin}/play${offlineHash(bytes)}`;
 	if (new TextEncoder().encode(url).length <= OFFLINE_SINGLE_MAX) return { url };
@@ -245,14 +258,19 @@ export const PRINT_LINK_MAX = 600;
 
 /**
  * The link a printed sheet's QR code holds (Trevor, 2026-11-05), the same kind as Share's so a
- * phone camera and Take a Photo both open it: an edition or BotC Scripts link, else the whole
+ * phone camera and Take a Photo both open it: an edition, BotC Scripts or bundled script link, else the whole
  * script without its flavour text, never a share code (one goes after 30 days unopened).
  * Undefined when the script is too long for a code small enough to print; `printLinkFor` in
  * share-codes.ts then falls back to a share code.
  */
 export async function printedLink(
 	origin: string,
-	from: { edition?: string; botcscripts?: { scriptId: number; version?: string }; json: unknown }
+	from: {
+		edition?: string;
+		botcscripts?: { scriptId: number; version?: string };
+		bundled?: string;
+		json: unknown;
+	}
 ): Promise<string | undefined> {
 	if (from.edition)
 		return `${origin}/play${sharedRefHash({ kind: 'edition', edition: from.edition })}`;
@@ -260,6 +278,7 @@ export async function printedLink(
 		const ref = { kind: 'script' as const, ...from.botcscripts };
 		return `${origin}/play${sharedRefHash({ kind: 'botcscripts', ref })}`;
 	}
+	if (from.bundled) return `${origin}/play${sharedRefHash({ kind: 'bundled', key: from.bundled })}`;
 	const payload = await encodeSharedScript(withoutFlavour(from.json));
 	const url = `${origin}/play${sharedRefHash({ kind: 'inline', payload })}`;
 	return new TextEncoder().encode(url).length <= PRINT_LINK_MAX ? url : undefined;

@@ -94,6 +94,12 @@
 
 	/* The board's bars over the background (reminder bank, history strip, toolbar). */
 	--board-bar-background: color-mix(in srgb, var(--surface) 85%, transparent);
+	/* The room map's furniture under the seats (RoomMapLayer): faint, so seats stay in front. */
+	--furniture-fill: color-mix(in srgb, var(--on-surface) 7%, transparent);
+	--furniture-edge: color-mix(in srgb, var(--on-surface) 24%, transparent);
+	--furniture-seam: color-mix(in srgb, var(--on-surface) 18%, transparent);
+	--furniture-table-fill: color-mix(in srgb, var(--on-surface) 5%, transparent);
+	--furniture-table-edge: color-mix(in srgb, var(--on-surface) 12%, transparent);
 	/* A bordered block over the page background (the Mode builder's tables and output). */
 	--panel-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The glow round a seat token being picked or dragged. */

@@ -1,0 +1,211 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Mutant admits identity; executed immediately",
+			"source": "https://wiki.bloodontheclocktower.com/Mutant#Examples",
+			"quote": "Ten seconds into the first day, the Mutant says to the group that they’re the Mutant. The Storyteller declares that the Mutant is executed immediately. There is no nomination for an execution today, since there can be a maximum of one execution per day.",
+			"cast": ["mutant", "chef", "empath", "witch", "vortox"],
+			"steps": [
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "mutant",
+					"matches": {
+						"breaking": "execution",
+						"seatId": "@mutant",
+						"characterId": "mutant"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@mutant",
+						"cause": "mutant"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mutant",
+					"matches": {
+						"dead": true,
+						"deathCause": "mutant"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@witch"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-executed"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Witch reports Mutant's Klutz claim; Mutant executed",
+			"source": "https://wiki.bloodontheclocktower.com/Mutant#Examples",
+			"quote": "A Witch privately talks to the Storyteller and says that Evin, who is playing the Mutant, told them they are the Klutz. The Storyteller chooses to execute the Mutant immediately.",
+			"cast": ["mutant", "witch", "chef", "empath", "vortox"],
+			"steps": [
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "mutant",
+					"matches": {
+						"breaking": "execution",
+						"seatId": "@mutant",
+						"characterId": "mutant"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@mutant",
+						"cause": "mutant"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mutant",
+					"matches": {
+						"dead": true,
+						"deathCause": "mutant"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Silent Mutant claiming Townsfolk is executed",
+			"source": "https://wiki.bloodontheclocktower.com/Mutant#Examples",
+			"quote": "The Mutant tells the group that they are a Townsfolk, but does not say which one. When questioned if they are the Mutant, they stay silent. After a minute or so of silence, the Storyteller executes the Mutant.",
+			"cast": ["mutant", "chef", "empath", "witch", "vortox"],
+			"steps": [
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "mutant",
+					"matches": {
+						"breaking": "execution",
+						"seatId": "@mutant",
+						"characterId": "mutant"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@mutant",
+						"cause": "mutant"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mutant",
+					"matches": {
+						"dead": true,
+						"deathCause": "mutant"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 4: Fake Oracle with a winking denial, executed",
+			"source": "https://wiki.bloodontheclocktower.com/Mutant#Examples",
+			"quote": "The Mutant says they are the Oracle, gives some bogus Oracle information, then says \"By the way, I am definitely not the Mutant\" while giving a subtle wink. The Storyteller chooses to execute the Mutant immediately.",
+			"cast": ["mutant", "oracle", "chef", "witch", "vortox"],
+			"steps": [
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "mutant",
+					"matches": {
+						"breaking": "execution",
+						"seatId": "@mutant",
+						"characterId": "mutant"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@mutant",
+						"cause": "mutant"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mutant",
+					"matches": {
+						"dead": true,
+						"deathCause": "mutant"
+					}
+				}
+			]
+		},
+		{
+			"name": "may be executed for madness at night too",
+			"source": "https://wiki.bloodontheclocktower.com/Mutant#How_to_Run",
+			"quote": "At any time (even at night), if you believe that the Mutant is mad about being an Outsider, then you can decide to execute the Mutant.",
+			"cast": ["mutant", "chef", "empath", "witch", "vortox"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "madnessOffer",
+					"character": "mutant",
+					"seat": "mutant",
+					"matches": {
+						"breaking": "execution"
+					}
+				},
+				{
+					"do": {
+						"type": "Execute",
+						"seatId": "@mutant",
+						"cause": "mutant"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mutant",
+					"matches": {
+						"dead": true,
+						"deathCause": "mutant"
+					}
+				}
+			]
+		},
+		{
+			"name": "offers the Mutant's madness as a cause of the Mutant's death only",
+			"source": "https://wiki.bloodontheclocktower.com/Mutant#How_to_Run",
+			"quote": "Declare this to the group. They die - mark them with a shroud.",
+			"cast": ["mutant", "chef", "empath", "witch", "vortox"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "mutant",
+					"day": true,
+					"contains": "mutant"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "chef",
+					"day": true,
+					"not": true,
+					"contains": "mutant"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,200 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Noble gets two good, one evil",
+			"source": "https://wiki.bloodontheclocktower.com/Noble#Examples",
+			"quote": "The Noble is shown Marianna, Alex, and Abdallah. Marianna and Abdallah are good, and Alex is evil.",
+			"cast": ["noble", "chef", "poisoner", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "noble",
+					"character": "noble",
+					"choice": {
+						"seats": ["@chef", "@poisoner", "@empath"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "noble",
+					"character": "noble",
+					"choice": {
+						"seats": ["@chef", "@poisoner", "@imp"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Recluse shows up evil to Noble",
+			"source": "https://wiki.bloodontheclocktower.com/Noble#Examples",
+			"quote": "The Noble learns Doug, Lachlan and Ben. Doug is the Chambermaid. Lachlan is the Barber. Ben is the Recluse, who has registered as evil to the Noble.",
+			"cast": ["noble", "chambermaid", "barber", "recluse", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "isAllowed",
+					"seat": "noble",
+					"character": "noble",
+					"choice": {
+						"seats": ["@chambermaid", "@barber", "@recluse"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "noble",
+					"character": "noble",
+					"choice": {
+						"seats": ["@chambermaid", "@barber", "@recluse"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Amy becomes Noble; Spy registers as good",
+			"source": "https://wiki.bloodontheclocktower.com/Noble#Examples",
+			"quote": "On the third night, the Pit-Hag turns Amy into the Noble. Amy learns that 1 of Evin, Sarah, or Julian is evil. However, Sarah is the evil Spy and has registered as good, and Julian is the Po, who is also evil.",
+			"cast": ["chef", "empath", "spy", "po", "pithag", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"becomes": ["chef", "noble"]
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "chef",
+					"character": "noble",
+					"choice": {
+						"seats": ["@empath", "@spy", "@po"]
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "chef",
+					"character": "noble",
+					"choice": {
+						"seats": ["@empath", "@spy", "@po"]
+					},
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "lists three Know reminders to place before the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Noble#How_to_Run",
+			"quote": "While preparing the first night, mark two good players' character tokens with Noble KNOW reminders. Mark any evil player's character token with the third KNOW reminder.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "noble",
+					"matches": [
+						{
+							"tokens": ["Know", "Know", "Know"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "puts Know on two good players and one evil player, no more",
+			"source": "https://wiki.bloodontheclocktower.com/Noble#How_to_Run",
+			"quote": "While preparing the first night, mark two good players' character tokens with Noble KNOW reminders. Mark any evil player's character token with the third KNOW reminder.",
+			"cast": ["noble", "chef", "poisoner", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"reminder": ["chef", "noble", "Know"]
+				},
+				{
+					"reminder": ["empath", "noble", "Know"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "noble",
+						"label": "Know"
+					},
+					"seat": "monk",
+					"is": ["alignment"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "noble",
+						"label": "Know"
+					},
+					"seat": "poisoner",
+					"is": []
+				},
+				{
+					"reminder": ["poisoner", "noble", "Know"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "noble",
+						"label": "Know"
+					},
+					"seat": "imp",
+					"is": ["alignment"]
+				}
+			]
+		},
+		{
+			"name": "points to the three players marked Know on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Noble#How_to_Run",
+			"quote": "During the first night, wake the Noble. Point to all three players marked KNOW. Put the Noble to sleep.",
+			"cast": ["noble", "chef", "poisoner", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "infoPicker",
+					"seat": "noble",
+					"character": "noble",
+					"matches": {
+						"kind": "players",
+						"seatCount": 3
+					}
+				},
+				{
+					"probe": "infoRecord",
+					"seat": "noble",
+					"character": "noble",
+					"choice": {
+						"seats": ["@chef", "@poisoner", "@empath"]
+					},
+					"at": "reminders",
+					"is": [
+						{
+							"seatId": "@chef",
+							"reminder": {
+								"characterId": "noble",
+								"label": "Know"
+							}
+						},
+						{
+							"seatId": "@poisoner",
+							"reminder": {
+								"characterId": "noble",
+								"label": "Know"
+							}
+						},
+						{
+							"seatId": "@empath",
+							"reminder": {
+								"characterId": "noble",
+								"label": "Know"
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

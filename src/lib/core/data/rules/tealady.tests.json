@@ -1,0 +1,233 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Protected neighbour lives until other turns evil",
+			"source": "https://wiki.bloodontheclocktower.com/Tea_Lady#Examples",
+			"quote": "The Tea Lady starts the game neighbouring the Mastermind and the good Goon. The Mastermind is executed and dies. Now, the Tea Lady's alive neighbours are the good Goon and the Courtier. The Demon attacks the Courtier, but the Courtier remains alive. Later, the Goon turns evil, and the Demon attacks the Courtier again. This time, the Courtier dies.",
+			"cast": ["tealady", "goon", "imp", "chef", "courtier", "mastermind"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@goon",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": ["goon", "tealady", "Cannot Die"]
+				},
+				{
+					"probe": "protection",
+					"seat": "goon",
+					"by": "demon",
+					"is": null
+				},
+				{
+					"execute": "mastermind"
+				},
+				{
+					"reminder": ["courtier", "tealady", "Cannot Die"]
+				},
+				{
+					"probe": "protection",
+					"seat": "courtier",
+					"by": "demon",
+					"matches": {
+						"characterId": "tealady"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@goon",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "courtier",
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 2: Exiled protected neighbour still lives",
+			"source": "https://wiki.bloodontheclocktower.com/Tea_Lady#Examples",
+			"quote": "The Tea Lady's alive neighbours are a good Matron and a good Judge. The Matron is exiled but remains alive.",
+			"cast": ["tealady", "matron", "imp", "chef", "poisoner", "judge"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@matron",
+						"alignment": "good"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@judge",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": ["matron", "tealady", "Cannot Die"]
+				},
+				{
+					"probe": "protection",
+					"seat": "matron",
+					"by": "execution",
+					"matches": {
+						"characterId": "tealady"
+					}
+				},
+				{
+					"do": {
+						"type": "Exile",
+						"seatId": "@matron"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@matron.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "puts Cannot Die on both alive neighbours only while both are good",
+			"source": "https://wiki.bloodontheclocktower.com/Tea_Lady#How_to_Run",
+			"quote": "If both alive neighbours of the Tea Lady are good, mark those neighbours’ character tokens with the Tea Lady’s CANNOT DIE reminders. If either alive neighbour of the Tea Lady is evil, remove these reminders. Update these reminders immediately based on this condition throughout the entire game (such as if a player’s alignment changes).",
+			"cast": ["tealady", "chef", "empath", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "tealady",
+						"label": "Cannot Die"
+					},
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "tealady",
+						"label": "Cannot Die"
+					},
+					"seat": "monk",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "tealady",
+						"label": "Cannot Die"
+					},
+					"seat": "empath",
+					"contains": "neighbour"
+				}
+			]
+		},
+		{
+			"name": "puts Cannot Die on both alive neighbours only while both are good (a neighbour dies)",
+			"source": "https://wiki.bloodontheclocktower.com/Tea_Lady#How_to_Run",
+			"quote": "If both alive neighbours of the Tea Lady are good, mark those neighbours’ character tokens with the Tea Lady’s CANNOT DIE reminders. If either alive neighbour of the Tea Lady is evil, remove these reminders. Update these reminders immediately based on this condition throughout the entire game (such as if a player’s alignment changes).",
+			"cast": ["tealady", "chef", "empath", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "tealady",
+						"label": "Cannot Die"
+					},
+					"seat": "poisoner",
+					"contains": "alignment"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "tealady",
+						"label": "Cannot Die"
+					},
+					"seat": "chef",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "puts Cannot Die on both alive neighbours only while both are good (a neighbour turns evil)",
+			"source": "https://wiki.bloodontheclocktower.com/Tea_Lady#How_to_Run",
+			"quote": "If both alive neighbours of the Tea Lady are good, mark those neighbours’ character tokens with the Tea Lady’s CANNOT DIE reminders. If either alive neighbour of the Tea Lady is evil, remove these reminders. Update these reminders immediately based on this condition throughout the entire game (such as if a player’s alignment changes).",
+			"cast": ["tealady", "chef", "empath", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@chef",
+						"alignment": "evil"
+					}
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "tealady",
+						"label": "Cannot Die"
+					},
+					"seat": "monk",
+					"not": true,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "keeps a marked player alive, and alive when executed",
+			"source": "https://wiki.bloodontheclocktower.com/Tea_Lady#How_to_Run",
+			"quote": "If a player marked CANNOT DIE would die, they remain alive. If a player marked CANNOT DIE is executed, declare that the marked player is executed but remains alive. (Do not say why.)",
+			"cast": ["tealady", "chef", "empath", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"reminder": ["chef", "tealady", "Cannot Die"]
+				},
+				{
+					"reminder": ["monk", "tealady", "Cannot Die"]
+				},
+				{
+					"probe": "protection",
+					"seat": "chef",
+					"by": "other",
+					"matches": {
+						"characterId": "tealady"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef.dead",
+					"is": false
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"includes": {
+						"kind": "execution",
+						"died": false,
+						"savedBy": {
+							"characterId": "tealady"
+						}
+					}
+				}
+			]
+		}
+	]
+}

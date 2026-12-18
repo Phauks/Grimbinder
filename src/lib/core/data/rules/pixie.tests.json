@@ -1,0 +1,309 @@
+{
+	"tests": [
+		{
+			"name": "prepares Mad on an in-play Townsfolk other than the Pixie",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#How_to_Run",
+			"quote": "During the first night, mark a Townsfolk character token with the Pixie’s MAD reminder.",
+			"cast": ["pixie", "washerwoman", "butler", "imp", "monk"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "pixie",
+					"matches": [
+						{
+							"tokens": ["Mad"]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pixie",
+						"label": "Mad"
+					},
+					"seat": "washerwoman",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pixie",
+						"label": "Mad"
+					},
+					"seat": "butler",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pixie",
+						"label": "Mad"
+					},
+					"seat": "imp",
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pixie",
+						"label": "Mad"
+					},
+					"seat": "pixie",
+					"contains": "self"
+				}
+			]
+		},
+		{
+			"name": "is shown an in-play Townsfolk, the one marked Mad",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#How_to_Run",
+			"quote": "Wake the Pixie. Show the Pixie this Townsfolk character token.",
+			"cast": ["pixie", "washerwoman", "butler", "imp", "monk"],
+			"steps": [
+				{
+					"reminder": [1, "pixie", "Mad"]
+				},
+				{
+					"probe": "isTruthful",
+					"seat": 0,
+					"character": "pixie",
+					"choice": {
+						"seats": ["@1"],
+						"characterId": "washerwoman"
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": 0,
+					"character": "pixie",
+					"choice": {
+						"seats": ["@2"],
+						"characterId": "butler"
+					},
+					"is": false
+				},
+				{
+					"probe": "isAllowed",
+					"seat": 0,
+					"character": "pixie",
+					"choice": {
+						"seats": ["@3"],
+						"characterId": "imp"
+					},
+					"is": false
+				},
+				{
+					"probe": "learnedRoles",
+					"seat": 0,
+					"character": "pixie",
+					"at": "rows.0",
+					"matches": {
+						"target": "@1",
+						"marked": true
+					}
+				}
+			]
+		},
+		{
+			"name": "is mad as the Townsfolk marked Mad, shown by the Pixie on the board",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#How_to_Run",
+			"quote": "Wake the Pixie. Show the Pixie this Townsfolk character token.",
+			"cast": ["pixie", "washerwoman", "butler", "imp", "monk"],
+			"steps": [
+				{
+					"probe": "madAsOf",
+					"seat": "pixie",
+					"is": []
+				},
+				{
+					"reminder": ["washerwoman", "pixie", "Mad"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@washerwoman.reminders.0.reminderId",
+					"is": "id-7"
+				},
+				{
+					"probe": "madAsOf",
+					"seat": "pixie",
+					"is": [
+						{
+							"characterId": "washerwoman",
+							"by": "pixie",
+							"reminderId": "id-7"
+						}
+					]
+				},
+				{
+					"probe": "madAsOf",
+					"seat": "washerwoman",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "swaps Mad for Has Ability only once that Townsfolk is dead",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#How_to_Run",
+			"quote": "If the Townsfolk marked MAD dies, and you feel that the Pixie player has been sufficiently mad that they were this character, replace the MAD reminder with the HAS ABILITY reminder.",
+			"cast": ["pixie", "monk", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["monk", "pixie", "Mad"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pixie",
+						"label": "Has Ability"
+					},
+					"seat": "monk",
+					"not": true,
+					"is": []
+				},
+				{
+					"dies": ["monk", "execution"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "pixie",
+						"label": "Has Ability"
+					},
+					"seat": "monk",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "wakes the Pixie right after that Townsfolk's own step once it has the ability",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#How_to_Run",
+			"quote": "The Pixie now has this Townsfolk’s ability, and will wake at night when this Townsfolk would normally wake.",
+			"cast": ["pixie", "monk", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["monk", "pixie", "Mad"]
+				},
+				{
+					"dies": ["monk", "execution"]
+				},
+				{
+					"reminder": ["monk", "pixie", "Has Ability"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "poisoner", "monk", "pixie@id-1:monk", "imp", "dawn"]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"at": "3",
+					"matches": {
+						"character": {
+							"id": "pixie"
+						},
+						"gained": {
+							"characterId": "monk",
+							"status": "has-ability"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 1: Pixie gains Washerwoman power after mad claim",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#Examples",
+			"quote": "Amy is the Pixie, and knows that the Washerwoman is in play. For three days, Amy claims that the Washerwoman player is lying, because she is the Washerwoman. The Washerwoman is executed. That night, Amy gains the Washerwoman ability, and learns that one of two people is the Monk.",
+			"cast": ["pixie", "washerwoman", "monk", "chef", "poisoner", "imp"],
+			"steps": [
+				{
+					"reminder": ["washerwoman", "pixie", "Mad"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": "washerwoman"
+				},
+				{
+					"reminder": ["washerwoman", "pixie", "Has Ability"]
+				},
+				{
+					"probe": "gainedAbilities",
+					"includes": {
+						"seatId": "@pixie",
+						"characterId": "washerwoman",
+						"via": "pixie",
+						"status": "has-ability"
+					}
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "pixie",
+					"character": "washerwoman",
+					"choice": {
+						"seats": ["@monk", "@chef"],
+						"characterId": "monk"
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Drunk Pixie's fake Lycanthrope attacks never work",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#Examples",
+			"quote": "Doug is the Drunk Pixie. He learns that the Lycanthrope is in play. There is no Lycanthrope in play, but a Minion bluffs as the Lycanthrope. The Minion dies. The Storyteller wakes Doug and Doug chooses a player to “attack” each night, but they do not die because Doug does not have the Lycanthrope ability.",
+			"cast": ["pixie", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"drunk": "pixie"
+				},
+				{
+					"dies": ["poisoner", "execution"]
+				},
+				{
+					"probe": "deathVerdict",
+					"seat": "pixie",
+					"character": "lycanthrope",
+					"choice": {
+						"seatId": "@chef"
+					},
+					"matches": {
+						"kind": "no-death",
+						"because": "impaired"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Shared Soldier claim denies Pixie the ability",
+			"source": "https://wiki.bloodontheclocktower.com/Pixie#Examples",
+			"quote": "On the first day, the Pixie player claims to be the Soldier. The real Soldier also claims to be the Soldier. The Pixie player doesn’t dispute this. When the Soldier dies, the Pixie player does not gain the Soldier ability, as the Storyteller feels that the Pixie did not really pretend to be the Soldier.",
+			"cast": ["pixie", "soldier", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"reminder": ["soldier", "pixie", "Mad"]
+				},
+				{
+					"dies": ["soldier", "execution"]
+				},
+				{
+					"probe": "gainedAbilities",
+					"includes": {
+						"seatId": "@pixie",
+						"characterId": "soldier",
+						"status": "if-mad"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": "pixie",
+					"by": "demon",
+					"is": null
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,677 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Barista makes Sage sober and healthy",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#Examples",
+			"quote": "The Barista makes the Sage sober and healthy.",
+			"cast": ["barista", "sage", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"poisoned": "sage"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "sage",
+					"at": "works",
+					"is": false
+				},
+				{
+					"reminder": ["sage", "barista", "Sober & Healthy"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "sage",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Klutz acts twice (acting twice uses the ability twice, M15c: the dead Klutz chooses two players with no warning)",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#Examples",
+			"quote": "The Klutz acts twice. They die and must choose two players. If either is evil, evil wins. The next night, the Barista makes the Witch act twice. Two players are cursed.",
+			"cast": ["barista", "klutz", "witch", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["klutz", "barista", "Acts Twice"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "barista",
+						"label": "?"
+					},
+					"seat": "klutz",
+					"is": []
+				},
+				{
+					"dies": ["klutz", "imp"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@chef"
+					}
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@imp"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 2: then Witch curses twice (the next night the Witch wakes twice and curses two players)",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#Examples",
+			"quote": "The Klutz acts twice. They die and must choose two players. If either is evil, evil wins. The next night, the Barista makes the Witch act twice. Two players are cursed.",
+			"cast": ["barista", "klutz", "witch", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["klutz", "barista", "Acts Twice"]
+				},
+				{
+					"dies": ["klutz", "imp"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["witch", "barista", "Acts Twice"]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"includes": {
+						"id": "witch",
+						"character": {
+							"id": "witch"
+						}
+					}
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"includes": {
+						"character": {
+							"id": "witch"
+						},
+						"again": {
+							"seatId": "@witch"
+						}
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"traveller-alignment",
+						"barista",
+						"witch",
+						"witch:again:id-3",
+						"imp",
+						"empath",
+						"dawn"
+					]
+				},
+				{
+					"reminder": ["chef", "witch", "Cursed"]
+				},
+				{
+					"reminder": ["empath", "witch", "Cursed"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Barista effects: Sober & Healthy: a poisoned Sage is sober and healthy",
+			"source": "https://wiki.bloodontheclocktower.com/Barista (the two Barista effects as the engine runs them, M15c)",
+			"cast": ["barista", "sage", "imp", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "sage"
+				},
+				{
+					"reminder": ["sage", "barista", "Sober & Healthy"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "sage",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Barista effects: Acts Twice: a dead Klutz chooses two players without a warning",
+			"source": "https://wiki.bloodontheclocktower.com/Barista (the two Barista effects as the engine runs them, M15c)",
+			"quote": "If either is evil, evil wins.",
+			"cast": ["barista", "klutz", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["klutz", "barista", "Acts Twice"]
+				},
+				{
+					"dies": ["klutz", "imp"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@chef"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@klutz",
+						"characterId": "klutz",
+						"on": "@imp"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"winner": "evil"
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "today.entries",
+					"matches": [
+						{
+							"kind": "ability",
+							"on": "@chef"
+						},
+						{
+							"kind": "ability",
+							"on": "@imp"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Barista effects: Acts Twice: the Witch wakes twice the next night, and two players are cursed",
+			"source": "https://wiki.bloodontheclocktower.com/Barista (the two Barista effects as the engine runs them, M15c)",
+			"cast": ["barista", "witch", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["witch", "barista", "Acts Twice"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"traveller-alignment",
+						"barista",
+						"witch",
+						"witch:again:id-2",
+						"imp",
+						"empath",
+						"dawn"
+					]
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"at": "3.again",
+					"is": null
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"at": "4",
+					"matches": {
+						"character": {
+							"id": "witch"
+						},
+						"again": {
+							"seatId": "@witch"
+						}
+					}
+				},
+				{
+					"reminder": ["chef", "witch", "Cursed"]
+				},
+				{
+					"reminder": ["empath", "witch", "Cursed"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "each night places one of Sober & Healthy or Acts Twice, on any player",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "Each night, remove previous reminders then put the Barista’s SOBER AND HEALTHY reminder or their ACTS TWICE reminder by any character token.",
+			"cast": ["barista", "sage", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "barista",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Sober & Healthy",
+									"action": "place"
+								},
+								{
+									"label": "Acts Twice",
+									"action": "place"
+								}
+							],
+							"either": true
+						}
+					]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "barista",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Sober & Healthy",
+									"action": "place"
+								},
+								{
+									"label": "Acts Twice",
+									"action": "place"
+								}
+							],
+							"either": true
+						}
+					]
+				},
+				{
+					"dies": "chef"
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "barista",
+						"label": "Sober & Healthy"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "barista",
+						"label": "Acts Twice"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				},
+				{
+					"reminder": ["sage", "barista", "Sober & Healthy"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "barista",
+						"label": "Acts Twice"
+					},
+					"seat": "sage",
+					"is": ["not-with-label"]
+				}
+			]
+		},
+		{
+			"name": "takes the previous night's reminder off before the next night",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "Each night, remove previous reminders then put the Barista’s SOBER AND HEALTHY reminder or their ACTS TWICE reminder by any character token.",
+			"cast": ["barista", "sage", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"reminder": ["sage", "barista", "Sober & Healthy"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@sage.reminders",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the chosen player is shown that the Barista selected them",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "Wake that character’s player and show them the THIS CHARACTER SELECTED YOU info token, the Barista token, then one finger (to show they are sober and healthy) or two fingers (to show they act twice).",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "barista",
+					"tokenId": "selected-you",
+					"count": 1,
+					"at": "characterIds",
+					"is": ["barista"]
+				}
+			]
+		},
+		{
+			"name": "shows which effect on a card after the Barista, once its reminder is placed (Trevor, 2026-12-17: a card instead of the fingers) (unmarked)",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "Wake that character’s player and show them the THIS CHARACTER SELECTED YOU info token, the Barista token, then one finger (to show they are sober and healthy) or two fingers (to show they act twice).",
+			"cast": ["barista", "sage", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"probe": "cardsOnLines",
+					"character": "barista",
+					"night": "other",
+					"at": "onLine",
+					"matches": [
+						[],
+						[
+							{
+								"token": {
+									"id": "selected-you"
+								}
+							}
+						]
+					]
+				},
+				{
+					"probe": "cardsOnLines",
+					"character": "barista",
+					"night": "other",
+					"at": "onLine.1.0.filled.before",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "shows which effect on a card after the Barista, once its reminder is placed (Sober & Healthy)",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "Wake that character’s player and show them the THIS CHARACTER SELECTED YOU info token, the Barista token, then one finger (to show they are sober and healthy) or two fingers (to show they act twice).",
+			"cast": ["barista", "sage", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"reminder": ["sage", "barista", "Sober & Healthy"]
+				},
+				{
+					"probe": "cardsOnLines",
+					"character": "barista",
+					"night": "other",
+					"at": "onLine",
+					"matches": [
+						[],
+						[
+							{
+								"token": {
+									"id": "barista-sober"
+								},
+								"filled": {
+									"before": {
+										"token": {
+											"id": "selected-you"
+										},
+										"characterIds": ["barista"]
+									}
+								}
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"name": "shows which effect on a card after the Barista, once its reminder is placed (Acts Twice)",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "Wake that character’s player and show them the THIS CHARACTER SELECTED YOU info token, the Barista token, then one finger (to show they are sober and healthy) or two fingers (to show they act twice).",
+			"cast": ["barista", "sage", "imp", "poisoner", "chef"],
+			"steps": [
+				{
+					"reminder": ["sage", "barista", "Acts Twice"]
+				},
+				{
+					"probe": "cardsOnLines",
+					"character": "barista",
+					"night": "other",
+					"at": "onLine",
+					"matches": [
+						[],
+						[
+							{
+								"token": {
+									"id": "barista-twice"
+								},
+								"filled": {
+									"before": {
+										"token": {
+											"id": "selected-you"
+										},
+										"characterIds": ["barista"]
+									}
+								}
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"name": "a Cerenovus acting twice makes two players mad, each about its own character",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "A player marked ACTS TWICE acts twice at the appropriate time. (If the ability is optional, they may use it twice. If it is mandatory, they must use it twice.)",
+			"cast": ["barista", "cerenovus", "imp", "chef", "sage"],
+			"steps": [
+				{
+					"reminder": ["cerenovus", "barista", "Acts Twice"]
+				},
+				{
+					"reminder": ["chef", "cerenovus", "Mad"]
+				},
+				{
+					"reminder": ["sage", "cerenovus", "Mad"]
+				},
+				{
+					"probe": "madAsChoice",
+					"by": "cerenovus",
+					"at": "tokens",
+					"matches": [
+						{
+							"seatId": "@chef",
+							"reminderId": "id-8"
+						},
+						{
+							"seatId": "@sage",
+							"reminderId": "id-9"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "SetReminderMadAs",
+						"reminderId": "id-8",
+						"characterId": "savant"
+					}
+				},
+				{
+					"do": {
+						"type": "SetReminderMadAs",
+						"reminderId": "id-9",
+						"characterId": "mutant"
+					}
+				},
+				{
+					"probe": "madAsChoice",
+					"by": "cerenovus",
+					"at": "tokens",
+					"matches": [
+						{
+							"madAs": "savant"
+						},
+						{
+							"madAs": "mutant"
+						}
+					]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "a drunk player marked Sober & Healthy is sober and gets true information",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "A player marked SOBER AND HEALTHY is sober and healthy (even if they’re also marked DRUNK or POISONED) and always gets true information (even if an ability would make them drunk or poisoned).",
+			"cast": ["barista", "empath", "imp", "sweetheart", "chef"],
+			"steps": [
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"reminder": ["empath", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "unreliable",
+					"is": "drunk"
+				},
+				{
+					"reminder": ["empath", "barista", "Sober & Healthy"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "empath",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "unreliable",
+					"is": null
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "empath",
+					"character": "empath",
+					"at": "range.truth",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "a Townsfolk marked Sober & Healthy gets true information under the Vortox",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "A player marked SOBER AND HEALTHY is sober and healthy (even if they’re also marked DRUNK or POISONED) and always gets true information (even if an ability would make them drunk or poisoned).",
+			"cast": ["barista", "empath", "vortox", "witch", "chef"],
+			"steps": [
+				{
+					"reminder": ["empath", "barista", "Sober & Healthy"]
+				},
+				{
+					"probe": "reliability",
+					"seat": "empath",
+					"character": "empath",
+					"at": "mustBeFalse",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the Barista's ? reminders go only on the player who acts twice",
+			"source": "https://wiki.bloodontheclocktower.com/Barista#How_to_Run",
+			"quote": "Use the Barista’s ? reminders if needed, to substitute for the character’s own reminders.",
+			"cast": ["barista", "witch", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"reminder": ["witch", "barista", "Acts Twice"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "barista",
+						"label": "?"
+					},
+					"seat": "witch",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "barista",
+						"label": "?"
+					},
+					"seat": "chef",
+					"is": ["with-label"]
+				}
+			]
+		}
+	]
+}
