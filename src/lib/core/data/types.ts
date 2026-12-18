@@ -24,8 +24,19 @@ export type CharacterType = (typeof CHARACTER_TYPES)[number];
 export const SEATED_TYPES = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
 export type SeatedType = (typeof SEATED_TYPES)[number];
 
+/**
+ * Blood on the Clocktower's two alignments, the ones character rules name. A game may have
+ * others (`ruleset/parts/alignments.ts`), such as a third team.
+ */
 export const ALIGNMENTS = ['good', 'evil'] as const;
-export type Alignment = (typeof ALIGNMENTS)[number];
+export type GoodOrEvil = (typeof ALIGNMENTS)[number];
+export const isGoodOrEvil = (alignment: Alignment | undefined): alignment is GoodOrEvil =>
+	alignment === 'good' || alignment === 'evil';
+/** An alignment: any id the game's alignments part names (good and evil in Clocktower). */
+export type Alignment = string;
+/** Whether a value from outside (a room message, a stored record) can be an alignment's id. */
+export const isAlignmentId = (value: unknown): value is Alignment =>
+	typeof value === 'string' && /^[\w-]{1,40}$/.test(value);
 
 export type CharacterId = string;
 
