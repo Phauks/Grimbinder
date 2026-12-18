@@ -48,6 +48,8 @@ export interface CheeseGame {
 	done: boolean[];
 	/** Everyone tied for the most votes, once the table has voted. */
 	most?: number[];
+	/** On each player's own device, whom each seat votes for; none until they vote. */
+	votes?: (number | null)[];
 }
 
 export interface CheeseSetup {
@@ -175,7 +177,8 @@ export const chooseFollowers = (game: CheeseGame, seats: number[]): CheeseGame =
 
 /** What a seat saw tonight. */
 export type CheeseLearned =
-	| { kind: 'awake'; hour: number; with: number[]; thief: boolean }
+	/** `thief`: the Thief's seat, when they took the cheese in front of this seat. */
+	| { kind: 'awake'; hour: number; with: number[]; thief?: number }
 	| { kind: 'peeked'; seat: number; dice: number[] }
 	| { kind: 'follower'; knows: number[] }
 	| { kind: 'followers'; seats: number[] };
@@ -190,7 +193,11 @@ export function learnedBy(game: CheeseGame, seat: number): CheeseLearned[] {
 	const thief = thiefSeat(game);
 	for (const hour of wakeHours(game, seat)) {
 		const up = awakeAt(game, hour).filter((s) => s !== seat);
-		out.push({ kind: 'awake', hour, with: up, thief: seat !== thief && up.includes(thief) });
+		out.push(
+			seat !== thief && up.includes(thief)
+				? { kind: 'awake', hour, with: up, thief }
+				: { kind: 'awake', hour, with: up }
+		);
 	}
 	const peek = game.choices[seat]?.peek;
 	if (peek !== undefined && canPeek(game, seat))

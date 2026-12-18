@@ -28,10 +28,10 @@ describe('group codes', () => {
 
 	it('round-trips a group link, and ignores other links', () => {
 		const link = groupLink('https://grimbinder.com', 'ABCD2345');
-		expect(link).toBe('https://grimbinder.com/friends#group=ABCD2345');
+		expect(link).toBe('https://grimbinder.com/groups#group=ABCD2345');
 		expect(readGroupLink(link)).toBe('ABCD2345');
 		expect(readGroupLink('#group=abcd-2345')).toBe('ABCD2345');
-		expect(readGroupLink('https://grimbinder.com/play#group=ABCD2345')).toBeUndefined();
+		expect(readGroupLink('https://grimbinder.com/friends#group=ABCD2345')).toBeUndefined();
 		expect(readGroupLink('#friend=ann')).toBeUndefined();
 	});
 });

@@ -15,7 +15,7 @@ async function startGame(page: Page, players = 8, script = 'Trouble Brewing') {
 	await page.goto('/new');
 	await chooseScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', players);
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(players);
@@ -1451,7 +1451,7 @@ test(
 		await page.goto('/new');
 		await pickScript(page, 'Ferry Crossing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await pickNumber(page, 'Players', 5);
 		await toBoard(page);
 		for (const n of [2, 3]) {

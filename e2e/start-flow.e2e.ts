@@ -14,7 +14,7 @@ test('a plain game goes to Character selection, and Back returns to New game as 
 	await page.goto('/new');
 	await pickScript(page, 'Bad Moon Rising');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 9);
 
 	await setupBar(page).getByRole('button', { name: 'New game' }).tap();
@@ -51,14 +51,14 @@ test('special rules are chosen on Character selection, and Back and Create game 
 	await setupBar(page).getByRole('button', { name: 'New game' }).tap();
 	await expect(page).toHaveURL(/\/new#back$/);
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await expect(page.getByTestId('setup-special-rules')).toHaveText('Special rules 1');
 });
 
 test('Character selection goes on to the board without a bag', async ({ page }) => {
 	await page.goto('/new');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await page.getByTestId('setup-to-board').tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 });
