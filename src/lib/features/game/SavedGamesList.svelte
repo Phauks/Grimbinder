@@ -113,7 +113,7 @@
 		<ul class="games">
 			{#each games as game (game.gameId)}
 				<li>
-					<a class="open" href={resolve('/grimoire/[gameId]', { gameId: game.gameId })}>
+					<a class="open" href={resolve('/game/[gameId]', { gameId: game.gameId })}>
 						<!-- An alternative mode is named beside the script (Trevor, 2026-10-18). -->
 						<ScriptName name={game.scriptName} logo={game.scriptLogo}
 							>{@render modeName(game.gameId)}{#snippet sub()}{stageText(game)} · {game.seatCount} seats
@@ -158,7 +158,7 @@
 			{#each past as game (game.gameId)}
 				<li>
 					<!-- Opens read-only, to look around; Reopen is on the board (Trevor, 2026-10-17). -->
-					<a class="open" href={resolve('/grimoire/[gameId]', { gameId: game.gameId })}>
+					<a class="open" href={resolve('/game/[gameId]', { gameId: game.gameId })}>
 						<ScriptName name={game.scriptName} logo={game.scriptLogo}
 							>{@render modeName(game.gameId)}{#snippet sub()}{@render winnerText(game.gameId)} · {stageText(
 									game

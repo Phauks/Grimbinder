@@ -35,7 +35,7 @@
 			? resolve('/')
 			: 'page' in to
 				? pagePath(to.page)
-				: resolve('/grimoire/[gameId]', { gameId: to.gameId });
+				: resolve('/game/[gameId]', { gameId: to.gameId });
 
 	let frame = $state<HTMLIFrameElement>();
 	let src = $state(untrack(() => pathOf(target)));

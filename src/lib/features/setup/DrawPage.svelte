@@ -430,7 +430,7 @@
 		/>
 		<!-- Locked: no way back to the characters or on to the board (Trevor, 2026-10-19). -->
 		{#if !locked}<SetupNav
-				backHref={resolve('/grimoire/[gameId]/setup', { gameId: game.gameId })}
+				backHref={resolve('/game/[gameId]/setup', { gameId: game.gameId })}
 				backLabel={t('setup.step.characters')}
 			>
 				{#snippet next()}

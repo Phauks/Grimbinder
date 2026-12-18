@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
@@ -186,7 +187,7 @@
 	</ul>
 </Dialog>
 
-<Dialog bind:open={abilityOpen} title="Storyteller's ability">
+<Dialog bind:open={abilityOpen} title={t('day.hostAbility')}>
 	{#if abilityCharacter}
 		{@const held = abilityCharacter}
 		<CharacterPiece template="row" character={held} info={details}>
@@ -200,7 +201,7 @@
 	{/if}
 	{#snippet headActions()}
 		<DeleteButton
-			label="Remove the Storyteller's ability"
+			label={t('day.hostAbilityRemove')}
 			disabled={watching}
 			onclick={() => (abilityRemoveOpen = true)}
 		/>
@@ -209,7 +210,7 @@
 
 <CharacterPicker
 	bind:open={abilityPickOpen}
-	title="Storyteller's ability"
+	title={t('day.hostAbility')}
 	{characters}
 	script={game.script}
 	types={abilityTypes}
@@ -219,7 +220,7 @@
 
 <ConfirmDialog
 	bind:open={abilityRemoveOpen}
-	title="Remove the Storyteller's ability?"
+	title={t('day.hostAbilityRemoveAsk')}
 	danger
 	onConfirm={() => setAbility(undefined)}
 >

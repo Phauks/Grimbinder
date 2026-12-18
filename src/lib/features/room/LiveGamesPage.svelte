@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { alignmentWord } from '#lib/features/reference/game-words.svelte.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -32,9 +34,12 @@
 	/** Over (and who won), or the phase the board is in. */
 	const gameState = (g: LiveGame) => {
 		if (g.ended) {
-			if (g.ended.winner === 'good') return t('room.liveGames.goodWon');
-			if (g.ended.winner === 'evil') return t('room.liveGames.evilWon');
-			return t('room.liveGames.gameOver');
+			const winner = g.ended.winner;
+			if (!winner) return t('room.liveGames.gameOver');
+			// Each room's own game names its teams (Villagers in Werewolf).
+			return t('room.liveGames.teamWon', {
+				team: alignmentWord(winner, rulesetOf({ meta: { ruleset: g.preview.script?.ruleset } }))
+			});
 		}
 		return g.phase ? phaseText(g.phase) : t('common.none');
 	};

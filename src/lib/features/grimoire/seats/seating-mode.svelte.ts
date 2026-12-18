@@ -30,12 +30,12 @@ let backTo: { gameId: GameId; from: SeatingFrom } | undefined;
 /** Opens the board of `gameId` in Seating; Done comes back to the screen `from`. */
 export async function seatingFromSetup(gameId: GameId, from: SeatingFrom): Promise<void> {
 	requested = { gameId, from };
-	await goto(resolve('/grimoire/[gameId]', { gameId }));
+	await goto(resolve('/game/[gameId]', { gameId }));
 }
 
 /** Whether `url` is the board that `gameId`'s Seating is about to open on (not leaving setup). */
 export function openingSeating(gameId: GameId, url: URL): boolean {
-	return requested?.gameId === gameId && url.pathname === resolve('/grimoire/[gameId]', { gameId });
+	return requested?.gameId === gameId && url.pathname === resolve('/game/[gameId]', { gameId });
 }
 
 /** Whether the board of `gameId` was asked to open in Seating, which this answers once. */
@@ -100,7 +100,7 @@ export function leaveSeating(seatArr: SeatArranging, grimoire: Grimoire): void {
 	const { gameId } = back;
 	void goto(
 		back.from === 'draw'
-			? resolve('/grimoire/[gameId]/draw', { gameId })
-			: resolve('/grimoire/[gameId]/setup', { gameId })
+			? resolve('/game/[gameId]/draw', { gameId })
+			: resolve('/game/[gameId]/setup', { gameId })
 	);
 }

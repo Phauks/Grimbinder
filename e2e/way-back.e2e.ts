@@ -53,7 +53,7 @@ test('every route is checked for a way back', () => {
 	const listed = new Set([
 		...Object.keys(ANY_ID),
 		...Object.keys(NOT_SCREENS),
-		...GAME.map((path) => `/grimoire/[gameId]${path}`)
+		...GAME.map((path) => `/game/[gameId]${path}`)
 	]);
 	const unlisted = routes().filter((r) => r.includes('[') && !listed.has(r));
 	expect(unlisted, 'list each new route with parameters in way-back.e2e.ts').toEqual([]);
@@ -65,7 +65,7 @@ test('every route is checked for a way back', () => {
  */
 const KNOWN_COVERED: Record<string, Record<string, string[]>> = {
 	// The reminder bank's handle sits over New token (also in nothing-covered.e2e.ts).
-	'/grimoire/[gameId]': {
+	'/game/[gameId]': {
 		phone: ['<button.new-token> "New token" covered by <button.handle> "Every reminder"']
 	}
 };
@@ -95,7 +95,7 @@ async function startGame(page: Page): Promise<string> {
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	return new URL(page.url()).pathname.replace(/\/setup$/, '');
 }
 
@@ -106,6 +106,6 @@ test("a game's screens each have a way back", async ({ page }) => {
 	for (const path of GAME) {
 		await page.goto(game + path);
 		await expectWayBack(page);
-		await expectNothingCovered(page, undefined, known(`/grimoire/[gameId]${path}`));
+		await expectNothingCovered(page, undefined, known(`/game/[gameId]${path}`));
 	}
 });

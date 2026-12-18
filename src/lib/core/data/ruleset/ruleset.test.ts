@@ -147,9 +147,9 @@ describe('a game with every optional part left out', () => {
 		alignments: werewolf.alignments
 	});
 
-	it('has no setup sheet: the host picks every count, for 3 to 20 players', () => {
+	it('has no setup sheet: the host picks every count, for 1 to 20 players', () => {
 		expect(freeSetup(bare)).toBe(true);
-		expect(dealtRange(bare)).toEqual({ min: 3, max: 20 });
+		expect(dealtRange(bare)).toEqual({ min: 1, max: 20 });
 		expect(setupCounts(bare, 8)).toBeUndefined();
 		expect(dealtTypes(bare)).toEqual(['townsfolk', 'demon']);
 		const analysis = analyseSetup({ players: 8, inPlay: [], ruleset: bare });

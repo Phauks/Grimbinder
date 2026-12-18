@@ -9,7 +9,7 @@ import { shownTypeOf, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
-import { locale } from '#lib/i18n/locale.svelte.ts';
+import { locale, t } from '#lib/i18n/locale.svelte.ts';
 
 let active = $state.raw<Ruleset>(BOTC);
 
@@ -79,7 +79,21 @@ export function nightOrderLabel(night: 'first' | 'other'): string {
 	return nightOrderHeading(active, night);
 }
 
-/** An alignment's name in the game's words ("Good", "Werewolves"), or its id if the game has none. */
-export function alignmentLabel(id: string): string {
-	return active.alignments.find((a) => a.id === id)?.name ?? id;
+/**
+ * A team's name in the game's words ("Good", "Werewolves"). Good and Evil are the default
+ * words for a game that names no team of that id (Trevor, 2026-12-18: "team words being good
+ * and evil are fine as default"); any other team the game doesn't name shows its id.
+ */
+export function alignmentLabel(id: string, ruleset: Ruleset = active): string {
+	const named = ruleset.alignments.find((a) => a.id === id)?.name;
+	if (named) return named;
+	if (id === 'good') return t('characters.good');
+	if (id === 'evil') return t('characters.evil');
+	return id;
+}
+
+/** A team's name in the middle of a sentence: "3 good alive", "3 villagers alive". */
+export function alignmentWord(id: string, ruleset: Ruleset = active): string {
+	const label = alignmentLabel(id, ruleset);
+	return label.charAt(0).toLocaleLowerCase() + label.slice(1);
 }
