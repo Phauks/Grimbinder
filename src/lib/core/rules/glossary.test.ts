@@ -2,7 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
-import { GLOSSARY, glossaryBlock, glossarySegments, type GlossarySegment } from './glossary.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
+import {
+	glossaryBlock,
+	glossarySegments,
+	rulebookTerms,
+	type GlossarySegment
+} from './glossary.ts';
+
+const GLOSSARY = rulebookTerms(BOTC);
 
 const data = committedGameData();
 const names = data.characters.map((c) => c.name);
@@ -118,5 +127,20 @@ describe('glossarySegments', () => {
 		expect(terms(glossarySegments('The Drunk is drunk.', { exclude: ['Drunk'] }))).toEqual([
 			'drunk'
 		]);
+	});
+});
+
+describe('each game marks its own rulebook', () => {
+	it('marks nothing in a game with no rulebook, rather than Clocktower terms', () => {
+		expect(WEREWOLF.rulebook).toEqual([]);
+		expect(glossarySegments('You are drunk tonight.', { ruleset: WEREWOLF })).toEqual([
+			{ kind: 'text', text: 'You are drunk tonight.' }
+		]);
+	});
+
+	it("marks a game's own terms", () => {
+		const game = { ...BOTC, rulebook: [{ id: 'lynch', term: 'Lynch', text: 'The vote.' }] };
+		const marked = glossarySegments('Then a lynch.', { ruleset: game });
+		expect(marked.map((s) => s.kind)).toEqual(['text', 'term', 'text']);
 	});
 });

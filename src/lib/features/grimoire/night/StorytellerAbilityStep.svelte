@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterId, SeatedType } from '#lib/core/data/index.ts';
 	import type { GivenInstead } from '#lib/core/data/jinx-rules.ts';
@@ -191,7 +192,7 @@
 	/>{/snippet}
 
 {#if rule?.to === 'storyteller' && (dead.length > 0 || held || instead)}
-	<h3>Storyteller's ability</h3>
+	<h3>{t('day.hostAbility')}</h3>
 	<div class="row" data-testid="storyteller-ability">
 		{#if held}
 			<CharacterPiece template="badge" characterId={held} character={characters.get(held)} />
@@ -266,7 +267,7 @@
 	{/if}
 	<CharacterPicker
 		bind:open={pickerOpen}
-		title="Storyteller's ability"
+		title={t('day.hostAbility')}
 		{characters}
 		script={game.script}
 		types={rule.types}

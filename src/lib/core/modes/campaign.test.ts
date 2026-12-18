@@ -34,6 +34,7 @@ function record(
 	return {
 		recordVersion: GAME_RECORD_VERSION,
 		gameId: 'g',
+		game: 'botc',
 		role: 'storyteller',
 		createdAt: 0,
 		endedAt: 1,

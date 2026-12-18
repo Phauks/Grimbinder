@@ -35,7 +35,9 @@ import {
 	pickScript,
 	nameStoryteller,
 	toBoard,
-	chooseScript
+	chooseScript,
+	chooseGame,
+	chooseCollection
 } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { openMenu, openSettingsDialog, theMenu } from './shell.ts';
@@ -3698,6 +3700,8 @@ test('History shows stats from ended games', async ({ page }) => {
 	// End game stays on the board (Trevor, 2026-10-17); History is in the sidebar.
 	await expect(page.getByTestId('game-over')).toBeVisible();
 	await page.goto('/history');
+	// One game's own stats from the Game drop-down (Trevor, 2026-12-18).
+	await historyGame(page, 'Blood on the Clocktower', 1);
 	const summary = page.getByRole('region', { name: 'Summary' });
 	await expect(summary).toContainText(
 		/Games\s*1\s*Good won\s*1\s*\(100%\)\s*Evil won\s*0\s*\(0%\)/
@@ -3705,7 +3709,7 @@ test('History shows stats from ended games', async ({ page }) => {
 	// How games end (Trevor, 2026-10-18): alternate wins and the final 3, each with its share.
 	await expect(summary).toContainText(/Alternate wins\s*1\s*\(100%\)/);
 	await expect(summary).toContainText(/Final 3\s*\d+\s*\(\d+%\)/);
-	await expect(summary).toContainText(/Final 3, good won\s*\d+\s*\((\d+%|None)\)/);
+	await expect(summary).toContainText(/Final 3, Good won\s*\d+\s*\((\d+%|None)\)/);
 	const scripts = page.getByTestId('history-scripts');
 	await expect(scripts).toContainText(/Trouble Brewing/);
 	// Who ran each game (Trevor, 2026-10-19: the Storyteller's name).
@@ -3726,6 +3730,72 @@ test('History shows stats from ended games', async ({ page }) => {
 	// The old address still works.
 	await page.goto('/previous-games');
 	await expect(page).toHaveURL(/\/history$/);
+});
+
+/** Picks a game, or All games, in History's Game drop-down; each has its count in a badge. */
+async function historyGame(page: Page, game: string, count: number) {
+	await page.getByRole('combobox', { name: 'Game', exact: true }).tap();
+	await page.getByRole('option', { name: new RegExp(`^${game}\\s*${count}$`) }).tap();
+}
+
+/** Ends the game on the board with this team as the winner. */
+async function endAs(page: Page, winner: string) {
+	await menu(page, 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('combobox', { name: 'Winner' }).tap();
+	await page.getByRole('option', { name: winner, exact: true }).tap();
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(page.getByTestId('game-over')).toBeVisible();
+}
+
+test('History tells each game apart, in its own teams and numbers', async ({ page }) => {
+	await startGame(page);
+	await endAs(page, 'Evil');
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	await chooseCollection(page, 'Werewolf');
+	await chooseScript(page, 'Classic Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	// End game's Winner lists the teams by alignment (good is Werewolf's Villagers).
+	await endAs(page, 'Good');
+
+	await page.goto('/history');
+	// All games (Trevor, 2026-12-18, A): what every game shares, then each game played.
+	await expect(page.getByRole('combobox', { name: 'Game', exact: true })).toHaveText(
+		/All games\s*2/
+	);
+	const summary = page.getByRole('region', { name: 'Summary' });
+	await expect(summary).toContainText(/Games\s*2\s*Different games\s*2/);
+	await expect(summary).not.toContainText('Good won');
+	const games = page.getByTestId('history-games');
+	await expect(games).toContainText('Werewolf');
+	await expect(games.getByText('Villagers 100%')).toBeVisible();
+	await expect(games.getByText('Evil 100%')).toBeVisible();
+	await expect(page.getByTestId('history-scripts')).toHaveCount(0);
+	// The ended games name their game when there is more than one, and its winners in its words.
+	const list = page.getByRole('region', { name: 'Games', exact: true });
+	await expect(
+		list.getByRole('link', { name: /Classic Werewolf\s*Werewolf · Villagers won/ })
+	).toBeVisible();
+	await expect(
+		list.getByRole('link', { name: /Trouble Brewing\s*Blood on the Clocktower · Evil won/ })
+	).toBeVisible();
+
+	// A game's own name in By game opens its stats: Werewolf's teams, no final 3.
+	await games.getByRole('button', { name: 'Werewolf', exact: true }).tap();
+	await expect(page.getByRole('combobox', { name: 'Game', exact: true })).toHaveText(
+		/Werewolf\s*1/
+	);
+	await expect(summary).toContainText(/Villagers won\s*1\s*\(100%\)\s*Werewolves won\s*0/);
+	await expect(summary).not.toContainText('Final');
+	await expect(page.getByRole('heading', { name: 'Moderators' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Cards' })).toBeVisible();
+	await expect(list.getByRole('link')).toHaveCount(1);
+	await expect(list.getByRole('link', { name: /Classic Werewolf\s*Villagers won/ })).toBeVisible();
+
+	await historyGame(page, 'All games', 2);
+	await expect(summary).toContainText(/Different games\s*2/);
 });
 
 /** Ends a game as an Evil win, with the Imp in Seat 1 and a private note on that seat. */
@@ -3819,7 +3889,7 @@ test('a finished game exports as a recap file and a grimoire image', async ({ pa
 	await page.goto('/history');
 	await page.getByRole('button', { name: /^Export Trouble Brewing ended/ }).tap();
 	await expect(page.getByRole('dialog', { name: 'Export game' })).toBeVisible();
-	await expect(page).toHaveURL(/\/grimoire\/[^/#]+$/);
+	await expect(page).toHaveURL(/\/game\/[^/#]+$/);
 	await expect(page.locator('.grimoire')).toBeAttached();
 	expect((await read('Image')).name).toBe('trouble-brewing.png');
 });
@@ -4200,7 +4270,7 @@ test("on a crowded table one seat's reminders never cover another's", async ({ p
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 15);
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(15);
@@ -6021,7 +6091,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		await page.reload();
 		await chooseScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
-		await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const count = page.getByTestId('player-count');
 		await pickNumber(page, 'Players', players);
 		await expect(count).toContainText(String(players));
@@ -6095,7 +6165,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);
 	const board = page.url();

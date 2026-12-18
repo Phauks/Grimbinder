@@ -21,7 +21,7 @@
 	import {
 		reminderPlacing,
 		recommendedTravellers,
-		SEAT_TYPES
+		seatTypes
 	} from '#lib/features/grimoire/board.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import { placedLook } from '#lib/features/board/reminders.ts';
@@ -189,7 +189,7 @@
 	title={`Character for ${title}`}
 	{characters}
 	script={game.script}
-	types={SEAT_TYPES}
+	types={seatTypes(game.script)}
 	recommended={recommendedTravellers(game.script, characters)}
 	faded={(c) => jinxed?.note(seatId, c)}
 	current={seat?.characterId}

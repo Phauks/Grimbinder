@@ -14,7 +14,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 const GAME_KEY = 'grim-games:insider-game:v1';
 const SETUP_KEY = 'grim-games:insider-setup:v1';
 
-const DEFAULT_SETUP: InsiderSetup = { players: ['', '', '', ''], list: 'food', minutes: 5 };
+const DEFAULT_SETUP: InsiderSetup = { players: [], list: 'food', seconds: 300 };
 
 function readSetup(raw: unknown): InsiderSetup {
 	if (typeof raw !== 'object' || raw === null) return DEFAULT_SETUP;
@@ -25,7 +25,7 @@ function readSetup(raw: unknown): InsiderSetup {
 		players: texts(s.players) ?? DEFAULT_SETUP.players,
 		list: typeof s.list === 'string' ? s.list : DEFAULT_SETUP.list,
 		ownWords: texts(s.ownWords) ?? [],
-		minutes: typeof s.minutes === 'number' ? s.minutes : DEFAULT_SETUP.minutes
+		seconds: typeof s.seconds === 'number' ? s.seconds : DEFAULT_SETUP.seconds
 	};
 }
 

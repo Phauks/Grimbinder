@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { GLOSSARY, glossaryTerm } from '#lib/core/rules/glossary.ts';
+	import { glossaryTerm, rulebookTerms } from '#lib/core/rules/glossary.ts';
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -11,6 +12,7 @@
 	import { clearTermHandler } from './term-handler.ts';
 	import { currentScript, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { almanacPage } from '#lib/features/scripts/saved-scripts.ts';
+	import { outsideLink } from '#lib/core/text/outside-link.ts';
 
 	$effect(() => {
 		if (glossaryDialog.open) void restoreScripts();
@@ -22,19 +24,23 @@
 		if (!glossaryDialog.open) search = '';
 	});
 
-	/** Every rulebook entry, by name. */
-	const all: ContentsItem[] = GLOSSARY.map((term) => ({ id: term.id, label: term.term })).sort(
-		(a, b) => a.label.localeCompare(b.label)
+	/** Every entry of the rulebook of the game on screen, by name. */
+	const all: ContentsItem[] = $derived(
+		rulebookTerms(gameRuleset())
+			.map((term) => ({ id: term.id, label: term.term }))
+			.sort((a, b) => a.label.localeCompare(b.label))
 	);
 	const items = $derived.by(() => {
 		const query = foldForSearch(search.trim());
 		return query ? all.filter((item) => foldForSearch(item.label).includes(query)) : all;
 	});
 	const key = $derived(glossaryDialog.key);
-	const entry = $derived(key ? glossaryTerm(key) : undefined);
+	const entry = $derived(key ? glossaryTerm(key, gameRuleset()) : undefined);
 	// The current script's almanac (Trevor, backlog P1); shown disabled when it has none, so
 	// the header never moves.
 	const almanac = $derived(almanacPage(currentScript.current?.meta, currentScript.saved?.source));
+	/** The almanac's site, named in its button so its link can't hide where it goes. */
+	const almanacHost = $derived(outsideLink(almanac)?.host);
 </script>
 
 <!--
@@ -71,7 +77,9 @@
 	{#snippet headActions()}
 		<IconButton
 			icon="script"
-			label={t('glossary.openAlmanac')}
+			label={almanacHost
+				? t('glossary.openAlmanacOn', { host: almanacHost })
+				: t('glossary.openAlmanac')}
 			href={almanac}
 			disabled={!almanac}
 		/>

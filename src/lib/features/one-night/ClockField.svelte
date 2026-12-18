@@ -11,9 +11,11 @@
 	 */
 	interface Props {
 		seconds: number;
+		/** The section's title, when the clock is not the day's (a word game's round). */
+		title?: string;
 	}
 
-	let { seconds = $bindable() }: Props = $props();
+	let { seconds = $bindable(), title }: Props = $props();
 	const minutes = $derived(Math.floor(seconds / 60));
 	const rest = $derived(seconds % 60);
 	const SECONDS = Array.from({ length: 60 }, (_, i) => i);
@@ -23,7 +25,7 @@
 	}
 </script>
 
-<PageSection title={t('one-night.dayClock')}>
+<PageSection title={title ?? t('one-night.dayClock')}>
 	<div class="clock">
 		<TextField
 			label={t('one-night.minutes')}

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+	EMPTY_RETRY_MS,
+	EMPTY_TIMED_TRIES,
 	LAYERS,
+	markEmpty,
+	nextEmptyRetry,
 	noChanges,
+	onlySending,
 	pullChanges,
+	sendsNothing,
 	wantedTracks,
 	type Publication,
 	type Pull
@@ -98,5 +104,53 @@ describe('camera pictures: small tiles and one spotlight face', () => {
 	it("ignores a spotlight on someone the phone doesn't receive", () => {
 		const want = wantedTracks(newVoiceState(), members, publications, 'ann', 'ann');
 		expect(want.filter((t) => t.layer === LAYERS.large)).toEqual([]);
+	});
+});
+
+describe('tracks that send nothing are not asked for', () => {
+	const tracks = [
+		{ name: 'mic', kind: 'audio' as const },
+		{ name: 'cam', kind: 'video' as const }
+	];
+	const add = [
+		{ speaker: 'ann', track: 'mic', sessionId: 'a' },
+		{ speaker: 'ann', track: 'cam', sessionId: 'a', layer: LAYERS.small }
+	];
+	const close = [{ speaker: 'ben', track: 'mic', mid: '3' }];
+
+	it("leaves out a microphone that's off, but keeps closing what is no longer wanted", () => {
+		const pubs = {
+			ann: { sessionId: 'a', tracks, connected: true as const, micOff: true as const }
+		};
+		const changes = onlySending({ add, close, relayer: [] }, pubs, 1000);
+		expect(changes.add.map((t) => t.track)).toEqual(['cam']);
+		expect(changes.close).toEqual(close);
+	});
+
+	it('leaves out a track the SFU called empty, and asks again after a while', () => {
+		const pubs: Record<string, Publication> = { ann: { sessionId: 'a', tracks, connected: true } };
+		markEmpty(pubs.ann, 'cam', 1000);
+		expect(onlySending({ add, close: [], relayer: [] }, pubs, 1000 + 5000).add).toHaveLength(1);
+		expect(sendsNothing(pubs.ann, 'cam', 1000 + EMPTY_RETRY_MS)).toBe(false);
+		expect(
+			onlySending({ add, close: [], relayer: [] }, pubs, 1000 + EMPTY_RETRY_MS).add
+		).toHaveLength(2);
+		expect(nextEmptyRetry(pubs)).toBe(1000 + EMPTY_RETRY_MS);
+	});
+
+	it('waits twice as long after each refusal, and stops asking on its own after a few', () => {
+		const pubs: Record<string, Publication> = { ann: { sessionId: 'a', tracks, connected: true } };
+		markEmpty(pubs.ann, 'cam', 0);
+		markEmpty(pubs.ann, 'cam', 0);
+		expect(pubs.ann.empty?.cam).toEqual({ until: 2 * EMPTY_RETRY_MS, tries: 2 });
+		for (let i = 2; i < EMPTY_TIMED_TRIES; i++) markEmpty(pubs.ann, 'cam', 0);
+		expect(nextEmptyRetry(pubs)).toBeDefined();
+		markEmpty(pubs.ann, 'cam', 0);
+		expect(nextEmptyRetry(pubs)).toBeUndefined();
+	});
+
+	it('asks for tracks that send', () => {
+		const pubs = { ann: { sessionId: 'a', tracks, connected: true as const } };
+		expect(onlySending({ add, close: [], relayer: [] }, pubs, 0).add).toEqual(add);
 	});
 });

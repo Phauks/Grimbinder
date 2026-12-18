@@ -36,6 +36,7 @@ function game(
 	return {
 		recordVersion: GAME_RECORD_VERSION,
 		gameId: `g${n}`,
+		game: 'botc',
 		role: 'player',
 		createdAt: n * 1000,
 		endedAt: n * 1000 + 500,

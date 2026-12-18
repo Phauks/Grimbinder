@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame, pickOption } from './new-game.ts';
+import { addPlayers, createGame, pickOption } from './new-game.ts';
 
 /**
  * A Fake Artist Goes to New York (Trevor, 2026-12-18), on one device passed round the table:
@@ -19,15 +19,12 @@ async function saved(page: Page): Promise<Saved> {
 }
 
 async function create(page: Page, master: boolean): Promise<void> {
-	await page.goto('/new');
-	await chooseGame(page, 'A Fake Artist Goes to New York (Beta)');
-	const names = page.getByTestId('word-game-players').getByRole('textbox');
-	for (const [i, name] of PLAYERS.entries()) await names.nth(i).fill(name);
+	await createGame(page, 'A Fake Artist Goes to New York (Beta)', /\/fake-artist$/);
+	await addPlayers(page, PLAYERS);
 	if (master) {
 		await pickOption(page, page.getByTestId('word-game-list'), 'A Question Master writes it');
 	}
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/fake-artist$/);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 }
 
 /** Draws one short line across the middle of the drawing with a finger. */

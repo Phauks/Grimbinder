@@ -7,6 +7,7 @@
  * Each term is marked at its first use in a block; tapping it shows its definition.
  */
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 export interface GlossaryTerm {
 	id: string;
@@ -18,33 +19,67 @@ export interface GlossaryTerm {
 	text: string;
 }
 
-export const GLOSSARY: readonly GlossaryTerm[] = BOTC.rulebook.map((entry) => ({
-	id: entry.id,
-	term: entry.term,
-	variants: entry.variants ?? [],
-	text: entry.text
-}));
-
-/** A term by its id. */
-export const glossaryTerm = (id: string): GlossaryTerm | undefined =>
-	GLOSSARY.find((term) => term.id === id);
-
 export type GlossarySegment =
 	{ kind: 'text'; text: string } | { kind: 'term'; text: string; term: GlossaryTerm };
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Every spelling, longest first, so "not in play" wins over "in play". */
-const SPELLINGS = new Map<string, GlossaryTerm>();
-for (const term of GLOSSARY) {
-	for (const spelling of [term.term, ...term.variants]) SPELLINGS.set(spelling.toLowerCase(), term);
+/** One game's rulebook, ready to mark text with. */
+interface Glossary {
+	terms: readonly GlossaryTerm[];
+	/** Each spelling, lower case, to its term. */
+	spellings: ReadonlyMap<string, GlossaryTerm>;
+	/** Every spelling, longest first, so "not in play" wins over "in play"; none for no terms. */
+	pattern?: RegExp;
 }
-const ORDERED = [...SPELLINGS.keys()].sort((a, b) => b.length - a.length);
-// Whole words only: no letter, digit, apostrophe or hyphen on either side.
-const PATTERN = new RegExp(
-	`(?<![\\p{L}\\p{N}_'’-])(?:${ORDERED.map(escape).join('|')})(?![\\p{L}\\p{N}_-])`,
-	'giu'
-);
+
+/** Each game's glossary, made the first time its text is marked. */
+const GLOSSARIES = new WeakMap<Ruleset, Glossary>();
+
+function glossaryOf(ruleset: Ruleset): Glossary {
+	let glossary = GLOSSARIES.get(ruleset);
+	if (glossary) return glossary;
+	const terms = ruleset.rulebook.map((entry) => ({
+		id: entry.id,
+		term: entry.term,
+		variants: entry.variants ?? [],
+		text: entry.text
+	}));
+	const spellings = new Map<string, GlossaryTerm>();
+	for (const term of terms) {
+		for (const spelling of [term.term, ...term.variants]) {
+			spellings.set(spelling.toLowerCase(), term);
+		}
+	}
+	const ordered = [...spellings.keys()].sort((a, b) => b.length - a.length);
+	glossary = {
+		terms,
+		spellings,
+		// Whole words only: no letter, digit, apostrophe or hyphen on either side.
+		...(ordered.length
+			? {
+					pattern: new RegExp(
+						`(?<![\\p{L}\\p{N}_'’-])(?:${ordered.map(escape).join('|')})(?![\\p{L}\\p{N}_-])`,
+						'giu'
+					)
+				}
+			: {})
+	};
+	GLOSSARIES.set(ruleset, glossary);
+	return glossary;
+}
+
+/**
+ * A game's rulebook terms (Trevor, 2026-12-18: "fix glossary"): each game marks its own, and a
+ * game with no rulebook marks none, rather than Blood on the Clocktower's.
+ */
+export function rulebookTerms(ruleset: Ruleset = BOTC): readonly GlossaryTerm[] {
+	return glossaryOf(ruleset).terms;
+}
+
+/** A term of the game's rulebook, by its id. */
+export const glossaryTerm = (id: string, ruleset: Ruleset = BOTC): GlossaryTerm | undefined =>
+	rulebookTerms(ruleset).find((term) => term.id === id);
 
 const NAME_PATTERNS = new Map<string, RegExp>();
 function namePattern(name: string): RegExp {
@@ -67,6 +102,8 @@ export interface GlossaryOptions {
 	 * only; pass the same set for every piece of one block. Updated in place.
 	 */
 	seen?: Set<string>;
+	/** The game whose rulebook marks the text; Blood on the Clocktower's when not given. */
+	ruleset?: Ruleset;
 }
 
 /**
@@ -86,12 +123,14 @@ export function glossarySegments(text: string, options: GlossaryOptions = {}): G
 	}
 
 	const out: GlossarySegment[] = [];
+	const { spellings, pattern } = glossaryOf(options.ruleset ?? BOTC);
+	if (!pattern) return text ? [{ kind: 'text', text }] : [];
 	let at = 0;
-	for (const match of text.matchAll(PATTERN)) {
+	for (const match of text.matchAll(pattern)) {
 		const start = match.index;
 		const end = start + match[0].length;
 		if (blocked.some(([a, b]) => start < b && end > a)) continue;
-		const term = SPELLINGS.get(match[0].toLowerCase());
+		const term = spellings.get(match[0].toLowerCase());
 		if (!term || seen.has(term.id)) continue;
 		seen.add(term.id);
 		if (start > at) out.push({ kind: 'text', text: text.slice(at, start) });

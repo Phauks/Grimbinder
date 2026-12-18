@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { namesItsHost, outsideLink } from '#lib/core/text/outside-link.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -24,7 +25,6 @@
 		typeof (v as { title?: unknown }).title === 'string';
 	const isRecord = (v: unknown): v is Record<string, unknown> =>
 		typeof v === 'object' && v !== null && !Array.isArray(v);
-	const safeUrl = (url: string) => (/^https:\/\//.test(url) ? url : undefined);
 	/** A part's fields, its Storyteller instructions first: they say what the rest means for the game. */
 	const fields = (record: Record<string, unknown>) =>
 		Object.entries(record).sort(
@@ -32,9 +32,20 @@
 		);
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- external https source links -->
+<!-- A link from a file someone shared: https only, its site shown after its words, so the
+	words can't hide where it goes (Workshop security review W7, 2026-12-18). -->
+{#snippet outside(title: string, url: string)}
+	{@const link = outsideLink(url)}
+	{#if link}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- another site's page -->
+		<a href={link.href} target="_blank" rel="noopener noreferrer"
+			>{title}{#if !namesItsHost(title, link)}<span class="host" data-testid="link-host"
+					>{` · ${link.host}`}</span
+				>{/if}</a
+		>{:else}{title}{/if}
+{/snippet}
+
 {#if field === 'cite' && typeof value === 'string'}
-	<a href={safeUrl(value)} target="_blank" rel="noopener noreferrer">{t('modes.rules')}</a>
+	{@render outside(t('modes.rules'), value)}
 {:else if field === 'inBag' && typeof value === 'number'}
 	<!-- "Up to" a number: Stowed Away is 0 to 2 Travellers in the bag (Trevor, 2026-10-19). -->
 	0–{value}
@@ -52,7 +63,7 @@
 {:else if Array.isArray(value) && value.every((v) => typeof v === 'string')}
 	{value.map((v) => modeLabel('value', v)).join(', ')}
 {:else if isLink(value)}
-	<a href={safeUrl(value.url)} target="_blank" rel="noopener noreferrer">{value.title}</a>
+	{@render outside(value.title, value.url)}
 {:else if Array.isArray(value)}
 	<!-- Several entries of one field: numbered, each set apart. -->
 	<ol class="items" class:single={value.length === 1} role="list">
@@ -89,8 +100,6 @@
 {:else}
 	{String(value)}
 {/if}
-
-<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 <style>
 	table {
@@ -151,6 +160,10 @@
 		content: counter(item) '.';
 		color: var(--on-surface-muted);
 		font-variant-numeric: tabular-nums;
+	}
+	/* The site a link goes to, after its words: quieter. */
+	.host {
+		color: var(--on-surface-muted);
 	}
 	.badges {
 		display: flex;
