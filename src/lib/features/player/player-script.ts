@@ -4,7 +4,6 @@
  * night-order rules; nothing here is authored rules text.
  */
 import {
-	CHARACTER_TYPES,
 	type Character,
 	type CharacterId,
 	type CharacterType,
@@ -13,6 +12,7 @@ import {
 	type NightMarker
 } from '#lib/core/data/index.ts';
 import { MAX_DEALT_PLAYERS } from '#lib/core/rules/setup/distribution.ts';
+import { gameTypeOrder } from '#lib/features/reference/game-words.svelte.ts';
 import { scriptJinxes, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 import { scriptRulesCarrier, withScriptRules } from '#lib/core/data/script-rules.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
@@ -34,10 +34,12 @@ export function groupByType(
 	keep?: CharacterType,
 	groupOf: (type: CharacterType) => CharacterType = (type) => type
 ): TypeGroup[] {
-	return CHARACTER_TYPES.map((type) => ({
-		type,
-		characters: characters.filter((c) => groupOf(c.type) === type)
-	})).filter((g) => g.characters.length > 0 || g.type === keep);
+	return gameTypeOrder()
+		.map((type) => ({
+			type,
+			characters: characters.filter((c) => groupOf(c.type) === type)
+		}))
+		.filter((g) => g.characters.length > 0 || g.type === keep);
 }
 
 /**

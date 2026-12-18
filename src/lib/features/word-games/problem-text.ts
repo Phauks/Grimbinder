@@ -1,7 +1,8 @@
 /** Why a secret word game's Create game is off, in words. */
 import { t } from '#lib/i18n/locale.svelte.ts';
 
-export type SetupProblemKind = 'players' | 'names' | 'words' | 'list' | 'grid' | 'roles' | 'pair';
+export type SetupProblemKind =
+	'players' | 'names' | 'words' | 'list' | 'grid' | 'roles' | 'pair' | 'clock';
 
 /** The words for a problem; `table` is the game's smallest and largest table. */
 export function problemText(

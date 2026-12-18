@@ -82,7 +82,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	await expect(hint).toHaveText(/You run the game on this device/);
 	const modeTop = (await page.getByRole('combobox', { name: 'Game mode' }).boundingBox())!.y;
 	await host.tap();
-	await page.getByRole('option', { name: /^Local Grim/ }).tap();
+	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await expect(hint).toHaveText(/The Storyteller runs the game outside the app/);
 	// Within a pixel: the line box rounds differently with other words in it.
 	expect((await page.getByRole('combobox', { name: 'Game mode' }).boundingBox())!.y).toBeCloseTo(
@@ -135,7 +135,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// town stayed "not even making a new game").
 	await page.goto('/new');
 	await page.getByRole('combobox', { name: 'Host' }).tap();
-	await page.getByRole('option', { name: /^Local Grim/ }).tap();
+	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/play$/);
 	const fresh = page.getByTestId('grim-seat');
@@ -150,7 +150,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	await expect(page.getByTestId('players-only-games').getByRole('button')).toContainText('7 seats');
 });
 
-test('New game in More clears a Local Grim board and its notes', async ({ page }) => {
+test('New game in More clears a Local board and its notes', async ({ page }) => {
 	// Trevor, 2026-11-10: not on the Grim tab, "because it affects notes and grim"; in the game
 	// screen, More > Session (one game screen, Dec 17 2026).
 	await page.goto('/play#e=tb');
@@ -206,7 +206,7 @@ test('New game in More clears a Local Grim board and its notes', async ({ page }
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 });
 
-test('a Local Grim seat takes a Traveller from the character list, and gives it back', async ({
+test('a Local seat takes a Traveller from the character list, and gives it back', async ({
 	page
 }) => {
 	// Trevor, 2026-11-10: a Traveller "should show up as a character type, not above", and
@@ -342,11 +342,9 @@ test("a players-only town's Travellers and ghost votes work as the board's", asy
 	await expect(seats.nth(0)).not.toHaveAttribute('aria-label', /Traveller/);
 });
 
-// Trevor, 2026-11-16: an "Off-script characters" toggle on a Local Grim seat's sheet lets a
+// Trevor, 2026-11-16: an "Off-script characters" toggle on a Local seat's sheet lets a
 // guess be any official character, and the game remembers it.
-test('a Local Grim seat guesses an off-script character once the toggle is on', async ({
-	page
-}) => {
+test('a Local seat guesses an off-script character once the toggle is on', async ({ page }) => {
 	await page.goto('/play#e=tb');
 	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');

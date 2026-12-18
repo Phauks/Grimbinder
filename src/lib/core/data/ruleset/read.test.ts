@@ -40,11 +40,22 @@ describe('reading a game file', () => {
 	it('plays an optional part the file leaves out as the engine default, which does nothing', () => {
 		const read = readGame(without(werewolf, 'setup', 'day', 'death', 'night'));
 		if (!read.ok) throw new Error(read.issues.join('\n'));
-		expect(read.ruleset.setup).toEqual({ kind: 'free', min: 3, max: 20 });
+		expect(read.ruleset.setup).toEqual({ kind: 'free', min: 1, max: 20 });
 		expect(read.ruleset.day).toEqual(GAME_PARTS.day.fallback);
 		expect(read.ruleset.day).toEqual({ kind: 'none' });
 		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'none' });
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
+	});
+
+	it('reads named phases, and only the shape the engine plays: a night-run phase, then a day-run one', () => {
+		const phases = (...runs: string[]) => ({
+			phases: runs.map((r) => ({ runs: r, name: `${r} {number}` })),
+			nightOrder: { first: 'First', other: 'Other' }
+		});
+		expect(problems({ ...werewolf, rounds: phases('night', 'day') })).toEqual([]);
+		const wrong = 'rounds.phases: must be one phase run as a night, then one run as a day, for now';
+		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([wrong]);
 	});
 
 	it("reads a game's summary when it has one, and only as text", () => {

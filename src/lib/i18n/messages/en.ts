@@ -26,6 +26,7 @@ import { characterBuilder } from '#lib/i18n/messages/en/character-builder.ts';
 import { modes } from '#lib/i18n/messages/en/modes.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
+import { groups } from '#lib/i18n/messages/en/groups.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
@@ -38,6 +39,7 @@ import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
+import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
 
 /**
  * The English catalog: the source of truth for message keys and their placeholders.
@@ -73,6 +75,7 @@ export const en = {
 	...library,
 	...history,
 	...friends,
+	...groups,
 	...scriptBuilder,
 	...characterBuilder,
 	...modes,
@@ -87,5 +90,6 @@ export const en = {
 	...narrator,
 	...voice,
 	...workshop,
-	...art
+	...art,
+	...twoRooms
 } as const satisfies Catalog;

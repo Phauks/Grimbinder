@@ -35,7 +35,7 @@
 		 */
 		cog?: boolean;
 		/**
-		 * A Local Grim game on this phone (plan M55): New game clears its board and notes. In the
+		 * A Local game on this phone (plan M55): New game clears its board and notes. In the
 		 * header, not on the Grim tab, since it touches both (Trevor, 2026-11-10).
 		 */
 		newGame?: () => void;

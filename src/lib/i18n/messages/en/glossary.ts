@@ -7,5 +7,6 @@ export const glossary = {
 	'glossary.entries': 'Glossary entries',
 	'glossary.search': 'Search the Glossary',
 	'glossary.searchPlaceholder': 'Search',
-	'glossary.openAlmanac': 'Open the script’s almanac'
+	'glossary.openAlmanac': 'Open the script’s almanac',
+	'glossary.openAlmanacOn': 'Open the script’s almanac on {host}'
 } as const;

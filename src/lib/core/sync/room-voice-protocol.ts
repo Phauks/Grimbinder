@@ -48,6 +48,8 @@ export type VoiceClientMessage =
 	 * screen with their profile picture").
 	 */
 	| { type: 'voice-camera'; on: boolean }
+	/** This device turned its microphone off (it sends nothing) or back on. */
+	| { type: 'voice-mic'; on: boolean }
 	/**
 	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
 	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
@@ -177,6 +179,7 @@ const CLIENT_TYPES = new Set([
 	'voice-spotlight',
 	'voice-unseen',
 	'voice-camera',
+	'voice-mic',
 	'voice-mirror',
 	'voice-on',
 	'voice-phase',
@@ -313,7 +316,8 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				? { type: 'voice-spotlight', speaker: m.speaker }
 				: null;
 		case 'voice-camera':
-			return typeof m.on === 'boolean' ? { type: 'voice-camera', on: m.on } : null;
+		case 'voice-mic':
+			return typeof m.on === 'boolean' ? { type: m.type, on: m.on } : null;
 		case 'voice-unseen': {
 			if (m.all === true) return { type: 'voice-unseen', all: true };
 			const speakers = m.speakers ?? [];
@@ -385,6 +389,8 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat-react',
 		'voice-spotlight',
 		'voice-unseen',
+		'voice-camera',
+		'voice-mic',
 		'voice-transcribe-me',
 		'voice-mirror'
 	].includes(message.type);

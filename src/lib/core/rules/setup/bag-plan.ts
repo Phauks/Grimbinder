@@ -21,8 +21,9 @@
 import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
 import type { Character, CharacterId, CharacterType, Jinx } from '#lib/core/data/types.ts';
 import type { Bag, Game, Reminder, SeatId, TileId } from '#lib/core/model/types.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
 import { analyseSetup, type SetupAnalysis, type SetupWarning } from './setup.ts';
+import { gameDealtTypes } from './distribution.ts';
 import { jinxSetupWarnings, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 import { abilityJinxSetup } from '#lib/core/rules/jinxes/jinx-setup.ts';
 import {
@@ -226,7 +227,7 @@ export function planBag(input: BagPlanInput): BagPlan {
 
 export interface SelectionAnalysisInput {
 	/** The script being played, for the game it plays (`rulesetOf`). */
-	script?: { meta?: { ruleset?: string } };
+	script?: Parameters<typeof rulesetOf>[0];
 	/**
 	 * The players: those beyond 15 are Travellers, and each Traveller selected beyond them is
 	 * one more player, so the other counts stay as they are.
@@ -400,17 +401,16 @@ export function randomSelection(input: RandomSelectionInput): Record<CharacterId
 		const n = Math.floor(input.random() * (input.travellersInBag + 1));
 		take(joins, n - travellersSelected());
 	}
-	const order: SeatedType[] = ['demon', 'minion', 'outsider', 'townsfolk'];
+	// The game's last dealt type first (the Demon), its first (Townsfolk) filling what is left.
+	const [fill, ...others] = gameDealtTypes(rulesetOf(input.script));
+	const order: SeatedType[] = [...others.toReversed(), ...(fill ? [fill] : [])];
 	for (const type of order) {
 		const analysis = analyseSelection({ ...input, selection, usualCountsOnly: true });
 		const have = analysis.chosen[type];
 		let target: number;
-		if (type === 'townsfolk') {
-			const others = SEATED_TYPES.filter((t) => t !== 'townsfolk').reduce(
-				(sum, t) => sum + analysis.chosen[t],
-				0
-			);
-			target = analysis.tokens - others;
+		if (type === fill) {
+			const rest = others.reduce((sum, t) => sum + analysis.chosen[t], 0);
+			target = analysis.tokens - rest;
 		} else {
 			const fits = analysis.expected[type].filter((n) => n >= have);
 			target = fits.length ? fits[Math.floor(input.random() * fits.length)] : have;

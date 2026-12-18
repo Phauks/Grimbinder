@@ -28,6 +28,7 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 		'Character builder',
 		'Mode builder',
 		'Info tokens',
+		'Room map',
 		'Character Analyzer'
 	]);
 	for (const box of await Promise.all((await places.all()).map((l) => l.boundingBox()))) {
@@ -44,7 +45,7 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const game = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await page.goto('/');
 	const last = page.getByRole('main').getByTestId('last-game');

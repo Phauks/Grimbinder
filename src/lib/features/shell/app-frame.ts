@@ -24,7 +24,7 @@ const READY = 'grimbinder:lab-ready';
 export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
-/** A game's own screen that is not in the menu: a word or election game's, which New game opens. */
+/** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
 export type GamePage =
 	| '/imposter'
 	| '/undercover'
@@ -33,6 +33,8 @@ export type GamePage =
 	| '/werewords'
 	| '/fake-artist'
 	| '/secret-hitler'
+	| '/avalon'
+	| '/two-rooms'
 	| '/one-night'
 	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
@@ -43,6 +45,8 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/werewords',
 	'/fake-artist',
 	'/secret-hitler',
+	'/avalon',
+	'/two-rooms',
 	'/one-night',
 	'/cheese-thief'
 ];
@@ -64,6 +68,10 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/fake-artist');
 		case '/secret-hitler':
 			return resolve('/secret-hitler');
+		case '/avalon':
+			return resolve('/avalon');
+		case '/two-rooms':
+			return resolve('/two-rooms');
 		case '/one-night':
 			return resolve('/one-night');
 		case '/cheese-thief':
@@ -118,7 +126,7 @@ function open(target: FrameTarget): void {
 		leaveWithoutAsking(() => void goto(path, { replaceState: true }));
 		return;
 	}
-	const to = resolve('/grimoire/[gameId]', { gameId: target.gameId });
+	const to = resolve('/game/[gameId]', { gameId: target.gameId });
 	if (page.url.pathname === to) {
 		turnPane(target.view);
 		return;

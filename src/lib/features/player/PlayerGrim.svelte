@@ -101,6 +101,8 @@
 		script: LoadedScript;
 		/** The town from the Storyteller's board or Public Town; a phone reads its room. */
 		town?: PlayerGrimTown;
+		/** Hide guesses on the grim: none in a game screen, whose toolbar has it (PlayerPane). */
+		eye?: boolean;
 		/** A Public Town display (Trevor, 2026-10-26): nothing to tap, nothing of this device's. */
 		display?: boolean;
 		/** Full screen in the town's top right corner: the player screen's Grim (PlayerScreen) and Public Town. */
@@ -111,7 +113,15 @@
 		localKey?: string;
 	}
 
-	let { script, town, display = false, fullScreen = false, corner, localKey }: Props = $props();
+	let {
+		script,
+		town,
+		eye = true,
+		display = false,
+		fullScreen = false,
+		corner,
+		localKey
+	}: Props = $props();
 
 	// svelte-ignore state_referenced_locally
 	const code = town ? (town.roomCode ?? town.guessKey) : lastRoom();
@@ -605,6 +615,7 @@
 		/>{/if}{/snippet}
 {#snippet grimTools(placed: boolean)}<PlayerGrimTools
 		{placed}
+		{eye}
 		seats={local ? townSeatCount : undefined}
 		matchShape={!local}
 		bind:width={toolsW}

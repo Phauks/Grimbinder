@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import { typeLabel as gameTypeLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		alignmentLabel,
+		typeLabel as gameTypeLabel
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import AbilityText from './AbilityText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character } from '#lib/core/data/index.ts';
@@ -76,12 +79,7 @@
 		{#if seat}<p class="type" data-testid="character-seat">
 				{t('characters.seatLine', {
 					number: seat.number,
-					alignment:
-						seat.alignment === 'good'
-							? t('characters.good')
-							: seat.alignment === 'evil'
-								? t('characters.evil')
-								: t('common.none')
+					alignment: seat.alignment ? alignmentLabel(seat.alignment) : t('common.none')
 				})}
 			</p>{/if}
 		<p class="type">

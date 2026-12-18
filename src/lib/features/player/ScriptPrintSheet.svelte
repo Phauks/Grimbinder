@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { scriptLogo, type LoadedScript } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import type { PublicRule } from '#lib/core/sync/public-projection.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ScriptLogo from '#lib/features/scripts/ScriptLogo.svelte';
@@ -244,7 +245,7 @@
 						<header class="back-head">
 							<div class="back-title">
 								<h1 bind:this={backName}>{script.name}</h1>
-								{#if back.counts}<SetupTable printed />{/if}
+								{#if back.counts}<SetupTable printed ruleset={rulesetOf(script)} />{/if}
 							</div>
 							{@render qrSlot(back.qr)}
 						</header>

@@ -29,7 +29,7 @@ export const showcase = {
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Room map',
-	'showcase.roomMapLine': 'Couches, chairs and tables under the seats, from Seating.',
+	'showcase.roomMapLine': 'Couches, chairs and tables where your group plays, and who sits where.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -51,12 +51,18 @@ export const showcase = {
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
 		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
+	'showcase.twoRooms': 'Two Rooms and a Boom',
+	'showcase.twoRoomsLine':
+		'Two rooms, one Bomber, one President: everyone holds their card on their own phone, and leaders trade hostages between rounds.',
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
 	'showcase.secretHitler': 'Secret Hitler',
 	'showcase.secretHitlerLine':
-		'Elect a government and pass its cards in secret, with the tracks on the board, on one device passed round.',
+		'Elect a government and pass its cards in secret, with the tracks on the board, on everyone’s own device or one passed round.',
+	'showcase.avalon': 'Avalon',
+	'showcase.avalonLine':
+		'Approve each quest’s team, play Success or Fail face down, and give the Assassin one chance to name Merlin.',
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
@@ -69,6 +75,8 @@ export const showcase = {
 	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
 	'showcase.fakeArtistLine':
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
+	'showcase.groups': 'Groups',
+	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
@@ -92,7 +100,7 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
-	'showcase.friendsLine': 'Friends and groups to play with again.',
+	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.account': 'Account',
 	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
 } as const;

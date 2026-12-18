@@ -1,12 +1,17 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
  * the first row, above Host): the bundled games, then the secret word games, which have no
- * script. A game's scripts are the collections whose scripts play it (`collectionGame`).
+ * script, then the games made on this device in the Mode builder (Trevor, 2026-12-17: one
+ * builder makes games and modes). A game's scripts are the collections whose scripts play it
+ * (`collectionGame`); a game of one's own has none, so it plays a saved script.
  */
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
+import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { customGames } from './custom-games.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 
 /** The secret word games, each played on its own screen with no script. */
@@ -39,9 +44,21 @@ const TABLE_GAME_NAMES = {
 /** The election games (Secret Hitler), each played on its own screen with no script. */
 export const isElectionGame = (game: string): boolean => ELECTION_GAMES.some((g) => g.id === game);
 
-/** A game with no script, game mode or special rules: a word, election or table game. */
+/**
+ * Games played in the live room on everyone's own phone, the hidden cards on the room server
+ * (core/party). New game only picks one (Trevor, 2026-12-18); its own screen sets it up.
+ */
+export const PARTY_GAMES = ['two-rooms'] as const;
+export type PartyGame = (typeof PARTY_GAMES)[number];
+export const isPartyGame = (game: string): game is PartyGame =>
+	(PARTY_GAMES as readonly string[]).includes(game);
+
+/** A game with no script, game mode or special rules: a word, election, table or party game. */
 export const isScriptless = (game: string): boolean =>
-	isWordGame(game) || isElectionGame(game) || isTableGame(game);
+	isWordGame(game) || isElectionGame(game) || isTableGame(game) || isPartyGame(game);
+
+/** A game of one's own is chosen as `own:<id>`, so its id never meets a bundled one's. */
+const OWN = 'own:';
 
 export function gameOptions(): { value: string; label: string }[] {
 	return [
@@ -57,8 +74,24 @@ export function gameOptions(): { value: string; label: string }[] {
 		...TABLE_GAMES.map((game) => ({
 			value: game,
 			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) })
+		})),
+		...PARTY_GAMES.map((game) => ({
+			value: game,
+			label: t('modes.beta', { name: t(`${game}.name`) })
+		})),
+		...customGames.list.map((g) => ({
+			value: `${OWN}${g.id}`,
+			label: t('modes.game.own', { name: g.name })
 		}))
 	];
+}
+
+/** The game of one's own a Game drop-down value names, as the ruleset its scripts carry. */
+export function ownGameOf(choice: string): Ruleset | undefined {
+	if (!choice.startsWith(OWN)) return undefined;
+	const id = choice.slice(OWN.length);
+	const file = customGames.list.find((g) => g.id === id);
+	return file ? gameFileRuleset(file) : undefined;
 }
 
 /** The game a script choice plays: its collection's, else Blood on the Clocktower. */

@@ -21,8 +21,10 @@ export interface NavItem {
 		| '/build-mode'
 		| '/character-analyzer'
 		| '/info-tokens'
+		| '/room-map'
 		| '/account'
 		| '/friends'
+		| '/groups'
 		| '/reports'
 		| '/live-games'
 		| '/game-history'
@@ -66,7 +68,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
-			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' }
+			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' },
+			// Groups people ask to join, with their games, apart from Friends (plan M119; Trevor,
+			// 2026-12-18: "different from the friend system").
+			{ id: 'groups', path: '/groups', label: 'shell.navGroups', icon: 'groups' }
 			// History is under "You", beside Friends (Trevor, 2026-10-29).
 		]
 	},
@@ -111,6 +116,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// too"). The Analyzer is open to everyone (plan M45, Trevor 2026-11-04: "So not admin
 			// locked").
 			{ id: 'info-tokens', path: '/info-tokens', label: 'shell.navInfoTokens', icon: 'info' },
+			// The room every new game starts in, laid out before a game (Trevor, 2026-12-18:
+			// "you should be able to create a game space without going inside of a game", "probably
+			// under creation").
+			{ id: 'room-map', path: '/room-map', label: 'shell.navRoomMap', icon: 'roomMap' },
 			{
 				id: 'reference',
 				path: '/character-analyzer',

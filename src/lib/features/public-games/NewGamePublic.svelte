@@ -9,18 +9,21 @@
 	import { draftListing, readListingDraft } from './listing-draft.ts';
 	import ListingDialog from './ListingDialog.svelte';
 	import SignInDialog from './SignInDialog.svelte';
+	import NewGameGroups from '#lib/features/groups/NewGameGroups.svelte';
 
 	/**
 	 * New game's Visibility card (Trevor, 2026-12-18: "public or private toggle"): Public lists the
 	 * game about to start in Public games, Private doesn't; and its listing. Off, and
-	 * kept in place, for Local Grim, which has no room. `/new#public` (Public games' Host a
-	 * public game) starts with it on.
+	 * kept in place, for Local, which has no room. `/new#public` (Public games' Host a
+	 * public game) starts with it on. Below it, "Show in (group)" for the Storyteller's groups
+	 * (plan M119).
 	 */
 	let { disabled = false }: { disabled?: boolean } = $props();
 
 	let on = $state(false);
 	let editing = $state(false);
 	let signIn = $state(false);
+	let groupSwitches = $state<NewGameGroups>();
 	/** Turned on with no name yet: on once the listing is saved. */
 	let turningOn = false;
 	$effect(() => {
@@ -52,7 +55,10 @@
 	 * replace once it has them. False, with the reason shown, when it can't start yet.
 	 */
 	export function start(seats: number): boolean {
-		if (!on || disabled) return true;
+		if (!on || disabled) {
+			groupSwitches?.start();
+			return true;
+		}
 		if (account.status !== 'signed-in') {
 			signIn = true;
 			return false;
@@ -65,6 +71,7 @@
 		const host = roomHost();
 		host.listing.set(draftListing(draft, Date.now(), seats));
 		host.prepare();
+		groupSwitches?.start();
 		return true;
 	}
 </script>
@@ -76,6 +83,7 @@
 		>
 	{/snippet}
 	<Toggle label={t('public-games.public')} checked={on && !disabled} {disabled} onChange={turn} />
+	<NewGameGroups bind:this={groupSwitches} {disabled} />
 </PageSection>
 <ListingDialog
 	bind:open={editing}

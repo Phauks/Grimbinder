@@ -46,7 +46,7 @@ describe('cachedOnUse', () => {
 		expect(cachedOnUse('/ocr/worker.min.js')).toBe(true);
 		expect(cachedOnUse('/_app/immutable/assets/inter-latin-400-normal.x1.woff')).toBe(true);
 		expect(cachedOnUse('/api/health')).toBe(false);
-		expect(cachedOnUse('/grimoire/abc')).toBe(false);
+		expect(cachedOnUse('/game/abc')).toBe(false);
 	});
 });
 

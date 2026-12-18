@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { pickNumber } from './number-select.ts';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 
 /**
@@ -23,6 +25,14 @@ test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await chooseScript(page, 'Classic Werewolf');
 	await modes.tap();
 	await expect(page.getByRole('option')).toHaveText(['Standard']);
+	await page.keyboard.press('Escape');
+	// Standard is the chosen game's own normal rules (Trevor, 2026-12-17: it "still reads as
+	// blood on the clocktower when werewolf game is selected").
+	const about = panel(page).getByTestId('mode-about');
+	await expect(about.getByTestId('inspect-about')).toHaveText('Normal rules for Werewolf');
+	await expect(about.getByTestId('inspect-authors')).toHaveText('None');
+	await expect(about.locator('a[href="https://www.eblong.com/zarf/werewolf.html"]')).toHaveCount(1);
+	await expect(about).not.toContainText('Clocktower');
 });
 
 test(
@@ -53,3 +63,70 @@ test(
 		);
 	}
 );
+
+// A mode that changes parts of its game plays them over the game's own (Trevor, 2026-12-17:
+// games and modes "are the same"), and Inspect lists each changed part with the rest.
+test('a mode that changes a part of its game shows the part in Inspect', async ({ page }) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	await chooseCollection(page, 'Werewolf');
+	await chooseScript(page, 'Classic Werewolf');
+	await panel(page).getByRole('button', { name: 'Add mode' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
+	await dialog.getByTestId('mode-file').fill(
+		JSON.stringify({
+			format: 2,
+			id: 'werewolf-on-the-block',
+			name: 'Werewolf on the block',
+			games: [{ id: 'werewolf', version: 3 }],
+			sources: [],
+			setup: {},
+			game: { day: { kind: 'block', votes: 'sequence' } }
+		})
+	);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog).toHaveCount(0);
+	await panel(page).getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
+	const inspect = page.getByRole('dialog', { name: 'Werewolf on the block' });
+	const day = inspect.locator('[data-part="game.day"]');
+	await expect(day).toContainText('Day vote');
+	await expect(day).toContainText('block');
+});
+
+/** Blood on the Clocktower's parts, to make a game of one's own from. */
+const botc = JSON.parse(
+	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
+);
+const botcParts = Object.fromEntries(
+	Object.entries(botc).filter(
+		([key]) => !['id', 'name', 'version', 'source', 'about'].includes(key)
+	)
+);
+
+// A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
+// builder makes games and modes), and the game started in it plays its parts.
+test('a game of one’s own is in the Game drop-down and plays its own counts', async ({ page }) => {
+	const setup = { ...botc.setup, counts: { ...botc.setup.counts, 5: { townsfolk: 4, demon: 1 } } };
+	const game = {
+		kind: 'game',
+		format: 2,
+		id: 'no-minions',
+		name: 'No Minions',
+		version: 1,
+		sources: [],
+		setup: {},
+		game: { ...botcParts, setup }
+	};
+	await page.addInitScript(
+		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
+		game
+	);
+	await page.goto('/new');
+	await chooseGame(page, 'No Minions (Custom)');
+	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/grimoire\/[\w-]+\/setup$/);
+	await pickNumber(page, 'Players', 5);
+	const table = page.getByTestId('setup-table');
+	await expect(table.locator('tbody [data-current]')).toHaveText(['4', '0', '0', '1']);
+});

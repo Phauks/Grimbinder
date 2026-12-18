@@ -1,0 +1,38 @@
+/**
+ * Reading a request's body on the Worker without holding more of it than a route allows
+ * (Workshop security review W9, 2026-12-18): `request.text()` reads all of it first, so a
+ * caller could make the Worker hold a body of any size just to refuse it.
+ */
+
+/**
+ * The body as text, or undefined once it is longer than `maxBytes`: refused by its
+ * `Content-Length` before reading, else as soon as more than that has arrived.
+ */
+export async function readCappedText(
+	request: Request,
+	maxBytes: number
+): Promise<string | undefined> {
+	const declared = Number(request.headers.get('Content-Length') ?? 0);
+	if (declared > maxBytes) return undefined;
+	if (!request.body) return '';
+	const reader = request.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		total += value.byteLength;
+		if (total > maxBytes) {
+			await reader.cancel();
+			return undefined;
+		}
+		chunks.push(value);
+	}
+	const bytes = new Uint8Array(total);
+	let at = 0;
+	for (const chunk of chunks) {
+		bytes.set(chunk, at);
+		at += chunk.byteLength;
+	}
+	return new TextDecoder().decode(bytes);
+}

@@ -51,7 +51,7 @@ const allVote = (game: ElectionGame, yes: boolean): [number, Action][] =>
 
 /** Elect `partner` with leader `leader`, everyone voting yes. */
 function elect(game: ElectionGame, partner: number): ElectionGame {
-	const nominated = run(game, [[game.leader, { kind: 'nominate', seat: partner }]]);
+	const nominated = run(game, [[game.leader, { kind: 'nominate', seats: [partner] }]]);
 	return run(nominated, allVote(nominated, true));
 }
 
@@ -115,7 +115,7 @@ describe('elections', () => {
 	});
 
 	it('elects on more than half yes, and a tie fails', () => {
-		let game = run(table(6, [...FIVE, 'liberal']), [[0, { kind: 'nominate', seat: 1 }]]);
+		let game = run(table(6, [...FIVE, 'liberal']), [[0, { kind: 'nominate', seats: [1] }]]);
 		game = run(
 			game,
 			[0, 1, 2].map((s) => [s, { kind: 'vote', yes: true }] as [number, Action])
@@ -136,7 +136,9 @@ describe('elections', () => {
 			'liberal'
 		);
 		for (let i = 0; i < 3; i++) {
-			const nominated = run(game, [[game.leader, { kind: 'nominate', seat: nominees(game)[0]! }]]);
+			const nominated = run(game, [
+				[game.leader, { kind: 'nominate', seats: [nominees(game)[0]!] }]
+			]);
 			game = run(nominated, allVote(nominated, false));
 		}
 		expect(game.enacted.fascist).toBe(1);
@@ -147,7 +149,7 @@ describe('elections', () => {
 	});
 
 	it('shows who voted but not how until every vote is in', () => {
-		let game = run(table(5, FIVE), [[0, { kind: 'nominate', seat: 1 }]]);
+		let game = run(table(5, FIVE), [[0, { kind: 'nominate', seats: [1] }]]);
 		game = run(game, [[2, { kind: 'vote', yes: false }]]);
 		const view = tableView(game);
 		expect(view.voted).toEqual([false, false, true, false, false]);
@@ -156,8 +158,8 @@ describe('elections', () => {
 
 	it('refuses moves out of turn', () => {
 		const game = table(5, FIVE);
-		expect(act(game, 1, { kind: 'nominate', seat: 2 }, seeded())).toBe('not-your-turn');
-		expect(act(game, 0, { kind: 'nominate', seat: 0 }, seeded())).toBe('not-eligible');
+		expect(act(game, 1, { kind: 'nominate', seats: [2] }, seeded())).toBe('not-your-turn');
+		expect(act(game, 0, { kind: 'nominate', seats: [0] }, seeded())).toBe('not-eligible');
 		expect(act(game, 0, { kind: 'vote', yes: true }, seeded())).toBe('not-now');
 	});
 });
@@ -245,7 +247,7 @@ describe('policies and powers', () => {
 		game = run(game, [[0, { kind: 'power', seat: 3 }]]);
 		expect(game.dead[3]).toBe(true);
 		expect(nominees(game)).not.toContain(3);
-		const nominated = run(game, [[game.leader, { kind: 'nominate', seat: 0 }]]);
+		const nominated = run(game, [[game.leader, { kind: 'nominate', seats: [0] }]]);
 		expect(waitingOn(nominated)).not.toContain(3);
 	});
 
