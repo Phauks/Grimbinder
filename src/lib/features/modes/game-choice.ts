@@ -18,7 +18,6 @@ export const isWordGame = (game: string): game is WordGame =>
 /** The election games (Secret Hitler), each played on its own screen with no script. */
 export const isElectionGame = (game: string): boolean => ELECTION_GAMES.some((g) => g.id === game);
 
-
 /**
  * Games played in the live room on everyone's own phone, the hidden cards on the room server
  * (core/party). New game only picks one (Trevor, 2026-12-18); its own screen sets it up.
