@@ -416,6 +416,11 @@ export class RoomPlayer {
 		return this.#socket.send({ type: 'count', number, ...(free ? { free } : {}) });
 	}
 
+	/** One move in the room's party game (core/party); the room checks it is this phone's to make. */
+	partyAct(action: unknown): boolean {
+		return this.#socket.send({ type: 'party-act', action });
+	}
+
 	/** Travellers choose (room-traveller-pick.ts): holds one, or `null` lets this phone's go. */
 	holdTraveller(characterId: CharacterId | null): boolean {
 		const pickId = this.view?.travellerPick?.pickId;

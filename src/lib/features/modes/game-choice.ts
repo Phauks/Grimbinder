@@ -18,8 +18,19 @@ export const isWordGame = (game: string): game is WordGame =>
 /** The election games (Secret Hitler), each played on its own screen with no script. */
 export const isElectionGame = (game: string): boolean => ELECTION_GAMES.some((g) => g.id === game);
 
-/** A game with no script, game mode or special rules: a word game or an election game. */
-export const isScriptless = (game: string): boolean => isWordGame(game) || isElectionGame(game);
+
+/**
+ * Games played in the live room on everyone's own phone, the hidden cards on the room server
+ * (core/party). New game only picks one (Trevor, 2026-12-18); its own screen sets it up.
+ */
+export const PARTY_GAMES = ['two-rooms'] as const;
+export type PartyGame = (typeof PARTY_GAMES)[number];
+export const isPartyGame = (game: string): game is PartyGame =>
+	(PARTY_GAMES as readonly string[]).includes(game);
+
+/** A game with no script, game mode or special rules: a word, election or party game. */
+export const isScriptless = (game: string): boolean =>
+	isWordGame(game) || isElectionGame(game) || isPartyGame(game);
 
 export function gameOptions(): { value: string; label: string }[] {
 	return [
@@ -31,6 +42,10 @@ export function gameOptions(): { value: string; label: string }[] {
 		...ELECTION_GAMES.map((game) => ({
 			value: game.id,
 			label: t('modes.beta', { name: game.name })
+		})),
+		...PARTY_GAMES.map((game) => ({
+			value: game,
+			label: t('modes.beta', { name: t(`${game}.name`) })
 		}))
 	];
 }

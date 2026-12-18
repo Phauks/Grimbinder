@@ -24,16 +24,23 @@ const READY = 'grimbinder:lab-ready';
 export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
-/** A game's own screen that is not in the menu: a word or election game's, which New game opens. */
+/** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
 export type GamePage =
-	'/imposter' | '/undercover' | '/spyfall' | '/insider' | '/werewords' | '/secret-hitler';
+	| '/imposter'
+	| '/undercover'
+	| '/spyfall'
+	| '/insider'
+	| '/werewords'
+	| '/secret-hitler'
+	| '/two-rooms';
 const GAME_PAGES: readonly GamePage[] = [
 	'/imposter',
 	'/undercover',
 	'/spyfall',
 	'/insider',
 	'/werewords',
-	'/secret-hitler'
+	'/secret-hitler',
+	'/two-rooms'
 ];
 
 /** A frame page's address. */
@@ -51,6 +58,8 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/werewords');
 		case '/secret-hitler':
 			return resolve('/secret-hitler');
+		case '/two-rooms':
+			return resolve('/two-rooms');
 		default:
 			return navHref(to);
 	}

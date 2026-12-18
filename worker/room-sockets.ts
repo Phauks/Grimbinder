@@ -63,3 +63,22 @@ export function openAdmins(ctx: DurableObjectState, going?: WebSocket): number {
 		return who?.role === 'admin' && socket !== going && socket.readyState === WebSocket.OPEN;
 	}).length;
 }
+
+/** Whether the Storyteller's device is connected now. */
+export function hostConnected(ctx: DurableObjectState): boolean {
+	return ctx.getWebSockets().some((socket) => {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		return who?.role === 'host' && socket.readyState === WebSocket.OPEN;
+	});
+}
+
+/** The members with a phone connected now, leaving out one that is going. */
+export function presentMembers(ctx: DurableObjectState, going?: WebSocket): Set<string> {
+	const ids = new Set<string>();
+	for (const socket of ctx.getWebSockets()) {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		if (who?.role === 'player' && socket !== going && socket.readyState === WebSocket.OPEN)
+			ids.add(who.memberId);
+	}
+	return ids;
+}
