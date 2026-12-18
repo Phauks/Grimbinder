@@ -41,12 +41,16 @@ describe('generate-character-icons', () => {
 		}
 	});
 
-	it('gives every character its own emoji', () => {
+	it('gives every character of a game its own emoji', () => {
 		const emoji = JSON.parse(
 			readFileSync(new URL('../src/lib/core/data/character-emoji.json', import.meta.url), 'utf8')
 		) as Record<string, string>;
-		const names = Object.values(emoji);
-		expect(new Set(names).size).toBe(names.length);
+		// Unprefixed ids are Blood on the Clocktower's; `werewolf/seer` is Werewolf's.
+		const games = Map.groupBy(Object.entries(emoji), ([id]) => id.split('/').at(-2) ?? 'botc');
+		for (const [game, entries] of games) {
+			const names = entries.map(([, name]) => name);
+			expect(new Set(names).size, game).toBe(names.length);
+		}
 	});
 });
 

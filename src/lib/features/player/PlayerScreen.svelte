@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { LoadedScript } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import type { PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
@@ -44,6 +46,8 @@
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
 		town && { seats: town.seats, guessKey: town.guessKey }
 	);
+	// Players' phones say the game's own words too.
+	useGameWords(() => rulesetOf(script));
 </script>
 
 <PlayerScriptTabs {script} {players} {inPlay} {travellers} {rules} {ruleCharacters} bind:tab>

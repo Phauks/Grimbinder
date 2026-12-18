@@ -1,3 +1,4 @@
+import { isAlignmentId, type Alignment } from '#lib/core/data/types.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
@@ -5,7 +6,7 @@ import type { SharedGrimoire } from './shared-grimoire.ts';
 /** What a watched board shows its players' view: the room's own table, and how the game ended. */
 export interface WatchedTable {
 	table?: PublicGameState;
-	ended?: { winner?: 'good' | 'evil'; reason?: string };
+	ended?: { winner?: Alignment; reason?: string };
 }
 
 /**
@@ -17,8 +18,7 @@ export function watchedTable(shared: SharedGrimoire): WatchedTable {
 	const ended = shared.ended as WatchedTable['ended'] | undefined;
 	const tableOk = typeof table === 'object' && table !== null && Array.isArray(table.seats);
 	const endedOk = typeof ended === 'object' && ended !== null;
-	const winner =
-		endedOk && (ended.winner === 'good' || ended.winner === 'evil') ? ended.winner : undefined;
+	const winner = endedOk && isAlignmentId(ended.winner) ? ended.winner : undefined;
 	const reason = endedOk && typeof ended.reason === 'string' ? ended.reason : undefined;
 	return {
 		...(tableOk ? { table } : {}),
@@ -33,7 +33,7 @@ export function watchedTable(shared: SharedGrimoire): WatchedTable {
 export function watchedParts(
 	pictures: Partial<Record<SeatId, string>>,
 	table: PublicGameState | undefined,
-	over: { winner?: 'good' | 'evil'; reason?: string } | undefined
+	over: { winner?: Alignment; reason?: string } | undefined
 ): { pictures?: Partial<Record<SeatId, string>>; table?: PublicGameState; ended?: object } {
 	const ended = over && {
 		...(over.winner ? { winner: over.winner } : {}),

@@ -28,7 +28,7 @@
 
 {#snippet token(character: Character)}<CharacterToken {character} {size} showName />{/snippet}
 
-{#if gameHasDemonBluffs(grimoire.game.gameId)}
+{#if gameHasDemonBluffs(grimoire.game, characters)}
 	<div data-testid="shown-bluffs">
 		<ReminderTray
 			label={t('bluffs.title')}

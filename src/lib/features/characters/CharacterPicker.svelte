@@ -17,7 +17,7 @@
 		type CharacterId,
 		type CharacterType
 	} from '#lib/core/data/index.ts';
-	import { TYPE_PLURALS } from '#lib/features/reference/labels.ts';
+	import { gameHasType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CharacterSearchBox from './CharacterSearchBox.svelte';
 	import CharacterPiece from './CharacterPiece.svelte';
@@ -142,9 +142,11 @@
 	}
 
 	const groups = $derived.by(() => {
-		const found = searchGroups(characters, query, filter, types);
+		// Only the game's own types: a Werewolf game has no Travellers, Fabled or Loric.
+		const found = searchGroups(characters, query, filter, types).filter((g) => gameHasType(g.type));
 		if (keepTypes.length === 0 || query.trim() !== '') return found;
 		return types
+			.filter(gameHasType)
 			.map((type) => found.find((g) => g.type === type) ?? { type, characters: [] })
 			.filter((g) => g.characters.length > 0 || keepTypes.includes(g.type));
 	});
@@ -231,7 +233,7 @@
 		{/if}
 		{#each groups as group (group.type)}
 			<Collapsible
-				title={TYPE_PLURALS[group.type]}
+				title={typePlural(group.type)}
 				count={counts ? group.characters.length : undefined}
 				countOpen
 				level={3}

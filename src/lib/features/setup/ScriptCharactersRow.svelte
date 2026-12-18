@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Character } from '#lib/core/data/index.ts';
+	import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 	import {
 		bagRoleOf,
 		scriptWithBagRole,
@@ -27,7 +28,9 @@
 	const SEATED = new Set(['townsfolk', 'outsider', 'minion', 'demon']);
 	const own = $derived(
 		(port.game?.script.entries ?? []).flatMap((e): Character[] =>
-			e.kind === 'custom' && SEATED.has(e.character.type) ? [e.character] : []
+			e.kind === 'custom' && isCustomCharacter(e.character) && SEATED.has(e.character.type)
+				? [e.character]
+				: []
 		)
 	);
 	const roles = $derived(
