@@ -381,6 +381,8 @@ export const modes = {
 	'modes.field.kind': 'Kind',
 	'modes.field.terms.host': 'Who runs it',
 	'modes.field.terms.elimination': 'The day’s elimination',
+	'modes.field.terms.eliminate': 'Doing it',
+	'modes.field.terms.eliminated': 'A player it was done to',
 	'modes.field.terms.role': 'What a player is dealt',
 	'modes.field.terms.board': 'The host’s board',
 	'modes.field.types.id': 'Type',

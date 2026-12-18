@@ -37,7 +37,7 @@ test(
 				format: 2,
 				id: 'later-buffet',
 				name: 'Later Buffet',
-				games: [{ id: 'botc', version: 6 }],
+				games: [{ id: 'botc', version: 7 }],
 				sources: [],
 				setup: { assignment: { kind: 'bag' } }
 			})

@@ -2,7 +2,7 @@
  * Board helpers that are UI only: which characters the pickers offer and the text shown
  * for engine warnings. Rules stay in `#lib/core`; where seats sit is `#lib/ui/seating`.
  */
-import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+import { eliminatedLabel, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import {
 	findEdition,
@@ -159,7 +159,7 @@ export function causeLabel(
 		case undefined:
 			return 'None';
 		case 'execution':
-			return traveller ? 'Exiled' : 'Executed';
+			return traveller ? 'Exiled' : eliminatedLabel();
 		case 'exile':
 			return 'Exiled';
 		case 'demon':
