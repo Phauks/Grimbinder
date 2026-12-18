@@ -1,0 +1,282 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Demon kill grants extra nominations and votes",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#Examples",
+			"quote": "The Kazali kills the Banshee. All players learn that the Banshee has died. Tomorrow, the Banshee nominates the Village Idiot and votes twice, then nominates the Fearmonger and votes twice, then votes twice when the Shugenja is nominated. The next day, the Banshee doesn’t nominate at all, but votes twice for the Kazali.",
+			"cast": ["banshee", "villageidiot", "fearmonger", "shugenja", "kazali", "chef"],
+			"steps": [
+				{
+					"dies": ["banshee", "kazali"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "afterDeath",
+					"seat": "banshee",
+					"matches": {
+						"nominations": 2,
+						"votes": 2
+					}
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seatId": "banshee",
+					"is": 2
+				},
+				{
+					"nominate": ["banshee", "villageidiot"]
+				},
+				{
+					"nominate": ["banshee", "fearmonger"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seatId": "banshee",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisoned Banshee killed; no power gained (the death records that the Banshee was poisoned)",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#Examples",
+			"quote": "The Banshee is poisoned. The Ojo kills the Banshee. Nobody learns that the Banshee has died, and for the rest of the game, the Banshee may not nominate, and has just one vote.",
+			"cast": ["banshee", "poisoner", "ojo", "chef", "empath"],
+			"steps": [
+				{
+					"poisoned": "banshee"
+				},
+				{
+					"dies": ["banshee", "ojo"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "afterDeath",
+					"seat": "banshee",
+					"is": null
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seatId": "banshee",
+					"is": 0
+				}
+			]
+		},
+		{
+			"name": "Example 3: Lycanthrope kill grants no Banshee power",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#Examples",
+			"quote": "The Lycanthrope kills the Banshee. The Banshee does not gain their additional powers and is not announced.",
+			"cast": ["banshee", "lycanthrope", "kazali", "chef", "empath"],
+			"steps": [
+				{
+					"dies": ["banshee", "lycanthrope"]
+				},
+				{
+					"probe": "afterDeath",
+					"seat": "banshee",
+					"is": null
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seatId": "banshee",
+					"is": 0
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks to place Has Ability on them (Demon kill)",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "If the Banshee is killed by the Demon, place the HAS ABILITY reminder token next to the Banshee",
+			"cast": ["banshee", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "imp"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "banshee",
+					"cause": "imp",
+					"is": {
+						"characterId": "banshee",
+						"label": "Has Ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks nothing when executed",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "If the Banshee is killed by the Demon but does not have their ability at that time or is killed by a non-Demon ability, then do not tell the group that the Banshee ability has been triggered.",
+			"cast": ["banshee", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "execution"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "banshee",
+					"cause": "execution",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks nothing when killed by a non-Demon ability",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "If the Banshee is killed by the Demon but does not have their ability at that time or is killed by a non-Demon ability, then do not tell the group that the Banshee ability has been triggered.",
+			"cast": ["banshee", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "poisoner"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "banshee",
+					"cause": "poisoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks nothing when the Demon kills a poisoned Banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "If the Banshee is killed by the Demon but does not have their ability at that time or is killed by a non-Demon ability, then do not tell the group that the Banshee ability has been triggered.",
+			"cast": ["banshee", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "banshee"
+				},
+				{
+					"dies": ["banshee", "imp"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "banshee",
+					"cause": "imp",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "is set off by a Demon kill, not by an execution",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "If the Banshee is killed by the Demon, place the HAS ABILITY reminder token next to the Banshee and say “The Banshee has awoken” or something similarly dramatic.",
+			"cast": ["banshee", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "onDeathApplies",
+					"character": "banshee",
+					"cause": "imp",
+					"is": true
+				},
+				{
+					"probe": "onDeathApplies",
+					"character": "banshee",
+					"cause": "execution",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "the Has Ability reminder goes on the dead Banshee only",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "If the Banshee is killed by the Demon, place the HAS ABILITY reminder token next to the Banshee and say “The Banshee has awoken” or something similarly dramatic.",
+			"cast": ["banshee", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "banshee",
+						"label": "Has Ability"
+					},
+					"seat": "banshee",
+					"is": ["life"]
+				},
+				{
+					"dies": ["banshee", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "banshee",
+						"label": "Has Ability"
+					},
+					"seat": "banshee",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "banshee",
+						"label": "Has Ability"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				}
+			]
+		},
+		{
+			"name": "counts the Demon-killed Banshee's vote twice",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "The Banshee may nominate twice per day, but it is the player’s responsibility to remember how many times they have nominated. The Banshee may raise two hands when voting. When counting the votes, count each hand as a vote.",
+			"cast": ["banshee", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "imp"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "voteWorth",
+					"seat": "banshee",
+					"is": 2
+				},
+				{
+					"probe": "dayReminders",
+					"character": "banshee",
+					"matches": [
+						{
+							"text": "[banshee · Ana] may nominate and vote twice"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "an executed Banshee votes once, and nothing is announced",
+			"source": "https://wiki.bloodontheclocktower.com/Banshee#How_to_Run",
+			"quote": "If the Banshee is killed by the Demon but does not have their ability at that time or is killed by a non-Demon ability, then do not tell the group that the Banshee ability has been triggered. The Banshee may not nominate, and needs a vote token to vote, like a regular dead player.",
+			"cast": ["banshee", "chef", "imp", "monk", "poisoner"],
+			"steps": [
+				{
+					"dies": ["banshee", "execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "voteWorth",
+					"seat": "banshee",
+					"is": 1
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seatId": "banshee",
+					"is": 0
+				},
+				{
+					"probe": "dayReminders",
+					"character": "banshee",
+					"is": []
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,2182 @@
+{
+	"tests": [
+		{
+			"name": "a swapped token marked Is The Alchemist offers only Minions to swap to, whatever its alignment",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#How_to_Run",
+			"quote": "If the Alchemist has a not-in-play Minion ability, mark the Alchemist with the IS THE ALCHEMIST reminder and swap the Alchemist token with this Minion token and turn it upside down. (This shows they are still good.)",
+			"steps": [
+				{
+					"probe": "rulesOf",
+					"character": "alchemist",
+					"at": "swapsForAbility",
+					"is": {
+						"token": "Is The Alchemist",
+						"good": ["minion"],
+						"evil": ["minion"]
+					}
+				}
+			]
+		},
+		{
+			"name": "a swapped token marked Is The Alchemist is really the good Alchemist, a Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#How_to_Run",
+			"quote": "If the Alchemist has a not-in-play Minion ability, mark the Alchemist with the IS THE ALCHEMIST reminder and swap the Alchemist token with this Minion token and turn it upside down. (This shows they are still good.)",
+			"cast": ["poisoner", "imp", "chef"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@0.characterId",
+					"is": "poisoner"
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": 0,
+					"is": "alchemist"
+				},
+				{
+					"probe": "typeOf",
+					"seat": 0,
+					"is": "townsfolk"
+				},
+				{
+					"probe": "alignmentOf",
+					"seat": 0,
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Example 1: Alchemist with Baron ability: two extra Outsiders",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Examples",
+			"quote": "The Alchemist has the Baron ability. There are 2 extra Outsiders in play.",
+			"cast": ["baron", "chef", "empath", "butler", "saint", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": 0,
+					"is": "alchemist"
+				},
+				{
+					"probe": "gainedSetupAbilities",
+					"matches": [
+						{
+							"id": "baron"
+						}
+					]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["alchemist", "chef", "empath", "butler", "saint", "poisoner", "imp"],
+					"abilities": ["baron"],
+					"at": "expected.outsider",
+					"is": [2]
+				}
+			]
+		},
+		{
+			"name": "Example 2: Alchemist-Poisoner switches poison target to King",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Examples",
+			"quote": "The Alchemist has the Poisoner's ability. On the first night, they wake and poison the Wizard. On the second night, they wake and poison the Alsaahir. On the third night, they wake and try to poison the Lord of Typhon, but the Storyteller prompts them to choose differently. They poison the King instead. The Lord of Typhon is not poisoned.",
+			"cast": ["poisoner", "wizard", "lordoftyphon", "minstrel", "king", "alsaahir"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"poisoned": "king"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "king",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "poisoned",
+							"source": {
+								"characterId": "poisoner"
+							}
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "lordoftyphon",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "shows the Minion whose ability it has on the first night's You Are token",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#How_to_Run",
+			"quote": "During the first night, wake the Alchemist. Show the YOU ARE info token then the character token of a Minion. Put the Alchemist to sleep.",
+			"cast": ["poisoner", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "stepInfoCards",
+					"character": "alchemist",
+					"night": "first",
+					"includes": {
+						"token": {
+							"id": "you-are"
+						},
+						"filled": {
+							"characterIds": ["poisoner"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "prepares the Is The Alchemist reminder for the Alchemist only",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#How_to_Run",
+			"quote": "If the Alchemist has a not-in-play Minion ability, mark the Alchemist with the IS THE ALCHEMIST reminder and swap the Alchemist token with this Minion token and turn it upside down.",
+			"cast": ["poisoner", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "alchemist",
+					"matches": [
+						{
+							"tokens": ["Is The Alchemist"],
+							"target": "the Alchemist"
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alchemist",
+						"label": "Is The Alchemist"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "alchemist",
+						"label": "Is The Alchemist"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "wakes at night when its Minion would",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#How_to_Run",
+			"quote": "The Alchemist has this Minion ability. They use it as if they were a Minion, and wake at night when that Minion would normally wake to use their ability.",
+			"cast": ["poisoner", "chef", "empath", "monk", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "poisoner"
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Boffin jinx: is data in the Alchemist's rules",
+			"jinx": "boffin",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If the Alchemist has the Boffin ability, the Alchemist does not learn what ability the Demon has.",
+			"script": ["alchemist", "boffin", "chef", "empath", "imp", "monk"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "boffin",
+					"is": {
+						"notShown": {
+							"what": "given-ability"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Boffin jinx: says at the Boffin step that the Alchemist is not shown the ability",
+			"jinx": "boffin",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "the Alchemist does not learn what ability the Demon has.",
+			"script": ["alchemist", "boffin", "chef", "empath", "imp", "monk"],
+			"cast": ["boffin", "chef", "empath", "imp", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "notShownGiven",
+					"is": [
+						{
+							"seatId": "@0",
+							"owner": "alchemist",
+							"partner": "boffin"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "boffin",
+					"matches": [
+						{
+							"kind": "not-shown-given",
+							"seatId": "@0",
+							"partner": "boffin"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Boffin jinx: says nothing for the real Boffin",
+			"jinx": "boffin",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If the Alchemist has the Boffin ability",
+			"script": ["alchemist", "boffin", "chef", "empath", "imp"],
+			"cast": ["boffin", "chef", "empath", "imp"],
+			"steps": [
+				{
+					"probe": "notShownGiven",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "boffin",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: is data in the Alchemist's rules",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"marionette",
+				"poisoner",
+				"imp"
+			],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "marionette",
+					"is": {
+						"impairs": {
+							"kind": "no-ability",
+							"when": ["has-partner-ability"]
+						},
+						"partnerInPlay": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: notes it at setup when the Alchemist is chosen, counts unchanged",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"marionette",
+				"poisoner",
+				"imp"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "notes",
+					"contains": "Alchemist with the Marionette ability: the Marionette is in play too, and the Alchemist has no ability."
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "expected.demon",
+					"is": [1]
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Marionette jinx: says nothing without the Alchemist, or with the Marionette off the script",
+			"jinx": "marionette",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"marionette",
+				"poisoner",
+				"imp"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"mayor": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "notes",
+					"contains": "Alchemist with the Marionette ability: the Marionette is in play too, and the Alchemist has no ability.",
+					"not": true
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"poisoner",
+						"imp"
+					],
+					"at": "notes",
+					"contains": "Alchemist with the Marionette ability: the Marionette is in play too, and the Alchemist has no ability.",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: is data in the Alchemist's rules",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Mastermind has no Mastermind ability & the Mastermind is not-in-play.",
+			"script": ["alchemist", "mastermind", "chef", "empath", "imp", "monk"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "mastermind",
+					"is": {
+						"impairs": {
+							"kind": "no-ability",
+							"when": ["has-partner-ability"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: notes it at setup when the Alchemist is chosen",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Mastermind has no Mastermind ability",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"poisoner",
+				"imp",
+				"mastermind"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "notes",
+					"contains": "Alchemist with the Mastermind ability: the Alchemist has no ability."
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"poisoner",
+						"imp"
+					],
+					"at": "notes",
+					"contains": "Alchemist with the Mastermind ability: the Alchemist has no ability.",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: leaves the Alchemist-Mastermind with no ability",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Mastermind has no Mastermind ability",
+			"script": ["alchemist", "mastermind", "chef", "empath", "imp", "monk"],
+			"cast": ["mastermind", "chef", "empath", "imp", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability",
+							"source": {
+								"characterId": "mastermind"
+							}
+						}
+					]
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": 0,
+					"character": "mastermind",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Mastermind jinx: doesn't give an extra day when the Demon is executed",
+			"jinx": "mastermind",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Mastermind has no Mastermind ability & the Mastermind is not-in-play.",
+			"script": ["alchemist", "mastermind", "chef", "empath", "imp", "monk"],
+			"cast": ["mastermind", "chef", "empath", "imp", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"execute": "imp"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"holds": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Organ Grinder jinx: is data in the Alchemist's rules",
+			"jinx": "organgrinder",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If the Alchemist has the Organ Grinder ability, the Organ Grinder is in play. If both are sober, both are drunk.",
+			"script": ["alchemist", "organgrinder", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "organgrinder",
+					"is": {
+						"impairs": {
+							"kind": "drunk",
+							"unlessImpaired": true,
+							"when": ["has-partner-ability"],
+							"who": "both"
+						},
+						"partnerInPlay": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Organ Grinder jinx: notes the real Organ Grinder at setup when the Alchemist is chosen",
+			"jinx": "organgrinder",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If the Alchemist has the Organ Grinder ability, the Organ Grinder is in play.",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"poisoner",
+				"imp",
+				"organgrinder"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "notes",
+					"contains": "Alchemist with the Organ Grinder ability: the Organ Grinder is in play too, and while both are sober, both are drunk."
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"poisoner",
+						"imp"
+					],
+					"at": "notes",
+					"contains": "Alchemist with the Organ Grinder ability: the Organ Grinder is in play too, and while both are sober, both are drunk.",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Organ Grinder jinx: makes both drunk while both are sober",
+			"jinx": "organgrinder",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If both are sober, both are drunk.",
+			"script": ["alchemist", "organgrinder", "chef", "imp", "poisoner"],
+			"cast": ["organgrinder", "chef", "organgrinder", "imp", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk",
+							"source": {
+								"characterId": "organgrinder"
+							}
+						}
+					]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 2,
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "drunk"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Organ Grinder jinx: leaves the other one sober while one is poisoned",
+			"jinx": "organgrinder",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If both are sober, both are drunk.",
+			"script": ["alchemist", "organgrinder", "chef", "imp", "poisoner"],
+			"cast": ["organgrinder", "chef", "organgrinder", "imp", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"poisoned": 2
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "impairments",
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": 2,
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "poisoned"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: is data in the Alchemist's rules",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Spy has no Spy ability & a Spy is in play. After each execution, a living Alchemist-Spy may publicly guess a living player as the Spy. If correct, the Demon must choose the Spy tonight.",
+			"script": ["alchemist", "spy", "chef", "imp", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "spy",
+					"is": {
+						"impairs": {
+							"kind": "no-ability",
+							"when": ["has-partner-ability"]
+						},
+						"partnerInPlay": {},
+						"guessesPartner": {
+							"when": ["has-partner-ability", "self-alive", "after-execution"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: notes the real Spy at setup when the Alchemist is chosen",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a Spy is in play",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"poisoner",
+				"imp",
+				"spy"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "notes",
+					"contains": "Alchemist with the Spy ability: the Spy is in play too, and the Alchemist has no ability."
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"poisoner",
+						"imp"
+					],
+					"at": "notes",
+					"contains": "Alchemist with the Spy ability: the Spy is in play too, and the Alchemist has no ability.",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: leaves the Alchemist-Spy with no ability, and the real Spy with theirs",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Spy has no Spy ability",
+			"script": ["alchemist", "spy", "chef", "imp", "empath"],
+			"cast": ["spy", "chef", "spy", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability",
+							"source": {
+								"characterId": "spy"
+							}
+						}
+					]
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": 0,
+					"character": "spy",
+					"is": false
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": 2,
+					"character": "spy",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: lets them guess once someone has been executed today",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "After each execution, a living Alchemist-Spy may publicly guess a living player as the Spy.",
+			"script": ["alchemist", "spy", "chef", "imp", "empath"],
+			"cast": ["spy", "chef", "spy", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": [
+						{
+							"seatId": "@0",
+							"owner": "alchemist",
+							"partner": "spy",
+							"partnerSeats": ["@2"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: says at the Demon step that a right guess makes the Demon choose the Spy",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If correct, the Demon must choose the Spy tonight.",
+			"script": ["alchemist", "spy", "chef", "imp", "empath"],
+			"cast": ["spy", "chef", "spy", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"is": []
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"matches": [
+						{
+							"kind": "guessed",
+							"seatId": "@0",
+							"partner": "spy",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: gives a dead Alchemist-Spy no guess",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a living Alchemist-Spy may publicly guess a living player as the Spy",
+			"script": ["alchemist", "spy", "chef", "imp", "empath"],
+			"cast": ["spy", "chef", "spy", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Spy jinx: gives an Alchemist-Spy no guess with no living Spy",
+			"jinx": "spy",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a living Alchemist-Spy may publicly guess a living player as the Spy",
+			"script": ["alchemist", "spy", "chef", "imp", "empath"],
+			"cast": ["spy", "chef", "spy", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: is data in the Alchemist's rules",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Widow has no Widow ability & a Widow is in play. After each execution, a living Alchemist-Widow may publicly guess a living player as the Widow. If correct, the Demon must choose the Widow tonight.",
+			"script": ["alchemist", "widow", "chef", "imp", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "widow",
+					"is": {
+						"impairs": {
+							"kind": "no-ability",
+							"when": ["has-partner-ability"]
+						},
+						"partnerInPlay": {},
+						"guessesPartner": {
+							"when": ["has-partner-ability", "self-alive", "after-execution"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: notes the real Widow at setup when the Alchemist is chosen",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a Widow is in play",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"poisoner",
+				"imp",
+				"widow"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "notes",
+					"contains": "Alchemist with the Widow ability: the Widow is in play too, and the Alchemist has no ability."
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"poisoner",
+						"imp"
+					],
+					"at": "notes",
+					"contains": "Alchemist with the Widow ability: the Widow is in play too, and the Alchemist has no ability.",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: leaves the Alchemist-Widow with no ability, and the real Widow with theirs",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Widow has no Widow ability",
+			"script": ["alchemist", "widow", "chef", "imp", "empath"],
+			"cast": ["widow", "chef", "widow", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability",
+							"source": {
+								"characterId": "widow"
+							}
+						}
+					]
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": 0,
+					"character": "widow",
+					"is": false
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": 2,
+					"character": "widow",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: lets them guess once someone has been executed today",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "After each execution, a living Alchemist-Widow may publicly guess a living player as the Widow.",
+			"script": ["alchemist", "widow", "chef", "imp", "empath"],
+			"cast": ["widow", "chef", "widow", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": [
+						{
+							"seatId": "@0",
+							"owner": "alchemist",
+							"partner": "widow",
+							"partnerSeats": ["@2"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: says at the Demon step that a right guess makes the Demon choose the Widow",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If correct, the Demon must choose the Widow tonight.",
+			"script": ["alchemist", "widow", "chef", "imp", "empath"],
+			"cast": ["widow", "chef", "widow", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"is": []
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"matches": [
+						{
+							"kind": "guessed",
+							"seatId": "@0",
+							"partner": "widow",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: gives a dead Alchemist-Widow no guess",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a living Alchemist-Widow may publicly guess a living player as the Widow",
+			"script": ["alchemist", "widow", "chef", "imp", "empath"],
+			"cast": ["widow", "chef", "widow", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Widow jinx: gives an Alchemist-Widow no guess with no living Widow",
+			"jinx": "widow",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a living Alchemist-Widow may publicly guess a living player as the Widow",
+			"script": ["alchemist", "widow", "chef", "imp", "empath"],
+			"cast": ["widow", "chef", "widow", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: is data in the Alchemist's rules",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Wraith has no Wraith ability & a Wraith is in play. After each execution, a living Alchemist-Wraith may publicly guess a living player as the Wraith. If correct, the Demon must choose the Wraith tonight.",
+			"script": ["alchemist", "wraith", "chef", "imp", "empath"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "wraith",
+					"is": {
+						"impairs": {
+							"kind": "no-ability",
+							"when": ["has-partner-ability"]
+						},
+						"partnerInPlay": {},
+						"guessesPartner": {
+							"when": ["has-partner-ability", "self-alive", "after-execution"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: notes the real Wraith at setup when the Alchemist is chosen",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a Wraith is in play",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"poisoner",
+				"imp",
+				"wraith"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "notes",
+					"contains": "Alchemist with the Wraith ability: the Wraith is in play too, and the Alchemist has no ability."
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"poisoner",
+						"imp"
+					],
+					"at": "notes",
+					"contains": "Alchemist with the Wraith ability: the Wraith is in play too, and the Alchemist has no ability.",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: leaves the Alchemist-Wraith with no ability, and the real Wraith with theirs",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "An Alchemist-Wraith has no Wraith ability",
+			"script": ["alchemist", "wraith", "chef", "imp", "empath"],
+			"cast": ["wraith", "chef", "wraith", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": 0,
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability",
+							"source": {
+								"characterId": "wraith"
+							}
+						}
+					]
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": 0,
+					"character": "wraith",
+					"is": false
+				},
+				{
+					"probe": "hasAbilityOf",
+					"seat": 2,
+					"character": "wraith",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: lets them guess once someone has been executed today",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "After each execution, a living Alchemist-Wraith may publicly guess a living player as the Wraith.",
+			"script": ["alchemist", "wraith", "chef", "imp", "empath"],
+			"cast": ["wraith", "chef", "wraith", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": [
+						{
+							"seatId": "@0",
+							"owner": "alchemist",
+							"partner": "wraith",
+							"partnerSeats": ["@2"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: says at the Demon step that a right guess makes the Demon choose the Wraith",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If correct, the Demon must choose the Wraith tonight.",
+			"script": ["alchemist", "wraith", "chef", "imp", "empath"],
+			"cast": ["wraith", "chef", "wraith", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"is": []
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "imp",
+					"matches": [
+						{
+							"kind": "guessed",
+							"seatId": "@0",
+							"partner": "wraith",
+							"works": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: gives a dead Alchemist-Wraith no guess",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a living Alchemist-Wraith may publicly guess a living player as the Wraith",
+			"script": ["alchemist", "wraith", "chef", "imp", "empath"],
+			"cast": ["wraith", "chef", "wraith", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Wraith jinx: gives an Alchemist-Wraith no guess with no living Wraith",
+			"jinx": "wraith",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "a living Alchemist-Wraith may publicly guess a living player as the Wraith",
+			"script": ["alchemist", "wraith", "chef", "imp", "empath"],
+			"cast": ["wraith", "chef", "wraith", "imp", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"execute": "chef"
+				},
+				{
+					"probe": "jinxGuessers",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: is data in the Alchemist's rules",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "The Alchemist-Summoner does not get bluffs, and chooses which Demon but not which player. If they die before this happens, evil wins. [No Demon]",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"saint",
+				"poisoner",
+				"summoner",
+				"imp"
+			],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "alchemist",
+					"b": "summoner",
+					"is": {
+						"storytellerChooses": {
+							"what": "player",
+							"when": ["has-partner-ability"]
+						},
+						"endsGame": {
+							"kind": "gained-end",
+							"end": "dead-without-demon",
+							"winner": "evil"
+						},
+						"partnerSetup": {},
+						"notShown": {
+							"what": "bluffs"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: allows a bag with no Demon and an extra Townsfolk, or the usual one",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "[No Demon]",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"saint",
+				"poisoner",
+				"summoner",
+				"imp"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"mayor": 1,
+						"poisoner": 1
+					},
+					"at": "expected.demon",
+					"is": [0, 1]
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"mayor": 1,
+						"poisoner": 1
+					},
+					"at": "warnings",
+					"is": []
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"mayor": 1,
+						"poisoner": 1
+					},
+					"at": "reasons.demon",
+					"is": ["Alchemist with the Summoner ability: No Demon"]
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: changes nothing without the Alchemist, or with the Summoner off the script",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "The Alchemist-Summoner",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"saint",
+				"poisoner",
+				"summoner",
+				"imp"
+			],
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"mayor": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"at": "expected.demon",
+					"is": [1]
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"saint",
+						"poisoner",
+						"imp"
+					],
+					"at": "expected.demon",
+					"is": [1]
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1,
+						"chef": 1,
+						"empath": 1,
+						"monk": 1,
+						"soldier": 1,
+						"poisoner": 1,
+						"imp": 1
+					},
+					"scriptOrder": [
+						"alchemist",
+						"chef",
+						"empath",
+						"monk",
+						"soldier",
+						"mayor",
+						"saint",
+						"poisoner",
+						"imp"
+					],
+					"at": "modifiers",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: keeps a Demon in a random bag",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "[No Demon]",
+			"script": [
+				"alchemist",
+				"chef",
+				"empath",
+				"monk",
+				"soldier",
+				"mayor",
+				"saint",
+				"poisoner",
+				"summoner",
+				"imp"
+			],
+			"steps": [
+				{
+					"probe": "randomSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1
+					},
+					"random": 0,
+					"at": "imp",
+					"is": 1
+				},
+				{
+					"probe": "randomSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1
+					},
+					"random": 0.3,
+					"at": "imp",
+					"is": 1
+				},
+				{
+					"probe": "randomSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1
+					},
+					"random": 0.6,
+					"at": "imp",
+					"is": 1
+				},
+				{
+					"probe": "randomSelection",
+					"players": 7,
+					"selection": {
+						"alchemist": 1
+					},
+					"random": 0.99,
+					"at": "imp",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: gives the Alchemist-Summoner the Summoner end with evil as the winner",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If they die before this happens, evil wins.",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "gainedEnd",
+					"seat": 0,
+					"is": {
+						"partner": "summoner",
+						"winner": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: ends the game for evil when they die before a Demon is made",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If they die before this happens, evil wins.",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "dead-without-demon",
+							"winner": "evil",
+							"characterId": "summoner"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: ends nothing once a Demon is in play",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "If they die before this happens",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"becomes": ["chef", "imp", "evil"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: runs the gained Summoner ability only from Night 3 (before)",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "The Alchemist-Summoner does not get bluffs, and chooses which Demon but not which player.",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": null
+				},
+				{
+					"reminder": [0, "summoner", "Night 2"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: runs the gained Summoner ability at its step on Night 3, as the Summoner would",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "The Alchemist-Summoner does not get bluffs, and chooses which Demon but not which player.",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"reminder": [0, "summoner", "Night 3"]
+				},
+				{
+					"probe": "abilityHolders",
+					"character": "summoner",
+					"is": ["@0"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": "@0"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "summoner",
+					"contains": "@chef"
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: lets the Alchemist-Summoner choose the Demon, the Storyteller the player",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "chooses which Demon but not which player",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"reminder": [0, "summoner", "Night 3"]
+				},
+				{
+					"probe": "picksCharacterOnlyBy",
+					"character": "summoner",
+					"is": "alchemist"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@chef",
+						"characterId": "imp",
+						"alignment": "evil",
+						"by": "summoner"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef",
+					"matches": {
+						"characterId": "imp",
+						"alignment": "evil"
+					}
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: leaves the choice of player to the real Summoner, off the jinx",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "The Alchemist-Summoner",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"reminder": ["summoner", "summoner", "Night 3"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "summoner",
+					"is": "@summoner"
+				},
+				{
+					"probe": "picksCharacterOnlyBy",
+					"character": "summoner",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: leaves the Summoner's bluffs note out of Demon info for the Alchemist-Summoner",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "The Alchemist-Summoner does not get bluffs",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner", "soldier", "mayor"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner", "soldier", "mayor"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@0",
+						"alignment": "good"
+					}
+				},
+				{
+					"reminder": [0, "alchemist", "Is The Alchemist"]
+				},
+				{
+					"probe": "evilInfoNotesLeftOut",
+					"contains": "summoner"
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "demoninfo"
+					}
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "demoninfo",
+						"notes": ["Summoner: there is no Demon yet; the Summoner gets the bluffs."]
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Summoner jinx: keeps the bluffs note for the real Summoner",
+			"jinx": "summoner",
+			"source": "https://wiki.bloodontheclocktower.com/Alchemist#Related_Jinxes",
+			"quote": "The Alchemist-Summoner does not get bluffs",
+			"script": ["alchemist", "summoner", "chef", "empath", "monk", "poisoner", "soldier", "mayor"],
+			"cast": ["summoner", "chef", "empath", "monk", "poisoner", "soldier", "mayor"],
+			"steps": [
+				{
+					"probe": "evilInfoNotesLeftOut",
+					"contains": "summoner",
+					"not": true
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"includes": {
+						"id": "demoninfo",
+						"notes": ["Summoner: there is no Demon yet; the Summoner gets the bluffs."]
+					}
+				}
+			]
+		}
+	]
+}

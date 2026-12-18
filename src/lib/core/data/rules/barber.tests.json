@@ -1,0 +1,444 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Demon considers a swap but declines",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#Examples",
+			"quote": "The Barber dies. The Demon considers swapping the Clockmaker and the Juggler, but then does nothing.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": "barber"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "barber",
+						"label": "Haircuts Tonight"
+					},
+					"seat": "barber",
+					"is": []
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@clockmaker"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@juggler"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Live Snake Charmer swaps with dead Barber",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#Examples",
+			"quote": "The Barber dies. The Demon swaps the alive Snake Charmer with the dead Barber. Now, there is an alive Barber and a dead Snake Charmer.",
+			"cast": ["barber", "snakecharmer", "chef", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": "barber"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@barber"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@snakecharmer"
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@snakecharmer",
+						"withSeatId": "@barber",
+						"keepAlignments": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@snakecharmer",
+					"matches": {
+						"characterId": "barber",
+						"dead": false
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@barber",
+					"matches": {
+						"characterId": "snakecharmer",
+						"dead": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Vortox swaps with a living Witch (only another Demon is barred, so the Demon may choose itself)",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#Examples",
+			"quote": "The Barber dies. The Vortox swaps themself with an alive Witch.",
+			"cast": ["barber", "witch", "chef", "vortox", "empath"],
+			"steps": [
+				{
+					"dies": "barber"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@vortox"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@witch"
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@vortox",
+						"withSeatId": "@witch",
+						"keepAlignments": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@witch",
+					"matches": {
+						"characterId": "vortox",
+						"alignment": "evil"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 4: Vigormortis swaps with dead Sweetheart; game continues",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#Examples",
+			"quote": "The Barber dies. The Vigormortis swaps themself with a dead Sweetheart. The old Vigormortis is now the evil Sweetheart. Because the Pit-Hag created a good Demon during the previous night, the game continues.",
+			"cast": ["barber", "sweetheart", "pithag", "vigormortis", "chef", "empath"],
+			"steps": [
+				{
+					"becomes": ["chef", "nodashii", "good"]
+				},
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": "barber"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@vigormortis"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"contains": "@sweetheart"
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@vigormortis",
+						"withSeatId": "@sweetheart",
+						"keepAlignments": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@vigormortis",
+					"matches": {
+						"characterId": "sweetheart",
+						"alignment": "evil",
+						"dead": false
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Haircuts Tonight goes on the Barber only once they have died",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "barber",
+						"label": "Haircuts Tonight"
+					},
+					"seat": "barber",
+					"contains": "life"
+				},
+				{
+					"execute": "barber"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "barber",
+						"label": "Haircuts Tonight"
+					},
+					"seat": "barber",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "marking the Barber dead, by any death, asks to place Haircuts Tonight on them (execution)",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["barber", "execution"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "barber",
+					"cause": "execution",
+					"is": {
+						"characterId": "barber",
+						"label": "Haircuts Tonight"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the Barber dead, by any death, asks to place Haircuts Tonight on them (imp)",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["barber", "imp"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "barber",
+					"cause": "imp",
+					"is": {
+						"characterId": "barber",
+						"label": "Haircuts Tonight"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the Barber dead, by any death, asks to place Haircuts Tonight on them (poisoner)",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["barber", "poisoner"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "barber",
+					"cause": "poisoner",
+					"is": {
+						"characterId": "barber",
+						"label": "Haircuts Tonight"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the Barber dead, by any death, asks to place Haircuts Tonight on them (no cause)",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": "barber"
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "barber",
+					"is": {
+						"characterId": "barber",
+						"label": "Haircuts Tonight"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the Barber dead asks nothing once Haircuts Tonight is on them",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["barber", "execution"]
+				},
+				{
+					"reminder": ["barber", "barber", "Haircuts Tonight"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "barber",
+					"cause": "execution",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "marking a poisoned Barber dead asks nothing",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If the Barber dies, mark them with the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"poisoned": "barber"
+				},
+				{
+					"dies": ["barber", "execution"]
+				},
+				{
+					"probe": "deathReminder",
+					"seatId": "barber",
+					"cause": "execution",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the Demon is shown that the Barber selected them",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "During that night, wake the Demon. Show them the THIS CHARACTER SELECTED YOU info token, then the Barber token.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "barber",
+					"tokenId": "selected-you",
+					"count": 1,
+					"at": "characterIds",
+					"is": ["barber"]
+				}
+			]
+		},
+		{
+			"name": "the Demon may pick two players to swap, but not another Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "The Demon either shakes their head no or points to two players.",
+			"cast": ["barber", "chef", "empath", "imp", "poisoner", "nodashii"],
+			"steps": [
+				{
+					"dies": "barber"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"first": "imp",
+					"contains": "@barber"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"first": "imp",
+					"contains": "@chef"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"first": "imp",
+					"contains": "@poisoner"
+				},
+				{
+					"probe": "swappableSeats",
+					"character": "barber",
+					"first": "imp",
+					"contains": "@nodashii",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "takes Haircuts Tonight off once the night is over",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "Put the Demon to sleep. Remove the HAIRCUTS TONIGHT reminder.",
+			"cast": ["barber", "clockmaker", "juggler", "imp", "poisoner"],
+			"steps": [
+				{
+					"execute": "barber"
+				},
+				{
+					"reminder": ["barber", "barber", "Haircuts Tonight"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@barber.reminders",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "each swapped player is shown You are with their new character",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "One at a time, wake each swapped player, show them the YOU ARE info token and their new character token, then put them to sleep.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "barber",
+					"night": "other",
+					"changed": ["juggler"],
+					"includes": {
+						"token": {
+							"id": "you-are"
+						},
+						"filled": {
+							"characterIds": ["juggler"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "swapped players keep their alignments",
+			"source": "https://wiki.bloodontheclocktower.com/Barber#How_to_Run",
+			"quote": "If a player’s alignment does not match the color of their character token, turn it upside-down.",
+			"cast": ["barber", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": "barber"
+				},
+				{
+					"do": {
+						"type": "SwapCharacters",
+						"seatId": "@chef",
+						"withSeatId": "@poisoner",
+						"keepAlignments": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@chef",
+					"matches": {
+						"characterId": "poisoner",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@poisoner",
+					"matches": {
+						"characterId": "chef",
+						"alignment": "evil"
+					}
+				}
+			]
+		}
+	]
+}

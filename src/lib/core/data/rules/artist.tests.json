@@ -1,0 +1,222 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Asks whether the Demon sits in a certain seat (the Storyteller answers; the app tracks that the once-per-game ability is used)",
+			"source": "https://wiki.bloodontheclocktower.com/Artist#Examples",
+			"quote": "The Artist asks, \"Is the Demon sitting in a brown chair?\" The Storyteller answers, \"No,” because the Demon is in a black chair.",
+			"cast": ["artist", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "artist",
+					"includes": {
+						"text": "[artist · Ana] may ask a question"
+					}
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@artist",
+						"characterId": "artist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@artist.reminders",
+					"includes": {
+						"characterId": "artist",
+						"label": "No Ability"
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "artist",
+					"includes": {
+						"text": "[artist · Ana] may ask a question"
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Asks whether a player is the Evil Twin",
+			"source": "https://wiki.bloodontheclocktower.com/Artist#Examples",
+			"quote": "The Artist asks, \"Is David the Evil Twin?” and the Storyteller answers, \"Yes,” because David is.",
+			"cast": ["artist", "eviltwin", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "trueCharacter",
+					"seatId": "eviltwin",
+					"is": "eviltwin"
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@artist",
+						"characterId": "artist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@artist.reminders",
+					"includes": {
+						"characterId": "artist",
+						"label": "No Ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Minion count question is refused (a refused question is not a use: nothing is logged, and the Artist may still ask)",
+			"source": "https://wiki.bloodontheclocktower.com/Artist#Examples",
+			"quote": "The Artist asks, \"How many Minions are alive?” and the Storyteller says, \"Please ask another question. I cannot answer that with a yes, no, or I don't know.\"",
+			"cast": ["artist", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@artist.reminders",
+					"includes": {
+						"characterId": "artist",
+						"label": "No Ability"
+					},
+					"not": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "artist",
+					"includes": {
+						"text": "[artist · Ana] may ask a question"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 4: Winning question answered as uncertain",
+			"source": "https://wiki.bloodontheclocktower.com/Artist#Examples",
+			"quote": "The Artist asks, \"Are we winning?” and the Storyteller answers, \"I don't know,” because even though all the Minions are dead, many good players trust the Demon.",
+			"cast": ["artist", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"dies": "poisoner"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@artist",
+						"characterId": "artist"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@artist.reminders",
+					"includes": {
+						"characterId": "artist",
+						"label": "No Ability"
+					}
+				},
+				{
+					"probe": "dayReminders",
+					"character": "artist",
+					"includes": {
+						"text": "[artist · Ana] may ask a question"
+					},
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "may ask their question on any day, not only the first",
+			"source": "https://wiki.bloodontheclocktower.com/Artist#How_to_Run",
+			"quote": "During any day, the Artist can request a private chat with you.",
+			"cast": ["artist", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "artist",
+					"includes": {
+						"text": "[artist · Ana] may ask a question"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "artist",
+					"includes": {
+						"text": "[artist · Ana] may ask a question"
+					}
+				}
+			]
+		},
+		{
+			"name": "the No Ability reminder goes on the Artist only",
+			"source": "https://wiki.bloodontheclocktower.com/Artist#How_to_Run",
+			"quote": "The Artist loses their ability - mark them with the NO ABILITY reminder.",
+			"cast": ["artist", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "artist",
+						"label": "No Ability"
+					},
+					"seat": "artist",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "artist",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "a spent Artist is not offered another question on a later day",
+			"source": "https://wiki.bloodontheclocktower.com/Artist#How_to_Run",
+			"quote": "The Artist loses their ability - mark them with the NO ABILITY reminder.",
+			"cast": ["artist", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["artist", "artist", "No Ability"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "artist",
+					"includes": {
+						"text": "[artist · Ana] may ask a question"
+					},
+					"not": true
+				}
+			]
+		}
+	]
+}

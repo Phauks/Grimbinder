@@ -1,0 +1,1017 @@
+{
+	"tests": [
+		{
+			"name": "the Demon's good ability offers a not-in-play Townsfolk or Outsider, held by the Demon while the Boffin works",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Summary (the Demon has one not-in-play Townsfolk or Outsider ability, even if the Demon is drunk or poisoned, but not while the Boffin is)",
+			"steps": [
+				{
+					"probe": "rulesOf",
+					"character": "boffin",
+					"at": "givesAbility",
+					"is": {
+						"to": "demon",
+						"types": ["townsfolk", "outsider"],
+						"notInPlay": true,
+						"whileWorks": true,
+						"setup": true
+					}
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability is picked from the Demon's seat only",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "Place this second character token by the Demon character token. Treat the Demon player as if they had this character ability, as well as their own Demon ability.",
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"probe": "abilityGivers",
+					"seat": 1,
+					"is": ["boffin"]
+				},
+				{
+					"probe": "abilityGivers",
+					"seat": 2,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability is held by the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "Place this second character token by the Demon character token. Treat the Demon player as if they had this character ability, as well as their own Demon ability.",
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": 1,
+					"is": [
+						{
+							"characterId": "chef",
+							"via": "boffin",
+							"works": true
+						}
+					]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.abilities",
+					"is": [
+						{
+							"characterId": "chef",
+							"via": "boffin"
+						}
+					]
+				},
+				{
+					"probe": "gainedAbilities",
+					"is": [
+						{
+							"seatId": "@1",
+							"via": "boffin",
+							"characterId": "chef",
+							"status": "has-ability"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability is lost while the Boffin is poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Summary (not while the Boffin is drunk or poisoned)",
+			"cast": ["boffin", "imp", "poisoner", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"poisoned": 0
+				},
+				{
+					"probe": "gainedAbilities",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability is kept while the Demon is poisoned",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Summary (even if the Demon is drunk or poisoned)",
+			"cast": ["boffin", "imp", "poisoner", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"poisoned": 1
+				},
+				{
+					"probe": "gainedAbilities",
+					"matches": [{}]
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability is lost while the Boffin is dead",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Summary (not while the Boffin has no ability)",
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"dies": [0, "execution"]
+				},
+				{
+					"probe": "gainedAbilities",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability is not held by a player who is no longer the Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "Place this second character token by the Demon character token. Treat the Demon player as if they had this character ability, as well as their own Demon ability.",
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"becomes": [1, "soldier", "good"]
+				},
+				{
+					"probe": "gainedAbilities",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability wakes the Demon where the Chef would on the first night, though the Chef isn't in play (between the steps the sheet puts either side of the Chef)",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "Place this second character token by the Demon character token. Treat the Demon player as if they had this character ability, as well as their own Demon ability.",
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "first",
+					"at": "2",
+					"matches": {
+						"character": {
+							"id": "imp"
+						},
+						"gained": {
+							"characterId": "chef",
+							"seatId": "@1"
+						},
+						"reminder": "Give a finger signal."
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "boffin", "boffin@id-2:chef", "empath", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Demon's good ability can be taken away",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "Place this second character token by the Demon character token. Treat the Demon player as if they had this character ability, as well as their own Demon ability.",
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.abilities",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Example 1: Imp with Virgin ability executed by Alsaahir's nomination",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Examples",
+			"quote": "The Imp has the Virgin ability. The Alsaahir nominates the Imp, and is immediately executed.",
+			"cast": ["boffin", "imp", "alsaahir", "chef", "empath"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@imp",
+						"via": "boffin",
+						"characterId": "virgin"
+					}
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "imp",
+					"is": [
+						{
+							"characterId": "virgin",
+							"via": "boffin",
+							"works": true
+						}
+					]
+				},
+				{
+					"probe": "characterNominationPrompts",
+					"nominator": "alsaahir",
+					"nominee": "imp",
+					"contains": {
+						"kind": "execute-nominator",
+						"characterId": "virgin",
+						"nominator": "@alsaahir",
+						"nominee": "@imp"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Lord of Typhon with Chambermaid; Boffin drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Examples",
+			"quote": "The Lord of Typhon has the Chambermaid ability. Each night, the Lord of Typhon wakes, chooses two players, and learns how many woke tonight. On the 4th night, the Boffin is drunk, so the Demon has no Chambermaid ability, so does not wake.",
+			"cast": ["boffin", "lordoftyphon", "poisoner", "chef", "empath", "sweetheart"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@lordoftyphon",
+						"via": "boffin",
+						"characterId": "chambermaid"
+					}
+				},
+				{
+					"probe": "gainedAbilities",
+					"matches": [
+						{
+							"seatId": "@lordoftyphon",
+							"characterId": "chambermaid"
+						}
+					]
+				},
+				{
+					"dies": "sweetheart"
+				},
+				{
+					"reminder": ["boffin", "sweetheart", "Drunk"]
+				},
+				{
+					"probe": "gainedAbilities",
+					"is": []
+				},
+				{
+					"probe": "heldAbilitiesOf",
+					"seat": "lordoftyphon",
+					"is": [
+						{
+							"characterId": "chambermaid",
+							"via": "boffin",
+							"works": false
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Example 3: Dead Kazali gets two nominations and votes a day",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Examples",
+			"quote": "The Kazali has the Banshee ability. The Kazali dies at night, and the Scarlet Woman becomes the Kazali. The dead Kazali may nominate and vote twice per day.",
+			"cast": ["boffin", "kazali", "scarletwoman", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@kazali",
+						"via": "boffin",
+						"characterId": "banshee"
+					}
+				},
+				{
+					"dies": ["kazali", "kazali"]
+				},
+				{
+					"reminder": ["scarletwoman", "scarletwoman", "Is The Demon"]
+				},
+				{
+					"becomes": ["scarletwoman", "kazali"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seatId": "kazali",
+					"is": 2
+				}
+			]
+		},
+		{
+			"name": "makes the setup change in brackets on the Demon's good ability",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "While setting up the game, before putting character tokens in the bag, make any changes that are indicated in brackets on the Demon's two character abilities.",
+			"cast": ["boffin", "imp", "chef", "empath", "monk", "soldier", "butler"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@imp",
+						"via": "boffin",
+						"characterId": "balloonist"
+					}
+				},
+				{
+					"probe": "gainedSetupAbilities",
+					"matches": [
+						{
+							"id": "balloonist"
+						}
+					]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["boffin", "imp", "chef", "empath", "monk", "soldier", "butler"],
+					"abilities": ["balloonist"],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "shows This Character Selected You with the Boffin's token on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "During the 1st night, wake the Boffin and the Demon. Show the THIS CHARACTER SELECTED YOU info token, then the Boffin token, then the good character token.",
+			"cast": ["boffin", "imp", "chef", "empath", "monk", "soldier", "butler"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@imp",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"probe": "stepInfoCards",
+					"character": "boffin",
+					"night": "first",
+					"includes": {
+						"token": {
+							"id": "selected-you"
+						},
+						"filled": {
+							"characterIds": ["boffin", "chef"],
+							"upTo": 2
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "fills in the good character the Demon holds after the Boffin token",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#How_to_Run",
+			"quote": "Show the THIS CHARACTER SELECTED YOU info token, then the Boffin token, then the good character token.",
+			"cast": ["boffin", "imp", "chef", "empath", "monk", "soldier", "butler"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@imp",
+						"via": "boffin",
+						"characterId": "chef"
+					}
+				},
+				{
+					"probe": "stepInfoCards",
+					"character": "boffin",
+					"night": "first",
+					"includes": {
+						"token": {
+							"id": "selected-you"
+						},
+						"filled": {
+							"characterIds": ["boffin", "chef"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: is data in the Boffin's rules",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes (a Demon the Boffin gives the Cult Leader ability to can't turn good because of that ability)",
+			"script": ["boffin", "imp", "cultleader", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "boffin",
+					"b": "cultleader",
+					"is": {
+						"noTurnGood": {}
+					}
+				},
+				{
+					"probe": "jinxedPartners",
+					"id": "boffin",
+					"question": "noTurnGood",
+					"contains": "cultleader"
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: warns, but still lets the Storyteller turn them good",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "cultleader", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "chef", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "cultleader"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 1,
+					"is": {
+						"characterId": "cultleader",
+						"via": "boffin"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@1",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-alignment"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.alignment",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Cult Leader jinx: says nothing for another ability",
+			"jinx": "cultleader",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "cultleader", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "chef", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "monk"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 1,
+					"is": null
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@1",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: is data in the Boffin's rules",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes (a Demon the Boffin gives the Goon ability to can't turn good because of that ability)",
+			"script": ["boffin", "imp", "goon", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "boffin",
+					"b": "goon",
+					"is": {
+						"noTurnGood": {}
+					}
+				},
+				{
+					"probe": "jinxedPartners",
+					"id": "boffin",
+					"question": "noTurnGood",
+					"contains": "goon"
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: warns, but still lets the Storyteller turn them good",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "goon", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "chef", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "goon"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 1,
+					"is": {
+						"characterId": "goon",
+						"via": "boffin"
+					}
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@1",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-alignment"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.alignment",
+					"is": "good"
+				}
+			]
+		},
+		{
+			"name": "Goon jinx: says nothing for another ability",
+			"jinx": "goon",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "goon", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "chef", "empath", "saint"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "monk"
+					}
+				},
+				{
+					"probe": "cantTurnGood",
+					"seat": 1,
+					"is": null
+				},
+				{
+					"do": {
+						"type": "SetAlignment",
+						"seatId": "@1",
+						"alignment": "good"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: is data in the Boffin's rules",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes (the Boffin cannot give the Demon the Drunk ability)",
+			"script": ["boffin", "imp", "drunk", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "boffin",
+					"b": "drunk",
+					"is": {
+						"cannotCreate": {
+							"via": "givesAbility"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: leaves the Drunk out of the abilities the Boffin may give",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "drunk", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": ["drunk"]
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: bars nothing without the Drunk on the script",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "chef"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Drunk jinx: warns, but still lets the Storyteller give it",
+			"jinx": "drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "drunk", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"probe": "warned",
+					"command": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					},
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "drunk"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.abilities",
+					"is": [
+						{
+							"characterId": "drunk",
+							"via": "boffin"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Heretic jinx: is data in the Boffin's rules",
+			"jinx": "heretic",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes (the Boffin cannot give the Demon the Heretic ability)",
+			"script": ["boffin", "imp", "heretic", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "boffin",
+					"b": "heretic",
+					"is": {
+						"cannotCreate": {
+							"via": "givesAbility"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Heretic jinx: leaves the Heretic out of the abilities the Boffin may give",
+			"jinx": "heretic",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "heretic", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": ["heretic"]
+				}
+			]
+		},
+		{
+			"name": "Heretic jinx: bars nothing without the Heretic on the script",
+			"jinx": "heretic",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "chef"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Heretic jinx: warns, but still lets the Storyteller give it",
+			"jinx": "heretic",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "heretic", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"probe": "warned",
+					"command": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					},
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "heretic"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.abilities",
+					"is": [
+						{
+							"characterId": "heretic",
+							"via": "boffin"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: is data in the Boffin's rules",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes (the Boffin cannot give the Demon the Ogre ability)",
+			"script": ["boffin", "imp", "ogre", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "boffin",
+					"b": "ogre",
+					"is": {
+						"cannotCreate": {
+							"via": "givesAbility"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: leaves the Ogre out of the abilities the Boffin may give",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "ogre", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": ["ogre"]
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: bars nothing without the Ogre on the script",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "chef"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Ogre jinx: warns, but still lets the Storyteller give it",
+			"jinx": "ogre",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "ogre", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"probe": "warned",
+					"command": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					},
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "ogre"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.abilities",
+					"is": [
+						{
+							"characterId": "ogre",
+							"via": "boffin"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: is data in the Boffin's rules",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes (the Boffin cannot give the Demon the Politician ability)",
+			"script": ["boffin", "imp", "politician", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "boffin",
+					"b": "politician",
+					"is": {
+						"cannotCreate": {
+							"via": "givesAbility"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: leaves the Politician out of the abilities the Boffin may give",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "politician", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": ["politician"]
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: bars nothing without the Politician on the script",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "chef"],
+			"steps": [
+				{
+					"probe": "barredAbilities",
+					"giver": "boffin",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Politician jinx: warns, but still lets the Storyteller give it",
+			"jinx": "politician",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "imp", "politician", "chef", "empath", "monk", "saint"],
+			"cast": ["boffin", "imp", "monk", "empath", "saint"],
+			"steps": [
+				{
+					"probe": "warned",
+					"command": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "chef"
+					},
+					"is": []
+				},
+				{
+					"do": {
+						"type": "SetHeldAbility",
+						"seatId": "@1",
+						"via": "boffin",
+						"characterId": "politician"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["jinxed-ability"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.abilities",
+					"is": [
+						{
+							"characterId": "politician",
+							"via": "boffin"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Village Idiot jinx: lets the Boffin's picker offer the Village Idiot while one is in play",
+			"jinx": "villageidiot",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes (given a spare token, the Boffin may give the Demon the Village Idiot ability, though one is in play)",
+			"script": ["boffin", "villageidiot", "chef"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "boffin",
+					"b": "villageidiot",
+					"is": {
+						"spareToken": {}
+					}
+				},
+				{
+					"probe": "jinxedPartners",
+					"id": "boffin",
+					"question": "spareToken",
+					"is": ["villageidiot"]
+				}
+			]
+		},
+		{
+			"name": "Village Idiot jinx: offers nothing extra without the Village Idiot on the script",
+			"jinx": "villageidiot",
+			"source": "https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes",
+			"script": ["boffin", "chef"],
+			"steps": [
+				{
+					"probe": "jinxedPartners",
+					"id": "boffin",
+					"question": "spareToken",
+					"is": []
+				}
+			]
+		}
+	]
+}

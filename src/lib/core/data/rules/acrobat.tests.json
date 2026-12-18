@@ -1,0 +1,198 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Acrobat picks drunk Sailor and dies",
+			"source": "https://wiki.bloodontheclocktower.com/Acrobat#Examples",
+			"quote": "The Sailor chooses the Assassin, and the Storyteller makes the Sailor drunk. The Acrobat chooses the Sailor, and dies because the Sailor is drunk.",
+			"cast": ["acrobat", "sailor", "assassin", "imp", "chef"],
+			"steps": [
+				{
+					"reminder": ["sailor", "sailor", "Drunk"]
+				},
+				{
+					"probe": "deathVerdict",
+					"seatId": "acrobat",
+					"characterId": "acrobat",
+					"choice": {
+						"seatId": "@sailor"
+					},
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@acrobat"],
+						"because": "chosen-impaired"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: Sober, healthy target means Acrobat survives",
+			"source": "https://wiki.bloodontheclocktower.com/Acrobat#Examples",
+			"quote": "The Acrobat chooses the Tinker, who is sober and healthy. Nothing happens.",
+			"cast": ["acrobat", "tinker", "assassin", "imp", "chef"],
+			"steps": [
+				{
+					"probe": "deathVerdict",
+					"seatId": "acrobat",
+					"characterId": "acrobat",
+					"choice": {
+						"seatId": "@tinker"
+					},
+					"matches": {
+						"kind": "no-death",
+						"because": "chosen-healthy"
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Poison applied later kills the Acrobat",
+			"source": "https://wiki.bloodontheclocktower.com/Acrobat#Examples",
+			"quote": "The Acrobat chooses the Preacher. Later that night, the Pukka poisons the Preacher. The Acrobat dies, because the Preacher is no longer healthy.",
+			"cast": ["acrobat", "preacher", "assassin", "pukka", "chef"],
+			"steps": [
+				{
+					"probe": "deathVerdict",
+					"seatId": "acrobat",
+					"characterId": "acrobat",
+					"choice": {
+						"seatId": "@preacher"
+					},
+					"matches": {
+						"kind": "no-death"
+					}
+				},
+				{
+					"reminder": ["preacher", "pukka", "Poisoned"]
+				},
+				{
+					"probe": "deathVerdict",
+					"seatId": "acrobat",
+					"characterId": "acrobat",
+					"choice": {
+						"seatId": "@preacher"
+					},
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@acrobat"]
+					}
+				}
+			]
+		},
+		{
+			"name": "the Chosen reminder may go on any player, and Dead only on the Acrobat",
+			"source": "https://wiki.bloodontheclocktower.com/Acrobat#How_to_Run",
+			"quote": "Each night except the first, wake the Acrobat. They point to a player. Put the Acrobat to sleep.",
+			"cast": ["acrobat", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"dies": ["monk", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "acrobat",
+						"label": "Chosen"
+					},
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "acrobat",
+						"label": "Chosen"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "acrobat",
+						"label": "Chosen"
+					},
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "acrobat",
+						"label": "Chosen"
+					},
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "acrobat",
+						"label": "Chosen"
+					},
+					"seat": 4,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "acrobat",
+						"label": "Dead"
+					},
+					"seat": "acrobat",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "acrobat",
+						"label": "Dead"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "dies when the chosen player is the Drunk",
+			"source": "https://wiki.bloodontheclocktower.com/Acrobat#How_to_Run",
+			"quote": "If the player the Acrobat pointed to is drunk or poisoned, or becomes drunk or poisoned at any time tonight, the Acrobat dies.",
+			"cast": ["acrobat", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"drunk": "chef"
+				},
+				{
+					"probe": "deathVerdict",
+					"seatId": "acrobat",
+					"characterId": "acrobat",
+					"choice": {
+						"seatId": "@chef"
+					},
+					"matches": {
+						"kind": "dies",
+						"seatIds": ["@acrobat"]
+					}
+				}
+			]
+		},
+		{
+			"name": "offers the Acrobat's own ability as a cause of death for the Acrobat only",
+			"source": "https://wiki.bloodontheclocktower.com/Acrobat#How_to_Run",
+			"quote": "If the player the Acrobat pointed to is drunk or poisoned, or becomes drunk or poisoned at any time tonight, the Acrobat dies.",
+			"cast": ["acrobat", "chef", "imp", "poisoner", "monk"],
+			"steps": [
+				{
+					"probe": "validDeathCauses",
+					"seat": "acrobat",
+					"contains": "acrobat"
+				},
+				{
+					"probe": "validDeathCauses",
+					"seat": "chef",
+					"contains": "acrobat",
+					"not": true
+				}
+			]
+		}
+	]
+}
