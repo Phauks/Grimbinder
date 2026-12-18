@@ -7,9 +7,14 @@
  */
 import {
 	FRIEND_PUSH_API,
-	type InvitePushState
+	type InvitePushState,
+	type PushKind
 } from '../../src/lib/features/friends/friends-protocol.ts';
-import { INVITE_PUSH_TTL_SECONDS, invitePushMessage } from '../../src/lib/core/sync/invite-push.ts';
+import {
+	groupGamePushMessage,
+	INVITE_PUSH_TTL_SECONDS,
+	invitePushMessage
+} from '../../src/lib/core/sync/invite-push.ts';
 import { parsePushAddress, type PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { readBody } from '../account/routes.ts';
 import { userStub } from '../account/objects.ts';
@@ -62,6 +67,41 @@ export async function pushInvite(
 	}
 }
 
+/**
+ * A new game in one of `members`' groups (plan M116), pushed to each one's group devices: who
+ * started it, the script and the group's name, never a code. A member's devices the push
+ * service says are gone are forgotten.
+ */
+export async function pushGroupGame(
+	env: FriendsEnv,
+	members: string[],
+	from: string,
+	group: string,
+	title: string
+): Promise<void> {
+	if (!members.length) return;
+	try {
+		const sender = await userStub(env, from).profile();
+		const message = groupGamePushMessage(sender?.username ?? null, group, title);
+		await Promise.all(
+			members.map(async (member) => {
+				try {
+					const book = friendBook(env, member);
+					const to = await book.invitePushTargets(Date.now(), 'groups');
+					if (!to.length) return;
+					const targets = to.map((address) => [address.endpoint, address] as [string, PushAddress]);
+					const gone = await pushToPhones(env, targets, message, INVITE_PUSH_TTL_SECONDS);
+					if (gone.length) await book.dropPushDevices(gone, 'groups');
+				} catch {
+					// That member only misses the notification; the game still shows in the group.
+				}
+			})
+		);
+	} catch {
+		// Nobody is told; the game still shows in the group.
+	}
+}
+
 /** Handles `/api/friends/push` for `accountId`; undefined for any other path. */
 export async function handleInvitePush(
 	request: Request,
@@ -73,21 +113,23 @@ export async function handleInvitePush(
 	if (request.method !== 'PUT' && request.method !== 'POST') return fail(404, 'Not found');
 	const body = await readBody(request, 4096);
 	const book = friendBook(env, accountId);
+	// Game invites unless it says groups (plan M116): each keeps its own devices.
+	const kind: PushKind = body?.kind === 'groups' ? 'groups' : 'invites';
 	try {
 		if (request.method === 'POST') {
 			const endpoint = endpointOf(body?.endpoint);
 			if (!endpoint) return fail(400, 'Bad push address.');
-			return json((await book.pushDevice(endpoint)) satisfies InvitePushState);
+			return json((await book.pushDevice(endpoint, kind)) satisfies InvitePushState);
 		}
 		if (body?.on === true) {
 			const address = parsePushAddress(body.address);
 			if (!address) return fail(400, 'Bad push address.');
-			await book.addPushDevice(address, Date.now());
+			await book.addPushDevice(address, Date.now(), kind);
 			return json({ on: true } satisfies InvitePushState);
 		}
 		const endpoint = endpointOf(body?.endpoint);
 		if (body?.on !== false || !endpoint) return fail(400, 'Bad push address.');
-		await book.dropPushDevices([endpoint]);
+		await book.dropPushDevices([endpoint], kind);
 		return json({ on: false } satisfies InvitePushState);
 	} catch {
 		// The shared data Worker is older than this app: there is nowhere to keep it yet.

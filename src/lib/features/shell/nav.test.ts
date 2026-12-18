@@ -49,8 +49,9 @@ describe('navigation', () => {
 		// Player view is reached from a join code, not the menu (Trevor, 2026-10-19).
 		expect(NAV_ITEMS.some((item) => item.id === 'play')).toBe(false);
 		// Join game and Resume game are one page (Trevor, 2026-10-28).
-		// Public games are Join game's Public tab (Trevor, 2026-12-18).
-		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['new', 'join']);
+		// Public games are Join game's Public tab (Trevor, 2026-12-18). Groups follow Join game,
+		// apart from Friends (plan M116).
+		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['new', 'join', 'groups']);
 	});
 
 	it('puts Home first, outside the groups (Trevor, 2026-10-16)', () => {

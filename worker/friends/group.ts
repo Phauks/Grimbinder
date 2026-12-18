@@ -1,14 +1,23 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	GROUP_GAME_TTL_MS,
-	MAX_GROUP_MEMBERS
-} from '../../src/lib/features/friends/groups-protocol.ts';
+	MAX_GROUP_MEMBERS,
+	MAX_GROUP_REQUESTS
+} from '../../src/lib/features/groups/groups-protocol.ts';
 
 /** What a group holds about itself. */
 export interface GroupInfo {
 	name: string;
 	owner: string;
 	members: number;
+	/** Requests to join waiting for the owner. */
+	requests: number;
+}
+
+/** Someone asking to join, and when they asked. */
+export interface GroupRequest {
+	id: string;
+	at: number;
 }
 
 /** A live room a Storyteller shows in the group. */
@@ -20,9 +29,11 @@ export interface GroupRoom {
 }
 
 /**
- * One group (plan F6), named by its join code: its name, who started it, its members and the
- * live rooms Storytellers show in it. Each member's FriendBook lists the group's code too; the
- * route (worker/friends/groups.ts) writes both, and every method is safe to run twice.
+ * One group (plan F6), named by its join code: its name, who started it, its members, the
+ * requests to join its owner hasn't answered (plan M116), the members it notifies of new games
+ * and the live rooms Storytellers show in it. Each member's FriendBook lists the group's code
+ * too, and each asker's its request; the route (worker/friends/groups.ts) writes both, and
+ * every method is safe to run twice.
  */
 export class FriendGroup extends DurableObject {
 	private readonly sql: SqlStorage;
@@ -38,6 +49,8 @@ export class FriendGroup extends DurableObject {
 				created_at INTEGER NOT NULL
 			);
 			CREATE TABLE IF NOT EXISTS member (id TEXT PRIMARY KEY, joined_at INTEGER NOT NULL);
+			CREATE TABLE IF NOT EXISTS request (id TEXT PRIMARY KEY, asked_at INTEGER NOT NULL);
+			CREATE TABLE IF NOT EXISTS notify (id TEXT PRIMARY KEY);
 			CREATE TABLE IF NOT EXISTS room (
 				room TEXT PRIMARY KEY,
 				storyteller TEXT NOT NULL,
@@ -67,27 +80,85 @@ export class FriendGroup extends DurableObject {
 			.toArray()[0];
 		if (!row) return undefined;
 		const members = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM member').one().n;
-		return { name: row.name, owner: row.owner, members };
+		const requests = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM request').one().n;
+		return { name: row.name, owner: row.owner, members, requests };
 	}
 
 	async isMember(id: string): Promise<boolean> {
 		return this.sql.exec('SELECT 1 FROM member WHERE id = ?', id).toArray().length > 0;
 	}
 
-	/** Adds a member: 'missing' with no group by this code, 'full' at the member limit. */
-	async join(id: string, now: number): Promise<'ok' | 'missing' | 'full'> {
+	async hasAsked(id: string): Promise<boolean> {
+		return this.sql.exec('SELECT 1 FROM request WHERE id = ?', id).toArray().length > 0;
+	}
+
+	/**
+	 * Asks to join (plan M116): the owner answers. 'member' when already in, 'missing' with no
+	 * group by this code, 'full' at the member limit or with too many requests waiting.
+	 */
+	async ask(id: string, now: number): Promise<'asked' | 'member' | 'missing' | 'full'> {
 		const info = await this.info();
 		if (!info) return 'missing';
-		if (await this.isMember(id)) return 'ok';
-		if (info.members >= MAX_GROUP_MEMBERS) return 'full';
-		this.sql.exec('INSERT INTO member (id, joined_at) VALUES (?, ?)', id, now);
-		return 'ok';
+		if (await this.isMember(id)) return 'member';
+		if (await this.hasAsked(id)) return 'asked';
+		if (info.members >= MAX_GROUP_MEMBERS || info.requests >= MAX_GROUP_REQUESTS) return 'full';
+		this.sql.exec('INSERT INTO request (id, asked_at) VALUES (?, ?)', id, now);
+		return 'asked';
+	}
+
+	/** The requests waiting, oldest first. */
+	async requests(): Promise<GroupRequest[]> {
+		return this.sql
+			.exec<{ id: string; at: number }>(
+				'SELECT id, asked_at AS at FROM request ORDER BY asked_at, id'
+			)
+			.toArray()
+			.map(({ id, at }) => ({ id, at }));
+	}
+
+	/**
+	 * The owner answers a request: approved, the asker becomes a member ('full' at the limit,
+	 * when the request waits on). Declined or cancelled, it goes. False with no such request.
+	 */
+	async answer(id: string, approve: boolean, now: number): Promise<boolean | 'full'> {
+		if (!(await this.hasAsked(id))) return false;
+		if (approve) {
+			const info = await this.info();
+			if (!info || info.members >= MAX_GROUP_MEMBERS) return 'full';
+			this.sql.exec('INSERT OR IGNORE INTO member (id, joined_at) VALUES (?, ?)', id, now);
+		}
+		this.sql.exec('DELETE FROM request WHERE id = ?', id);
+		return true;
 	}
 
 	/** Takes a member out, with any room they showed. The owner can't leave: they delete it. */
 	async leave(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM member WHERE id = ? AND id != (SELECT owner FROM info)', id);
+		this.sql.exec('DELETE FROM notify WHERE id NOT IN (SELECT id FROM member)');
 		this.sql.exec('DELETE FROM room WHERE storyteller = ?', id);
+	}
+
+	/** Turns a member's notifications of new games on or off; false when they aren't a member. */
+	async setNotify(id: string, on: boolean): Promise<boolean> {
+		if (!(await this.isMember(id))) return false;
+		if (on) this.sql.exec('INSERT OR IGNORE INTO notify (id) VALUES (?)', id);
+		else this.sql.exec('DELETE FROM notify WHERE id = ?', id);
+		return true;
+	}
+
+	async notifies(id: string): Promise<boolean> {
+		return this.sql.exec('SELECT 1 FROM notify WHERE id = ?', id).toArray().length > 0;
+	}
+
+	/** The members told of a new game, leaving out the Storyteller who started it. */
+	async notified(except: string): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>(
+				'SELECT notify.id AS id FROM notify JOIN member ON member.id = notify.id WHERE notify.id != ?',
+				except
+			)
+			.toArray()
+			.map((row) => row.id);
 	}
 
 	/** Members' ids, the owner first, then oldest first. */
@@ -100,19 +171,25 @@ export class FriendGroup extends DurableObject {
 			.map((row) => row.id);
 	}
 
-	/** Shows or hides a member's live room in the group; false when they aren't a member. */
+	/**
+	 * Shows or hides a member's live room in the group: 'new' when it wasn't showing, so its
+	 * members are told; false when the Storyteller isn't a member.
+	 */
 	async showRoom(
 		storyteller: string,
 		room: string,
 		show: boolean,
 		title: string,
 		now: number
-	): Promise<boolean> {
+	): Promise<boolean | 'new'> {
 		if (!(await this.isMember(storyteller))) return false;
 		if (!show) {
 			this.sql.exec('DELETE FROM room WHERE room = ? AND storyteller = ?', room, storyteller);
 			return true;
 		}
+		const shown = this.sql
+			.exec('SELECT 1 FROM room WHERE room = ? AND at >= ?', room, now - GROUP_GAME_TTL_MS)
+			.toArray().length;
 		this.sql.exec(
 			'INSERT OR REPLACE INTO room (room, storyteller, title, at) VALUES (?, ?, ?, ?)',
 			room,
@@ -120,7 +197,7 @@ export class FriendGroup extends DurableObject {
 			title,
 			now
 		);
-		return true;
+		return shown ? true : 'new';
 	}
 
 	/** Rooms shown in the last evening, newest first; older ones are dropped. */
@@ -134,9 +211,9 @@ export class FriendGroup extends DurableObject {
 			.map(({ room, storyteller, title, at }) => ({ room, storyteller, title, at }));
 	}
 
-	/** The owner deletes the group: returns its members, so each can forget it. */
+	/** The owner deletes the group: returns its members and askers, so each can forget it. */
 	async erase(): Promise<string[]> {
-		const ids = await this.members();
+		const ids = [...(await this.members()), ...(await this.requests()).map((r) => r.id)];
 		await this.ctx.storage.deleteAll();
 		return ids;
 	}

@@ -46,11 +46,12 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'You',
 		'App'
 	]);
-	// Home stands first on its own, outside the groups (Trevor, 2026-10-16).
+	// Home stands first on its own, outside the groups (Trevor, 2026-10-16). Groups is under
+	// Play, apart from Friends (plan M116, 2026-12-18).
 	await expect(drawer.getByRole('link').first()).toHaveText('Home');
 	await expect(
 		drawer.getByRole('list', { name: 'Play', exact: true }).getByRole('link')
-	).toHaveText(['New game', 'Join game']);
+	).toHaveText(['New game', 'Join game', 'Groups']);
 	// History sits under You with Account and Friends (Trevor, 2026-10-29).
 	await expect(drawer.getByRole('list', { name: 'You', exact: true }).getByRole('link')).toHaveText(
 		['Account', 'Friends', 'History']

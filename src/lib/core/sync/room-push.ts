@@ -3,7 +3,7 @@
  * turns the alerts on gives the room its push address (web-push.ts), and a call goes to every
  * such phone that isn't showing the app. A phone showing it hears the call on its socket.
  */
-import type { InvitePushMessage } from './invite-push.ts';
+import type { GroupGamePushMessage, InvitePushMessage } from './invite-push.ts';
 import type { PushAddress } from './web-push.ts';
 
 /** What the room pushes; the service worker shows it as a notification (src/service-worker.ts). */
@@ -13,8 +13,11 @@ export interface CallTownPushMessage {
 	code?: string;
 }
 
-/** Every push the Worker sends: Back to town, or a friend's game invite (plan F8). */
-export type PushMessage = CallTownPushMessage | InvitePushMessage;
+/**
+ * Every push the Worker sends: Back to town, a friend's game invite (plan F8), or a new game
+ * in one of the account's groups (plan M116).
+ */
+export type PushMessage = CallTownPushMessage | InvitePushMessage | GroupGamePushMessage;
 
 /**
  * A call is about now: a phone out of signal for longer than this would only hear it late, so

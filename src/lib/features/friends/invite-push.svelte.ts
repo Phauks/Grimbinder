@@ -1,16 +1,18 @@
 /**
- * "Notify me of game invites" on Friends (plan F8): this device's push address, kept on the
- * signed-in account, so a friend's invite reaches the phone with the app closed. Off until
- * turned on, per account and device; invites only (Trevor: friends must not be spammy).
+ * "Notify me of game invites" on Friends (plan F8), and a group's "Notify me of new games"
+ * (plan M116): this device's push address, kept on the signed-in account, so a friend's invite
+ * or a group's new game reaches the phone with the app closed. Off until turned on, per
+ * account and device, and each kind on its own (Trevor: friends must not be spammy).
  */
 import { account } from '#lib/features/account/account.svelte.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { devicePush, type PushBlocked } from '#lib/features/push/device-push.svelte.ts';
-import { FRIEND_PUSH_API, type InvitePushState } from './friends-protocol.ts';
+import { FRIEND_PUSH_API, type InvitePushState, type PushKind } from './friends-protocol.ts';
 
-class InvitePush {
-	/** Whether the signed-in account notifies this device of invites. */
+class AccountPush {
+	/** Whether the signed-in account notifies this device of this kind. */
 	on = $state(false);
+	readonly #kind: PushKind;
 	/** The endpoint the account was given, to swap when the device's address changes. */
 	#endpoint: string | undefined;
 	/** Bumped when the account changes, so an answer for the previous one is dropped. */
@@ -19,12 +21,13 @@ class InvitePush {
 	/** The account signed in when last seen. */
 	#user: string | undefined;
 
-	constructor() {
+	constructor(kind: PushKind) {
+		this.#kind = kind;
 		account.onChange((user) => {
 			// Signed out, or another account: the device's address stops working, so the account
 			// that turned this on reaches this device no more (it forgets the address then).
-			if (this.#user && this.#user !== user?.id && devicePush.has('invites')) {
-				void devicePush.release('invites');
+			if (this.#user && this.#user !== user?.id && devicePush.has(this.#kind)) {
+				void devicePush.release(this.#kind);
 			}
 			this.#user = user?.id;
 			this.#generation++;
@@ -44,13 +47,14 @@ class InvitePush {
 	async refresh(): Promise<void> {
 		const address = devicePush.address;
 		const started = this.#generation;
-		if (account.status !== 'signed-in' || !address || !devicePush.has('invites')) {
+		if (account.status !== 'signed-in' || !address || !devicePush.has(this.#kind)) {
 			this.on = false;
 			return;
 		}
 		try {
 			const state = await call<InvitePushState>(FRIEND_PUSH_API, 'POST', {
-				endpoint: address.endpoint
+				endpoint: address.endpoint,
+				kind: this.#kind
 			});
 			if (started !== this.#generation) return;
 			this.on = state.on;
@@ -65,14 +69,14 @@ class InvitePush {
 	 * from a tap. False when the browser or the server refused.
 	 */
 	async turnOn(): Promise<boolean> {
-		const address = await devicePush.claim('invites');
+		const address = await devicePush.claim(this.#kind);
 		// A question asked as the device subscribed is answered by this instead.
 		this.#generation++;
 		if (!address) return false;
 		try {
-			await call<InvitePushState>(FRIEND_PUSH_API, 'PUT', { on: true, address });
+			await call<InvitePushState>(FRIEND_PUSH_API, 'PUT', { on: true, address, kind: this.#kind });
 		} catch {
-			await devicePush.release('invites', true);
+			await devicePush.release(this.#kind, true);
 			return false;
 		}
 		this.on = true;
@@ -87,11 +91,11 @@ class InvitePush {
 		this.on = false;
 		this.#endpoint = undefined;
 		try {
-			if (endpoint) await call(FRIEND_PUSH_API, 'PUT', { on: false, endpoint });
-			await devicePush.release('invites', true);
+			if (endpoint) await call(FRIEND_PUSH_API, 'PUT', { on: false, endpoint, kind: this.#kind });
+			await devicePush.release(this.#kind, true);
 		} catch {
 			// The account keeps the address: let the device's go, so pushes to it stop working.
-			await devicePush.release('invites');
+			await devicePush.release(this.#kind);
 		}
 	}
 
@@ -100,19 +104,21 @@ class InvitePush {
 		const address = devicePush.address;
 		const old = this.#endpoint;
 		if (!this.on || !old || address?.endpoint === old) return;
-		if (!address || !devicePush.has('invites')) {
+		if (!address || !devicePush.has(this.#kind)) {
 			this.on = false;
 			this.#endpoint = undefined;
 			return;
 		}
 		this.#endpoint = address.endpoint;
 		try {
-			await call(FRIEND_PUSH_API, 'PUT', { on: true, address });
-			await call(FRIEND_PUSH_API, 'PUT', { on: false, endpoint: old });
+			await call(FRIEND_PUSH_API, 'PUT', { on: true, address, kind: this.#kind });
+			await call(FRIEND_PUSH_API, 'PUT', { on: false, endpoint: old, kind: this.#kind });
 		} catch {
 			// Shown as on; the next Friends visit asks the account again.
 		}
 	}
 }
 
-export const invitePush = new InvitePush();
+export const invitePush = new AccountPush('invites');
+/** This device for the account's groups' new games (plan M116), apart from invites. */
+export const groupPush = new AccountPush('groups');

@@ -1,13 +1,17 @@
 /**
- * Groups (plan F6): start one with a name, join one with its code, and see the live games its
- * members' Storytellers show in it. Nothing is ever sent to members (Trevor, 2026-10-31: "not
- * everyone will go every time, so we can't be too spammy"); they see a game when they look.
- * Codes travel in request bodies only, never a URL (CLAUDE.md).
+ * Groups (plan F6): start one with a name, ask to join one with its code, and see the live
+ * games its members' Storytellers show in it. Its owner approves who joins, and a member who
+ * turns on notifications for a group is told of each new game in it (plan M116; Trevor,
+ * 2026-12-18); nobody else is sent anything (Trevor, 2026-10-31: "not everyone will go every
+ * time, so we can't be too spammy"). Codes travel in request bodies, never a query (CLAUDE.md).
  */
 import {
+	GROUP_APPROVE_API,
 	GROUP_CODE_ALPHABET,
 	GROUP_CODE_LENGTH,
 	GROUP_CREATE_API,
+	GROUP_DECLINE_API,
+	GROUP_NOTIFY_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_MEMBERS_API,
@@ -22,12 +26,13 @@ import {
 	type GroupMembersResponse,
 	type GroupRoomResponse,
 	type GroupSummary
-} from '../../src/lib/features/friends/groups-protocol.ts';
+} from '../../src/lib/features/groups/groups-protocol.ts';
 import { MAX_INVITE_TITLE } from '../../src/lib/features/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup } from './group.ts';
+import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 
 /** A group by its code: the shared data Worker's when bound, else this Worker's own. */
@@ -72,27 +77,59 @@ async function groupGames(env: FriendsEnv, code: string, now: number): Promise<G
 	});
 }
 
-/** The account's groups, oldest first; a group deleted, or that removed it, is forgotten. */
+/** The account's groups, oldest first, then those it asked to join; one gone is forgotten. */
 export async function accountGroups(env: FriendsEnv, accountId: string): Promise<GroupSummary[]> {
 	const book = friendBook(env, accountId);
 	const now = Date.now();
-	const groups = await Promise.all(
-		(await book.groups()).map(async (code): Promise<GroupSummary | undefined> => {
+	const [inGroups, asked] = await Promise.all([book.groups(), book.askedGroups()]);
+	const groups = await Promise.all([
+		...inGroups.map(async (code): Promise<GroupSummary | undefined> => {
 			const group = friendGroup(env, code);
 			const info = await group.info();
 			if (!info || !(await group.isMember(accountId))) {
 				await book.dropGroup(code);
 				return undefined;
 			}
+			const owner = info.owner === accountId;
 			return {
 				code,
 				name: info.name,
-				owner: info.owner === accountId,
+				owner,
 				members: info.members,
-				games: await groupGames(env, code, now)
+				games: await groupGames(env, code, now),
+				...(owner && info.requests ? { requests: info.requests } : {}),
+				...((await group.notifies(accountId)) ? { notify: true as const } : {})
+			};
+		}),
+		// Asked to join (plan M116): approved, it moves to the account's groups; declined, or
+		// the group gone, the request is forgotten.
+		...asked.map(async (code): Promise<GroupSummary | undefined> => {
+			const group = friendGroup(env, code);
+			const info = await group.info();
+			if (info && (await group.isMember(accountId))) {
+				await book.addGroup(code, now);
+				return {
+					code,
+					name: info.name,
+					owner: false,
+					members: info.members,
+					games: await groupGames(env, code, now)
+				};
+			}
+			if (!info || !(await group.hasAsked(accountId))) {
+				await book.dropGroup(code);
+				return undefined;
+			}
+			return {
+				code,
+				name: info.name,
+				owner: false,
+				members: info.members,
+				games: [],
+				pending: true
 			};
 		})
-	);
+	]);
 	return groups.filter((group) => group !== undefined);
 }
 
@@ -120,6 +157,7 @@ async function create(
 	return { ok: false, reason: 'unavailable' };
 }
 
+/** Asks to join a group by its code (plan M116); its owner answers. */
 async function join(
 	env: FriendsEnv,
 	accountId: string,
@@ -128,12 +166,16 @@ async function join(
 	const code = normaliseGroupCode(body?.code);
 	if (!code) return { ok: false, reason: 'not-found' };
 	const book = friendBook(env, accountId);
-	const mine = await book.groups();
+	const mine = [...(await book.groups()), ...(await book.askedGroups())];
 	if (!mine.includes(code) && mine.length >= MAX_GROUPS) return { ok: false, reason: 'limit' };
-	const joined = await friendGroup(env, code).join(accountId, Date.now());
-	if (joined === 'missing') return { ok: false, reason: 'not-found' };
-	if (joined === 'full') return { ok: false, reason: 'full' };
-	await book.addGroup(code, Date.now());
+	const asked = await friendGroup(env, code).ask(accountId, Date.now());
+	if (asked === 'missing') return { ok: false, reason: 'not-found' };
+	if (asked === 'full') return { ok: false, reason: 'full' };
+	if (asked === 'member') await book.addGroup(code, Date.now());
+	else if (!(await book.askGroup(code, Date.now()))) {
+		await friendGroup(env, code).answer(accountId, false, Date.now());
+		return { ok: false, reason: 'limit' };
+	}
 	return changed(env, accountId, code);
 }
 
@@ -146,7 +188,9 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 		await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 		return;
 	}
+	// Leaving, or cancelling a request to join.
 	await group.leave(accountId);
+	await group.answer(accountId, false, Date.now());
 	await friendBook(env, accountId).dropGroup(code);
 }
 
@@ -154,7 +198,8 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 export async function leaveGroups(env: FriendsEnv, accountId: string): Promise<void> {
 	let codes: string[];
 	try {
-		codes = await friendBook(env, accountId).groups();
+		const book = friendBook(env, accountId);
+		codes = [...(await book.groups()), ...(await book.askedGroups())];
 	} catch {
 		return;
 	}
@@ -176,15 +221,36 @@ async function room(
 		const title =
 			typeof body?.title === 'string' ? body.title.trim().slice(0, MAX_INVITE_TITLE) : '';
 		if (!(await stub.friendsRoom(accountId))) return undefined;
-		if (!(await friendGroup(env, group).showRoom(accountId, code, show, title, Date.now()))) {
-			return undefined;
-		}
+		const target = friendGroup(env, group);
+		const shown = await target.showRoom(accountId, code, show, title, Date.now());
+		if (!shown) return undefined;
 		await stub.friendsRoom(accountId, { group, show });
+		// A game new to the group is pushed to the members who turned that on (plan M116).
+		if (shown === 'new') {
+			const [info, members] = await Promise.all([target.info(), target.notified(accountId)]);
+			if (info) await pushGroupGame(env, members, accountId, info.name, title);
+		}
 	}
 	const settings = await stub.friendsRoom(accountId);
 	if (!settings) return undefined;
 	const mine = new Set(await friendBook(env, accountId).groups());
 	return { shown: settings.groups.filter((shown) => mine.has(shown)) };
+}
+
+/** A group's members and requests to join, oldest first, for its owner. */
+async function membersOf(
+	env: FriendsEnv,
+	group: DurableObjectStub<FriendGroup>
+): Promise<GroupMembersResponse> {
+	const [ids, asked] = await Promise.all([group.members(), group.requests()]);
+	const [members, requests] = await Promise.all([
+		describe(
+			env,
+			ids.map((id) => ({ id, at: 0 }))
+		),
+		describe(env, asked)
+	]);
+	return { members, requests };
 }
 
 /** Handles the group paths for `accountId`; undefined for any other path. */
@@ -216,23 +282,35 @@ export async function handleGroups(
 			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_MEMBERS_API:
-		case GROUP_REMOVE_API: {
+		case GROUP_REMOVE_API:
+		case GROUP_APPROVE_API:
+		case GROUP_DECLINE_API: {
 			const code = normaliseGroupCode(body?.code);
 			const group = code && friendGroup(env, code);
 			if (!code || !group || (await group.info())?.owner !== accountId) {
 				return fail(404, 'Not found');
 			}
-			const other = body?.id;
-			if (path === GROUP_REMOVE_API && typeof other === 'string' && other !== accountId) {
+			const other = typeof body?.id === 'string' && body.id !== accountId ? body.id : undefined;
+			if (path === GROUP_REMOVE_API && other) {
 				await group.leave(other);
 				await friendBook(env, other).dropGroup(code);
 			}
-			const ids = await group.members();
-			const members = await describe(
-				env,
-				ids.map((id) => ({ id, at: 0 }))
-			);
-			return json({ members } satisfies GroupMembersResponse);
+			// The asker's own list moves the group over when it next loads (accountGroups).
+			if (path === GROUP_APPROVE_API && other) {
+				if ((await group.answer(other, true, Date.now())) === 'full') {
+					return fail(409, 'The group is full.');
+				}
+			}
+			if (path === GROUP_DECLINE_API && other) await group.answer(other, false, Date.now());
+			return json(await membersOf(env, group));
+		}
+		case GROUP_NOTIFY_API: {
+			const code = normaliseGroupCode(body?.code);
+			if (!code || typeof body?.notify !== 'boolean') return fail(404, 'Not found');
+			if (!(await friendGroup(env, code).setNotify(accountId, body.notify))) {
+				return fail(404, 'Not found');
+			}
+			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_ROOM_API: {
 			const answer = await room(env, accountId, body);
