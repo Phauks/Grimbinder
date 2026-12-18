@@ -9,10 +9,15 @@ import {
 	chatRate,
 	chatRecipients,
 	chatScope,
+	canMessage,
 	cleanChatText,
+	cleanReaction,
+	messageable,
+	neighboursOf,
 	spectatorRecipients
 } from './room-chat.ts';
 import {
+	DEFAULT_COMMUNICATION,
 	moveTo,
 	newVoiceState,
 	openRoom,
@@ -118,28 +123,131 @@ describe('room chat: who may type', () => {
 describe("spectators' chat", () => {
 	const crowd: VoiceMember[] = [...members, { memberId: 'spec2', seated: false }];
 	const all = [...everyone, 'spec2'];
+	const day = newVoiceState();
 
 	it('reaches the Storyteller and every spectator, never a seat', () => {
-		expect(spectatorRecipients(crowd, all)).toEqual([STORYTELLER, 'spec', 'spec2']);
+		expect(spectatorRecipients(day, crowd, all)).toEqual([STORYTELLER, 'spec', 'spec2']);
 	});
 
 	it('lets spectators and the Storyteller type, and no player', () => {
-		expect(canSpectatorChat(crowd, 'spec')).toBe(true);
-		expect(canSpectatorChat(crowd, STORYTELLER)).toBe(true);
-		expect(canSpectatorChat(crowd, 'ann')).toBe(false);
-		expect(canSpectatorChat(crowd, 'stranger')).toBe(false);
+		expect(canSpectatorChat(day, crowd, 'spec')).toBe(true);
+		expect(canSpectatorChat(day, crowd, STORYTELLER)).toBe(true);
+		expect(canSpectatorChat(day, crowd, 'ann')).toBe(false);
+		expect(canSpectatorChat(day, crowd, 'stranger')).toBe(false);
 	});
 
 	it("doesn't follow the voice rules: open at night and when spectators may not speak", () => {
 		// It is decided by seats alone, so night and the room's switches don't change it.
 		expect(canChat(setPhase(newVoiceState(), 'night'), crowd, 'spec')).toBe(false);
-		expect(canSpectatorChat(crowd, 'spec')).toBe(true);
+		expect(canSpectatorChat(day, crowd, 'spec')).toBe(true);
 	});
 
 	it('closes for someone who takes a seat', () => {
 		const seated = crowd.map((m) => (m.memberId === 'spec' ? { ...m, seated: true } : m));
-		expect(canSpectatorChat(seated, 'spec')).toBe(false);
-		expect(spectatorRecipients(seated, all)).toEqual([STORYTELLER, 'spec2']);
+		expect(canSpectatorChat(day, seated, 'spec')).toBe(false);
+		expect(spectatorRecipients(day, seated, all)).toEqual([STORYTELLER, 'spec2']);
+	});
+
+	it("is shut when the game has no spectators' chat", () => {
+		const none = { ...day, communication: { ...DEFAULT_COMMUNICATION, spectatorChat: false } };
+		expect(canSpectatorChat(none, crowd, 'spec')).toBe(false);
+		expect(canSpectatorChat(none, crowd, STORYTELLER)).toBe(false);
+	});
+});
+
+describe('private messages (Trevor, 2026-12-17: "in botc online, you can send messages to your neighbors")', () => {
+	// Seats clockwise: ann 0, bob 1, cat 2, dee 3; dee sits beside ann round the table.
+	const table: VoiceMember[] = [
+		{ memberId: 'cat', seated: true, seat: 2 },
+		{ memberId: 'ann', seated: true, seat: 0 },
+		{ memberId: 'dee', seated: true, seat: 3 },
+		{ memberId: 'bob', seated: true, seat: 1 },
+		{ memberId: 'spec', seated: false }
+	];
+	const all = [STORYTELLER, 'ann', 'bob', 'cat', 'dee', 'spec'];
+	const day = newVoiceState();
+	const withRule = (rule: 'none' | 'neighbours' | 'anyone') => ({
+		...day,
+		communication: {
+			...DEFAULT_COMMUNICATION,
+			day: { ...DEFAULT_COMMUNICATION.day, private: rule }
+		}
+	});
+
+	it('finds the players seated either side, round the table', () => {
+		expect(neighboursOf(table, 'ann').sort()).toEqual(['bob', 'dee']);
+		expect(neighboursOf(table, 'dee').sort()).toEqual(['ann', 'cat']);
+		expect(neighboursOf(table, 'spec')).toEqual([]);
+	});
+
+	it('lets a player message their neighbours and the Storyteller by day, as Blood on the Clocktower does', () => {
+		expect(messageable(day, table, 'ann', all)).toEqual([STORYTELLER, 'bob', 'dee']);
+		expect(canMessage(day, table, 'ann', 'cat')).toBe(false);
+	});
+
+	it('at night leaves only the Storyteller', () => {
+		const night = setPhase(day, 'night');
+		expect(messageable(night, table, 'ann', all)).toEqual([STORYTELLER]);
+		expect(canMessage(night, table, STORYTELLER, 'cat')).toBe(true);
+	});
+
+	it('follows the game: anyone, or nobody but the Storyteller', () => {
+		expect(messageable(withRule('anyone'), table, 'ann', all)).toEqual([
+			STORYTELLER,
+			'bob',
+			'cat',
+			'dee'
+		]);
+		expect(messageable(withRule('none'), table, 'ann', all)).toEqual([STORYTELLER]);
+	});
+
+	it('lets a spectator message only the Storyteller, and the Storyteller message anyone', () => {
+		expect(messageable(withRule('anyone'), table, 'spec', all)).toEqual([STORYTELLER]);
+		expect(messageable(day, table, STORYTELLER, all)).toEqual(['ann', 'bob', 'cat', 'dee', 'spec']);
+		expect(canMessage(day, table, 'ann', 'stranger')).toBe(false);
+	});
+
+	it('takes only the fixed reactions', () => {
+		expect(cleanReaction('👍')).toBe('👍');
+		expect(cleanReaction('vote ann')).toBeNull();
+	});
+});
+
+describe('the game decides typed chat', () => {
+	const rules = (chat: 'open' | 'call' | 'off', night: 'open' | 'call' | 'off' = 'call') => ({
+		...DEFAULT_COMMUNICATION,
+		day: { ...DEFAULT_COMMUNICATION.day, chat },
+		night: { ...DEFAULT_COMMUNICATION.night, chat: night }
+	});
+
+	it('off: nobody types, the Storyteller included', () => {
+		const voice = { ...newVoiceState(), communication: rules('off') };
+		expect(canChat(voice, members, 'ann')).toBe(false);
+		expect(canChat(voice, members, STORYTELLER)).toBe(false);
+	});
+
+	it('open at night: the table types to each other', () => {
+		const voice = setPhase({ ...newVoiceState(), communication: rules('open', 'open') }, 'night');
+		expect(canChat(voice, members, 'ann')).toBe(true);
+		expect(chatRecipients(voice, members, 'ann', everyone)).toEqual([
+			STORYTELLER,
+			'bob',
+			'cat',
+			'spec'
+		]);
+	});
+
+	it('follows the chat rule, not the voice rule', () => {
+		const voice = {
+			...newVoiceState(),
+			communication: { ...rules('open'), day: { ...rules('open').day, voice: 'off' as const } }
+		};
+		expect(chatRecipients(voice, members, 'ann', everyone)).toEqual([
+			STORYTELLER,
+			'bob',
+			'cat',
+			'spec'
+		]);
 	});
 });
 

@@ -1,0 +1,128 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Lunatic as Shabaloth: targets never die",
+			"source": "https://wiki.bloodontheclocktower.com/Lunatic#Examples",
+			"quote": "The Lunatic, thinking they are the Shabaloth, wakes each night to choose two players. The chosen players do not die.",
+			"cast": ["lunatic", "chef", "empath", "monk", "poisoner", "shabaloth"],
+			"steps": [
+				{ "newDay": true },
+				{ "reminder": ["chef", "lunatic", "Chosen"] },
+				{ "reminder": ["empath", "lunatic", "Chosen"] },
+				{ "probe": "believesDemon", "seat": "lunatic", "is": true },
+				{ "probe": "believedDemon", "seat": "lunatic", "is": "shabaloth" },
+				{ "probe": "chosenLikeDemon", "seat": "lunatic", "is": ["@chef", "@empath"] },
+				{ "probe": "nightKiller", "character": "lunatic", "is": null }
+			]
+		},
+		{
+			"name": "Example 2: Real Zombuul mirrors the Lunatic's fake kills",
+			"source": "https://wiki.bloodontheclocktower.com/Lunatic#Examples",
+			"quote": "The Lunatic, thinking they are the Zombuul, does not wake often at night. The real Zombuul, who is pretending to be the Lunatic's Minion, often attacks the same players the Lunatic chooses, to keep up the illusion that the Lunatic is the Demon.",
+			"cast": ["lunatic", "chef", "empath", "monk", "zombuul"],
+			"steps": [
+				{ "newDay": true },
+				{ "reminder": ["chef", "lunatic", "Chosen"] },
+				{ "probe": "believedDemon", "seat": "lunatic", "is": "zombuul" },
+				{ "probe": "chosenLikeDemon", "seat": "lunatic", "is": ["@chef"] },
+				{ "reminder": ["chef", "zombuul", "Dead"] },
+				{ "dies": ["chef", "zombuul"] },
+				{
+					"probe": "game.at",
+					"path": "seats.@chef",
+					"matches": { "dead": true, "deathCause": "zombuul" }
+				}
+			]
+		},
+		{
+			"name": "asks the Storyteller at setup which Demon the Lunatic thinks they are",
+			"source": "https://wiki.bloodontheclocktower.com/Lunatic#How_to_Run",
+			"quote": "While setting up the game, put the Lunatic and Demon tokens in the bag. Once all tokens have been returned to you, swap the positions of the Lunatic and Demon tokens in the Grimoire.",
+			"cast": ["lunatic", "chef", "empath", "poisoner", "shabaloth"],
+			"steps": [
+				{ "probe": "setupPrep", "character": "lunatic", "at": "length", "is": 1 },
+				{ "probe": "believesDemon", "seat": "lunatic", "is": true }
+			]
+		},
+		{
+			"name": "wakes the Lunatic first to be shown Minions and three bluffs as the Demon would be",
+			"source": "https://wiki.bloodontheclocktower.com/Lunatic#How_to_Run",
+			"quote": "During the first night, wake the Lunatic and act as if they are the Demon. Show them the THESE ARE YOUR MINIONS info token and point to a number of players equaling the number of Minions in play. (These can be any players, whether or not they are Minions.) Show any three good character tokens as bluffs. (These can even be characters that are in play.)",
+			"steps": [
+				{
+					"probe": "stepInfoTokens",
+					"character": "lunatic",
+					"night": "first",
+					"includes": { "id": "these-are-your-minions" }
+				},
+				{
+					"probe": "stepInfoTokens",
+					"character": "lunatic",
+					"night": "first",
+					"includes": { "id": "not-in-play" }
+				}
+			]
+		},
+		{
+			"name": "then shows the real Demon This Player Is, with the Lunatic token",
+			"source": "https://wiki.bloodontheclocktower.com/Lunatic#How_to_Run",
+			"quote": "During the first night, wake the Demon. Show them the YOU ARE info token, then their Demon token. (This tells them they are the real Demon.) Show them the THIS PLAYER IS info token, then the Lunatic token, then point at the Lunatic player.",
+			"steps": [
+				{
+					"probe": "stepInfoCards",
+					"character": "lunatic",
+					"night": "first",
+					"includes": { "token": { "id": "this-player-is" } }
+				},
+				{
+					"probe": "stepInfoCards",
+					"character": "lunatic",
+					"night": "first",
+					"not": true,
+					"includes": { "token": { "id": "you-are" } }
+				}
+			]
+		},
+		{
+			"name": "marks the Lunatic's choices Chosen, before the Demon's step each night",
+			"source": "https://wiki.bloodontheclocktower.com/Lunatic#How_to_Run",
+			"quote": "Each night, before the Demon wakes to attack, wake the Lunatic to act as if they were that Demon. Put a CHOSEN reminder on each player they chose, then put them to sleep. Wake the real Demon, point at the Lunatic, show the Lunatic token to the real Demon, and point at the players that the Lunatic chose.",
+			"cast": ["lunatic", "chef", "empath", "poisoner", "shabaloth"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "lunatic", "label": "Chosen" },
+					"seat": "lunatic",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "lunatic", "label": "Chosen" },
+					"seat": "chef",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "lunatic", "label": "Chosen" },
+					"seat": "shabaloth",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "marks the Lunatic's choices Chosen, before the Demon's step each night (night order)",
+			"source": "https://wiki.bloodontheclocktower.com/Lunatic#How_to_Run",
+			"quote": "Each night, before the Demon wakes to attack, wake the Lunatic to act as if they were that Demon. Put a CHOSEN reminder on each player they chose, then put them to sleep. Wake the real Demon, point at the Lunatic, show the Lunatic token to the real Demon, and point at the players that the Lunatic chose.",
+			"cast": ["lunatic", "zombuul", "pukka", "shabaloth", "po", "chef", "empath"],
+			"steps": [
+				{ "newDay": true },
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "lunatic", "zombuul", "pukka", "shabaloth", "po", "empath", "dawn"]
+				}
+			]
+		}
+	]
+}

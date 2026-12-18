@@ -35,7 +35,7 @@ describe('synced settings', () => {
 		expect(values.preferences).not.toHaveProperty('soundVolume');
 		expect(values.preferences).not.toHaveProperty('tokenAppearance');
 		expect(values.tokenAppearance).not.toHaveProperty('tokenScale');
-		expect(values.tokenAppearance).toHaveProperty('nightLeaves');
+		expect(values.tokenAppearance).toHaveProperty('nightBadges');
 		expect(values.boardLooks).not.toHaveProperty('nameSize');
 		expect(values.preferences.themeId).toBe(DEFAULT_PREFERENCES.themeId);
 	});
@@ -60,7 +60,7 @@ describe('synced settings', () => {
 			prefs({
 				themeId: 'parchment',
 				textScale: 0.9,
-				tokenAppearance: tokens({ nightLeaves: 'off' })
+				tokenAppearance: tokens({ nightBadges: false })
 			}),
 			{ ...DEFAULT_BOARD_LOOKS, usedGhostVote: 'struck', nameSize: 0.8 },
 			DEFAULT_STEP_FOCUS,
@@ -70,7 +70,7 @@ describe('synced settings', () => {
 		expect(next.preferences.themeId).toBe('parchment');
 		expect(next.preferences.textScale).toBe(1.3);
 		expect(next.preferences.tokenAppearance.tokenScale).toBe(1.5);
-		expect(next.preferences.tokenAppearance.nightLeaves).toBe('off');
+		expect(next.preferences.tokenAppearance.nightBadges).toBe(false);
 		expect(next.boardLooks.usedGhostVote).toBe('struck');
 		expect(next.boardLooks.nameSize).toBe(1.4);
 	});

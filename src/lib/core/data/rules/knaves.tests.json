@@ -1,0 +1,244 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Chef asks the liar, gets impossible number (the true number is two; the lying Storyteller must give anything else)",
+			"source": "https://wiki.bloodontheclocktower.com/Knaves#Examples",
+			"quote": "There are two Storytellers, Ben and Lachlan. The Chef wakes and chooses Lachlan, who is the lying Storyteller. The Chef learns a \"3\", even though there are only 2 pairs of evil players.",
+			"cast": ["chef", "poisoner", "imp", "scarletwoman", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"rule": "knaves"
+				},
+				{
+					"do": {
+						"type": "SetStorytellers",
+						"names": ["Ben", "Lachlan"],
+						"liar": 1
+					}
+				},
+				{
+					"do": {
+						"type": "SetStorytellerVisit",
+						"seatId": "@chef",
+						"storyteller": 1
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "range.truth",
+					"is": 2
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"matches": {
+						"mustBeFalse": true,
+						"falseBy": "knaves",
+						"anyAllowed": false
+					}
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "chef",
+					"character": "chef",
+					"choice": {
+						"seats": [],
+						"number": 3
+					},
+					"is": true
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "chef",
+					"character": "chef",
+					"choice": {
+						"seats": [],
+						"number": 2
+					},
+					"is": false
+				},
+				{
+					"probe": "validInformation",
+					"seat": "chef",
+					"character": "chef",
+					"includes": {
+						"number": 3
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": "chef",
+					"character": "chef",
+					"not": true,
+					"includes": {
+						"number": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 2: After swap, Savant picks the truthful one",
+			"source": "https://wiki.bloodontheclocktower.com/Knaves#Examples",
+			"quote": "Later that game, the Storytellers switch. The Savant visits Ben and Lachlan and chooses Lachlan. The Savant learns 2 pieces of true information.",
+			"cast": ["savant", "chef", "empath", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "knaves"
+				},
+				{
+					"do": {
+						"type": "SetStorytellers",
+						"names": ["Ben", "Lachlan"],
+						"liar": 1
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "SwitchStorytellers"
+					}
+				},
+				{
+					"do": {
+						"type": "SetStorytellerVisit",
+						"seatId": "@savant",
+						"storyteller": 1
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerPair",
+					"matches": {
+						"liar": 0,
+						"switched": true
+					}
+				},
+				{
+					"probe": "savantSituation",
+					"seat": "savant",
+					"matches": {
+						"mode": "both-true",
+						"storyteller": {
+							"by": "knaves",
+							"lies": false
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "records the two Storytellers and which one lies",
+			"source": "https://wiki.bloodontheclocktower.com/Knaves#How_to_Run",
+			"quote": "There are two Storytellers. Before the 1st night, decide which of you will tell the truth, and which will lie.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "knaves"
+				},
+				{
+					"do": {
+						"type": "SetStorytellers",
+						"names": ["Ben", "Lachlan"],
+						"liar": 1
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "storytellerPair",
+					"matches": {
+						"names": ["Ben", "Lachlan"],
+						"liar": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "gives true information to a player who chooses the truthful Storyteller",
+			"source": "https://wiki.bloodontheclocktower.com/Knaves#How_to_Run",
+			"quote": "Each night when a player wakes to receive information due to their ability, or when a player visits the Storyteller during the day, prompt them to choose which Storyteller will give them their info.",
+			"cast": ["chef", "poisoner", "imp", "scarletwoman", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"rule": "knaves"
+				},
+				{
+					"do": {
+						"type": "SetStorytellers",
+						"names": ["Ben", "Lachlan"],
+						"liar": 1
+					}
+				},
+				{
+					"do": {
+						"type": "SetStorytellerVisit",
+						"seatId": "@chef",
+						"storyteller": 0
+					}
+				},
+				{
+					"probe": "storytellerVisit",
+					"seat": "chef",
+					"is": {
+						"storyteller": 0,
+						"by": "knaves",
+						"lies": false
+					}
+				},
+				{
+					"probe": "infoPicker",
+					"seat": "chef",
+					"character": "chef",
+					"at": "mustBeFalse",
+					"is": null
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "chef",
+					"character": "chef",
+					"choice": {
+						"seats": [],
+						"number": 2
+					},
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "warns when the Storytellers switch a second time",
+			"source": "https://wiki.bloodontheclocktower.com/Knaves#How_to_Run",
+			"quote": "Once per game, at dusk, if both Storytellers agree, the truth-telling Storyteller becomes the lying Storyteller, and the lying Storyteller becomes the truth-telling Storyteller.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"rule": "knaves"
+				},
+				{
+					"do": {
+						"type": "SetStorytellers",
+						"names": ["Ben", "Lachlan"],
+						"liar": 1
+					}
+				},
+				{
+					"do": {
+						"type": "SwitchStorytellers"
+					}
+				},
+				{
+					"do": {
+						"type": "SwitchStorytellers"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": ["already-switched"]
+				}
+			]
+		}
+	]
+}

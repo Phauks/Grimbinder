@@ -12,3 +12,4 @@ export { CHARACTER_ID_PATTERN } from './parse.ts';
 export * from './info-tokens.ts';
 export * from './character-groups.ts';
 export * from './script-collections.ts';
+export * from './bundled-scripts.ts';

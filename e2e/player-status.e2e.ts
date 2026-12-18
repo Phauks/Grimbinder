@@ -36,6 +36,9 @@ test('a phone that drops mid-game says Offline in the game status box, which kee
 	const game = phone.getByTestId('players-status');
 	await expect(row).toHaveAttribute('data-status', 'phase');
 	await expect(game).toBeVisible();
+	// Measured once the script has opened: until then the page has Join game's shorter header,
+	// and the box moves when the script's title and byline come.
+	await expect(phone.getByRole('heading', { level: 1, name: 'Trouble Brewing' })).toBeVisible();
 	const before = (await row.boundingBox())!;
 
 	cut = true;

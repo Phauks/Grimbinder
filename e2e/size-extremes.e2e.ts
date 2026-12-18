@@ -74,19 +74,6 @@ async function expectFits(dialog: Locator) {
 }
 
 for (const size of SIZES) {
-	test(`character details fit at the ${size.name} sizes`, async ({ page }) => {
-		await setSizes(page, size);
-		await page.goto('/spikes/badges');
-		await page.locator('button.badge', { hasText: 'Witch' }).first().tap();
-		const dialog = page.getByRole('dialog', { name: 'Witch' });
-		await expect(dialog.getByTestId('wiki-page')).toContainText('Sample summary.');
-		await expect(dialog.locator('.character .ring img')).toBeInViewport();
-		await expectFits(dialog);
-		await dialog.getByRole('button', { name: 'Jinxes' }).tap();
-		await expect(dialog.getByTestId('jinx-section')).toBeVisible();
-		await expectFits(dialog);
-	});
-
 	test(`the Glossary fits at the ${size.name} sizes`, async ({ page }) => {
 		await setSizes(page, size);
 		await page.goto('/character-analyzer#poisoner');

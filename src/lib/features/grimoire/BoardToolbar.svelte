@@ -9,6 +9,9 @@
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import ViewerShare from './ViewerShare.svelte';
 	import RotateSeats from './seats/RotateSeats.svelte';
+	import RoomMapTools from './seats/RoomMapTools.svelte';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import { canSpread } from '#lib/ui/seating/seat-layout.ts';
 	import type { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
 	import {
 		countOff,
@@ -64,6 +67,8 @@
 		timer
 	}: Props = $props();
 	let viewerShareOpen = $state(false);
+	/** The room map's tools, in a sheet from Seating's bar (beside the board they are in the pane). */
+	let mapOpen = $state(false);
 	const host = roomHost();
 	const count = $derived(host.countOff);
 	const seatingAction = $derived(t(host.seatingOpen ? 'room.seating.lock' : 'room.seating.unlock'));
@@ -104,13 +109,13 @@
 					><CountBadge count={count.tokens.length} total={count.size} /></span
 				>{/if}</Button
 		>
+		<!-- Distribute is in the Room map sheet with the furniture (where everyone sits in the
+		     room), so the bar keeps seven squares across a phone. -->
 		<Button
 			variant="quiet"
-			icon="spread"
-			aria-label="Distribute"
-			disabled={Object.keys(grimoire.layout.placed).length === 0 &&
-				Object.keys(grimoire.layout.gaps).length === 0}
-			onclick={() => seatArr.spread()}><span class="tool-label">Distribute</span></Button
+			icon="roomMap"
+			aria-label={t('room.map.title')}
+			onclick={() => (mapOpen = true)}><span class="tool-label">{t('room.map.title')}</span></Button
 		>
 		<!-- The two rotations as one box split down the middle, beside Done, so the tools with
 		     words sit together (Trevor, 2026-11-01), with the same edge as the buttons beside it. -->
@@ -167,6 +172,19 @@
 		{@render timer?.()}
 	{/if}
 </div>
+
+<BottomSheet bind:open={mapOpen} title={t('room.map.title')}>
+	<Button
+		variant="quiet"
+		icon="spread"
+		disabled={!canSpread(grimoire.layout)}
+		onclick={() => {
+			seatArr.spread();
+			mapOpen = false;
+		}}>Distribute</Button
+	>
+	<RoomMapTools pieces={seatArr.pieces} onAdded={() => (mapOpen = false)} />
+</BottomSheet>
 
 <style>
 	.toolbar {

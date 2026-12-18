@@ -1,0 +1,350 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Flowergirl regains ability, learns if Demon voted",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#Examples",
+			"quote": "The Bone Collector gives the dead Flowergirl her ability back. That night, the Flowergirl learns that the Demon did indeed vote today. The following night, the Flowergirl once again has no ability.",
+			"cast": ["bonecollector", "flowergirl", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": "flowergirl"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "flowergirl",
+					"at": "works",
+					"is": false
+				},
+				{
+					"do": {
+						"type": "SetDayMark",
+						"mark": "demon-voted",
+						"value": true
+					}
+				},
+				{
+					"reminder": ["flowergirl", "bonecollector", "Has Ability"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "flowergirl",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "flowergirl",
+					"character": "flowergirl",
+					"matches": {
+						"kind": "yes-no",
+						"value": true
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@flowergirl.reminders",
+					"includes": {
+						"reminderId": "id-7",
+						"label": "Has Ability"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "RemoveReminder",
+						"reminderId": "id-7"
+					}
+				},
+				{
+					"probe": "abilityState",
+					"seat": "flowergirl",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 2: Witch's curse makes Clockmaker nominate and die",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#Examples",
+			"quote": "The Bone Collector chooses the dead Witch. The Witch wakes and curses the Clockmaker. The Clockmaker nominates the following day, and dies.",
+			"cast": ["bonecollector", "witch", "clockmaker", "imp", "chef", "empath"],
+			"steps": [
+				{
+					"dies": "witch"
+				},
+				{
+					"reminder": ["witch", "bonecollector", "Has Ability"]
+				},
+				{
+					"reminder": ["clockmaker", "witch", "Cursed"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "witch",
+					"at": "works",
+					"is": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["clockmaker", "imp"]
+				},
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "clockmaker",
+					"includes": {
+						"cause": "witch",
+						"flags": []
+					}
+				}
+			]
+		},
+		{
+			"name": "Example 3: Butcher gets another nomination after an execution",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#Examples",
+			"quote": "At night, the Bone Collector chooses the dead Butcher. The following day, after an execution has occurred, the Storyteller prompts the Butcher to nominate again.",
+			"cast": ["bonecollector", "butcher", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"dies": "butcher"
+				},
+				{
+					"reminder": ["butcher", "bonecollector", "Has Ability"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": ["chef", "empath"]
+				},
+				{
+					"execute": "empath"
+				},
+				{
+					"probe": "nominatorsAfterExecution",
+					"contains": "@butcher"
+				}
+			]
+		},
+		{
+			"name": "Example 4: Juggler learns how many guesses were correct",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#Examples",
+			"quote": "During the day, the dead Juggler guesses five players’ characters. That night, the Bone Collector gives the Juggler their ability back. The Juggler learns a \"3\".",
+			"cast": ["bonecollector", "juggler", "imp", "chef", "empath", "poisoner"],
+			"steps": [
+				{
+					"dies": "juggler"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"do": {
+						"type": "DayNote",
+						"characterId": "juggler",
+						"seatId": "@juggler",
+						"text": "Juggled",
+						"guesses": [
+							{
+								"seatId": "@imp",
+								"characterId": "imp"
+							},
+							{
+								"seatId": "@chef",
+								"characterId": "chef"
+							},
+							{
+								"seatId": "@empath",
+								"characterId": "empath"
+							},
+							{
+								"seatId": "@poisoner",
+								"characterId": "spy"
+							},
+							{
+								"seatId": "@bonecollector",
+								"characterId": "monk"
+							}
+						]
+					}
+				},
+				{
+					"reminder": ["juggler", "bonecollector", "Has Ability"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "juggler",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "nightAnswer",
+					"seat": "juggler",
+					"character": "juggler",
+					"matches": {
+						"kind": "number",
+						"value": 3
+					}
+				}
+			]
+		},
+		{
+			"name": "Has Ability goes on a dead player only",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#How_to_Run",
+			"quote": "They either shake their head no or point at any dead player.",
+			"cast": ["bonecollector", "flowergirl", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": "flowergirl"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bonecollector",
+						"label": "Has Ability"
+					},
+					"seat": "flowergirl",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bonecollector",
+						"label": "Has Ability"
+					},
+					"seat": "chef",
+					"is": ["life"]
+				}
+			]
+		},
+		{
+			"name": "the chosen dead player wakes tonight to use their ability",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#How_to_Run",
+			"quote": "If they pointed at a dead player, the chosen player regains their ability—mark their character token with the Bone Collector’s HAS ABILITY reminder. (They may need to be woken tonight to use their ability.)",
+			"cast": ["bonecollector", "flowergirl", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": "flowergirl"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "flowergirl",
+					"night": "other",
+					"is": false
+				},
+				{
+					"reminder": ["flowergirl", "bonecollector", "Has Ability"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "flowergirl",
+					"night": "other",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "places Has Ability and No Ability at its step, No Ability on the Bone Collector",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#How_to_Run",
+			"quote": "The Bone Collector loses their ability—mark them with their NO ABILITY reminder.",
+			"cast": ["bonecollector", "flowergirl", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "bonecollector",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Has Ability",
+									"action": "place"
+								},
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bonecollector",
+						"label": "No Ability"
+					},
+					"seat": "bonecollector",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bonecollector",
+						"label": "No Ability"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "a spent Bone Collector no longer wakes",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#How_to_Run",
+			"quote": "The Bone Collector loses their ability—mark them with their NO ABILITY reminder.",
+			"cast": ["bonecollector", "flowergirl", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["bonecollector", "bonecollector", "No Ability"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": "bonecollector",
+					"night": "other",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "the chosen player loses their ability again at the next dusk",
+			"source": "https://wiki.bloodontheclocktower.com/Bone_Collector#How_to_Run",
+			"quote": "The next dusk, the chosen player loses their ability—remove the HAS ABILITY reminder.",
+			"cast": ["bonecollector", "flowergirl", "imp", "chef", "poisoner"],
+			"steps": [
+				{
+					"dies": "flowergirl"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["flowergirl", "bonecollector", "Has Ability"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dusk": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "flowergirl",
+					"at": "works",
+					"is": false
+				}
+			]
+		}
+	]
+}

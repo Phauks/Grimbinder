@@ -177,7 +177,7 @@
 	);
 
 	// Taps come from Pointer Events, not `click`: browsers drop the click of a tap that lands
-	// just after a swipe (the seat-sheet spike). `click` with detail 0 still covers keyboards.
+	// just after a swipe, such as one closing a sheet. `click` with detail 0 still covers keyboards.
 	let down: { x: number; y: number } | null = null;
 	const TAP_SLOP = 10;
 

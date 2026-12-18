@@ -26,13 +26,7 @@ const STATIC_ROUTES = [
 	'/build-script',
 	'/build-character',
 	'/join',
-	'/join/000001',
-	'/spikes/badges',
-	'/spikes/bluffs',
-	'/spikes/day',
-	'/spikes/icons',
-	'/spikes/page',
-	'/spikes/seat-sheet'
+	'/join/000001'
 ];
 
 /**
