@@ -1,3 +1,4 @@
+import { playerFrame } from './tabs.ts';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { toBoard, chooseScript } from './new-game.ts';
@@ -67,7 +68,7 @@ test('a removed phone leaves the game, is turned away at the code, and Unblock s
 	const ana = players.filter({ hasText: 'Ana' });
 	await expect(ana).toHaveCount(1);
 	await expect(unseated).toHaveCount(0);
-	await expect(phone.getByRole('tab', { name: 'Grim' })).toBeVisible();
+	await expect(playerFrame(phone).first()).toBeVisible();
 
 	// The red trash on the chosen player asks first.
 	await ana.getByRole('button').tap();
@@ -115,7 +116,7 @@ test('a phone removed while on its player screen lands on the join screen, out o
 	await expect(unseated).toHaveText([/Ana\s*No seat/]);
 	// The player screen follows the room this phone last joined.
 	await phone.goto('/play');
-	await expect(phone.getByRole('tab', { name: 'Grim' })).toBeVisible();
+	await expect(playerFrame(phone).first()).toBeVisible();
 
 	await unseated.getByRole('button').tap();
 	await page.getByTestId('room-player-sheet').getByTestId('room-player-remove').tap();

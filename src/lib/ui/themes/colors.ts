@@ -15,7 +15,7 @@ export const COLOR_GROUPS = {
 	// No team, Fabled or Loric colours: they never change (team-colors.ts).
 	types: ['--traveller', '--on-traveller'],
 	// The token face, reminder face and their ink are in Theme › Character tokens already.
-	tokens: ['--token-rim', '--token-flower', '--token-flower-centre', '--leaf'],
+	tokens: ['--token-rim', '--token-flower', '--token-flower-centre'],
 	sheets: ['--sheet', '--on-sheet', '--on-sheet-muted']
 } as const satisfies Record<string, readonly SemanticToken[]>;
 

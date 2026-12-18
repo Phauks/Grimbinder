@@ -24,7 +24,7 @@ const READY = 'grimbinder:lab-ready';
 export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
 
-/** A game's own screen that is not in the menu: a secret word game's, which New game opens. */
+/** A game's own screen that is not in the menu: a word or election game's, which New game opens. */
 export type GamePage =
 	| '/imposter'
 	| '/undercover'
@@ -32,6 +32,7 @@ export type GamePage =
 	| '/insider'
 	| '/werewords'
 	| '/fake-artist'
+	| '/secret-hitler'
 	| '/one-night'
 	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
@@ -41,6 +42,7 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/insider',
 	'/werewords',
 	'/fake-artist',
+	'/secret-hitler',
 	'/one-night',
 	'/cheese-thief'
 ];
@@ -60,6 +62,8 @@ export function pagePath(to: NavItem['path'] | GamePage): string {
 			return resolve('/werewords');
 		case '/fake-artist':
 			return resolve('/fake-artist');
+		case '/secret-hitler':
+			return resolve('/secret-hitler');
 		case '/one-night':
 			return resolve('/one-night');
 		case '/cheese-thief':

@@ -1,3 +1,4 @@
+import { openTab } from './tabs.ts';
 import { openSettingsDialog } from './shell.ts';
 import {
 	paneDay,
@@ -59,7 +60,7 @@ test('Back to town makes every phone in the room sound and vibrate', async ({
 	await phone.goto(`/join/${code}`);
 	await expectInRoom(phone);
 	// Any tap lets the page make sounds later (browsers' rule).
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 
 	await page.goto(board);
 	expect((await timer.boundingBox())!.width).toBe(before.width);
@@ -226,7 +227,7 @@ test('Back to town sends the sound set for it in Settings, or none', async ({
 	});
 	await phone.goto(`/join/${code}`);
 	await expectInRoom(phone);
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 
 	await page.goto(board);
 	const settings = await openSettingsDialog(page);
@@ -282,7 +283,7 @@ test('the day timer reaching 0:00 calls Back to town, even by taking time off', 
 	});
 	await phone.goto(`/join/${code}`);
 	await expectInRoom(phone);
-	await phone.getByRole('tab', { name: 'Script' }).tap();
+	await openTab(phone, 'Script');
 
 	await page.goto(board);
 	await page
