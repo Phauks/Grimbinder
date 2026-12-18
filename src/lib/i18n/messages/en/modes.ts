@@ -384,6 +384,7 @@ export const modes = {
 	'modes.field.death.speak': 'The dead speak',
 	'modes.field.death.vote': 'The dead vote',
 	'modes.field.night.narrated': 'The app can run it',
+	'modes.field.night.bluffs': 'Demon bluffs',
 	'modes.part.rounds': 'Rounds',
 	'modes.kind.night-day': 'Nights and days',
 	'modes.field.rounds.night': 'A night is called',

@@ -483,6 +483,8 @@
 	// an invalid draw"); when none fits, the selection stays and the toast says why.
 	function random() {
 		const result = validRandomSelection({
+			// The game's own table and words (Ultimate Werewolf's, not Blood on the Clocktower's).
+			script,
 			players: s.players,
 			// A fresh draw on every tap (Trevor, 2026-10-16), not a top-up of the current one,
 			// except for the characters the Storyteller locked (Trevor, 2026-10-19).

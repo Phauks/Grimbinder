@@ -1809,10 +1809,8 @@
 						"id": "uwdrunk",
 						"name": "Drunk",
 						"team": "townsfolk",
-						"ability": "You believe you are a Villager. On the third night, you are shown your real role.",
+						"ability": "You believe you are an ordinary Villager until the third night, when the Moderator shows you your real role.",
 						"rules": {
-							"believesOtherCharacter": true,
-							"believesType": "townsfolk",
 							"wakesWhen": {
 								"nightAfterDay": 2
 							},
@@ -1820,9 +1818,29 @@
 								"other": {
 									"stage": "changes"
 								}
+							},
+							"reminderTargets": {
+								"Real role": {
+									"seat": "self",
+									"note": "The role drawn in secret for the Drunk at setup."
+								}
+							},
+							"setupPrep": {
+								"reminders": [
+									{
+										"label": "Real role",
+										"text": "Mix a Werewolf, a Villager and all the roles not otherwise in play, and draw one without revealing it: it becomes the Drunk's role. Put [Real role] on the Drunk and note the role.",
+										"target": {
+											"self": true
+										},
+										"reason": "The Drunk's real role is drawn in secret at setup",
+										"first": true
+									}
+								]
 							}
 						},
-						"otherNightReminder": "On the third night, wake the Drunk and show them their real role."
+						"otherNightReminder": "On the third night, wake the Drunk and show them their real role.",
+						"reminders": ["Real role"]
 					},
 					{
 						"id": "minion",
@@ -1928,7 +1946,8 @@
 										"type": "demon",
 										"values": [-1]
 									}
-								]
+								],
+								"perCopy": true
 							},
 							"reminderTargets": {
 								"Bitten": {

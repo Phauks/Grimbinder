@@ -1,7 +1,7 @@
 {
 	"id": "botc",
 	"name": "Blood on the Clocktower",
-	"version": 1,
+	"version": 2,
 	"source": "https://wiki.bloodontheclocktower.com/Rules_Explanation",
 	"terms": {
 		"host": "Storyteller",
@@ -42,5 +42,5 @@
 	},
 	"day": { "kind": "block", "votes": "sequence" },
 	"death": { "reveal": "none", "speak": true, "vote": "once" },
-	"night": { "kind": "host" }
+	"night": { "kind": "host", "bluffs": true }
 }

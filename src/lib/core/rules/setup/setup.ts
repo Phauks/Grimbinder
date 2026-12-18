@@ -144,14 +144,16 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	}));
 	const notes: string[] = [];
 
-	// Modifiers: one per distinct character (a second Village Idiot does not add more).
+	// Modifiers: one per distinct character (a second Village Idiot does not add more), or
+	// one per copy for a change that says so (each Vampire replaces a Werewolf).
 	const modifiers: AppliedModifier[] = [];
 	const seenIds = new Set<CharacterId>();
 	const inPlayIds = new Set(input.inPlay.map((c) => c.id));
-	for (const character of [...input.inPlay, ...(input.abilities ?? [])]) {
-		if (seenIds.has(character.id)) continue;
-		seenIds.add(character.id);
+	for (const [i, character] of [...input.inPlay, ...(input.abilities ?? [])].entries()) {
 		const modifier = setupModifierFor(character, input.findByName);
+		const anotherCopy = modifier?.perCopy && i < input.inPlay.length;
+		if (seenIds.has(character.id) && !anotherCopy) continue;
+		seenIds.add(character.id);
 		if (!modifier) continue;
 		const applied: AppliedModifier = {
 			...modifier,
