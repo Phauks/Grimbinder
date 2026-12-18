@@ -1,0 +1,725 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Ojo and Devil's Advocate change characters",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Examples",
+			"quote": "The Hatter dies. The Ojo chooses to become the No Dashii and the Devil's Advocate chooses to become the Scarlet Woman.",
+			"cast": ["hatter", "ojo", "devilsadvocate", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"dies": ["hatter", "execution"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "hatter",
+					"is": "@hatter"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "hatter",
+					"is": ["@ojo", "@devilsadvocate"]
+				},
+				{
+					"becomes": ["ojo", "nodashii"]
+				},
+				{
+					"becomes": ["devilsadvocate", "scarletwoman"]
+				},
+				{
+					"probe": "typeOf",
+					"seat": "ojo",
+					"is": "demon"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "devilsadvocate",
+					"is": "minion"
+				}
+			]
+		},
+		{
+			"name": "Example 2: Both evils refuse changes to keep Vigormortis",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Examples",
+			"quote": "The Vigormortis has killed their Pit-Hag, then later kills the Hatter. Both players choose to stay the same characters, so that they don't lose the effects of the Vigormortis.",
+			"cast": ["hatter", "pithag", "vigormortis", "chef", "empath", "monk", "mayor"],
+			"steps": [
+				{
+					"dies": ["pithag", "vigormortis"]
+				},
+				{
+					"reminder": ["pithag", "vigormortis", "Has Ability"]
+				},
+				{
+					"dies": ["hatter", "vigormortis"]
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "hatter",
+					"is": ["@pithag", "@vigormortis"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "pithag",
+					"at": "works",
+					"is": true
+				},
+				{
+					"becomes": ["vigormortis", "nodashii"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "pithag",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Example 3: Assassin becomes Mastermind, Mastermind picks Assassin",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Examples",
+			"quote": "The Assassin kills a player. The Hatter is executed. That night, the Assassin becomes the Mastermind and the Mastermind shakes their head no to stay the Mastermind. The Storyteller shakes their head no because the Mastermind character has been chosen already, and gestures for the Mastermind player to choose again, so they choose Assassin. The new Assassin then uses their new ability to kill a player.",
+			"cast": ["hatter", "assassin", "mastermind", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": ["chef", "assassin"]
+				},
+				{
+					"reminder": ["assassin", "assassin", "No Ability"]
+				},
+				{
+					"execute": "hatter"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "hatter",
+					"contains": "@mastermind"
+				},
+				{
+					"becomes": ["assassin", "mastermind"]
+				},
+				{
+					"becomes": ["mastermind", "mastermind"]
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-in-play"
+				},
+				{
+					"becomes": ["mastermind", "assassin"]
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mastermind.characterId",
+					"is": "assassin"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "mastermind",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@mastermind.reminders",
+					"not": true,
+					"includes": {
+						"characterId": "assassin",
+						"label": "No Ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks to place Tea Party Tonight on them (by execution)",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "If the Hatter dies, mark them with the TEA PARTY TONIGHT reminder.",
+			"cast": ["hatter", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["hatter", "execution"]
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "hatter",
+					"cause": "execution",
+					"is": {
+						"characterId": "hatter",
+						"label": "Tea Party Tonight"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks to place Tea Party Tonight on them (by imp)",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "If the Hatter dies, mark them with the TEA PARTY TONIGHT reminder.",
+			"cast": ["hatter", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["hatter", "imp"]
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "hatter",
+					"cause": "imp",
+					"is": {
+						"characterId": "hatter",
+						"label": "Tea Party Tonight"
+					}
+				}
+			]
+		},
+		{
+			"name": "marking the player dead asks to place Tea Party Tonight on them (by poisoner)",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "If the Hatter dies, mark them with the TEA PARTY TONIGHT reminder.",
+			"cast": ["hatter", "chef", "empath", "imp", "poisoner"],
+			"steps": [
+				{
+					"dies": ["hatter", "poisoner"]
+				},
+				{
+					"probe": "deathReminder",
+					"seat": "hatter",
+					"cause": "poisoner",
+					"is": {
+						"characterId": "hatter",
+						"label": "Tea Party Tonight"
+					}
+				}
+			]
+		},
+		{
+			"name": "puts Tea Party Tonight only on the Hatter",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "If the Hatter dies, mark them with the TEA PARTY TONIGHT reminder.",
+			"cast": ["hatter", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": ["hatter", "imp"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "hatter",
+						"label": "Tea Party Tonight"
+					},
+					"seat": "hatter",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "hatter",
+						"label": "Tea Party Tonight"
+					},
+					"seat": "chef",
+					"is": ["not-self"]
+				}
+			]
+		},
+		{
+			"name": "holds a tea party only once the Hatter has died",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "If the Hatter dies, mark them with the TEA PARTY TONIGHT reminder. During that night, wake the Minions and Demon.",
+			"cast": ["hatter", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "characterChanger",
+					"character": "hatter",
+					"is": null
+				},
+				{
+					"dies": ["hatter", "imp"]
+				},
+				{
+					"reminder": ["hatter", "hatter", "Tea Party Tonight"]
+				},
+				{
+					"probe": "characterChanger",
+					"character": "hatter",
+					"is": "@hatter"
+				}
+			]
+		},
+		{
+			"name": "shows the Minions and Demon the Hatter token on This character selected you",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "Show them the THIS CHARACTER SELECTED YOU info token, then the Hatter token.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "hatter",
+					"tokenId": "selected-you",
+					"count": 1,
+					"matches": {
+						"characterIds": ["hatter"]
+					}
+				}
+			]
+		},
+		{
+			"name": "lets each Minion and the Demon change to a character of their own type",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "Each player either shakes their head no or points to another character of the same type as their current character.",
+			"cast": ["hatter", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": ["hatter", "imp"]
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "hatter",
+					"is": ["@poisoner", "@imp"]
+				},
+				{
+					"becomes": ["poisoner", "spy"]
+				},
+				{
+					"becomes": ["imp", "nodashii"]
+				},
+				{
+					"probe": "typeOf",
+					"seat": "poisoner",
+					"is": "minion"
+				},
+				{
+					"probe": "typeOf",
+					"seat": "imp",
+					"is": "demon"
+				}
+			]
+		},
+		{
+			"name": "takes Tea Party Tonight off by the next day",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#How_to_Run",
+			"quote": "Put them to sleep. Remove the TEA PARTY TONIGHT reminder. Change each player to the character they chose.",
+			"cast": ["hatter", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"dies": ["hatter", "imp"]
+				},
+				{
+					"reminder": ["hatter", "hatter", "Tea Party Tonight"]
+				},
+				{
+					"probe": "remindersEndingAt",
+					"turn": "dawn",
+					"at": "0",
+					"not": true,
+					"is": null
+				},
+				{
+					"probe": "remindersEndingAt",
+					"turn": "dawn",
+					"at": "1",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "optional rule: off, each Minion and the Demon picks from their own type",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter",
+			"cast": ["hatter", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"probe": "rulesIn",
+					"character": "hatter",
+					"at": "changesCharacter",
+					"matches": {
+						"types": ["minion", "demon"],
+						"sameType": true
+					}
+				},
+				{
+					"probe": "rulesIn",
+					"character": "hatter",
+					"at": "changesCharacter.anyType",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "optional rule: on, they may pick a Minion or a Demon",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter",
+			"cast": ["hatter", "chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{
+					"do": {
+						"type": "SetOptionalRule",
+						"characterId": "hatter",
+						"on": true
+					}
+				},
+				{
+					"probe": "rulesIn",
+					"character": "hatter",
+					"at": "changesCharacter",
+					"matches": {
+						"sameType": true,
+						"anyType": true
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is data in both rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"script": ["hatter", "legion", "imp", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "hatter",
+					"b": "legion",
+					"is": {
+						"patch": {
+							"when": ["partner-in-play"],
+							"parts": {
+								"impairs": {
+									"self": {
+										"reason": "no-ability"
+									}
+								}
+							}
+						},
+						"allEvilBecome": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: every evil player becoming Legion is data in the Hatter's rules",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "hatter",
+					"partner": "legion",
+					"matches": {
+						"allEvilBecome": {}
+					}
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: turns every other evil player, alive or dead, into Legion",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"quote": "all evil players become Legion.",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"dies": "poisoner"
+				},
+				{
+					"becomes": ["imp", "legion"]
+				},
+				{
+					"probe": "allEvilBecoming",
+					"changer": "hatter",
+					"created": "legion",
+					"is": ["@poisoner"]
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: leaves the evil team alone for any other character",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"quote": "all evil players become Legion.",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "soldier", "legion"],
+			"cast": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"becomes": ["imp", "legion"]
+				},
+				{
+					"probe": "allEvilBecoming",
+					"changer": "hatter",
+					"created": "imp",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: leaves the evil team alone off the jinxed script",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Legion#Related_Jinxes",
+			"quote": "all evil players become Legion.",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "soldier"],
+			"cast": ["hatter", "imp", "poisoner", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "allEvilBecoming",
+					"changer": "hatter",
+					"created": "legion",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: takes the Hatter ability while Legion is in play, even dead",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"quote": "If Legion is in play, the Hatter has no ability.",
+			"script": ["hatter", "legion", "imp", "chef", "empath", "monk"],
+			"cast": ["legion", "legion", "legion", "hatter", "chef", "empath"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "hatter",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "hatter",
+					"at": "impairments",
+					"matches": [
+						{
+							"reason": "no-ability",
+							"source": {
+								"characterId": "legion"
+							}
+						}
+					]
+				},
+				{
+					"dies": "hatter"
+				},
+				{
+					"probe": "abilityState",
+					"seat": "hatter",
+					"at": "works",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: keeps the Hatter ability without Legion in play",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"quote": "If Legion is in play, the Hatter has no ability.",
+			"script": ["hatter", "legion", "imp", "chef", "empath", "monk"],
+			"cast": ["imp", "hatter", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "hatter",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Legion jinx: is not told, unlike the Engineer",
+			"jinx": "legion",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"quote": "If Legion is in play, the Hatter has no ability.",
+			"script": ["hatter", "legion", "imp", "chef", "empath", "monk"],
+			"cast": ["legion", "legion", "legion", "hatter", "chef", "empath"],
+			"steps": [
+				{
+					"dies": "hatter"
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "hatter",
+					"not": true,
+					"includes": {
+						"kind": "learns-no-ability"
+					}
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: is data in the Hatter's rules",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"script": ["hatter", "leviathan", "imp", "chef", "empath", "poisoner"],
+			"cast": ["hatter", "imp", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "hatter",
+					"partner": "leviathan",
+					"is": {
+						"cannotCreate": {
+							"via": "changesCharacter",
+							"when": [
+								{
+									"afterDay": 5
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: is offered up to the night after day 4, and not after day 5",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"script": ["hatter", "leviathan", "imp", "chef", "empath", "poisoner"],
+			"cast": ["hatter", "imp", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "createdTooLate",
+					"changer": "hatter",
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "createdTooLate",
+					"changer": "hatter",
+					"is": ["leviathan"]
+				}
+			]
+		},
+		{
+			"name": "Leviathan jinx: applies only while both are on the script",
+			"jinx": "leviathan",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"script": ["hatter", "imp", "chef", "empath", "poisoner"],
+			"cast": ["hatter", "imp", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "createdTooLate",
+					"changer": "hatter",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: is data in the Hatter's rules",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "lilmonsta"],
+			"steps": [
+				{
+					"probe": "jinxRulesBetween",
+					"a": "hatter",
+					"b": "lilmonsta",
+					"is": {
+						"alsoBecomes": {
+							"type": "minion"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: asks for a Minion when the Demon chooses Lil’ Monsta, and for nothing else",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"quote": "If the Hatter dies & the Demon chooses Lil' Monsta, they also choose a Minion to become.",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["hatter", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "hatter"
+				},
+				{
+					"probe": "changeableSeats",
+					"character": "hatter",
+					"contains": "@imp"
+				},
+				{
+					"probe": "alsoBecomes",
+					"changer": "hatter",
+					"character": "lilmonsta",
+					"is": "minion"
+				},
+				{
+					"probe": "alsoBecomes",
+					"changer": "hatter",
+					"character": "vigormortis",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: asks for nothing off the jinxed script",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"quote": "If the Hatter dies & the Demon chooses Lil' Monsta, they also choose a Minion to become.",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk"],
+			"cast": ["hatter", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "alsoBecomes",
+					"changer": "hatter",
+					"character": "lilmonsta",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Lil' Monsta jinx: the Demon becomes the Minion, and the game goes on once a babysitter is chosen",
+			"jinx": "lilmonsta",
+			"source": "https://wiki.bloodontheclocktower.com/Hatter#Related_Jinxes",
+			"quote": "If the Hatter dies & the Demon chooses Lil' Monsta, they also choose a Minion to become.",
+			"script": ["hatter", "imp", "poisoner", "chef", "empath", "monk", "lilmonsta"],
+			"cast": ["hatter", "imp", "poisoner", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"dies": "hatter"
+				},
+				{
+					"do": {
+						"type": "AssignCharacter",
+						"seatId": "@imp",
+						"characterId": "spy",
+						"by": "hatter"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@imp.characterId",
+					"is": "spy"
+				},
+				{
+					"reminder": ["poisoner", "lilmonsta", "Is The Demon"]
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				}
+			]
+		}
+	]
+}

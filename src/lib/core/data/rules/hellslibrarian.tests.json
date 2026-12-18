@@ -1,0 +1,107 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Loud players punished while rules are explained",
+			"source": "https://wiki.bloodontheclocktower.com/Hell%27s_Librarian#Examples",
+			"quote": "The Storyteller is attempting to explain the voting rules to a few new players. The group is loud and is not listening to the Storyteller’s requests for silence, so the Storyteller declares that the Hell's Librarian is in play. Two players continue to loudly talk, even though they know the possible penalty. The Storyteller decides that one dies and the other loses their vote for today. All players are silent whilst the rules are explained.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "hellslibrarian" },
+				{ "reminder": ["chef", "hellslibrarian", "Something Bad"] },
+				{ "reminder": ["empath", "hellslibrarian", "Something Bad"] },
+				{ "probe": "validDeathCauses", "seat": "chef", "contains": "hellslibrarian" },
+				{ "dies": ["chef", "hellslibrarian"] },
+				{ "probe": "game.at", "path": "seats.@chef.deathCause", "is": "hellslibrarian" },
+				{ "probe": "game.at", "path": "seats.@empath.dead", "is": false }
+			]
+		},
+		{
+			"name": "shows the Hell's Librarian as in play on the day panel",
+			"source": "https://wiki.bloodontheclocktower.com/Hell%27s_Librarian#How_to_Run",
+			"quote": "At any time, declare that the Hell’s Librarian is in play. Remind them that the Hell’s Librarian is in play if needed.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "newDay": true },
+				{ "rule": "hellslibrarian" },
+				{
+					"probe": "dayReminders",
+					"character": "hellslibrarian",
+					"is": [
+						{
+							"group": "announcement",
+							"characterId": "hellslibrarian",
+							"text": "[hellslibrarian] is in play"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "lets Something Bad go on any player who talks",
+			"source": "https://wiki.bloodontheclocktower.com/Hell%27s_Librarian#How_to_Run",
+			"quote": "If a player talks or otherwise interrupts and makes your job difficult during that time, you can let them know that something bad happens to them. You may need to mark their character token with the SOMETHING BAD reminder",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "hellslibrarian" },
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"seat": 0,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"seat": 2,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"seat": 3,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"seat": 4,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "lets the Storyteller pick what Something Bad does, as for the Angel, deciding later included",
+			"source": "https://wiki.bloodontheclocktower.com/Hell%27s_Librarian#How_to_Run",
+			"quote": "to remind you that they are now poisoned, or mad, or can’t vote today, or simply as a reminder to decide on what to do later.",
+			"cast": ["chef", "empath", "monk", "poisoner", "imp"],
+			"steps": [
+				{ "rule": "hellslibrarian" },
+				{ "reminder": ["chef", "hellslibrarian", "Something Bad"] },
+				{
+					"probe": "pickedEffectOf",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"at": "effects",
+					"contains": "poisoned"
+				},
+				{
+					"probe": "pickedEffectOf",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"at": "effects",
+					"contains": "mad"
+				},
+				{
+					"probe": "pickedEffectOf",
+					"reminder": { "characterId": "hellslibrarian", "label": "Something Bad" },
+					"at": "effects",
+					"contains": "no-vote-today"
+				}
+			]
+		}
+	]
+}

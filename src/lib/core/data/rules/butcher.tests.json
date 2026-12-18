@@ -1,0 +1,101 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Witch's execution enables a Sage execution",
+			"source": "https://wiki.bloodontheclocktower.com/Butcher#Examples",
+			"quote": "The Witch is executed and dies. The Butcher then nominates the Sage, who gets enough votes to be executed. The Sage dies too.",
+			"cast": ["butcher", "chef", "witch", "sage", "fanggu"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@butcher", "alignment": "good" } },
+				{ "nominate": ["chef", "witch"] },
+				{ "execute": "witch" },
+				{ "probe": "game.at", "path": "seats.@witch.dead", "is": true },
+				{ "probe": "extraNominationOpen", "nominator": "butcher", "is": true },
+				{ "nominate": ["butcher", "sage"] },
+				{ "execute": "sage" },
+				{ "probe": "warnings", "not": true, "contains": "already-executed" },
+				{ "probe": "game.at", "path": "seats.@sage.dead", "is": true }
+			]
+		},
+		{
+			"name": "Example 2: Exiles don't trigger a Butcher nomination",
+			"source": "https://wiki.bloodontheclocktower.com/Butcher#Examples",
+			"quote": "The Bone Collector is exiled, and then the Harlot is exiled. There are no executions today. The Butcher does not get to nominate again, because exiles are not executions.",
+			"cast": ["butcher", "bonecollector", "harlot", "chef", "empath", "fanggu"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@butcher", "alignment": "good" } },
+				{ "do": { "type": "SetAlignment", "seatId": "@bonecollector", "alignment": "evil" } },
+				{ "do": { "type": "SetAlignment", "seatId": "@harlot", "alignment": "good" } },
+				{ "nominate": ["butcher", "chef"] },
+				{ "do": { "type": "Exile", "seatId": "@bonecollector" } },
+				{ "do": { "type": "Exile", "seatId": "@harlot" } },
+				{ "probe": "game.at", "path": "seats.@harlot.dead", "is": true },
+				{ "probe": "extraNominationOpen", "nominator": "butcher", "is": false },
+				{ "nominate": ["butcher", "empath"] },
+				{ "probe": "warnings", "contains": "already-nominated" }
+			]
+		},
+		{
+			"name": "Example 3: Failed nominee renominated after another execution",
+			"source": "https://wiki.bloodontheclocktower.com/Butcher#Examples",
+			"quote": "The Butcher nominates the Town Crier, but the Town Crier is not executed. The Mathematician gets more votes and is executed today. The game continues, and the Butcher nominates the Town Crier again. This time, enough hands are raised, and the Town Crier is executed.",
+			"cast": ["butcher", "towncrier", "mathematician", "chef", "nodashii"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@butcher", "alignment": "good" } },
+				{ "nominate": ["butcher", "towncrier"] },
+				{ "nominate": ["chef", "mathematician"] },
+				{ "execute": "mathematician" },
+				{ "nominate": ["butcher", "towncrier"] },
+				{ "probe": "warnings", "is": [] },
+				{ "execute": "towncrier" },
+				{ "probe": "warnings", "not": true, "contains": "already-executed" },
+				{ "probe": "game.at", "path": "seats.@towncrier.dead", "is": true }
+			]
+		},
+		{
+			"name": "may nominate again only once a player has been executed today",
+			"source": "https://wiki.bloodontheclocktower.com/Butcher#How_to_Run",
+			"quote": "Each day, immediately after a player is executed, the Butcher may nominate a player for execution.",
+			"cast": ["butcher", "chef", "witch", "sage", "empath", "fanggu"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@butcher", "alignment": "good" } },
+				{ "nominate": ["butcher", "witch"] },
+				{ "probe": "extraNominationOpen", "nominator": "butcher", "is": false },
+				{
+					"probe": "nominatorsAfterExecution",
+					"executed": { "seatId": "@witch", "dies": true },
+					"is": ["@butcher"]
+				},
+				{ "execute": "witch" },
+				{ "probe": "extraNominationOpen", "nominator": "butcher", "is": true }
+			]
+		},
+		{
+			"name": "reminds the Storyteller that the Butcher may nominate again",
+			"source": "https://wiki.bloodontheclocktower.com/Butcher#How_to_Run",
+			"quote": "(Remind them if needed.)",
+			"cast": ["butcher", "chef", "witch", "sage", "empath", "fanggu"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@butcher", "alignment": "good" } },
+				{ "newDay": true },
+				{ "probe": "dayReminders", "includes": { "characterId": "butcher" } }
+			]
+		},
+		{
+			"name": "a second execution does not let the Butcher nominate a third player",
+			"source": "https://wiki.bloodontheclocktower.com/Butcher#How_to_Run",
+			"quote": "If this second execution succeeds, it does not allow the Butcher to nominate a third player.",
+			"cast": ["butcher", "chef", "witch", "sage", "empath", "fanggu"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@butcher", "alignment": "good" } },
+				{ "nominate": ["chef", "witch"] },
+				{ "execute": "witch" },
+				{ "nominate": ["butcher", "sage"] },
+				{ "execute": "sage" },
+				{ "probe": "extraNominationOpen", "nominator": "butcher", "is": false },
+				{ "nominate": ["butcher", "empath"] },
+				{ "probe": "warnings", "contains": "already-nominated" }
+			]
+		}
+	]
+}

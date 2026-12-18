@@ -4,7 +4,10 @@
  * cast (0 is the first) or the character first cast there, as `scenario` names seats.
  */
 import type { Alignment } from '#lib/core/data/index.ts';
+import type { Command } from '#lib/core/engine/index.ts';
+import type { DeathCause } from '#lib/core/model/types.ts';
 import type { Scenario, SeatRef } from '../scenario.ts';
+import { withSeatIds } from './seats.ts';
 
 interface StepSpec {
 	about: string;
@@ -36,9 +39,17 @@ function text(value: unknown): string | undefined {
 
 export const STEPS = {
 	dies: {
-		about: 'The seat dies.',
-		check: seatProblem,
-		run: (at, seat) => at.dies(seat as SeatRef)
+		about: 'The seat dies; [seat, cause] names the cause (a death cause or the killing character).',
+		check: (value, seats) =>
+			Array.isArray(value)
+				? value.length === 2 && !seatProblem(value[0], seats) && !text(value[1])
+					? undefined
+					: '[seat, cause]'
+				: seatProblem(value, seats),
+		run: (at, value) =>
+			Array.isArray(value)
+				? at.dies(value[0] as SeatRef, value[1] as DeathCause)
+				: at.dies(value as SeatRef)
 	},
 	drunk: {
 		about: "The Drunk's Is The Drunk reminder goes on the seat.",
@@ -80,6 +91,21 @@ export const STEPS = {
 			return at.becomes(seat, characterId, alignment);
 		}
 	},
+	moves: {
+		about: "[character, label, seat]: the character's latest such reminder moves to the seat.",
+		check: (value, seats) =>
+			Array.isArray(value) &&
+			value.length === 3 &&
+			!text(value[0]) &&
+			!text(value[1]) &&
+			!seatProblem(value[2], seats)
+				? undefined
+				: '[character id, reminder label, seat]',
+		run: (at, value) => {
+			const [characterId, label, seat] = value as [string, string, SeatRef];
+			return at.moves(characterId, label, seat);
+		}
+	},
 	rule: {
 		about: 'A rule character (Fabled, Loric) comes into play.',
 		check: text,
@@ -92,6 +118,24 @@ export const STEPS = {
 			const [by, nominee] = value as [SeatRef, SeatRef];
 			return at.nominate(by, nominee);
 		}
+	},
+	nomineeChose: {
+		about: 'The latest nominee chose this seat (the Big Wig).',
+		check: seatProblem,
+		run: (at, seat) => at.nomineeChose(seat as SeatRef)
+	},
+	votes: {
+		about: "The seats that voted on today's latest nomination, recorded.",
+		check: (value, seats) =>
+			Array.isArray(value)
+				? value.map((v) => seatProblem(v, seats)).find(Boolean)
+				: 'a list of seats',
+		run: (at, value) =>
+			at.do({
+				type: 'RecordVotes',
+				entryId: withSeatIds('#nomination', at) as string,
+				voters: (value as SeatRef[]).map((v) => at.seat(v))
+			})
 	},
 	execute: {
 		about: 'The seat is executed.',
@@ -107,6 +151,18 @@ export const STEPS = {
 		about: 'A new day begins (Dawn).',
 		check: flag,
 		run: (at) => at.newDay()
+	},
+	do: {
+		about:
+			'Any engine command, as the engine takes it, with seats as "@2" or "@imp" and what the game made as "#nomination", "#entry" or "#reminder/<character>/<label>"; a refused command fails the test.',
+		check: (value) =>
+			typeof value === 'object' &&
+			value !== null &&
+			!Array.isArray(value) &&
+			typeof (value as { type?: unknown }).type === 'string'
+				? undefined
+				: 'an engine command: { "type": ..., ... }',
+		run: (at, value) => at.do(withSeatIds(value, at) as Command)
 	}
 } satisfies Record<string, StepSpec>;
 

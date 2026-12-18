@@ -1,0 +1,413 @@
+{
+	"tests": [
+		{
+			"name": "seating: warns when the Lord of Typhon sits at the end of the evil line",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon",
+			"cast": ["lordoftyphon", "poisoner", "spy", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lordoftyphon",
+					"matches": [{ "kind": "seating", "seatId": "@0" }]
+				}
+			]
+		},
+		{
+			"name": "seating: warns when an evil player sits apart from the line",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon",
+			"cast": ["poisoner", "lordoftyphon", "spy", "empath", "monk", "baron", "chef"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lordoftyphon",
+					"matches": [{ "kind": "seating", "seatId": "@1" }]
+				}
+			]
+		},
+		{
+			"name": "seating: does not warn while its first night still makes the Minions",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon",
+			"cast": ["lordoftyphon", "chef", "empath", "monk", "saint"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lordoftyphon",
+					"not": true,
+					"includes": { "kind": "seating" }
+				}
+			]
+		},
+		{
+			"name": "seating: counts the line round the table",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon",
+			"cast": ["lordoftyphon", "spy", "empath", "monk", "poisoner"],
+			"steps": [{ "probe": "evilInOneLine", "seat": "lordoftyphon", "is": true }]
+		},
+		{
+			"name": "seating: does not need an evil Townsfolk in the line",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon",
+			"cast": ["poisoner", "lordoftyphon", "spy", "empath", "bountyhunter", "chef"],
+			"steps": [
+				{ "do": { "type": "SetAlignment", "seatId": "@chef", "alignment": "evil" } },
+				{ "probe": "evilInOneLine", "seat": "lordoftyphon", "is": true }
+			]
+		},
+		{
+			"name": "first night Minions: offers only the nearest non-Minion on each side, until there is one Minion extra",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#How_to_Run",
+			"quote": "During the first night, wake the appropriate number of players directly clockwise and anti-clockwise from the Lord of Typhon.",
+			"cast": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+			"steps": [
+				{ "probe": "changeableSeats", "character": "lordoftyphon", "is": ["@chef", "@mayor"] },
+				{ "probe": "characterChanger", "character": "lordoftyphon", "is": "@lordoftyphon" },
+				{ "becomes": ["chef", "poisoner", "evil"] },
+				{ "probe": "changeableSeats", "character": "lordoftyphon", "is": ["@empath", "@mayor"] },
+				{ "becomes": ["mayor", "spy", "evil"] },
+				{ "probe": "characterChanger", "character": "lordoftyphon", "is": null }
+			]
+		},
+		{
+			"name": "Example 1: two Minions flank the Lord of Typhon",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#Examples",
+			"quote": "There are two Minions: the Organ Grinder and the Mezepheles. In between them, neighboring them both, sits the Lord of Typhon. The number of Outsiders is normal.",
+			"cast": ["empath", "poisoner", "lordoftyphon", "spy", "monk"],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lordoftyphon",
+					"not": true,
+					"includes": { "kind": "seating" }
+				}
+			]
+		},
+		{
+			"name": "Example 2: Ten players include two extra Outsiders",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#Examples",
+			"quote": "The Vizier neighbors the Harpy, who neighbors the Lord of Typhon, who neighbors the Goblin. There are ten players, and two Outsiders in play, due to the Lord of Typhon ability.",
+			"cast": [
+				"vizier",
+				"harpy",
+				"lordoftyphon",
+				"goblin",
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"saint",
+				"butler"
+			],
+			"steps": [
+				{
+					"probe": "nightStepAlerts",
+					"character": "lordoftyphon",
+					"not": true,
+					"includes": { "kind": "seating" }
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 10,
+					"inPlay": [
+						"vizier",
+						"harpy",
+						"lordoftyphon",
+						"goblin",
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"saint",
+						"butler"
+					],
+					"at": "expected.minion",
+					"is": [0, 3]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 10,
+					"inPlay": [
+						"vizier",
+						"harpy",
+						"lordoftyphon",
+						"goblin",
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"saint",
+						"butler"
+					],
+					"at": "expected.outsider",
+					"contains": 2
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 10,
+					"inPlay": [
+						"vizier",
+						"harpy",
+						"lordoftyphon",
+						"goblin",
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"saint",
+						"butler"
+					],
+					"at": "chosen",
+					"is": { "townsfolk": 4, "outsider": 2, "minion": 3, "demon": 1 }
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 10,
+					"inPlay": [
+						"vizier",
+						"harpy",
+						"lordoftyphon",
+						"goblin",
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"saint",
+						"butler"
+					],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Example 3: Puzzlemaster becomes Boomdandy, no Outsiders",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#Examples",
+			"quote": "The Fearmonger neighbors the Boomdandy, who neighbors the Lord of Typhon, who neighbors the Poisoner, who neighbors the Mastermind. There are 15 players, but zero Outsiders in play, since the Lord of Typhon removed one Outsider, and the Puzzlemaster became the Boomdandy during the first night.",
+			"cast": [
+				"fearmonger",
+				"puzzlemaster",
+				"lordoftyphon",
+				"poisoner",
+				"mastermind",
+				"chef",
+				"empath",
+				"monk",
+				"mayor",
+				"washerwoman",
+				"librarian",
+				"investigator"
+			],
+			"steps": [
+				{ "becomes": ["puzzlemaster", "boomdandy", "evil"] },
+				{
+					"probe": "nightStepAlerts",
+					"character": "lordoftyphon",
+					"not": true,
+					"includes": { "kind": "seating" }
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 15,
+					"inPlay": [
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"fortuneteller",
+						"undertaker",
+						"soldier",
+						"fearmonger",
+						"boomdandy",
+						"lordoftyphon",
+						"poisoner",
+						"mastermind"
+					],
+					"at": "expected.minion",
+					"is": [0, 4]
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 15,
+					"inPlay": [
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"fortuneteller",
+						"undertaker",
+						"soldier",
+						"fearmonger",
+						"boomdandy",
+						"lordoftyphon",
+						"poisoner",
+						"mastermind"
+					],
+					"at": "expected.outsider",
+					"contains": 0
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 15,
+					"inPlay": [
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"fortuneteller",
+						"undertaker",
+						"soldier",
+						"fearmonger",
+						"boomdandy",
+						"lordoftyphon",
+						"poisoner",
+						"mastermind"
+					],
+					"at": "chosen",
+					"is": { "townsfolk": 10, "outsider": 0, "minion": 4, "demon": 1 }
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 15,
+					"inPlay": [
+						"chef",
+						"empath",
+						"monk",
+						"mayor",
+						"washerwoman",
+						"librarian",
+						"investigator",
+						"fortuneteller",
+						"undertaker",
+						"soldier",
+						"fearmonger",
+						"boomdandy",
+						"lordoftyphon",
+						"poisoner",
+						"mastermind"
+					],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "deals no Minions and lets the Outsider count change",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#How_to_Run",
+			"quote": "During setup, remove all Minion tokens and add Townsfolk or Outsider tokens.",
+			"steps": [
+				{ "probe": "setupPrep", "character": "lordoftyphon", "at": "length", "is": 1 },
+				{
+					"probe": "setupPrep",
+					"character": "lordoftyphon",
+					"at": "0.text",
+					"contains": "Deal no Minions"
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+					"at": "expected.minion",
+					"contains": 0
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+					"at": "expected.outsider",
+					"contains": 0
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+					"at": "expected.outsider",
+					"contains": 1
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+					"at": "expected.outsider",
+					"contains": 2
+				},
+				{
+					"probe": "analyseSetup",
+					"players": 7,
+					"inPlay": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+					"at": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "shows each new Minion a different Minion token",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#How_to_Run",
+			"quote": "Show each of these players a unique Minion token, and give a thumbs down. Replace these players' good character tokens with these Minion tokens and put these players to sleep.",
+			"cast": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+			"steps": [
+				{ "becomes": ["chef", "poisoner", "evil"] },
+				{ "do": { "type": "AssignCharacter", "seatId": "@mayor", "characterId": "poisoner" } },
+				{ "probe": "warnings", "contains": "already-in-play" },
+				{
+					"probe": "filledInfoToken",
+					"character": "lordoftyphon",
+					"tokenId": "you-are",
+					"count": 1,
+					"not": true,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "keeps the Minion Info and Demon Info steps after it on the first night",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#How_to_Run",
+			"quote": "Then, do the Minion Info and Demon Info steps as normal.",
+			"cast": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": [
+						"dusk",
+						"lordoftyphon",
+						"minioninfo",
+						"demoninfo",
+						"chef",
+						"empath",
+						"butler",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "kills the chosen player on each night after the first",
+			"source": "https://wiki.bloodontheclocktower.com/Lord_of_Typhon#How_to_Run",
+			"quote": "Each night except the first, wake the Lord of Typhon. They point at any player. That player dies—mark them with the DEAD reminder. Put the Lord of Typhon to sleep.",
+			"cast": ["lordoftyphon", "chef", "empath", "monk", "saint", "butler", "mayor"],
+			"steps": [
+				{
+					"probe": "nightTextSegments",
+					"character": "lordoftyphon",
+					"night": "other",
+					"includes": { "kind": "dead", "action": "place" }
+				},
+				{ "newDay": true },
+				{ "dusk": true },
+				{
+					"probe": "nightKill",
+					"seat": "lordoftyphon",
+					"character": "lordoftyphon",
+					"is": { "max": 1, "delayed": [] }
+				}
+			]
+		}
+	]
+}

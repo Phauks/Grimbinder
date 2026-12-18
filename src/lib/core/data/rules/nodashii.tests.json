@@ -1,0 +1,392 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Poisoned neighbours die; the next ones stay unpoisoned",
+			"source": "https://wiki.bloodontheclocktower.com/No_Dashii#Examples",
+			"quote": "At the start of the game, the No Dashii neighbors a Town Crier and a Snake Charmer. They are both poisoned. A few days later, they are both dead, and the closest alive neighbors to the No Dashii are an unpoisoned Clockmaker and an unpoisoned Barber.",
+			"cast": ["nodashii", "towncrier", "clockmaker", "chef", "witch", "barber", "snakecharmer"],
+			"steps": [
+				{
+					"probe": "neighbourSeats",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"contains": "@towncrier"
+				},
+				{
+					"probe": "neighbourSeats",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"contains": "@snakecharmer"
+				},
+				{
+					"probe": "neighbourSeats",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"at": "length",
+					"is": 2
+				},
+				{
+					"reminder": ["towncrier", "nodashii", "Poisoned"]
+				},
+				{
+					"reminder": ["snakecharmer", "nodashii", "Poisoned"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["towncrier", "nodashii"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": ["snakecharmer", "nodashii"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 0,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 2,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 3,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 4,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 5,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 6,
+					"is": []
+				},
+				{
+					"probe": "abilityState",
+					"seat": "clockmaker",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "abilityState",
+					"seat": "barber",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Example 2: Poisons the closest Townsfolk on both sides",
+			"source": "https://wiki.bloodontheclocktower.com/No_Dashii#Examples",
+			"quote": "Clockwise from the No Dashii sits a Philosopher, a Mathematician, then a Sage. Anticlockwise from the No Dashii sits a Witch, a Mutant, then a Seamstress. The Philosopher and the Seamstress are poisoned",
+			"cast": [
+				"nodashii",
+				"philosopher",
+				"mathematician",
+				"sage",
+				"chef",
+				"seamstress",
+				"mutant",
+				"witch"
+			],
+			"steps": [
+				{
+					"probe": "neighbourSeats",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"contains": "@philosopher"
+				},
+				{
+					"probe": "neighbourSeats",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"contains": "@seamstress"
+				},
+				{
+					"probe": "neighbourSeats",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"at": "length",
+					"is": 2
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 0,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 1,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 2,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 3,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 4,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 5,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 6,
+					"not": true,
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Poisoned"
+					},
+					"seat": 7,
+					"not": true,
+					"is": []
+				},
+				{
+					"reminder": ["philosopher", "nodashii", "Poisoned"]
+				},
+				{
+					"reminder": ["seamstress", "nodashii", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "philosopher",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "seamstress",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "mathematician",
+					"at": "works",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "setup puts Poisoned on the nearest Townsfolk each way round",
+			"source": "https://wiki.bloodontheclocktower.com/No_Dashii#How_to_Run",
+			"quote": "While preparing the first night, the two Townsfolk neighboring the No Dashii become poisoned - mark them with POISONED reminders.",
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "nodashii",
+					"matches": [
+						{
+							"tokens": ["Poisoned"],
+							"target": "the nearest Townsfolk anticlockwise"
+						},
+						{
+							"tokens": ["Poisoned"],
+							"target": "the nearest Townsfolk clockwise"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "a poisoned neighbour who stops being a Townsfolk passes Poisoned to the next Townsfolk",
+			"source": "https://wiki.bloodontheclocktower.com/No_Dashii#How_to_Run",
+			"quote": "If a Townsfolk poisoned by the No Dashii becomes a non-Townsfolk character, or the No Dashii turns into a different character, or if a new player becomes the No Dashii, the new neighbors of the No Dashii become poisoned, and the old neighbors become healthy - move the No Dashii’s POISONED reminders immediately if needed.",
+			"cast": ["nodashii", "philosopher", "mathematician", "chef", "seamstress", "witch"],
+			"steps": [
+				{
+					"reminder": ["philosopher", "nodashii", "Poisoned"]
+				},
+				{
+					"reminder": ["seamstress", "nodashii", "Poisoned"]
+				},
+				{
+					"becomes": ["philosopher", "mutant"]
+				},
+				{
+					"probe": "neighbourFollows",
+					"matches": [
+						{
+							"fromSeatId": "@philosopher",
+							"toSeatId": "@mathematician"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "kills one player of its choice each night after the first, marked Dead",
+			"source": "https://wiki.bloodontheclocktower.com/No_Dashii#How_to_Run",
+			"quote": "Each night except the first, wake the No Dashii. They point at any player. That player dies - mark them with the DEAD reminder.",
+			"cast": ["nodashii", "philosopher", "mathematician", "chef", "witch"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "nodashii",
+					"night": "first",
+					"is": null
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "nodashii",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "nodashii",
+					"character": "nodashii",
+					"at": "max",
+					"is": 1
+				},
+				{
+					"probe": "reminderTargets",
+					"reminder": {
+						"characterId": "nodashii",
+						"label": "Dead"
+					},
+					"matches": [
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						},
+						{
+							"misses": []
+						}
+					]
+				}
+			]
+		}
+	]
+}

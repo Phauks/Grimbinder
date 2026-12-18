@@ -1,0 +1,2657 @@
+{
+	"acrobat": {
+		"name": "Acrobat",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"Chosen"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"alchemist": {
+		"name": "Alchemist",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [
+			"Is The Alchemist"
+		],
+		"firstNight": true,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "reveal",
+				"name": "replace-character"
+			}
+		]
+	},
+	"alhadikhia": {
+		"name": "Al-Hadikhia",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"1",
+			"2",
+			"3"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"alsaahir": {
+		"name": "Alsaahir",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"amnesiac": {
+		"name": "Amnesiac",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"?",
+			"?",
+			"?"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"angel": {
+		"name": "Angel",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Protected",
+			"Protected",
+			"Something Bad"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"apprentice": {
+		"name": "Apprentice",
+		"type": "traveller",
+		"edition": "bmr",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Is The Apprentice"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "signal",
+				"name": "grimoire",
+				"time": "night"
+			}
+		]
+	},
+	"artist": {
+		"name": "Artist",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"assassin": {
+		"name": "Assassin",
+		"type": "minion",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"atheist": {
+		"name": "Atheist",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "selection",
+				"name": "good-duplicate"
+			},
+			{
+				"type": "selection",
+				"name": "evil-duplicate"
+			}
+		]
+	},
+	"balloonist": {
+		"name": "Balloonist",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [
+			"Know"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"banshee": {
+		"name": "Banshee",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Has Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"barber": {
+		"name": "Barber",
+		"type": "outsider",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Haircuts Tonight"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"barista": {
+		"name": "Barista",
+		"type": "traveller",
+		"edition": "snv",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Sober & Healthy",
+			"Acts Twice",
+			"?",
+			"?"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"baron": {
+		"name": "Baron",
+		"type": "minion",
+		"edition": "tb",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"beggar": {
+		"name": "Beggar",
+		"type": "traveller",
+		"edition": "tb",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"bigwig": {
+		"name": "Big Wig",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"bishop": {
+		"name": "Bishop",
+		"type": "traveller",
+		"edition": "bmr",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Nominate Good",
+			"Nominate Evil"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"boffin": {
+		"name": "Boffin",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"bonecollector": {
+		"name": "Bone Collector",
+		"type": "traveller",
+		"edition": "snv",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"No Ability",
+			"Has Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"boomdandy": {
+		"name": "Boomdandy",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "ability",
+				"name": "pointing",
+				"time": "day"
+			}
+		]
+	},
+	"bootlegger": {
+		"name": "Bootlegger",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": true,
+		"reminders": [
+			"?",
+			"?"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"bountyhunter": {
+		"name": "Bounty Hunter",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [
+			"Know"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"buddhist": {
+		"name": "Buddhist",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"bureaucrat": {
+		"name": "Bureaucrat",
+		"type": "traveller",
+		"edition": "tb",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"3 Votes"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "vote",
+				"name": "multiplier",
+				"value": 3
+			}
+		]
+	},
+	"butcher": {
+		"name": "Butcher",
+		"type": "traveller",
+		"edition": "snv",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"butler": {
+		"name": "Butler",
+		"type": "outsider",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Master"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"cacklejack": {
+		"name": "Cacklejack",
+		"type": "traveller",
+		"edition": "carousel",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Not Me"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"cannibal": {
+		"name": "Cannibal",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Poisoned",
+			"Lunch"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"cerenovus": {
+		"name": "Cerenovus",
+		"type": "minion",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Mad"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"chambermaid": {
+		"name": "Chambermaid",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"chef": {
+		"name": "Chef",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"choirboy": {
+		"name": "Choirboy",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"clockmaker": {
+		"name": "Clockmaker",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"courtier": {
+		"name": "Courtier",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Drunk 3",
+			"Drunk 2",
+			"Drunk 1",
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"cultleader": {
+		"name": "Cult Leader",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"damsel": {
+		"name": "Damsel",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Guess Used"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"deusexfiasco": {
+		"name": "Deus ex Fiasco",
+		"type": "fabled",
+		"edition": "carousel",
+		"alignment": null,
+		"setup": true,
+		"reminders": [
+			"Whoopsie"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"deviant": {
+		"name": "Deviant",
+		"type": "traveller",
+		"edition": "snv",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"devilsadvocate": {
+		"name": "Devil's Advocate",
+		"type": "minion",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Survives Execution"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"djinn": {
+		"name": "Djinn",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"doomsayer": {
+		"name": "Doomsayer",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"dreamer": {
+		"name": "Dreamer",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"drunk": {
+		"name": "Drunk",
+		"type": "outsider",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [
+			"Is The Drunk"
+		],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "selection",
+				"name": "bag-disabled"
+			},
+			{
+				"type": "reveal",
+				"name": "replace-character"
+			}
+		]
+	},
+	"duchess": {
+		"name": "Duchess",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Visitor",
+			"Visitor",
+			"False Info"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"empath": {
+		"name": "Empath",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"engineer": {
+		"name": "Engineer",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"eviltwin": {
+		"name": "Evil Twin",
+		"type": "minion",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Twin"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"exorcist": {
+		"name": "Exorcist",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Chosen"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"fanggu": {
+		"name": "Fang Gu",
+		"type": "demon",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Dead",
+			"Once"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"farmer": {
+		"name": "Farmer",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"fearmonger": {
+		"name": "Fearmonger",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Fear"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"ferryman": {
+		"name": "Ferryman",
+		"type": "fabled",
+		"edition": "carousel",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "ability",
+				"name": "ghost-votes",
+				"time": "day"
+			}
+		]
+	},
+	"fibbin": {
+		"name": "Fibbin",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"fiddler": {
+		"name": "Fiddler",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "ability",
+				"name": "pointing",
+				"time": "day"
+			}
+		]
+	},
+	"fisherman": {
+		"name": "Fisherman",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"flowergirl": {
+		"name": "Flowergirl",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Demon Voted",
+			"Demon Not Voted"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"fool": {
+		"name": "Fool",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"fortuneteller": {
+		"name": "Fortune Teller",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Red Herring"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"gambler": {
+		"name": "Gambler",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"gangster": {
+		"name": "Gangster",
+		"type": "traveller",
+		"edition": "carousel",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"gardener": {
+		"name": "Gardener",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "ability",
+				"name": "distribute-roles",
+				"time": "pregame"
+			}
+		]
+	},
+	"general": {
+		"name": "General",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"gnome": {
+		"name": "Gnome",
+		"type": "traveller",
+		"edition": "carousel",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Amigo"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"goblin": {
+		"name": "Goblin",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Claimed"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"godfather": {
+		"name": "Godfather",
+		"type": "minion",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Died Today",
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"godofug": {
+		"name": "God of Ug",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Hat"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "vote",
+				"name": "multiplier",
+				"value": 2
+			},
+			{
+				"type": "reminder",
+				"name": "public"
+			}
+		]
+	},
+	"golem": {
+		"name": "Golem",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"May Not Nominate"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"goon": {
+		"name": "Goon",
+		"type": "outsider",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Drunk"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"gossip": {
+		"name": "Gossip",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"grandmother": {
+		"name": "Grandmother",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Grandchild",
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"gunslinger": {
+		"name": "Gunslinger",
+		"type": "traveller",
+		"edition": "tb",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"harlot": {
+		"name": "Harlot",
+		"type": "traveller",
+		"edition": "snv",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"harpy": {
+		"name": "Harpy",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Mad",
+			"2nd"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"hatter": {
+		"name": "Hatter",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Tea Party Tonight"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"hellslibrarian": {
+		"name": "Hell's Librarian",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Something Bad"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"heretic": {
+		"name": "Heretic",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"hermit": {
+		"name": "Hermit",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [
+			"1",
+			"2",
+			"3"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"highpriestess": {
+		"name": "High Priestess",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"hindu": {
+		"name": "Hindu",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"huntsman": {
+		"name": "Huntsman",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"imp": {
+		"name": "Imp",
+		"type": "demon",
+		"edition": "tb",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"innkeeper": {
+		"name": "Innkeeper",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Safe",
+			"Safe",
+			"Drunk"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"investigator": {
+		"name": "Investigator",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Minion",
+			"Wrong"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"judge": {
+		"name": "Judge",
+		"type": "traveller",
+		"edition": "bmr",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"juggler": {
+		"name": "Juggler",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Correct",
+			"Correct",
+			"Correct",
+			"Correct",
+			"Correct"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"kazali": {
+		"name": "Kazali",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"king": {
+		"name": "King",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"klutz": {
+		"name": "Klutz",
+		"type": "outsider",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"knaves": {
+		"name": "Knaves",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"knight": {
+		"name": "Knight",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Know",
+			"Know"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"legion": {
+		"name": "Legion",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Dead",
+			"About To Die"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "selection",
+				"name": "bag-duplicate"
+			}
+		]
+	},
+	"leviathan": {
+		"name": "Leviathan",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Day 1",
+			"Day 2",
+			"Day 3",
+			"Day 4",
+			"Day 5",
+			"Good Player Executed"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"librarian": {
+		"name": "Librarian",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Outsider",
+			"Wrong"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"lilmonsta": {
+		"name": "Lil' Monsta",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [
+			"Is The Demon",
+			"Dead"
+		],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "ability",
+				"name": "pointing",
+				"time": "night",
+				"global": "minion"
+			},
+			{
+				"type": "selection",
+				"name": "bag-disabled"
+			}
+		]
+	},
+	"lleech": {
+		"name": "Lleech",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"Poisoned"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"lordoftyphon": {
+		"name": "Lord of Typhon",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"lunatic": {
+		"name": "Lunatic",
+		"type": "outsider",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Chosen",
+			"Chosen",
+			"Chosen"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"lycanthrope": {
+		"name": "Lycanthrope",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Faux Paw",
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"magician": {
+		"name": "Magician",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"marionette": {
+		"name": "Marionette",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [
+			"Is The Marionette"
+		],
+		"firstNight": true,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "selection",
+				"name": "bag-disabled"
+			},
+			{
+				"type": "reveal",
+				"name": "replace-character"
+			}
+		]
+	},
+	"mastermind": {
+		"name": "Mastermind",
+		"type": "minion",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"mathematician": {
+		"name": "Mathematician",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Abnormal",
+			"Abnormal",
+			"Abnormal",
+			"Abnormal",
+			"Abnormal"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"matron": {
+		"name": "Matron",
+		"type": "traveller",
+		"edition": "bmr",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"mayor": {
+		"name": "Mayor",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"mezepheles": {
+		"name": "Mezepheles",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Turns Evil",
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"minstrel": {
+		"name": "Minstrel",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Everyone Is Drunk"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"monk": {
+		"name": "Monk",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Safe"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"moonchild": {
+		"name": "Moonchild",
+		"type": "outsider",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"mutant": {
+		"name": "Mutant",
+		"type": "outsider",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"nightwatchman": {
+		"name": "Nightwatchman",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"noble": {
+		"name": "Noble",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Know",
+			"Know",
+			"Know"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"nodashii": {
+		"name": "No Dashii",
+		"type": "demon",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"Poisoned",
+			"Poisoned"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"ogre": {
+		"name": "Ogre",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Friend"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"ojo": {
+		"name": "Ojo",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"oracle": {
+		"name": "Oracle",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"organgrinder": {
+		"name": "Organ Grinder",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"About To Die",
+			"Drunk"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "vote",
+				"name": "hidden"
+			}
+		]
+	},
+	"pacifist": {
+		"name": "Pacifist",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"philosopher": {
+		"name": "Philosopher",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Drunk"
+		],
+		"remindersGlobal": [
+			"Is The Philosopher"
+		],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "reveal",
+				"name": "replace-character"
+			}
+		]
+	},
+	"pithag": {
+		"name": "Pit-Hag",
+		"type": "minion",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"pixie": {
+		"name": "Pixie",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Mad",
+			"Has Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"plaguedoctor": {
+		"name": "Plague Doctor",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Storyteller Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"po": {
+		"name": "Po",
+		"type": "demon",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"Dead",
+			"Dead",
+			"3 Attacks"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"poisoner": {
+		"name": "Poisoner",
+		"type": "minion",
+		"edition": "tb",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Poisoned"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"politician": {
+		"name": "Politician",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"pope": {
+		"name": "Pope",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "selection",
+				"name": "good-duplicate"
+			},
+			{
+				"type": "selection",
+				"name": "evil-duplicate"
+			}
+		]
+	},
+	"poppygrower": {
+		"name": "Poppy Grower",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Evil Wakes"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"preacher": {
+		"name": "Preacher",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability",
+			"No Ability",
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"princess": {
+		"name": "Princess",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Doesn't Kill"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"professor": {
+		"name": "Professor",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Alive",
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"psychopath": {
+		"name": "Psychopath",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"pukka": {
+		"name": "Pukka",
+		"type": "demon",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Poisoned",
+			"Poisoned",
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"puzzlemaster": {
+		"name": "Puzzlemaster",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Drunk",
+			"Guess Used"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"ravenkeeper": {
+		"name": "Ravenkeeper",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"recluse": {
+		"name": "Recluse",
+		"type": "outsider",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"revolutionary": {
+		"name": "Revolutionary",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Register Falsely?",
+			"Aligned",
+			"Aligned"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"riot": {
+		"name": "Riot",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Day 1",
+			"Day 2",
+			"Day 3"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"sage": {
+		"name": "Sage",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"sailor": {
+		"name": "Sailor",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Drunk"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"saint": {
+		"name": "Saint",
+		"type": "outsider",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"savant": {
+		"name": "Savant",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"scapegoat": {
+		"name": "Scapegoat",
+		"type": "traveller",
+		"edition": "tb",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"scarletwoman": {
+		"name": "Scarlet Woman",
+		"type": "minion",
+		"edition": "tb",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Is The Demon"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"seamstress": {
+		"name": "Seamstress",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"sentinel": {
+		"name": "Sentinel",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"shabaloth": {
+		"name": "Shabaloth",
+		"type": "demon",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"Dead",
+			"Alive"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"shugenja": {
+		"name": "Shugenja",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"slayer": {
+		"name": "Slayer",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"snakecharmer": {
+		"name": "Snake Charmer",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Poisoned"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"snitch": {
+		"name": "Snitch",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"soldier": {
+		"name": "Soldier",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"spiritofivory": {
+		"name": "Spirit of Ivory",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"No More Evil"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"spy": {
+		"name": "Spy",
+		"type": "minion",
+		"edition": "tb",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "signal",
+				"name": "grimoire",
+				"time": "night"
+			}
+		]
+	},
+	"steward": {
+		"name": "Steward",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Know"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"stormcatcher": {
+		"name": "Storm Catcher",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Stormcaught"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"summoner": {
+		"name": "Summoner",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Night 1",
+			"Night 2",
+			"Night 3"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"sweetheart": {
+		"name": "Sweetheart",
+		"type": "outsider",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Drunk"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"tealady": {
+		"name": "Tea Lady",
+		"type": "townsfolk",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Cannot Die",
+			"Cannot Die"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"thief": {
+		"name": "Thief",
+		"type": "traveller",
+		"edition": "tb",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Negative Vote"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "vote",
+				"name": "multiplier",
+				"value": -1
+			}
+		]
+	},
+	"tinker": {
+		"name": "Tinker",
+		"type": "outsider",
+		"edition": "bmr",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"tor": {
+		"name": "Tor",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": true,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"towncrier": {
+		"name": "Town Crier",
+		"type": "townsfolk",
+		"edition": "snv",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Minions Not Nominated",
+			"Minion Nominated"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"toymaker": {
+		"name": "Toymaker",
+		"type": "fabled",
+		"edition": "fabled",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Final Night: No Attack"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"undertaker": {
+		"name": "Undertaker",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Died Today"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"ventriloquist": {
+		"name": "Ventriloquist",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Mad"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"vigormortis": {
+		"name": "Vigormortis",
+		"type": "demon",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Dead",
+			"Has Ability",
+			"Has Ability",
+			"Has Ability",
+			"Poisoned",
+			"Poisoned",
+			"Poisoned"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"villageidiot": {
+		"name": "Village Idiot",
+		"type": "townsfolk",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": true,
+		"reminders": [
+			"Drunk"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "selection",
+				"name": "bag-duplicate"
+			}
+		]
+	},
+	"virgin": {
+		"name": "Virgin",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"No Ability"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"vizier": {
+		"name": "Vizier",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"vortox": {
+		"name": "Vortox",
+		"type": "demon",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	},
+	"voudon": {
+		"name": "Voudon",
+		"type": "traveller",
+		"edition": "bmr",
+		"alignment": null,
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"washerwoman": {
+		"name": "Washerwoman",
+		"type": "townsfolk",
+		"edition": "tb",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [
+			"Townsfolk",
+			"Wrong"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": []
+	},
+	"widow": {
+		"name": "Widow",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Poisoned",
+			"Know"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": false,
+		"special": [
+			{
+				"type": "signal",
+				"name": "grimoire",
+				"time": "night"
+			}
+		]
+	},
+	"witch": {
+		"name": "Witch",
+		"type": "minion",
+		"edition": "snv",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Cursed"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"wizard": {
+		"name": "Wizard",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"?",
+			"?"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"wraith": {
+		"name": "Wraith",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": [
+			{
+				"type": "player",
+				"name": "open-eyes",
+				"time": "night"
+			}
+		]
+	},
+	"xaan": {
+		"name": "Xaan",
+		"type": "minion",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": true,
+		"reminders": [
+			"Night 1",
+			"Night 2",
+			"Night 3",
+			"X"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"yaggababble": {
+		"name": "Yaggababble",
+		"type": "demon",
+		"edition": "carousel",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Dead",
+			"Dead",
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": true,
+		"otherNight": true,
+		"special": []
+	},
+	"zealot": {
+		"name": "Zealot",
+		"type": "outsider",
+		"edition": "carousel",
+		"alignment": "good",
+		"setup": false,
+		"reminders": [],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"zenomancer": {
+		"name": "Zenomancer",
+		"type": "loric",
+		"edition": "loric",
+		"alignment": null,
+		"setup": false,
+		"reminders": [
+			"Goal",
+			"Goal",
+			"Goal"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": false,
+		"special": []
+	},
+	"zombuul": {
+		"name": "Zombuul",
+		"type": "demon",
+		"edition": "bmr",
+		"alignment": "evil",
+		"setup": false,
+		"reminders": [
+			"Died Today",
+			"Dead"
+		],
+		"remindersGlobal": [],
+		"firstNight": false,
+		"otherNight": true,
+		"special": []
+	}
+}

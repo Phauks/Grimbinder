@@ -13,7 +13,9 @@ const fieldOf = (key: string): FieldSpec | undefined => PARTS[key as keyof typeo
 describe('rule fields', () => {
 	it('every official character’s rules fit the fields', () => {
 		const misses: string[] = [];
-		for (const file of readdirSync(DIR).filter((f) => f.endsWith('.json'))) {
+		for (const file of readdirSync(DIR).filter(
+			(f) => f.endsWith('.json') && !f.endsWith('.tests.json')
+		)) {
 			const block = JSON.parse(readFileSync(new URL(file, DIR), 'utf8')) as Record<string, unknown>;
 			const blocks = [block, ...(block.optionalRule ? [block.optionalRule] : [])] as Record<
 				string,
