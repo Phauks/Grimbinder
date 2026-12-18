@@ -45,16 +45,28 @@ describe('reading a game file', () => {
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
 	});
 
-	it('reads whether room chat is kept on moving from the game, forgetting when it says nothing', () => {
-		// Trevor, 2026-12-17: keeping room chat on moving "is something designed into the game".
-		const forgets = readGame(werewolf);
-		if (!forgets.ok) throw new Error(forgets.issues.join('\n'));
-		expect(forgets.ruleset.chat).toEqual({ onMove: 'forget' });
-		const keeps = readGame({ ...werewolf, chat: { onMove: 'keep' } });
-		if (!keeps.ok) throw new Error(keeps.issues.join('\n'));
-		expect(keeps.ruleset.chat).toEqual({ onMove: 'keep' });
-		expect(problems({ ...werewolf, chat: { onMove: 'sometimes' } })).toEqual([
-			'chat.onMove: unknown value "sometimes"'
+	it('reads how people talk online from the game, playing as Blood on the Clocktower when it says nothing', () => {
+		// Trevor, 2026-12-17: "available methods of communication are decided by the game file".
+		const plain = readGame(werewolf);
+		if (!plain.ok) throw new Error(plain.issues.join('\n'));
+		expect(plain.ruleset.communication).toEqual({
+			day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
+			night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
+			chatOnMove: 'forget',
+			spectatorChat: true
+		});
+		const quiet = {
+			day: { voice: 'open', video: 'off', chat: 'open', private: 'anyone' },
+			night: { voice: 'off', video: 'off', chat: 'off', private: 'none' },
+			chatOnMove: 'keep',
+			spectatorChat: false
+		};
+		const read = readGame({ ...werewolf, communication: quiet });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.ruleset.communication).toEqual(quiet);
+		const odd = { ...quiet, night: { ...quiet.night, voice: 'whisper' } };
+		expect(problems({ ...werewolf, communication: odd })).toEqual([
+			'communication.night.voice: unknown value "whisper"'
 		]);
 	});
 

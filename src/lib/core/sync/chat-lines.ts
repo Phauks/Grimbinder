@@ -1,0 +1,59 @@
+/**
+ * Chat lines as a phone keeps them (Trevor, 2026-12-17: "allow responding and reacting to
+ * individual lines, as well as editing previously submitted messages, and seeing a history for
+ * previously submitted messages"). The room keeps none (room-chat.ts): each phone builds its own
+ * lines from what reaches it, so an edit's history holds only the versions this phone saw.
+ */
+import { PRIVATE, type ChatMessage, type Reaction } from './room-chat.ts';
+
+/** A line with what happened to it since it was sent. */
+export interface ChatLine extends ChatMessage {
+	/** Earlier versions, oldest first, each with when it was replaced. Empty or absent: unedited. */
+	history?: { text: string; at: number }[];
+	/** Who reacted with each reaction, by speaker id, in the order they did. */
+	reactions?: Partial<Record<Reaction, string[]>>;
+}
+
+/** `lines` with `message` added at the end, keeping at most `max`. */
+export function addLine(lines: readonly ChatLine[], message: ChatMessage, max: number): ChatLine[] {
+	return [...lines, message].slice(-max);
+}
+
+/** Line `id` now says `text`, its old text in its history; `lines` itself when it isn't there. */
+export function editLine(
+	lines: readonly ChatLine[],
+	id: string,
+	text: string,
+	at: number
+): readonly ChatLine[] {
+	const i = lines.findIndex((line) => line.id === id);
+	if (i < 0 || lines[i].text === text) return lines;
+	const line = lines[i];
+	const history = [...(line.history ?? []), { text: line.text, at }];
+	return lines.with(i, { ...line, text, history });
+}
+
+/** `from` added (`on`) or took back `emoji` on line `id`; `lines` itself when nothing changes. */
+export function reactLine(
+	lines: readonly ChatLine[],
+	id: string,
+	from: string,
+	emoji: Reaction,
+	on: boolean
+): readonly ChatLine[] {
+	const i = lines.findIndex((line) => line.id === id);
+	if (i < 0) return lines;
+	const line = lines[i];
+	const had = line.reactions?.[emoji] ?? [];
+	if (had.includes(from) === on) return lines;
+	const who = on ? [...had, from] : had.filter((w) => w !== from);
+	const reactions = { ...line.reactions, [emoji]: who };
+	if (!who.length) delete reactions[emoji];
+	return lines.with(i, { ...line, reactions });
+}
+
+/** Who a private message is with, from `me`'s side; none for any other message. */
+export function privatePartner(message: ChatMessage, me: string): string | undefined {
+	if (message.scope !== PRIVATE) return undefined;
+	return message.from === me ? message.to : message.from;
+}

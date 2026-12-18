@@ -1,0 +1,2387 @@
+{
+	"tests": [
+		{
+			"name": "Example 1: Chain of nominations kills all Riot; good wins",
+			"source": "https://wiki.bloodontheclocktower.com/Riot#Examples",
+			"quote": "Alex nominates Lewis. Lewis dies and nominates Ben. Ben dies and nominates Marianna. Marianna dies and nominates Lachlan. Lachlan dies. All Riot players are dead. Good wins.",
+			"cast": ["chef", "riot", "riot", "riot", "riot", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"nominate": [0, 1]
+				},
+				{
+					"dies": [1, "riot"]
+				},
+				{
+					"probe": "mayNominate",
+					"seat": 1,
+					"is": true
+				},
+				{
+					"nominate": [1, 2]
+				},
+				{
+					"dies": [2, "riot"]
+				},
+				{
+					"probe": "mayNominate",
+					"seat": 1,
+					"is": false
+				},
+				{
+					"nominate": [2, 3]
+				},
+				{
+					"dies": [3, "riot"]
+				},
+				{
+					"nominate": [3, 4]
+				},
+				{
+					"dies": [4, "riot"]
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "good"
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "demon-dead",
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "counts the days with Day 1, Day 2 and Day 3 on the Riot",
+			"source": "https://wiki.bloodontheclocktower.com/Riot#How_to_Run",
+			"quote": "On the 1st day, add the DAY 1 reminder to the Grimoire. On the 2nd day, add the DAY 2 reminder to the Grimoire. On the 3rd day, add the DAY 3 reminder to the Grimoire.",
+			"cast": ["chef", "riot", "poisoner", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "setupPrep",
+					"character": "riot",
+					"matches": [
+						{
+							"tokens": ["Day 1"],
+							"target": "the Riot"
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "riot",
+						"label": "Day 1"
+					},
+					"seat": "riot",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "riot",
+						"label": "Day 1"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "riot",
+						"label": "Day 2"
+					},
+					"seat": "riot",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "riot",
+						"label": "Day 2"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "riot",
+						"label": "Day 3"
+					},
+					"seat": "riot",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "riot",
+						"label": "Day 3"
+					},
+					"seat": "chef",
+					"contains": "not-self"
+				}
+			]
+		},
+		{
+			"name": "shows each Minion that they are the Riot on the 3rd night",
+			"source": "https://wiki.bloodontheclocktower.com/Riot#How_to_Run",
+			"quote": "On the 3rd night, wake each Minion. Show the YOU ARE info token, then the Riot token, then put each Minion to sleep.",
+			"steps": [
+				{
+					"probe": "filledInfoToken",
+					"character": "riot",
+					"tokenId": "you-are",
+					"count": 1,
+					"at": "characterIds",
+					"is": ["riot"]
+				}
+			]
+		},
+		{
+			"name": "lets a nominee who died nominate again only on the 3rd day (before the 3rd day)",
+			"source": "https://wiki.bloodontheclocktower.com/Riot#How_to_Run",
+			"quote": "During the 3rd day, each time a player is nominated, they die. Declare that they are dead, and add a shroud immediately. Tell them to nominate again",
+			"cast": ["chef", "riot", "poisoner", "empath", "monk"],
+			"steps": [
+				{
+					"nominate": ["chef", "empath"]
+				},
+				{
+					"dies": ["empath", "riot"]
+				},
+				{
+					"probe": "mayNominate",
+					"seat": "empath",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "lets a nominee who died nominate again only on the 3rd day (on the 3rd day)",
+			"source": "https://wiki.bloodontheclocktower.com/Riot#How_to_Run",
+			"quote": "During the 3rd day, each time a player is nominated, they die. Declare that they are dead, and add a shroud immediately. Tell them to nominate again",
+			"cast": ["chef", "riot", "poisoner", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["riot", "riot", "Day 3"]
+				},
+				{
+					"nominate": ["chef", "empath"]
+				},
+				{
+					"probe": "validDeathCauses.full",
+					"seat": "empath",
+					"day": true,
+					"includes": {
+						"cause": "demon",
+						"kind": "general",
+						"flags": []
+					}
+				},
+				{
+					"dies": ["empath", "riot"]
+				},
+				{
+					"probe": "mayNominate",
+					"seat": "empath",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "ends the game for evil once just 2 players are alive",
+			"source": "https://wiki.bloodontheclocktower.com/Riot#How_to_Run",
+			"quote": "After they nominate, repeat this process until all Riot are dead, or just 2 players are alive. Declare which team has won.",
+			"cast": ["chef", "riot", "riot", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"dies": ["chef", "riot"]
+				},
+				{
+					"dies": ["empath", "riot"]
+				},
+				{
+					"dies": ["monk", "riot"]
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "two-alive",
+							"winner": "evil"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Atheist jinx: is data in the Riot's rules",
+			"jinx": "atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["chef", "riot", "empath", "monk", "soldier", "atheist"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "atheist",
+					"is": {
+						"storytellerChooses": {
+							"what": "own-execution"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Atheist jinx: lets the Storyteller be nominated while the Atheist is on the script",
+			"jinx": "atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["chef", "riot", "empath", "monk", "soldier", "atheist"],
+			"cast": ["chef", "riot", "riot", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"probe": "storytellerNominee",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Atheist jinx: not executed, the nominator nominates again, with no warning",
+			"jinx": "atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["chef", "riot", "empath", "monk", "soldier", "atheist"],
+			"cast": ["chef", "riot", "riot", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"do": {
+						"type": "NominateStoryteller",
+						"nominator": "@chef"
+					}
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seat": "chef",
+					"is": 2
+				},
+				{
+					"do": {
+						"type": "Nominate",
+						"nominator": "@chef",
+						"nominee": "@1"
+					}
+				},
+				{
+					"probe": "warnings",
+					"not": true,
+					"contains": "already-nominated"
+				},
+				{
+					"do": {
+						"type": "Nominate",
+						"nominator": "@chef",
+						"nominee": "@2"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-nominated"
+				}
+			]
+		},
+		{
+			"name": "Atheist jinx: a Riot nominee who died and nominated the Storyteller nominates again",
+			"jinx": "atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["chef", "riot", "empath", "monk", "soldier", "atheist"],
+			"cast": ["chef", "riot", "riot", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"nominate": ["chef", "empath"]
+				},
+				{
+					"dies": ["empath", "riot"]
+				},
+				{
+					"do": {
+						"type": "NominateStoryteller",
+						"nominator": "@empath"
+					}
+				},
+				{
+					"probe": "mayNominate",
+					"seat": "empath",
+					"is": true
+				},
+				{
+					"do": {
+						"type": "Nominate",
+						"nominator": "@empath",
+						"nominee": "@1"
+					}
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Atheist jinx: about to die, executing the Storyteller ends the game, and evil wins",
+			"jinx": "atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["chef", "riot", "empath", "monk", "soldier", "atheist"],
+			"cast": ["chef", "riot", "riot", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"do": {
+						"type": "NominateStoryteller",
+						"nominator": "@chef"
+					}
+				},
+				{
+					"do": {
+						"type": "ExecuteStoryteller"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "storyteller-executed",
+							"winner": "evil",
+							"seats": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Atheist jinx: outside the riot, a second nomination warns",
+			"jinx": "atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["chef", "riot", "empath", "monk", "soldier", "atheist"],
+			"cast": ["chef", "riot", "riot", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 2"]
+				},
+				{
+					"do": {
+						"type": "NominateStoryteller",
+						"nominator": "@chef"
+					}
+				},
+				{
+					"probe": "nominationsPerDay",
+					"seat": "chef",
+					"is": 1
+				},
+				{
+					"do": {
+						"type": "Nominate",
+						"nominator": "@chef",
+						"nominee": "@1"
+					}
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-nominated"
+				}
+			]
+		},
+		{
+			"name": "Atheist jinx: without the Atheist on the script, the Storyteller may not be nominated",
+			"jinx": "atheist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["chef", "riot", "empath", "monk", "soldier"],
+			"cast": ["chef", "riot", "riot", "empath", "monk", "soldier"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"probe": "storytellerNominee",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: is data in the Riot's rules",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "banshee",
+					"is": {
+						"nightChoice": {
+							"chooses": "good",
+							"partner": "dies"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: adds a choice step on other nights, before the partner acts",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "poisoner", "jinx-choice:riot", "banshee", "empath", "riot", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: has no choice without the partner on the script",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: a chosen partner dies and gains its ability",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "banshee",
+							"by": {
+								"characterId": "riot",
+								"seatId": "@0"
+							},
+							"outcome": "dies"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "banshee",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "dies"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "riot",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "dies"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				},
+				{
+					"probe": "onDeathTrigger",
+					"character": "banshee",
+					"is": {
+						"by": "demon",
+						"places": "Has Ability"
+					}
+				},
+				{
+					"probe": "onDeathApplies",
+					"trigger": {
+						"by": "demon",
+						"places": "Has Ability"
+					},
+					"cause": "riot",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: another player chosen sets nothing off",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "banshee",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: fades the dead and anyone chosen on an earlier night",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "banshee",
+									"choice": {
+										"chooses": "good",
+										"partner": "dies"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Banshee jinx: fades the evil, only a good player",
+			"jinx": "banshee",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "banshee", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "banshee",
+									"choice": {
+										"chooses": "good",
+										"partner": "dies"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: is data in the Riot's rules",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "farmer",
+					"is": {
+						"nightChoice": {
+							"chooses": "good",
+							"partner": "acts"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: adds a choice step on other nights, before the partner acts",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "poisoner", "jinx-choice:riot", "farmer", "empath", "riot", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: has no choice without the partner on the script",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: a chosen partner uses its ability but does not die",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "farmer",
+							"by": {
+								"characterId": "riot",
+								"seatId": "@0"
+							},
+							"outcome": "acts"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "farmer",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "riot",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: another player chosen sets nothing off",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "farmer",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: fades the dead and anyone chosen on an earlier night",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "farmer",
+									"choice": {
+										"chooses": "good",
+										"partner": "acts"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Farmer jinx: fades the evil, only a good player",
+			"jinx": "farmer",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "farmer", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "farmer",
+									"choice": {
+										"chooses": "good",
+										"partner": "acts"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: is data in the Riot's rules",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "ravenkeeper",
+					"is": {
+						"nightChoice": {
+							"chooses": "good",
+							"partner": "acts"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: adds a choice step on other nights, before the partner acts",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "poisoner", "jinx-choice:riot", "ravenkeeper", "empath", "riot", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: has no choice without the partner on the script",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: a chosen partner uses its ability but does not die",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "ravenkeeper",
+							"by": {
+								"characterId": "riot",
+								"seatId": "@0"
+							},
+							"outcome": "acts"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ravenkeeper",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "riot",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: another player chosen sets nothing off",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "ravenkeeper",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: fades the dead and anyone chosen on an earlier night",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "ravenkeeper",
+									"choice": {
+										"chooses": "good",
+										"partner": "acts"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Ravenkeeper jinx: fades the evil, only a good player",
+			"jinx": "ravenkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "ravenkeeper", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "ravenkeeper",
+									"choice": {
+										"chooses": "good",
+										"partner": "acts"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: is data in the Riot's rules",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "sage",
+					"is": {
+						"nightChoice": {
+							"chooses": "good",
+							"partner": "acts"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: adds a choice step on other nights, before the partner acts",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "poisoner", "jinx-choice:riot", "sage", "empath", "riot", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: still chooses when the partner is not in play, so the choice gives nothing away",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: has no choice without the partner on the script",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": []
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "jinx-choice:riot"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: a chosen partner uses its ability but does not die",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@1"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": [
+						{
+							"seatId": "@1",
+							"partner": "sage",
+							"by": {
+								"characterId": "riot",
+								"seatId": "@0"
+							},
+							"outcome": "acts"
+						}
+					]
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "sage",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "riot",
+					"includes": {
+						"kind": "jinx-chosen",
+						"seatId": "@1",
+						"outcome": "acts"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: another player chosen sets nothing off",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"probe": "jinxChosenTonight",
+					"is": []
+				},
+				{
+					"probe": "nightStepAlerts",
+					"character": "sage",
+					"not": true,
+					"includes": {
+						"kind": "jinx-chosen"
+					}
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: fades the dead and anyone chosen on an earlier night",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@0",
+						"characterId": "riot",
+						"on": "@2"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"dies": [3, "execution"]
+				},
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "sage",
+									"choice": {
+										"chooses": "good",
+										"partner": "acts"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@2"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@3"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@1"
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"not": true,
+					"contains": "@5"
+				}
+			]
+		},
+		{
+			"name": "Sage jinx: fades the evil, only a good player",
+			"jinx": "sage",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman", "monk"],
+			"cast": ["riot", "sage", "chef", "empath", "poisoner", "washerwoman"],
+			"steps": [
+				{
+					"probe": "nightChoosers",
+					"is": [
+						{
+							"characterId": "riot",
+							"partners": [
+								{
+									"partner": "sage",
+									"choice": {
+										"chooses": "good",
+										"partner": "acts"
+									}
+								}
+							],
+							"who": "good"
+						}
+					]
+				},
+				{
+					"probe": "jinxChoiceMisfits",
+					"chooser": "riot",
+					"contains": "@4"
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: is data in the Riot's rules",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "exorcist",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"nominatedBySelf": true,
+							"winner": "good",
+							"token": "Chosen"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: ends the game for good",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "exorcist", "Chosen"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "exorcist",
+							"seats": ["@2", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: does not when someone else nominated them",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "exorcist", "Chosen"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: does not when they were not protected",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 5]
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Exorcist jinx: is held while the Exorcist is poisoned",
+			"jinx": "exorcist",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "exorcist", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"reminder": [2, "exorcist", "Chosen"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"holds": [
+								{
+									"rule": "impaired",
+									"characterId": "exorcist",
+									"seats": ["@1"]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: is data in the Riot's rules",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "innkeeper",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"nominatedBySelf": true,
+							"winner": "good",
+							"token": "Safe"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: ends the game for good",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "innkeeper", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "innkeeper",
+							"seats": ["@2", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: does not when someone else nominated them",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "innkeeper", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: does not when they were not protected",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 5]
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Innkeeper jinx: is held while the Innkeeper is poisoned",
+			"jinx": "innkeeper",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "innkeeper", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"reminder": [2, "innkeeper", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"holds": [
+								{
+									"rule": "impaired",
+									"characterId": "innkeeper",
+									"seats": ["@1"]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: is data in the Riot's rules",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "monk",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"nominatedBySelf": true,
+							"winner": "good",
+							"token": "Safe"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: ends the game for good",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "monk", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "monk",
+							"seats": ["@2", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: does not when someone else nominated them",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "monk", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: does not when they were not protected",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 5]
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Monk jinx: is held while the Monk is poisoned",
+			"jinx": "monk",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "monk", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"poisoned": 1
+				},
+				{
+					"reminder": [2, "monk", "Safe"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 2]
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"holds": [
+								{
+									"rule": "impaired",
+									"characterId": "monk",
+									"seats": ["@1"]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Soldier jinx: is data in the Riot's rules",
+			"jinx": "soldier",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "soldier",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "nominated-marked-executed",
+							"event": "executed",
+							"subject": "partner",
+							"nominatedBySelf": true,
+							"winner": "good"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Soldier jinx: ends the game for good",
+			"jinx": "soldier",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [0, 1]
+				},
+				{
+					"execute": 1
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "nominated-marked-executed",
+							"winner": "good",
+							"jinxedWith": "soldier",
+							"seats": ["@1", "@0"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Soldier jinx: does not when someone else nominated them",
+			"jinx": "soldier",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"cast": ["riot", "soldier", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"nominate": [3, 1]
+				},
+				{
+					"execute": 1
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: is data in the Riot's rules",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "grandmother",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "marked-executed",
+							"event": "executed",
+							"subject": "marked",
+							"died": true,
+							"winner": "evil",
+							"token": "Grandchild"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: ends the game for evil when the Grandchild is executed",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["riot", "grandmother", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "grandmother", "Grandchild"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "marked-executed",
+							"winner": "evil",
+							"jinxedWith": "grandmother",
+							"seats": ["@2"]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: does not when the Grandchild died another way",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["riot", "grandmother", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "grandmother", "Grandchild"]
+				},
+				{
+					"dies": [2, "riot"]
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Grandmother jinx: does not when Riot is not in play",
+			"jinx": "grandmother",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "grandmother", "chef", "empath", "poisoner", "washerwoman", "imp"],
+			"cast": ["imp", "grandmother", "chef", "empath", "poisoner", "washerwoman", "butler"],
+			"steps": [
+				{
+					"reminder": [2, "grandmother", "Grandchild"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"execute": 2
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: is data in the Riot's rules",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["mayor", "riot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"probe": "ownJinxRules",
+					"owner": "riot",
+					"partner": "mayor",
+					"is": {
+						"endsGame": {
+							"kind": "condition",
+							"preset": "ability-stopped",
+							"event": "ability-used",
+							"subject": "partner",
+							"stops": true,
+							"winner": "good",
+							"alive": 1
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: offers the Mayor the choice during the riot",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["mayor", "riot", "chef", "empath", "monk"],
+			"cast": ["mayor", "riot", "riot", "riot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"probe": "jinxStoppers",
+					"owner": "riot",
+					"is": [
+						{
+							"partner": "mayor",
+							"seatId": "@mayor",
+							"stopped": false
+						}
+					]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@mayor",
+						"characterId": "mayor",
+						"stops": "riot"
+					}
+				},
+				{
+					"probe": "jinxStoppers",
+					"owner": "riot",
+					"is": [
+						{
+							"partner": "mayor",
+							"seatId": "@mayor",
+							"stopped": true
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: offers no choice without the Mayor on the script",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "chef", "empath", "monk"],
+			"cast": ["mayor", "riot", "riot", "riot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"probe": "jinxStoppers",
+					"owner": "riot",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: with only one Riot alive, good wins",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["mayor", "riot", "chef", "empath", "monk"],
+			"cast": ["mayor", "riot", "riot", "riot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"dies": [2, "riot"]
+				},
+				{
+					"dies": [3, "riot"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@mayor",
+						"characterId": "mayor",
+						"stops": "riot"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "partner-stops",
+							"winner": "good",
+							"jinxedWith": "mayor",
+							"holds": []
+						}
+					]
+				},
+				{
+					"probe": "gameEnds",
+					"at": "0.seats",
+					"is": ["@mayor", "@1"]
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: with more than one Riot alive, evil wins",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["mayor", "riot", "chef", "empath", "monk"],
+			"cast": ["mayor", "riot", "riot", "riot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"dies": [3, "riot"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@mayor",
+						"characterId": "mayor",
+						"stops": "riot"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "partner-stops",
+							"winner": "evil",
+							"jinxedWith": "mayor",
+							"holds": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: ends the riot, nominees no longer nominate straight away",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["mayor", "riot", "chef", "empath", "monk"],
+			"cast": ["mayor", "riot", "riot", "riot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"probe": "nomineesNominateNow",
+					"is": ["riot"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@mayor",
+						"characterId": "mayor",
+						"stops": "riot"
+					}
+				},
+				{
+					"probe": "nomineesNominateNow",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: a poisoned Mayor may not have stopped it, listed with a hold",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["mayor", "riot", "chef", "empath", "monk", "poisoner"],
+			"cast": ["mayor", "riot", "riot", "riot", "chef", "empath", "monk", "poisoner"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"poisoned": "mayor"
+				},
+				{
+					"dies": [2, "riot"]
+				},
+				{
+					"dies": [3, "riot"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@mayor",
+						"characterId": "mayor",
+						"stops": "riot"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"matches": [
+						{
+							"rule": "partner-stops",
+							"winner": "good",
+							"jinxedWith": "mayor",
+							"holds": [{}]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Mayor jinx: without the jinx on the script, stopping ends nothing",
+			"jinx": "mayor",
+			"source": "https://wiki.bloodontheclocktower.com/Riot (Related Jinxes)",
+			"script": ["riot", "chef", "empath", "monk"],
+			"cast": ["mayor", "riot", "riot", "riot", "chef", "empath", "monk"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [1, "riot", "Day 3"]
+				},
+				{
+					"dies": [2, "riot"]
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@mayor",
+						"characterId": "mayor",
+						"stops": "riot"
+					}
+				},
+				{
+					"probe": "gameEnds",
+					"is": []
+				}
+			]
+		}
+	]
+}
