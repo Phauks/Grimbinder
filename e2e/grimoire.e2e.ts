@@ -40,7 +40,7 @@ import {
 	chooseCollection
 } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
-import { openMenu, openSettingsDialog, theMenu } from './shell.ts';
+import { BOTC_VERSION, openMenu, openSettingsDialog, theMenu } from './shell.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import {
 	bankHandle,
@@ -68,12 +68,12 @@ import { savedGame } from './saved-game.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
-/** Settings › Storyteller › Remove reminders that run out. */
+/** Settings › Blood on the Clocktower › Remove reminders that run out. */
 async function removeReminders(
 	page: Page,
 	choice: 'Automatically remove' | 'Ask at dawn to remove' = 'Automatically remove'
 ) {
-	await boardSettings(page, 'Storyteller');
+	await boardSettings(page, 'Blood on the Clocktower');
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings.getByRole('combobox', { name: 'Remove reminders that run out' }).tap();
 	await page.getByRole('option', { name: choice, exact: true }).tap();
@@ -334,7 +334,9 @@ async function aidInSettings(page: Page, prompt: Locator, label: string) {
 	await prompt.getByRole('button', { name: 'More', exact: true }).tap();
 	await page.getByRole('menuitem', { name: 'View in settings' }).tap();
 	const settings = page.getByRole('dialog', { name: 'Settings' });
-	await expect(settings.getByRole('heading', { name: 'Storyteller', level: 2 })).toBeVisible();
+	await expect(
+		settings.getByRole('heading', { name: 'Blood on the Clocktower', level: 2 })
+	).toBeVisible();
 	const row = settings.locator(`.content [data-search-label="${label}"]`);
 	await expect(row).toBeInViewport();
 	await expect(row).toHaveAttribute('data-search-hit', '');
@@ -1365,7 +1367,7 @@ test(
 		await page.keyboard.press('Escape');
 		await expect(countsUp).toBeHidden();
 		// Settings › Move counting reminders, off by default like Remove reminders that run out.
-		await boardSettings(page, 'Storyteller');
+		await boardSettings(page, 'Blood on the Clocktower');
 		const settings = page.getByRole('dialog', { name: 'Settings' });
 		await settings.getByRole('combobox', { name: 'Move counting reminders' }).tap();
 		await page.getByRole('option', { name: 'Ask', exact: true }).tap();
@@ -2599,9 +2601,11 @@ test('the board background can be an image from the device, kept after a reload'
 	).toHaveCount(0);
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
-	await expect(settings.getByRole('heading', { name: 'Storyteller', level: 2 })).toBeVisible();
+	await expect(
+		settings.getByRole('heading', { name: 'Blood on the Clocktower', level: 2 })
+	).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(settings).toBeHidden();
 	await expect(page.getByTestId('board-background')).toBeVisible();
@@ -6070,7 +6074,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 7 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -8214,7 +8218,7 @@ test(
 			format: 2,
 			id: 'dead-wake',
 			name: 'Dead Wake',
-			games: [{ id: 'botc', version: 7 }],
+			games: [{ id: 'botc', version: BOTC_VERSION }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } },
 			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }
@@ -8509,7 +8513,7 @@ async function trackNominations(page: Page) {
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();

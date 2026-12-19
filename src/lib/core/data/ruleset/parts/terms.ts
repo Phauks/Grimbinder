@@ -15,7 +15,14 @@ export const TERMS = gamePart(
 			eliminate: opt(about('Doing it, to a player (Execute, Lynch).', STR)),
 			eliminated: opt(about('A player it was done to (executed, lynched).', STR)),
 			role: about('What a player is dealt (Character, Card).', STR),
-			board: about('The host’s board of seats and tokens (Grimoire).', STR)
+			board: about('The host’s board of seats and tokens (Grimoire).', STR),
+			override: opt(
+				about(
+					'One rule that changes how two characters work together (Jinx). Left out: Interaction Override.',
+					STR
+				)
+			),
+			overrides: opt(about('More than one of them (Jinxes). Left out: Interaction Overrides.', STR))
 		})
 	)
 );

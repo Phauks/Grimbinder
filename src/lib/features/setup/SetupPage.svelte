@@ -539,7 +539,7 @@
 	}
 </script>
 
-<Page title={t('setup.characters')} sideFlow iconActions>
+<Page title={t('setup.characters')} sideFlow>
 	{#snippet actions()}<!-- Seating from here (Trevor, 2026-10-31: players sit and count off while the
 			Storyteller picks characters). --><SetupActions
 			{port}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 	import { jinxForbidsBecoming } from '#lib/core/rules/jinxes/jinxes.ts';
@@ -47,7 +48,7 @@
 
 <ConfirmDialog
 	bind:open
-	title="Jinxed"
+	title={t('characters.jinx')}
 	onConfirm={() => asked?.go()}
 	onCancel={() => (asked = undefined)}
 >

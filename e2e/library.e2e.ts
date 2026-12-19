@@ -1,4 +1,6 @@
+import { BOTC_VERSION } from './shell.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { pageAction } from './page-actions.ts';
 
 // Trevor (2026-10-16): a Library tab with every script the user has saved or made, folders and
 // tags for them ("favorite", "wanna try", "stupid fun"). Trevor (2026-10-18): held like files in
@@ -391,7 +393,7 @@ test('characters and character collections are Library items too', async ({ page
 
 	// A collection is a named set of characters, official or the user's own.
 	await character.getByRole('button', { name: 'Close' }).tap();
-	await page.getByRole('button', { name: 'New collection' }).tap();
+	await (await pageAction(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Lamp set');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -535,7 +537,7 @@ test('an item changes kind, told first what won’t carry over', async ({ page }
 	// Trevor (2026-10-18): "allow changing type of file from character collection to script or
 	// character, but note if being changed to incompatible format".
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'New collection' }).tap();
+	await (await pageAction(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Lamp set');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -827,7 +829,7 @@ test('a script made in the Script builder opens there from the Library', async (
 	}
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Clear the script?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -1027,7 +1029,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'tiny-mode',
 		name: 'Tiny Mode',
-		games: [{ id: 'botc', version: 7 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
 		setup: { counts: { kind: 'standard' }, restricted: { banned: ['pithag'] } }
@@ -1041,7 +1043,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'quiet-rule',
 		name: 'Quiet Rule',
-		games: [{ id: 'botc', version: 7 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	});

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pageAction } from './page-actions.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
@@ -134,7 +135,7 @@ test('changing a setting of a part that is off turns it on, and each setting lin
 
 test('opens a built-in mode as a copy to start from', async ({ page }) => {
 	await page.goto('/build-mode');
-	await page.getByRole('button', { name: 'Open a mode or rule' }).tap();
+	await (await pageAction(page, 'Open a mode or rule')).tap();
 	const open = page.getByTestId('saved-modes');
 	await open.getByText('Whale Buffet', { exact: true }).tap();
 	const builder = page.getByTestId('mode-builder');

@@ -11,6 +11,7 @@ import {
 } from '#lib/core/one-night/cheese-thief.ts';
 import type { CheeseTableSetup } from '#lib/core/one-night/cheese-party.ts';
 import { cheeseThiefResult } from '#lib/features/history/table-games.ts';
+import { stampTablePlay } from '#lib/features/history/table-plays.ts';
 import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -67,6 +68,8 @@ class CheeseStore {
 	set(game: CheeseGame | undefined): void {
 		// A round that ends here goes into History (Trevor, 2026-12-18).
 		keepOnEnd(this.#game, game, cheeseThiefResult);
+		// Still going, it is the device's Last game and in Join game.
+		stampTablePlay('cheese-thief', game, cheeseThiefResult);
 		this.#game = game;
 		writeStored(GAME_KEY, game);
 	}

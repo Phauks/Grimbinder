@@ -413,22 +413,30 @@ test('the account id is a chain of words that stays when the username and email 
 	await expect(naming.getByRole('status')).toHaveText('That username is taken.');
 });
 
-test('Account in the menu opens the Account page, signed in or out', async ({ page }) => {
+// Profile and Account on one page (Trevor, 2026-12-18, A): Profile in the menu, and the
+// account one button away under the seat.
+test('Profile in the menu shows who is signed in, and Account opens its settings', async ({
+	page
+}) => {
 	const email = uniqueEmail('menu');
 	await signInWithCode(page, email);
 	await page.goto('/library');
-	const account = (await openMenu(page)).getByRole('link', { name: 'Account' });
-	await account.tap();
-	await expect(page).toHaveURL(/\/account$/);
-	await expect(page.getByTestId('account-email')).toHaveText(email);
+	await (await openMenu(page)).getByRole('link', { name: 'Profile', exact: true }).tap();
+	await expect(page).toHaveURL(/\/profile$/);
+	const card = page.getByTestId('profile-account');
+	await expect(card).toContainText(email);
+	await card.getByRole('button', { name: 'Account', exact: true }).tap();
+	const sheet = page.getByRole('dialog', { name: 'Account', exact: true });
+	await expect(sheet.getByTestId('account-email')).toHaveText(email);
 
 	await signOut(page);
 	await expect(page.getByLabel('Email address')).toBeVisible();
-	// Signed out, the same item goes to sign-in.
-	await page.goto('/library');
-	await (await openMenu(page)).getByRole('link', { name: 'Account' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
-	await expect(page.getByLabel('Email address')).toBeVisible();
+	// Signed out, the same card offers Sign in.
+	await page.goto('/profile');
+	await page.getByTestId('profile-account').getByRole('button', { name: 'Sign in' }).tap();
+	await expect(
+		page.getByRole('dialog', { name: 'Sign in', exact: true }).getByLabel('Email address')
+	).toBeVisible();
 });
 
 test('my data downloads with the account name and the time in its file name', async ({ page }) => {
@@ -513,11 +521,9 @@ test('a code-only account can set a password in Account settings', async ({ page
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 });
 
-// Account has no icon row of its own (Trevor, 2026-10-30), and Account in the menu keeps the
-// plain account icon even when the Profile has a character token (Trevor, 2026-10-30).
-test('Account in the menu keeps the account icon with a character token chosen', async ({
-	page
-}) => {
+// Account has no icon row of its own (Trevor, 2026-10-30), and Profile in the menu keeps its
+// own icon even when the Profile has a character token (Trevor, 2026-10-30).
+test('Profile in the menu keeps its icon with a character token chosen', async ({ page }) => {
 	await signInWithCode(page, uniqueEmail('icon'));
 	await expect(page.getByRole('button', { name: 'Change icon' })).toHaveCount(0);
 	const settings = await openSettingsDialog(page);
@@ -540,7 +546,7 @@ test('Account in the menu keeps the account icon with a character token chosen',
 	await profile.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(profile).toBeHidden();
 
-	const link = (await openMenu(page)).getByRole('link', { name: 'Account' });
+	const link = (await openMenu(page)).getByRole('link', { name: 'Profile', exact: true });
 	await expect(link.getByTestId('profile-icon')).toHaveCount(0);
 	await expect(link.locator('img')).toHaveCount(0);
 });
