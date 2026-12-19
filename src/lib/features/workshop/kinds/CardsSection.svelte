@@ -4,10 +4,12 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { fetchItemFile } from './workshop-api.ts';
+	import { fetchItemFile } from '../workshop-api.ts';
+	import type { KindSectionProps } from './kind-view.ts';
 
 	/** An info token set's cards on its Workshop page, read from its newest file uncounted. */
-	let { id, count }: { id: string; count?: number } = $props();
+	let { id, item }: KindSectionProps = $props();
+	const count = $derived(item.count);
 
 	let cards = $state.raw<SetCard[] | undefined>();
 	$effect(() => {
