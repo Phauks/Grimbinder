@@ -29,7 +29,6 @@
 		combineRules,
 		type GameMode,
 		type JinxedPairs,
-		type RuleConflict,
 		type StackedPick
 	} from '#lib/core/modes/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -41,14 +40,13 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import Icon from '#lib/ui/icons/Icon.svelte';
+	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import AddModeDialog from './AddModeDialog.svelte';
 	import { findMode } from './custom-modes.svelte.ts';
 	import { findRule } from './custom-rules.svelte.ts';
-	import { modeLabel } from './labels.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
@@ -222,13 +220,6 @@
 			t('modes.pickedNone')
 	);
 	const nameOf = (id: string) => [mode, ...rules].find((p) => p.id === id)?.name ?? id;
-	/** One conflict on one line, the first of them under the button. */
-	function conflictLine(c: RuleConflict): string {
-		const [first, second] = c.ids.map(nameOf);
-		return c.part
-			? t('modes.conflictLine', { first, second, part: modeLabel('part', c.part) })
-			: t('modes.conflictListedLine', { first, second });
-	}
 
 	/**
 	 * New game's game modes, picked in the dialog: the first is the game's, its settings
@@ -493,37 +484,16 @@
 	header (Trevor, 2026-10-19: "should all share the common header"). -->
 	<div class="modes">
 		{@render top?.()}
-		<!-- One button and one dialog for every mode and rule picked (Trevor, 2026-12-17, option
-			A), the first conflict on the line under it, kept so nothing moves when it shows. -->
-		<PageSection title={t('modes.modesAndRules')} card>
-			<Button
-				variant="field"
-				icon="fabled"
-				onclick={() => (picking = true)}
-				data-testid="modes-and-rules"
-			>
-				<span class="picked">{pickedNames}</span>
-				<CountBadge count={modeIds.length + ruleIds.length} />
-			</Button>
-			<p
-				class="warn conflicts"
-				class:shown={conflicts.length > 0}
-				role="status"
-				data-testid="modes-conflicts"
-			>
-				<Icon name="warning" />
-				<span class="line"
-					>{conflicts[0]
-						? t('modes.conflictsLine', {
-								count: conflicts.length,
-								first: conflictLine(conflicts[0])
-							})
-						: t('common.none')}</span
-				>
-			</p>
+		<ModesAndRulesCard
+			names={pickedNames}
+			count={modeIds.length + ruleIds.length}
+			{conflicts}
+			{nameOf}
+			onopen={() => (picking = true)}
+		>
 			<!-- Every mode's About, Standard's too (Trevor, 2026-10-18): Standard names the game. -->
 			<ModeAbout mode={isStandard ? standardFor(ruleset) : mode} compact />
-		</PageSection>
+		</ModesAndRulesCard>
 
 		{#if isStandard}
 			{@render standard(rules, startKeepingDraft)}
@@ -798,28 +768,6 @@
 			overflow: hidden;
 			padding-bottom: var(--space-4);
 		}
-	}
-	/* A long list of picks is cut on the button, never the page. */
-	.picked {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		text-align: start;
-	}
-	/* One line, cut when long: the dialog lists every conflict whole. */
-	.conflicts {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin-top: var(--space-1);
-	}
-	.conflicts .line {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.fixed {
 		display: grid;
