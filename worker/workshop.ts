@@ -1,8 +1,9 @@
 /**
  * The Workshop's items (src/lib/core/workshop/workshop.ts): one object in the shared data
  * Worker (worker/data-service.ts), so production and every preview publish to and search one
- * list. Each item keeps its versions' notes and the files of its newest few, its download count
- * and who favourited it. Authors are kept by account id, with the username they had when they
+ * list. Each item keeps its versions' notes, its download count and who favourited it; the files
+ * and tests of its newest few versions are in R2 (Trevor, 2026-12-18: "workshop in R2"), so the
+ * object holds rows only and never nears its own size limit (security review W4). Authors are kept by account id, with the username they had when they
  * last published for Search to show.
  */
 import { DurableObject } from 'cloudflare:workers';
@@ -25,6 +26,22 @@ import { remote, type DataBinding } from './shared-data.ts';
 export interface WorkshopEnv {
 	DATA?: DataBinding;
 }
+
+/** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
+interface FilesEnv {
+	WORKSHOP_FILES: R2Bucket;
+}
+
+/** Where one version's file and tests are kept: `{ file, tests? }` as JSON. */
+function fileKey(id: string, version: number): string {
+	return `items/${id}/${version}`;
+}
+
+/**
+ * The most bytes of kept files one account's items may hold at once (security review W4): room
+ * for a hundred big art packs, not for filling the bucket.
+ */
+const MAX_BYTES_PER_AUTHOR = 200 * 1024 * 1024;
 
 /** The one Workshop, in the shared data Worker; undefined where that Worker isn't bound. */
 export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
@@ -108,10 +125,12 @@ function newId(): string {
 
 export class Workshop extends DurableObject implements WorkshopApi {
 	private readonly sql: SqlStorage;
+	private readonly files: R2Bucket;
 
-	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+	constructor(ctx: DurableObjectState, env: Cloudflare.Env & FilesEnv) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.files = env.WORKSHOP_FILES;
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS item (
 				id TEXT PRIMARY KEY,
@@ -142,6 +161,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				file TEXT,
 				tests TEXT,
 				checksum TEXT,
+				kept INTEGER NOT NULL DEFAULT 0,
+				bytes INTEGER NOT NULL DEFAULT 0,
 				PRIMARY KEY (item, version)
 			);
 			CREATE TABLE IF NOT EXISTS favourite (
@@ -163,9 +184,38 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		}
 		// Each version's checksum (Trevor, 2026-12-18). Versions published before it get theirs
 		// once, from the file and tests they kept.
-		if (!columns.some((c) => c.name === 'checksum')) {
-			this.sql.exec('ALTER TABLE version ADD COLUMN checksum TEXT');
-			void ctx.blockConcurrencyWhile(() => this.addChecksums());
+		const addChecksums = !columns.some((c) => c.name === 'checksum');
+		if (addChecksums) this.sql.exec('ALTER TABLE version ADD COLUMN checksum TEXT');
+		// Files in R2 (2026-12-18): the files a Workshop made before kept in its rows move there once.
+		const moveFiles = !columns.some((c) => c.name === 'kept');
+		if (moveFiles) {
+			this.sql.exec('ALTER TABLE version ADD COLUMN kept INTEGER NOT NULL DEFAULT 0');
+			this.sql.exec('ALTER TABLE version ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0');
+		}
+		if (addChecksums || moveFiles) {
+			void ctx.blockConcurrencyWhile(async () => {
+				if (addChecksums) await this.addChecksums();
+				if (moveFiles) await this.moveFilesToR2();
+			});
+		}
+	}
+
+	private async moveFilesToR2(): Promise<void> {
+		const rows = this.sql
+			.exec<{ item: string; version: number; file: string; tests: string | null }>(
+				'SELECT item, version, file, tests FROM version WHERE file IS NOT NULL'
+			)
+			.toArray();
+		for (const v of rows) {
+			const body = `{"file":${v.file}${v.tests === null ? '' : `,"tests":${v.tests}`}}`;
+			await this.files.put(fileKey(v.item, v.version), body);
+			this.sql.exec(
+				`UPDATE version SET kept = 1, bytes = ?, file = NULL, tests = NULL
+					WHERE item = ? AND version = ?`,
+				body.length,
+				v.item,
+				v.version
+			);
 		}
 	}
 
@@ -208,7 +258,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (row.hidden === 1 && !mine && !admin) return undefined;
 		const versions = this.sql
 			.exec<{ version: number; at: number; notes: string; kept: number; checksum: string | null }>(
-				`SELECT version, at, notes, file IS NOT NULL AS kept, checksum FROM version
+				`SELECT version, at, notes, kept, checksum FROM version
 					WHERE item = ? ORDER BY version DESC`,
 				id
 			)
@@ -245,20 +295,23 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	 */
 	async file(id: string, version?: number): Promise<WorkshopDownload | undefined> {
 		const found = this.sql
-			.exec<{ version: number; file: string; tests: string | null; checksum: string }>(
-				`SELECT version.version, version.file, version.tests, version.checksum FROM item JOIN version
+			.exec<{ version: number; checksum: string }>(
+				`SELECT version.version, version.checksum FROM item JOIN version
 					ON version.item = item.id AND version.version = COALESCE(?, item.version)
-					WHERE item.id = ? AND item.hidden = 0 AND version.file IS NOT NULL`,
+					WHERE item.id = ? AND item.hidden = 0 AND version.kept = 1`,
 				version ?? null,
 				id
 			)
 			.toArray()[0];
 		if (!found) return undefined;
+		const stored = await this.files.get(fileKey(id, found.version));
+		if (!stored) return undefined;
+		const { file, tests } = (await stored.json()) as { file: unknown; tests?: unknown };
 		return {
 			id,
 			version: found.version,
-			file: JSON.parse(found.file),
-			...(found.tests === null ? {} : { tests: JSON.parse(found.tests) }),
+			file,
+			...(tests === undefined ? {} : { tests }),
 			checksum: found.checksum
 		};
 	}
@@ -271,6 +324,17 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	): Promise<WorkshopPublishResult> {
 		const missing = item.needs.some((need) => !this.row(need));
 		if (missing) return { ok: false, reason: 'needs-missing' };
+		const body = JSON.stringify(
+			item.tests === undefined ? { file: item.file } : { file: item.file, tests: item.tests }
+		);
+		const held = this.sql
+			.exec<{ n: number | null }>(
+				`SELECT SUM(version.bytes) AS n FROM version JOIN item ON item.id = version.item
+					WHERE item.author = ? AND version.kept = 1`,
+				author
+			)
+			.one().n;
+		if ((held ?? 0) + body.length > MAX_BYTES_PER_AUTHOR) return { ok: false, reason: 'full' };
 		const shared = [
 			item.name,
 			item.about,
@@ -318,23 +382,34 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				id
 			);
 		}
+		await this.files.put(fileKey(id, version), body);
 		this.sql.exec(
-			`INSERT INTO version (item, version, at, notes, file, tests, checksum)
-				VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO version (item, version, at, notes, checksum, kept, bytes)
+				VALUES (?, ?, ?, ?, ?, 1, ?)`,
 			id,
 			version,
 			now,
 			item.notes,
-			JSON.stringify(item.file),
-			item.tests === undefined ? null : JSON.stringify(item.tests),
-			item.checksum
+			item.checksum,
+			body.length
 		);
 		// Older versions keep their notes; only the newest few keep their files and tests.
-		this.sql.exec(
-			'UPDATE version SET file = NULL, tests = NULL, checksum = NULL WHERE item = ? AND version <= ?',
-			id,
-			version - KEPT_FILES
-		);
+		const old = this.sql
+			.exec<{ version: number }>(
+				'SELECT version FROM version WHERE item = ? AND version <= ? AND kept = 1',
+				id,
+				version - KEPT_FILES
+			)
+			.toArray();
+		if (old.length) {
+			await this.files.delete(old.map((v) => fileKey(id, v.version)));
+			this.sql.exec(
+				`UPDATE version SET kept = 0, bytes = 0, checksum = NULL
+					WHERE item = ? AND version <= ?`,
+				id,
+				version - KEPT_FILES
+			);
+		}
 		return { ok: true, id, version };
 	}
 
@@ -358,7 +433,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	async remove(author: string, id: string, admin = false): Promise<boolean> {
 		const row = this.row(id);
 		if (!row || (row.author !== author && !admin)) return false;
-		this.drop(id);
+		await this.drop(id);
 		return true;
 	}
 
@@ -387,7 +462,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const own = this.sql
 			.exec<{ id: string }>('SELECT id FROM item WHERE author = ?', account)
 			.toArray();
-		for (const { id } of own) this.drop(id);
+		for (const { id } of own) await this.drop(id);
 		const favourited = this.sql
 			.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
 			.toArray();
@@ -397,7 +472,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		this.sql.exec('DELETE FROM favourite WHERE account = ?', account);
 	}
 
-	private drop(id: string): void {
+	private async drop(id: string): Promise<void> {
+		const kept = this.sql
+			.exec<{ version: number }>('SELECT version FROM version WHERE item = ? AND kept = 1', id)
+			.toArray();
+		if (kept.length) await this.files.delete(kept.map((v) => fileKey(id, v.version)));
 		this.sql.exec('DELETE FROM item WHERE id = ?', id);
 		this.sql.exec('DELETE FROM version WHERE item = ?', id);
 		this.sql.exec('DELETE FROM favourite WHERE item = ?', id);

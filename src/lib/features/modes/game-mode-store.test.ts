@@ -27,7 +27,7 @@ describe('the mode a game started with', () => {
 		expect(customModes.add(mine('First')).ok).toBe(true);
 		writeGameMode('g1', {
 			modeId: 'my-mode',
-			rules: [],
+			stacked: [],
 			restrictions: { banned: [], allowed: [] }
 		});
 		expect(customModes.add(mine('Second')).ok).toBe(true);
@@ -39,7 +39,7 @@ describe('the mode a game started with', () => {
 	it('keeps no copy of a built-in mode', () => {
 		writeGameMode('g2', {
 			modeId: STANDARD.id,
-			rules: [],
+			stacked: [],
 			restrictions: { banned: [], allowed: [] }
 		});
 		expect(readGameMode('g2')?.mode).toBeUndefined();

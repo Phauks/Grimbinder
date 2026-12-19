@@ -13,6 +13,7 @@ import { cornerLines } from './corner-lines.ts';
 import { gameStarts, nightUnderway, type EndedGame } from '#lib/features/board/device-notes.ts';
 import type { Grimoire } from './grimoire.svelte.ts';
 import { phaseText } from '#lib/features/game/phase-text.ts';
+import { specialRulesOf } from '#lib/features/modes/game-mode.ts';
 
 /** What the status reads from the board, fresh on each call. */
 export interface BoardStatusContext {
@@ -91,6 +92,7 @@ export class BoardStatus {
 		const { game, characters, ended, watching, watchers } = this.#context();
 		return cornerLines({
 			gameId: game.gameId,
+			ruleNames: specialRulesOf(game).map((r) => r.name),
 			phase: this.now,
 			startedAt: this.startedAt,
 			endedAt: ended?.endedAt,

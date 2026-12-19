@@ -3,8 +3,7 @@
  * the character art it shows (Trevor, 2026-12-17: offered to phones, art/room-offer.ts) and the
  * Workshop items the game uses (core/sync/room-needs.ts), so phones can ask their players.
  */
-import type { Script } from '#lib/core/data/index.ts';
-import type { GameId } from '#lib/core/model/index.ts';
+import type { Game } from '#lib/core/model/index.ts';
 import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 import type { ClientMessage } from '#lib/core/sync/room-protocol.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
@@ -20,7 +19,7 @@ import { roomNeedsOf, usedItems } from './room-needs-host.ts';
  * Workshop items again, for a new connection.
  */
 export function followOffers(
-	game: () => { gameId: GameId; script: Script },
+	game: () => Pick<Game, 'gameId' | 'rules' | 'script'>,
 	code: () => string | undefined,
 	send: (message: ClientMessage) => boolean
 ): () => void {
@@ -38,8 +37,8 @@ export function followOffers(
 	});
 	$effect(() => {
 		void gameRules.version;
-		const { gameId, script } = game();
-		const used = usedItems(gameId, script);
+		const open = game();
+		const used = usedItems(open, open.script);
 		if (!room()) return;
 		void roomNeedsOf(used).then((named) => {
 			if (JSON.stringify(named) === JSON.stringify(needs ?? [])) return;

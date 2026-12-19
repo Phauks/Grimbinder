@@ -26,6 +26,7 @@
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import { campaignOf } from './campaigns.ts';
 	import { findMode } from './custom-modes.svelte.ts';
+	import { picksOf } from './game-mode.ts';
 	import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 	import { seedInPlay } from './in-play.ts';
 	import GameInfoSheet, { type GameInfoRow } from './GameInfoSheet.svelte';
@@ -95,7 +96,7 @@
 		const found = record ? modeOfRecord(record) : undefined;
 		return found && found.id !== STANDARD.id ? found : undefined;
 	});
-	const rules = $derived(record?.rules ?? []);
+	const rules = $derived(picksOf(game));
 	/** The mode as it plays, with its rules; undefined for a Standard game with none. */
 	const mode = $derived(base || rules.length ? withRules(base ?? STANDARD, rules) : undefined);
 	let inspected = $state<GameMode | SpecialRule>();
@@ -216,7 +217,7 @@
 		preferences.update({ cornerLines: { ...lines, [line]: !lines[line] } });
 	}
 	const campaign = $derived(campaignOf(gameId));
-	const specters = $derived(hasSpectatorVote(gameId));
+	const specters = $derived(hasSpectatorVote(game));
 	const assignment = $derived(mode?.setup.assignment?.kind);
 	const hidden = $derived(mode?.setup.pool?.kind === 'script-plus-hidden');
 	let inspecting = $state(false);
