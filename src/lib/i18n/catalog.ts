@@ -37,7 +37,11 @@ export type GameTermName =
 	| 'eliminated'
 	| 'Role'
 	| 'Board'
-	| 'board';
+	| 'board'
+	| 'Override'
+	| 'override'
+	| 'Overrides'
+	| 'overrides';
 type Placeholders<S> = Exclude<AnyPlaceholders<S>, GameTermName>;
 
 type ValueOf<V> = V extends string ? V : V extends PluralForms ? V[keyof V] : never;

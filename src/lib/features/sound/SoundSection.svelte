@@ -10,6 +10,7 @@
 	import AmbienceSettings from './AmbienceSettings.svelte';
 	import MomentSoundSelect from './MomentSoundSelect.svelte';
 	import { previewSound } from './soundboard.svelte.ts';
+	import SoundPacksSetting from './SoundPacksSetting.svelte';
 	import SpeakerSetting from './SpeakerSetting.svelte';
 	import StorytellerSoundsToggle from './StorytellerSoundsToggle.svelte';
 	import VibrateToggle from './VibrateToggle.svelte';
@@ -67,5 +68,8 @@
 		disabled={moment === 'timeUp' && preferences.current.timerMode === 'up'}
 	/>
 {/each}
+
+<!-- Recordings added on this device or from the Workshop (Trevor, 2026-12-18). -->
+<SoundPacksSetting />
 
 <AmbienceSettings />

@@ -17,7 +17,10 @@ export interface SettingsSection {
 	 */
 	label: string | Message;
 	icon: IconSlot;
-	component: Component;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- drawn with `props`, whatever they are
+	component: Component<any>;
+	/** What the component is drawn with, such as a game's tab's game. */
+	props?: Record<string, unknown>;
 	/** Optional control shown beside the section heading, such as Diagnostics' Refresh icon. */
 	headingAction?: Component;
 	/**
@@ -25,9 +28,18 @@ export interface SettingsSection {
 	 * 2026-10-18); gives the section a reset icon in its heading row, confirmed first.
 	 */
 	reset?: () => void;
+	/**
+	 * Which part of the list it is under (Trevor, 2026-12-18: "add sub-sections to separate game
+	 * settings from application settings"): the app's own, or the games'. App when left out.
+	 */
+	group?: SettingsGroup;
 	/** Position in the sidebar, low first. Built-ins use 10, 20, 30 ... and 90 for Reset settings. */
 	order: number;
 }
+
+/** The parts of Settings' list, in the order they show. */
+export const SETTINGS_GROUPS = ['app', 'games'] as const;
+export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
 
 let sections: SettingsSection[] = [];
 
@@ -48,6 +60,16 @@ export function sectionLabel(
 
 export function settingsSections(): readonly SettingsSection[] {
 	return sections;
+}
+
+/** The sections in the list's order: each group's in turn, each in its own order. */
+export function groupedSections(
+	list: readonly SettingsSection[]
+): { group: SettingsGroup; sections: SettingsSection[] }[] {
+	return SETTINGS_GROUPS.map((group) => ({
+		group,
+		sections: list.filter((s) => (s.group ?? 'app') === group)
+	})).filter((g) => g.sections.length > 0);
 }
 
 let headerButtons: Component[] = [];

@@ -140,7 +140,7 @@ test("the day view marks a jinxed character's row, and the mark opens the jinx",
 
 	const row = day.locator('li[data-character="slayer"]').first();
 	const mark = row.getByTestId('jinx-mark');
-	await expect(mark).toHaveAccessibleName('Jinxed with Lleech');
+	await expect(mark).toHaveAccessibleName('Jinx with Lleech');
 	await page.screenshot({ path: `test-results/jinx-day-row-${test.info().project.name}.png` });
 	const before = await row.boundingBox();
 	await mark.tap();
@@ -187,7 +187,7 @@ test('the character picker fades a character a jinx forbids, and asks before usi
 
 	// Tapped: the jinx, word for word, and Cancel keeps the Chef.
 	await heretic.tap();
-	const ask = page.getByRole('alertdialog', { name: 'Jinxed' });
+	const ask = page.getByRole('alertdialog', { name: 'Jinx' });
 	await expect(ask.getByTestId('jinx-note').locator('.jinx-text')).toHaveText(reason);
 	await page.screenshot({ path: `test-results/jinx-pick-ask-${test.info().project.name}.png` });
 	await ask.getByRole('button', { name: 'Cancel' }).tap();

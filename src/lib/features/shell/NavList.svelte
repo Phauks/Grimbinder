@@ -13,7 +13,7 @@
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import {
-		ACCOUNT_ITEM,
+		PROFILE_ITEM,
 		ACCOUNTS_ITEM,
 		APP_ITEMS,
 		FRIENDS_ITEM,
@@ -31,7 +31,6 @@
 		type SpikeItem
 	} from './nav.ts';
 	import { openSettings } from './shell.ts';
-	import { profileDialog } from '#lib/features/player/profile-dialog.svelte.ts';
 	import BuildLine from '#lib/features/about/BuildLine.svelte';
 	import { reportWithDiagnostics } from '#lib/features/errors/report-with-diagnostics.ts';
 	import { appFullScreen } from '#lib/ui/full-screen.svelte.ts';
@@ -60,8 +59,6 @@
 	}
 
 	const actions = $derived<NavAction[]>([
-		// The player's own Profile dialog, above Settings (Trevor, 2026-11-15).
-		{ id: 'profile', label: t('player.profile'), icon: 'profile', run: () => profileDialog.show() },
 		{ id: 'settings', label: t('shell.settings'), icon: 'settings', run: openSettings },
 		// Here since the board's ⋯ menu went into its pane (Trevor, 2026-11-18); only where the
 		// browser can, and the symbol says on or off.
@@ -104,7 +101,7 @@
 			aria-current={isCurrent(item, page.url.pathname) ? 'page' : undefined}
 			onclick={() => onChoose?.()}
 		>
-			<!-- Account keeps the plain account icon, never the Profile's character (Trevor, 2026-10-30). -->
+			<!-- Each destination's own icon, never the Profile's character (Trevor, 2026-10-30). -->
 			<Icon name={item.icon} />
 			<span>{label(item.label)}</span>
 			<!-- Friend requests and game invites waiting for an answer (plan F1, F4). -->
@@ -147,9 +144,9 @@
 			{/snippet}
 			{@render section('spikes', t('shell.navSectionSpikes'), SPIKE_ITEMS.length, spikeItems)}
 		{/if}
-		<!-- Account, Friends and History, last in the sidebar and the drawer alike (2026-10-22). -->
+		<!-- Profile, Friends and History, last in the sidebar and the drawer alike (2026-10-22). -->
 		{#snippet youItems()}
-			{@render link(ACCOUNT_ITEM)}
+			{@render link(PROFILE_ITEM)}
 			{@render link(FRIENDS_ITEM)}
 			{@render link(HISTORY_ITEM)}
 		{/snippet}

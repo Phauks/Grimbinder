@@ -1,3 +1,4 @@
+import { BOTC_VERSION } from './shell.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Trevor (2026-10-16): a Library tab with every script the user has saved or made, folders and
@@ -1027,7 +1028,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'tiny-mode',
 		name: 'Tiny Mode',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
 		setup: { counts: { kind: 'standard' }, restricted: { banned: ['pithag'] } }
@@ -1041,7 +1042,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'quiet-rule',
 		name: 'Quiet Rule',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	});

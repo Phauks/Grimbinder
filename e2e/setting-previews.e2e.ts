@@ -12,7 +12,7 @@ import { openSettingsDialog } from './shell.ts';
 
 // Board and Tokens left Settings for the game pane's Theme, where the real board is the preview
 // (Trevor, 2026-11-18).
-const SECTIONS = ['Storyteller'] as const;
+const SECTIONS = ['Hosting'] as const;
 /**
  * Settings that show only while another one is on, and also work outside the preview (so
  * they aren't disabled): the switch they need, turned on before they are measured.
