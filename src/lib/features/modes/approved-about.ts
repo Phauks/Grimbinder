@@ -66,7 +66,10 @@ export const APPROVED_ABOUT: Readonly<Record<string, string>> = {
 	'one-day-more':
 		'Information from abilities arrives a day late, as it was when the ability was used. Evil learning each other, the Demon’s bluffs and the Artist are not delayed.',
 	'whale-buffet':
-		'Every character is on the script. Each player draws only a character type, then chooses any character of that type to play.'
+		'Every character is on the script. Each player draws only a character type, then chooses any character of that type to play.',
+	// Approved 2026-12-19 ("It's fine").
+	teensyville:
+		'Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.'
 };
 
 /** Whether a built-in mode's description is the text Trevor approved. */
