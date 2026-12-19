@@ -59,6 +59,10 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
+	// A phone that opens the app in a fresh context loads it cold, about 880 module files
+	// through the one local server; on a busy runner its first paint took 7 to 8 s, past the
+	// default 5 s an expect waits, while the rest of the test was fine.
+	expect: { timeout: 10_000 },
 	// The JSON report feeds the flaky-test list in the CI job summary (scripts/flaky-summary.ts).
 	reporter: process.env.CI
 		? [
