@@ -46,6 +46,11 @@ export async function loadMine(): Promise<void> {
 	}
 }
 
+/** What this account published, once `loadMine` has run (Delete account lists them). */
+export function myPublished(): readonly WorkshopItem[] | undefined {
+	return mine?.published;
+}
+
 /** The Workshop item the Library item `itemKey` was published as, while this account has it. */
 export function publishedItem(itemKey: string): WorkshopItem | undefined {
 	const id = fromItems[itemKey];
