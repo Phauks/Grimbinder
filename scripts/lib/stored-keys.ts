@@ -110,6 +110,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:one-night-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:one-night-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:spyfall-game:v1': { home: 'device', why: 'a game being played' },
+	'grim-games:room-needs:answered': {
+		home: 'device',
+		why: "this tab's answers about a room's Workshop items, for the session"
+	},
 	'grim-games:spyfall-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:undercover-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },

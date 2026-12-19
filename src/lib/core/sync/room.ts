@@ -35,6 +35,7 @@ import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
+import type { RoomNeed } from './room-needs.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import {
@@ -136,6 +137,8 @@ export interface RoomState {
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
 	art?: RoomArt;
+	/** The Workshop items the Storyteller's game uses, at its versions (room-needs.ts). */
+	needs?: RoomNeed[];
 	/** A game with no Storyteller the room runs itself (room-party.ts), or its lobby. */
 	party?: RoomParty;
 }
@@ -358,6 +361,7 @@ export function playerView(
 	if (room.choosing) view.choosing = true;
 	if (room.seatingOpen) view.seatingOpen = true;
 	if (room.art) view.art = room.art;
+	if (room.needs) view.needs = room.needs;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const party = partyPlayerView(room, memberId, Date.now(), present);

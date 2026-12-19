@@ -67,14 +67,12 @@ import { BoardLook } from './board-look.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
-import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
-import { offerArt } from '#lib/features/art/room-offer.ts';
-import type { RoomArt } from '#lib/core/sync/room-art.ts';
 import { tableState } from './table-state.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
 import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { followOffers } from './host-offers.svelte.ts';
 import { RolesShown } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { applySeats, boardPlaces, grantSit } from './host-seating.ts';
@@ -155,6 +153,8 @@ export class RoomHost {
 	/** The same, for the grimoire sent to other devices to follow; only #publish writes it. */
 	#table = $state.raw<{ gameId: string; state: PublicGameState }>();
 	#script: Script | undefined;
+	/** Names the room the Workshop items the game uses again (host-offers.svelte.ts). */
+	#resendNeeds = (): void => {};
 	/** The room has answered this device as its host, so it knows the Storyteller's account. */
 	#viewed = false;
 	/** Waiting for the room to know the account and the game; see `onceLinked`. */
@@ -315,14 +315,12 @@ export class RoomHost {
 				this.#script = script;
 				this.#socket?.send({ type: 'script', script });
 			});
-			// The character art this device shows, offered to the phones (Trevor, 2026-12-17).
-			$effect(() => {
-				const pack = characterArt.active;
-				const stored = readStored<StoredRoom>(STORAGE_KEY);
-				if (this.status !== 'open' || !this.code || stored?.code !== this.code) return;
-				const send = (art: RoomArt | null) => this.#socket?.send({ type: 'art', art }) ?? false;
-				void offerArt(this.code, stored.key, pack, send);
-			});
+			// The character art and Workshop items offered to the phones (host-offers.svelte.ts).
+			this.#resendNeeds = followOffers(
+				() => game.game,
+				() => (this.status === 'open' ? this.code : undefined),
+				(message) => this.#socket?.send(message) ?? false
+			);
 		});
 	}
 
@@ -744,6 +742,7 @@ export class RoomHost {
 		this.#sendEnded();
 		if (this.#choosing) this.#socket?.send({ type: 'choosing', on: true });
 		if (this.#script) this.#socket?.send({ type: 'script', script: this.#script });
+		this.#resendNeeds();
 		this.listing.resend();
 		this.#sendGrimoire();
 	}

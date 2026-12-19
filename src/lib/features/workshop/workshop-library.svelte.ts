@@ -23,7 +23,8 @@ import {
 	chooseScript,
 	currentScript,
 	forgetScript,
-	recentScripts
+	recentScripts,
+	restoreScripts
 } from '#lib/features/scripts/current-script.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -49,6 +50,9 @@ function read(): Record<string, Downloaded> {
 }
 
 let downloads = $state.raw<Record<string, Downloaded>>(read());
+// A downloaded script is there while the saved scripts hold it, so they are read from storage
+// on any page that asks (an item's page, a public game's Needs), not only the Library's.
+if (typeof window !== 'undefined') void restoreScripts();
 
 /** Whether what `entry` points at is still on this device. */
 function present(entry: Downloaded): boolean {
@@ -119,6 +123,23 @@ async function saveArt(file: unknown): Promise<string> {
 export function libraryVersion(id: string): number | undefined {
 	const entry = downloads[id];
 	return entry && present(entry) ? entry.version : undefined;
+}
+
+/**
+ * The Workshop item, and its version, that the Library's `kind` item `ref` was downloaded as;
+ * undefined for one made on this device or from elsewhere. A room names what its game uses by
+ * it (core/sync/room-needs.ts).
+ */
+export function workshopItemOf(
+	kind: WorkshopKind,
+	ref: string
+): { id: string; version: number } | undefined {
+	for (const [id, entry] of Object.entries(downloads)) {
+		if (entry.kind === kind && entry.ref === ref && present(entry)) {
+			return { id, version: entry.version };
+		}
+	}
+	return undefined;
 }
 
 /** Why a downloaded file couldn't be added. */
