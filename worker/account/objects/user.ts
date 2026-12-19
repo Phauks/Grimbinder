@@ -217,6 +217,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return this.user();
 	}
 
+	/** Whether the account has a password, so sign-in offers it. */
+	async hasPassword(): Promise<boolean> {
+		return this.sql.exec('SELECT 1 FROM password WHERE id = 1').toArray().length > 0;
+	}
+
 	/** Whether `password` is this account's. False when it has none. */
 	async checkPassword(password: string): Promise<boolean> {
 		const row = this.sql

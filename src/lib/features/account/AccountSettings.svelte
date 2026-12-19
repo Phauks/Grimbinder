@@ -31,6 +31,9 @@
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
 
+	/** In the Profile's Account sheet, which has its own title and frame. */
+	let { inSheet = false }: { inSheet?: boolean } = $props();
+
 	let linkError = $state('');
 	let sessions = $state.raw<DeviceSession[] | undefined>(undefined);
 	let sessionsError = $state('');
@@ -380,11 +383,8 @@
 				</div>
 			</div>
 		{:else}
-			<section class="card" aria-labelledby="sign-in">
-				<h2 id="sign-in">{t('account.signIn.title')}</h2>
-				<p class="muted">{t('account.signIn.intro')}</p>
-				<SignInPanel notice={linkError} />
-			</section>
+			<!-- In the sheet the sheet's frame is the card; on the page the form brings its own. -->
+			<SignInPanel notice={linkError} bare={inSheet} />
 		{/if}
 	</ErrorBoundary>
 </div>
@@ -517,24 +517,6 @@
 		text-align: end;
 		font-variant-numeric: tabular-nums;
 	}
-	h2 {
-		margin: 0 0 var(--space-2);
-		font-size: var(--section-title-size);
-	}
-	.card {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-4);
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		background: var(--card-background);
-	}
-	.card h2 {
-		margin: 0;
-	}
-	/* Label, value, and the value's edit button (or nothing). */
-	/* A value with no button after it. */
-	/* What people read and type exactly, in the plain account font (Trevor, 2026-10-18). */
 	.muted {
 		margin: 0;
 	}
