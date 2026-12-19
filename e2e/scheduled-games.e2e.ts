@@ -1,3 +1,4 @@
+import { pageAction } from './page-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
 
@@ -107,8 +108,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 
 	// Its poster can still change it, but not its host.
 	await poster.page.reload();
-	await poster.page.getByRole('button', { name: 'Game actions' }).tap();
-	await poster.page.getByRole('menuitem', { name: 'Edit' }).tap();
+	await (await pageAction(poster.page, 'Edit')).tap();
 	const form = poster.page.getByTestId('schedule-form');
 	await expect(form.getByRole('combobox', { name: 'Host' })).toBeDisabled();
 	await form.getByLabel('Name').fill(`${name} 2`);
@@ -116,8 +116,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	await expect(poster.page.getByRole('heading', { level: 1 })).toHaveText(`${name} 2`);
 
 	// Cancelled, its page says so.
-	await poster.page.getByRole('button', { name: 'Game actions' }).tap();
-	await poster.page.getByRole('menuitem', { name: 'Cancel this game' }).tap();
+	await (await pageAction(poster.page, 'Cancel this game')).tap();
 	await poster.page
 		.getByRole('alertdialog', { name: 'Cancel this game?' })
 		.getByRole('button', { name: 'Confirm' })

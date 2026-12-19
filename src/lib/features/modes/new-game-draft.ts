@@ -16,8 +16,9 @@ export interface NewGameDraft {
 	/** Standard's script choice and player count (NewGame.svelte). */
 	edition?: string;
 	players?: number;
-	/** The mode and its rules (GameModesPanel.svelte). */
+	/** The modes and rules picked (GameModesPanel.svelte): the first mode, the others, the rules. */
 	modeId?: string;
+	stackedModeIds?: string[];
 	ruleIds?: string[];
 	switchChoices?: Record<string, boolean>;
 	banned?: string[];
@@ -53,6 +54,7 @@ export function readDraft(): NewGameDraft {
 		edition: text(r.edition),
 		players: number(r.players),
 		modeId: text(r.modeId),
+		stackedModeIds: strings(r.stackedModeIds),
 		ruleIds: strings(r.ruleIds),
 		switchChoices: switches,
 		banned: strings(r.banned),

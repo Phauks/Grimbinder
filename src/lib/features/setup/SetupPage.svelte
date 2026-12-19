@@ -61,7 +61,10 @@
 	import PlayerCountSheet from './PlayerCountSheet.svelte';
 	import SetupBar from './SetupBar.svelte';
 	import SetupDealt from './SetupDealt.svelte';
-	import SetupActions from './SetupActions.svelte';
+	import BagSettings from './BagSettings.svelte';
+	import JoinButton from './JoinButton.svelte';
+	import { arrangeSeats } from './arrange-seats.ts';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { buildErrors, setupWarningMessages } from './build-check.ts';
 	import { setupSelection } from './selection.svelte.ts';
@@ -539,17 +542,28 @@
 	}
 </script>
 
-<Page title={t('setup.characters')} sideFlow iconActions>
-	{#snippet actions()}<!-- Seating from here (Trevor, 2026-10-31: players sit and count off while the
-			Storyteller picks characters). --><SetupActions
-			{port}
-			from="setup"
-			seatingDisabled={!ready}
+<Page title={t('setup.characters')} sideFlow>
+	{#snippet actions()}{#if port.openGame}<JoinButton
+				game={port.openGame}
+			/>{/if}<!-- Seating
+			from here (Trevor, 2026-10-31: players sit and count off while the Storyteller picks
+			characters). --><IconButton
+			icon="arrange"
+			label={t('room.seating.title')}
+			disabled={!ready || !game}
+			onclick={() => void arrangeSeats(port, 'setup')}
 		/>{/snippet}
-	{#snippet subtitle()}<GameAndScript {game} {script} />{/snippet}
 	{#snippet side()}
 		<ErrorBoundary area="setup">
-			<GameOptions {port} />
+			<!-- The game, its script and every setting for it in one card, so one cog (Trevor,
+				2026-12-18: settings go in their section, the header keeps one row). -->
+			<PageSection title={t('setup.game')} card>
+				<div class="game-card">
+					<GameAndScript {game} {script} />
+					<GameOptions {port} />
+					<BagSettings {port} />
+				</div>
+			</PageSection>
 			<!-- Who has connected, as players' phones see it (Trevor, 2026-10-29). -->
 			<SetupCandles {game} />
 			<PlayerCountSheet
@@ -765,6 +779,10 @@
 </ConfirmDialog>
 
 <style>
+	.game-card {
+		display: grid;
+		gap: var(--space-2);
+	}
 	.off {
 		opacity: 0.4;
 	}

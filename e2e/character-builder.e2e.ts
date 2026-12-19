@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { openTab } from './tabs.ts';
+import { expectPageAction, pageAction } from './page-actions.ts';
 
 // The Character builder in Prepare (Trevor, 2026-10-17): make a homebrew character, save it on
 // the device, find it in the Library, and put it on a script with the Script builder.
@@ -181,28 +182,35 @@ test('a setup change shows only its own controls, and Changes setup follows it',
 	await expect(changes).toBeChecked();
 });
 
-// One trash in the header (Trevor, 2026-10-18: "two delete buttons"): it clears an unsaved
+// One trash in the header's ⋯ (Trevor, 2026-10-18: "two delete buttons"): it clears an unsaved
 // character, and deletes the saved one once there is one.
-test('one trash button clears a new character and deletes a saved one', async ({ page }) => {
+test('one trash item clears a new character and deletes a saved one', async ({ page }) => {
 	await page.goto('/build-character');
-	const header = page.getByRole('main');
-	const trash = () =>
-		header.getByRole('button', { name: /^(Clear the character|Delete the saved character)$/ });
-	await expect(trash()).toHaveCount(1);
-	await expect(header.getByRole('button', { name: 'Clear the character' })).toBeDisabled();
+	const trash = /^(Clear the character|Delete the saved character)$/;
+	const countTrash = async () => {
+		const items = page.getByRole('menuitem', { name: trash });
+		await pageAction(page, trash);
+		const count = await items.count();
+		await page.keyboard.press('Escape');
+		// Closed before the next look, so a closing menu isn't taken for an open one.
+		await expect(items).toHaveCount(0);
+		return count;
+	};
+	expect(await countTrash()).toBe(1);
+	await expectPageAction(page, 'Clear the character', false);
 
 	await page.getByTestId('character-name').fill('Candle Snuffer');
 	await page.getByTestId('character-ability').fill('You start knowing a candle.');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
-	await expect(trash()).toHaveCount(1);
-	await header.getByRole('button', { name: 'Delete the saved character' }).tap();
+	expect(await countTrash()).toBe(1);
+	await (await pageAction(page, 'Delete the saved character')).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
 
-	await header.getByRole('button', { name: 'Clear the character' }).tap();
+	await (await pageAction(page, 'Clear the character')).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('character-name')).toHaveValue(GIVEN_NAME);
-	await expect(header.getByRole('button', { name: 'Clear the character' })).toBeDisabled();
+	await expectPageAction(page, 'Clear the character', false);
 });
 
 // The clauses official abilities use most, after the opening (Trevor, 2026-10-18): who is
@@ -258,13 +266,8 @@ test('a saved character goes into a new character collection', async ({ page }) 
 // Cancel asks before throwing changes away.
 test('the Script builder builds and edits a character without leaving', async ({ page }) => {
 	await page.goto('/build-script');
-	const newCharacter = page.getByRole('button', { name: 'New character', exact: true });
-	// In the header's controls with Save (Trevor, 2026-10-18), not a line in the builder: the
-	// controls may wrap on a phone, but all sit above the character search.
-	const name = (await page.getByRole('searchbox', { name: 'Search characters' }).boundingBox())!;
-	const box = (await newCharacter.boundingBox())!;
-	expect(box.y + box.height).toBeLessThanOrEqual(name.y);
-	await newCharacter.tap();
+	// In the header's ⋯ with Save (Trevor, 2026-10-18 and 2026-12-18), not a line in the builder.
+	await (await pageAction(page, 'New character')).tap();
 	let builder = page.getByRole('dialog', { name: 'New character' });
 	await expect(builder.getByTestId('character-name')).toHaveValue(GIVEN_NAME);
 	await builder.getByTestId('character-name').fill('Moth Keeper');
@@ -306,7 +309,7 @@ test('Save is in the header and Download shows the JSON first', async ({ page })
 	await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
-	await page.getByRole('button', { name: 'Download character JSON' }).tap();
+	await (await pageAction(page, 'Download character JSON')).tap();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByTestId('builder-json')).toContainText('Wick Trimmer');
 	await expect(dialog.getByRole('button', { name: 'Copy JSON' })).toBeVisible();
@@ -360,7 +363,7 @@ test('picks where a character wakes from the night stages', async ({ page }) => 
 	await page.reload();
 	await openTab(page, 'Night');
 	await expect(stage('Minions')).toHaveAttribute('aria-expanded', 'true');
-	await page.getByRole('button', { name: 'Download character JSON' }).tap();
+	await (await pageAction(page, 'Download character JSON')).tap();
 	await expect(page.getByRole('dialog').getByTestId('builder-json')).toContainText('"minions"');
 });
 

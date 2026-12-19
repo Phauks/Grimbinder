@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { openModesAndRules } from './new-game.ts';
+import { pageAction } from './page-actions.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
@@ -95,10 +97,11 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 		'dead-wake'
 	);
 	await page.goto('/new');
-	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
-	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
-	await expect(page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true })).toBeVisible();
+	// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
+	const picks = await openModesAndRules(page);
+	await expect(
+		picks.getByRole('checkbox', { name: 'Dead Wake (Beta)', includeHidden: true })
+	).toHaveCount(1);
 });
 
 test('a problem keeps Save off and is listed with where it is', async ({ page }) => {
@@ -134,12 +137,19 @@ test('changing a setting of a part that is off turns it on, and each setting lin
 
 test('opens a built-in mode as a copy to start from', async ({ page }) => {
 	await page.goto('/build-mode');
-	await page.getByRole('button', { name: 'Open a mode or rule' }).tap();
+	await (await pageAction(page, 'Open a mode or rule')).tap();
 	const open = page.getByTestId('saved-modes');
 	await open.getByText('Whale Buffet', { exact: true }).tap();
 	const builder = page.getByTestId('mode-builder');
 	await expect(builder.getByRole('textbox', { name: /^Id/ })).toHaveValue(/-copy$/);
 	await expect(builder.getByRole('textbox', { name: /^Name/ })).toHaveValue('Whale Buffet');
+	// The output lists the app's own modes and rules it conflicts with, played together
+	// (Trevor, 2026-12-17: they stack, and the conflicts are shown).
+	const clashes = page.getByTestId('mode-builder-clashes');
+	if (!(await clashes.isVisible())) await page.getByRole('tab', { name: /^Output/ }).tap();
+	await expect(clashes.locator('li').filter({ hasText: 'Sushi Buffet' })).toContainText(
+		'Both change'
+	);
 });
 
 // Request feature (Trevor, 2026-11-01): the Report form opens as an enhancement request

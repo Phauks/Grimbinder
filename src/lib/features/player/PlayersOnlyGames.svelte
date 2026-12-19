@@ -6,12 +6,21 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import type { LocalTownVisit } from './local-town.svelte.ts';
 	import { openPlayersOnly } from './open-players-only.ts';
-	import { playersOnlyGames, playersOnlyLine as line } from './players-only-games.svelte.ts';
+	import { tablePlayCard, tablePlayHref } from '#lib/features/history/table-play-links.ts';
+	import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
+	import {
+		playersOnlyGames,
+		playersOnlyLine as line,
+		type PlayersOnlyGame
+	} from './players-only-games.svelte.ts';
 
 	/**
 	 * Join game's Players only (plan M55, Trevor 2026-11-05: "they should also show up
 	 * differently in the resume game area"): each town this phone keeps with no Storyteller,
-	 * newest first, with its seats and deaths. A tap opens its Grim tab again.
+	 * newest first, with its seats and deaths. A tap opens its Grim tab again. Games played
+	 * without a board that are still going on this device (word games, One Night, the election
+	 * games) are here too, with their players (Trevor, 2026-12-18, from the Clocktower-only
+	 * audit): a tap opens the game's own screen.
 	 */
 	const lastSeen = $derived(
 		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
@@ -20,6 +29,15 @@
 	/** Each town with seats whose script this phone can still load. */
 	const games = $derived(playersOnlyGames());
 	const key = (visit: LocalTownVisit) => visit.key;
+	/** Read once, as Join game opens: these change only on the games' own screens. */
+	const plays = tablePlays().filter((p) => tablePlayHref(p.game));
+	type Row = { at: number; town: PlayersOnlyGame } | { at: number; play: TablePlay };
+	const rows = $derived<Row[]>(
+		[
+			...games.map((town) => ({ at: town.visit.at, town })),
+			...plays.map((play) => ({ at: play.at, play }))
+		].sort((a, b) => b.at - a.at)
+	);
 </script>
 
 <!-- Opens and closes from its heading, as As player and As Storyteller do. -->
@@ -27,21 +45,30 @@
 	title={t('player.local.title')}
 	collapsible
 	storageKey="continue.players-only"
-	count={games.length}
+	count={rows.length}
 >
-	{#if games.length === 0}
+	{#if rows.length === 0}
 		<NoneState />
 	{:else}
 		<ul class="games" data-testid="players-only-games">
-			{#each games as game (key(game.visit))}
+			{#each rows as row ('town' in row ? key(row.town.visit) : `table:${row.play.game}`)}
 				<li>
-					<ResumeGameRow
-						name={game.script.name}
-						logo={scriptLogo(game.script)}
-						line={line(game.seats, game.dead)}
-						when={lastSeen.format(game.visit.at)}
-						onclick={() => void openPlayersOnly(game.script, game.source)}
-					/>
+					{#if 'town' in row}
+						{@const game = row.town}
+						<ResumeGameRow
+							name={game.script.name}
+							logo={scriptLogo(game.script)}
+							line={line(game.seats, game.dead)}
+							when={lastSeen.format(game.visit.at)}
+							onclick={() => void openPlayersOnly(game.script, game.source)}
+						/>
+					{:else}
+						<ResumeGameRow
+							{...tablePlayCard(row.play)}
+							when={lastSeen.format(row.play.at)}
+							href={tablePlayHref(row.play.game)}
+						/>
+					{/if}
 				</li>
 			{/each}
 		</ul>
