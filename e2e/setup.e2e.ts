@@ -858,6 +858,7 @@ test('the names come before the token, marking shared names and phones with no n
 test('a player whose phone sleeps stays in the names list', async ({ page, browser }, testInfo) => {
 	// Bug report #3 (2026-10-27): a name left the list while the player's screen was off or the
 	// app was in the background. A closed page drops its connection the same way.
+	test.slow(); // Two phones join the room (about 18 s alone; a busy CI runner passed 30 s).
 	await selectionFor(page, 5);
 	const setup = new URL(page.url()).pathname;
 	await page.goto(setup.replace(/\/setup$/, '/room'));

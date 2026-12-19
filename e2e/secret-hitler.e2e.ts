@@ -116,7 +116,7 @@ async function phoneJoins(browser: Browser, testInfo: TestInfo, code: string, na
 
 async function joinAs(phone: Page, name: string): Promise<void> {
 	await phone.getByRole('textbox', { name: 'Your name' }).fill(name);
-	await phone.getByTestId('election-join').tap();
+	await phone.getByRole('button', { name: 'Join', exact: true }).tap();
 	await expect(phone.getByTestId('election-lobby')).toContainText(name);
 }
 

@@ -11,7 +11,7 @@ import { checkGames } from './games.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { partsOfGame, readGameParts } from '#lib/core/data/ruleset/read.ts';
+import { partsOfGame, readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import {
 	FILE_SECTIONS,
@@ -72,14 +72,20 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	if (value.games !== undefined) add('games', 'a game of its own changes no other game');
 	checkFile(value, FILE_SECTIONS, add, known);
 	const read = new Issues();
+	const categories = readCategories(value.categories, 'categories', read);
 	const game = readGameParts(value.game, 'game', read, true);
 	addAll(read, add);
 	const rules = readRules(value, add, known);
 	if (issues.length > 0 || !game) return { ok: false, issues };
-	return {
-		ok: true,
-		game: { ...value, kind: 'game', game, ...(rules ? { rules } : {}) } as unknown as GameFile
+	const file: Record<string, unknown> = {
+		...value,
+		kind: 'game',
+		game,
+		...(rules ? { rules } : {})
 	};
+	if (categories?.length) file.categories = categories;
+	else delete file.categories;
+	return { ok: true, game: file as unknown as GameFile };
 }
 
 /** The parts of its game a mode or rule changes, each checked against its own spec. */
@@ -219,8 +225,12 @@ function checkFile(
 	if (typeof value.id !== 'string' || !ID.test(value.id))
 		add('id', 'must be lower-case letters, digits and dashes');
 	if (typeof value.name !== 'string' || !value.name.trim()) add('name', 'must be a name');
-	// A game of its own changes no other game (`parseGame`).
-	if (fileKind(value) !== 'game') checkGames(value.games, add);
+	// A game of its own changes no other game (`parseGame`), and only a game is listed under
+	// categories.
+	if (fileKind(value) !== 'game') {
+		checkGames(value.games, add);
+		if (value.categories !== undefined) add('categories', 'only a game of its own has categories');
+	}
 	if (value.about !== undefined && typeof value.about !== 'string') add('about', 'must be text');
 	if (value.revision !== undefined && !Number.isInteger(value.revision))
 		add('revision', 'must be a whole number');

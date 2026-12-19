@@ -79,9 +79,21 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:achievement-sets:v1': {
+		home: 'device',
+		why: 'achievement sets added to the Library from the Workshop or a file'
+	},
+	'grim-games:achievements-shown:v1': {
+		home: 'device',
+		why: 'which earned achievements this device shows on the profile'
+	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
+	'grim-games:kept-transcripts:v1': {
+		home: 'device',
+		why: 'transcript lines this device heard, kept after a game only when the Storyteller chose'
+	},
 	'grim-games:character-art:v1': {
 		home: 'device',
 		why: 'the art pack this device shows (Trevor, 2026-12-17: per device)'
@@ -93,6 +105,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:cheese-thief-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:fake-artist-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:election-play-on:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:favourite-games:v1': { home: 'device', why: 'games starred on this device' },
 	'grim-games:fake-artist-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:table-records:v1': {
 		home: 'device',
@@ -105,6 +118,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:one-night-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:one-night-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:spyfall-game:v1': { home: 'device', why: 'a game being played' },
+	'grim-games:room-needs:answered': {
+		home: 'device',
+		why: "this tab's answers about a room's Workshop items, for the session"
+	},
 	'grim-games:spyfall-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:undercover-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },

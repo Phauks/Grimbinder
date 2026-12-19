@@ -9,6 +9,7 @@
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
+import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
@@ -22,7 +23,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 /**
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
  * art pack a picture for each of some characters, a background one of the app's scenes with
- * its settings, 2026-12-18, a sound pack recordings for a game's moments, 2026-12-18).
+ * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18; a sound pack
+ * recordings for a game's moments, 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -33,7 +35,8 @@ export const WORKSHOP_KINDS = [
 	'collection',
 	'art-pack',
 	'background',
-	'sound-pack'
+	'sound-pack',
+	'achievements'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
@@ -146,7 +149,7 @@ export interface WorkshopItem {
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
-	/** How many characters a collection holds or an art pack pictures, or a sound pack's sounds. */
+	/** How many characters a collection holds, an art pack pictures, a set achievements, or a sound pack sounds. */
 	count?: number;
 }
 
@@ -175,6 +178,8 @@ export interface WorkshopPage {
 	favourite: boolean;
 	/** The signed-in account published it. */
 	mine: boolean;
+	/** An admin hid it after a report: only its author and admins see its page, and nobody can download it. */
+	hidden: boolean;
 }
 
 /** `GET /api/workshop/items`: every listed item, most downloaded first. */
@@ -214,22 +219,22 @@ export function workshopItemHref(id: string): string {
 	return `/workshop/${id}`;
 }
 
+/** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
+export type WorkshopAction = 'download' | 'file' | 'favourite' | 'remove' | 'hide';
+
 /** The path of one item, or of one of its actions. */
-export function itemPath(
-	id: string,
-	action?: 'download' | 'file' | 'favourite' | 'remove'
-): string {
+export function itemPath(id: string, action?: WorkshopAction): string {
 	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
 }
 
 /** The item id and action a path names, for the Worker; undefined for any other path. */
-export function parseItemPath(
-	path: string
-): { id: string; action?: 'download' | 'file' | 'favourite' | 'remove' } | undefined {
+export function parseItemPath(path: string): { id: string; action?: WorkshopAction } | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove))?$/.exec(path);
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove|hide))?$/.exec(
+			path
+		);
 	if (!match) return undefined;
-	const action = match[2] as 'download' | 'file' | 'favourite' | 'remove' | undefined;
+	const action = match[2] as WorkshopAction | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 
@@ -261,6 +266,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'art-pack') return readArtPack(file).ok;
 	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (kind === 'sound-pack') return readSoundPack(file).ok;
+	if (kind === 'achievements') return readAchievementSet(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);
@@ -293,6 +299,9 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 		return { count: Object.keys(file.pictures).length };
 	}
 	if (kind === 'sound-pack' && Array.isArray(file.sounds)) return { count: file.sounds.length };
+	if (kind === 'achievements' && Array.isArray(file.achievements)) {
+		return { count: file.achievements.length };
+	}
 	return {};
 }
 

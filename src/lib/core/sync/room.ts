@@ -10,7 +10,7 @@
 import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
-import type { ProfileDetail } from '#lib/core/profile/index.ts';
+import type { ProfileDetail, ShownAchievement } from '#lib/core/profile/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import { feedbackView, type MemberFeedback } from './room-feedback.ts';
@@ -35,6 +35,7 @@ import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
+import type { RoomNeed } from './room-needs.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import {
@@ -74,6 +75,8 @@ export interface RoomMember {
 	/** The tag-line and details on their profile (Trevor, 2026-11-01); absent when they wrote none. */
 	tagline?: string;
 	details?: ProfileDetail[];
+	/** The earned achievements they show on their profile (2026-12-18); absent when none. */
+	achievements?: ShownAchievement[];
 	/**
 	 * The game on the table when this phone was last connected. A phone that sleeps or goes to
 	 * the background stays in that game's name lists (`HostView.away`) until it comes back.
@@ -136,6 +139,8 @@ export interface RoomState {
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
 	art?: RoomArt;
+	/** The Workshop items the Storyteller's game uses, at its versions (room-needs.ts). */
+	needs?: RoomNeed[];
 	/** A game with no Storyteller the room runs itself (room-party.ts), or its lobby. */
 	party?: RoomParty;
 }
@@ -358,6 +363,7 @@ export function playerView(
 	if (room.choosing) view.choosing = true;
 	if (room.seatingOpen) view.seatingOpen = true;
 	if (room.art) view.art = room.art;
+	if (room.needs) view.needs = room.needs;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const party = partyPlayerView(room, memberId, Date.now(), present);

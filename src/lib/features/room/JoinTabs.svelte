@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PublicGamesList from '#lib/features/public-games/PublicGamesList.svelte';
+	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -35,6 +36,8 @@
 	]}
 >
 	{#snippet panel(value)}
-		{#if value === 'private'}{@render privateTab()}{:else}<PublicGamesList />{/if}
+		{#if value === 'private'}{@render privateTab()}{:else}<PublicGamesList />
+			<!-- Public games scheduled ahead (plan M117). -->
+			<ComingUp list="public" />{/if}
 	{/snippet}
 </Tabs>

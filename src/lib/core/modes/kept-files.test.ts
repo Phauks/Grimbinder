@@ -157,7 +157,7 @@ describe('a whole game written before revision 24', () => {
 
 	it('keeps calling them Jinxes, from before a game named its Interaction Overrides', () => {
 		const terms = { host: 'Moderator', elimination: 'Lynch', role: 'Card', board: 'Table' };
-		const old = readGameFile({ ...game, game: { ...game.game, terms }, revision: 28 });
+		const old = readGameFile({ ...game, game: { ...game.game, terms }, revision: 29 });
 		expect(old.ok && old.game.game.terms).toEqual({
 			...terms,
 			override: 'Jinx',

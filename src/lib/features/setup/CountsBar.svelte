@@ -134,7 +134,7 @@
 			type="button"
 			class="cell"
 			data-type={type}
-			data-type-band={typeTone(type)}
+			data-type-band={typeTone(type, analysis.ruleset)}
 			data-ok={ok ? '' : undefined}
 			aria-haspopup="dialog"
 			title={t('setup.countInfo', { type: typePlural(type) })}

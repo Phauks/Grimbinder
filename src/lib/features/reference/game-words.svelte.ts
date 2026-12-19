@@ -10,6 +10,7 @@ import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/ro
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { CharacterType } from '#lib/core/data/types.ts';
+import { typeTone, type TypeTone } from '#lib/core/data/character-type.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 
@@ -39,6 +40,11 @@ export function useGameWords(get: () => Ruleset | undefined): void {
 			preferences.game = BOTC.id;
 		};
 	});
+}
+
+/** A character type's colour family in the current game: its starting alignment's. */
+export function gameTypeTone(type: CharacterType): TypeTone | undefined {
+	return typeTone(type, active);
 }
 
 /** Every character type, the current game's first, in the order lists show them. */

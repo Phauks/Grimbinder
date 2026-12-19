@@ -3,11 +3,12 @@
  * public table and asks the Storyteller for a name and a seat. The phone's key is its own
  * secret, kept on the device, so it is the same member when it comes back.
  */
+import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
-import { sameDetails } from '#lib/core/profile/index.ts';
+import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import {
@@ -316,6 +317,7 @@ export class RoomPlayer {
 	 */
 	async sendLook(): Promise<void> {
 		const { avatar, frame, flavour: tagline, details } = playerSettings.current;
+		const achievements = achievementSets.profile;
 		const picture = await this.#picture();
 		const me = this.view?.me;
 		if (
@@ -324,10 +326,19 @@ export class RoomPlayer {
 			me.frame === frame &&
 			me.picture === picture &&
 			me.tagline === tagline &&
-			sameDetails(me.details, details)
+			sameDetails(me.details, details) &&
+			sameAchievements(me.achievements, achievements)
 		)
 			return;
-		const look = JSON.stringify([this.view?.gameId, avatar, frame, picture, tagline, details]);
+		const look = JSON.stringify([
+			this.view?.gameId,
+			avatar,
+			frame,
+			picture,
+			tagline,
+			details,
+			achievements
+		]);
 		if (look === this.#lastLook) return;
 		const sent = this.#socket.send({
 			type: 'look',
@@ -335,7 +346,8 @@ export class RoomPlayer {
 			...(frame ? { frame } : {}),
 			...(picture ? { picture } : {}),
 			...(tagline ? { tagline } : {}),
-			...(details?.length ? { details } : {})
+			...(details?.length ? { details } : {}),
+			...(achievements.length ? { achievements } : {})
 		});
 		if (sent) this.#lastLook = look;
 	}

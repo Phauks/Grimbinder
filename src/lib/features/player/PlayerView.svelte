@@ -83,6 +83,7 @@
 	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
+	import NeedsAsk from '#lib/features/room/NeedsAsk.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
@@ -607,6 +608,7 @@
 		</div>{/if}
 </div>
 <StorytellerSoundsAsk />
+{#if callRoom}<NeedsAsk code={callRoom?.code ?? ''} needs={callRoom?.view?.needs} />{/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
 
 <!-- Overlays go beside the Page, not inside it. -->

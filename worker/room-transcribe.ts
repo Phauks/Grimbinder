@@ -58,8 +58,19 @@ export function transcribeAvailable(env: TranscribeRoomEnv): boolean {
 }
 
 export async function loadTranscribe(ctx: DurableObjectState): Promise<TranscribeState> {
-	return (await ctx.storage.get<TranscribeState>(STATE_KEY)) ?? newTranscribeState();
+	return { ...newTranscribeState(), ...(await ctx.storage.get<TranscribeState>(STATE_KEY)) };
 }
+
+/** The transcription switches the room takes: the Storyteller's two, and each person's own. */
+export type TranscribeSwitch = Extract<
+	VoiceClientMessage,
+	{ type: 'voice-transcribe' | 'voice-transcribe-keep' | 'voice-transcribe-me' }
+>;
+
+export const isTranscribeSwitch = (message: VoiceClientMessage): message is TranscribeSwitch =>
+	message.type === 'voice-transcribe' ||
+	message.type === 'voice-transcribe-keep' ||
+	message.type === 'voice-transcribe-me';
 
 /** Tells each voice socket whether transcription is on, whether it opted in, and who is heard. */
 export async function tellTranscribing(
@@ -75,6 +86,7 @@ export async function tellTranscribing(
 			type: 'voice-transcribing',
 			available,
 			on: available && state.on,
+			kept: state.kept,
 			me: state.optedIn.includes(speaker),
 			speakers: Object.keys(streams)
 		});
@@ -86,10 +98,15 @@ export async function transcribeMessage(
 	ctx: DurableObjectState,
 	env: TranscribeRoomEnv,
 	speaker: string,
-	message: Extract<VoiceClientMessage, { type: 'voice-transcribe' | 'voice-transcribe-me' }>
+	message: TranscribeSwitch
 ): Promise<boolean> {
 	if (!transcribeAvailable(env)) return false;
 	const state = await loadTranscribe(ctx);
+	if (message.type === 'voice-transcribe-keep') {
+		if (state.kept === message.on) return false;
+		await ctx.storage.put(STATE_KEY, { ...state, kept: message.on });
+		return true;
+	}
 	const next: TranscribeState =
 		message.type === 'voice-transcribe-me'
 			? optIn(state, speaker, message.on)

@@ -405,8 +405,8 @@ test('Join game folds As player and As Storyteller, and boxes the room code', as
 	const player = page.getByRole('button', { name: /As player/ });
 	await player.tap();
 	await expect(player).toHaveAttribute('aria-expanded', 'false');
-	// Only Players only's None is left showing (plan M55).
-	await expect(page.getByText('None', { exact: true }).filter({ visible: true })).toHaveCount(1);
+	// Only Coming up's None (plan M117) and Players only's (plan M55) are left showing.
+	await expect(page.getByText('None', { exact: true }).filter({ visible: true })).toHaveCount(2);
 
 	const form = page.locator('form.code-form');
 	await expect(form).toHaveCSS('border-top-style', 'solid');
