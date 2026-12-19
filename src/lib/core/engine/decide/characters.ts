@@ -56,6 +56,8 @@ export const CHARACTERS_DECIDERS: Deciders<
 	| 'ClearOverride'
 	| 'AddRuleCharacter'
 	| 'RemoveRuleCharacter'
+	| 'AddRule'
+	| 'RemoveRule'
 	| 'SetPretend'
 > = {
 	SetPretend(game, command, ctx, warn) {
@@ -479,6 +481,23 @@ export const CHARACTERS_DECIDERS: Deciders<
 			return [];
 		}
 		return [{ type: 'RuleCharacterRemoved', characterId: command.characterId }];
+	},
+
+	AddRule(game, command, _ctx, warn) {
+		const kept = game.rules?.find((r) => r.id === command.rule.id);
+		if (kept && JSON.stringify(kept) === JSON.stringify(command.rule)) {
+			warn('no-change', `${command.rule.name} is already in play`);
+			return [];
+		}
+		return [{ type: 'RuleAdded', rule: structuredClone(command.rule) }];
+	},
+
+	RemoveRule(game, command, _ctx, warn) {
+		if (!game.rules?.some((r) => r.id === command.ruleId)) {
+			warn('no-change', `${command.ruleId} is not in play`);
+			return [];
+		}
+		return [{ type: 'RuleRemoved', ruleId: command.ruleId }];
 	}
 };
 

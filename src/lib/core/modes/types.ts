@@ -7,6 +7,7 @@
  */
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
+import type { RuleToken } from '#lib/core/model/game-rule.ts';
 import type { GameVersion } from './games.ts';
 import type { CAMPAIGN_ENDS, LinkValue, SectionValue } from './setup-spec.ts';
 
@@ -54,6 +55,8 @@ export type BetweenGamesRule = SectionValue<'betweenGames'>;
 export type TravellersRule = SectionValue<'travellers'>;
 export type SeatsRule = SectionValue<'seats'>;
 export type DeathsRule = SectionValue<'deaths'>;
+
+export type { RuleToken };
 
 export type CampaignEnd = (typeof CAMPAIGN_ENDS)[number];
 
@@ -205,30 +208,6 @@ export interface SpecialRule {
 	group?: string;
 	/** How the rule shows as a token on the board, as a Fabled or Loric does (`rule-token.ts`). */
 	token?: RuleToken;
-}
-
-/**
- * A rule's token, in the fields of TPI's script format for a character (script-schema.json), so
- * a script can carry it as a Fabled or Loric entry and get it back: its ability line, its
- * reminder tokens, its picture and its night steps. Its id, name and type are the file's.
- */
-export interface RuleToken {
-	ability: string;
-	flavor?: string;
-	/** True when it changes setup. */
-	setup?: boolean;
-	reminders?: string[];
-	remindersGlobal?: string[];
-	/** Its picture's link, or links. An official one uses the app's own icon. */
-	image?: string | string[];
-	/** Its place in the first night's order, and the Storyteller's text there. */
-	firstNight?: number;
-	firstNightReminder?: string;
-	/** Its place in other nights' order, and the Storyteller's text there. */
-	otherNight?: number;
-	otherNightReminder?: string;
-	/** TPI's special app features, as a character's `special`. */
-	special?: unknown[];
 }
 
 /**

@@ -357,6 +357,33 @@ describe('rule characters', () => {
 	});
 });
 
+describe('special rules in play', () => {
+	// M103 step 2 (Trevor, 2026-12-18): a rule file is added or removed at any time, as a Fabled
+	// is, and the game keeps it whole.
+	const rule = (text: string) => ({
+		id: 'whisper-rule',
+		name: 'Whispers',
+		setup: { text: [text] },
+		rules: { deadKeepAbilities: { deadLose: ['demon'], livingLose: [] } }
+	});
+
+	it('keeps each rule added, replaces one added again, and removes it', () => {
+		const { session, ctx } = newGame(names);
+		const s = run(session, ctx, { type: 'AddRule', rule: rule('One.') });
+		expect(s.game.rules).toEqual([rule('One.')]);
+		expect(warned(s, ctx, { type: 'AddRule', rule: rule('One.') })).toEqual(['no-change']);
+		const changed = run(s, ctx, { type: 'AddRule', rule: rule('Two.') });
+		expect(changed.game.rules).toEqual([rule('Two.')]);
+		const removed = run(changed, ctx, { type: 'RemoveRule', ruleId: 'whisper-rule' });
+		expect(removed.game).not.toHaveProperty('rules');
+		expect(warned(removed, ctx, { type: 'RemoveRule', ruleId: 'whisper-rule' })).toEqual([
+			'no-change'
+		]);
+		// Undo brings it back, as it does any change.
+		expect(undo(removed).game.rules).toEqual([rule('Two.')]);
+	});
+});
+
 describe('cause of death', () => {
 	it('marks a player dead with an optional cause, and coming back clears it', () => {
 		const { session, ctx, seats } = newGame(names);

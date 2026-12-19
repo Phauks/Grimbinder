@@ -22,6 +22,8 @@ export const CHARACTERS_REDUCERS: Reducers<
 	| 'OverrideCleared'
 	| 'RuleCharacterAdded'
 	| 'RuleCharacterRemoved'
+	| 'RuleAdded'
+	| 'RuleRemoved'
 > = {
 	CharacterAssigned(game, event) {
 		return updateSeat(game, event.seatId, (seat) => {
@@ -111,6 +113,21 @@ export const CHARACTERS_REDUCERS: Reducers<
 			...seat,
 			overrides: seat.overrides.filter((o) => o.field !== event.field)
 		}));
+	},
+	// A rule the game has is replaced where it stands; a new one goes last.
+	RuleAdded(game, event) {
+		const rules = game.rules ?? [];
+		const at = rules.findIndex((r) => r.id === event.rule.id);
+		return {
+			...game,
+			rules: at < 0 ? [...rules, event.rule] : rules.map((r, i) => (i === at ? event.rule : r))
+		};
+	},
+	RuleRemoved(game, event) {
+		const rules = (game.rules ?? []).filter((r) => r.id !== event.ruleId);
+		const next: Game = { ...game, rules };
+		if (!rules.length) delete next.rules;
+		return next;
 	},
 	RuleCharacterAdded(game, event) {
 		if (game.ruleCharacters.includes(event.characterId)) return game;

@@ -11,6 +11,7 @@ import type {
 	DeadKeepAbilities,
 	NightWake
 } from '#lib/core/data/character-rules.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
 import type { CharacterId, CharacterName, CharacterType } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
@@ -29,17 +30,14 @@ export interface RuleSource {
 	rules: CharacterRules;
 }
 
-/** A mode or special rule file with a rules block, as the game keeps it. */
-export interface RuleFile {
-	id: string;
-	name: string;
-	rules?: CharacterRules;
-	setup: { text?: readonly string[] };
-}
+/** A mode or special rule file with a rules block, as the game keeps it (`GameRule`). */
+export type RuleFile = GameRule;
 
 /**
  * The game's rule sources, in order: each Fabled and Loric in play with a rules block (as it
- * is in the game, `rulesFor`), then each file with one, in the order given.
+ * is in the game, `rulesFor`), then each special rule the game keeps (`Game.rules`, added in
+ * play), then each file it is played with, in the order given, less those the game keeps its
+ * own copy of.
  */
 export function ruleSources(
 	game: Game,
@@ -50,17 +48,20 @@ export function ruleSources(
 		const rules = rulesFor(game, id, characters);
 		return rules ? [{ id, name: characters.get(id)?.name ?? id, rules }] : [];
 	});
-	const fileSources = files.flatMap((file): RuleSource[] =>
-		file.rules
-			? [
-					{
-						id: file.id,
-						name: file.name,
-						...(file.setup.text?.length ? { text: file.setup.text } : {}),
-						rules: file.rules
-					}
-				]
-			: []
+	const kept = game.rules ?? [];
+	const keptIds = new Set(kept.map((r) => r.id));
+	const fileSources = [...kept, ...files.filter((f) => !keptIds.has(f.id))].flatMap(
+		(file): RuleSource[] =>
+			file.rules
+				? [
+						{
+							id: file.id,
+							name: file.name,
+							...(file.setup.text?.length ? { text: file.setup.text } : {}),
+							rules: file.rules
+						}
+					]
+				: []
 	);
 	return [...characterSources, ...fileSources];
 }

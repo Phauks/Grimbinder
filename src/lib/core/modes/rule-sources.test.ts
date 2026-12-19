@@ -154,6 +154,16 @@ describe('rule sources', () => {
 	});
 	const cast = ['imp', 'poisoner', 'chef', 'empath', 'washerwoman'];
 
+	it('reads the rules the game keeps before the files it is played with', () => {
+		const { session } = castGame(cast);
+		const kept = { ...TRAINED_KILLER, name: 'Trained Killer (kept)' };
+		const game = { ...session.game, rules: [kept] };
+		expect(ruleSources(game, characters, [WARRENS, TRAINED_KILLER]).map((s) => s.name)).toEqual([
+			'Trained Killer (kept)',
+			'The Warrens'
+		]);
+	});
+
 	it('lists the Fabled and Loric in play first, then the files, each by name', () => {
 		const { session } = castGame(cast);
 		const { game, lookup } = withFabled(session.game, PHANTOM_DETECTIVES.rules);

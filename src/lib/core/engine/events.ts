@@ -7,6 +7,7 @@
  */
 import type { Alignment, CharacterId, Script, PlayerName } from '#lib/core/data/index.ts';
 import type { DayMark } from '#lib/core/data/parts/day-mark.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
 import type { CounterTime } from '#lib/core/data/parts/counter.ts';
 import type { DayReminderOverride, NightStepOverride } from '#lib/core/model/overrides.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
@@ -124,6 +125,8 @@ export type GameEvent =
 	| { type: 'DayReminderOverrideRemoved'; index: number }
 	| { type: 'RuleCharacterAdded'; characterId: CharacterId }
 	| { type: 'RuleCharacterRemoved'; characterId: CharacterId }
+	| { type: 'RuleAdded'; rule: GameRule }
+	| { type: 'RuleRemoved'; ruleId: string }
 	| { type: 'BluffsSet'; set: number; characterIds: CharacterId[] }
 	| { type: 'BluffSetRemoved'; set: number }
 	| { type: 'BluffSetRenamed'; set: number; name: string }
