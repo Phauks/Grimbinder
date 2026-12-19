@@ -1,7 +1,10 @@
 <script lang="ts">
-	import type { NightMarker } from '#lib/core/data/index.ts';
 	import PlayerNightOrder from '#lib/features/player/PlayerNightOrder.svelte';
-	import type { PlayerNight, PlayerNightEntry } from '#lib/features/player/player-script.ts';
+	import {
+		teamInfoEntry,
+		type PlayerNight,
+		type PlayerNightEntry
+	} from '#lib/features/player/player-script.ts';
 	import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.ts';
 
 	/**
@@ -24,7 +27,7 @@
 				.upcoming(night)
 				.flatMap((step): PlayerNightEntry[] =>
 					step.kind === 'marker'
-						? [{ kind: 'marker', id: step.id as NightMarker }]
+						? [step.team !== undefined ? teamInfoEntry(step) : { kind: 'marker', id: step.id }]
 						: step.character
 							? [{ kind: 'character', character: step.character, text: step.reminder }]
 							: []

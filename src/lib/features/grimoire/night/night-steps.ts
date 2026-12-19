@@ -5,10 +5,10 @@
  */
 import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
 import type { Alignment } from '#lib/core/data/types.ts';
-import type { GameData, NightMarker } from '#lib/core/data/index.ts';
+import type { GameData } from '#lib/core/data/index.ts';
 import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 import { diedSinceNewDay, revivedSinceNewDay } from '#lib/core/rules/night/night-numbers.ts';
-import { MARKER_TEXT, type NightStep } from '#lib/core/rules/night/night-order.ts';
+import { MARKER_TEXT, isNightMarker, type NightStep } from '#lib/core/rules/night/night-order.ts';
 import { SETUP_ALIGNMENT_STEP } from '#lib/core/rules/setup/setup-alignment.ts';
 import {
 	TRAVELLER_ALIGNMENT_STEP,
@@ -29,11 +29,13 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 /** What a step's name needs: a player's night order passes its markers and characters too. */
 export type NamedStep = Pick<
 	NightStep,
-	'id' | 'kind' | 'character' | 'title' | 'again' | 'pretend'
+	'id' | 'kind' | 'character' | 'title' | 'again' | 'pretend' | 'team'
 >;
 
 export function stepName(step: NamedStep): string {
-	if (step.kind === 'marker') return MARKER_TEXT[step.id as NightMarker].name;
+	// A game's own team info step carries its name (team-info.ts).
+	if (step.kind === 'marker')
+		return isNightMarker(step.id) ? MARKER_TEXT[step.id].name : (step.title ?? step.id);
 	// A second wake for a player who acts twice (`withActsTwiceSteps`) says "again".
 	const again = step.again ? ' again' : '';
 	// A step the pretend evil team acts out says so (Trevor, 2026-11-02: "Fake").
