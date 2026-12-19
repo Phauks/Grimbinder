@@ -101,6 +101,7 @@ import ph_flag_bold from '~icons/ph/flag-bold';
 import ph_flask_bold from '~icons/ph/flask-bold';
 import ph_floppy_disk_bold from '~icons/ph/floppy-disk-bold';
 import ph_flower_bold from '~icons/ph/flower-bold';
+import ph_flower_lotus_bold from '~icons/ph/flower-lotus-bold';
 import ph_folder_bold from '~icons/ph/folder-bold';
 import ph_folder_open_bold from '~icons/ph/folder-open-bold';
 import ph_folder_simple_bold from '~icons/ph/folder-simple-bold';
@@ -183,6 +184,7 @@ import ph_pencil_simple_bold from '~icons/ph/pencil-simple-bold';
 import ph_pencil_simple_line_bold from '~icons/ph/pencil-simple-line-bold';
 import ph_person_simple_walk_bold from '~icons/ph/person-simple-walk-bold';
 import ph_phone_x_bold from '~icons/ph/phone-x-bold';
+import ph_plant_bold from '~icons/ph/plant-bold';
 import ph_play_bold from '~icons/ph/play-bold';
 import ph_play_circle_bold from '~icons/ph/play-circle-bold';
 import ph_plus_bold from '~icons/ph/plus-bold';
@@ -378,6 +380,7 @@ const icons: IconMap = {
 	'ph:flask-bold': ph_flask_bold,
 	'ph:floppy-disk-bold': ph_floppy_disk_bold,
 	'ph:flower-bold': ph_flower_bold,
+	'ph:flower-lotus-bold': ph_flower_lotus_bold,
 	'ph:folder-bold': ph_folder_bold,
 	'ph:folder-open-bold': ph_folder_open_bold,
 	'ph:folder-simple-bold': ph_folder_simple_bold,
@@ -460,6 +463,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-bold': ph_pencil_simple_line_bold,
 	'ph:person-simple-walk-bold': ph_person_simple_walk_bold,
 	'ph:phone-x-bold': ph_phone_x_bold,
+	'ph:plant-bold': ph_plant_bold,
 	'ph:play-bold': ph_play_bold,
 	'ph:play-circle-bold': ph_play_circle_bold,
 	'ph:plus-bold': ph_plus_bold,

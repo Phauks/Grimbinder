@@ -20,6 +20,11 @@
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { profileDialog } from './profile-dialog.svelte.ts';
 	import ProfileAchievements from '#lib/features/achievements/ProfileAchievements.svelte';
+	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
+	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 
 	/**
 	 * The player's Profile (Trevor, 2026-10-27): who they are at every table, apart from how
@@ -41,8 +46,21 @@
 	let screenHeight = $state(0);
 	const words = $derived({
 		...(playerSettings.current.flavour ? { tagline: playerSettings.current.flavour } : {}),
-		...(playerSettings.current.details ? { details: playerSettings.current.details } : {})
+		...(playerSettings.current.details ? { details: playerSettings.current.details } : {}),
+		...(achievementSets.profile.length ? { achievements: achievementSets.profile } : {})
 	});
+
+	/** Search, open on the Workshop's laurels (Trevor, 2026-12-18: laurels moved there). */
+	const findLaurels = {
+		get label() {
+			return t('player.frameFind');
+		},
+		onclick: () => {
+			keepSearchKind('laurel');
+			profileDialog.open = false;
+			void goto(resolve('/scripts'));
+		}
+	};
 
 	/**
 	 * The room a seat shown by itself needs round it, as a share of its size, so the widest
@@ -102,7 +120,8 @@
 				</div>{/if}
 		</div>
 		<div class="choices">
-			<!-- The laurel round this player's seat token, sent with their initials (L4, A1). -->
+			<!-- The laurel round this player's seat token, sent with their initials (L4, A1): the
+			     app's frames and the laurels in their Library (2026-12-18). -->
 			<SettingFrame
 				label={t('player.frame')}
 				colourLabel={t('player.frameColour')}
@@ -112,6 +131,8 @@
 				onChange={(next) =>
 					playerSettings.update({ frame: next === DEFAULT_FRAME ? undefined : next })}
 				{face}
+				laurels={libraryLaurels.list}
+				find={findLaurels}
 				testid="player-frame-setting"
 			/>
 			<!-- The player's own picture on their seat (2026-10-27). -->

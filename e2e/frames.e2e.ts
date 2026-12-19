@@ -1,9 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openSettingsDialog, theMenu } from './shell.ts';
 import { openTheme } from './theme.ts';
+import { oliveFrame, withOlive } from './laurels.ts';
 
 // Laurels round seat tokens (L4, A1): each player's own pick in their Profile. The fixed
 // frames are laurel forms, and the Storyteller's Board default is gone (Trevor, 2026-10-27).
+// Laurels themselves come from the Library (Trevor, 2026-12-18): Olive is put there first.
+
+test.beforeEach(async ({ page }) => withOlive(page));
 
 /**
  * Opens the Profile from the button beside Settings' X (Trevor, 2026-10-27): its own dialog,
@@ -141,13 +145,15 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 
 	// A new form keeps the colour.
 	await choose(page, 'Your laurel', 'Olive');
-	await expect(preview.locator('svg[data-frame="laurel-olive-minion"]')).toBeAttached();
+	await expect(preview.locator(`svg[data-frame="${oliveFrame('minion')}"]`)).toBeAttached();
 	await choose(page, 'Color', 'Red');
 	// The colour shows as itself, not drawn as a laurel (Trevor, 2026-10-28).
 	await expect(tiles(page, 'Color').locator('.dot').first()).toBeAttached();
 	await expect(tiles(page, 'Color').locator('svg[data-frame]')).toHaveCount(0);
 	await choose(page, 'Motion', 'Clockwise shimmer');
-	await expect(preview.locator('svg[data-frame="laurel-olive-demon~shimmer-cw"]')).toBeAttached();
+	await expect(
+		preview.locator(`svg[data-frame="${oliveFrame('demon', 'shimmer-cw')}"]`)
+	).toBeAttached();
 	await expect(preview.locator('[data-shimmer]')).toBeAttached();
 
 	await page.reload();
@@ -156,7 +162,9 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 	await expect(again.getByTestId('player-frame-setting')).toContainText('Red');
 	await expect(again.getByTestId('player-frame-setting')).toContainText('Clockwise shimmer');
 	await expect(
-		again.getByTestId('profile-preview').locator('svg[data-frame="laurel-olive-demon~shimmer-cw"]')
+		again
+			.getByTestId('profile-preview')
+			.locator(`svg[data-frame="${oliveFrame('demon', 'shimmer-cw')}"]`)
 	).toBeAttached();
 });
 
@@ -173,7 +181,7 @@ test('every motion can be picked and keeps the laurel (Trevor, 2026-10-28)', asy
 		['Flicker', 'flicker']
 	]) {
 		await choose(page, 'Motion', name);
-		await expect(preview.locator(`svg[data-frame="laurel-olive-gold~${id}"]`)).toBeAttached();
+		await expect(preview.locator(`svg[data-frame="${oliveFrame('gold', id)}"]`)).toBeAttached();
 	}
 	await choose(page, 'Motion', 'Twinkle');
 	await expect(preview.locator('.sparkle')).toHaveCount(6);
@@ -195,7 +203,9 @@ test('tapping the seat in the Profile shows the profile as others see it, over t
 	await dialog.getByRole('button', { name: 'See your profile as others do' }).tap();
 	const shown = page.getByTestId('player-profile');
 	await expect(shown).toBeVisible();
-	await expect(shown.locator('svg[data-frame^="laurel-olive"]')).toBeAttached();
+	await expect(
+		shown.locator(`svg[data-frame^="${oliveFrame('gold').replace(/-gold$/, '')}"]`)
+	).toBeAttached();
 	const others = page.getByRole('dialog', { name: 'Pixelation' });
 	await expect(others).toBeVisible();
 	// Over the Profile: the Profile underneath has not moved.
@@ -379,7 +389,7 @@ test('no frame or motion paints over the face', async ({ page }) => {
 	await choose(page, 'Your laurel', 'None');
 	await expect(async () => expect(await inner()).toEqual(await inner())).toPass();
 	const bare = await inner();
-	for (const form of ['Scalloped', 'Laurel']) {
+	for (const form of ['Scalloped', 'Olive']) {
 		await choose(page, 'Your laurel', form);
 		for (const motion of ['None', 'Shimmer', 'Clockwise shimmer']) {
 			await choose(page, 'Motion', motion);
@@ -406,7 +416,7 @@ test("the Profile's seat changes laurel without the arrival grow-in", async ({ p
 			}
 		}).observe(document.body, { subtree: true, childList: true, attributes: true });
 	});
-	for (const form of ['Laurel', 'Olive', 'None', 'Simple ring']) {
+	for (const form of ['Vines', 'Olive', 'None', 'Simple ring']) {
 		await choose(page, 'Your laurel', form);
 	}
 	await choose(page, 'Motion', 'Pulse');
@@ -440,4 +450,15 @@ test('in a profile, a Regrow laurel draws in once rather than again every few se
 	await dialog.getByRole('button', { name: 'See your profile as others do' }).tap();
 	await expect(page.getByTestId('player-profile').locator('[data-motion="regrow"]')).toBeAttached();
 	expect(await repeats('[data-testid="player-profile"]')).toEqual(['1']);
+});
+
+// Laurels come from the Workshop (Trevor, 2026-12-18): the last tile opens Search on them.
+test('Find in Workshop opens Search on the Workshop laurels', async ({ page }) => {
+	await page.goto('/');
+	const dialog = await openProfile(page);
+	await choose(page, 'Your laurel', 'Olive');
+	await tiles(page, 'Your laurel').getByRole('button', { name: 'Find in Workshop' }).tap();
+	await expect(dialog).toBeHidden();
+	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page.getByTestId('search-kind')).toContainText('Laurels');
 });

@@ -101,6 +101,7 @@ import ph_flag_thin from '~icons/ph/flag-thin';
 import ph_flask_thin from '~icons/ph/flask-thin';
 import ph_floppy_disk_thin from '~icons/ph/floppy-disk-thin';
 import ph_flower_thin from '~icons/ph/flower-thin';
+import ph_flower_lotus_thin from '~icons/ph/flower-lotus-thin';
 import ph_folder_thin from '~icons/ph/folder-thin';
 import ph_folder_open_thin from '~icons/ph/folder-open-thin';
 import ph_folder_simple_thin from '~icons/ph/folder-simple-thin';
@@ -183,6 +184,7 @@ import ph_pencil_simple_thin from '~icons/ph/pencil-simple-thin';
 import ph_pencil_simple_line_thin from '~icons/ph/pencil-simple-line-thin';
 import ph_person_simple_walk_thin from '~icons/ph/person-simple-walk-thin';
 import ph_phone_x_thin from '~icons/ph/phone-x-thin';
+import ph_plant_thin from '~icons/ph/plant-thin';
 import ph_play_thin from '~icons/ph/play-thin';
 import ph_play_circle_thin from '~icons/ph/play-circle-thin';
 import ph_plus_thin from '~icons/ph/plus-thin';
@@ -378,6 +380,7 @@ const icons: IconMap = {
 	'ph:flask-thin': ph_flask_thin,
 	'ph:floppy-disk-thin': ph_floppy_disk_thin,
 	'ph:flower-thin': ph_flower_thin,
+	'ph:flower-lotus-thin': ph_flower_lotus_thin,
 	'ph:folder-thin': ph_folder_thin,
 	'ph:folder-open-thin': ph_folder_open_thin,
 	'ph:folder-simple-thin': ph_folder_simple_thin,
@@ -460,6 +463,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-thin': ph_pencil_simple_line_thin,
 	'ph:person-simple-walk-thin': ph_person_simple_walk_thin,
 	'ph:phone-x-thin': ph_phone_x_thin,
+	'ph:plant-thin': ph_plant_thin,
 	'ph:play-thin': ph_play_thin,
 	'ph:play-circle-thin': ph_play_circle_thin,
 	'ph:plus-thin': ph_plus_thin,

@@ -11,6 +11,7 @@
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
@@ -22,7 +23,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 /**
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
  * art pack a picture for each of some characters, a background one of the app's scenes with
- * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18).
+ * its settings, 2026-12-18; achievements a set for one game, a laurel the settings of a
+ * wreath, Trevor 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -33,7 +35,8 @@ export const WORKSHOP_KINDS = [
 	'collection',
 	'art-pack',
 	'background',
-	'achievements'
+	'achievements',
+	'laurel'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
@@ -233,8 +236,11 @@ export function parseItemPath(
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 
-/** Kinds that fit any game, so an item of them may name a game or none: a background fits any board. */
-export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background'];
+/**
+ * Kinds that fit any game, so an item of them may name a game or none: a background fits any
+ * board, a laurel any seat.
+ */
+export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background', 'laurel'];
 
 /** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
@@ -258,6 +264,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'art-pack') return readArtPack(file).ok;
 	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (kind === 'achievements') return readAchievementSet(file).ok;
+	if (kind === 'laurel') return readLaurelFile(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);

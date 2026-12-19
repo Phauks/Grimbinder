@@ -327,6 +327,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// Workshop items worn round your seat, picked in the Profile (Trevor, 2026-12-18).
+				id: 'laurels',
+				icon: 'laurel',
+				title: 'showcase.laurels',
+				line: 'showcase.laurelsLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'friends',
 				icon: 'friends',
 				title: 'showcase.friends',

@@ -96,6 +96,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:character-lab:v1': { home: 'device', why: "an admin's Character Lab bench" },
 	'grim-games:checked-characters:v1': { home: 'device', why: 'a setup in progress' },
+	'grim-games:laurels:v1': {
+		home: 'device',
+		why: 'laurels added to the Library from the Workshop or a file'
+	},
 	'grim-games:setup-selection': { home: 'device', why: 'a setup in progress' },
 	'grim-games:cheese-thief-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:cheese-thief-setup:v1': { home: 'device', why: 'last options on this device' },
@@ -106,11 +110,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'records of word, table and election games ended here, for History'
 	},
-	'grim-games:backgrounds:library:v1': {
-		home: 'device',
-		why: 'Workshop backgrounds added on this device (library-backgrounds)'
-	},
-	'grim-games:*-played-on:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:imposter-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:imposter-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:insider-game:v1': { home: 'device', why: 'a game being played' },

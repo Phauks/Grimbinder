@@ -3,6 +3,10 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { readAchievementSet, type AchievementSet } from '#lib/core/achievements/index.ts';
+	import { readLaurelFile, type FrameId, type LaurelFile } from '#lib/core/frames/index.ts';
+	import LaurelPreview from '#lib/features/laurels/LaurelPreview.svelte';
+	import { laurelFrame } from '#lib/features/laurels/laurel-frame.ts';
+	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import {
 		readBackgroundFile,
 		type BackgroundScene
@@ -74,6 +78,10 @@
 					const read = readBackgroundFile((await fetchItemFile(id)).file);
 					if (read.ok) scene = read.file.scene;
 				} else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
+				else if (page.item.kind === 'laurel') {
+					const read = readLaurelFile((await fetchItemFile(id)).file);
+					if (read.ok) laurel = read.laurel;
+				}
 			} catch (e) {
 				problem = errorMessage(e);
 			}
@@ -98,6 +106,17 @@
 	}
 
 	const item = $derived(page?.item);
+
+	/** A laurel's wreath, tried on round the player's own avatar (Trevor, 2026-12-18). */
+	let laurel = $state.raw<LaurelFile | undefined>();
+	let laurelPicked = $state<FrameId>();
+
+	/** Makes it this player's laurel, in the colour and motion tried here, adding it first. */
+	async function useAsLaurel() {
+		if (!laurel || !(current || (await download()))) return;
+		playerSettings.update({ frame: laurelFrame(laurel, laurelPicked) });
+		toast(t('workshop.usedAsLaurel'));
+	}
 
 	/**
 	 * An achievements set's own achievements, read from its file uncounted (Trevor, 2026-12-18),
@@ -202,7 +221,8 @@
 		<dd><a class="link" href={profileHref(i.author)}>{i.author}</a></dd>
 		{#if i.kind !== 'game'}
 			<dt>{t('workshop.fact.game')}</dt>
-			<dd>{itemGameName(i.game)}</dd>
+			<!-- A laurel or background fits any game. -->
+			<dd>{i.game ? itemGameName(i.game) : t('workshop.playersAny')}</dd>
 		{/if}
 		{#if i.type !== undefined}
 			<dt>{t('workshop.filter.type')}</dt>
@@ -243,7 +263,7 @@
 		<span class="sub">
 			{#if item}
 				<Icon name={KIND_ICON[item.kind]} />
-				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game'
+				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game' || !item.game
 					? ''
 					: ` · ${itemGameName(item.game)}`}
 			{:else}
@@ -282,7 +302,14 @@
 							: t('workshop.update', { version: item.version })}
 					</Button>
 				{/if}
-				{#if item?.kind === 'background'}
+				{#if item?.kind === 'laurel'}
+					<Button
+						variant="accent"
+						icon="laurel"
+						disabled={busy || !laurel}
+						onclick={() => void useAsLaurel()}>{t('workshop.useAsLaurel')}</Button
+					>
+				{:else if item?.kind === 'background'}
 					<Button
 						variant="accent"
 						icon="boardSettings"
@@ -323,6 +350,15 @@
 						params={shown.params}
 						onChange={(params) => (scene = { ...shown, params } as BackgroundScene)}
 					/>
+				{/if}
+			</PageSection>
+		{/if}
+		{#if page.item.kind === 'laurel'}
+			<PageSection title={t('workshop.preview')}>
+				{#if laurel}
+					<LaurelPreview {laurel} bind:picked={laurelPicked} />
+				{:else}
+					<NoneState />
 				{/if}
 			</PageSection>
 		{/if}

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
+import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme } from './theme.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
@@ -534,6 +535,48 @@ test('an achievements set is published, lists its achievements and downloads', a
 		.getByTestId('library-table')
 		.getByRole('button', { name: new RegExp(`^${name}`) });
 	await expect(row).toHaveAttribute('data-kind', 'achievements');
+});
+
+// Laurels are Workshop items (Trevor, 2026-12-18: "Laurels should be moved to workshop"),
+// tried on round your own avatar on their page before they are worn.
+test('a laurel is published, tried on its page and worn', async ({ browser }) => {
+	const author = await signedIn(browser, 'wreaths');
+	const stamp = Date.now().toString(36);
+	const name = `Olive ${stamp}`;
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'olive.laurel.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify({ ...OLIVE, id: `olive-${stamp}`, name }))
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await expect(opened.getByTestId('laurel-seat').locator('svg[data-frame]')).toBeAttached();
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const itemUrl = new URL(author.page.url()).pathname;
+
+	const { page } = await signedIn(browser, 'wearer');
+	await page.goto(itemUrl);
+	const preview = page.getByTestId('laurel-preview');
+	const seat = preview.getByTestId('laurel-seat');
+	await expect(seat.locator(`svg[data-frame="${oliveFrame('gold')}"]`)).toBeAttached();
+	// Its colour, tried here, goes with it.
+	await preview.getByRole('group', { name: 'Color' }).getByRole('button', { name: 'Red' }).tap();
+	await expect(seat.locator(`svg[data-frame="${oliveFrame('demon')}"]`)).toBeAttached();
+	await page.getByRole('button', { name: 'Use as your laurel' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => JSON.parse(localStorage.getItem('grim-games:player-settings:v1') ?? '{}').frame
+			)
+		)
+		.toBe(oliveFrame('demon'));
 });
 
 // A download keeps its version until Update, which shows What's new first and replaces the

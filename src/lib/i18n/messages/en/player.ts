@@ -121,6 +121,7 @@ export const player = {
 	'player.profile': 'Profile',
 	'player.frame': 'Your laurel',
 	'player.frameColour': 'Color',
+	'player.frameFind': 'Find in Workshop',
 	'player.flavour': 'Tag-line',
 	'player.characterIcon': 'Character token',
 	'player.editCharacterIcon': 'Change character token',

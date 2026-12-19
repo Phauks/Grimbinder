@@ -6,16 +6,16 @@
 		FRAME_MOTION_NAMES,
 		FRAME_MOTIONS,
 		frameById,
-		restyleFrame,
-		unlockedFrames,
-		type FrameId,
-		type FrameMotion
-	} from '#lib/core/frames/index.ts';
-	import {
+		frameChoices,
 		LAUREL_COLOUR_NAMES,
 		LAUREL_COLOURS,
-		type LaurelColour
-	} from '#lib/core/achievements/index.ts';
+		restyleFrame,
+		type FrameId,
+		type FrameMotion,
+		type LaurelColour,
+		type LaurelFile
+	} from '#lib/core/frames/index.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import FrameDrawing from '#lib/ui/seating/FrameDrawing.svelte';
 
@@ -27,8 +27,9 @@
 	 * as a plain dot, not the laurel drawn in it, which was hard to see (Trevor, 2026-10-28).
 	 * Every fixed frame is a form too (2026-10-27) and any form takes any colour (2026-10-28).
 	 * Colour and motion are there for None too, their tiles disabled, so nothing moves.
-	 * Offers only unlocked forms (all of them while the app is in beta). Regrow draws each tile's
-	 * laurel in once, not again every few seconds (Trevor, 2026-12-16).
+	 * Laurels are the player's own from the Library (Trevor, 2026-12-18: laurels moved to the
+	 * Workshop), after the app's forms, with Find in Workshop last. Regrow draws each
+	 * tile's laurel in once, not again every few seconds (Trevor, 2026-12-16).
 	 */
 	interface Props {
 		label: string;
@@ -39,11 +40,28 @@
 		onChange: (value: FrameId) => void;
 		/** What sits inside each tile's frame: the player's own avatar. */
 		face: Snippet;
+		/** The laurels in the player's Library. */
+		laurels?: readonly LaurelFile[];
+		/** Find in Workshop, a last tile after the forms, with its words. */
+		find?: { label: string; onclick: () => void };
+		/** One laurel's own page: its colour and motion only, open, without the forms. */
+		only?: boolean;
 		testid?: string;
 	}
 
-	let { label, colourLabel, motionLabel, value, defaultValue, onChange, face, testid }: Props =
-		$props();
+	let {
+		label,
+		colourLabel,
+		motionLabel,
+		value,
+		defaultValue,
+		onChange,
+		face,
+		laurels = [],
+		find,
+		only = false,
+		testid
+	}: Props = $props();
 
 	const current = $derived(frameById(value) ?? frameById(defaultValue));
 	const styled = $derived(current?.form !== undefined);
@@ -54,7 +72,7 @@
 	const colour = $derived(current?.colour ?? ownColour);
 	const motion = $derived<FrameMotion>(current?.motion ?? 'none');
 	// Every form in the picked colour and motion, so a new form keeps both.
-	const forms = $derived(unlockedFrames(undefined, current?.colour, motion));
+	const forms = $derived(frameChoices(current?.colour, motion, laurels));
 	const colours = Object.keys(LAUREL_COLOURS) as LaurelColour[];
 	const restyled = (change: { colour?: LaurelColour; motion?: FrameMotion }) =>
 		current ? restyleFrame(current, change).id : value;
@@ -87,18 +105,24 @@
 {/snippet}
 
 <div class="frame-setting" data-testid={testid}>
-	<Collapsible title={label} level={3} startClosed>
-		{#snippet aside()}{@render picked(current?.name ?? '')}{/snippet}
-		<div class="tiles" role="group" aria-label={label} data-testid={testid && `${testid}-forms`}>
-			{#each forms as frame (frame.id)}{@render tile(
-					frame.id,
-					frame.name,
-					frame.id === current?.id,
-					false
-				)}{/each}
-		</div>
-	</Collapsible>
-	<Collapsible title={colourLabel} level={3} startClosed>
+	{#if !only}<Collapsible title={label} level={3} startClosed>
+			{#snippet aside()}{@render picked(current?.name ?? '')}{/snippet}
+			<div class="tiles" role="group" aria-label={label} data-testid={testid && `${testid}-forms`}>
+				{#each forms as frame (frame.id)}{@render tile(
+						frame.id,
+						frame.name,
+						frame.id === current?.id,
+						false
+					)}{/each}
+				{#if find}
+					<button type="button" class="tile find" onclick={find.onclick}>
+						<span class="swatch"><span class="dot find-dot"><Icon name="search" /></span></span>
+						<span class="tile-label">{find.label}</span>
+					</button>
+				{/if}
+			</div>
+		</Collapsible>{/if}
+	<Collapsible title={colourLabel} level={3} startClosed={!only}>
 		{#snippet aside()}{@render picked(LAUREL_COLOUR_NAMES[colour])}{/snippet}
 		<div
 			class="tiles colours"
@@ -122,7 +146,7 @@
 			{/each}
 		</div>
 	</Collapsible>
-	<Collapsible title={motionLabel} level={3} startClosed>
+	<Collapsible title={motionLabel} level={3} startClosed={!only}>
 		{#snippet aside()}{@render picked(FRAME_MOTION_NAMES[motion])}{/snippet}
 		<div
 			class="tiles"
@@ -205,6 +229,15 @@
 		inset: 20%;
 		border: var(--control-border);
 		border-radius: 50%;
+	}
+	/* Find in Workshop: a way out to more laurels, not one to pick. */
+	.find {
+		border-style: dashed;
+	}
+	.find-dot {
+		display: grid;
+		place-items: center;
+		color: var(--on-surface-muted);
 	}
 	.tile-label {
 		text-align: center;

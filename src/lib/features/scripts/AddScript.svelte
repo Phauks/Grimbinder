@@ -14,11 +14,14 @@
 	import {
 		achievementsKey,
 		artKey,
+		laurelKey,
 		modeKey,
 		ruleKey
 	} from '#lib/features/library/library-items.ts';
 	import { isAchievementsFile, readAchievementSet } from '#lib/core/achievements/index.ts';
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
+	import { isLaurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
+	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
@@ -138,6 +141,7 @@
 			if (modeKind) return addMode(json, modeKind);
 			if (isArtPackFile(json)) return addArt(json);
 			if (isAchievementsFile(json)) return addAchievements(json);
+			if (isLaurelFile(json)) return addLaurel(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -197,6 +201,19 @@
 		achievementSets.add(read.set);
 		addOpen = false;
 		onadded?.(achievementsKey(read.set.id));
+	}
+
+	/** A laurel goes into this device's laurels and opens in the Library (2026-12-18). */
+	function addLaurel(json: unknown) {
+		const read = readLaurelFile(json);
+		if (!read.ok) {
+			error = t(`laurels.problem.${read.problem}`);
+			if (!addOpen) toast(t('scripts.add.failed'), error);
+			return;
+		}
+		libraryLaurels.add(read.laurel);
+		addOpen = false;
+		onadded?.(laurelKey(read.laurel.id));
 	}
 
 	/** Adds what the kind confirmation settled on. */

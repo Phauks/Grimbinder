@@ -101,6 +101,7 @@ import ph_flag_duotone from '~icons/ph/flag-duotone';
 import ph_flask_duotone from '~icons/ph/flask-duotone';
 import ph_floppy_disk_duotone from '~icons/ph/floppy-disk-duotone';
 import ph_flower_duotone from '~icons/ph/flower-duotone';
+import ph_flower_lotus_duotone from '~icons/ph/flower-lotus-duotone';
 import ph_folder_duotone from '~icons/ph/folder-duotone';
 import ph_folder_open_duotone from '~icons/ph/folder-open-duotone';
 import ph_folder_simple_duotone from '~icons/ph/folder-simple-duotone';
@@ -183,6 +184,7 @@ import ph_pencil_simple_duotone from '~icons/ph/pencil-simple-duotone';
 import ph_pencil_simple_line_duotone from '~icons/ph/pencil-simple-line-duotone';
 import ph_person_simple_walk_duotone from '~icons/ph/person-simple-walk-duotone';
 import ph_phone_x_duotone from '~icons/ph/phone-x-duotone';
+import ph_plant_duotone from '~icons/ph/plant-duotone';
 import ph_play_duotone from '~icons/ph/play-duotone';
 import ph_play_circle_duotone from '~icons/ph/play-circle-duotone';
 import ph_plus_duotone from '~icons/ph/plus-duotone';
@@ -378,6 +380,7 @@ const icons: IconMap = {
 	'ph:flask-duotone': ph_flask_duotone,
 	'ph:floppy-disk-duotone': ph_floppy_disk_duotone,
 	'ph:flower-duotone': ph_flower_duotone,
+	'ph:flower-lotus-duotone': ph_flower_lotus_duotone,
 	'ph:folder-duotone': ph_folder_duotone,
 	'ph:folder-open-duotone': ph_folder_open_duotone,
 	'ph:folder-simple-duotone': ph_folder_simple_duotone,
@@ -460,6 +463,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-duotone': ph_pencil_simple_line_duotone,
 	'ph:person-simple-walk-duotone': ph_person_simple_walk_duotone,
 	'ph:phone-x-duotone': ph_phone_x_duotone,
+	'ph:plant-duotone': ph_plant_duotone,
 	'ph:play-duotone': ph_play_duotone,
 	'ph:play-circle-duotone': ph_play_circle_duotone,
 	'ph:plus-duotone': ph_plus_duotone,

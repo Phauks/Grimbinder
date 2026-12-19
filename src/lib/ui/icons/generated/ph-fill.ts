@@ -101,6 +101,7 @@ import ph_flag_fill from '~icons/ph/flag-fill';
 import ph_flask_fill from '~icons/ph/flask-fill';
 import ph_floppy_disk_fill from '~icons/ph/floppy-disk-fill';
 import ph_flower_fill from '~icons/ph/flower-fill';
+import ph_flower_lotus_fill from '~icons/ph/flower-lotus-fill';
 import ph_folder_fill from '~icons/ph/folder-fill';
 import ph_folder_open_fill from '~icons/ph/folder-open-fill';
 import ph_folder_simple_fill from '~icons/ph/folder-simple-fill';
@@ -183,6 +184,7 @@ import ph_pencil_simple_fill from '~icons/ph/pencil-simple-fill';
 import ph_pencil_simple_line_fill from '~icons/ph/pencil-simple-line-fill';
 import ph_person_simple_walk_fill from '~icons/ph/person-simple-walk-fill';
 import ph_phone_x_fill from '~icons/ph/phone-x-fill';
+import ph_plant_fill from '~icons/ph/plant-fill';
 import ph_play_fill from '~icons/ph/play-fill';
 import ph_play_circle_fill from '~icons/ph/play-circle-fill';
 import ph_plus_fill from '~icons/ph/plus-fill';
@@ -378,6 +380,7 @@ const icons: IconMap = {
 	'ph:flask-fill': ph_flask_fill,
 	'ph:floppy-disk-fill': ph_floppy_disk_fill,
 	'ph:flower-fill': ph_flower_fill,
+	'ph:flower-lotus-fill': ph_flower_lotus_fill,
 	'ph:folder-fill': ph_folder_fill,
 	'ph:folder-open-fill': ph_folder_open_fill,
 	'ph:folder-simple-fill': ph_folder_simple_fill,
@@ -460,6 +463,7 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-fill': ph_pencil_simple_line_fill,
 	'ph:person-simple-walk-fill': ph_person_simple_walk_fill,
 	'ph:phone-x-fill': ph_phone_x_fill,
+	'ph:plant-fill': ph_plant_fill,
 	'ph:play-fill': ph_play_fill,
 	'ph:play-circle-fill': ph_play_circle_fill,
 	'ph:plus-fill': ph_plus_fill,

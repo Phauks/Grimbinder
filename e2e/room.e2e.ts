@@ -1,4 +1,5 @@
 import { expectInRoom } from './player-status.ts';
+import { oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
@@ -24,6 +25,9 @@ import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
 import { withMotion } from './motion.ts';
+
+/** Olive in red: a laurel's id carries its wreath, so the room needs no download. */
+const OLIVE_DEMON = oliveFrame('demon');
 
 // Share's Players tab in a live room (07-accounts-and-multi-device.md §4.2): a phone gives its
 // name, the Storyteller picks its seat, and the seat is named in the grimoire. There is no
@@ -2686,13 +2690,13 @@ test("a player's initials and frame go on their seat, until a guess covers their
 			}
 		}).observe(document.body, { subtree: true, childList: true, attributes: true });
 	});
-	await phone.evaluate(() => {
+	await phone.evaluate((frame) => {
 		const key = 'grim-games:player-settings:v1';
 		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
-		localStorage.setItem(key, JSON.stringify({ ...settings, frame: 'laurel-olive-demon' }));
-	});
+		localStorage.setItem(key, JSON.stringify({ ...settings, frame }));
+	}, OLIVE_DEMON);
 	await phone.reload();
-	await expect(seat.locator('svg[data-frame="laurel-olive-demon"]')).toBeAttached();
+	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
 	await expect(seat.getByTestId('avatar-face')).toHaveText('AK');
 	await expect
 		.poll(() => page.evaluate(() => (window as unknown as { grew: boolean }).grew))

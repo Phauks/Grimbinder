@@ -5,6 +5,7 @@
  * "In your Library".
  */
 import { readAchievementSet } from '#lib/core/achievements/index.ts';
+import { readLaurelFile } from '#lib/core/frames/index.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { loadScript } from '#lib/core/data/script.ts';
@@ -15,6 +16,7 @@ import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
+import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
@@ -37,7 +39,7 @@ interface Downloaded {
 	version: number;
 	/**
 	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's, the background's or the achievements set's id.
+	 * art pack's, the background's, the achievements set's or the laurel's id.
 	 */
 	ref: string;
 }
@@ -75,6 +77,8 @@ function present(entry: Downloaded): boolean {
 			return libraryBackgrounds.get(entry.ref) !== undefined;
 		case 'achievements':
 			return achievementSets.get(entry.ref) !== undefined;
+		case 'laurel':
+			return libraryLaurels.get(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -131,6 +135,14 @@ function saveAchievements(file: unknown): string {
 	}
 	achievementSets.add(read.set);
 	return read.set.id;
+}
+
+/** A downloaded laurel: kept in the Library, which the Profile offers (2026-12-18). */
+function saveLaurel(file: unknown): string {
+	const read = readLaurelFile(file);
+	if (!read.ok) throw new AddError(t(`laurels.problem.${read.problem}`));
+	libraryLaurels.add(read.laurel);
+	return read.laurel.id;
 }
 
 /** The version of item `id` in the Library, or undefined when it isn't there. */
@@ -213,6 +225,8 @@ async function save(
 			});
 		case 'achievements':
 			return saveAchievements(file);
+		case 'laurel':
+			return saveLaurel(file);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}
