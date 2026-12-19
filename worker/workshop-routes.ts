@@ -25,12 +25,15 @@ import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed, type ShareEnv } from './share.ts';
 import { workshop } from './workshop.ts';
 import { connectorScripts } from './workshop-connector.ts';
+import { fileProblem } from './workshop-check.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
 		/** `off` in tests: a connector never asks its site. */
 		OTHER_SITES?: string;
+		/** The app's own files: the official characters a published file is checked against. */
+		ASSETS: Fetcher;
 	};
 
 const TOO_MANY = 'Too many tries. Wait a minute and try again.';
@@ -114,6 +117,9 @@ export async function handleWorkshop(
 		if ((await workshopChecksum(item.file, item.tests)) !== item.checksum) {
 			return fail(400, 'This did not arrive whole. Try again.');
 		}
+		// The same checks the app runs before publishing, so the API can't list what it refuses.
+		const problem = await fileProblem(env.ASSETS, url, item.kind, item.file);
+		if (problem) return fail(400, `This cannot be published: ${problem}`);
 		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
 	}
 

@@ -367,7 +367,9 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 
 /**
  * The publish request in `body`, checked; undefined when any part is missing or wrong. The
- * file's own contents are the app's to check when it opens: here only its shape and size.
+ * file's contents are read by the app's own checks too: the app before publishing and before
+ * the Library, the Worker before it stores it (`worker/workshop-check.ts`). Here only its shape
+ * and size.
  */
 export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!isObject(body)) return undefined;
