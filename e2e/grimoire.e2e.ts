@@ -739,9 +739,9 @@ test('Travellers join as a new seat, and Fabled sit in the corner', async ({ pag
 	await expect(seatLabelled(page, 'Seat 9: no name, Thief')).toBeAttached();
 	await closeSheet(page);
 
-	await menu(page, 'Add Fabled or Loric');
+	await menu(page, 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Spirit of Ivory', exact: true })
 		.tap();
 	const fabled = page
@@ -3255,9 +3255,9 @@ test(
 			.getByRole('button', { name: 'Imp', exact: true })
 			.tap();
 		await closeSheet(page);
-		await menu(page, 'Add Fabled or Loric');
+		await menu(page, 'Add rule');
 		await page
-			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('dialog', { name: 'Add rule' })
 			.getByRole('button', { name: 'Toymaker', exact: true })
 			.tap();
 		const first = await walkTo(page, 'Dusk');
@@ -4050,9 +4050,9 @@ test('a Traveller in play is marked on the script with its player', async ({ pag
 	await expect(setupSheet).toBeHidden();
 	await page.keyboard.press('Escape');
 	await expect(script).toBeHidden();
-	await menu(page, 'Add Fabled or Loric');
+	await menu(page, 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Sentinel', exact: true })
 		.tap();
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
@@ -4781,8 +4781,8 @@ test('a Fabled or Loric holds reminders, asking first for one not its own', asyn
 		.getByRole('button', { name: 'Poisoner', exact: true })
 		.tap();
 	await closeSheet(page);
-	await menu(page, 'Add Fabled or Loric');
-	const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+	await menu(page, 'Add rule');
+	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await adding.getByRole('button', { name: 'Angel', exact: true }).tap();
 	// A drag that starts while the dialog is still closing lands on its backdrop (CI, PR #638).
 	await expect(adding).toBeHidden();
@@ -5010,9 +5010,9 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 test('the Fabled stack and the Loric stack sit side by side in the corner', async ({ page }) => {
 	await startGame(page);
 	for (const name of ['Spirit of Ivory', 'Angel', 'Djinn', 'Bootlegger']) {
-		await menu(page, 'Add Fabled or Loric');
+		await menu(page, 'Add rule');
 		await page
-			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('dialog', { name: 'Add rule' })
 			.getByRole('button', { name, exact: true })
 			.tap();
 	}
@@ -5143,9 +5143,9 @@ test(
 // stormcaught, or, with no one marked, the named good character as not in play.
 async function stormCatcherGame(page: Page) {
 	await startGame(page);
-	await menu(page, 'Add Fabled or Loric');
+	await menu(page, 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Storm Catcher', exact: true })
 		.tap();
 	for (const [number, name] of [
@@ -5928,7 +5928,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	// Arranging seats, Lock seating (plan J38) and Count off (J40) are one Seating mode
 	// (Trevor, 2026-10-31). Travellers choose (L102) comes with Add seat.
 	await expect(pane.getByTestId('pane-seats').getByRole('button')).toHaveText([
-		'Add Fabled or Loric',
+		'Add rule',
 		'Seating'
 	]);
 	await openPane(page, 'Session');
@@ -7940,8 +7940,8 @@ test(
 			.getByRole('button', { name: 'Chef', exact: true })
 			.tap();
 		await closeSheet(page);
-		await menu(page, 'Add Fabled or Loric');
-		const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+		await menu(page, 'Add rule');
+		const adding = page.getByRole('dialog', { name: 'Add rule' });
 		await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
 		await expect(adding).toBeHidden();
 
@@ -7981,8 +7981,8 @@ test(
 				.tap();
 			await closeSheet(page);
 		}
-		await menu(page, 'Add Fabled or Loric');
-		const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+		await menu(page, 'Add rule');
+		const adding = page.getByRole('dialog', { name: 'Add rule' });
 		await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
 		await expect(adding).toBeHidden();
 

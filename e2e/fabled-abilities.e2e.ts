@@ -31,8 +31,8 @@ async function choose(page: Page, number: number, name: string) {
 }
 
 async function addFabled(page: Page, name: string) {
-	await paneButton(page, 'Seats', 'Add Fabled or Loric');
-	const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+	await paneButton(page, 'Seats', 'Add rule');
+	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await adding.getByRole('button', { name, exact: true }).tap();
 	await expect(adding).toBeHidden();
 }

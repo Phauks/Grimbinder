@@ -77,6 +77,7 @@ export const E2E_AREAS: E2eArea[] = [
 		jobs: 2,
 		files: [
 			'acts-twice.e2e.ts',
+			'add-rule.e2e.ts',
 			'bounty-hunter-setup.e2e.ts',
 			'character-changes.e2e.ts',
 			'character-picker.e2e.ts',

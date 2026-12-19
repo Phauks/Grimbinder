@@ -17,9 +17,9 @@ test('a Goal reminder keeps the goal typed on it and shows it to the player', as
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 
-	await paneButton(page, 'Seats', 'Add Fabled or Loric');
+	await paneButton(page, 'Seats', 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Zenomancer', exact: true })
 		.tap();
 	await putReminder(page, 'Goal', 2);
