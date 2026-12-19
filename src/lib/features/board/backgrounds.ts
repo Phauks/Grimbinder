@@ -9,6 +9,7 @@
  */
 import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
 import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
+import { idbStore } from '#lib/ui/idb-store.ts';
 import { unpackPicture } from '#lib/ui/picked-picture.ts';
 
 export type BackgroundChoice =
@@ -31,29 +32,7 @@ const MAX_SIDE = 1920;
 const keyOf = (scope: BackgroundScope) =>
 	scope === 'default' ? 'default' : `game:${scope.gameId}`;
 
-let db: Promise<IDBDatabase> | undefined;
-function open(): Promise<IDBDatabase> {
-	db ??= new Promise((resolve, reject) => {
-		const request = indexedDB.open(DB_NAME, 1);
-		request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-		request.onsuccess = () => resolve(request.result);
-		request.onerror = () => {
-			db = undefined;
-			reject(request.error);
-		};
-	});
-	return db;
-}
-
-async function run<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>) {
-	const tx = (await open()).transaction(STORE, mode);
-	const request = act(tx.objectStore(STORE));
-	return new Promise<T>((resolve, reject) => {
-		tx.oncomplete = () => resolve(request.result);
-		tx.onerror = () => reject(tx.error);
-		tx.onabort = () => reject(tx.error);
-	});
-}
+const choices = idbStore(DB_NAME, STORE);
 
 function parse(raw: unknown): BackgroundChoice | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
@@ -76,7 +55,7 @@ function parse(raw: unknown): BackgroundChoice | undefined {
 export async function readBackground(
 	scope: BackgroundScope
 ): Promise<BackgroundChoice | undefined> {
-	return parse(await run('readonly', (store) => store.get(keyOf(scope))));
+	return parse(await choices.run('readonly', (store) => store.get(keyOf(scope))));
 }
 
 /** A game's background: its own choice, else the default, else none. */
@@ -87,12 +66,12 @@ export async function backgroundFor(gameId: string): Promise<BackgroundChoice> {
 }
 
 export async function saveBackground(scope: BackgroundScope, choice: BackgroundChoice) {
-	await run('readwrite', (store) => store.put(choice, keyOf(scope)));
+	await choices.run('readwrite', (store) => store.put(choice, keyOf(scope)));
 }
 
 /** Forgets a game's own choice, so it follows the default again. */
 export async function clearBackground(scope: BackgroundScope) {
-	await run('readwrite', (store) => store.delete(keyOf(scope)));
+	await choices.run('readwrite', (store) => store.delete(keyOf(scope)));
 }
 
 /**

@@ -6,8 +6,6 @@
  * a phone can't make one its card doesn't allow.
  */
 import type { Actor, PartyRules } from '../party/types.ts';
-import { stoppedClock } from '../word-games/table.ts';
-import { withClock } from './day-clock.ts';
 import {
 	centrePlaces,
 	copy,
@@ -37,14 +35,8 @@ import {
 	type OneNightRole,
 	type OneNightSetup
 } from './one-night.ts';
-import {
-	clockView,
-	fairVote,
-	isPlaces,
-	mostVoted,
-	seatNames,
-	type ClockView
-} from './table-votes.ts';
+import { clockView, isPlaces, seatNames, type ClockView } from './table-votes.ts';
+import { tableDay } from './table-day.ts';
 
 /** A game's setup as the host sends it to the room: the players are whoever joined. */
 export type OneNightTableSetup = Omit<OneNightSetup, 'players'>;
@@ -67,8 +59,8 @@ export type OneNightAction =
 	/** The host starts or stops the day clock. */
 	| { type: 'clock'; run: boolean };
 
-const isSeat = (game: OneNightGame, seat: unknown): seat is number =>
-	Number.isInteger(seat) && (seat as number) >= 0 && (seat as number) < game.players.length;
+const day = tableDay<OneNightGame>({ finished, voted, noOne: true });
+const { isSeat } = day;
 
 /** Still to choose before the first round can end: the Doppelgänger's copy, then any swap. */
 function nightChoicePending(game: OneNightGame, seat: number): boolean {
@@ -79,18 +71,6 @@ function nightChoicePending(game: OneNightGame, seat: number): boolean {
 
 const lookPending = (game: OneNightGame, seat: number): boolean =>
 	!!lookOf(game, seat) && game.choices[seat]?.look === undefined;
-
-/** The seat finishes its round; the day's clock starts when the night ends. */
-function finish(game: OneNightGame, seat: number, now: number): OneNightGame {
-	const next = finished(game, seat);
-	return next.phase === 'day' && game.phase !== 'day' ? withClock(next, true, now) : next;
-}
-
-/** The vote is in: the clock stops and the dead are known. */
-function closeVote(game: OneNightGame, most: number[], now: number): OneNightGame {
-	const stopped = game.clock ? { ...game, clock: stoppedClock(game.clock, now) } : game;
-	return voted(stopped, most);
-}
 
 function validLook(game: OneNightGame, seat: number, places: number[]): boolean {
 	const can = lookOf(game, seat);
@@ -107,18 +87,7 @@ export function oneNightAct(
 	action: OneNightAction,
 	now: number
 ): OneNightGame | string {
-	if (action.type === 'clock') {
-		if (by !== 'host') return 'host';
-		if (game.phase !== 'day' || !game.clock) return 'phase';
-		return withClock(game, action.run, now);
-	}
-	if (action.type === 'most') {
-		if (by !== 'host') return 'host';
-		if (game.phase !== 'day') return 'phase';
-		const seats = [...new Set(action.seats)];
-		if (!seats.every((s) => isSeat(game, s))) return 'target';
-		return closeVote(game, seats, now);
-	}
+	if (action.type === 'clock' || action.type === 'most') return day.host(game, by, action, now);
 	if (by === 'host' || !isSeat(game, by)) return 'seat';
 	const done = game.done[by];
 	switch (action.type) {
@@ -141,7 +110,7 @@ export function oneNightAct(
 				places.every((p) => can.places.includes(p)) &&
 				(places.length === can.count || (can.optional && places.length === 0));
 			if (!fits) return 'target';
-			return finish(move(game, by, places), by, now);
+			return day.finish(move(game, by, places), by, now);
 		}
 		case 'look': {
 			if (game.phase !== 'learn' || done) return 'phase';
@@ -153,18 +122,10 @@ export function oneNightAct(
 			if ((game.phase !== 'night' && game.phase !== 'learn') || done) return 'phase';
 			if (game.phase === 'night' && nightChoicePending(game, by)) return 'choice';
 			if (game.phase === 'learn' && lookPending(game, by)) return 'choice';
-			return finish(game, by, now);
+			return day.finish(game, by, now);
 		}
-		case 'vote': {
-			if (game.phase !== 'day') return 'phase';
-			if (!fairVote(game.players.length, by, action.seat)) return 'target';
-			const votes = (game.votes ?? game.players.map(() => null)).map((v, s) =>
-				s === by ? action.seat : v
-			);
-			const most = mostVoted(votes, true);
-			const next = { ...game, votes };
-			return most ? closeVote(next, most, now) : next;
-		}
+		case 'vote':
+			return day.vote(game, by, action.seat, now);
 		case 'shoot': {
 			if (game.phase !== 'hunter' || game.hunters?.[0] !== by) return 'phase';
 			if (action.seat === by || !hunterTargets(game).includes(action.seat)) return 'target';
