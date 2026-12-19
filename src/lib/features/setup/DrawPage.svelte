@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeJoins } from '#lib/core/model/selectors.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { resolve } from '$app/paths';
 	import type { Alignment } from '#lib/core/data/index.ts';
@@ -130,7 +131,10 @@
 		if (seatId && shows) return { tileId: revealing, shows, drawnBySeat: seatId, confirmed: true };
 		const bagTile = bag?.tiles[revealing];
 		return (
-			bagTile && { ...bagTile, traveller: lookup?.get(bagTile.grimoire)?.type === 'traveller' }
+			bagTile && {
+				...bagTile,
+				traveller: !!game && typeJoins(game, lookup?.get(bagTile.grimoire)?.type)
+			}
 		);
 	});
 	const slot = $derived(slots.find((s) => s.tileId === revealing));
