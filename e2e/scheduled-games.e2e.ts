@@ -125,3 +125,31 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	await taker.page.reload();
 	await expect(taker.page.getByText('This game is no longer scheduled.')).toBeVisible();
 });
+
+test("a game scheduled from a group's page shows in that group's Coming up", async ({
+	browser
+}) => {
+	test.slow();
+	const ann = await signedIn(browser, 'grouper');
+	await ann.page.goto('/groups');
+	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
+	const group = ann.page.getByRole('dialog', { name: 'New group' });
+	await group.getByLabel('Name').fill('Board Game Cafe');
+	await group.getByRole('button', { name: 'Create' }).tap();
+	await expect(ann.page).toHaveURL(/\/groups\/[A-Z2-9]{8}$/);
+	const groupPage = ann.page.url();
+
+	// Scheduled from the group's own Coming up, it shows in that group to begin with.
+	const name = unique('Cafe night ');
+	await ann.page.getByTestId('schedule-game').tap();
+	const form = ann.page.getByTestId('schedule-form');
+	await form.getByLabel('Name').fill(name);
+	await expect(form.getByRole('combobox', { name: 'Visibility' })).toHaveText(/Board Game Cafe/);
+	await ann.page.getByRole('button', { name: 'Schedule', exact: true }).tap();
+	await expect(ann.page).toHaveURL(/\/scheduled\/[a-z0-9]{10}$/);
+	await expect(ann.page.locator('dl')).toContainText('Board Game Cafe');
+
+	await ann.page.goto(groupPage);
+	await expect(ann.page.getByTestId('coming-up')).toContainText(name);
+});
