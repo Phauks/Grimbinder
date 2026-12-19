@@ -66,7 +66,9 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	// Now on their own Coming up, on the Private tab.
 	await player.page.goto('/join');
 	await player.page.getByRole('tab', { name: 'Private' }).tap();
-	await expect(player.page.getByRole('tabpanel', { name: 'Private' }).getByTestId('coming-up')).toContainText(name);
+	await expect(
+		player.page.getByRole('tabpanel', { name: 'Private' }).getByTestId('coming-up')
+	).toContainText(name);
 
 	// The host opens it from New game: the room opens, and Join takes its people there.
 	await host.page.getByTestId('scheduled-open').tap();
