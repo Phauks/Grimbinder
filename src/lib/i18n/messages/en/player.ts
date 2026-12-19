@@ -22,6 +22,7 @@ export const player = {
 	'player.leaveGame': 'Leave game',
 	'player.tab.notes': 'Notes',
 	'player.tab.day': 'Day',
+	'player.pane.fullWidth': 'Full width',
 	'player.day.nominations': 'Nominations',
 	'player.day.nominated': 'nominated',
 	'player.day.gone': 'A seat no longer at the table',
