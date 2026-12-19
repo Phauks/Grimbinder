@@ -105,6 +105,8 @@
 	}));
 	/** The option for a game of one's own. */
 	const NEW_GAME = 'new-game';
+	/** Fields only a game of one's own has. */
+	const GAME_ONLY = new Set(['version', 'categories']);
 	const firstGame = $derived(
 		Array.isArray(file.games) && typeof file.games[0] === 'object' && file.games[0] !== null
 			? (file.games[0] as { id?: unknown }).id
@@ -400,7 +402,7 @@
 								onChange={chooseGame}
 							/>
 						</BuilderRow>
-						{#each topFields().filter((f) => f.name !== 'games' && (f.name !== 'version' || kind === 'game')) as field (field.name)}
+						{#each topFields().filter((f) => f.name !== 'games' && (!GAME_ONLY.has(f.name) || kind === 'game')) as field (field.name)}
 							<BuilderField
 								{field}
 								parent="file"
