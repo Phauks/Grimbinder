@@ -8,8 +8,10 @@ import {
 	chooseGame,
 	chooseRulesOnSetup,
 	chooseScript,
+	modesAndRules,
 	openCustomSheet,
-	pickOption,
+	openModesAndRules,
+	pickModes,
 	openGameInfo,
 	pickScript,
 	toBoard
@@ -28,16 +30,29 @@ import { withMotion } from './motion.ts';
 const modesPanel = (page: Page) => page.getByRole('main');
 
 /**
- * Game modes are picked on New game from one drop-down, Standard first (Trevor, 2026-10-18).
+ * Plays a game in this one game mode, picked alone in New game's Modes and rules dialog
+ * (Trevor, 2026-12-17); Standard is none picked.
  */
 async function chooseMode(page: Page, name: string) {
-	const modes = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
-	await pickOption(page, modes, betaName(name));
+	await pickModes(page, ...(name === 'Standard' ? [] : [betaName(name)]));
+	await expect(modesAndRules(page)).toContainText(name);
 }
 
-/** Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16). */
+/** Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16). */
 function betaName(name: string) {
 	return name === 'Standard' ? name : `${name} (Beta)`;
+}
+
+/** Inspects a picked or unpicked mode or rule from the Modes and rules dialog. */
+async function inspectPick(page: Page, name: string): Promise<Locator> {
+	const picks = await openModesAndRules(page);
+	await picks
+		.getByRole('button', { name: `Inspect ${name}` })
+		.first()
+		.tap();
+	const dialog = page.getByRole('dialog', { name });
+	await expect(dialog).toBeVisible();
+	return dialog;
 }
 
 /** Character selection's Special rules sheet for a new Standard game (Trevor, 2026-10-29). */
@@ -62,17 +77,19 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	page
 }) => {
 	await page.goto('/new');
-	const mode = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
-	await expect(mode).toContainText('Standard');
+	await expect(modesAndRules(page)).toHaveText(/^\s*Standard\s*0$/);
 	await expect(page.getByRole('tab')).toHaveCount(0);
-	// Trevor, 2026-12-16: "mark alternative (non-standard) game modes as Beta".
-	await mode.tap();
-	await expect(page.getByRole('option', { name: 'Standard', exact: true })).toBeVisible();
+	// Trevor, 2026-12-16: "mark alternative (non-standard) game modes as Beta". Standard is
+	// what no mode picked means, so it has no switch of its own.
+	const picks = await openModesAndRules(page);
+	const modes = picks.getByTestId('game-modes');
 	await expect(
-		page.getByRole('option', { name: 'Sushi Buffet (Beta)', exact: true })
+		modes.getByRole('checkbox', { name: 'Sushi Buffet (Beta)', includeHidden: true })
 	).toBeVisible();
-	await expect(page.getByRole('option', { name: /^Standard \(Beta\)/ })).toHaveCount(0);
-	await page.keyboard.press('Escape');
+	await expect(modes.getByRole('checkbox', { name: /^Standard/, includeHidden: true })).toHaveCount(
+		0
+	);
+	await picks.getByRole('button', { name: 'Close' }).tap();
 	// Standard has its About too, crediting The Pandemonium Institute (Trevor, 2026-10-18).
 	const modeAbout = page.getByTestId('mode-about');
 	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText(
@@ -92,11 +109,11 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 				expect(modesPanel(page).getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
 			)
 		);
-	await headings(['Game mode', 'Script']);
+	await headings(['Modes and rules', 'Script']);
 	await chooseMode(page, 'Whale Buffet');
 	await expect(page.getByTestId('mode-about')).toBeVisible();
 	await expect(page.getByTestId('player-count')).toHaveCount(1);
-	await headings(['Game mode', 'Game mode settings', 'Script']);
+	await headings(['Modes and rules', 'Game mode settings', 'Script']);
 	await chooseMode(page, 'Standard');
 	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText(
 		'The Pandemonium Institute · bloodontheclocktower.com'
@@ -154,6 +171,63 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 	expect(sizes.preview).toBeGreaterThan(0);
 });
 
+// Modes and special rules are one framework: any number stack, and a part two of them set
+// differently is a conflict, shown, never blocking (Trevor, 2026-12-17: "allow stacking rules
+// until there is potential unavoidable overlap, and show storytellers the conflicts"; one
+// button and one dialog, option A).
+test('modes and rules stack on New game, which shows their conflicts', async ({ page }) => {
+	await page.goto('/new');
+	const line = modesPanel(page).getByTestId('modes-conflicts');
+	// The line is kept, so nothing moves when a conflict shows.
+	await expect(line).toBeHidden();
+	// Measured from the top of the page: opening the dialog scrolls the button into view.
+	const top = async () =>
+		(await modesPanel(page).getByTestId('mode-about').boundingBox())!.y +
+		(await page.evaluate(() => scrollY));
+	const before = await top();
+	await pickModes(page, 'Sushi Buffet (Beta)', 'Whale Buffet (Beta)');
+	await expect(modesAndRules(page)).toHaveText(/^\s*Sushi Buffet, Whale Buffet\s*2$/);
+	await expect(line).toBeVisible();
+	await expect(line).toContainText(/conflicts: Sushi Buffet and Whale Buffet both change “[^”]+”/);
+	expect(await top()).toBeCloseTo(before, 0);
+	// The first mode is the game's: its About and settings show.
+	await expect(
+		modesPanel(page).getByTestId('mode-about').getByTestId('inspect-about')
+	).toContainText('three drafted characters');
+	// The dialog lists the conflicts first, each side with its own switch.
+	const picks = await openModesAndRules(page);
+	const conflicts = picks.getByTestId('rule-conflicts');
+	await expect(conflicts.first()).toContainText('Both change');
+	const whale = conflicts
+		.first()
+		.getByRole('checkbox', { name: 'Whale Buffet (Beta)', includeHidden: true });
+	await expect(whale.first()).toBeChecked();
+	const conflictsBox = await conflicts.first().boundingBox();
+	const modesBox = await picks.getByTestId('game-modes').boundingBox();
+	expect(conflictsBox!.y).toBeLessThan(modesBox!.y);
+	// A special rule stacks with them.
+	await picks.getByTestId('special-rules').getByText('Binary Supernovae', { exact: true }).tap();
+	await picks.getByRole('button', { name: 'Close' }).tap();
+	await expect(modesAndRules(page)).toHaveText(
+		/^\s*Sushi Buffet, Whale Buffet, Binary Supernovae\s*3$/
+	);
+	// The game keeps every pick: Character selection lists the same conflicts.
+	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/setup$/);
+	await page.getByTestId('setup-special-rules').tap();
+	const rules = page.getByRole('dialog', { name: 'Special rules' });
+	await expect(rules.getByTestId('rule-conflicts').first()).toContainText(
+		'Game mode: Whale Buffet'
+	);
+	await expect(
+		rules.getByTestId('special-rules').getByRole('checkbox', {
+			name: 'Binary Supernovae',
+			includeHidden: true
+		})
+	).toBeChecked();
+	await noSidewaysScroll(page);
+});
+
 test('a mode’s own settings sit under Game mode settings, each with its description', async ({
 	page
 }) => {
@@ -180,8 +254,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 test('Inspect shows every part of a mode with its status and the mode file', async ({ page }) => {
 	await page.goto('/new');
 	await chooseMode(page, 'Whale Buffet');
-	await page.getByRole('button', { name: 'Inspect Whale Buffet' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Whale Buffet' });
+	const dialog = await inspectPick(page, 'Whale Buffet');
 	await expect(dialog.getByRole('link', { name: 'Whalebuffet', exact: true })).toHaveAttribute(
 		'href',
 		'https://whalebuffet.com/'
@@ -234,7 +307,10 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	await noSidewaysScroll(page);
 	// The choice is remembered.
 	await dialog.getByRole('button', { name: 'Close' }).first().tap();
-	await page.getByRole('button', { name: 'Inspect Whale Buffet' }).tap();
+	await page
+		.getByRole('dialog', { name: 'Modes and rules' })
+		.getByRole('button', { name: 'Inspect Whale Buffet' })
+		.tap();
 	await expect(dialog.locator('[data-part="towns"]')).toContainText('Standard');
 });
 
@@ -875,7 +951,7 @@ test(
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const gameId = new URL(page.url()).pathname.split('/')[2];
 		const record = await page.evaluate(
-			(id) => JSON.parse(localStorage.getItem(`grim-games:game-mode:v2:${id}`) ?? '{}'),
+			(id) => JSON.parse(localStorage.getItem(`grim-games:game-mode:v3:${id}`) ?? '{}'),
 			gameId
 		);
 		expect(record.roleRecycling).toBe(true);
@@ -917,8 +993,7 @@ test('with our own wording on, each mode shows its About description', async ({ 
 	await expect(modesPanel(page).getByTestId('mode-about')).toContainText(
 		'Every character is on the script'
 	);
-	await page.getByRole('button', { name: 'Inspect Whale Buffet' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Whale Buffet' });
+	const dialog = await inspectPick(page, 'Whale Buffet');
 	await expect(dialog.getByTestId('inspect-about')).toContainText(
 		'Every character is on the script'
 	);
@@ -1181,10 +1256,11 @@ test(
 test('a mode file someone wrote can be added, inspected and deleted', async ({ page }) => {
 	// Trevor, 2026-10-17: modes are inspectable so people can add their own.
 	await page.goto('/new');
-	await chooseMode(page, 'Whale Buffet');
 	const panel = modesPanel(page);
-	await expect(panel.getByRole('button', { name: 'Delete Whale Buffet' })).toBeDisabled();
-	await panel.getByRole('button', { name: 'Add mode' }).tap();
+	// Only a mode added on this device can be deleted.
+	const picks = await openModesAndRules(page);
+	await expect(picks.getByRole('button', { name: 'Delete Whale Buffet' })).toHaveCount(0);
+	await picks.getByRole('button', { name: 'Add mode' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
 	// How to write one (Trevor, 2026-10-18): every part, with the rolling revision.
 	await dialog.getByRole('button', { name: 'How to write a mode file' }).tap();
@@ -1246,14 +1322,19 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await dialog.getByTestId('mode-file').fill(JSON.stringify(mine));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog).toHaveCount(0);
-	await panel.getByRole('button', { name: 'Inspect Tiny Buffet' }).tap();
+	// Added, it is picked.
+	await expect(
+		picks.getByRole('checkbox', { name: 'Tiny Buffet (Beta)', includeHidden: true })
+	).toBeChecked();
+	await picks.getByRole('button', { name: 'Inspect Tiny Buffet' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Tiny Buffet' });
 	await expect(inspect.locator('[data-part="assignment"] tr').first()).toHaveText(
 		`Storyteller instructions${instructions}`
 	);
 	await inspect.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(inspect).toHaveCount(0);
-	const modes = panel.getByRole('combobox', { name: 'Game mode' });
+	await picks.getByRole('button', { name: 'Close' }).tap();
+	const modes = modesAndRules(page);
 	await expect(modes).toContainText('Tiny Buffet');
 	await expect(
 		panel.getByRole('button', { name: /^Restricted characters/ }).locator('.count-badge')
@@ -1262,14 +1343,14 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	// It stays on this device.
 	await page.reload();
 	await chooseMode(page, 'Tiny Buffet');
-	await panel.getByRole('button', { name: 'Delete Tiny Buffet' }).tap();
+	const again = await openModesAndRules(page);
+	await again.getByRole('button', { name: 'Delete Tiny Buffet' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-	await expect(modes).not.toContainText('Tiny Buffet');
-	await modes.tap();
 	await expect(
-		page.getByRole('option', { name: betaName('Tiny Buffet'), exact: true })
+		again.getByRole('checkbox', { name: betaName('Tiny Buffet'), includeHidden: true })
 	).toHaveCount(0);
-	await page.keyboard.press('Escape');
+	await again.getByRole('button', { name: 'Close' }).tap();
+	await expect(modes).not.toContainText('Tiny Buffet');
 	await noSidewaysScroll(page);
 });
 
@@ -1818,7 +1899,7 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	// Trevor, 2026-12-17: "i don't want these floating" (option A, Cards), and "only dropdown
 	// for collection, script becomes a list, because it gets previewed next to it".
 	await page.goto('/new');
-	for (const name of ['Game', 'Host', 'Players', 'Game mode', 'Script', 'Script preview']) {
+	for (const name of ['Game', 'Host', 'Players', 'Modes and rules', 'Script', 'Script preview']) {
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 	}
 	const list = page.getByTestId('script-list');
@@ -2595,9 +2676,9 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 
 test('a custom game mode can be shared; a built-in one cannot', async ({ page }) => {
 	await page.goto('/new');
-	const panel = modesPanel(page);
-	await expect(panel.getByRole('button', { name: 'Share Standard' })).toBeDisabled();
-	await panel.getByRole('button', { name: 'Add mode' }).tap();
+	const picks = await openModesAndRules(page);
+	await expect(picks.getByRole('button', { name: 'Share Whale Buffet' })).toHaveCount(0);
+	await picks.getByRole('button', { name: 'Add mode' }).tap();
 	const add = page.getByRole('dialog', { name: 'Add a game mode' });
 	await add.getByTestId('mode-file').fill(
 		JSON.stringify({
@@ -2612,7 +2693,7 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 	);
 	await add.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(add).toHaveCount(0);
-	await panel.getByRole('button', { name: 'Share Tiny Mode' }).tap();
+	await picks.getByRole('button', { name: 'Share Tiny Mode' }).tap();
 	await expect(
 		page.getByRole('dialog', { name: 'Share Tiny Mode' }).getByTestId('share-url')
 	).toHaveValue(/\/new#m=1\./);

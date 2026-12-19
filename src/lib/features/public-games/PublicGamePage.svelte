@@ -76,7 +76,7 @@
 	const enter = () => void goto(resolve('/join/[code]', { code }));
 </script>
 
-<Page title={game?.listing.name ?? t('public-games.title')} iconActions>
+<Page title={game?.listing.name ?? t('public-games.title')}>
 	{#snippet subtitle()}
 		{#if game}<span class="sub">{[game.script, game.game.name].filter(Boolean).join(' · ')}</span
 			>{/if}

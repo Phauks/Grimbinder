@@ -28,6 +28,10 @@
 	const starting = $derived(game ? notBegun(game) : false);
 	const record = $derived(game ? readGameMode(game.gameId) : undefined);
 	const mode = $derived(modeOfRecord(record));
+	/** The game modes stacked on it on New game: fixed here, their conflicts still listed. */
+	const stackedModes = $derived(
+		(record?.rules ?? []).flatMap((r) => (r.kind === 'special-rule' ? [] : [r]))
+	);
 	// Characters' optional rules, set straight on the game: chosen before it begins.
 	const optionalRules = $derived(
 		game && port.lookup
@@ -50,7 +54,7 @@
 	});
 
 	$effect(() => {
-		const rules = record?.rules ?? [];
+		const rules = (record?.rules ?? []).filter((r) => r.kind === 'special-rule');
 		untrack(() => {
 			ruleIds = rules.map((r) => r.id);
 			choices = choicesOf(rules, findRule);
@@ -91,6 +95,7 @@
 	<SpecialRulesDialog
 		bind:open={rulesOpen}
 		{mode}
+		modes={stackedModes}
 		ruleset={rulesetOf(game?.script)}
 		{ruleIds}
 		onChange={(ids) => (ruleIds = ids)}

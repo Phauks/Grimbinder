@@ -81,19 +81,17 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	const hint = page.getByTestId('host-hint');
 	await expect(hint).toHaveText(/You run the game on this device/);
 	// Host sits below the Game card's three lines (2026-12-18), so it is scrolled to first:
-	// tapping it would scroll the page and move Game mode on its own.
+	// tapping it would scroll the page and move Modes and rules on its own.
 	await host.scrollIntoViewIfNeeded();
-	const modeTop = (await page.getByRole('combobox', { name: 'Game mode' }).boundingBox())!.y;
+	const picks = page.getByTestId('modes-and-rules');
+	const modeTop = (await picks.boundingBox())!.y;
 	await host.tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await expect(hint).toHaveText(/The Storyteller runs the game outside the app/);
 	// Within a pixel: the line box rounds differently with other words in it.
-	expect((await page.getByRole('combobox', { name: 'Game mode' }).boundingBox())!.y).toBeCloseTo(
-		modeTop,
-		0
-	);
-	// The same screen: Game mode, Room vote and the script preview all stay.
-	await expect(page.getByRole('combobox', { name: 'Game mode' })).toBeVisible();
+	expect((await picks.boundingBox())!.y).toBeCloseTo(modeTop, 0);
+	// The same screen: Modes and rules, Room vote and the script preview all stay.
+	await expect(picks).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Room vote' })).toBeVisible();
 	await expect(page.getByTestId('script-preview')).toBeVisible();
 	await page.getByRole('button', { name: 'Create game' }).tap();

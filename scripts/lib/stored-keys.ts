@@ -38,7 +38,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	// ---- One saved game's own state ----
 	'grim-games:bank-copies:v1:*': { home: 'game', why: "a game's reminder bank copies" },
 	'grim-games:game-end-dismissed:v1:*': { home: 'game', why: "a game's dismissed end prompt" },
-	'grim-games:game-mode:v2:*': { home: 'game', why: 'the game mode a game started with' },
+	'grim-games:game-mode:v3:*': {
+		home: 'game',
+		why: 'the game modes and rules a game started with'
+	},
 	'grim-games:game-settings:v1:*': { home: 'game', why: "a game's table settings" },
 	'grim-games:game-start:v1:*': { home: 'game', why: 'when a game started' },
 	'grim-games:mode-deal:v1:*': { home: 'game', why: "a game mode's deal in progress" },
@@ -174,6 +177,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games-sounds': {
 		home: 'device',
 		why: 'sound packs, recordings inside; not synced yet (too large for a settings doc)'
+	},
+	'grim-games:table-plays:v1': {
+		home: 'device',
+		why: 'games without a board still going on this device'
 	},
 	'grim-games:showcase:v1': { home: 'device', why: "the Features page's demo game" },
 	'grim-games:stale-build-reload': { home: 'device', why: "the app's update bookkeeping" },

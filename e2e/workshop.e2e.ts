@@ -297,7 +297,8 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await page.getByRole('searchbox').fill(mark);
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Wolves`) })).toBeVisible();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Sources/ })).toBeDisabled();
+	// Sources is the Scripts kind's filter; the Workshop's own filters take its place.
+	await expect(page.getByRole('button', { name: /^Sources/ })).toHaveCount(0);
 
 	await page.getByRole('combobox', { name: 'Kind' }).tap();
 	await page.getByRole('option', { name: 'Special rules', exact: true }).tap();

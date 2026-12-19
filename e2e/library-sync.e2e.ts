@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openModesAndRules } from './new-game.ts';
+import { pageAction } from './page-actions.ts';
 import { BOTC_VERSION } from './shell.ts';
 
 // The Library's folders, tags, names and character collections follow a signed-in account
@@ -91,7 +93,7 @@ test('Library folders and collections follow the account to another device', asy
 	await eventually(page, () => expect(row(page, 'Teensy')).toBeVisible({ timeout: 2000 }));
 
 	// A collection made on one device shows on the other.
-	await page.getByRole('button', { name: 'New collection' }).tap();
+	await (await pageAction(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Night picks');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -165,10 +167,11 @@ test('a script removed from the Library on one device leaves the other too', asy
 	await other.close();
 });
 
-/** Adds a game mode file on New game (Add mode), as someone pasting one they wrote. */
+/** Adds a game mode file on New game (Modes and rules, Add mode), as someone pasting one they wrote. */
 async function addMode(page: Page, id: string, name: string) {
 	await page.goto('/new');
-	await page.getByRole('main').getByRole('button', { name: 'Add mode' }).tap();
+	const picks = await openModesAndRules(page);
+	await picks.getByRole('button', { name: 'Add mode' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
 	await dialog.getByTestId('mode-file').fill(
 		JSON.stringify({
@@ -184,14 +187,14 @@ async function addMode(page: Page, id: string, name: string) {
 	await expect(dialog).toHaveCount(0);
 }
 
-/** Opens New game again until the Game mode drop-down offers `name`. */
+/** Opens New game again until Modes and rules offers `name`. */
 async function modeOffered(page: Page, name: string) {
 	await expect(async () => {
 		await page.goto('/new');
-		await page.getByRole('main').getByRole('combobox', { name: 'Game mode' }).tap();
-		await expect(page.getByRole('option', { name: `${name} (Beta)`, exact: true })).toBeVisible({
-			timeout: 2000
-		});
+		const picks = await openModesAndRules(page);
+		await expect(
+			picks.getByTestId('game-modes').getByText(`${name} (Beta)`, { exact: true })
+		).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 20_000 });
 	await page.keyboard.press('Escape');
 }
