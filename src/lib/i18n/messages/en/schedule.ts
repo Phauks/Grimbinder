@@ -53,7 +53,6 @@ export const schedule = {
 	'schedule.goingOf': '{going} of {seats}',
 	'schedule.hereGoing': '{here} here, {going} going',
 	'schedule.share': 'Share',
-	'schedule.actions': 'Game actions',
 	'schedule.edit': 'Edit',
 	'schedule.cancelGame': 'Cancel this game',
 	'schedule.cancelAsk': 'Cancel this game?',

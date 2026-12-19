@@ -10,6 +10,10 @@
 	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
 	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 	import { loadScript } from '#lib/core/data/script.ts';
+	import { readSoundPack, type SoundPack } from '#lib/core/sound/sound-pack.ts';
+	import { momentName } from '#lib/features/sound/sound-names.svelte.ts';
+	import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import {
 		workshopItemHref,
 		type WorkshopItem,
@@ -75,6 +79,13 @@
 	 * controls in the store as well"), which Download and Use on the board keep.
 	 */
 	let scene = $state.raw<BackgroundScene | undefined>();
+	/** A sound pack's recordings, each played here before downloading. */
+	let sounds = $state.raw<SoundPack | undefined>();
+	/** The recording playing here, by its sound's id. */
+	let hearing = $state<string>();
+	let player: HTMLAudioElement | undefined;
+	/** Each recording's length, once its player has read it. */
+	let lengths = $state<Record<string, string>>({});
 
 	onMount(() => {
 		void (async () => {
@@ -84,12 +95,64 @@
 				else if (page.item.kind === 'background' && !page.hidden) {
 					const read = readBackgroundFile((await fetchItemFile(id)).file);
 					if (read.ok) scene = read.file.scene;
+				} else if (page.item.kind === 'sound-pack' && !page.hidden) {
+					const read = readSoundPack((await fetchItemFile(id)).file);
+					if (read.ok) {
+						sounds = read.pack;
+						measure(read.pack);
+					}
 				} else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
 			} catch (e) {
 				problem = errorMessage(e);
 			}
 		})();
 	});
+
+	/** Reads each recording's length, as "0:07". */
+	function measure(pack: SoundPack) {
+		for (const sound of pack.sounds) {
+			const probe = new Audio();
+			probe.preload = 'metadata';
+			probe.onloadedmetadata = () => {
+				if (!Number.isFinite(probe.duration)) return;
+				const seconds = Math.round(probe.duration);
+				lengths = {
+					...lengths,
+					[sound.id]: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+				};
+			};
+			probe.src = sound.audio;
+		}
+	}
+
+	/** Plays a recording on this device alone, at its volume, or stops the one playing. */
+	function hear(soundId: string, audio: string) {
+		player?.pause();
+		if (hearing === soundId) {
+			hearing = undefined;
+			return;
+		}
+		player = new Audio(audio);
+		player.volume = preferences.current.soundVolume;
+		player.onended = () => (hearing = undefined);
+		hearing = soundId;
+		void player.play().catch(() => (hearing = undefined));
+	}
+
+	onMount(() => () => player?.pause());
+
+	/**
+	 * Puts each of the pack's sounds on the moment it names (Trevor picked A, 2026-12-18),
+	 * downloading it first.
+	 */
+	async function useForMoments() {
+		if (!item || !(current || (await download()))) return;
+		await soundPacks.load();
+		const pack = soundPacks.pack((sounds ?? { id: '' }).id) ?? sounds;
+		if (!pack) return;
+		soundPacks.useForMoments(pack);
+		toast(t('workshop.usedForMoments'));
+	}
 
 	const sceneSet = $derived(
 		scene && (scene.kind === 'moving' ? MOVING_BACKGROUNDS[scene.id] : STILL_BACKGROUNDS[scene.id])
@@ -250,7 +313,13 @@
 			<dd>{typeName(i.game, i.type)}</dd>
 		{/if}
 		{#if i.count !== undefined}
-			<dt>{i.kind === 'achievements' ? t('achievements.title') : t('library.characters')}</dt>
+			<dt>
+				{i.kind === 'sound-pack'
+					? t('workshop.fact.sounds')
+					: i.kind === 'achievements'
+						? t('achievements.title')
+						: t('library.characters')}
+			</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
 		<dt>{t('workshop.fact.players')}</dt>
@@ -331,7 +400,14 @@
 							: t('workshop.update', { version: item.version })}
 					</Button>
 				{/if}
-				{#if item?.kind === 'background'}
+				{#if item?.kind === 'sound-pack'}
+					<Button
+						variant="accent"
+						icon="sound"
+						disabled={busy || !sounds?.sounds.some((s) => s.moment)}
+						onclick={() => void useForMoments()}>{t('workshop.useForMoments')}</Button
+					>
+				{:else if item?.kind === 'background'}
 					<Button
 						variant="accent"
 						icon="boardSettings"
@@ -395,6 +471,38 @@
 						params={shown.params}
 						onChange={(params) => (scene = { ...shown, params } as BackgroundScene)}
 					/>
+				{/if}
+			</PageSection>
+		{/if}
+		{#if page.item.kind === 'sound-pack'}
+			<PageSection title={t('workshop.sounds')} count={sounds?.sounds.length ?? 0}>
+				{#if !sounds}
+					<NoneState />
+				{:else}
+					<ul class="rows" data-testid="sound-pack-sounds">
+						{#each sounds.sounds as sound (sound.id)}
+							<li class="row sound">
+								<IconButton
+									icon={hearing === sound.id ? 'soundStop' : 'soundPlay'}
+									label={t(hearing === sound.id ? 'workshop.stopSound' : 'workshop.playSound', {
+										name: sound.name
+									})}
+									onclick={() => hear(sound.id, sound.audio)}
+								/>
+								<span class="what">
+									<span class="name">{sound.name}</span>
+									<span class="muted"
+										>{[sound.moment ? momentName(sound.moment) : '', lengths[sound.id] ?? '']
+											.filter(Boolean)
+											.join(' · ')}</span
+									>
+									<span class="muted"
+										>{[sound.licence ?? '', sound.credit ?? ''].filter(Boolean).join(' · ')}</span
+									>
+								</span>
+							</li>
+						{/each}
+					</ul>
 				{/if}
 			</PageSection>
 		{/if}

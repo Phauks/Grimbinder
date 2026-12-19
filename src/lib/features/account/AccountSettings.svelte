@@ -8,7 +8,6 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { copyText } from '#lib/ui/clipboard.ts';
-	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
@@ -241,8 +240,8 @@
 		});
 </script>
 
-<!-- Sections side by side on a computer, each at most a reading width (Page `columns`). -->
-<Page title={t('account.title')} columns>
+<!-- In the Profile's Account sheet (Trevor, 2026-12-18: Profile and Account on one page, A). -->
+<div class="account-settings" data-testid="account-settings">
 	<ErrorBoundary area="account">
 		{#if account.status === 'signed-in' && account.user}
 			<section class="card" aria-labelledby="you">
@@ -385,7 +384,7 @@
 			</section>
 		{/if}
 	</ErrorBoundary>
-</Page>
+</div>
 
 <PrivacyConsent />
 <FirstSignIn />
@@ -440,6 +439,11 @@
 </ConfirmDialog>
 
 <style>
+	.account-settings {
+		display: grid;
+		gap: var(--space-4);
+		min-inline-size: 0;
+	}
 	/* The file picker opens from the Import data button. */
 	.file {
 		position: absolute;

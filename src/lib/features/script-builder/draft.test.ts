@@ -9,7 +9,7 @@ describe('script builder draft', () => {
 			author: 'T',
 			scriptVersion: '1.2',
 			description: 'A **fast** script.',
-			teensyville: true,
+			mode: 'teensyville',
 			expected: { demon: 1, outsider: 6 },
 			ids: ['chef', 'lantern'],
 			homebrew: { lantern: { id: 'lantern', team: 'outsider' } },
@@ -28,17 +28,18 @@ describe('script builder draft', () => {
 		expect(emptyDraft()).not.toHaveProperty('game');
 	});
 
-	it('keeps Teensyville only when it is set', () => {
-		expect(parseDraft({ version: 3, ids: [], teensyville: 'yes' }).teensyville).toBeUndefined();
+	it('keeps a game mode only when one is named', () => {
+		expect(parseDraft({ version: 3, ids: [], mode: true })).not.toHaveProperty('mode');
+		expect(parseDraft({ version: 3, ids: [], mode: '' })).not.toHaveProperty('mode');
 	});
 
-	it('keeps only whole expected counts of seated types', () => {
+	it('keeps only whole expected counts, by type', () => {
 		const raw = {
 			version: 3,
 			ids: [],
-			expected: { demon: 1, minion: -1, outsider: 2.5, fabled: 2 }
+			expected: { demon: 1, minion: -1, outsider: 2.5, wolf: 2 }
 		};
-		expect(parseDraft(raw).expected).toEqual({ demon: 1 });
+		expect(parseDraft(raw).expected).toEqual({ demon: 1, wolf: 2 });
 		expect(parseDraft({ version: 3, ids: [], expected: { minion: 'x' } }).expected).toBeUndefined();
 	});
 
