@@ -1,8 +1,8 @@
 /**
- * The games played without a board, as History counts them (Trevor, 2026-12-18: History should
- * "better reflect multi-faceted nature of games that can be played"): the word games, One Night,
- * Cheese Thief and the election games. Each has its own teams, in its own words, and says how a
- * finished round or game ended as a `TableResult` that History keeps (`table-records.ts`).
+ * How each game played without a board ended, as History keeps it (Trevor, 2026-12-18: History
+ * should "better reflect multi-faceted nature of games that can be played"): a finished round or
+ * game as a `TableResult` (`table-records.ts`). Each game's name and teams are its entry in
+ * `modes/table-games.ts`.
  */
 import { electionRules, roleOf } from '#lib/core/elections/rules.ts';
 import type { ElectionGame } from '#lib/core/elections/game.ts';
@@ -27,111 +27,6 @@ import type { UndercoverGame } from '#lib/core/word-games/undercover.ts';
 import { roleOf as werewordsRole, type WerewordsGame } from '#lib/core/word-games/werewords.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-
-/** A team in its game's words, in the good or evil colour when it is one of those sides. */
-export interface TableTeam {
-	id: string;
-	name: string;
-	side?: 'good' | 'evil';
-}
-
-export interface TableGameInfo {
-	name: string;
-	teams: TableTeam[];
-	/** It counts rounds (clue rounds, elections), so History gives their average. */
-	rounds?: boolean;
-	/** Players can be out by its end (voted out, killed), so History counts deaths. */
-	deaths?: boolean;
-	/** A round can end with no one winning (Insider's word not found). */
-	nobody?: boolean;
-}
-
-const team = (id: string, key: PlainMessageKey, side?: 'good' | 'evil'): TableTeam => ({
-	id,
-	name: t(key),
-	...(side ? { side } : {})
-});
-
-/** Each game's teams and what it counts, by its id in New game's Game drop-down. */
-const TABLE_GAMES: Record<string, () => TableGameInfo> = {
-	imposter: () => ({
-		name: t('word-games.imposter'),
-		teams: [
-			team('players', 'history.team.players', 'good'),
-			team('imposter', 'history.team.imposter', 'evil')
-		]
-	}),
-	undercover: () => ({
-		name: t('word-games.undercover'),
-		teams: [
-			team('civilians', 'history.team.civilians', 'good'),
-			team('undercover', 'history.team.undercover', 'evil'),
-			team('mr-white', 'history.team.mrWhite')
-		],
-		rounds: true,
-		deaths: true
-	}),
-	spyfall: () => ({
-		name: t('word-games.spyfall'),
-		teams: [
-			team('players', 'history.team.players', 'good'),
-			team('spy', 'history.team.spy', 'evil')
-		]
-	}),
-	insider: () => ({
-		name: t('word-games.insider'),
-		teams: [
-			team('commons', 'history.team.commons', 'good'),
-			team('insider', 'history.team.insider', 'evil')
-		],
-		nobody: true
-	}),
-	werewords: () => ({
-		name: t('word-games.werewords'),
-		teams: [
-			team('village', 'history.team.village', 'good'),
-			team('werewolves', 'history.team.werewolves', 'evil')
-		]
-	}),
-	'fake-artist': () => ({
-		name: t('word-games.fake-artist'),
-		teams: [
-			team('artists', 'history.team.artists', 'good'),
-			team('fake', 'history.team.fake', 'evil')
-		]
-	}),
-	'one-night': () => ({
-		name: t('one-night.oneNight'),
-		teams: [
-			team('village', 'history.team.village', 'good'),
-			team('werewolf', 'history.team.werewolves', 'evil'),
-			team('tanner', 'history.team.tanner')
-		],
-		deaths: true,
-		nobody: true
-	}),
-	'cheese-thief': () => ({
-		name: t('one-night.cheeseThief'),
-		teams: [
-			team('sleepyheads', 'history.team.sleepyheads', 'good'),
-			team('thief', 'history.team.thief', 'evil'),
-			team('fallmouse', 'history.team.fallMouse')
-		]
-	})
-};
-
-/** A game played without a board: its name, teams and what it counts; none for any other. */
-export function tableGame(game: string): TableGameInfo | undefined {
-	const election = electionRules(game);
-	if (election)
-		return {
-			name: election.name,
-			teams: election.teams.map(({ id, name, side }) => ({ id, name, side })),
-			rounds: true,
-			deaths: true
-		};
-	return TABLE_GAMES[game]?.();
-}
 
 /** Two sides: the one seat on `alone`'s team, and everyone else on `rest`'s. */
 function oneAgainstAll(

@@ -108,37 +108,29 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'laurels added to the Library from the Workshop or a file'
 	},
 	'grim-games:setup-selection': { home: 'device', why: 'a setup in progress' },
-	'grim-games:cheese-thief-game:v1': { home: 'device', why: 'a game being played' },
-	'grim-games:cheese-thief-setup:v1': { home: 'device', why: 'last options on this device' },
-	'grim-games:fake-artist-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:election-play-on:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:favourite-games:v1': { home: 'device', why: 'games starred on this device' },
-	'grim-games:fake-artist-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:table-records:v1': {
 		home: 'device',
 		why: 'records of word, table and election games ended here, for History'
 	},
-	'grim-games:imposter-game:v1': { home: 'device', why: 'a game being played' },
-	'grim-games:imposter-setup:v1': { home: 'device', why: 'last options on this device' },
-	'grim-games:insider-game:v1': { home: 'device', why: 'a game being played' },
-	'grim-games:insider-setup:v1': { home: 'device', why: 'last options on this device' },
-	'grim-games:one-night-game:v1': { home: 'device', why: 'a game being played' },
-	'grim-games:one-night-setup:v1': { home: 'device', why: 'last options on this device' },
-	'grim-games:spyfall-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:room-needs:answered': {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
 	},
-	'grim-games:spyfall-setup:v1': { home: 'device', why: 'last options on this device' },
-	'grim-games:undercover-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:*-game:v1': {
+		home: 'device',
+		why: 'a game played on its own screen being played (TableStore, by game id)'
+	},
+	'grim-games:*-setup:v1': {
+		home: 'device',
+		why: 'last options on this device for a game played on its own screen (TableStore)'
+	},
 	'grim-games:*-played-on:v1': {
 		home: 'device',
 		why: 'how each game was last played on this device'
 	},
-	'grim-games:undercover-setup:v1': { home: 'device', why: 'last options on this device' },
-	'grim-games:werewords-game:v1': { home: 'device', why: 'a game being played' },
-	'grim-games:werewords-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:connectors:library:v1': {
 		home: 'device',
 		why: 'connectors added from the Workshop, on this device until Workshop items sync'

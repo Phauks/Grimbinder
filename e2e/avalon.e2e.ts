@@ -32,7 +32,7 @@ test('Avalon: a team is approved and plays its quest cards, a good seat only Suc
 }) => {
 	await page.goto('/new');
 	await chooseGame(page, 'Avalon (Beta)');
-	await page.getByTestId('election-create').tap();
+	await page.getByTestId('table-game-create').tap();
 	await expect(page).toHaveURL(/\/avalon$/);
 	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
 	await addPlayers(page, PLAYERS);

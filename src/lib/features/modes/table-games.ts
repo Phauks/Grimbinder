@@ -1,0 +1,215 @@
+/**
+ * The games played on their own screen, with no board or script (History's table games): the
+ * secret word games, the election games, One Night and Cheese Thief, and Two Rooms. One entry
+ * each says everything the rest of the app asks of such a game: its name, which family New game
+ * lists it under, its teams as History counts them, its own screen, and how a game of it left in
+ * play is cleared. A new game of this kind is an entry here and nowhere else (code-health review
+ * C2, 2026-12-19: the same games were listed by name in six files).
+ *
+ * Election games are data (core/elections), so their names and teams come from their files; only
+ * their screens are named here.
+ */
+import { resolve } from '$app/paths';
+import { electionRules } from '#lib/core/elections/rules.ts';
+import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
+
+/** Which kind of game it is, and so which category New game lists it under. */
+export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
+
+/** Each family's category in New game's Category drop-down. */
+export const FAMILY_CATEGORY: Readonly<Record<TableFamily, PlainMessageKey>> = {
+	word: 'modes.game.wordGames',
+	election: 'modes.game.electionGames',
+	'one-night': 'modes.game.oneNightGames',
+	party: 'modes.game.partyGames'
+};
+
+/** A team in its game's words, in the good or evil colour when it is one of those sides. */
+export interface TableTeam {
+	id: string;
+	name: string;
+	side?: 'good' | 'evil';
+}
+
+export interface TableGame {
+	id: string;
+	family: TableFamily;
+	/** Its name, in the app's language. */
+	readonly name: string;
+	/** Its teams as History counts them; none for a game History doesn't keep. */
+	readonly teams: readonly TableTeam[];
+	/** It counts rounds (clue rounds, elections), so History gives their average. */
+	rounds?: boolean;
+	/** Players can be out by its end (voted out, killed), so History counts deaths. */
+	deaths?: boolean;
+	/** A round can end with no one winning (Insider's word not found). */
+	nobody?: boolean;
+	/** Its own screen. */
+	screen(): string;
+	/**
+	 * Leaves behind any game of it in play on this device, as New game's Create and Last game's
+	 * Delete game do. Its store loads only when this runs, so listing the games loads none.
+	 */
+	clear?(): Promise<void>;
+}
+
+type TeamOf = [id: string, key: PlainMessageKey, side?: 'good' | 'evil'];
+
+/** The parts of an entry written by hand; `make` adds the name and teams. */
+interface Written extends Omit<TableGame, 'name' | 'teams'> {
+	name: PlainMessageKey;
+	teams?: readonly TeamOf[];
+}
+
+function make({ name, teams = [], ...rest }: Written): TableGame {
+	return {
+		...rest,
+		get name() {
+			return t(name);
+		},
+		get teams() {
+			return teams.map(([id, key, side]) => ({ id, name: t(key), ...(side ? { side } : {}) }));
+		}
+	};
+}
+
+/** An election game's entry, its name and teams read from its file. */
+function election(id: string, screen: () => string): TableGame {
+	const rules = () => electionRules(id);
+	return {
+		id,
+		family: 'election',
+		get name() {
+			return rules()?.name ?? id;
+		},
+		get teams() {
+			return (rules()?.teams ?? []).map(({ id, name, side }) => ({ id, name, side }));
+		},
+		rounds: true,
+		deaths: true,
+		screen,
+		clear: async () =>
+			(await import('#lib/features/elections/shared-election.svelte.ts')).sharedElection(id).clear()
+	};
+}
+
+/** Clears a game whose store is `{ set(undefined) }`, loading it first. */
+const clears =
+	<K extends string>(load: () => Promise<Record<K, { set(game: undefined): void }>>, store: K) =>
+	async () =>
+		(await load())[store].set(undefined);
+
+/** Every game played on its own screen, in New game's order within each family. */
+export const TABLE_GAMES: readonly TableGame[] = [
+	make({
+		id: 'imposter',
+		family: 'word',
+		name: 'word-games.imposter',
+		teams: [
+			['players', 'history.team.players', 'good'],
+			['imposter', 'history.team.imposter', 'evil']
+		],
+		screen: () => resolve('/imposter'),
+		clear: clears(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter')
+	}),
+	make({
+		id: 'undercover',
+		family: 'word',
+		name: 'word-games.undercover',
+		teams: [
+			['civilians', 'history.team.civilians', 'good'],
+			['undercover', 'history.team.undercover', 'evil'],
+			['mr-white', 'history.team.mrWhite']
+		],
+		rounds: true,
+		deaths: true,
+		screen: () => resolve('/undercover'),
+		clear: clears(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover')
+	}),
+	make({
+		id: 'spyfall',
+		family: 'word',
+		name: 'word-games.spyfall',
+		teams: [
+			['players', 'history.team.players', 'good'],
+			['spy', 'history.team.spy', 'evil']
+		],
+		screen: () => resolve('/spyfall'),
+		clear: clears(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall')
+	}),
+	make({
+		id: 'insider',
+		family: 'word',
+		name: 'word-games.insider',
+		teams: [
+			['commons', 'history.team.commons', 'good'],
+			['insider', 'history.team.insider', 'evil']
+		],
+		nobody: true,
+		screen: () => resolve('/insider'),
+		clear: clears(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider')
+	}),
+	make({
+		id: 'werewords',
+		family: 'word',
+		name: 'word-games.werewords',
+		teams: [
+			['village', 'history.team.village', 'good'],
+			['werewolves', 'history.team.werewolves', 'evil']
+		],
+		screen: () => resolve('/werewords'),
+		clear: clears(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords')
+	}),
+	make({
+		id: 'fake-artist',
+		family: 'word',
+		name: 'word-games.fake-artist',
+		teams: [
+			['artists', 'history.team.artists', 'good'],
+			['fake', 'history.team.fake', 'evil']
+		],
+		screen: () => resolve('/fake-artist'),
+		clear: clears(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist')
+	}),
+	election('secret-hitler', () => resolve('/secret-hitler')),
+	election('avalon', () => resolve('/avalon')),
+	make({
+		id: 'one-night',
+		family: 'one-night',
+		name: 'one-night.oneNight',
+		teams: [
+			['village', 'history.team.village', 'good'],
+			['werewolf', 'history.team.werewolves', 'evil'],
+			['tanner', 'history.team.tanner']
+		],
+		deaths: true,
+		nobody: true,
+		screen: () => resolve('/one-night'),
+		clear: clears(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight')
+	}),
+	make({
+		id: 'cheese-thief',
+		family: 'one-night',
+		name: 'one-night.cheeseThief',
+		teams: [
+			['sleepyheads', 'history.team.sleepyheads', 'good'],
+			['thief', 'history.team.thief', 'evil'],
+			['fallmouse', 'history.team.fallMouse']
+		],
+		screen: () => resolve('/cheese-thief'),
+		clear: clears(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief')
+	}),
+	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.
+	make({
+		id: 'two-rooms',
+		family: 'party',
+		name: 'two-rooms.name',
+		screen: () => resolve('/two-rooms')
+	})
+];
+
+const BY_ID = new Map(TABLE_GAMES.map((game) => [game.id, game]));
+
+/** The game played on its own screen with this id; none for any other game. */
+export const tableGame = (id: string): TableGame | undefined => BY_ID.get(id);
