@@ -3,7 +3,7 @@
  * like History's stats, it is worked out again from the records each time, so a changed or
  * new achievement also counts games played before it existed.
  */
-import type { Alignment, CharacterId, CharacterType } from '#lib/core/data/index.ts';
+import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 import { playerCount, type RecordCharacter } from '#lib/core/stats/index.ts';
 import type { Achievement, AchievementSet, Check, Earned, GameFacts, TakenPart } from './types.ts';
 
