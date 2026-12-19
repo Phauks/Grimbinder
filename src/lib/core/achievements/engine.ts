@@ -26,7 +26,8 @@ export function charactersOf(game: TakenPart): CharacterId[] {
 /** The character types the player's seat had during the game. */
 export function typesOf(game: TakenPart): CharacterType[] {
 	const types = charactersOf(game).map((id) => game.record.characters[id]?.type);
-	return [...new Set(types.filter((t) => t !== undefined))];
+	// A game without character types (a word game) types its roles by team: none of these.
+	return [...new Set(types.filter((t): t is CharacterType => t !== undefined))];
 }
 
 /** Whether the player's team at the end was the team that won. */

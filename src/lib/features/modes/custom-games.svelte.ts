@@ -22,8 +22,13 @@ function read(): GameFile[] {
 
 let list = $state.raw<GameFile[]>(read());
 
-function write(next: GameFile[]) {
+/** Account sync's hook (game-files-sync.svelte.ts): told of every change made here. */
+let onChange: ((before: readonly GameFile[], next: readonly GameFile[]) => void) | undefined;
+
+function write(next: GameFile[], { fromAccount = false } = {}) {
+	const before = list;
 	list = next;
+	if (!fromAccount) onChange?.(before, next);
 	// Storage blocked: the game stays for this visit only.
 	writeStored(KEY, next.map(stampRevision));
 }
@@ -43,5 +48,13 @@ export const customGames = {
 	},
 	remove(id: string): void {
 		write(list.filter((g) => g.id !== id));
+	},
+	/** Shows the account's games here (account sync); never sent back. */
+	show(next: GameFile[]): void {
+		write(next, { fromAccount: true });
+	},
+	/** Account sync follows every change made here. */
+	onChange(listener: (before: readonly GameFile[], next: readonly GameFile[]) => void): void {
+		onChange = listener;
 	}
 };

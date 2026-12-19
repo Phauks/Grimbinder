@@ -31,8 +31,13 @@ function read(): GameMode[] {
 
 let list = $state.raw<GameMode[]>(read());
 
-function write(next: GameMode[]) {
+/** Account sync's hook (game-files-sync.svelte.ts): told of every change made here. */
+let onChange: ((before: readonly GameMode[], next: readonly GameMode[]) => void) | undefined;
+
+function write(next: GameMode[], { fromAccount = false } = {}) {
+	const before = list;
 	list = next;
+	if (!fromAccount) onChange?.(before, next);
 	// Storage blocked: the mode stays for this visit only.
 	// The stored copy carries the format revision; the list holds what was read.
 	writeStored(KEY, next.map(stampRevision));
@@ -62,6 +67,14 @@ export const customModes = {
 	},
 	remove(id: string): void {
 		write(list.filter((m) => m.id !== id));
+	},
+	/** Shows the account's modes here (account sync); never sent back. */
+	show(next: GameMode[]): void {
+		write(next, { fromAccount: true });
+	},
+	/** Account sync follows every change made here. */
+	onChange(listener: (before: readonly GameMode[], next: readonly GameMode[]) => void): void {
+		onChange = listener;
 	}
 };
 
