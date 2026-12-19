@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSettingsDialog, theMenu } from './shell.ts';
+import { openSettingsDialog } from './shell.ts';
 import { openTheme } from './theme.ts';
 
 // Laurels round seat tokens (L4, A1): each player's own pick in their Profile. The fixed
@@ -68,11 +68,9 @@ test('the Profile is its own dialog: from the menu, with the seat pinned while i
 	page
 }) => {
 	// Trevor, 2026-11-15 (option E): a dedicated Profile dialog, the seat pinned, every laurel,
-	// colour and motion shown at once in groups that fold. The menu has a Profile button.
+	// colour and motion shown at once in groups that fold. Settings over a game opens it.
 	await page.goto('/');
-	const nav = await theMenu(page);
-	await nav.getByRole('button', { name: 'Profile', exact: true }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Profile', exact: true });
+	const dialog = await openProfile(page);
 	await expect(dialog).toBeVisible();
 	const preview = dialog.getByTestId('profile-preview');
 	await choose(page, 'Your laurel', 'Olive');

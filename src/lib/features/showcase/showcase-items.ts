@@ -342,6 +342,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/friends' }
 			},
 			{
+				id: 'profile',
+				icon: 'profile',
+				title: 'showcase.profile',
+				line: 'showcase.profileLine',
+				target: { page: '/profile' }
+			},
+			{
 				id: 'account',
 				icon: 'account',
 				title: 'showcase.account',

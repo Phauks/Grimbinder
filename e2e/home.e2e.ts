@@ -60,6 +60,7 @@ test('Home shows your Profile and History counts, and opens the Profile', async 
 	await expect(card.getByTestId('profile-avatar')).toBeVisible();
 	await expect(card.getByRole('definition')).toHaveText(['0', '0', '0']);
 	await card.tap();
-	// The Profile's own dialog (Trevor, 2026-11-15).
-	await expect(page.getByRole('dialog', { name: 'Profile', exact: true })).toBeVisible();
+	// The Profile's own page (Trevor, 2026-12-18: Profile and Account on one page).
+	await expect(page).toHaveURL(/\/profile$/);
+	await expect(page.getByTestId('profile')).toBeVisible();
 });

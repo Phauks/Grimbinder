@@ -50,7 +50,7 @@ async function resetButton(scope: Locator, name: string) {
 const rootStyle = (page: Page, name: string) =>
 	page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
 
-test('the grimoire theme is on every page, and the menu ends with Account and Settings', async ({
+test('the grimoire theme is on every page, and the menu ends with Profile and Settings', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -62,8 +62,8 @@ test('the grimoire theme is on every page, and the menu ends with Account and Se
 	await expect(menu.getByRole('heading', { name: APP_NAME })).toBeVisible();
 	await expect(menu.getByRole('button', { name: 'Settings' })).toBeVisible();
 
-	await menu.getByRole('link', { name: 'Account' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
+	await menu.getByRole('link', { name: 'Profile', exact: true }).tap();
+	await expect(page).toHaveURL(/\/profile$/);
 });
 
 test('/settings deep-links to the settings modal', async ({ page }) => {
