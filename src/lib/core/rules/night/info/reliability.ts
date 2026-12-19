@@ -4,6 +4,7 @@
  * Part of `night-info.ts`, which documents the whole and re-exports this file.
  */
 import type { Alignment, CharacterId, CharacterType } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import {
@@ -203,7 +204,7 @@ export function mayBeFalseSource(
 		const id = trueCharacter(game, s, characters);
 		return id && abilityState(game, s, characters).works ? [id] : [];
 	});
-	for (const characterId of [...game.ruleCharacters, ...held]) {
+	for (const characterId of [...ruleCharacterIds(game), ...held]) {
 		const rule = rulesFor(game, characterId, characters)?.falseInfo;
 		if (!rule?.may) continue;
 		if (rule.alignment && alignmentOf(game, seatId) !== rule.alignment) continue;

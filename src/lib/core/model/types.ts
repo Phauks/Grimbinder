@@ -21,6 +21,7 @@ import type { ReminderEffectKind } from '#lib/core/data/parts/picked-effect.ts';
 // Type-only: the Storyteller's night-order and day-reminder overrides are defined next to
 // the rules that apply them, and stored on the game.
 import type { DayReminderOverride, NightStepOverride } from '#lib/core/model/overrides.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 
@@ -673,8 +674,12 @@ export interface Game {
 	seats: Record<SeatId, Seat>;
 	/** Clockwise seating order. Swapping seats (the Matron) reorders this only. */
 	seating: SeatId[];
-	/** Fabled and Loric in play. */
-	ruleCharacters: CharacterId[];
+	/**
+	 * The special rules in play (M103), whole files, in the order added: the Fabled and Loric
+	 * (`ruleCharacterIds`), and any other rule, each added or removed at any time. Absent while
+	 * none.
+	 */
+	rules?: GameRule[];
 	/**
 	 * Abilities the Storyteller holds, each given by a character's `givesAbility` rule (the
 	 * Plague Doctor's Minion, https://wiki.bloodontheclocktower.com/Plague_Doctor), shown on

@@ -57,6 +57,16 @@ describe('readPublish', () => {
 		expect(readPublish(mode)).toEqual({ ...mode, name: 'Lantern Festival' });
 	});
 
+	it('drops characters that change how text reads without showing', () => {
+		const read = readPublish({
+			...mode,
+			name: 'Lantern\u202e Fest\u200bival',
+			about: '\u2066Wolves\u2069 at night\ufeff'
+		});
+		expect(read?.name).toBe('Lantern Festival');
+		expect(read?.about).toBe('Wolves at night');
+	});
+
 	it('reads a new version of an item by its id', () => {
 		expect(readPublish({ ...mode, id: 'k3j4h5g6f7' })?.id).toBe('k3j4h5g6f7');
 	});

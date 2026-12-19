@@ -139,8 +139,7 @@ describe('tableCheck', () => {
 		const seats = ids.map((characterId, i) => ({ ...seat(characterId), seatId: `s${i}` }));
 		return {
 			seating: seats.map((s) => s.seatId),
-			seats: Object.fromEntries(seats.map((s) => [s.seatId, s])),
-			ruleCharacters: []
+			seats: Object.fromEntries(seats.map((s) => [s.seatId, s]))
 		} as unknown as Game;
 	}
 	const five = ['washerwoman', 'chef', 'empath', 'poisoner', 'imp'];

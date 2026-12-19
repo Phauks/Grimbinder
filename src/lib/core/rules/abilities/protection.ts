@@ -4,6 +4,7 @@
  * which re-exports it.
  */
 import { type CharacterId, type ReminderLabel } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { PROTECTS_FROM, Protects } from '#lib/core/data/character-rules.ts';
 import { type CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, aliveNeighbours, getSeat, trueCharacter } from '#lib/core/model/selectors.ts';
@@ -235,7 +236,7 @@ function savers(
 	const ids = new Set<CharacterId>();
 	for (const entry of game.script.entries)
 		ids.add(entry.kind === 'official' ? entry.id : entry.character.id);
-	for (const id of game.ruleCharacters) ids.add(id);
+	for (const id of ruleCharacterIds(game)) ids.add(id);
 	for (const s of game.seating) {
 		const id = trueCharacter(game, s, characters);
 		if (id) ids.add(id);
@@ -250,7 +251,7 @@ function savers(
 		// borrowed (the Philosopher's, the Hermit's, the Boffin's), or it is a rule character.
 		const inPlay =
 			from !== undefined ||
-			game.ruleCharacters.includes(characterId) ||
+			ruleCharacterIds(game).includes(characterId) ||
 			abilityHolders(game, characterId, characters).length > 0;
 		const owner = source?.seatId ?? from;
 		const problem = !inPlay

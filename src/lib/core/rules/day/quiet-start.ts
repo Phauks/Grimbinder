@@ -6,6 +6,7 @@
  * follows the Storyteller's Start and Pause; who the veterans are is the Storyteller's call.
  */
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { QuietStart } from '#lib/core/data/parts/quiet-start.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
@@ -21,7 +22,7 @@ export function quietStartRule(
 	game: Game,
 	characters: CharacterLookup
 ): QuietStartRule | undefined {
-	const ids = new Set<CharacterId>(game.ruleCharacters);
+	const ids = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const s of game.seating) {
 		const id = trueCharacter(game, s, characters);
 		if (id) ids.add(id);

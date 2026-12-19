@@ -1,6 +1,7 @@
 import { BOTC_VERSION } from './shell.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pageAction } from './page-actions.ts';
+import { pickOption } from './new-game.ts';
 
 // Trevor (2026-10-16): a Library tab with every script the user has saved or made, folders and
 // tags for them ("favorite", "wanna try", "stupid fun"). Trevor (2026-10-18): held like files in
@@ -32,14 +33,9 @@ const crumbs = (page: Page) => page.getByRole('navigation', { name: 'Folder path
 const sidebar = (page: Page) => page.getByTestId('library-sidebar');
 /** Kinds and Campaigns are one drop-down at the top of the sidebar (Trevor, 2026-11-14). */
 async function showKind(page: Page, name: string) {
-	const option = page.getByRole('option', { name, exact: true });
-	// The first tap can land while the search box is still giving up focus.
-	await expect(async () => {
-		if (!(await option.isVisible()))
-			await sidebar(page).getByRole('combobox', { name: 'Kinds' }).tap();
-		await expect(option).toBeVisible({ timeout: 1000 });
-	}).toPass();
-	await option.tap();
+	// The first tap can land while the search box is still giving up focus, and on a busy runner
+	// the list can close again before its option is tapped: pickOption tries again.
+	await pickOption(page, sidebar(page).getByRole('combobox', { name: 'Kinds' }), name);
 }
 /** The open item: a pane beside the list on a computer, over the screen on a phone or tablet. */
 const pane = (page: Page, name: string) =>

@@ -61,6 +61,7 @@
 		class="pick"
 		data-drop-folder={row.folderId}
 		data-kind={row.kind}
+		data-row-key={row.key}
 		onclick={onTap}
 		onkeydown={onKey}
 		use:dragToFolder={{

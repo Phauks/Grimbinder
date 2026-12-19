@@ -4,6 +4,7 @@
  * `reminders` and `remindersGlobal` while it is in play (`reminderGroups` has the exceptions).
  */
 import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { Character, CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
 import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import {
@@ -60,7 +61,7 @@ export function reminderGroups(game: Game, characters: CharacterLookup): Reminde
 		...new Set([
 			...charactersInPlay(game),
 			...game.seating.flatMap((seatId) => trueCharacter(game, seatId, characters) ?? []),
-			...game.ruleCharacters,
+			...ruleCharacterIds(game),
 			...gainedAbilities(game, characters).map((gained) => gained.characterId),
 			// Anyone's borrowed ability brings its tokens (M50): Gain ability, the Boffin's, the
 			// Philosopher's, the Plague Doctor's Minion.
@@ -143,7 +144,7 @@ function listedCopies(game: Game, characters: CharacterLookup): Map<string, numb
 			seats.length + seats.filter((s) => actsTwice(game, s, characters)).length
 		])
 	);
-	for (const id of game.ruleCharacters) inPlay.set(id, (inPlay.get(id) ?? 0) + 1);
+	for (const id of ruleCharacterIds(game)) inPlay.set(id, (inPlay.get(id) ?? 0) + 1);
 
 	const total = new Map<string, number>();
 	for (const group of reminderGroups(game, characters)) {

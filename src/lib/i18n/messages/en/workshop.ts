@@ -96,6 +96,9 @@ export const workshop = {
 	'workshop.versionName': 'Version {version}',
 	'workshop.latest': 'Latest',
 	'workshop.downloaded': 'Added to your Library',
+	'workshop.replaceTitle': 'Replace {name}?',
+	'workshop.replaceText':
+		'Your Library already has {name} under the same id. Adding this replaces it there.',
 	'workshop.downloadFailed': 'Could not download',
 	'workshop.checksum': 'SHA-256',
 	'workshop.preview': 'Preview',

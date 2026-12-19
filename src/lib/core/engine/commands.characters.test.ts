@@ -1,5 +1,6 @@
 /** Commands: characters, alignment, death, overrides and rule characters (decide/characters.ts). */
 import { describe, expect, it } from 'vitest';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { codes, newGame, refused, run, warned } from '#lib/core/model/fixtures.test-support.ts';
 import { dispatch, redo, undo } from './log.ts';
 
@@ -341,7 +342,7 @@ describe('rule characters', () => {
 			{ type: 'AddRuleCharacter', characterId: 'djinn' },
 			{ type: 'AddRuleCharacter', characterId: 'bootlegger' }
 		);
-		expect(s.game.ruleCharacters).toEqual(['djinn', 'bootlegger']);
+		expect(ruleCharacterIds(s.game)).toEqual(['djinn', 'bootlegger']);
 		expect(Object.values(s.game.seats).every((seat) => seat.characterId === undefined)).toBe(true);
 		expect(warned(s, ctx, { type: 'AddRuleCharacter', characterId: 'djinn' })).toEqual([
 			'no-change'
@@ -350,10 +351,37 @@ describe('rule characters', () => {
 			'not-rule-character'
 		);
 		const removed = run(s, ctx, { type: 'RemoveRuleCharacter', characterId: 'djinn' });
-		expect(removed.game.ruleCharacters).toEqual(['bootlegger']);
+		expect(ruleCharacterIds(removed.game)).toEqual(['bootlegger']);
 		expect(warned(removed, ctx, { type: 'RemoveRuleCharacter', characterId: 'djinn' })).toEqual([
 			'no-change'
 		]);
+	});
+});
+
+describe('special rules in play', () => {
+	// M103 step 2 (Trevor, 2026-12-18): a rule file is added or removed at any time, as a Fabled
+	// is, and the game keeps it whole.
+	const rule = (text: string) => ({
+		id: 'whisper-rule',
+		name: 'Whispers',
+		setup: { text: [text] },
+		rules: { deadKeepAbilities: { deadLose: ['demon'], livingLose: [] } }
+	});
+
+	it('keeps each rule added, replaces one added again, and removes it', () => {
+		const { session, ctx } = newGame(names);
+		const s = run(session, ctx, { type: 'AddRule', rule: rule('One.') });
+		expect(s.game.rules).toEqual([rule('One.')]);
+		expect(warned(s, ctx, { type: 'AddRule', rule: rule('One.') })).toEqual(['no-change']);
+		const changed = run(s, ctx, { type: 'AddRule', rule: rule('Two.') });
+		expect(changed.game.rules).toEqual([rule('Two.')]);
+		const removed = run(changed, ctx, { type: 'RemoveRule', ruleId: 'whisper-rule' });
+		expect(removed.game).not.toHaveProperty('rules');
+		expect(warned(removed, ctx, { type: 'RemoveRule', ruleId: 'whisper-rule' })).toEqual([
+			'no-change'
+		]);
+		// Undo brings it back, as it does any change.
+		expect(undo(removed).game.rules).toEqual([rule('Two.')]);
 	});
 });
 

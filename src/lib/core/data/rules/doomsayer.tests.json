@@ -160,8 +160,7 @@
 					"rule": "doomsayer"
 				},
 				{
-					"probe": "game.at",
-					"path": "ruleCharacters",
+					"probe": "ruleCharactersInPlay",
 					"contains": "doomsayer"
 				},
 				{
