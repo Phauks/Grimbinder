@@ -5,10 +5,11 @@
  * nothing.
  */
 import type { Script } from '#lib/core/data/index.ts';
-import type { GameId } from '#lib/core/model/index.ts';
+import type { Game } from '#lib/core/model/index.ts';
 import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 import type { WorkshopPage } from '#lib/core/workshop/workshop.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { picksOf } from '#lib/features/modes/game-mode.ts';
 import { readGameMode } from '#lib/features/modes/game-mode-store.ts';
 import { currentScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
 import { fetchItemPage } from '#lib/features/workshop/workshop-api.ts';
@@ -25,7 +26,7 @@ export interface UsedItem {
  * Workshop (a saved script of its name); its game mode and special rules; and the art pack this device offers the room.
  * Reads reactive state, so an effect that calls it runs again when any of them changes.
  */
-export function usedItems(gameId: GameId, script: Script): UsedItem[] {
+export function usedItems(game: Pick<Game, 'gameId' | 'rules'>, script: Script): UsedItem[] {
 	const used: UsedItem[] = [];
 	// The game keeps its script whole, not where it came from: the saved script of that name.
 	const saved = [currentScript.saved, ...recentScripts.list].find(
@@ -34,10 +35,10 @@ export function usedItems(gameId: GameId, script: Script): UsedItem[] {
 	if (saved?.source.kind === 'workshop') {
 		used.push({ id: saved.source.id, version: saved.source.workshopVersion });
 	}
-	const record = readGameMode(gameId);
+	const record = readGameMode(game.gameId);
 	const mode = record && workshopItemOf('game-mode', record.modeId);
 	if (mode) used.push(mode);
-	for (const rule of record?.rules ?? []) {
+	for (const rule of picksOf(game)) {
 		const item = workshopItemOf('special-rule', rule.id);
 		if (item) used.push(item);
 	}

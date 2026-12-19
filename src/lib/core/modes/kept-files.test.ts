@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
+import { specialRuleById } from './rules/index.ts';
 import {
+	gameRuleOf,
+	keptSpecialRules,
 	KEPT_FROM_REVISION,
 	readGameFile,
 	readGameModeFile,
@@ -181,5 +184,22 @@ describe('reading a stamped file', () => {
 		).rules[0];
 		const read = readSpecialRuleFile(stampRevision(rule));
 		expect(read.ok && 'revision' in read.rule).toBe(false);
+	});
+});
+
+describe('the special rules a game keeps (M103 step 2c)', () => {
+	it('reads each kept rule back as the file it was added as', () => {
+		const rule = specialRuleById('plus-one')!;
+		expect(keptSpecialRules([gameRuleOf(rule)])).toEqual([rule]);
+	});
+
+	it('leaves out Fabled and Loric, which the game reads as characters', () => {
+		const angel = { id: 'angel', name: 'Angel', group: 'fabled', setup: {} };
+		expect(keptSpecialRules([angel])).toEqual([]);
+	});
+
+	it('leaves out a kept rule that no longer reads as a file', () => {
+		expect(keptSpecialRules([{ id: 'odd', name: 'Odd', setup: {} }])).toEqual([]);
+		expect(keptSpecialRules(undefined)).toEqual([]);
 	});
 });

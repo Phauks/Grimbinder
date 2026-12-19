@@ -133,9 +133,7 @@
 	 */
 	const kept = $derived.by(() => {
 		if (!use || !answer) return false;
-		const delay = infoDelayOf(
-			ruleSources(game.game, game.characters, playedRules(game.game.gameId))
-		);
+		const delay = infoDelayOf(ruleSources(game.game, game.characters, playedRules(game.game)));
 		return delaysDayInfo(game.game, use.characterId, game.characters, delay);
 	});
 	const token = $derived(

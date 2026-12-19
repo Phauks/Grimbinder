@@ -16,8 +16,7 @@
 	let { port, onincomplete }: { port: SetupGamePort; onincomplete: (off: boolean) => void } =
 		$props();
 
-	const gameId = $derived(port.game?.gameId);
-	const mode = $derived(gameId !== undefined ? gameModeOf(gameId) : undefined);
+	const mode = $derived(port.game ? gameModeOf(port.game) : undefined);
 	const hides = $derived(mode?.setup.pool?.kind === 'script-plus-hidden');
 	let count = $state(0);
 

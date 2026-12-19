@@ -31,11 +31,11 @@ export function tableState(
 	const now = host.playersPhase(game.gameId);
 	const state = publicProjection(
 		game,
-		publicTravellerTest(game.gameId, characters),
+		publicTravellerTest(game, characters),
 		layout,
 		corner,
 		characters,
-		gameSheetRules(game.gameId),
+		gameSheetRules(game),
 		// By day, and in Town, where a sun shows set (Trevor, 2026-10-27).
 		now?.kind === 'day' || now?.kind === 'town' ? liveDayTimer.forPlayers : undefined,
 		now,

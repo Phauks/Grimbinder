@@ -7,6 +7,7 @@
 	import AddModeDialog from '#lib/features/modes/AddModeDialog.svelte';
 	import { findRule } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { modeOfRecord, readGameMode } from '#lib/features/modes/game-mode-store.ts';
+	import { specialRulesOf } from '#lib/features/modes/game-mode.ts';
 	import { applyGameRules } from '#lib/features/modes/game-rules.svelte.ts';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
 	import { choicesOf, type SwitchChoices } from '#lib/features/modes/rule-switches.ts';
@@ -29,9 +30,7 @@
 	const record = $derived(game ? readGameMode(game.gameId) : undefined);
 	const mode = $derived(modeOfRecord(record));
 	/** The game modes stacked on it on New game: fixed here, their conflicts still listed. */
-	const stackedModes = $derived(
-		(record?.rules ?? []).flatMap((r) => (r.kind === 'special-rule' ? [] : [r]))
-	);
+	const stackedModes = $derived(record?.stacked ?? []);
 	// Characters' optional rules, set straight on the game: chosen before it begins.
 	const optionalRules = $derived(
 		game && port.lookup
@@ -54,7 +53,7 @@
 	});
 
 	$effect(() => {
-		const rules = (record?.rules ?? []).filter((r) => r.kind === 'special-rule');
+		const rules = game ? specialRulesOf(game) : [];
 		untrack(() => {
 			ruleIds = rules.map((r) => r.id);
 			choices = choicesOf(rules, findRule);

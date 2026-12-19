@@ -21,7 +21,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { SavedGameSummary, UnreadableGame } from '#lib/core/engine/index.ts';
-	import type { GameId } from '#lib/core/model/index.ts';
 	import { exportHref } from '#lib/features/history/export-hash.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { forgetGame } from './forget-game.ts';
@@ -164,9 +163,9 @@
 			text={t('history.nobodyWon')}
 		/>{:else}Winner not recorded{/if}{/snippet}
 
-{#snippet modeName(gameId: GameId)}{#if gameModeName(gameId)}<span
+{#snippet modeName(game: SavedGameSummary)}{#if gameModeName(game.gameId, game.ruleNames)}<span
 			class="mode"
-			data-testid="game-mode">{` · ${gameModeName(gameId)}`}</span
+			data-testid="game-mode">{` · ${gameModeName(game.gameId, game.ruleNames)}`}</span
 		>{/if}{/snippet}
 
 <!-- Join game's As Storyteller heading is SavedGamesSection's; History keeps its own "Games" heading. -->
@@ -180,8 +179,9 @@
 					<a class="open" href={resolve('/game/[gameId]', { gameId: game.gameId })}>
 						<!-- An alternative mode is named beside the script (Trevor, 2026-10-18). -->
 						<ScriptName name={game.scriptName} logo={game.scriptLogo}
-							>{@render modeName(game.gameId)}{#snippet sub()}{stageText(game)} · {game.seatCount} seats
-								· {when.format(game.savedAt)}{/snippet}</ScriptName
+							>{@render modeName(game)}{#snippet sub()}{stageText(game)} · {game.seatCount} seats · {when.format(
+									game.savedAt
+								)}{/snippet}</ScriptName
 						>
 					</a>
 					<DeleteButton
@@ -227,7 +227,7 @@
 						<a class="open" href={resolve('/game/[gameId]', { gameId: game.gameId })}>
 							<ScriptName name={game.scriptName} logo={game.scriptLogo}
 								>{@render modeName(
-									game.gameId
+									game
 								)}{#snippet sub()}<!-- One line of text, the pill in it. --><span
 										>{#if namesGame}{gameName(game.game)} ·
 										{/if}{@render winnerText(game)} · {stageText(game)} · {when.format(

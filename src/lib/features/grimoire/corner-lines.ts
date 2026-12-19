@@ -15,6 +15,8 @@ import { gameModeParts } from '#lib/features/game/game-mode-name.ts';
  */
 export function cornerLines(options: {
 	gameId: GameId;
+	/** The names of the game's special rules (`specialRulesOf`). */
+	ruleNames: readonly string[];
 	phase: PublicPhase;
 	startedAt?: number;
 	endedAt?: number;
@@ -28,7 +30,7 @@ export function cornerLines(options: {
 }): PublicCorner {
 	const lines = preferences.current.cornerLines;
 	const own = !options.watching;
-	const { mode, rules } = gameModeParts(options.gameId);
+	const { mode, rules } = gameModeParts(options.gameId, options.ruleNames);
 	return {
 		...(lines.game && options.game ? { game: options.game } : {}),
 		modes: [...(mode && lines.mode ? [mode] : []), ...(lines.rules ? rules : [])],
