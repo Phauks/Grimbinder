@@ -60,6 +60,23 @@ describe('parseListing', () => {
 		);
 		expect(parseListing({ ...listing, startsAt: NOW - 1 }, NOW)).not.toHaveProperty('startsAt');
 	});
+
+	// Plan M128 (Trevor, 2026-12-18): a host may set rules players accept before joining.
+	it('keeps rules with their date, and refuses rules that are empty or too long', () => {
+		const rules = { text: ' Be kind. ', template: 'short' };
+		expect(parseListing({ ...listing, rules: { ...rules, at: 5 } }, NOW)?.rules).toEqual({
+			text: 'Be kind.',
+			template: 'short',
+			at: 5
+		});
+		expect(parseListing({ ...listing, rules }, NOW)?.rules?.at).toBe(NOW);
+		for (const bad of [{ text: ' ' }, { text: 'x'.repeat(4001) }, 'Be kind.'])
+			expect(parseListing({ ...listing, rules: bad }, NOW)).toBeUndefined();
+		expect(parseListing({ ...listing, rules: { text: 'Hi', template: 'x' } }, NOW)?.rules).toEqual({
+			text: 'Hi',
+			at: NOW
+		});
+	});
 });
 
 describe('parsePublicGamePath', () => {

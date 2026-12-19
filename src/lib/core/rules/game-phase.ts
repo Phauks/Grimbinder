@@ -1,19 +1,53 @@
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
+
 /**
  * Where a game is up to: Setup, a night or a day, numbered as the day view numbers its days
- * (Trevor, 2026-10-24: the board, Game info, Resume and the day view must agree). Day N
- * follows Night N, so `days` (the days begun, `game.pastDays.length`) is today's number.
- * Pure: callers say whether the first night has begun and whether a night is under way,
- * which only the device knows.
+ * (Trevor, 2026-10-24: the board, Game info, Resume and the day view must agree). `days` (the
+ * days begun, `game.pastDays.length`) is today's number. Day N follows Night N, or, in a game
+ * whose rounds open with a day (`dayFirst`, Mafia's way), Night N follows Day N.
+ * Pure: callers say whether the game has begun and whether a night is under way, which only
+ * the device knows.
  */
 export type GamePhase = { kind: 'setup' } | { kind: 'night' | 'day'; number: number };
 
 export function gamePhase(
 	days: number,
-	{ begun, nightUnderway }: { begun: boolean; nightUnderway: boolean }
+	{
+		begun,
+		nightUnderway,
+		dayFirst = false
+	}: { begun: boolean; nightUnderway: boolean; dayFirst?: boolean }
 ): GamePhase {
-	if (nightUnderway) return { kind: 'night', number: days + 1 };
-	if (days === 0) return begun ? { kind: 'night', number: 1 } : { kind: 'setup' };
+	if (nightUnderway) return { kind: 'night', number: nightNumber(days, dayFirst) };
+	if (days === 0) return begun && !dayFirst ? { kind: 'night', number: 1 } : { kind: 'setup' };
 	return { kind: 'day', number: days };
+}
+
+/**
+ * The number of the night after `days` days begun: the next one, or, where rounds open with a
+ * day, the one that shares today's number (Day 1, then Night 1).
+ */
+export function nightNumber(days: number, dayFirst: boolean): number {
+	return dayFirst ? days : days + 1;
+}
+
+/** Whether the night after `days` days begun is the game's first night. */
+export function isFirstNight(days: number, dayFirst: boolean): boolean {
+	return nightNumber(days, dayFirst) <= 1;
+}
+
+/** Whether `game`'s rounds open with a day (its game file's `rounds`). */
+export function opensWithDay(game: { script: Parameters<typeof rulesetOf>[0] }): boolean {
+	return startsWithDay(rulesetOf(game.script));
+}
+
+/** The number of `game`'s next night (or the one under way, during a night). */
+export function gameNightNumber(game: {
+	pastDays: readonly unknown[];
+	script: Parameters<typeof rulesetOf>[0];
+}): number {
+	return nightNumber(game.pastDays.length, opensWithDay(game));
 }
 
 /**

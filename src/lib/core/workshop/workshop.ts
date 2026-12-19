@@ -12,6 +12,7 @@ import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
@@ -24,7 +25,7 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
  * art pack a picture for each of some characters, a background one of the app's scenes with
  * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18; a sound pack
- * recordings for a game's moments, 2026-12-18).
+ * recordings for a game's moments, 2026-12-18; a laurel the settings of a wreath, 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -36,26 +37,41 @@ export const WORKSHOP_KINDS = [
 	'art-pack',
 	'background',
 	'sound-pack',
-	'achievements'
+	'achievements',
+	'laurel'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
-/** The fixed tags an author may pick, as in the public games lobby. */
-export const WORKSHOP_TAGS = [
-	'Beginners welcome',
-	'Experienced only',
-	'Teensy',
-	'Large groups',
-	'Chaotic',
-	'Information heavy',
-	'Homebrew characters',
-	'No night deaths',
-	'Moving',
-	'Still',
-	'Dark',
-	'Calm'
-] as const;
-export type WorkshopTag = (typeof WORKSHOP_TAGS)[number];
+/**
+ * The tags an author may pick, for each kind: words about the item itself, never about a table
+ * or who plays at it (those are the public games lobby's, Trevor 2026-12-18). A kind with none
+ * has no tags yet.
+ */
+export const WORKSHOP_TAGS = {
+	game: ['Hidden roles', 'Word game', 'Party', 'Needs a Storyteller', 'No Storyteller'],
+	'game-mode': ['Beginner friendly', 'Chaotic', 'Information heavy', 'Short games'],
+	'special-rule': ['Beginner friendly', 'Chaotic', 'Information heavy', 'Short games'],
+	script: [
+		'Beginner friendly',
+		'Teensy',
+		'Chaotic',
+		'Information heavy',
+		'Homebrew characters',
+		'No night deaths'
+	],
+	character: ['Beginner friendly', 'Chaotic', 'Information heavy'],
+	collection: [],
+	'art-pack': ['Pixel art', 'Painted', 'Simple'],
+	background: ['Moving', 'Still', 'Dark', 'Calm'],
+	'sound-pack': [],
+	achievements: []
+} as const satisfies Record<WorkshopKind, readonly string[]>;
+export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
+
+/** The tags a kind's items may carry. */
+export function tagsOf(kind: WorkshopKind): readonly WorkshopTag[] {
+	return WORKSHOP_TAGS[kind];
+}
 
 export const MAX_NAME = 60;
 export const MAX_ABOUT = 2000;
@@ -240,9 +256,9 @@ export function parseItemPath(path: string): { id: string; action?: WorkshopActi
 
 /**
  * Kinds that fit any game, so an item of them may name a game or none: a background fits any
- * board, and a sound pack any game's moments.
+ * board, a sound pack any game's moments, and a laurel any seat.
  */
-export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background', 'sound-pack'];
+export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background', 'sound-pack', 'laurel'];
 
 /** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
@@ -271,6 +287,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (kind === 'sound-pack') return readSoundPack(file).ok;
 	if (kind === 'achievements') return readAchievementSet(file).ok;
+	if (kind === 'laurel') return readLaurelFile(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);
@@ -342,7 +359,9 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!Array.isArray(tags) || tags.length > MAX_TAGS || new Set(tags).size !== tags.length) {
 		return undefined;
 	}
-	if (!tags.every((tag) => (WORKSHOP_TAGS as readonly unknown[]).includes(tag))) return undefined;
+	if (!kind || !tags.every((tag) => (tagsOf(kind) as readonly unknown[]).includes(tag))) {
+		return undefined;
+	}
 
 	const needs = body.needs;
 	if (!Array.isArray(needs) || needs.length > MAX_NEEDS || !needs.every(isItemId)) {

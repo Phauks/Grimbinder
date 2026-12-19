@@ -17,6 +17,7 @@ import {
 	GROUP_MEMBERS_API,
 	GROUP_REMOVE_API,
 	GROUP_ROOM_API,
+	GROUP_SET_RULES_API,
 	GROUPS_API,
 	MAX_GROUPS,
 	normaliseGroupCode,
@@ -29,6 +30,7 @@ import {
 } from '../../src/lib/features/groups/groups-protocol.ts';
 import { MAX_INVITE_TITLE } from '../../src/lib/features/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
+import { parseJoinRulesText, stampJoinRules } from '../../src/lib/core/join-rules/join-rules.ts';
 import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup } from './group.ts';
@@ -91,6 +93,7 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 				return undefined;
 			}
 			const owner = info.owner === accountId;
+			const rules = await group.rules();
 			return {
 				code,
 				name: info.name,
@@ -98,7 +101,8 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 				members: info.members,
 				games: await groupGames(env, code, now),
 				...(owner && info.requests ? { requests: info.requests } : {}),
-				...((await group.notifies(accountId)) ? { notify: true as const } : {})
+				...((await group.notifies(accountId)) ? { notify: true as const } : {}),
+				...(rules ? { rules } : {})
 			};
 		}),
 		// Asked to join (plan M119): approved, it moves to the account's groups; declined, or
@@ -108,12 +112,14 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 			const info = await group.info();
 			if (info && (await group.isMember(accountId))) {
 				await book.addGroup(code, now);
+				const rules = await group.rules();
 				return {
 					code,
 					name: info.name,
 					owner: false,
 					members: info.members,
-					games: await groupGames(env, code, now)
+					games: await groupGames(env, code, now),
+					...(rules ? { rules } : {})
 				};
 			}
 			if (!info || !(await group.hasAsked(accountId))) {
@@ -168,9 +174,17 @@ async function join(
 	const book = friendBook(env, accountId);
 	const mine = [...(await book.groups()), ...(await book.askedGroups())];
 	if (!mine.includes(code) && mine.length >= MAX_GROUPS) return { ok: false, reason: 'limit' };
-	const asked = await friendGroup(env, code).ask(accountId, Date.now());
+	// Asking carries the time of the rules the asker accepted (core/join-rules); without it, or
+	// after they changed, the answer holds them to read first.
+	const group = friendGroup(env, code);
+	const asked = await group.ask(accountId, Date.now(), body?.rules);
 	if (asked === 'missing') return { ok: false, reason: 'not-found' };
 	if (asked === 'full') return { ok: false, reason: 'full' };
+	if (asked === 'rules') {
+		const [info, rules] = await Promise.all([group.info(), group.rules()]);
+		if (!info || !rules) return { ok: false, reason: 'unavailable' };
+		return { ok: false, reason: 'rules', group: { name: info.name, rules } };
+	}
 	if (asked === 'member') await book.addGroup(code, Date.now());
 	else if (!(await book.askGroup(code, Date.now()))) {
 		await friendGroup(env, code).answer(accountId, false, Date.now());
@@ -237,6 +251,25 @@ async function room(
 	return { shown: settings.groups.filter((shown) => mine.has(shown)) };
 }
 
+/**
+ * The owner's rules: the same words keep their time, so members aren't asked again; new words
+ * are what the next asker accepts. False when the account isn't the owner or the rules are wrong.
+ */
+async function setRules(
+	env: FriendsEnv,
+	accountId: string,
+	body: Record<string, unknown> | undefined
+): Promise<boolean> {
+	const code = normaliseGroupCode(body?.code);
+	if (!code) return false;
+	const group = friendGroup(env, code);
+	if ((await group.info())?.owner !== accountId) return false;
+	const next = body?.rules === null ? undefined : parseJoinRulesText(body?.rules);
+	if (body?.rules !== null && !next) return false;
+	await group.setRules(stampJoinRules(await group.rules(), next, Date.now()));
+	return true;
+}
+
 /** A group's members and requests to join, oldest first, for its owner. */
 async function membersOf(
 	env: FriendsEnv,
@@ -275,6 +308,9 @@ export async function handleGroups(
 				return fail(429, 'Too many tries. Wait a minute and try again.');
 			}
 			return json(await join(env, accountId, body));
+		case GROUP_SET_RULES_API:
+			if (!(await setRules(env, accountId, body))) return fail(404, 'Not found');
+			return json({ groups: await accountGroups(env, accountId) });
 		case GROUP_LEAVE_API: {
 			const code = normaliseGroupCode(body?.code);
 			if (!code) return fail(404, 'Not found');

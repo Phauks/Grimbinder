@@ -32,7 +32,8 @@
 			(below), a report only when you send one, and your account only if you sign in. Voice, video and
 			room chat in online play are passed on, never recorded or stored. On our test site, if you turn
 			on transcription for your own voice, it is turned into text that only the people who heard you receive
-			(below).
+			(below), and if you agree to be recorded, what you say is kept for 30 days for the people who heard
+			you (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -282,6 +283,16 @@
 			Storyteller turns it off again or you clear the site's data. Everyone sees which it is before
 			turning on Transcribe my voice.
 		</p>
+		<p>
+			Recording is also a test on our beta site only. It is off until the Storyteller turns it on,
+			everyone in the call sees that it is on, and your voice is recorded only if you turn on Record
+			my voice yourself. While it is on, your microphone reaches our server the same way, and each
+			thing you say is stored as a sound file in Cloudflare R2 storage, with who heard it live. You
+			can play back only what you heard live, and only from the device you were in the call on,
+			which keeps a key for it. You can delete everything you said from a recording at any time, and
+			every recording is deleted 30 days after it was made. The Storyteller can add the game's
+			timeline to their recording, which only they can read.
+		</p>
 	</PageSection>
 	<PageSection title="Accounts (optional)">
 		<p>
@@ -428,6 +439,12 @@
 				declines it; cancelling or leaving removes it. When a Storyteller shows their live game in a
 				group, the group keeps the room's code, the script's name and the Storyteller's username for
 				up to 12 hours, and its members can see them and join the game.
+			</li>
+			<li>
+				A group keeps the rules its starter writes, and a listed public game keeps its host's rules
+				with the listing, until they are changed or taken off. Anyone joining reads and accepts them
+				first; the server checks that what they accepted is the current version and keeps no record
+				of who accepted.
 			</li>
 			<li>
 				If you turn on "Notify me of new games" on a group's page, the group keeps that choice and

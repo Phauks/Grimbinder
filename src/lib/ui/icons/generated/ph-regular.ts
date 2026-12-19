@@ -56,6 +56,7 @@ import ph_eye from '~icons/ph/eye';
 import ph_eye_slash from '~icons/ph/eye-slash';
 import ph_flag from '~icons/ph/flag';
 import ph_flask from '~icons/ph/flask';
+import ph_flower_lotus from '~icons/ph/flower-lotus';
 import ph_folder from '~icons/ph/folder';
 import ph_folder_open from '~icons/ph/folder-open';
 import ph_funnel from '~icons/ph/funnel';
@@ -128,6 +129,7 @@ import ph_shield from '~icons/ph/shield';
 import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
+import ph_sign_out from '~icons/ph/sign-out';
 import ph_skull from '~icons/ph/skull';
 import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
 import ph_smiley from '~icons/ph/smiley';
@@ -218,6 +220,7 @@ const icons: IconMap = {
 	'ph:eye-slash': ph_eye_slash,
 	'ph:flag': ph_flag,
 	'ph:flask': ph_flask,
+	'ph:flower-lotus': ph_flower_lotus,
 	'ph:folder': ph_folder,
 	'ph:folder-open': ph_folder_open,
 	'ph:funnel': ph_funnel,
@@ -290,6 +293,7 @@ const icons: IconMap = {
 	'ph:shuffle': ph_shuffle,
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,
+	'ph:sign-out': ph_sign_out,
 	'ph:skull': ph_skull,
 	'ph:sliders-horizontal': ph_sliders_horizontal,
 	'ph:smiley': ph_smiley,

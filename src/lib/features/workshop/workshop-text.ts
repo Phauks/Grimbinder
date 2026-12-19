@@ -17,7 +17,8 @@ export const KIND_ICON: Record<WorkshopKind, IconSlot> = {
 	'art-pack': 'appearance',
 	background: 'boardSettings',
 	'sound-pack': 'sound',
-	achievements: 'achievement'
+	achievements: 'achievement',
+	laurel: 'laurel'
 };
 
 /** The players an item suits: "7 to 15", one number, or "Any". */

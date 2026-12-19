@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
+import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme } from './theme.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
@@ -32,7 +33,7 @@ const game = {
 	kind: 'game',
 	name: 'Hidden Wolves',
 	about: 'Werewolf where the wolves never learn each other.',
-	tags: ['Beginners welcome'],
+	tags: ['Hidden roles'],
 	notes: 'First version.',
 	listed: true,
 	needs: [],
@@ -150,7 +151,7 @@ const quietRule = (id: string, name: string, needs: string[]) => ({
 	name,
 	about: 'No talking at night.',
 	game: 'botc',
-	tags: ['Beginners welcome'],
+	tags: ['Beginner friendly'],
 	notes: 'First version.',
 	listed: true,
 	needs,
@@ -250,7 +251,7 @@ test('publishing from the Library, then a new version of the same item', async (
 
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	let publish = page.getByRole('dialog', { name: 'Publish Quiet Night' });
-	await publish.getByRole('button', { name: 'Beginners welcome' }).tap();
+	await publish.getByRole('button', { name: 'Beginner friendly' }).tap();
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
@@ -292,6 +293,11 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 		tags: ['Chaotic']
 	});
 	expect(rule.body.ok).toBe(true);
+	const calm = await post(author.page, '/api/workshop/publish', {
+		...quietRule('lister-calm', `${mark} Calm`, []),
+		game: wolves.body.id
+	});
+	expect(calm.body.ok).toBe(true);
 
 	const { page } = await signedIn(browser, 'browser');
 	await page.goto('/scripts');
@@ -312,10 +318,15 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await page.getByRole('option', { name: `${mark} Wolves`, exact: true }).tap();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
 
+	// Tags offers only the special rules' own tags that items carry: never a game's or a script's.
 	await page.getByRole('combobox', { name: 'Tags' }).tap();
-	await page.getByRole('option', { name: 'Teensy', exact: true }).tap();
+	await expect(page.getByRole('option', { name: 'Chaotic', exact: true })).toBeVisible();
+	await expect(page.getByRole('option', { name: 'Hidden roles', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('option', { name: 'Teensy', exact: true })).toHaveCount(0);
+	await page.getByRole('option', { name: 'Beginner friendly', exact: true }).tap();
 	await page.keyboard.press('Escape');
-	await expect(table).toContainText('None');
+	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Calm`) })).toBeVisible();
+	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toHaveCount(0);
 
 	// The Kind is remembered, and Scripts brings back the script search with its sources.
 	await page.reload();
@@ -537,6 +548,48 @@ test('an achievements set is published, lists its achievements and downloads', a
 		.getByTestId('library-table')
 		.getByRole('button', { name: new RegExp(`^${name}`) });
 	await expect(row).toHaveAttribute('data-kind', 'achievements');
+});
+
+// Laurels are Workshop items (Trevor, 2026-12-18: "Laurels should be moved to workshop"),
+// tried on round your own avatar on their page before they are worn.
+test('a laurel is published, tried on its page and worn', async ({ browser }) => {
+	const author = await signedIn(browser, 'wreaths');
+	const stamp = Date.now().toString(36);
+	const name = `Olive ${stamp}`;
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'olive.laurel.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify({ ...OLIVE, id: `olive-${stamp}`, name }))
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await expect(opened.getByTestId('laurel-seat').locator('svg[data-frame]')).toBeAttached();
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const itemUrl = new URL(author.page.url()).pathname;
+
+	const { page } = await signedIn(browser, 'wearer');
+	await page.goto(itemUrl);
+	const preview = page.getByTestId('laurel-preview');
+	const seat = preview.getByTestId('laurel-seat');
+	await expect(seat.locator(`svg[data-frame="${oliveFrame('gold')}"]`)).toBeAttached();
+	// Its colour, tried here, goes with it.
+	await preview.getByRole('group', { name: 'Color' }).getByRole('button', { name: 'Red' }).tap();
+	await expect(seat.locator(`svg[data-frame="${oliveFrame('demon')}"]`)).toBeAttached();
+	await page.getByRole('button', { name: 'Use as your laurel' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => JSON.parse(localStorage.getItem('grim-games:player-settings:v1') ?? '{}').frame
+			)
+		)
+		.toBe(oliveFrame('demon'));
 });
 
 // A download keeps its version until Update, which shows What's new first and replaces the

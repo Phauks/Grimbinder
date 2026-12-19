@@ -17,6 +17,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import ModerationBench from './ModerationBench.svelte';
+	import RecordingBench from './RecordingBench.svelte';
 
 	// Spike for online play (Trevor, 2026-12-17): a bare test bench for the room's voice and
 	// video call, its day rooms and the Storyteller's call. The real screens come after
@@ -375,6 +376,8 @@
 				{/each}
 			</ol>
 		</section>
+
+		<RecordingBench {call} {isStoryteller} {nameOf} {timeOf} />
 
 		<section>
 			<h2>Chat <CountBadge count={unreadCount(call, call.chatRead)} testid="chat-unread-all" /></h2>

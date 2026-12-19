@@ -10,6 +10,8 @@
 		gameModeById,
 		type GuideField
 	} from '#lib/core/modes/index.ts';
+	import { officialRuleFiles } from '#lib/core/modes/official-rule-files.ts';
+	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { tick } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
@@ -49,7 +51,8 @@
 			id: `part:${p.part}`,
 			label: modeLabel('part', p.part)
 		})),
-		{ id: 'full', label: t('modes.guide.full') }
+		{ id: 'full', label: t('modes.guide.full') },
+		{ id: 'rule-token', label: t('modes.guide.ruleToken') }
 	];
 	// Opens on the overview; on a phone, Back shows the list of sections.
 	let current = $state<string | undefined>('overview');
@@ -81,6 +84,15 @@
 		);
 	}
 	const minimal = JSON.stringify(MINIMAL_EXAMPLE, null, 2);
+	// A Fabled as a rule file (M103): the Angel, built from the official character data.
+	let angel = $state<string>();
+	$effect(() => {
+		if (current !== 'rule-token' || angel) return;
+		void loadOfficialData().then((data) => {
+			const file = officialRuleFiles(data).find((f) => f.id === 'angel');
+			if (file) angel = JSON.stringify(file, null, 2);
+		});
+	});
 </script>
 
 {#snippet fields(list: GuideField[])}
@@ -162,6 +174,18 @@
 					copyLabel={t('modes.copyFile')}
 					downloadLabel={t('modes.downloadFile')}
 				/>
+			{:else if current === 'rule-token'}
+				<h3>{t('modes.guide.ruleToken')}</h3>
+				<p>{t('modes.guide.ruleTokenAbout')}</p>
+				{#if angel}
+					<FileView
+						title={t('modes.guide.ruleToken')}
+						text={angel}
+						fileName="angel.json"
+						copyLabel={t('modes.copyFile')}
+						downloadLabel={t('modes.downloadFile')}
+					/>
+				{/if}
 			{:else if part}
 				<section class="part" data-part={part.part}>
 					<h3>{modeLabel('part', part.part)} <code>{part.part}</code></h3>

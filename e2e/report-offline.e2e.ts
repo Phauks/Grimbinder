@@ -3,6 +3,9 @@ import { signIn } from './admin.ts';
 import { theMenu } from './shell.ts';
 import type { ReportList } from '../src/lib/features/reports/reports-protocol.ts';
 
+// These tests need the app's service worker, which the config blocks for every other test.
+test.use({ serviceWorkers: 'allow' });
+
 async function openReportForm(page: Page) {
 	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });

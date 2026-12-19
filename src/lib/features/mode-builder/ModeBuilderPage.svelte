@@ -122,6 +122,12 @@
 	const NEW_GAME = 'new-game';
 	/** Fields only a game of one's own has. */
 	const GAME_ONLY = new Set(['version', 'categories']);
+	// A rule's group and token make it a Fabled or Loric (M103); a mode or game has neither.
+	const RULE_ONLY = new Set(['group', 'token']);
+	const shownTop = (name: string) =>
+		name !== 'games' &&
+		(!GAME_ONLY.has(name) || kind === 'game') &&
+		(!RULE_ONLY.has(name) || kind === 'special-rule');
 	const firstGame = $derived(
 		Array.isArray(file.games) && typeof file.games[0] === 'object' && file.games[0] !== null
 			? (file.games[0] as { id?: unknown }).id
@@ -417,7 +423,7 @@
 								onChange={chooseGame}
 							/>
 						</BuilderRow>
-						{#each topFields().filter((f) => f.name !== 'games' && (!GAME_ONLY.has(f.name) || kind === 'game')) as field (field.name)}
+						{#each topFields().filter((f) => shownTop(f.name)) as field (field.name)}
 							<BuilderField
 								{field}
 								parent="file"

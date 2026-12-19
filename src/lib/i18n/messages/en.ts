@@ -27,6 +27,7 @@ import { modes } from '#lib/i18n/messages/en/modes.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
@@ -41,6 +42,7 @@ import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
+import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
 
 /**
@@ -78,6 +80,7 @@ export const en = {
 	...history,
 	...friends,
 	...groups,
+	...joinRules,
 	...scriptBuilder,
 	...characterBuilder,
 	...modes,
@@ -95,5 +98,6 @@ export const en = {
 	...workshop,
 	...art,
 	...achievements,
+	...laurels,
 	...twoRooms
 } as const satisfies Catalog;

@@ -79,19 +79,23 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
-test('installs as a PWA and reopens offline', async ({ page, context }) => {
-	const manifest = await (await page.request.get('/manifest.webmanifest')).json();
-	expect(manifest.display).toBe('standalone');
-	expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
+test.describe(() => {
+	// This one needs the app's service worker, which the config blocks for every other test.
+	test.use({ serviceWorkers: 'allow' });
+	test('installs as a PWA and reopens offline', async ({ page, context }) => {
+		const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+		expect(manifest.display).toBe('standalone');
+		expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
 
-	await page.goto('/');
-	await page.evaluate(() => navigator.serviceWorker.ready);
-	await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+		await page.goto('/');
+		await page.evaluate(() => navigator.serviceWorker.ready);
+		await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
-	await context.setOffline(true);
-	await page.goto('/sheet/tb/washerwoman');
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	await context.setOffline(false);
+		await context.setOffline(true);
+		await page.goto('/sheet/tb/washerwoman');
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await context.setOffline(false);
+	});
 });
 
 test('the menu links the changelog page, which lists merged changes by day', async ({ page }) => {

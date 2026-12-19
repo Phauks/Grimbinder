@@ -1,7 +1,9 @@
 /**
- * The laurel generator: draws a laurel's form in a chosen colour as frame shapes, so a laurel
- * draws wherever a frame does (seat tokens, the player's grim, the profile). Our own drawing,
- * never Clocktower art (research/frames.md).
+ * The laurel generator: draws a wreath, laid out by its settings, in a chosen colour as frame
+ * shapes, so a laurel draws wherever a frame does (seat tokens, the player's grim, the profile).
+ * Our own drawing, never Clocktower art (research/frames.md). The wreaths themselves are
+ * Workshop items (Trevor, 2026-12-18: "Laurels should be moved to workshop"): a laurel file holds
+ * only the settings below (laurel-file.ts), never a drawing of its own.
  *
  * Each laurel is a full wreath: one stem all the way round with the same group of leaves
  * repeated evenly, every leaf leaning clockwise, so it has no top or bottom and looks the same
@@ -12,22 +14,10 @@
  * size. Each layer is one path, so a laurel is at most ten shapes however many leaves it has,
  * which keeps a full town light to draw.
  */
-import type { FrameShape } from '#lib/core/frames/index.ts';
+import type { FrameShape } from './frames.ts';
 
 /** The face's radius, in the 100 by 100 box, inside a laurel (frames use `FACE_RADIUS`). */
 export const LAUREL_FACE_RADIUS = 35;
-
-export const LAUREL_FORMS = ['laurel', 'olive', 'myrtle', 'ivy', 'feather', 'briar'] as const;
-export type LaurelForm = (typeof LAUREL_FORMS)[number];
-
-export const LAUREL_FORM_NAMES: Record<LaurelForm, string> = {
-	laurel: 'Laurel',
-	olive: 'Olive',
-	myrtle: 'Myrtle',
-	ivy: 'Ivy',
-	feather: 'Feathers',
-	briar: 'Briar'
-};
 
 /** A colour's base, its lighter half, its dark midrib, and the outline round each leaf. */
 export type Material = readonly [base: string, light: string, dark: string, ink: string];
@@ -109,18 +99,29 @@ export const LAUREL_COLOUR_NAMES: Record<LaurelColour, string> = {
 	fabled: 'Yellow'
 };
 
-export interface LaurelSpec {
-	form: LaurelForm;
-	colour: LaurelColour;
-	/** How many times the group of leaves repeats round the wreath; each form has its own. */
-	leaves?: number;
+type Point = readonly [number, number];
+
+/** The leaves a wreath can have: bay, round, three-lobed ivy, feathers or rose leaflets. */
+export const WREATH_LEAVES = ['laurel', 'round', 'ivy', 'feather', 'leaflets'] as const;
+export type WreathLeaf = (typeof WREATH_LEAVES)[number];
+
+/**
+ * How leaves sit on the stem. Pairs: an outer and inner leaf together. Stagger: inner leaves
+ * halfway between. Alternate: out, then in. Single: outer leaves only.
+ */
+export const WREATH_PATTERNS = ['pairs', 'stagger', 'alternate', 'single'] as const;
+export type WreathPattern = (typeof WREATH_PATTERNS)[number];
+
+/** A fruit or berry every few leaves, painted in the colour's base or its dark. */
+export interface WreathFruit {
+	every: number;
+	radius: number;
+	out: number;
+	paint: 'base' | 'dark';
 }
 
-type Point = readonly [number, number];
-type LeafKind = 'laurel' | 'round' | 'ivy' | 'feather' | 'leaflets';
-
-/** How a form's wreath is laid out (review page, round 2). */
-interface Wreath {
+/** How a wreath is laid out (review page, round 2): every setting a laurel file holds. */
+export interface Wreath {
 	/** Groups of leaves round the wreath. */
 	nodes: number;
 	length: number;
@@ -130,9 +131,8 @@ interface Wreath {
 	outerAngle: number;
 	innerAngle?: number;
 	innerScale?: number;
-	/** Pairs: an outer and inner leaf together. Stagger: inner leaves halfway between. */
-	pattern: 'pairs' | 'stagger' | 'alternate' | 'single';
-	shape: LeafKind;
+	pattern: WreathPattern;
+	shape: WreathLeaf;
 	stemRadius?: number;
 	/** No stem drawn when 0. */
 	stemWidth?: number;
@@ -143,87 +143,8 @@ interface Wreath {
 	/** Uneven leaf angles, in degrees, and sizes. */
 	jitter?: number;
 	thorns?: boolean;
-	fruit?: { every: number; radius: number; out: number; paint: 'base' | 'dark' };
+	fruit?: WreathFruit;
 }
-
-const WREATHS: Record<LaurelForm, Wreath> = {
-	// Bay leaves, long and pointed, outer and inner rows staggered.
-	laurel: {
-		nodes: 16,
-		length: 9,
-		width: 0.34,
-		outerAngle: 30,
-		innerAngle: 26,
-		innerScale: 0.8,
-		pattern: 'stagger',
-		shape: 'laurel'
-	},
-	// Narrow leaves in opposite pairs, close to the stem, an olive every third pair.
-	olive: {
-		nodes: 15,
-		length: 10.5,
-		width: 0.19,
-		outerAngle: 20,
-		innerAngle: 18,
-		innerScale: 0.9,
-		pattern: 'pairs',
-		shape: 'laurel',
-		fruit: { every: 3, radius: 1.9, out: 2.6, paint: 'base' }
-	},
-	// A dense band of small oval leaves in tight pairs, with dark berries.
-	myrtle: {
-		nodes: 26,
-		length: 5.6,
-		width: 0.52,
-		outerAngle: 42,
-		innerAngle: 38,
-		innerScale: 0.9,
-		pattern: 'pairs',
-		shape: 'round',
-		fruit: { every: 4, radius: 1.4, out: 3.6, paint: 'dark' }
-	},
-	// Three-lobed leaves on a gently waving vine, alternating out and in, slightly uneven.
-	ivy: {
-		nodes: 18,
-		length: 7.8,
-		width: 0.62,
-		outerAngle: 48,
-		innerAngle: 36,
-		innerScale: 0.8,
-		pattern: 'alternate',
-		shape: 'ivy',
-		wave: 0.9,
-		jitter: 14,
-		stemRadius: 42.6
-	},
-	// Long feathers overlapping like a ruff, with no stem.
-	feather: {
-		nodes: 22,
-		length: 17,
-		width: 0.22,
-		outerAngle: 11,
-		pattern: 'single',
-		shape: 'feather',
-		stemRadius: 41.4,
-		stemWidth: 0,
-		ink: 1.1
-	},
-	// A thorny cane with rose leaves of three leaflets and a rose hip every third leaf.
-	briar: {
-		nodes: 16,
-		length: 8.8,
-		width: 0.62,
-		outerAngle: 44,
-		innerAngle: 34,
-		innerScale: 0.75,
-		pattern: 'alternate',
-		shape: 'leaflets',
-		thorns: true,
-		stemRadius: 42,
-		stemWidth: 2,
-		fruit: { every: 3, radius: 1.9, out: 0.2, paint: 'dark' }
-	}
-};
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const pt = ([x, y]: Point) => `${round(x)} ${round(y)}`;
@@ -253,7 +174,7 @@ function seeded(seed: number) {
  * midrib: its whole outline, its lit half and its rib.
  */
 export function leafPaths(
-	kind: Exclude<LeafKind, 'leaflets'>,
+	kind: Exclude<WreathLeaf, 'leaflets'>,
 	from: Point,
 	dir: Point,
 	length: number,
@@ -310,11 +231,10 @@ function dot([x, y]: Point, r: number): string {
 	);
 }
 
-/** The laurel's shapes: a full wreath, the same all the way round. */
-export function drawLaurel(spec: LaurelSpec): FrameShape[] {
-	const [base, light, dark, ink] = LAUREL_COLOURS[spec.colour];
-	const o = WREATHS[spec.form];
-	const nodes = spec.leaves ?? o.nodes;
+/** A wreath's shapes in a colour: a full wreath, the same all the way round. */
+export function drawWreath(o: Wreath, colour: LaurelColour): FrameShape[] {
+	const [base, light, dark, ink] = LAUREL_COLOURS[colour];
+	const nodes = o.nodes;
 	const R = o.stemRadius ?? 43.4;
 	const rand = seeded(9);
 	const stemAt = (deg: number) =>

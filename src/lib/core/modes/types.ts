@@ -197,6 +197,38 @@ export interface SpecialRule {
 	setup: RuleSetup;
 	/** What the rule does in play, as a rules block (`FileRules`). */
 	rules?: FileRules;
+	/**
+	 * The rule group it belongs to (M103, Trevor 2026-12-18: Fabled and Loric become rule files):
+	 * the id of a type each game it names runs as a rule (`role: 'rule'`), such as Blood on the
+	 * Clocktower's `fabled` or `loric`. A rule with no group is a plain special rule.
+	 */
+	group?: string;
+	/** How the rule shows as a token on the board, as a Fabled or Loric does (`rule-token.ts`). */
+	token?: RuleToken;
+}
+
+/**
+ * A rule's token, in the fields of TPI's script format for a character (script-schema.json), so
+ * a script can carry it as a Fabled or Loric entry and get it back: its ability line, its
+ * reminder tokens, its picture and its night steps. Its id, name and type are the file's.
+ */
+export interface RuleToken {
+	ability: string;
+	flavor?: string;
+	/** True when it changes setup. */
+	setup?: boolean;
+	reminders?: string[];
+	remindersGlobal?: string[];
+	/** Its picture's link, or links. An official one uses the app's own icon. */
+	image?: string | string[];
+	/** Its place in the first night's order, and the Storyteller's text there. */
+	firstNight?: number;
+	firstNightReminder?: string;
+	/** Its place in other nights' order, and the Storyteller's text there. */
+	otherNight?: number;
+	otherNightReminder?: string;
+	/** TPI's special app features, as a character's `special`. */
+	special?: unknown[];
 }
 
 /**

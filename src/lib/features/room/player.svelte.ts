@@ -3,6 +3,7 @@
  * public table and asks the Storyteller for a name and a seat. The phone's key is its own
  * secret, kept on the device, so it is the same member when it comes back.
  */
+import { acceptedRoomRules } from '#lib/features/join-rules/accepted.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
@@ -221,7 +222,9 @@ export class RoomPlayer {
 				role: 'player',
 				key: this.#key,
 				protocol: ROOM_PROTOCOL,
-				builtAt: buildInfo.builtAt
+				builtAt: buildInfo.builtAt,
+				// The listed room's rules this phone accepted, if it has any (core/join-rules).
+				...withAccepted(code)
 			},
 			(m) => {
 				if (m.type === 'player-view') {
@@ -497,4 +500,9 @@ export class RoomPlayer {
 		this.#socket.stop();
 		this.#sounds.stop();
 	}
+}
+
+function withAccepted(code: string): { rules?: number } {
+	const at = acceptedRoomRules(code);
+	return at === undefined ? {} : { rules: at };
 }

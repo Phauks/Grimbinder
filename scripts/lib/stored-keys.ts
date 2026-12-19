@@ -103,6 +103,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:character-lab:v1': { home: 'device', why: "an admin's Character Lab bench" },
 	'grim-games:checked-characters:v1': { home: 'device', why: 'a setup in progress' },
+	'grim-games:laurels:v1': {
+		home: 'device',
+		why: 'laurels added to the Library from the Workshop or a file'
+	},
 	'grim-games:setup-selection': { home: 'device', why: 'a setup in progress' },
 	'grim-games:cheese-thief-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:cheese-thief-setup:v1': { home: 'device', why: 'last options on this device' },
@@ -163,6 +167,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:push-uses': { home: 'device', why: "this device's push subscription" },
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
+	'grim-games:recordings:v1': {
+		home: 'device',
+		why: 'listen keys for call recordings heard on this device (test builds)'
+	},
 	'grim-games:scratch-pad-shape': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scratch-sizes': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scripts:quick-play': { home: 'device', why: 'the script last played here' },

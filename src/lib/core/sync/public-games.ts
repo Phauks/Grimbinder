@@ -7,6 +7,7 @@
 import type { Script } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
+import { parseJoinRulesText, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { RoomArt } from './room-art.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { RoomState } from './room.ts';
@@ -64,6 +65,11 @@ export interface PublicListing {
 	startsAt?: number;
 	/** The seats planned until the board publishes its own (New game's player count). */
 	seats?: number;
+	/**
+	 * The rules a newcomer accepts before joining (core/join-rules; Trevor, 2026-12-18: "Also
+	 * allow rules to be set for lobbies and public rooms"); the room stamps their time.
+	 */
+	rules?: JoinRules;
 }
 
 /** A listing as the Storyteller's device sent it, checked; undefined when anything is wrong. */
@@ -97,6 +103,13 @@ export function parseListing(value: unknown, now: number): PublicListing | undef
 		if (!Number.isInteger(seats) || (seats as number) < MIN_SEATS || (seats as number) > MAX_SEATS)
 			return undefined;
 		listing.seats = seats as number;
+	}
+	if (v.rules !== undefined) {
+		const rules = parseJoinRulesText(v.rules);
+		if (!rules) return undefined;
+		// Their time as kept, or now for rules just written; the room stamps them again.
+		const at = (v.rules as { at?: unknown }).at;
+		listing.rules = { ...rules, at: typeof at === 'number' && Number.isFinite(at) ? at : now };
 	}
 	return listing;
 }

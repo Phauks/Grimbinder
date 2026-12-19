@@ -137,6 +137,7 @@ export const ICON_SLOTS = {
 	search: { label: 'Search', choices: ['ph:magnifying-glass'] },
 	print: { label: 'Print', choices: ['ph:printer'] },
 	pasteJson: { label: 'Paste JSON', choices: ['ph:clipboard-text', 'ph:clipboard'] },
+	signOut: { label: 'Sign out', choices: ['ph:sign-out'] },
 	uploadFile: { label: 'Upload file', choices: ['ph:upload-simple', 'ph:file-arrow-up'] },
 	/** Reads a script from a photo of its printed sheet (plan M54). */
 	photo: { label: 'Take a photo', choices: ['ph:camera-plus', 'ph:camera'] },
@@ -167,6 +168,8 @@ export const ICON_SLOTS = {
 	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
 	/** An achievement, and the Workshop's and Library's achievements sets (2026-12-18). */
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
+	/** A laurel round a seat, and the Workshop's and Library's laurels (2026-12-18). */
+	laurel: { label: 'Laurel', choices: ['ph:flower-lotus', 'ph:plant'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },

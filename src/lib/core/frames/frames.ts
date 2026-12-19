@@ -1,7 +1,9 @@
 /**
  * Frames around seat tokens (Trevor, 2026-10-22: "frame framework"). A frame is a data entry:
- * an id, a name, its drawing as plain SVG shapes, and room for an unlock rule (the later
- * achievements item, A1, e.g. "Clock face after 12 games"). Every frame is unlocked for now.
+ * an id, a name and its drawing as plain SVG shapes. The app draws its own fixed forms; laurels
+ * are Workshop items (Trevor, 2026-12-18: "Laurels should be moved to workshop"), each the
+ * settings of a wreath, which a frame id carries as its form (`wreathCode`) so it shows at the
+ * table without the laurel being downloaded. Nothing is locked: achievements unlock nothing.
  *
  * The drawings are our own (research/frames.md), never Clocktower art. They are drawn in a
  * 100 by 100 box whose inner circle, of radius `FACE_RADIUS`, is the token's face. On a seat
@@ -14,15 +16,15 @@
  */
 
 import {
-	drawLaurel,
+	drawWreath,
 	LAUREL_COLOURS,
 	leafPaths,
 	LAUREL_FACE_RADIUS,
-	LAUREL_FORM_NAMES,
-	LAUREL_FORMS,
 	type LaurelColour,
-	type Material
-} from '#lib/core/achievements/laurel.ts';
+	type Material,
+	type Wreath
+} from './laurel.ts';
+import { wreathCode, wreathOfCode, type LaurelFile } from './laurel-file.ts';
 
 /** The face's radius, in the frame's 100 by 100 box, while a frame is drawn around it. */
 export const FACE_RADIUS = 42;
@@ -42,19 +44,6 @@ export type FrameShape =
 	| ({ shape: 'circle'; cx: number; cy: number; r: number } & Stroke)
 	| ({ shape: 'ellipse'; cx: number; cy: number; rx: number; ry: number; rotate: number } & Stroke)
 	| ({ shape: 'path'; d: string } & Stroke);
-
-/**
- * What earns a frame, once achievements exist (A1). Not used yet: every frame has none, so
- * all of them are unlocked.
- */
-export type FrameUnlock =
-	{ kind: 'gamesPlayed'; count: number } | { kind: 'accolades'; count: number };
-
-/** A player's record, as far as unlock rules read it. */
-export interface FrameProgress {
-	gamesPlayed: number;
-	accolades: number;
-}
 
 /**
  * How a frame moves (Trevor, 2026-10-28: motion in the laurel settings): a light sweeping
@@ -101,7 +90,6 @@ export interface FrameForm {
 	draw: (colour: LaurelColour) => FrameShape[];
 	/** The face's radius inside this form, when it is not `FACE_RADIUS`. */
 	faceRadius?: number;
-	unlock?: FrameUnlock;
 }
 
 export interface Frame {
@@ -109,7 +97,6 @@ export interface Frame {
 	name: string;
 	/** Empty for the frame that draws nothing. */
 	drawing: readonly FrameShape[];
-	unlock?: FrameUnlock;
 	/** The face's radius inside this frame, when it is not `FACE_RADIUS`. */
 	faceRadius?: number;
 	/** The form and colour it is drawn in; None has neither. */
@@ -286,8 +273,8 @@ const painted = (draw: (material: Material) => FrameShape[]) => (colour: LaurelC
 	draw(LAUREL_COLOURS[colour]);
 
 /**
- * Every form, in the order they are offered (research/frames.md), each in the colour it was
- * drawn in before frames took any colour. The laurels follow, one per leaf.
+ * Every form the app draws itself, in the order they are offered (research/frames.md), each in
+ * the colour it was drawn in before frames took any colour. Laurels come from the Library.
  */
 export const FRAME_FORMS: readonly FrameForm[] = [
 	{
@@ -310,15 +297,43 @@ export const FRAME_FORMS: readonly FrameForm[] = [
 	{ id: 'clock', name: 'Clock face', colour: 'silver', draw: painted(clockFace) },
 	{ id: 'scalloped', name: 'Scalloped', colour: 'demon', draw: painted(scalloped) },
 	{ id: 'vines', name: 'Vines', colour: 'green', draw: painted(vines) },
-	{ id: 'candle', name: 'Candle glow', colour: 'gold', draw: painted(candleGlow) },
-	...LAUREL_FORMS.map((form): FrameForm => ({
-		id: `laurel-${form}`,
-		name: LAUREL_FORM_NAMES[form],
-		colour: 'gold',
-		draw: (colour) => drawLaurel({ form, colour }),
-		faceRadius: LAUREL_FACE_RADIUS
-	}))
+	{ id: 'candle', name: 'Candle glow', colour: 'gold', draw: painted(candleGlow) }
 ];
+
+/** The name a laurel shows under when its file isn't on this device. */
+export const LAUREL_NAME = 'Laurel';
+
+const wreathForms = new Map<string, FrameForm>();
+
+function wreathForm(code: string, wreath: Wreath, name: string): FrameForm {
+	let form = wreathForms.get(code);
+	if (!form || (name !== LAUREL_NAME && form.name !== name)) {
+		form = {
+			id: code,
+			name,
+			colour: 'gold',
+			draw: (colour) => drawWreath(wreath, colour),
+			faceRadius: LAUREL_FACE_RADIUS
+		};
+		wreathForms.set(code, form);
+	}
+	return form;
+}
+
+/** A laurel from the Library as a form, under its own name. */
+export function laurelForm(laurel: LaurelFile): FrameForm {
+	return wreathForm(wreathCode(laurel.wreath), laurel.wreath, laurel.name);
+}
+
+/** The form a frame id's form part names: one the app draws, else a laurel's wreath. */
+function formById(id: string): FrameForm | undefined {
+	const fixed = FRAME_FORMS.find((form) => form.id === id);
+	if (fixed || !id.startsWith('w_')) return fixed;
+	const known = wreathForms.get(id);
+	if (known) return known;
+	const wreath = wreathOfCode(id);
+	return wreath && wreathForm(id, wreath, LAUREL_NAME);
+}
 
 /**
  * How far the widest frame reaches past the token's edge, as a share of the token's size:
@@ -326,7 +341,13 @@ export const FRAME_FORMS: readonly FrameForm[] = [
  * that shows one seat by itself keeps this much room round it, whatever frame is picked.
  */
 export const FRAME_REACH =
-	(50 / Math.min(FACE_RADIUS, ...FRAME_FORMS.map((form) => form.faceRadius ?? FACE_RADIUS)) - 1) /
+	(50 /
+		Math.min(
+			FACE_RADIUS,
+			LAUREL_FACE_RADIUS,
+			...FRAME_FORMS.map((form) => form.faceRadius ?? FACE_RADIUS)
+		) -
+		1) /
 	2;
 
 export type FrameId = string;
@@ -336,7 +357,6 @@ export const DEFAULT_FRAME: FrameId = 'none';
 
 const NONE: Frame = { id: DEFAULT_FRAME, name: 'None', drawing: [] };
 
-const formById = (id: string) => FRAME_FORMS.find((form) => form.id === id);
 const isColour = (raw: string): raw is LaurelColour => Object.hasOwn(LAUREL_COLOURS, raw);
 const isMotion = (raw: string): raw is FrameMotion =>
 	(FRAME_MOTIONS as readonly string[]).includes(raw);
@@ -356,7 +376,8 @@ export function frameOf(
 ): Frame {
 	const id = frameId(form.id, colour, motion);
 	let frame = drawn.get(id);
-	if (!frame) {
+	// A laurel's name arrives once its file is read; the drawing is the same.
+	if (!frame || frame.name !== form.name) {
 		frame = {
 			id,
 			name: form.name,
@@ -364,7 +385,6 @@ export function frameOf(
 			form: form.id,
 			colour,
 			...(form.faceRadius === undefined ? {} : { faceRadius: form.faceRadius }),
-			...(form.unlock ? { unlock: form.unlock } : {}),
 			...(motion === 'none' ? {} : { motion })
 		};
 		drawn.set(id, frame);
@@ -373,8 +393,7 @@ export function frameOf(
 }
 
 /**
- * The frame an id names. A form's bare id, saved before frames took a colour, is that form in
- * its own colour; the single `laurel` frame from before laurels had forms is the gold Laurel.
+ * The frame an id names. A form's bare id is that form in its own colour.
  */
 export function frameById(id: FrameId | undefined): Frame | undefined {
 	if (id === undefined) return undefined;
@@ -383,7 +402,7 @@ export function frameById(id: FrameId | undefined): Frame | undefined {
 	if (more.length) return undefined;
 	// A motion no longer offered (sway, before 2026-10-28) leaves the frame still.
 	const motion = isMotion(raw) ? raw : 'none';
-	const bare = formById(look === 'laurel' ? 'laurel-laurel' : look);
+	const bare = formById(look);
 	if (bare) return frameOf(bare, bare.colour, motion);
 	const cut = look.lastIndexOf('-');
 	const form = formById(look.slice(0, cut));
@@ -396,24 +415,16 @@ export function parseFrameId(raw: unknown): FrameId | undefined {
 	return typeof raw === 'string' ? frameById(raw)?.id : undefined;
 }
 
-/** True when the frame has no unlock rule, or the progress meets it. */
-export function isFrameUnlocked(frame: Frame | FrameForm, progress?: FrameProgress): boolean {
-	const rule = frame.unlock;
-	if (!rule) return true;
-	if (!progress) return false;
-	return (rule.kind === 'gamesPlayed' ? progress.gamesPlayed : progress.accolades) >= rule.count;
-}
-
 /**
- * The frames a player may pick: None, then every unlocked form in `colour` (each in its own
- * colour when none is given) and `motion`.
+ * The frames a player may pick: None, every form the app draws, then `laurels` (theirs from the
+ * Library), each in `colour` (its own colour when none is given) and `motion`.
  */
-export function unlockedFrames(
-	progress?: FrameProgress,
+export function frameChoices(
 	colour?: LaurelColour,
-	motion: FrameMotion = 'none'
+	motion: FrameMotion = 'none',
+	laurels: readonly LaurelFile[] = []
 ): Frame[] {
-	const forms = FRAME_FORMS.filter((form) => isFrameUnlocked(form, progress));
+	const forms = [...FRAME_FORMS, ...laurels.map(laurelForm)];
 	return [NONE, ...forms.map((form) => frameOf(form, colour ?? form.colour, motion))];
 }
 
@@ -428,8 +439,7 @@ export function restyleFrame(
 }
 
 /**
- * The frame a seat shows: the player's own when it names one (their phone only offers the
- * ones they have unlocked), otherwise none. There is no board default: a laurel is the
+ * The frame a seat shows: the player's own when it names one, otherwise none. There is no board default: a laurel is the
  * player's own (Trevor, 2026-10-27).
  */
 export function seatFrame(playerFrame: FrameId | undefined): Frame {

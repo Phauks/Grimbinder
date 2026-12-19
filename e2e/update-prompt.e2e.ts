@@ -3,6 +3,9 @@ import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts
 import { toBoard, chooseScript } from './new-game.ts';
 import { openSettingsDialog, theMenu } from './shell.ts';
 
+// These tests need the app's service worker, which the config blocks for every other test.
+test.use({ serviceWorkers: 'allow' });
+
 // Trevor (2026-10-16): the update prompt opens a list of what changed since the running build.
 
 /** A commit the faked waiting build adds on top of the running one. */

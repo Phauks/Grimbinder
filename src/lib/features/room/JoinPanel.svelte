@@ -21,10 +21,13 @@
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
-	import { releaseRoom, useRoom } from './room-connection.ts';
+	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
+	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
+	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.ts';
 	import { partyHref } from './party-route.ts';
 	import { followRoomScript, roomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
+	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import { rememberRoom } from './recent-rooms.ts';
 	import YourGames from './YourGames.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
@@ -106,8 +109,11 @@
 		if (fromLink) typed = fromLink;
 	});
 
+	/** Bumped to open the room again, once its rules are accepted (core/join-rules). */
+	let attempt = $state(0);
 	$effect(() => {
 		if (!valid) return;
+		void attempt;
 		// Only the code is tracked: opening the room reads settings (the avatar, the frame).
 		const p = untrack(() => useRoom(valid));
 		player = p;
@@ -269,11 +275,50 @@
 		else void goto(resolve('/join/[code]', { code: roomCode }));
 	}
 
+	/*
+	 * A game in Public games with rules (Trevor picked A, 2026-12-19): the Rules sheet opens as
+	 * Join is pressed, and the room is joined once they are accepted. A phone that came by the
+	 * room's link is turned away by the room (`rules`), and the sheet opens then.
+	 */
+	let rulesGate = $state<{ code: string; name: string; rules: JoinRules; retry: boolean }>();
+	let acceptingRules = $state(false);
+
+	function acceptRules(at: number) {
+		const gate = rulesGate;
+		if (!gate) return;
+		acceptRoomRules(gate.code, at);
+		acceptingRules = false;
+		if (!gate.retry) return openRoom(gate.code);
+		if (player) dropRoom(player);
+		attempt++;
+	}
+
 	function enterCode(event: SubmitEvent) {
 		event.preventDefault();
 		if (!lookup || !canJoin) return;
+		const rules = found?.joinRules;
+		if (rules && acceptedRoomRules(lookup.code) !== rules.rules.at) {
+			rulesGate = { code: lookup.code, ...rules, retry: false };
+			acceptingRules = true;
+			return;
+		}
 		openRoom(lookup.code);
 	}
+
+	const turnedForRules = $derived(status === 'refused' && player?.refusedReason === 'rules');
+	$effect(() => {
+		const room = valid;
+		if (!turnedForRules || !room) return;
+		const abort = new AbortController();
+		void fetchRoomPreview(room, abort.signal)
+			.then((game) => {
+				if (!game?.joinRules) return;
+				rulesGate = { code: room, ...game.joinRules, retry: true };
+				acceptingRules = true;
+			})
+			.catch(() => {});
+		return () => abort.abort();
+	});
 
 	/*
 	 * Share grim (Trevor, 2026-10-20, plan R5): when the finished grimoire the Storyteller
@@ -378,9 +423,11 @@
 						? t('room.removedYou')
 						: player?.refusedReason === 'sign-in'
 							? t('room.signInPublic')
-							: status === 'closed'
-								? t('room.closedByStoryteller')
-								: t('room.closedOrWrong')}
+							: player?.refusedReason === 'rules'
+								? t('room.rulesToAccept')
+								: status === 'closed'
+									? t('room.closedByStoryteller')
+									: t('room.closedOrWrong')}
 		</p>
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
@@ -539,6 +586,13 @@
 
 {#if player}<FeedbackSheet {player} bind:open={rating} />{/if}
 {#if player}<TransferClaimDialog bind:open={offerOpen} roomCode={player.code} offered />{/if}
+
+<AcceptRulesSheet
+	bind:open={acceptingRules}
+	name={rulesGate?.name ?? ''}
+	rules={rulesGate?.rules}
+	onAccept={acceptRules}
+/>
 
 <style>
 	form {
