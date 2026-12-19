@@ -17,6 +17,15 @@ import type {
 	SyncResponse,
 	UserResponse
 } from './account-protocol.ts';
+import type {
+	AccountKey,
+	CreateKeyRequest,
+	CreateKeyResponse,
+	KeysResponse,
+	UpdateKeyRequest
+} from './account-keys.ts';
+
+const KEYS_PATH = '/api/account/keys';
 
 /** Everything stored for the account, as JSON. */
 const EXPORT_PATH = '/api/account/export';
@@ -115,5 +124,14 @@ export const accountApi = {
 	/** Pushes queued changes and pulls what changed since `since`, in one request. */
 	sync: (request: SyncRequest) => call<SyncResponse>('/api/account/sync', 'POST', request),
 	putDoc: <T>(kind: DocKind, id: string, request: PutDocRequest) =>
-		call<ProfileDoc<T>>(`/api/account/docs/${kind}/${encodeURIComponent(id)}`, 'PUT', request)
+		call<ProfileDoc<T>>(`/api/account/docs/${kind}/${encodeURIComponent(id)}`, 'PUT', request),
+	/** API keys (account-keys.ts): listed without their text, which only `createKey` returns. */
+	keys: () => call<KeysResponse>(KEYS_PATH).then((r) => r.keys),
+	createKey: (request: CreateKeyRequest) => call<CreateKeyResponse>(KEYS_PATH, 'POST', request),
+	updateKey: (id: string, request: UpdateKeyRequest) =>
+		call<{ info: AccountKey }>(`${KEYS_PATH}/${encodeURIComponent(id)}`, 'PUT', request).then(
+			(r) => r.info
+		),
+	revokeKey: (id: string) =>
+		call<{ ok: true }>(`${KEYS_PATH}/${encodeURIComponent(id)}/revoke`, 'POST')
 };

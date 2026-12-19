@@ -32,10 +32,12 @@
 	}
 
 	let { icon, href, variant = 'solid', align = 'center', children, ...rest }: Props = $props();
-	// A link keeps only the data attributes (test ids, data-way-back): button attributes such as
-	// `disabled` mean nothing on it.
+	// A link keeps only the data attributes (test ids, data-way-back) and its accessible name
+	// (aria-label): button attributes such as `disabled` mean nothing on it.
 	const linkData = $derived(
-		Object.fromEntries(Object.entries(rest).filter(([key]) => key.startsWith('data-')))
+		Object.fromEntries(
+			Object.entries(rest).filter(([key]) => key.startsWith('data-') || key.startsWith('aria-'))
+		)
 	);
 </script>
 
