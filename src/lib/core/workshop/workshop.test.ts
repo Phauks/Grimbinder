@@ -8,6 +8,7 @@ import {
 	MAX_FILE,
 	MAX_TESTS,
 	MAX_NAME,
+	itemPath,
 	parseItemPath,
 	readPublish,
 	workshopChecksum
@@ -217,6 +218,21 @@ describe('item paths', () => {
 	it('answers undefined for other paths', () => {
 		expect(parseItemPath('/api/workshop/items/ABC')).toBeUndefined();
 		expect(parseItemPath('/api/workshop/items/abcdefghij/sell')).toBeUndefined();
+		// One kept version, for a download or a look only.
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/3/download')).toEqual({
+			id: 'abcdefghij',
+			action: 'download',
+			version: 3
+		});
+		expect(parseItemPath(itemPath('abcdefghij', 'file', 12))).toEqual({
+			id: 'abcdefghij',
+			action: 'file',
+			version: 12
+		});
+		expect(itemPath('abcdefghij', 'favourite', 2)).toBe('/api/workshop/items/abcdefghij/favourite');
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/2/favourite')).toBeUndefined();
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/0/file')).toBeUndefined();
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/2')).toBeUndefined();
 	});
 });
 

@@ -128,6 +128,7 @@ export const E2E_AREAS: E2eArea[] = [
 		jobs: 2,
 		files: [
 			'account.e2e.ts',
+			'account-keys.e2e.ts',
 			'admin-accounts.e2e.ts',
 			'ambience.e2e.ts',
 			'badges.e2e.ts',

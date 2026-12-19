@@ -25,7 +25,9 @@ import {
 	SESSION_COOKIE,
 	SESSION_IDLE_MS,
 	signInHash,
+	type AccountUser as AccountUserProfile,
 	type ApiError,
+	type DocKind,
 	type PrivacyRequired,
 	type PutDocRequest,
 	type LookupResponse,
@@ -37,6 +39,17 @@ import {
 	USERNAME_MAX,
 	USERNAME_MIN
 } from '../../src/lib/features/account/account-protocol.ts';
+import {
+	bearerKey,
+	KEY_SCOPES,
+	LIBRARY_DOC_KINDS,
+	parseKey,
+	readKeyName,
+	readScopes,
+	type CreateKeyResponse,
+	type KeyScope,
+	type KeysResponse
+} from '../../src/lib/features/account/account-keys.ts';
 import { BRAND } from '../../src/lib/core/brand.ts';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import {
@@ -169,6 +182,143 @@ export async function getUser(
 	}
 	const found = await stub.authenticate(match[2], Date.now(), readPlace(request.cf));
 	return found && { ...found, userId: match[1] };
+}
+
+/** Whether the request carries an account key (`Authorization: Bearer`), not a session. */
+export function isKeyRequest(request: Request): boolean {
+	return request.headers.has('Authorization');
+}
+
+/** Who sent a request, and how: a signed-in session, or an account key. */
+export type Requester = {
+	userId: string;
+	user: AccountUserProfile;
+	via: 'session' | 'key';
+	/** What the request may do: every scope for a session, the key's own for a key. */
+	scopes: readonly KeyScope[];
+};
+
+/**
+ * Who may do `scope` with this request: the signed-in user, or the account of a key that
+ * carries `scope` (account-keys.ts). A request with a key is judged by the key alone, even if
+ * it also has a session cookie.
+ *
+ * A key comes in a header that other sites' pages can't send on a user's behalf, so a key
+ * request needs no `Origin`; callers still check `sameOriginJson` for session requests that
+ * change something (`isKeyRequest` tells them apart).
+ */
+export async function getRequester(
+	request: Request,
+	env: AccountEnv,
+	scope: KeyScope
+): Promise<Requester | undefined> {
+	if (!isKeyRequest(request)) {
+		const auth = await getUser(request, env);
+		return auth && { userId: auth.userId, user: auth.user, via: 'session', scopes: KEY_SCOPES };
+	}
+	const parts = parseKey(bearerKey(request.headers.get('Authorization')) ?? '');
+	if (!parts) return undefined;
+	let stub: DurableObjectStub<AccountUser>;
+	try {
+		stub = userStub(env, parts.accountId);
+	} catch {
+		return undefined;
+	}
+	const found = await stub.checkKey(parts.keyId, parts.secret, Date.now());
+	if (!found?.scopes.includes(scope)) return undefined;
+	return { userId: parts.accountId, user: found.user, via: 'key', scopes: found.scopes };
+}
+
+/**
+ * What a key may do under `/api/account`: read the Library's documents (`library-read`), or
+ * change them (`library-write`).
+ */
+async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
+	const url = new URL(request.url);
+	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
+	const kind = docs?.[1] ?? '';
+	if (!docs || !isDocKind(kind) || !LIBRARY_DOC_KINDS.includes(kind)) {
+		return fail(403, 'An account key cannot do this.');
+	}
+	const writing = request.method !== 'GET';
+	const requester = await getRequester(request, env, writing ? 'library-write' : 'library-read');
+	if (!requester) {
+		return fail(
+			401,
+			writing
+				? 'This key is not valid, or cannot change the Library.'
+				: 'This key is not valid, or cannot read the Library.'
+		);
+	}
+	// A key that can't read gets no document back, not even the server's copy after a clash.
+	const canRead = requester.scopes.includes('library-read');
+	return handleDocs(request, userStub(env, requester.userId), kind, docs[2], canRead);
+}
+
+/** `GET /api/account/docs/<kind>` and `PUT /api/account/docs/<kind>/<id>`. */
+async function handleDocs(
+	request: Request,
+	user: DurableObjectStub<AccountUser>,
+	kind: DocKind,
+	id: string | undefined,
+	canRead = true
+): Promise<Response> {
+	const method = request.method;
+	if (!id && method === 'GET') return json({ docs: await user.listDocs(kind) });
+	if (id && method === 'PUT') {
+		if (!isDocId(id)) return fail(400, 'Bad document id.');
+		const body = (await readBody(request)) as Partial<PutDocRequest> | undefined;
+		const baseRev = body?.baseRev;
+		if (!body || typeof baseRev !== 'number' || !Number.isInteger(baseRev) || baseRev < 0) {
+			return fail(400, 'Bad document.');
+		}
+		const deleted = body.deleted === true;
+		if (!deleted && body.body === undefined) return fail(400, 'Bad document.');
+		// Workers RPC typing can't express `unknown` bodies, so the union is restated here.
+		const result = (await user.putDoc(
+			kind,
+			id,
+			baseRev,
+			body.body,
+			deleted,
+			Date.now()
+		)) as unknown as PutResult;
+		if (result.ok || result.reason === 'conflict') {
+			const doc = canRead ? result.doc : { ...result.doc, body: undefined };
+			return json(doc, result.ok ? 200 : 409);
+		}
+		return fail(
+			413,
+			result.reason === 'too-large' ? 'This is too large to save.' : 'Your profile is full.'
+		);
+	}
+	return fail(404, 'Not found');
+}
+
+/** `/api/account/keys`: a signed-in session only, never a key. */
+async function handleKeys(
+	request: Request,
+	user: DurableObjectStub<AccountUser>,
+	path: string
+): Promise<Response | undefined> {
+	const method = request.method;
+	if (path === '/api/account/keys' && method === 'GET') {
+		return json({ keys: await user.listKeys() } satisfies KeysResponse);
+	}
+	if (path === '/api/account/keys' && method === 'POST') {
+		const body = await readBody(request, 2_000);
+		const name = readKeyName(body?.name);
+		const scopes = readScopes(body?.scopes);
+		if (!name || !scopes) return fail(400, 'A key needs a name and at least one permission.');
+		const made = await user.createKey(name, scopes, Date.now());
+		if (!made) return fail(409, 'You have as many keys as you can. Revoke one first.');
+		return json(made satisfies CreateKeyResponse);
+	}
+	const revoke = /^\/api\/account\/keys\/([\w-]{1,32})\/revoke$/.exec(path);
+	if (revoke && method === 'POST') {
+		return (await user.revokeKey(revoke[1])) ? json({ ok: true }) : fail(404, 'No such key.');
+	}
+	return undefined;
 }
 
 /** Changes must come from our own pages, with a JSON body. */
@@ -465,6 +615,9 @@ export async function handleAccount(
 ): Promise<Response | undefined> {
 	const path = url.pathname;
 	if (!path.startsWith('/api/auth/') && !path.startsWith('/api/account')) return undefined;
+	// A key reaches the Library's documents and nothing else here: never sign-in, keys, the
+	// email, username or password, or deleting the account.
+	if (isKeyRequest(request)) return handleKeyRequest(request, env);
 	const method = request.method;
 	if (method !== 'GET' && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');
@@ -528,6 +681,8 @@ export async function handleAccount(
 		await user.endOtherSessions(auth.sessionId);
 		return json({ ok: true });
 	}
+	const keys = await handleKeys(request, user, path);
+	if (keys) return keys;
 	if (path === '/api/account/export' && method === 'GET') {
 		// Named and versioned, so Import can tell it apart and read older files (import-file.ts).
 		const data = {
@@ -554,34 +709,8 @@ export async function handleAccount(
 
 	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(path);
 	if (docs) {
-		const [, kind, id] = docs;
-		if (!isDocKind(kind)) return fail(404, 'Not found');
-		if (!id && method === 'GET') return json({ docs: await user.listDocs(kind) });
-		if (id && method === 'PUT') {
-			if (!isDocId(id)) return fail(400, 'Bad document id.');
-			const body = (await readBody(request)) as Partial<PutDocRequest> | undefined;
-			const baseRev = body?.baseRev;
-			if (!body || typeof baseRev !== 'number' || !Number.isInteger(baseRev) || baseRev < 0) {
-				return fail(400, 'Bad document.');
-			}
-			const deleted = body.deleted === true;
-			if (!deleted && body.body === undefined) return fail(400, 'Bad document.');
-			// Workers RPC typing can't express `unknown` bodies, so the union is restated here.
-			const result = (await user.putDoc(
-				kind,
-				id,
-				baseRev,
-				body.body,
-				deleted,
-				Date.now()
-			)) as unknown as PutResult;
-			if (result.ok) return json(result.doc);
-			if (result.reason === 'conflict') return json(result.doc, 409);
-			return fail(
-				413,
-				result.reason === 'too-large' ? 'This is too large to save.' : 'Your profile is full.'
-			);
-		}
+		if (!isDocKind(docs[1])) return fail(404, 'Not found');
+		return handleDocs(request, user, docs[1], docs[2]);
 	}
 	return fail(404, 'Not found');
 }
