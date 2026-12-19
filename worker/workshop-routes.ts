@@ -17,9 +17,18 @@ import {
 	WORKSHOP_LIST_API,
 	WORKSHOP_MINE_API,
 	WORKSHOP_PUBLISH_API,
-	type WorkshopList
+	type WorkshopList,
+	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
-import { getUser, readBody, sameOriginJson } from './account/routes.ts';
+import {
+	getRequester,
+	getUser,
+	isKeyRequest,
+	readBody,
+	requesterMay,
+	requesterMayItem,
+	sameOriginJson
+} from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed, type ShareEnv } from './share.ts';
@@ -47,7 +56,9 @@ export async function handleWorkshop(
 	const path = url.pathname;
 	if (!path.startsWith(`${WORKSHOP_API}/`)) return undefined;
 	const method = request.method;
-	if (method !== 'GET' && !sameOriginJson(request, url)) {
+	// An API key comes from outside the app on purpose (a script or an agent); it carries no
+	// cookie, so it needs no Origin check, and it reaches only what its scopes allow.
+	if (method !== 'GET' && !isKeyRequest(request) && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');
 	}
 	const store = workshop(env);
@@ -98,13 +109,31 @@ export async function handleWorkshop(
 	}
 
 	if (method !== 'GET' && method !== 'POST') return fail(405, 'Method not allowed');
-	const auth = await getUser(request, env);
-	if (!auth) return fail(401, 'Sign in first.');
-	const accountId = auth.userId;
+	const keyed = isKeyRequest(request);
+	const noAccess = () =>
+		keyed ? fail(403, 'This key cannot do that.') : fail(401, 'Sign in first.');
 
-	if (path === WORKSHOP_MINE_API && method === 'GET') return json(await store.mine(accountId));
+	// Your own items, and publishing, are open to an API key with that scope (2026-12-19); a key
+	// limited to some items sees and updates only those.
+	if (path === WORKSHOP_MINE_API && method === 'GET') {
+		const reader = await getRequester(request, env, 'workshop.items:read');
+		if (!reader) return noAccess();
+		const mine = await store.mine(reader.userId);
+		return json({
+			published: mine.published.filter((item) => requesterMayItem(reader, item.id)),
+			// Favourites are their own part ('workshop.favourites:read').
+			favourites: requesterMay(reader, 'workshop.favourites:read') ? mine.favourites : []
+		} satisfies WorkshopMine);
+	}
 
 	if (path === WORKSHOP_PUBLISH_API && method === 'POST') {
+		// A new item needs 'workshop.items:write', a new version 'workshop.versions:write'; which
+		// one this is shows only in the body, so either lets the request in this far.
+		const auth =
+			(await getRequester(request, env, 'workshop.items:write')) ??
+			(await getRequester(request, env, 'workshop.versions:write'));
+		if (!auth) return noAccess();
+		const accountId = auth.userId;
 		if (!auth.user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
 		// An art pack's file may be the largest an item may hold; with a tests file beside it, the
@@ -113,6 +142,11 @@ export async function handleWorkshop(
 			await readBody(request, MAX_ART_FILE + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000)
 		);
 		if (!item) return fail(400, 'This cannot be published.');
+		const mayPublish =
+			item.id === undefined
+				? requesterMay(auth, 'workshop.items:write') && auth.workshopItems === null
+				: requesterMay(auth, 'workshop.versions:write') && requesterMayItem(auth, item.id);
+		if (!mayPublish) return noAccess();
 		// What arrived is what the app checked and summed: nothing changed on the way.
 		if ((await workshopChecksum(item.file, item.tests)) !== item.checksum) {
 			return fail(400, 'This did not arrive whole. Try again.');
@@ -122,6 +156,12 @@ export async function handleWorkshop(
 		if (problem) return fail(400, `This cannot be published: ${problem}`);
 		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
 	}
+
+	// Favourites, taking down and hiding stay with a signed-in session, never a key.
+	if (keyed) return fail(403, 'This key cannot do that.');
+	const auth = await getUser(request, env);
+	if (!auth) return fail(401, 'Sign in first.');
+	const accountId = auth.userId;
 
 	if (target?.action === 'favourite' && method === 'POST') {
 		const on = (await readBody(request))?.on;
