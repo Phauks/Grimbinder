@@ -393,3 +393,21 @@ describe('a game with no call', () => {
 		expect(hasCall({ ...DEFAULT_COMMUNICATION, day: off })).toBe(true);
 	});
 });
+
+// A game whose death part says the dead may not speak (Werewolf's `death.speak: false`).
+describe('a game whose dead are silent', () => {
+	const withDead: VoiceMember[] = [
+		...members.filter((m) => m.memberId !== 'bob'),
+		{ memberId: 'bob', seated: true, dead: true }
+	];
+	const silent: VoiceState = { ...newVoiceState(), deadSilent: true };
+
+	it('lets only the Storyteller hear a dead player, who still hears everyone', () => {
+		const heard = (voice: VoiceState, listener: string, speaker: string) =>
+			receives(voice, withDead, listener, speaker, 'audio');
+		expect(heard(silent, 'ann', 'bob')).toBe(false);
+		expect(heard(silent, STORYTELLER, 'bob')).toBe(true);
+		expect(heard(silent, 'bob', 'ann')).toBe(true);
+		expect(heard(newVoiceState(), 'ann', 'bob')).toBe(true);
+	});
+});

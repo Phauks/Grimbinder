@@ -485,8 +485,10 @@ function changed(
 			return { ...voice, storytellerListens: message.on ? true : undefined };
 		case 'voice-spectators':
 			return { ...voice, spectatorsSpeak: message.on ? true : undefined };
-		case 'voice-communication':
-			return { ...voice, communication: message.rules };
+		case 'voice-communication': {
+			const deadSilent = message.deadSpeak === false ? true : undefined;
+			return { ...voice, communication: message.rules, deadSilent };
+		}
 		default:
 			return undefined;
 	}

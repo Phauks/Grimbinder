@@ -16,6 +16,8 @@ export const workshop = {
 	'workshop.kind.background': 'Background',
 	'workshop.kind.sound-pack': 'Sound pack',
 	'workshop.fact.sounds': 'Sounds',
+	'workshop.soundCount': { one: '{count} sound', other: '{count} sounds' },
+	'workshop.achievementCount': { one: '{count} achievement', other: '{count} achievements' },
 	'workshop.sounds': 'Sounds',
 	'workshop.playSound': 'Play {name}',
 	'workshop.stopSound': 'Stop {name}',
