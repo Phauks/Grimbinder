@@ -1,0 +1,87 @@
+/**
+ * Updates (Trevor, 2026-12-18, menu option A): the Workshop items in the Library that have a
+ * newer version, each on Latest or kept at its version ("allow version locking, or just
+ * setting to 'latest'"). Update all updates those on Latest.
+ */
+import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { errorMessage } from '#lib/features/errors/app-error.ts';
+import { downloadItem, fetchItemPage } from './workshop-api.ts';
+import { addDownload, libraryDownloads, libraryVersion } from './workshop-library.svelte.ts';
+import { workshopList } from './workshop-list.svelte.ts';
+
+/** One item with a newer version than the Library's. */
+export interface UpdateRow {
+	id: string;
+	kind: WorkshopKind;
+	name: string;
+	/** The version in the Library. */
+	have: number;
+	newest: number;
+	/** The newest version's notes. */
+	notes: string;
+}
+
+class Updates {
+	rows = $state.raw<UpdateRow[]>([]);
+	status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+	/** Why the last check failed; empty otherwise. */
+	error = $state('');
+	/** The items being updated now. */
+	busy = $state.raw<ReadonlySet<string>>(new Set());
+
+	/** Checks every downloaded item against the Workshop. */
+	async load(): Promise<void> {
+		if (this.status === 'loading') return;
+		this.status = 'loading';
+		try {
+			await workshopList.load(true);
+			const listed = new Map(workshopList.items.map((item) => [item.id, item]));
+			// A listed item's page is fetched only when it has a newer version (for its notes);
+			// an unlisted one's always, as the list doesn't hold it.
+			const checks = libraryDownloads()
+				.filter((d) => (listed.get(d.id)?.version ?? Infinity) > d.version)
+				.map(async (d): Promise<UpdateRow | undefined> => {
+					const page = await fetchItemPage(d.id);
+					if (!page || page.item.version <= d.version) return undefined;
+					const newest = page.versions.find((v) => v.version === page.item.version);
+					return {
+						id: d.id,
+						kind: d.kind,
+						name: page.item.name,
+						have: d.version,
+						newest: page.item.version,
+						notes: newest?.notes ?? ''
+					};
+				});
+			this.rows = (await Promise.all(checks))
+				.filter((row): row is UpdateRow => row !== undefined)
+				.sort((a, b) => a.name.localeCompare(b.name));
+			this.error = '';
+			this.status = 'ready';
+		} catch (e) {
+			this.error = errorMessage(e);
+			this.status = 'failed';
+		}
+	}
+
+	/** Updates one item to its newest version, with what it needs that isn't here yet. */
+	async update(id: string): Promise<void> {
+		const row = this.rows.find((r) => r.id === id);
+		if (!row || this.busy.has(id)) return;
+		this.busy = new Set([...this.busy, id]);
+		try {
+			const page = await fetchItemPage(id);
+			for (const need of page?.needs ?? []) {
+				if (libraryVersion(need.id) === undefined) {
+					await addDownload(need.kind, await downloadItem(need.id));
+				}
+			}
+			await addDownload(row.kind, await downloadItem(id));
+			this.rows = this.rows.filter((r) => r.id !== id);
+		} finally {
+			this.busy = new Set([...this.busy].filter((b) => b !== id));
+		}
+	}
+}
+
+export const updates = new Updates();

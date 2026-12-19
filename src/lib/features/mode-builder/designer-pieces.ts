@@ -11,6 +11,7 @@ import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { Designer } from './designer.svelte.ts';
 import DetailsPiece from './DetailsPiece.svelte';
 import PartPiece from './PartPiece.svelte';
+import TestsPiece from './TestsPiece.svelte';
 
 /**
  * The Game designer is a list of pieces (Trevor, 2026-12-18: "Design modular so pieces can be
@@ -32,6 +33,8 @@ export interface DesignerSection {
 	changed?: boolean;
 	/** A part, for a piece drawn from the format guide. */
 	part?: GuideSection;
+	/** How many of something pass, shown "4 of 5" (a game's tests). */
+	tally?: { count: number; total: number };
 }
 
 export interface PieceProps {
@@ -137,6 +140,27 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		heading: () => t('modes.builder.parts.wholeGame'),
 		sections: (d) => partSections(d, groups.wholeGame, 'setup'),
 		component: PartPiece
+	},
+	{
+		// The game's own tests (M100), each played on the file as it is now.
+		id: 'tests',
+		sections: (d) => [
+			{
+				id: 'tests',
+				label: t('modes.tests.title'),
+				icon: 'check',
+				problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
+				...(d.results
+					? {
+							tally: {
+								count: d.results.filter((r) => r.outcome !== 'fail').length,
+								total: d.results.length
+							}
+						}
+					: {})
+			}
+		],
+		component: TestsPiece
 	}
 ];
 

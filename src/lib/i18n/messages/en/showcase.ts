@@ -89,6 +89,8 @@ export const showcase = {
 		'Set a game for a day and time, see who is going, and let someone else host it.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
+	'showcase.updates': 'Updates',
+	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.soundPacks': 'Sound packs',
@@ -106,6 +108,9 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+	'showcase.gameTests': 'Game tests',
+	'showcase.gameTestsLine':
+		'Write tests for your game in the Game designer and run them to see where it breaks.',
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',

@@ -138,5 +138,15 @@ export const workshop = {
 	'workshop.publish.refused.not-yours': 'Another account published this item.',
 	'workshop.publish.refused.kind-changed': 'It was published as another kind.',
 	'workshop.publish.refused.full': 'You have published as many items as an account may.',
-	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.'
+	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.',
+	'workshop.updates.title': 'Updates',
+	'workshop.updates.all': 'Update all',
+	'workshop.updates.check': 'Check again',
+	'workshop.updates.line': 'Version {have} to {newest}',
+	'workshop.updates.version': 'Version',
+	'workshop.updates.latest': 'Latest',
+	'workshop.updates.keep': 'Keep version {version}',
+	'workshop.updates.update': 'Update',
+	'workshop.updates.updated': 'Updated {name}',
+	'workshop.updates.failed': 'Could not check for updates'
 } as const;

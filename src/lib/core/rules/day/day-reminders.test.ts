@@ -25,7 +25,7 @@ import {
 	type DaySeat,
 	type DayState
 } from './day-reminders.ts';
-import { renderReminder } from '#lib/core/testing/plain-text.ts';
+import { renderReminder } from '#lib/core/item-tests/plain-text.ts';
 import { type DayReminderOverride } from '#lib/core/model/overrides.ts';
 
 const data = committedGameData();

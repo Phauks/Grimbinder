@@ -18,11 +18,6 @@ import { fileURLToPath } from 'node:url';
  * (Trevor's pick): seams the night steps should use.
  */
 export const TESTS_ONLY_TODO: readonly string[] = [
-	'src/lib/core/achievements/engine.ts: earned',
-	'src/lib/core/achievements/engine.ts: progress',
-	'src/lib/core/achievements/engine.ts: unlockedOptions',
-	'src/lib/core/achievements/points.ts: balance',
-	'src/lib/core/achievements/points.ts: pointsEarned',
 	'src/lib/core/data/game-data.ts: checkScriptSchema',
 	'src/lib/core/modes/builder.ts: issuesAt',
 	'src/lib/core/modes/builder.ts: knownType',
@@ -31,13 +26,9 @@ export const TESTS_ONLY_TODO: readonly string[] = [
 	'src/lib/core/rules/game-clock.ts: gameClock.gameLength',
 	'src/lib/core/rules/jinxes/jinxes.ts: jinxedWith',
 	'src/lib/core/rules/night/info/answers.ts: answerCauses',
-	'src/lib/core/rules/night/info/picker.ts: isAllowed',
 	'src/lib/core/rules/night/info/picker.ts: truthfulFirst',
-	'src/lib/core/rules/night/info-token-characters.ts: filledInfoToken',
 	'src/lib/core/rules/night/night-text.ts: SHOW_DIFFERS_FROM_SOURCE',
 	'src/lib/core/rules/night/night-text.ts: placeholderProblems',
-	'src/lib/core/rules/reminders/reminder-targets.ts: reminderTargets',
-	'src/lib/core/rules/savant/savant.ts: pairFits',
 	'src/lib/core/rules/setup/setup-reminders.ts: placeableSetupReminders',
 	'src/lib/features/board/reminders.ts: canAddCopy',
 	'src/lib/features/offline/chunk-renames.ts: describeChunks',

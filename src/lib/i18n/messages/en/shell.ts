@@ -39,6 +39,7 @@ export const shell = {
 	'shell.navHistory': 'History',
 	'shell.navScripts': 'Search',
 	'shell.navLibrary': 'Library',
+	'shell.navUpdates': 'Updates',
 	'shell.navBuildScript': 'Script builder',
 	'shell.navBuildCharacter': 'Character builder',
 	'shell.navBuildMode': 'Game designer',

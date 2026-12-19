@@ -355,8 +355,7 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await expect(page.getByRole('heading', { name: `${mark} Hush` })).toBeVisible();
 
 	await page.goto('/scripts');
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Scripts', exact: true }).tap();
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Scripts');
 	await expect(page.getByRole('button', { name: /^Sources/ })).toBeEnabled();
 	await expect(page.getByRole('table', { name: 'Scripts' })).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Game' })).toBeDisabled();
@@ -413,8 +412,9 @@ test('Characters filter by type, and a collection downloads with its characters'
 	const type = page.getByRole('combobox', { name: 'Type' });
 	await expect(type).toBeDisabled();
 
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Characters', exact: true }).tap();
+	// The table redraws as the search fills, and a tap meanwhile can miss the drop-down: pickOption
+	// opens it again until the pick shows.
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Characters');
 	await type.tap();
 	await page.getByRole('option', { name: 'Demons', exact: true }).first().tap();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Gloom`) })).toBeVisible();
@@ -497,8 +497,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	const { page } = await signedIn(browser, 'painter');
 	await page.goto('/scripts');
 	// Kind first: the table redraws as the search fills, and a tap meanwhile can miss the drop-down.
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Art packs', exact: true }).tap();
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Art packs');
 	await page.getByRole('searchbox').fill(name);
 	await expect(
 		page
@@ -969,6 +968,63 @@ test('a new connector needs an https link to another site, then goes to Publish'
 	await dialog.getByLabel('Link to a list of scripts').fill('https://example.org/list.json');
 	await dialog.getByRole('button', { name: 'Next' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Publish Club lists' })).toBeVisible();
+});
+
+// Updates (Trevor, 2026-12-18: "allow version locking, or just setting to 'latest'"): Update
+// all updates the items on Latest and leaves the ones kept at their version.
+test('Updates lists newer versions, and Update all leaves the items kept at their version', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'updater');
+	const ids: string[] = [];
+	for (const [id, name] of [
+		['latest-rule', 'Latest Rule'],
+		['kept-rule', 'Kept Rule']
+	]) {
+		ids.push((await post(author.page, '/api/workshop/publish', quietRule(id, name, []))).body.id);
+	}
+	const { page } = await signedIn(browser, 'follower');
+	for (const id of ids) {
+		await page.goto(`/workshop/${id}`);
+		await page.getByRole('button', { name: 'Download' }).tap();
+		await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	}
+
+	await page.goto('/workshop/updates');
+	await expect(page.getByRole('heading', { name: 'Updates' })).toBeVisible();
+	await expect(page.getByText('None', { exact: true })).toBeVisible();
+
+	for (const [index, [id, name]] of [
+		['latest-rule', 'Latest Rule'],
+		['kept-rule', 'Kept Rule']
+	].entries()) {
+		await post(author.page, '/api/workshop/publish', {
+			...quietRule(id, name, []),
+			id: ids[index],
+			notes: `${name} two.`
+		});
+	}
+	await page.getByRole('button', { name: 'Check again' }).tap();
+	const list = page.getByTestId('workshop-updates');
+	const latest = list.getByRole('listitem').filter({ hasText: 'Latest Rule' });
+	const kept = list.getByRole('listitem').filter({ hasText: 'Kept Rule' });
+	await expect(latest).toContainText('Version 1 to 2 · Latest Rule two.');
+	await expect(kept).toContainText('Version 1 to 2');
+
+	await pickOption(page, kept.getByRole('combobox', { name: 'Version' }), 'Keep version 1');
+	await expect(kept.getByRole('button', { name: 'Update' })).toBeDisabled();
+	await page.getByRole('button', { name: 'Update all' }).tap();
+	await expect(latest).toHaveCount(0);
+	await expect(kept).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Update all' })).toBeDisabled();
+
+	// Kept after a reload, and the item's page has version 1 in the Library.
+	await page.reload();
+	await expect(kept.getByRole('combobox', { name: 'Version' })).toHaveText('Keep version 1');
+	await page.goto(`/workshop/${ids[0]}`);
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.goto(`/workshop/${ids[1]}`);
+	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
 });
 
 // API keys (Trevor, 2026-12-19: "Should be able to generate key to access account of app"): a

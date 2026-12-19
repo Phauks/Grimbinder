@@ -13,9 +13,11 @@
 		value: unknown;
 		onChange: (value: unknown) => void;
 		disabled?: boolean;
+		/** Lines shown before it scrolls. */
+		rows?: number;
 	}
 
-	let { label, value, onChange, disabled = false }: Props = $props();
+	let { label, value, onChange, disabled = false, rows = 2 }: Props = $props();
 
 	const shown = (v: unknown) => (v === undefined ? '' : JSON.stringify(v));
 	let typed = $state('');
@@ -56,7 +58,7 @@
 	label={t('modes.builder.json', { field: label })}
 	hideLabel
 	multiline
-	rows={2}
+	{rows}
 	spellcheck={false}
 	{disabled}
 	invalid={bad}

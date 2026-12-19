@@ -1,5 +1,5 @@
 import { nightTextSegmentsFor } from '#lib/core/rules/night/night-text.ts';
-import { nightTextPlain } from '../../plain-text.ts';
+import { nightTextPlain } from '../plain-text.ts';
 import { lookupOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {

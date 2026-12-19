@@ -249,6 +249,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				// Version locking: each item on Latest or kept (2026-12-18).
+				id: 'updates',
+				icon: 'refresh',
+				title: 'showcase.updates',
+				line: 'showcase.updatesLine',
+				target: { page: '/workshop/updates' }
+			},
+			{
 				id: 'library',
 				icon: 'library',
 				title: 'showcase.library',
@@ -304,6 +312,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
+				target: { page: '/build-mode' }
+			},
+			{
+				// A game's own tests, run in the Game designer (M100).
+				id: 'game-tests',
+				icon: 'check',
+				title: 'showcase.gameTests',
+				line: 'showcase.gameTestsLine',
 				target: { page: '/build-mode' }
 			},
 			{
