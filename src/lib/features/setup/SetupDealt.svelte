@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GameId } from '#lib/core/model/index.ts';
+	import type { Game } from '#lib/core/model/index.ts';
 	import { gameModeOf } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -8,9 +8,9 @@
 	 * here: the players draft or choose their own (Trevor, 2026-10-29: "show why it would be
 	 * disabled").
 	 */
-	let { gameId }: { gameId: GameId } = $props();
+	let { game }: { game: Game } = $props();
 
-	const mode = $derived(gameModeOf(gameId));
+	const mode = $derived(gameModeOf(game));
 </script>
 
 <p class="why" data-testid="setup-dealt">

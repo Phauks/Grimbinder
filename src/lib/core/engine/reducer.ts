@@ -36,7 +36,6 @@ export function applyEvent(game: Game | undefined, event: GameEvent): Game {
 			script: event.script,
 			seats: Object.fromEntries(event.seatIds.map((id) => [id, newSeat(id)])),
 			seating: [...event.seatIds],
-			ruleCharacters: [],
 			bluffs: [],
 			bluffNames: [],
 			fakeEvilInfo: {},

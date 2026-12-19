@@ -253,8 +253,8 @@ export class OpenGame {
 		// A character a special rule put in play from off the script is not flagged (Trevor,
 		// 2026-10-23).
 		// Nor a second seat with the same character under Duplicate Characters (2026-10-24).
-		const allowed = allowedOffScriptIn(this.game.gameId);
-		const duplicates = duplicatesAllowedIn(this.game.gameId);
+		const allowed = allowedOffScriptIn(this.game);
+		const duplicates = duplicatesAllowedIn(this.game);
 		const warnings = result.warnings.filter(
 			(w) =>
 				!(

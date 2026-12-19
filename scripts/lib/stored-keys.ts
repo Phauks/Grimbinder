@@ -38,9 +38,9 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	// ---- One saved game's own state ----
 	'grim-games:bank-copies:v1:*': { home: 'game', why: "a game's reminder bank copies" },
 	'grim-games:game-end-dismissed:v1:*': { home: 'game', why: "a game's dismissed end prompt" },
-	'grim-games:game-mode:v3:*': {
+	'grim-games:game-mode:v4:*': {
 		home: 'game',
-		why: 'the game modes and rules a game started with'
+		why: 'the game modes a game started with'
 	},
 	'grim-games:game-settings:v1:*': { home: 'game', why: "a game's table settings" },
 	'grim-games:game-start:v1:*': { home: 'game', why: 'when a game started' },

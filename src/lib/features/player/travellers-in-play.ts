@@ -1,5 +1,5 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
-import type { GameId } from '#lib/core/model/index.ts';
+import type { Game } from '#lib/core/model/index.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 import { gameModeOf } from '#lib/features/modes/game-mode.ts';
 
@@ -14,8 +14,8 @@ export interface TravellerInPlay {
  * Whether the town knows this game's Travellers: not when its mode deals them secretly from
  * the bag (Stowed Away; Trevor, 2026-10-19: "this may need to change").
  */
-function travellersArePublic(gameId: GameId): boolean {
-	return (gameModeOf(gameId)?.setup.travellers?.inBag ?? 0) === 0;
+function travellersArePublic(game: Pick<Game, 'gameId' | 'rules'>): boolean {
+	return (gameModeOf(game)?.setup.travellers?.inBag ?? 0) === 0;
 }
 
 /**
@@ -23,10 +23,10 @@ function travellersArePublic(gameId: GameId): boolean {
  * The same test for players' phones (the room) and the Storyteller's copy of their script.
  */
 export function publicTravellerTest(
-	gameId: GameId,
+	game: Pick<Game, 'gameId' | 'rules'>,
 	characters: ReadonlyMap<CharacterId, { type: string }>
 ): (id: CharacterId) => boolean {
-	const shown = travellersArePublic(gameId);
+	const shown = travellersArePublic(game);
 	return (id) => shown && characters.get(id)?.type === 'traveller';
 }
 

@@ -12,7 +12,8 @@ import type { Character } from '#lib/core/data/types.ts';
 import { rulesFileOf } from '#lib/core/data/rules/index.ts';
 import { currentGame } from './games.ts';
 import { parseSpecialRule } from './validate.ts';
-import { SPECIAL_RULE_FORMAT, type RuleToken, type SpecialRule } from './types.ts';
+import { tokenOf } from '#lib/core/model/game-rule.ts';
+import { SPECIAL_RULE_FORMAT, type SpecialRule } from './types.ts';
 
 /** Where the official characters' data comes from. */
 const TPI_DATA = {
@@ -23,21 +24,6 @@ const TPI_DATA = {
 /** Whether a character is one of Blood on the Clocktower's rule characters (a Fabled or Loric). */
 const isOfficialRuleCharacter = (character: Character): boolean =>
 	character.edition !== undefined && typeRole(BOTC, character.type) === 'rule';
-
-/** A Fabled's or Loric's token: its character's fields, as TPI's script format writes them. */
-function tokenOf(character: Character): RuleToken {
-	const token: RuleToken = { ability: character.ability };
-	if (character.flavor !== undefined) token.flavor = character.flavor;
-	if (character.setup) token.setup = true;
-	if (character.reminders.length) token.reminders = [...character.reminders];
-	if (character.remindersGlobal.length) token.remindersGlobal = [...character.remindersGlobal];
-	if (character.firstNightReminder !== undefined)
-		token.firstNightReminder = character.firstNightReminder;
-	if (character.otherNightReminder !== undefined)
-		token.otherNightReminder = character.otherNightReminder;
-	if (character.special.length) token.special = [...character.special];
-	return token;
-}
 
 /**
  * One official Fabled or Loric as the rule file one would write for it: its rules block as its

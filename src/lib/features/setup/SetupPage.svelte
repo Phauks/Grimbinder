@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -128,10 +129,10 @@
 	 * the script leaves the list once taken out, back to its Add dialog (Trevor, 2026-10-31).
 	 */
 	const scriptRules = $derived(script?.characters.filter((c) => isRuleCharacter(c.type)) ?? []);
-	const inRule = $derived(new Set(game?.ruleCharacters ?? []));
+	const inRule = $derived(new Set(game ? ruleCharacterIds(game) : []));
 	const offScriptRules = $derived.by(() => {
 		const onScript = new Set(scriptRules.map((c) => c.id));
-		return (game?.ruleCharacters ?? [])
+		return (game ? ruleCharacterIds(game) : [])
 			.filter((id) => !onScript.has(id))
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined);
@@ -201,7 +202,7 @@
 	/** Characters a rule put in play (+1, Infinite Possibilities) aren't marked; re-read as picked. */
 	const ruleAllowed = $derived.by(() => {
 		void Object.values(s.selection);
-		return game ? allowedOffScriptIn(game.gameId) : new Set<CharacterId>();
+		return game ? allowedOffScriptIn(game) : new Set<CharacterId>();
 	});
 	const offScriptIds = $derived(
 		new Set(
@@ -242,17 +243,15 @@
 	 * Travellers a special rule lets into the bag (Stowed Away: up to 2, the other counts for
 	 * that many fewer players). Otherwise a selected Traveller is one more player.
 	 */
-	const travellersInBag = $derived(
-		game ? (gameModeOf(game.gameId)?.setup.travellers?.inBag ?? 0) : 0
-	);
+	const travellersInBag = $derived(game ? (gameModeOf(game)?.setup.travellers?.inBag ?? 0) : 0);
 	/** Characters may have several copies (Duplicate Characters, Trevor 2026-10-24). */
-	const duplicatesAllowed = $derived(game ? duplicatesAllowedIn(game.gameId) : undefined);
+	const duplicatesAllowed = $derived(game ? duplicatesAllowedIn(game) : undefined);
 	const analysis = $derived(
 		analyseSelection({
 			script,
 			players: s.players,
 			selection: s.selection,
-			ruleCharacters: game?.ruleCharacters,
+			ruleCharacters: game ? ruleCharacterIds(game) : undefined,
 			scriptOrder,
 			homebrewJinxes: script?.homebrewJinxes,
 			lookup,
@@ -332,7 +331,7 @@
 	// Copies only where a character's rules allow them (Village Idiot, Legion, or with the
 	// Pope or Atheist in play), never through a general switch (Trevor, 2026-10-15).
 	const inPlay = $derived(
-		[...ids, ...(game?.ruleCharacters ?? [])]
+		[...ids, ...(game ? ruleCharacterIds(game) : [])]
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined)
 	);
@@ -354,7 +353,7 @@
 
 	// A character the mode or a special rule requires stays chosen, locked, and tapping it
 	// says why (Trevor, 2026-10-22): put back if it was taken out before this, or by Clear.
-	const required = $derived(game ? requiredInBag(game.gameId) : new Map<CharacterId, string>());
+	const required = $derived(game ? requiredInBag(game) : new Map<CharacterId, string>());
 	$effect(() => {
 		for (const id of required.keys())
 			if ((s.selection[id] ?? 0) === 0) setupSelection.setCopies(id, 1);
@@ -490,7 +489,7 @@
 				...Object.fromEntries([...required.keys()].map((id) => [id, 1])),
 				...setupSelection.lockedSelection()
 			},
-			ruleCharacters: game?.ruleCharacters,
+			ruleCharacters: game ? ruleCharacterIds(game) : undefined,
 			// A rule's Travellers come from the recommended ones: the script's and its edition's.
 			scriptCharacters: travellersInBag ? [...choices, ...editionTravellers] : choices,
 			// Players beyond 15 still need Travellers when the script lists too few: its
@@ -596,7 +595,7 @@
 	{/snippet}
 
 	<ErrorBoundary area="setup">
-		{#if game && dealt}<SetupDealt gameId={game.gameId} />{/if}
+		{#if game && dealt}<SetupDealt {game} />{/if}
 		<div class:off={dealt} inert={dealt !== undefined}>
 			<!--
 			The counts, search and tools sit right above the characters at every width, sticky, with

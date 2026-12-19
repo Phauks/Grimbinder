@@ -21,6 +21,7 @@ import {
 	type JinxRules,
 	type RegistersTo
 } from '#lib/core/data/jinx-rules.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { JinxIndex } from '#lib/core/data/jinxes.ts';
 import { pairKey } from '#lib/core/data/parse.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
@@ -506,7 +507,7 @@ export function jinxForbidsBecoming(
 	characterId: CharacterId,
 	characters: CharacterLookup
 ): CharacterId | undefined {
-	const inPlay = new Set<CharacterId>(game.ruleCharacters);
+	const inPlay = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const id of game.seating) {
 		if (id === seatId) continue;
 		const truly = trueCharacter(game, id, characters);

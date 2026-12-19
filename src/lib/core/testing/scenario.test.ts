@@ -3,6 +3,7 @@
  * new scenario, and refused commands that throw.
  */
 import { describe, expect, it } from 'vitest';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { scenario } from './scenario.ts';
 
 describe('scenario', () => {
@@ -30,7 +31,7 @@ describe('scenario', () => {
 			.execute('imp');
 		expect(s.game.seats[s.seat('chef')].reminders.map((r) => r.label)).toEqual(['Is The Drunk']);
 		expect(s.game.seats[s.seat('empath')].reminders.map((r) => r.label)).toEqual(['Poisoned']);
-		expect(s.game.ruleCharacters).toEqual(['bigwig']);
+		expect(ruleCharacterIds(s.game)).toEqual(['bigwig']);
 		expect(s.game.today.entries.map((e) => e.kind)).toEqual(['nomination', 'execution']);
 		expect(s.game.today.entries[0]).toMatchObject({ chosen: s.seat('monk') });
 		expect(s.newDay().game.today.entries).toEqual([]);

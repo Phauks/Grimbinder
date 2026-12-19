@@ -7,6 +7,7 @@
  * general causes (executed, the Demon, something else) are `GENERAL_DEATH_CAUSES`.
  */
 import { isDemonType } from '#lib/core/rules/demon-type.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import {
@@ -120,7 +121,7 @@ export function isExecution(
 export function gameDeathCauses(game: Game, characters: CharacterLookup): DeathCauseOption[] {
 	return deathCauses(game, scriptCharacterIds(game.script), characters, [
 		...charactersInPlay(game),
-		...game.ruleCharacters
+		...ruleCharacterIds(game)
 	]).filter((o) => changedEnough(game, o.characterId, characters));
 }
 
@@ -236,7 +237,7 @@ export function validDeathCauses(
 	for (const { characterId, kind } of gameDeathCauses(game, characters)) {
 		if (isDemonType(game, characters.get(characterId)?.type)) continue;
 		const holders = game.seating.filter((s) => trueCharacter(game, s, characters) === characterId);
-		if (holders.length === 0 && !game.ruleCharacters.includes(characterId)) continue;
+		if (holders.length === 0 && !ruleCharacterIds(game).includes(characterId)) continue;
 
 		/** Who an ability can kill: its own player when it only causes its own death. */
 		const ruleOf = (id: CharacterId): VictimRule | undefined => {

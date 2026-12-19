@@ -4,10 +4,10 @@
  */
 import type { GameId } from '#lib/core/model/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { gameModeOf } from './game-mode.ts';
+import { keptModeOf } from './game-mode.ts';
 
 export function dealTitle(gameId: GameId): string {
-	const mode = gameModeOf(gameId);
+	const mode = keptModeOf(gameId);
 	return mode?.setup.assignment?.kind === 'draft'
 		? t('modes.deal.draftHeading')
 		: t('modes.deal.chooseHeading');
@@ -15,6 +15,6 @@ export function dealTitle(gameId: GameId): string {
 
 /** Draft or Choose characters for a mode that deals no bag (Sushi Buffet, Whale Buffet). */
 export function dealStep(gameId: GameId): string | undefined {
-	const kind = gameModeOf(gameId)?.setup.assignment?.kind;
+	const kind = keptModeOf(gameId)?.setup.assignment?.kind;
 	return kind === 'draft' || kind === 'choose-own' ? dealTitle(gameId) : undefined;
 }
