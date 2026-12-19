@@ -79,6 +79,14 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:achievement-sets:v1': {
+		home: 'device',
+		why: 'achievement sets added to the Library from the Workshop or a file'
+	},
+	'grim-games:achievements-shown:v1': {
+		home: 'device',
+		why: 'which earned achievements this device shows on the profile'
+	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },

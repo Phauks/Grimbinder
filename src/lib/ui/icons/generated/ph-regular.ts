@@ -90,6 +90,7 @@ import ph_map_pin from '~icons/ph/map-pin';
 import ph_map_trifold from '~icons/ph/map-trifold';
 import ph_mask_happy from '~icons/ph/mask-happy';
 import ph_mask_sad from '~icons/ph/mask-sad';
+import ph_medal from '~icons/ph/medal';
 import ph_megaphone from '~icons/ph/megaphone';
 import ph_microphone from '~icons/ph/microphone';
 import ph_microphone_slash from '~icons/ph/microphone-slash';
@@ -249,6 +250,7 @@ const icons: IconMap = {
 	'ph:map-trifold': ph_map_trifold,
 	'ph:mask-happy': ph_mask_happy,
 	'ph:mask-sad': ph_mask_sad,
+	'ph:medal': ph_medal,
 	'ph:megaphone': ph_megaphone,
 	'ph:microphone': ph_microphone,
 	'ph:microphone-slash': ph_microphone_slash,

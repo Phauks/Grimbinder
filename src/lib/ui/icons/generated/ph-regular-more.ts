@@ -105,6 +105,7 @@ import ph_tote from '~icons/ph/tote';
 import ph_trash_simple from '~icons/ph/trash-simple';
 import ph_tree from '~icons/ph/tree';
 import ph_triangle from '~icons/ph/triangle';
+import ph_trophy from '~icons/ph/trophy';
 import ph_umbrella from '~icons/ph/umbrella';
 import ph_user from '~icons/ph/user';
 import ph_user_circle_plus from '~icons/ph/user-circle-plus';
@@ -223,6 +224,7 @@ const icons: IconMap = {
 	'ph:trash-simple': ph_trash_simple,
 	'ph:tree': ph_tree,
 	'ph:triangle': ph_triangle,
+	'ph:trophy': ph_trophy,
 	'ph:umbrella': ph_umbrella,
 	'ph:user': ph_user,
 	'ph:user-circle-plus': ph_user_circle_plus,

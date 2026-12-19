@@ -159,6 +159,7 @@ import ph_map_pin_light from '~icons/ph/map-pin-light';
 import ph_map_trifold_light from '~icons/ph/map-trifold-light';
 import ph_mask_happy_light from '~icons/ph/mask-happy-light';
 import ph_mask_sad_light from '~icons/ph/mask-sad-light';
+import ph_medal_light from '~icons/ph/medal-light';
 import ph_megaphone_light from '~icons/ph/megaphone-light';
 import ph_megaphone_simple_light from '~icons/ph/megaphone-simple-light';
 import ph_microphone_light from '~icons/ph/microphone-light';
@@ -250,6 +251,7 @@ import ph_trash_light from '~icons/ph/trash-light';
 import ph_trash_simple_light from '~icons/ph/trash-simple-light';
 import ph_tree_light from '~icons/ph/tree-light';
 import ph_triangle_light from '~icons/ph/triangle-light';
+import ph_trophy_light from '~icons/ph/trophy-light';
 import ph_umbrella_light from '~icons/ph/umbrella-light';
 import ph_upload_simple_light from '~icons/ph/upload-simple-light';
 import ph_user_light from '~icons/ph/user-light';
@@ -434,6 +436,7 @@ const icons: IconMap = {
 	'ph:map-trifold-light': ph_map_trifold_light,
 	'ph:mask-happy-light': ph_mask_happy_light,
 	'ph:mask-sad-light': ph_mask_sad_light,
+	'ph:medal-light': ph_medal_light,
 	'ph:megaphone-light': ph_megaphone_light,
 	'ph:megaphone-simple-light': ph_megaphone_simple_light,
 	'ph:microphone-light': ph_microphone_light,
@@ -525,6 +528,7 @@ const icons: IconMap = {
 	'ph:trash-simple-light': ph_trash_simple_light,
 	'ph:tree-light': ph_tree_light,
 	'ph:triangle-light': ph_triangle_light,
+	'ph:trophy-light': ph_trophy_light,
 	'ph:umbrella-light': ph_umbrella_light,
 	'ph:upload-simple-light': ph_upload_simple_light,
 	'ph:user-light': ph_user_light,
