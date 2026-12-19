@@ -86,7 +86,6 @@
 	onMount(() => void loadOfficialData());
 
 	const game = $derived(port.game);
-	/** The game being played, for its types (`rulesetOf`). */
 	const ruleset = $derived(rulesetOf(game?.script));
 	/** Where this step's Back goes: the start flow's step before until the game begins. */
 	const backStep = $derived(game && notBegun(game) ? ('new' as const) : ('board' as const));
