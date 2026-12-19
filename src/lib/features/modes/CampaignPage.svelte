@@ -40,6 +40,8 @@
 		type Campaign
 	} from './campaigns.ts';
 	import { findMode } from './custom-modes.svelte.ts';
+	import { gameRuleOf } from '#lib/core/modes/kept-files.ts';
+	import { specialRulesOf } from './game-mode.ts';
 	import { readGameMode, writeGameMode } from './game-mode-store.ts';
 
 	/**
@@ -255,10 +257,13 @@
 				const to = open.game.seating[i];
 				if (name && to) open.run({ type: 'RenameSeat', seatId: to, playerName: name });
 			}
+			// The rules carry over from the game before: its special rules into the new game.
+			for (const rule of specialRulesOf(current.game))
+				open.run({ type: 'AddRule', rule: gameRuleOf(rule) });
+			await open.save();
 			writeGameMode(open.game.gameId, {
 				modeId: mode.id,
-				// The rules carry over from the game before.
-				rules: readGameMode(current.game.gameId)?.rules ?? [],
+				stacked: readGameMode(current.game.gameId)?.stacked ?? [],
 				restrictions: record.restrictions
 			});
 			const played = record.games.map((g, i) =>

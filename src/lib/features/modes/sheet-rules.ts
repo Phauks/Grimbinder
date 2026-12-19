@@ -1,6 +1,7 @@
 import { STANDARD, type GameMode, type StackedPick } from '#lib/core/modes/index.ts';
-import type { GameId } from '#lib/core/model/index.ts';
+import type { Game } from '#lib/core/model/index.ts';
 import type { PublicRule } from '#lib/core/sync/public-projection.ts';
+import { picksOf } from './game-mode.ts';
 import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 import { shownAbout } from './own-wording.svelte.ts';
 
@@ -17,8 +18,6 @@ export function sheetRules(mode: GameMode, rules: readonly StackedPick[]): Publi
 }
 
 /** The same for a game, from the mode it was started in. */
-export function gameSheetRules(gameId: GameId): PublicRule[] {
-	const record = readGameMode(gameId);
-	if (!record) return [];
-	return sheetRules(modeOfRecord(record), record.rules);
+export function gameSheetRules(game: Pick<Game, 'gameId' | 'rules'>): PublicRule[] {
+	return sheetRules(modeOfRecord(readGameMode(game.gameId)), picksOf(game));
 }

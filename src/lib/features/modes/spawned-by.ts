@@ -1,5 +1,6 @@
 import { STANDARD, type GameMode, type SpecialRule } from '#lib/core/modes/index.ts';
-import type { GameId } from '#lib/core/model/index.ts';
+import type { Game } from '#lib/core/model/index.ts';
+import { picksOf } from './game-mode.ts';
 import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 
 /**
@@ -8,14 +9,12 @@ import { modeOfRecord, readGameMode } from './game-mode-store.ts';
  * screen"). Each is tested whole, by its parts or rules block. The mode counts only when it isn't Standard; rules keep the order chosen.
  */
 export function spawnedBy(
-	gameId: GameId,
+	game: Pick<Game, 'gameId' | 'rules'>,
 	has: (file: GameMode | SpecialRule) => boolean
 ): (GameMode | SpecialRule)[] {
-	const record = readGameMode(gameId);
-	if (!record) return [];
-	const mode = modeOfRecord(record);
+	const mode = modeOfRecord(readGameMode(game.gameId));
 	return [
 		...(mode.id !== STANDARD.id && has(mode) ? [mode] : []),
-		...record.rules.filter((rule) => has(rule))
+		...picksOf(game).filter((rule) => has(rule))
 	];
 }

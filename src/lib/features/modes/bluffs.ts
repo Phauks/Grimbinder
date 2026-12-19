@@ -9,6 +9,6 @@ import { gameModeOf } from './game-mode.ts';
  * Trevor 2026-12-17). For the Demon info step, the bluffs sheet and Character selection.
  */
 export function gameHasDemonBluffs(game: Game, characters: CharacterLookup): boolean {
-	const mode = gameModeOf(game.gameId);
+	const mode = gameModeOf(game);
 	return (mode ? demonBluffs(mode) : true) && bluffsInGame(game, characters);
 }

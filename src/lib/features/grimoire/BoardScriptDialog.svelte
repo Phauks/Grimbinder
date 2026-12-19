@@ -48,7 +48,7 @@
 	/** Share links to the saved script when it is the game's, as /play's does (parity). */
 	const share = $derived(open && script ? gameShareable(script) : undefined);
 	/** The game mode and special rules, as the Script below lists them, for Print. */
-	const rules = $derived(open ? gameSheetRules(game.gameId) : []);
+	const rules = $derived(open ? gameSheetRules(game) : []);
 	/**
 	 * The player view is built just after the dialog's first frame paints, so the Script tap
 	 * answers at once; building it in the tap held the next paint for 300 ms on a phone (Chrome's

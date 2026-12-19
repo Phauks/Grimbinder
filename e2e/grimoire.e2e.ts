@@ -5479,10 +5479,10 @@ test(
 		await page.evaluate(
 			(id) =>
 				localStorage.setItem(
-					`grim-games:game-mode:v3:${id}`,
+					`grim-games:game-mode:v4:${id}`,
 					JSON.stringify({
 						modeId: 'sushi-buffet',
-						rules: [],
+						stacked: [],
 						restrictions: { banned: [], allowed: [] }
 					})
 				),
@@ -6043,10 +6043,10 @@ test("a game mode is named where the script's name is, apart from it", async ({ 
 	await page.evaluate(
 		(id) =>
 			localStorage.setItem(
-				`grim-games:game-mode:v3:${id}`,
+				`grim-games:game-mode:v4:${id}`,
 				JSON.stringify({
 					modeId: 'sushi-buffet',
-					rules: [],
+					stacked: [],
 					restrictions: { banned: [], allowed: [] }
 				})
 			),
@@ -6107,10 +6107,10 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		await page.evaluate(
 			(id) =>
 				localStorage.setItem(
-					`grim-games:game-mode:v3:${id}`,
+					`grim-games:game-mode:v4:${id}`,
 					JSON.stringify({
 						modeId: 'trouble',
-						rules: [],
+						stacked: [],
 						restrictions: { banned: [], allowed: [] }
 					})
 				),
@@ -6339,10 +6339,10 @@ test('Join game names a game’s alternative mode beside its script', async ({ p
 	await page.evaluate(
 		(id) =>
 			localStorage.setItem(
-				`grim-games:game-mode:v3:${id}`,
+				`grim-games:game-mode:v4:${id}`,
 				JSON.stringify({
 					modeId: 'sushi-buffet',
-					rules: [],
+					stacked: [],
 					restrictions: { banned: [], allowed: [] }
 				})
 			),

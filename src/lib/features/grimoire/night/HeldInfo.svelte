@@ -10,7 +10,7 @@
 	function delayed(grimoire: Grimoire, step: NightStep | undefined): boolean {
 		const game = grimoire.game;
 		const characters = grimoire.open.characters;
-		const delay = infoDelayOf(ruleSources(game, characters, playedRules(game.gameId)));
+		const delay = infoDelayOf(ruleSources(game, characters, playedRules(game)));
 		return !!step?.character && delaysInfo(game, step.character.id, characters, delay);
 	}
 

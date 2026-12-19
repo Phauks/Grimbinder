@@ -46,7 +46,7 @@
 
 	/** The mode or rules that give the spectators a vote, shown at the top. */
 	const spawning = $derived(
-		spawnedBy(game.gameId, (f) => !!f.setup.daySteps?.some((s) => s.kind === 'spectator-vote'))
+		spawnedBy(game, (f) => !!f.setup.daySteps?.some((s) => s.kind === 'spectator-vote'))
 	);
 
 	let data = $state.raw<GameData>();
