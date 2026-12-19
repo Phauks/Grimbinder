@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
-	import { KIND_ICON } from '#lib/features/workshop/workshop-text.ts';
+	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
 	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -21,7 +21,7 @@
 		{#each needs as need (need.id)}
 			{@const have = libraryVersion(need.id)}
 			<li class="row">
-				<span class="icon"><Icon name={KIND_ICON[need.kind]} /></span>
+				<span class="icon"><Icon name={kindIcon(need.kind)} /></span>
 				<a class="what" href={resolve('/workshop/[id]', { id: need.id })}>
 					<span class="name">{need.name}</span>
 					<span class="muted"

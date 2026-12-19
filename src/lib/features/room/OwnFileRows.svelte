@@ -2,7 +2,7 @@
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { KIND_ICON } from '#lib/features/workshop/workshop-text.ts';
+	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 
@@ -39,7 +39,7 @@
 <ul class="rows" data-testid="room-own-files">
 	{#each files as file (file.hash)}
 		<li class="row">
-			<span class="icon"><Icon name={KIND_ICON[file.kind]} /></span>
+			<span class="icon"><Icon name={kindIcon(file.kind)} /></span>
 			<button type="button" class="what" onclick={() => inspect(file)}>
 				<span class="name">{file.name}</span>
 				<span class="muted">{facts(file)}</span>
