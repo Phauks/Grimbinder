@@ -164,3 +164,60 @@ test('a script removed from the Library on one device leaves the other too', asy
 	});
 	await other.close();
 });
+
+/** Adds a game mode file on New game (Add mode), as someone pasting one they wrote. */
+async function addMode(page: Page, id: string, name: string) {
+	await page.goto('/new');
+	await page.getByRole('main').getByRole('button', { name: 'Add mode' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
+	await dialog.getByTestId('mode-file').fill(
+		JSON.stringify({
+			format: 2,
+			id,
+			name,
+			games: [{ id: 'botc', version: 6 }],
+			sources: [],
+			setup: { assignment: { kind: 'bag' } }
+		})
+	);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog).toHaveCount(0);
+}
+
+/** Opens New game again until the Game mode drop-down offers `name`. */
+async function modeOffered(page: Page, name: string) {
+	await expect(async () => {
+		await page.goto('/new');
+		await page.getByRole('main').getByRole('combobox', { name: 'Game mode' }).tap();
+		await expect(page.getByRole('option', { name: `${name} (Beta)`, exact: true })).toBeVisible({
+			timeout: 2000
+		});
+	}).toPass({ timeout: 20_000 });
+	await page.keyboard.press('Escape');
+}
+
+// Games, game modes and special rules follow the account too (Trevor, 2026-12-18: "account sync
+// should sync everything").
+test('a game mode added on one device is offered on the other', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const email = `modes-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+	const other = await browser.newContext({ ...testInfo.project.use });
+	const second = await other.newPage();
+	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+
+	// Added before signing in: the first sign-in sheet offers it.
+	await addMode(page, 'cloud-buffet', 'Cloud Buffet');
+	await signIn(page, email, true);
+	await answerSheet(page, '1 game, game mode or special rule', true);
+
+	await signIn(second, email, false);
+	await modeOffered(second, 'Cloud Buffet');
+
+	// Added after signing in: it goes to the account at once.
+	await addMode(second, 'rain-buffet', 'Rain Buffet');
+	await modeOffered(page, 'Rain Buffet');
+	await other.close();
+});

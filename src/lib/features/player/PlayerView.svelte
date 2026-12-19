@@ -162,6 +162,23 @@
 	let offlineRoom: string | undefined;
 	/** Remounts the room row once the phone stops following its last room. */
 	let roomRow = $state(0);
+	/**
+	 * The room's row is made once and moved to where the screen shows it: Join game's page, then
+	 * the game screen's toolbar once the script arrives. Made again there, what was open in it
+	 * meanwhile closed (Rate this game, Count off's Your name with a name half typed).
+	 */
+	let rowParking = $state<HTMLElement>();
+	let rowHeld = $state<HTMLElement>();
+	function holdsRoomRow(slot: HTMLElement) {
+		const row = rowHeld;
+		if (!row) return;
+		slot.append(row);
+		return () => {
+			// Svelte keeps its own place in the parking (a comment marker), so the row can come and go.
+			// eslint-disable-next-line svelte/no-dom-manipulating -- the row only moves, whole
+			if (row.parentNode === slot) rowParking?.append(row);
+		};
+	}
 	async function useScript(loaded: LoadedScript, source: ScriptSource) {
 		// Another script than the last room's: that room's script would replace it again as soon
 		// as the room reconnects, so the phone leaves it (it stays in Your games).
@@ -459,11 +476,11 @@
 			{#if join && !joining}
 				<JoinTabs>
 					{#snippet privateTab()}
-						{@render roomPart()}
+						<div class="room-slot" {@attach holdsRoomRow}></div>
 						<GroupGames onJoin={openRoom} />
 					{/snippet}
 				</JoinTabs>
-			{:else}{@render roomPart()}{/if}
+			{:else}<div class="room-slot" {@attach holdsRoomRow}></div>{/if}
 			{#if offline}<OfflineGame room={offlineScript.room} />{/if}
 		{/if}
 		{#if voting}
@@ -507,7 +524,7 @@
      room; on /play, the room it last joined while it is in it. In the game screen it is the
      toolbar's status. Kept in place as the script arrives, so the room stays open. -->
 {#snippet room()}
-	{@render roomPart()}
+	<div class="room-slot" {@attach holdsRoomRow}></div>
 	{#if offline}<OfflineGame room={offlineScript.room} />{/if}
 {/snippet}
 
@@ -581,6 +598,13 @@
 		>
 	</div>
 {/snippet}
+<!-- The one room row, waiting here (hidden) only until a slot above takes it. -->
+<!-- Not while the script failed to load: that page has no room row. -->
+<div class="room-parking" hidden bind:this={rowParking}>
+	{#if gameScreen || !error}<div class="room-row" bind:this={rowHeld}>
+			{@render roomPart()}
+		</div>{/if}
+</div>
 <StorytellerSoundsAsk />
 {#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
 
@@ -619,6 +643,12 @@
 />
 
 <style>
+	/* The room's row takes no box of its own: its parts sit where a slot is, as they did when
+	   rendered there. */
+	.room-slot,
+	.room-row {
+		display: contents;
+	}
 	.choose {
 		display: grid;
 		gap: var(--space-2);
