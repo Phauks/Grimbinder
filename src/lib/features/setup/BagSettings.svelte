@@ -7,13 +7,22 @@
 	import BagDrawRows from '#lib/features/game-settings/BagDrawRows.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import type { SetupGamePort } from './game-port.ts';
 	import ScriptCharactersRow from './ScriptCharactersRow.svelte';
 
-	let { disabled = false, port }: { disabled?: boolean; port?: SetupGamePort } = $props();
-	let open = $state(false);
+	interface Props {
+		disabled?: boolean;
+		port?: SetupGamePort;
+		/**
+		 * `field`: a field button in Character selection's Game card; `none`: no button, opened
+		 * from the draw's ⋯ through `open` (Trevor, 2026-12-18: settings go in their section).
+		 */
+		face?: 'field' | 'none';
+		open?: boolean;
+	}
+
+	let { disabled = false, port, face = 'field', open = $bindable(false) }: Props = $props();
 </script>
 
 <!--
@@ -21,12 +30,13 @@
 	The same stored values as Settings > Storyteller, so a change in one shows in the other.
 	Setup has no app sidebar, so All settings is here too: one cog, not two (Trevor, 2026-10-24).
 -->
-<IconButton
-	icon="settings"
-	label={t('settings.groupSetup')}
-	{disabled}
-	onclick={() => (open = true)}
-/>
+{#if face === 'field'}<Button
+		variant="field"
+		icon="bag"
+		{disabled}
+		onclick={() => (open = true)}
+		data-testid="bag-settings-open">{t('settings.groupSetup')}</Button
+	>{/if}
 <Dialog bind:open title={t('settings.groupSetup')}>
 	<div class="settings" data-testid="bag-settings">
 		<SettingSelect

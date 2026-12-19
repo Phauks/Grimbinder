@@ -18,6 +18,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
 	import {
 		formatGroupCode,
@@ -163,6 +164,8 @@
 				/>
 				<GroupNotifyToggle {group} />
 			</PageSection>
+			<!-- Games scheduled ahead in this group (plan M117), under Games now. -->
+			<ComingUp list={{ group: group.code }} level={2} />
 			{#if owner}
 				<PageSection title={t('groups.requestsTitle')}>
 					{#if people}
