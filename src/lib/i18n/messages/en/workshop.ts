@@ -140,6 +140,8 @@ export const workshop = {
 	'workshop.publish.refused.kind-changed': 'It was published as another kind.',
 	'workshop.publish.refused.full': 'You have published as many items as an account may.',
 	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.',
+	'workshop.mine.title': 'My items',
+	'workshop.mine.signedOut': 'Sign in to see what you published.',
 	'workshop.updates.title': 'Updates',
 	'workshop.updates.all': 'Update all',
 	'workshop.updates.check': 'Check again',

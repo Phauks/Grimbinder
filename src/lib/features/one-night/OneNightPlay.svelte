@@ -15,6 +15,7 @@
 	import { oneNight } from './one-night-game.svelte.ts';
 	import OneNightEnd from './OneNightEnd.svelte';
 	import OneNightTurn from './OneNightTurn.svelte';
+	import { passedDoneLabel, phasePills } from './table-words.ts';
 	import TurnGate from './TurnGate.svelte';
 	import VoteChips from './VoteChips.svelte';
 
@@ -41,33 +42,14 @@
 		if (typeof next !== 'string') oneNight.set(next);
 	}
 
-	const lastOfRound = $derived(game.done.filter((d) => !d).length === 1);
-	const doneLabel = $derived(
-		!lastOfRound
-			? t('one-night.done')
-			: game.phase === 'night'
-				? t('one-night.doneNight')
-				: t('one-night.doneLearn')
-	);
+	const doneLabel = $derived(passedDoneLabel(game));
 	const hunter = $derived(game.phase === 'hunter' ? game.hunters?.[0] : undefined);
 </script>
 
 <WordGameScreen
 	testid="one-night"
 	phase={game.phase}
-	pills={game.phase === 'night'
-		? [
-				t('one-night.night'),
-				t('one-night.turn', { turn: (seat ?? 0) + 1, count: game.players.length })
-			]
-		: game.phase === 'learn'
-			? [
-					t('one-night.secondRound'),
-					t('one-night.turn', { turn: (seat ?? 0) + 1, count: game.players.length })
-				]
-			: game.phase === 'done'
-				? [t('one-night.gameOver')]
-				: [t('one-night.day')]}
+	pills={phasePills(game.phase, { seat, count: game.players.length })}
 >
 	{#if (game.phase === 'night' || game.phase === 'learn') && seat !== undefined}
 		<TurnGate

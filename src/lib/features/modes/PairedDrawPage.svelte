@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeJoins } from '#lib/core/model/selectors.ts';
 	import { resolve } from '$app/paths';
 	import type { Alignment } from '#lib/core/data/index.ts';
 	import type { BagSlot } from '#lib/core/rules/setup/bag-plan.ts';
@@ -150,7 +151,7 @@
 			const game = towns[town].game;
 			const tile = game.bag?.tiles[shown.tiles[town]];
 			if (!tile?.drawnBySeat) continue;
-			const traveller = towns[town].characters.get(tile.grimoire)?.type === 'traveller';
+			const traveller = typeJoins(game, towns[town].characters.get(tile.grimoire)?.type);
 			if (!tile.confirmed) {
 				const ok = run(town, {
 					type: 'ConfirmDraw',
@@ -178,7 +179,9 @@
 			!!shown &&
 			[0, 1].some((town) => {
 				const tile = towns![town].game.bag?.tiles[shown.tiles[town]];
-				return tile && towns![town].characters.get(tile.grimoire)?.type === 'traveller';
+				return (
+					tile && typeJoins(towns![town].game, towns![town].characters.get(tile.grimoire)?.type)
+				);
 			})
 	);
 </script>
