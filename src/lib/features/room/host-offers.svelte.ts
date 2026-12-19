@@ -10,6 +10,7 @@ import type { ClientMessage } from '#lib/core/sync/room-protocol.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { offerArt } from '#lib/features/art/room-offer.ts';
 import { gameRules } from '#lib/features/modes/game-rules.svelte.ts';
+import { workshopItemOf } from '#lib/features/workshop/workshop-library.svelte.ts';
 import { readStored } from '#lib/ui/stored.ts';
 import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { roomNeedsOf, usedItems } from './room-needs-host.ts';
@@ -34,7 +35,9 @@ export function followOffers(
 	$effect(() => {
 		const pack = characterArt.active;
 		const open = room();
-		if (open) void offerArt(open.code, open.key, pack, (art) => send({ type: 'art', art }));
+		if (!open) return;
+		const listed = pack !== undefined && workshopItemOf('art-pack', pack.id) !== undefined;
+		void offerArt(open.code, open.key, pack, listed, (art) => send({ type: 'art', art }));
 	});
 	$effect(() => {
 		void gameRules.version;

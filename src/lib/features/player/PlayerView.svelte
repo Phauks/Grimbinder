@@ -608,7 +608,11 @@
 		</div>{/if}
 </div>
 <StorytellerSoundsAsk />
-{#if callRoom}<NeedsAsk code={callRoom?.code ?? ''} needs={callRoom?.view?.needs} />{/if}
+{#if callRoom}<NeedsAsk
+		code={callRoom?.code ?? ''}
+		needs={callRoom?.view?.needs}
+		art={callRoom?.view?.art}
+	/>{/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
 
 <!-- Overlays go beside the Page, not inside it. -->

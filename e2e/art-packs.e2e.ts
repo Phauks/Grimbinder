@@ -2,6 +2,8 @@ import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
+import { liveRoom, signedIn } from './friends.ts';
+import { openPane } from './players.ts';
 
 // Trevor (2026-12-17): "allow loading art packs separate from games, so that players can use
 // different art for characters. Allow this to be loaded from a storytellers device." He picked
@@ -120,6 +122,13 @@ test("the Storyteller's art is offered to phones, which choose it", async ({
 
 	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await phone.goto(`/join/${code}`);
+	// A pack made on the Storyteller's device isn't on the Workshop: nothing loads until the
+	// player trusts it (Trevor, 2026-12-18).
+	const ask = phone.getByRole('dialog', { name: 'This game uses' });
+	await expect(ask.getByTestId('room-own-files')).toContainText('Table Art');
+	await ask.getByText('I trust these files from the Storyteller').tap();
+	await ask.getByRole('button', { name: 'Add for this Session' }).tap();
+	await expect(ask).toBeHidden();
 	await openTab(phone, 'Script');
 	await expect(impIcon(phone)).toHaveAttribute('src', /\/data\/icons\/.*imp/);
 	// Offered, not put on the phone: its own art stays until it chooses.
@@ -129,4 +138,66 @@ test("the Storyteller's art is offered to phones, which choose it", async ({
 	await expect(select).toHaveText("Storyteller's: Table Art");
 	await phone.keyboard.press('Escape');
 	await expect(impIcon(phone)).toHaveAttribute('src', /^data:image\//);
+});
+
+// Trevor (2026-12-18): files a Storyteller uses that aren't on the Workshop need "special
+// consent", a way to "inspect the files before they take it", a mark in the lobby, players may
+// "keep them as well", and "verify the checksum".
+test("a game with the Storyteller's own pack is marked, inspected and trusted before it loads", async ({
+	browser
+}) => {
+	test.slow();
+	const host = await signedIn(browser, 'inker');
+	await host.page.goto('/');
+	await addPack(host.page, 'Inked Own');
+	await host.page.keyboard.press('Escape');
+	const { board, code } = await liveRoom(host.page);
+	await host.page.goto(board);
+	const session = (await openPane(host.page, 'Session')).getByTestId('pane-session');
+	await session.getByRole('button', { name: 'Public listing' }).tap();
+	const listing = host.page.getByRole('dialog', { name: 'Public listing' });
+	await listing.getByText('Listed in Public games', { exact: true }).tap();
+	const name = `Inked ${code}`;
+	await listing.getByLabel('Name').fill(name);
+	await listing.getByRole('button', { name: 'Save' }).tap();
+	await expect(listing).toBeHidden();
+
+	// Marked in the lobby, and listed under Needs as not on the Workshop.
+	const visitor = await signedIn(browser, 'looker');
+	const page = visitor.page;
+	await page.goto('/join#public');
+	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	await expect(row.getByTestId('own-files-mark')).toHaveText('Own files');
+	await page.goto(`/public-games/${code}`);
+	await expect(page.getByTestId('own-files-mark')).toBeVisible();
+	const own = page.getByTestId('room-own-files');
+	await expect(own).toContainText('Inked Own');
+	await expect(own).toContainText('Not on the Workshop');
+
+	// Inspected before joining: the file, and its checksum checked.
+	await own.getByRole('button', { name: 'Inspect Inked Own' }).tap();
+	const inspect = page.getByRole('dialog', { name: 'Inked Own' });
+	await expect(inspect.getByTestId('own-file-check')).toHaveText(
+		'Unchanged since the Storyteller offered it'
+	);
+	await expect(inspect.getByTestId('own-file-text')).toContainText('"name": "Inked Own"');
+	await page.keyboard.press('Escape');
+	await expect(inspect).toBeHidden();
+
+	// Joining asks; both buttons wait for "I trust these files".
+	await page.getByTestId('public-game-join').tap();
+	const ask = page.getByRole('dialog', { name: 'This game uses' });
+	await expect(ask.getByRole('button', { name: 'Add to Library' })).toBeDisabled();
+	await expect(ask.getByRole('button', { name: 'Add for this Session' })).toBeDisabled();
+	await expect(ask.getByRole('button', { name: 'Report this room' })).toBeVisible();
+	await ask.getByText('I trust these files from the Storyteller').tap();
+	await ask.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(page).toHaveURL(new RegExp(`/join/${code}`));
+	await expect(page.getByText('Added to your Library')).toBeVisible();
+
+	// Kept on this device, and offered by the room too.
+	await openIcons(page);
+	await openArtChoice(page);
+	await expect(page.getByRole('option', { name: 'Inked Own', exact: true })).toBeVisible();
+	await expect(page.getByRole('option', { name: "Storyteller's: Inked Own" })).toBeVisible();
 });

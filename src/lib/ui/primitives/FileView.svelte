@@ -17,6 +17,8 @@
 		text: string;
 		/** The downloaded file's name. */
 		fileName: string;
+		/** The whole file to copy and download, when `text` shows it shortened. */
+		fileText?: string;
 		copyLabel: string;
 		downloadLabel: string;
 		type?: string;
@@ -27,6 +29,7 @@
 		title,
 		text,
 		fileName,
+		fileText,
 		copyLabel,
 		downloadLabel,
 		type = 'application/json',
@@ -43,11 +46,11 @@
 		<span class="name">{title}</span>
 		<span class="actions">
 			<!-- Clipboard blocked: the text is still shown to select by hand. -->
-			<IconButton icon="copy" label={copyLabel} onclick={() => void copyText(text)} />
+			<IconButton icon="copy" label={copyLabel} onclick={() => void copyText(fileText ?? text)} />
 			<IconButton
 				icon="download"
 				label={downloadLabel}
-				onclick={() => downloadFile(fileName, text, type)}
+				onclick={() => downloadFile(fileName, fileText ?? text, type)}
 			/>
 		</span>
 	</figcaption>

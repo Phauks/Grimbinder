@@ -21,7 +21,11 @@
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
 	import NeedsDialog from '#lib/features/room/NeedsDialog.svelte';
 	import NeedsList from '#lib/features/room/NeedsList.svelte';
-	import { unanswered } from '#lib/features/room/room-needs.svelte.ts';
+	import OwnFileInspect from '#lib/features/room/OwnFileInspect.svelte';
+	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
+	import OwnMark from '#lib/features/room/OwnMark.svelte';
+	import { unanswered, untrusted } from '#lib/features/room/room-needs.svelte.ts';
+	import type { RoomArt } from '#lib/core/sync/room-art.ts';
 
 	/**
 	 * A listed game's own page (Trevor, 2026-12-17, option B): what the host wrote, its facts and
@@ -40,6 +44,9 @@
 	/** Asking about the Workshop items the game uses that this player lacks (room-needs.ts). */
 	let asking = $state(false);
 	const lacking = $derived(unanswered(code, game?.needs));
+	/** The Storyteller's own files, not on the Workshop, this player hasn't trusted yet. */
+	const own = $derived(game?.own?.flatMap((file) => untrusted(code, file)) ?? []);
+	let inspecting = $state<RoomArt>();
 
 	async function load() {
 		try {
@@ -69,7 +76,7 @@
 
 	function join() {
 		if (account.status !== 'signed-in') signIn = true;
-		else if (lacking.length) asking = true;
+		else if (lacking.length || own.length) asking = true;
 		else enter();
 	}
 
@@ -79,7 +86,7 @@
 <Page title={game?.listing.name ?? t('public-games.title')} iconActions>
 	{#snippet subtitle()}
 		{#if game}<span class="sub">{[game.script, game.game.name].filter(Boolean).join(' · ')}</span
-			>{/if}
+			>{#if game.own?.length}&nbsp;<OwnMark />{/if}{/if}
 	{/snippet}
 	{#snippet actions()}
 		<IconButton
@@ -109,7 +116,8 @@
 			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
 		</PageSection>
 		<PageSection title={t('room.needs.title')}>
-			<NeedsList needs={game.needs ?? []} />
+			{#if game.needs?.length || !game.own?.length}<NeedsList needs={game.needs ?? []} />{/if}
+			{#if game.own?.length}<OwnFileRows files={game.own} inspect={(f) => (inspecting = f)} />{/if}
 		</PageSection>
 		<PageSection title={t('public-games.seats')}>
 			{#snippet aside()}<span class="sub"
@@ -124,7 +132,8 @@
 </Page>
 
 <SignInDialog bind:open={signIn} />
-<NeedsDialog bind:open={asking} {code} needs={lacking} onDone={enter} />
+<NeedsDialog bind:open={asking} {code} needs={lacking} {own} onDone={enter} />
+<OwnFileInspect {code} bind:file={inspecting} />
 <Dialog bind:open={sharing} title={t('public-games.share')}>
 	<SharePanel
 		{url}
