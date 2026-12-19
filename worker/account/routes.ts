@@ -211,7 +211,11 @@ export function requesterMay(requester: Requester, need: KeyScope): boolean {
 	return requester.scopes === 'all' || scopesAllow(requester.scopes, need);
 }
 
-/** Whether the requester reaches the Workshop item `id` (a key may be limited to some). */
+/**
+ * Whether the requester reaches the Workshop item `id` (a key may be limited to some). For the
+ * Workshop's publish routes, which use it once they take API keys.
+ * @public
+ */
 export function requesterMayItem(requester: Requester, id: string): boolean {
 	return requester.workshopItems === null || requester.workshopItems.includes(id);
 }
