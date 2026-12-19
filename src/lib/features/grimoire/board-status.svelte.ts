@@ -43,7 +43,11 @@ export class BoardStatus {
 			if (!watching)
 				roomHost().showCorner(game.gameId, {
 					...corner,
-					...(corner.players ? { players: standardPlayersLine(game.seating.length) } : {})
+					...(corner.players
+						? {
+								players: standardPlayersLine(game.seating.length, undefined, rulesetOf(game.script))
+							}
+						: {})
 				});
 		});
 		// Players see where the game is up to, and the day timer during the day (Trevor,
