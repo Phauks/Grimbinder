@@ -191,6 +191,7 @@ import ph_phone_x_duotone from '~icons/ph/phone-x-duotone';
 import ph_plant_duotone from '~icons/ph/plant-duotone';
 import ph_play_duotone from '~icons/ph/play-duotone';
 import ph_play_circle_duotone from '~icons/ph/play-circle-duotone';
+import ph_plugs_connected_duotone from '~icons/ph/plugs-connected-duotone';
 import ph_plus_duotone from '~icons/ph/plus-duotone';
 import ph_plus_circle_duotone from '~icons/ph/plus-circle-duotone';
 import ph_plus_square_duotone from '~icons/ph/plus-square-duotone';
@@ -474,6 +475,7 @@ const icons: IconMap = {
 	'ph:plant-duotone': ph_plant_duotone,
 	'ph:play-duotone': ph_play_duotone,
 	'ph:play-circle-duotone': ph_play_circle_duotone,
+	'ph:plugs-connected-duotone': ph_plugs_connected_duotone,
 	'ph:plus-duotone': ph_plus_duotone,
 	'ph:plus-circle-duotone': ph_plus_circle_duotone,
 	'ph:plus-square-duotone': ph_plus_square_duotone,

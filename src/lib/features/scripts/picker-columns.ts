@@ -7,6 +7,12 @@ import { filterCount } from './botcscripts-api.ts';
 import type { SortColumn } from './picker-rows.ts';
 import type { ScriptListing } from './script-providers.ts';
 import type { BotcFilters } from './script-search.svelte.ts';
+import type { PickerRow } from './picker-rows.ts';
+
+/** A row's Source, as the table and details name it. */
+export function rowSourceLabel(row: Pick<PickerRow, 'source' | 'sourceName'>): string {
+	return row.sourceName ?? t(`scripts.sourceLabel.${row.source}`);
+}
 
 /**
  * Name, Author, Source, Type and a character count for every source; Likes and No. while
@@ -45,7 +51,7 @@ export function pickerColumns(
 			// Gives way on phones like Chars; the details name the source.
 			wide: true,
 			width: '9rem',
-			value: (l) => t(`scripts.sourceLabel.${l.row.source}`)
+			value: (l) => rowSourceLabel(l.row)
 		},
 		{
 			id: 'kind',

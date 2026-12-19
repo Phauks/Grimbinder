@@ -854,3 +854,104 @@ test('a download asks before replacing another rule with the same id', async ({ 
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });
+
+// Connectors (Trevor, 2026-12-18): another site's list of scripts, added from the Workshop and
+// searched under Sources. Its page says what it reaches; our server reads the list (faked here,
+// as the other sites are), and each script is checked like any other before it is listed.
+test('a connector is added from the Workshop, then its scripts are searched', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'plumber');
+	const mark = `Qc${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Lists`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Lists`,
+			reads: 'scripts',
+			url: 'https://example.org/scripts.json'
+		}
+	});
+	expect(published.body.ok).toBe(true);
+	// A link a connector may not reach is never published.
+	const refused = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Inside`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: { id: `inside-${mark}`, name: 'Inside', reads: 'scripts', url: 'http://127.0.0.1/x' }
+	});
+	expect(refused.status).toBe(400);
+
+	const { page } = await signedIn(browser, 'fitter');
+	await page.route(`**/api/workshop/items/${published.body.id}/versions/1/connector`, (route) =>
+		route.fulfill({
+			json: {
+				version: 1,
+				scripts: [
+					{
+						name: `${mark} Harvest Moon`,
+						author: 'Ana',
+						json: [{ id: '_meta', name: `${mark} Harvest Moon` }, 'washerwoman', 'imp']
+					},
+					{ name: 'Not a script', author: '', json: [{ id: '_meta' }, 'no-such-character-x'] }
+				]
+			}
+		})
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await expect(page.getByTestId('connector-reaches')).toContainText('example.org');
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	await page.getByRole('button', { name: /^Sources/ }).tap();
+	const sources = page.getByTestId('search-sources');
+	await sources.getByRole('button', { name: 'Connectors', exact: true }).tap();
+	await expect(
+		page.getByTestId('search-connectors').getByRole('checkbox', { name: `${mark} Lists` })
+	).toBeChecked();
+	await page.keyboard.press('Escape');
+
+	await page.getByRole('searchbox').fill(mark);
+	const table = page.getByRole('table', { name: 'Scripts' });
+	await expect(
+		table.getByRole('button', { name: new RegExp(`^${mark} Harvest Moon`) })
+	).toBeVisible();
+	await expect(table).toContainText(`${mark} Lists`);
+	await table.getByRole('button', { name: new RegExp(`^${mark} Harvest Moon`) }).tap();
+	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+});
+
+test('a new connector needs an https link to another site, then goes to Publish', async ({
+	browser
+}) => {
+	const { page } = await signedIn(browser, 'maker');
+	await page.evaluate(() => localStorage.setItem('grim-games:search:kind:v1', 'script'));
+	await page.goto('/scripts');
+	await page.getByRole('button', { name: /^Sources/ }).tap();
+	await page.getByRole('button', { name: 'New connector' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'New connector' });
+	await dialog.getByLabel('Name').fill('Club lists');
+	await dialog.getByLabel('Link to a list of scripts').fill('http://example.org/list.json');
+	await expect(dialog.getByText('Use an https link to another site.')).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
+	await dialog.getByLabel('Link to a list of scripts').fill('https://example.org/list.json');
+	await dialog.getByRole('button', { name: 'Next' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Publish Club lists' })).toBeVisible();
+});

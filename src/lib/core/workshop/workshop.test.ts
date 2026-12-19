@@ -240,6 +240,11 @@ describe('item paths', () => {
 			version: 12
 		});
 		expect(itemPath('abcdefghij', 'favourite', 2)).toBe('/api/workshop/items/abcdefghij/favourite');
+		expect(parseItemPath(itemPath('abcdefghij', 'connector', 4))).toEqual({
+			id: 'abcdefghij',
+			action: 'connector',
+			version: 4
+		});
 		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/2/favourite')).toBeUndefined();
 		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/0/file')).toBeUndefined();
 		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/2')).toBeUndefined();

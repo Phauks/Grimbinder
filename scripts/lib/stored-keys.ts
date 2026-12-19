@@ -139,6 +139,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:undercover-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:werewords-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:werewords-setup:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:connectors:library:v1': {
+		home: 'device',
+		why: 'connectors added from the Workshop, on this device until Workshop items sync'
+	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:draw-lock:': { home: 'device', why: "this device's draw PIN" },

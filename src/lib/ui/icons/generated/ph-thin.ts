@@ -191,6 +191,7 @@ import ph_phone_x_thin from '~icons/ph/phone-x-thin';
 import ph_plant_thin from '~icons/ph/plant-thin';
 import ph_play_thin from '~icons/ph/play-thin';
 import ph_play_circle_thin from '~icons/ph/play-circle-thin';
+import ph_plugs_connected_thin from '~icons/ph/plugs-connected-thin';
 import ph_plus_thin from '~icons/ph/plus-thin';
 import ph_plus_circle_thin from '~icons/ph/plus-circle-thin';
 import ph_plus_square_thin from '~icons/ph/plus-square-thin';
@@ -474,6 +475,7 @@ const icons: IconMap = {
 	'ph:plant-thin': ph_plant_thin,
 	'ph:play-thin': ph_play_thin,
 	'ph:play-circle-thin': ph_play_circle_thin,
+	'ph:plugs-connected-thin': ph_plugs_connected_thin,
 	'ph:plus-thin': ph_plus_thin,
 	'ph:plus-circle-thin': ph_plus_circle_thin,
 	'ph:plus-square-thin': ph_plus_square_thin,

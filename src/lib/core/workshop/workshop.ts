@@ -13,6 +13,7 @@ import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
@@ -27,7 +28,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
  * art pack a picture for each of some characters, a background one of the app's scenes with
  * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18; a sound pack
  * recordings for a game's moments, 2026-12-18; a laurel the settings of a wreath, 2026-12-18; an
- * info token set cards for one game's Storytellers to show, 2026-12-18).
+ * info token set cards for one game's Storytellers to show, 2026-12-18; a connector another
+ * site's list of scripts for Search).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -41,7 +43,8 @@ export const WORKSHOP_KINDS = [
 	'sound-pack',
 	'achievements',
 	'laurel',
-	'info-tokens'
+	'info-tokens',
+	'connector'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
@@ -69,7 +72,8 @@ export const WORKSHOP_TAGS = {
 	'sound-pack': [],
 	achievements: [],
 	laurel: [],
-	'info-tokens': []
+	'info-tokens': [],
+	connector: []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
 
@@ -244,7 +248,10 @@ export function workshopItemHref(id: string): string {
 }
 
 /** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
-export type WorkshopAction = 'download' | 'file' | 'favourite' | 'remove' | 'hide';
+export type WorkshopAction = 'download' | 'file' | 'connector' | 'favourite' | 'remove' | 'hide';
+
+/** Actions that read one version's file, the newest or a kept older one. */
+const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
 
 /** A path below an item: what it does and, for a download or a look, which version. */
 export interface ItemTarget {
@@ -254,16 +261,16 @@ export interface ItemTarget {
 	version?: number;
 }
 
-/** The path of one item, or of one of its actions; a version only goes with a download or file. */
+/** The path of one item, or of one of its actions; a version only goes with an action that reads a file. */
 export function itemPath(id: string, action?: WorkshopAction, version?: number): string {
-	const at = version !== undefined && (action === 'download' || action === 'file');
+	const at = version !== undefined && action !== undefined && VERSIONED.includes(action);
 	return `${WORKSHOP_LIST_API}/${id}${at ? `/versions/${version}` : ''}${action ? `/${action}` : ''}`;
 }
 
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file)|(?:\/(download|file|favourite|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -316,6 +323,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'sound-pack') return readSoundPack(file).ok;
 	if (kind === 'achievements') return readAchievementSet(file).ok;
 	if (kind === 'laurel') return readLaurelFile(file).ok;
+	if (kind === 'connector') return readConnectorFile(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);

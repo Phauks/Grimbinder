@@ -112,6 +112,7 @@ import ph_person_simple_walk from '~icons/ph/person-simple-walk';
 import ph_phone_x from '~icons/ph/phone-x';
 import ph_play from '~icons/ph/play';
 import ph_play_circle from '~icons/ph/play-circle';
+import ph_plugs_connected from '~icons/ph/plugs-connected';
 import ph_plus from '~icons/ph/plus';
 import ph_plus_square from '~icons/ph/plus-square';
 import ph_poker_chip from '~icons/ph/poker-chip';
@@ -276,6 +277,7 @@ const icons: IconMap = {
 	'ph:phone-x': ph_phone_x,
 	'ph:play': ph_play,
 	'ph:play-circle': ph_play_circle,
+	'ph:plugs-connected': ph_plugs_connected,
 	'ph:plus': ph_plus,
 	'ph:plus-square': ph_plus_square,
 	'ph:poker-chip': ph_poker_chip,
