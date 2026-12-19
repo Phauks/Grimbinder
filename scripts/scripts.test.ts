@@ -58,7 +58,8 @@ describe('generate-parts-catalogue', () => {
 	it('docs/rules-parts.md matches the parts (run `npm run parts:catalogue`)', () => {
 		const onDisk = readFileSync(new URL('../docs/rules-parts.md', import.meta.url), 'utf8');
 		expect(onDisk).toBe(catalogue());
-	});
+		// It reads every rules file: about 3 s alone, past the 5 s default under the full suite.
+	}, 30_000);
 });
 
 describe('check-knip-prod', () => {
