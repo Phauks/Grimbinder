@@ -69,6 +69,7 @@
 	style:aspect-ratio={shape === 'video' ? ratio : 1}
 	data-storyteller={face.id === STORYTELLER || undefined}
 	data-speaking={speaking || undefined}
+	data-video={face.video ? true : undefined}
 	data-waiting={waiting ? true : undefined}
 	data-testid="call-face"
 >
@@ -114,12 +115,15 @@
 			box-shadow var(--duration-fast) var(--ease-out),
 			scale var(--duration-fast) var(--ease-out);
 	}
-	/* Talking: a bright green frame, no glow, and a touch bigger, over its neighbours (Trevor,
-	   2026-12-17: "the enlarge is fine, but we should do a bright single color"). */
+	/* Talking: a touch bigger, over its neighbours (Trevor, 2026-12-17: "the enlarge is fine"). */
 	.face[data-speaking] {
-		box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 		scale: 1.05;
 		z-index: var(--z-above);
+	}
+	/* And a bright green frame, no glow, only while the camera is off (Trevor, 2026-12-19:
+	   "While camera is off, ring around video when I speak. When camera on, no ring"). */
+	.face[data-speaking]:not([data-video]) {
+		box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 	}
 	/* Waiting to join: the face dims under what it waits on, in its middle. */
 	.face[data-waiting] > :is(video, img, .initial) {
