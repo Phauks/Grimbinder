@@ -44,13 +44,17 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 			})
 		).status()
 	).toBe(400);
+	const DAY = 24 * 60 * 60 * 1000;
+	const ends = Date.now() + 30 * DAY;
 	const made = await session.post('/api/account/keys', {
 		headers: json,
 		data: {
 			name: ' Library agent ',
 			scopes: ['library:read', 'library:write'],
 			items: null,
-			expires: '30'
+			addresses: null,
+			startsAt: null,
+			expiresAt: ends
 		}
 	});
 	expect(made.ok()).toBe(true);
@@ -61,7 +65,7 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 	expect(key).toMatch(/^key\./);
 	expect(key.split('.')[2]).toBe(info.id);
 	expect(info.name).toBe('Library agent');
-	expect(info.expiresAt - Date.now()).toBeGreaterThan(29 * 24 * 60 * 60 * 1000);
+	expect(info.expiresAt).toBe(ends);
 
 	// The list never sends the key again.
 	const listed = await (await session.get('/api/account/keys')).text();
@@ -98,12 +102,13 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 	// Its scope is the Library alone: the Workshop refuses it, as a key without that part.
 	expect((await agent.get('/api/workshop/mine')).status()).toBe(403);
 
-	// Reading and writing are apart: a write-only key can't read, even the copy after a clash.
-	const keyFor = async (name: string, scopes: string[]) => {
+	// Write includes read, as it does on the API keys page; read alone can't write.
+	const keyFor = async (name: string, scopes: string[], more: object = {}) => {
 		const answer = await session.post('/api/account/keys', {
 			headers: json,
-			data: { name, scopes }
+			data: { name, scopes, ...more }
 		});
+		expect(answer.ok()).toBe(true);
 		return playwright.request.newContext({
 			baseURL,
 			extraHTTPHeaders: {
@@ -114,7 +119,7 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 		});
 	};
 	const writer = await keyFor('Writer', ['library.scripts:write']);
-	expect((await writer.get('/api/account/docs/script')).status()).toBe(401);
+	expect((await writer.get('/api/account/docs/script')).ok()).toBe(true);
 	expect(
 		(
 			await writer.put('/api/account/docs/script/agent-2', { data: { baseRev: 0, body: [script] } })
@@ -124,7 +129,7 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 		data: { baseRev: 0, body: [script] }
 	});
 	expect(clash.status()).toBe(409);
-	expect(await clash.json()).not.toHaveProperty('body');
+	expect(await clash.json()).toHaveProperty('body');
 	const reader = await keyFor('Reader', ['library.scripts:read']);
 	expect((await reader.get('/api/account/docs/script')).ok()).toBe(true);
 	// A part reaches only itself: scripts, not collections.
@@ -143,12 +148,15 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 	const readerId = keys.keys.find((each) => each.name === 'Reader')!.id;
 	const edited = await session.put(`/api/account/keys/${readerId}`, {
 		headers: json,
-		data: { name: 'Collections reader', scopes: ['library.collections:read'], items: null }
+		data: {
+			name: 'Collections reader',
+			scopes: ['library.collections:read'],
+			items: null,
+			expiresAt: ends
+		}
 	});
 	expect(edited.ok()).toBe(true);
-	expect(((await edited.json()) as { info: { expiresAt: number } }).info.expiresAt).toBe(
-		keys.keys.find((each) => each.id === readerId)!.expiresAt
-	);
+	expect(((await edited.json()) as { info: { expiresAt: number } }).info.expiresAt).toBe(ends);
 	expect((await reader.get('/api/account/docs/script')).status()).toBe(401);
 	expect((await reader.get('/api/account/docs/collection')).ok()).toBe(true);
 	// A key can't edit keys, and the server refuses scopes it doesn't serve yet.
@@ -168,6 +176,33 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 		).status()
 	).toBe(400);
 
+	// A key works only from its addresses, and only from its first day to its last.
+	const elsewhere = await keyFor('Elsewhere', ['library:read'], { addresses: ['192.0.2.0/24'] });
+	expect((await elsewhere.get('/api/account/docs/script')).status()).toBe(401);
+	const elsewhereId = (
+		(await (await session.get('/api/account/keys')).json()) as {
+			keys: { id: string; name: string }[];
+		}
+	).keys.find((each) => each.name === 'Elsewhere')!.id;
+	expect(
+		(
+			await session.put(`/api/account/keys/${elsewhereId}`, {
+				headers: json,
+				data: { name: 'Elsewhere', scopes: ['library:read'], addresses: ['10.0.0.0/8'] }
+			})
+		).ok()
+	).toBe(true);
+	expect((await elsewhere.get('/api/account/docs/script')).ok()).toBe(true);
+	const later = await keyFor('Later', ['library:read'], { startsAt: Date.now() + DAY });
+	expect((await later.get('/api/account/docs/script')).status()).toBe(401);
+	// The server refuses an end already past, and an address that isn't one.
+	for (const data of [
+		{ name: 'Past', scopes: ['library:read'], expiresAt: Date.now() - DAY },
+		{ name: 'Odd', scopes: ['library:read'], addresses: ['not an address'] }
+	]) {
+		expect((await session.post('/api/account/keys', { headers: json, data })).status()).toBe(400);
+	}
+
 	// A wrong secret is refused, as is any key once revoked.
 	const parts = key.split('.');
 	const forged = await playwright.request.newContext({
@@ -185,7 +220,14 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 	const left = (await (await session.get('/api/account/keys')).json()) as {
 		keys: { name: string }[];
 	};
-	expect(left.keys.map((each) => each.name)).toEqual(['Writer', 'Collections reader']);
+	expect(left.keys.map((each) => each.name)).toEqual([
+		'Writer',
+		'Collections reader',
+		'Elsewhere',
+		'Later'
+	]);
 
-	await Promise.all([session, agent, writer, reader, forged].map((context) => context.dispose()));
+	await Promise.all(
+		[session, agent, writer, reader, elsewhere, later, forged].map((context) => context.dispose())
+	);
 });

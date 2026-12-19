@@ -50,6 +50,7 @@ longest cell, so two PRs that each added a row used to conflict over the whole t
 - An element appearing or leaving (fade and short move): `rise` from `ui/motion.ts` (token speeds, none under reduced motion; transform and opacity only) (enforced by `no-restricted-imports`)
 - A labelled text field, one line or several: `ui/primitives/TextField.svelte`; `lists` makes Enter carry a typed list on, "- ", "1. ", "a) " (`core/text/lists.ts`; notes) (enforced by `grim/text-field`)
 - Text with bold, italic, underline and colour (notes, info cards): `ui/primitives/RichTextField.svelte`, tools in a row above the box, stored as marks (`core/text/rich.ts`, drawn by `features/info-tokens/InfoTokenText.svelte`); `multiline` and `lists` as in TextField (Trevor, 2026-10-31: one box for notes and cards) (enforced by review)
+- A date (an API key's start and end): `ui/primitives/DateField.svelte`, the device's own date picker styled like TextField, value `YYYY-MM-DD` (enforced by `grim/text-field`)
 - A search box: `ui/primitives/SearchField.svelte` (enforced by `grim/text-field`)
 - A script's name, author and version fields (Script builder, a photo's review): `features/scripts/ScriptNameFields.svelte` (enforced by review)
 - A list of short texts with add and remove: `ui/primitives/TextListField.svelte` (enforced by review)

@@ -53,16 +53,15 @@ export const LIBRARY_PARTS: Partial<Record<DocKind, KeyPart<'library'>>> = {
 	'library-labels': 'labels'
 };
 
-/** How long a new key works: days, or never ending. */
-export const KEY_EXPIRY = ['30', '90', '365', 'never'] as const;
-export type KeyExpiry = (typeof KEY_EXPIRY)[number];
-export const DEFAULT_EXPIRY: KeyExpiry = '90';
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** Days a new key works unless its end is changed; a key may also never end. */
+export const DEFAULT_KEY_DAYS = 90;
 
 /** Keys one account may have at once. */
 export const MAX_KEYS = 10;
 /** A key's name, which says what uses it. */
 export const KEY_NAME_MAX = 40;
+/** Address ranges one key may be limited to (key-addresses.ts). */
+export const MAX_KEY_ADDRESSES = 20;
 /** Workshop items one key may be limited to. */
 export const MAX_KEY_ITEMS = 100;
 
@@ -82,25 +81,27 @@ export interface AccountKey {
 	/** The Workshop items the key reaches; null for all of them, new ones included. */
 	items: string[] | null;
 	createdAt: number;
-	/** Null for a key that never ends. */
+	/** When it starts working; null for as soon as it is made. */
+	startsAt: number | null;
+	/** When it stops working; null for a key that never ends. */
 	expiresAt: number | null;
+	/** The addresses (CIDR ranges, key-addresses.ts) it works from; null for any. */
+	addresses: string[] | null;
 	/** To the hour; null until first used. */
 	lastUsedAt: number | null;
 }
 
-/** `POST /api/account/keys` body. */
-export interface CreateKeyRequest {
+/**
+ * `POST /api/account/keys` and `PUT /api/account/keys/<id>` body: everything about a key but
+ * its text, which an edit never changes.
+ */
+export interface KeyRequest {
 	name: string;
 	scopes: KeyScope[];
 	items: string[] | null;
-	expires: KeyExpiry;
-}
-/** `PUT /api/account/keys/<id>` body: `expires` left out keeps the key's end date. */
-export interface UpdateKeyRequest {
-	name: string;
-	scopes: KeyScope[];
-	items: string[] | null;
-	expires?: KeyExpiry;
+	startsAt: number | null;
+	expiresAt: number | null;
+	addresses: string[] | null;
 }
 /** `POST /api/account/keys` answer: the only time `key` is sent. */
 export interface CreateKeyResponse {
@@ -160,11 +161,20 @@ export const GRANTABLE_SCOPES: readonly KeyScope[] = SERVED_AREAS.flatMap((area)
 	]);
 });
 
-/** Whether `scopes` allow `need` (a part's scope): it is there, or its whole category is. */
+/**
+ * Whether `scopes` allow `need` (a part's scope): it is there, or its whole category is. Write
+ * includes read, so a key can always see what it changes.
+ */
 export function scopesAllow(scopes: readonly KeyScope[], need: KeyScope): boolean {
-	if (scopes.includes(need)) return true;
-	const match = /^([a-z]+)\.[a-z]+:(read|write)$/.exec(need);
-	return !!match && scopes.includes(`${match[1]}:${match[2]}` as KeyScope);
+	const match = /^([a-z]+)(\.[a-z]+)?:(read|write)$/.exec(need);
+	if (!match) return false;
+	const [, area, part = '', access] = match;
+	const accesses = access === 'read' ? ['read', 'write'] : ['write'];
+	return accesses.some(
+		(a) =>
+			scopes.includes(`${area}${part}:${a}` as KeyScope) ||
+			scopes.includes(`${area}:${a}` as KeyScope)
+	);
 }
 
 /** A key's scopes as sent: at least one grantable scope, each once, in dialog order. */
@@ -199,11 +209,20 @@ export function readKeyName(value: unknown): string | undefined {
 	return name.length > 0 && name.length <= KEY_NAME_MAX ? name : undefined;
 }
 
-export function readExpiry(value: unknown): KeyExpiry | undefined {
-	return (KEY_EXPIRY as readonly unknown[]).includes(value) ? (value as KeyExpiry) : undefined;
-}
-
-/** When a key made or changed at `now` with `expires` stops working; null for never. */
-export function expiryTime(expires: KeyExpiry, now: number): number | null {
-	return expires === 'never' ? null : now + Number(expires) * DAY_MS;
+/**
+ * A key's start and end as sent: each null or a time, the end after both now and the start.
+ * Undefined when they can't be.
+ */
+export function readKeyTimes(
+	startsAt: unknown,
+	expiresAt: unknown,
+	now: number
+): { startsAt: number | null; expiresAt: number | null } | undefined {
+	const time = (value: unknown) =>
+		value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0);
+	if (!time(startsAt) || !time(expiresAt)) return undefined;
+	const start = startsAt as number | null;
+	const end = expiresAt as number | null;
+	if (end !== null && (end <= now || (start !== null && end <= start))) return undefined;
+	return { startsAt: start, expiresAt: end };
 }

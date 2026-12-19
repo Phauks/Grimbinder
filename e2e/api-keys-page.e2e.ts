@@ -33,6 +33,10 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await expect(dialog.getByRole('checkbox', { name: 'All of Profile, read' })).toBeDisabled();
 	await expect(dialog.getByRole('checkbox', { name: 'All of Game history, write' })).toBeDisabled();
 	await flip(dialog, 'All of Library, read');
+	// A key ends 90 days on unless its Expires is turned off; its date shows either way.
+	await expect(dialog.getByRole('checkbox', { name: 'Expires' })).toBeChecked();
+	await expect(dialog.getByTestId('key-end')).not.toHaveValue('');
+	await expect(dialog.getByTestId('key-start')).toBeDisabled();
 	await dialog.getByRole('button', { name: 'Make key' }).tap();
 
 	const made = page.getByRole('dialog', { name: 'Agent' });
@@ -48,6 +52,12 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await expect(
 		page.getByText('Library: read all', { exact: false }).filter({ visible: true }).first()
 	).toBeVisible();
+	await expect(
+		page
+			.getByText(/Now to /)
+			.filter({ visible: true })
+			.first()
+	).toBeVisible();
 
 	// Edited after it is made: one Workshop part added.
 	await page.getByRole('button', { name: 'Edit Agent' }).filter({ visible: true }).tap();
@@ -55,10 +65,28 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await expect(edit.getByRole('checkbox', { name: 'All of Library, read' })).toBeChecked();
 	await edit.getByRole('button', { name: /^Workshop/ }).tap();
 	await flip(edit, 'Workshop Items, write');
+	// Write includes read: Read stays on while Write is.
+	await expect(edit.getByRole('checkbox', { name: 'Workshop Items, read' })).toBeChecked();
+	await expect(edit.getByRole('checkbox', { name: 'Workshop Items, read' })).toBeDisabled();
+	// Only from some addresses: Save waits for a list it can read.
+	await flip(edit, 'From any address');
+	const addresses = edit.getByRole('textbox', { name: 'Only from these addresses' });
+	await addresses.fill('not an address');
+	await expect(edit.getByRole('button', { name: 'Save' })).toBeDisabled();
+	await addresses.fill('10.0.0.0/8');
+	// No end.
+	await flip(edit, 'Expires');
+	await expect(edit.getByTestId('key-end')).toBeDisabled();
 	await edit.getByRole('button', { name: 'Save' }).tap();
 	await expect(edit).toBeHidden();
 	await expect(
 		page.getByText('Workshop: write items', { exact: false }).filter({ visible: true }).first()
+	).toBeVisible();
+	await expect(
+		page.getByText('Only from 10.0.0.0/8', { exact: false }).filter({ visible: true }).first()
+	).toBeVisible();
+	await expect(
+		page.getByText('Now, never ends', { exact: false }).filter({ visible: true }).first()
 	).toBeVisible();
 
 	// Revoked: gone from the list.
