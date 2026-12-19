@@ -225,7 +225,7 @@ test('the cover has its own lock, and Settings sets, changes and removes the PIN
 	if (await back.isVisible()) await back.tap();
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Hosting' })
 		.tap();
 	await expect(settings.getByRole('heading', { name: 'PIN and locks' })).toBeVisible();
 	await expect(

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { BOTC_VERSION } from './shell.ts';
 
 // The Library's folders, tags, names and character collections follow a signed-in account
 // (account sync, Library and Accounts threads, 2026-10-18). Local runs use the preview email
@@ -174,7 +175,7 @@ async function addMode(page: Page, id: string, name: string) {
 			format: 2,
 			id,
 			name,
-			games: [{ id: 'botc', version: 6 }],
+			games: [{ id: 'botc', version: BOTC_VERSION }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } }
 		})
