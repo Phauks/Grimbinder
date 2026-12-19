@@ -20,7 +20,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import GameModesPanel from '#lib/features/modes/GameModesPanel.svelte';
 	import { setupHref, startInMode } from '#lib/features/modes/start.ts';
-	import { NO_RESTRICTIONS, STANDARD, type SpecialRule } from '#lib/core/modes/index.ts';
+	import { NO_RESTRICTIONS, STANDARD, type StackedPick } from '#lib/core/modes/index.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import {
@@ -303,7 +303,7 @@
 		}
 	}
 
-	async function start(rules: readonly SpecialRule[]) {
+	async function start(rules: readonly StackedPick[]) {
 		starting = true;
 		saveDraft({ edition, players });
 		try {

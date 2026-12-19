@@ -43,7 +43,6 @@ export const groups = {
 	'groups.requestsTitle': 'Requests to join',
 	'groups.approve': 'Approve',
 	'groups.decline': 'Decline',
-	'groups.actions': 'Group actions',
 	'groups.shareTitle': 'Share',
 	'groups.notIn': 'You aren’t in this group.',
 	'groups.backToList': 'Groups',

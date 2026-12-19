@@ -4,10 +4,10 @@
  * the game's event log and its saved format don't change. The key carries a version; anything
  * unreadable reads as a standard game.
  *
- * Special rules are kept whole, so a custom rule deleted later still plays in the game that
- * used it. A custom game mode is kept whole too (Trevor, 2026-12-17, from Tabletop Simulator:
- * a game in progress never changes version), so downloading a newer version of it, or deleting
- * it, leaves a game that started with it as it was.
+ * Special rules and the game modes stacked on the first are kept whole, so a custom one deleted
+ * later still plays in the game that used it. The first custom game mode is kept whole too
+ * (Trevor, 2026-12-17, from Tabletop Simulator: a game in progress never changes version), so
+ * downloading a newer version of it, or deleting it, leaves a game that started with it as it was.
  */
 import type { GameId } from '#lib/core/model/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -17,7 +17,7 @@ import {
 	STANDARD,
 	type GameMode,
 	type JinxedPairs,
-	type SpecialRule,
+	type StackedPick,
 	type StorytellerRestrictions
 } from '#lib/core/modes/index.ts';
 import {
@@ -28,11 +28,15 @@ import {
 import { findMode } from './custom-modes.svelte.ts';
 
 export interface GameModeRecord {
+	/** The first game mode picked (Standard when none): campaigns and towns are its. */
 	modeId: string;
 	/** The custom mode itself, as it was when the game started; left out for a built-in mode. */
 	mode?: GameMode;
-	/** The special rules on top of the mode, in the order chosen. */
-	rules: SpecialRule[];
+	/**
+	 * The picks on top of the mode, in the order chosen: special rules and other game modes
+	 * (Trevor, 2026-12-17: they stack).
+	 */
+	rules: StackedPick[];
 	restrictions: StorytellerRestrictions;
 	/** Role Recycling for a draft (Sushi Buffet): unchosen characters go back in the pool. The
 	 * Storyteller's choice on New game; left out, the mode's own setting. */
@@ -49,7 +53,16 @@ export interface GameModeRecord {
 	dealsRequired?: boolean;
 }
 
-const KEY = (gameId: GameId) => `grim-games:game-mode:v2:${gameId}`;
+// v3: picks may be game modes as well as special rules (2026-12-17).
+const KEY = (gameId: GameId) => `grim-games:game-mode:v3:${gameId}`;
+
+/** A kept pick: a special rule, or a game mode stacked on the first. */
+function pickOf(value: unknown): StackedPick[] {
+	const rule = readSpecialRuleFile(value);
+	if (rule.ok) return [rule.rule];
+	const mode = readGameModeFile(value);
+	return mode.ok ? [mode.mode] : [];
+}
 
 const ids = (value: unknown): string[] =>
 	Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
@@ -82,12 +95,7 @@ export function readGameMode(gameId: GameId): GameModeRecord | undefined {
 	if (raw && typeof raw === 'object') {
 		const r = raw as Record<string, unknown>;
 		if (typeof r.modeId !== 'string') return undefined;
-		const rules = Array.isArray(r.rules)
-			? r.rules.flatMap((rule) => {
-					const parsed = readSpecialRuleFile(rule);
-					return parsed.ok ? [parsed.rule] : [];
-				})
-			: [];
+		const rules = Array.isArray(r.rules) ? r.rules.flatMap(pickOf) : [];
 		const kept = r.mode === undefined ? undefined : readGameModeFile(r.mode);
 		return {
 			modeId: r.modeId,

@@ -31,7 +31,9 @@
 	import BagTiles from './BagTiles.svelte';
 	import SetupNav from './SetupNav.svelte';
 	import LeaveGuard from './LeaveGuard.svelte';
-	import SetupActions from './SetupActions.svelte';
+	import BagSettings from './BagSettings.svelte';
+	import JoinButton from './JoinButton.svelte';
+	import { arrangeSeats } from './arrange-seats.ts';
 	import { openingSeating } from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { remindersHref } from './setup-steps.ts';
@@ -48,7 +50,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
-	import LatePlayerButton from '#lib/features/late-player/LatePlayerButton.svelte';
+	import LatePlayerFlow from '#lib/features/late-player/LatePlayerFlow.svelte';
 
 	interface Props {
 		port: SetupGamePort;
@@ -316,6 +318,37 @@
 	 * leaves the switch on.
 	 */
 	let dealOpen = $state(false);
+	let bagOpen = $state(false);
+	let late = $state<LatePlayerFlow>();
+	// Past three icons, the rest go in ⋯ (Trevor, 2026-12-18); locked, there is no ⋯.
+	const more = $derived(
+		locked || !game
+			? []
+			: [
+					{
+						value: 'seating',
+						label: t('room.seating.title'),
+						icon: 'arrange' as const,
+						onSelect: (): void => void arrangeSeats(port, 'draw')
+					},
+					{
+						// Add late player (Trevor, 2026-10-30), its own feature.
+						value: 'late-player',
+						label: t('late-player.button'),
+						icon: 'latePlayer' as const,
+						disabled: !late?.usable(),
+						onSelect: (): void => late?.start()
+					},
+					{
+						value: 'bag-draw',
+						label: t('settings.groupSetup'),
+						icon: 'bag' as const,
+						onSelect: (): void => {
+							bagOpen = true;
+						}
+					}
+				]
+	);
 	let dealShow = $state(true);
 	const hasRoom = $derived(!!roomHost().code);
 	function deal() {
@@ -373,13 +406,12 @@
 
 <svelte:window onkeydown={onWindowKey} />
 
-<Page {title} iconActions>
+<Page {title} {more}>
 	{#snippet lead()}
 		{#if locked}<ScriptName name={script?.name} {logo} size="lead" />{/if}
 	{/snippet}
 	{#snippet actions()}
-		<!-- Locked: only the lock itself; Bag settings and Join can't be used (Trevor, 2026-10-19). -->
-		{#if !locked}<SetupActions {port} from="draw" />{/if}
+		<!-- Locked: only the lock itself; nothing else can be used (Trevor, 2026-10-19). -->
 		<!-- Deal (Trevor, 2026-10-26): disabled once the bag is empty, so nothing moves. -->
 		{#if !locked && game}<IconButton
 				icon="deal"
@@ -387,8 +419,7 @@
 				disabled={inBag === 0}
 				onclick={() => (dealOpen = true)}
 			/>{/if}
-		<!-- Add late player (Trevor, 2026-10-30), its own feature. -->
-		{#if !locked && game}<LatePlayerButton {game} {lookup} {send} />{/if}
+		{#if !locked && port.openGame}<JoinButton game={port.openGame} />{/if}
 		{#if game}
 			<IconButton
 				icon="lock"
@@ -442,6 +473,9 @@
 			</SetupNav>{/if}
 	{/if}
 </Page>
+
+{#if game}<LatePlayerFlow bind:this={late} {game} {lookup} {send} />{/if}
+<BagSettings {port} face="none" bind:open={bagOpen} />
 
 {#if tile && slot && lookup}
 	{@const shows = lookup.get(tile.shows)}

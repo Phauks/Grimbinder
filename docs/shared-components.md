@@ -19,7 +19,7 @@ longest cell, so two PRs that each added a row used to conflict over the whole t
 
 ## The shared pieces
 
-- A page reached from the sidebar: `ui/layout/Page.svelte` (title, actions, subtitle, toolbar, side; `fill` makes the content the rest of the window's height and scroll inside itself, as the Library does; puts the hamburger before the title while no sidebar shows) (enforced by review)
+- A page reached from the sidebar: `ui/layout/Page.svelte` (title, actions, more, subtitle, toolbar, side; its header is the title, one byline line and at most three icon buttons on the title's row at every width, then ⋯ (`more`) for the rest, while drop-downs, searches and text buttons go in the page beside what they act on (Trevor, 2026-12-18: "A, icons on the title row"; enforced by `e2e/page-layout.e2e.ts`); `fill` makes the content the rest of the window's height and scroll inside itself, as the Library does; puts the hamburger before the title while no sidebar shows) (enforced by review)
 - A title whose words must not break in the middle: `fitWords` from `ui/fit-words.ts` (shrinks the text until its longest word fits; Page's title uses it) (enforced by `e2e/play.e2e.ts`)
 - Words that grow (or shrink) to fill their box without running past it: `largestFit` from `ui/largest-fit.ts` (finds the largest scale that still fits); a card shown to a player, `features/show/ShownCard.svelte`, uses it full screen, beside other cards and in an info card editor's preview (Trevor, 2026-11-14) (enforced by `e2e/show-to-player.e2e.ts`)
 - A board that must fit the room left above the bottom tab bar, on a page or in a dialog: `fitAboveBar` from `ui/fit-above-bar.ts` (sets `--fit-height`; the player grim uses it on /play and in the Storyteller's player view) (enforced by `e2e/player-view-parity.e2e.ts`)
@@ -115,7 +115,7 @@ longest cell, so two PRs that each added a row used to conflict over the whole t
 - A player screen's status box that opens something, such as Game over with "Rate this game" under it: `onStatus` and `statusAction` on `features/player/PlayerStatusRow.svelte`, never a separate button beside it (Trevor, 2026-11-15) (enforced by review)
 - Something is loading: `ui/primitives/Spinner.svelte` (`label` when nothing beside it says what loads) (enforced by review)
 - A builder's title-row tools (open, download, clear): `ui/builder/BuilderTools.svelte` (enforced by review)
-- A builder's Save and Save as new: `ui/builder/BuilderTools.svelte` with `save` (icon buttons in the header) (enforced by review)
+- A builder's header tools: `ui/builder/BuilderTools.svelte` (Save, the page's own icons such as Share, then ⋯ with its `more` items, Save as new, Open, Download and Clear; plain icon buttons, never restyled) (enforced by `e2e/page-layout.e2e.ts`)
 - A builder's "Open a saved …" list: `ui/builder/OpenSavedDialog.svelte` (enforced by review)
 - A Mode builder section and its settings (bordered table with a header band; a row per setting with its name, file key, control and guide link): `features/mode-builder/BuilderTable.svelte` with `BuilderRow.svelte` (`BuilderField.svelte` picks the control from the format guide); the whole builder and its dialogs in the coding font through the `code-font` class (`ui/base.css`, `--font-code`) (enforced by `e2e/mode-builder.e2e.ts`)
 - A table (paging, column picker, a filter on every column): `ui/table/DataTable.svelte`: each column gives `value`, `filterable` or a `noFilter` reason (`column-filter.ts`) (enforced by review)
