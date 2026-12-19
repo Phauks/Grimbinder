@@ -9,7 +9,7 @@ import type { RoomArt } from '#lib/core/sync/room-art.ts';
 import { asksFor, type RoomNeed } from '#lib/core/sync/room-needs.ts';
 import { characterArt, loadRoomPack } from '#lib/features/art/art-packs.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { downloadItem, fetchItemPage } from '#lib/features/workshop/workshop-api.ts';
+import { downloadItem } from '#lib/features/workshop/workshop-api.ts';
 import {
 	addDownload,
 	AddError,
@@ -80,9 +80,8 @@ export function addForSession(
 }
 
 /**
- * Add to Library: each item at the version the game uses, in order (what is needed first).
- * Until the Workshop serves older versions, only the newest can be added; any other stays
- * for this session, and the error says which.
+ * Add to Library: each item at the version the game uses, in order (what is needed first). A
+ * version the Workshop no longer keeps plays for this session only, and the error says which.
  */
 export async function addToLibrary(
 	code: string,
@@ -92,13 +91,10 @@ export async function addToLibrary(
 	try {
 		for (const file of own) await keepOwn(code, file);
 		for (const need of needs) {
-			const page = await fetchItemPage(need.id);
-			if (page?.item.version !== need.version) {
-				throw new AddError(
-					t('room.needs.versionLater', { name: need.name, version: need.version })
-				);
-			}
-			await addDownload(need.kind, await downloadItem(need.id));
+			const download = await downloadItem(need.id, need.version).catch(() => {
+				throw new AddError(t('room.needs.versionGone', { name: need.name, version: need.version }));
+			});
+			await addDownload(need.kind, download);
 		}
 	} finally {
 		// Answered either way: what couldn't be added plays for this session.

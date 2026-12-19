@@ -528,8 +528,8 @@ export const room = {
 	'room.needs.addSession': 'Add for this Session',
 	'room.needs.added': 'Added to your Library',
 	'room.needs.addFailed': 'Could not add to your Library',
-	'room.needs.versionLater':
-		"{name} version {version} is not the Workshop's newest, so it can be added for this session only.",
+	'room.needs.versionGone':
+		'{name} version {version} is no longer kept on the Workshop, so it plays for this session only.',
 	'room.own.mark': 'Own files',
 	'room.own.markTitle': 'Uses files that are not on the Workshop',
 	'room.own.listed': 'On the Workshop',
