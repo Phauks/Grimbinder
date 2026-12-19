@@ -22,7 +22,7 @@
 		{#each night.entries as entry, i (i)}
 			<li data-step={entry.kind === 'marker' ? entry.id : entry.character.id}>
 				{#if entry.kind === 'marker'}
-					<MarkerToken marker={entry.id} size={48} label="" />
+					<MarkerToken marker={entry.id} title={entry.title} size={48} label="" />
 				{:else}
 					<CharacterToken character={entry.character} size={48} />
 				{/if}

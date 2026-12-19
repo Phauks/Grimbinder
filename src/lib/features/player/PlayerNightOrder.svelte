@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { MARKER_TEXT } from '#lib/core/rules/night/night-order.ts';
+	import { MARKER_TEXT, isNightMarker } from '#lib/core/rules/night/night-order.ts';
 	import NightText from '#lib/features/reference/NightText.svelte';
 	import StepPiece from '#lib/features/grimoire/night/StepPiece.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
@@ -32,9 +32,9 @@
 					     (Trevor, 2026-11-05: "just don't include numbers"). -->
 					<li data-step={entry.kind === 'marker' ? entry.id : entry.character.id}>
 						{#if entry.kind === 'marker'}
-							{@const said = MARKER_TEXT[entry.id][n.night]}
+							{@const said = isNightMarker(entry.id) ? MARKER_TEXT[entry.id][n.night] : entry.text}
 							<StepPiece
-								step={{ id: entry.id, kind: 'marker' }}
+								step={{ id: entry.id, kind: 'marker', title: entry.title, team: entry.team }}
 								template={said ? 'row' : 'name'}
 								info
 							>

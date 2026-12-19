@@ -8,15 +8,19 @@ import {
 	type CharacterId,
 	type CharacterType,
 	type GameData,
-	type LoadedScript,
-	type NightMarker
+	type LoadedScript
 } from '#lib/core/data/index.ts';
 import { MAX_DEALT_PLAYERS } from '#lib/core/rules/setup/distribution.ts';
 import { gameTypeOrder } from '#lib/features/reference/game-words.svelte.ts';
 import { scriptJinxes, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 import { scriptRulesCarrier, withScriptRules } from '#lib/core/data/script-rules.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
-import { isNightMarker, nightOrder, noTeamInfo } from '#lib/core/rules/night/night-order.ts';
+import {
+	isNightMarker,
+	nightOrder,
+	noTeamInfo,
+	type NightStep
+} from '#lib/core/rules/night/night-order.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 
 export interface TypeGroup {
@@ -113,7 +117,15 @@ export function playerJinxes(script: LoadedScript, data: GameData): ScriptJinx[]
 }
 
 export type PlayerNightEntry =
-	| { kind: 'marker'; id: NightMarker }
+	| {
+			kind: 'marker';
+			/** Dusk, Dawn, a team info step (`minioninfo`, or a game's own `werewolfinfo`). */
+			id: string;
+			/** A game's own team info step: its name, what to do and the team it wakes. */
+			title?: string;
+			text?: string;
+			team?: string;
+	  }
 	| {
 			kind: 'character';
 			character: Character;
@@ -128,7 +140,7 @@ export interface PlayerNight {
 
 /**
  * The night order for players: every character on the script that wakes this night, in
- * order, with Dusk, Minion info, Demon info and Dawn. Uses the script's own `_meta` order
+ * order, with Dusk, the game's team info steps (Minion info and Demon info) and Dawn. Uses the script's own `_meta` order
  * when it has one. In a game, `characters` are the ones its Script tab lists
  * (`gameSheetCharacters`), so a Traveller not in play has no step.
  */
@@ -159,10 +171,22 @@ export function playerNight(
 	for (const step of steps) {
 		if (step.kind === 'marker' && isNightMarker(step.id))
 			entries.push({ kind: 'marker', id: step.id });
+		else if (step.kind === 'marker' && step.team !== undefined) entries.push(teamInfoEntry(step));
 		else if (step.kind === 'character' && step.character)
 			entries.push({ kind: 'character', character: step.character, text: step.reminder });
 	}
 	return { night, entries };
+}
+
+/** A game's own team info step (`team-info.ts`), as a player's night order lists it. */
+export function teamInfoEntry(step: NightStep): PlayerNightEntry {
+	return {
+		kind: 'marker',
+		id: step.id,
+		...(step.title !== undefined ? { title: step.title } : {}),
+		...(step.reminder !== undefined ? { text: step.reminder } : {}),
+		...(step.team !== undefined ? { team: step.team } : {})
+	};
 }
 
 /**
