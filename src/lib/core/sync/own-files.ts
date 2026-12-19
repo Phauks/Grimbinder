@@ -7,6 +7,7 @@
  */
 import { isSafeDataPicture } from '#lib/core/art/picture-size.ts';
 import { homebrewJson } from '#lib/core/data/script.ts';
+import { isBundledPicture } from '#lib/core/data/script-collections.ts';
 import type { Script } from '#lib/core/data/types.ts';
 import type { Json } from '#lib/core/data/validate.ts';
 import { outsideLink } from '#lib/core/text/outside-link.ts';
@@ -56,7 +57,7 @@ export function scriptFileText(script: Script): string {
 	return JSON.stringify(scriptFile(script));
 }
 
-/** Every picture a script shows: its own characters' icons, and its logo and background. */
+/** Every picture a script shows: its custom characters' icons, and its logo and background. */
 function scriptPictures(script: Script): string[] {
 	const pictures: string[] = [];
 	const add = (value: unknown) => {
@@ -74,8 +75,14 @@ function scriptPictures(script: Script): string[] {
  * the Storyteller's own: only official characters and no pictures.
  */
 export function ownScriptFacts(script: Script, bytes: number): OwnFileFacts | undefined {
-	const pictures = scriptPictures(script);
-	const ownCharacters = script.entries.some((e) => e.kind === 'custom');
+	// A bundled script's logo comes with the app, like its characters.
+	const pictures = scriptPictures(script).filter((p) => !isBundledPicture(p));
+	// A bundled game's own characters (Classic Werewolf's Seer) come with every phone. A
+	// character only claims to be one, but its pictures still count below.
+	const game = script.meta?.ruleset;
+	const ownCharacters = script.entries.some(
+		(e) => e.kind === 'custom' && !(game && e.character.game === game)
+	);
 	if (!ownCharacters && pictures.length === 0) return undefined;
 	const sites = new Set<string>();
 	let held = 0;

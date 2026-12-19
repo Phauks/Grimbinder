@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
+import { loadScript, toScript } from '#lib/core/data/script.ts';
 import type { Character, Script } from '#lib/core/data/types.ts';
+import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import {
 	ownFilesOf,
 	ownScriptFacts,
@@ -62,6 +65,14 @@ describe("the room's script as a file", () => {
 describe("a script with the Storyteller's own files", () => {
 	it('has nothing of their own with only official characters and no pictures', () => {
 		expect(ownScriptFacts(official, 100)).toBeUndefined();
+	});
+
+	it("has nothing of their own in any script built into the app, a game's own characters included", () => {
+		const data = committedGameData();
+		for (const bundled of SCRIPT_COLLECTIONS.flatMap(collectionScripts)) {
+			const script = toScript(loadScript(bundled.json, data).script!);
+			expect(ownScriptFacts(script, 100), script.name).toBeUndefined();
+		}
 	});
 
 	it('counts the pictures it holds and names the sites the rest come from', () => {
