@@ -6,7 +6,7 @@
 import type { Alignment } from '#lib/core/data/index.ts';
 import type { Command } from '#lib/core/engine/index.ts';
 import type { DeathCause } from '#lib/core/model/types.ts';
-import type { Scenario, SeatRef } from '../scenario.ts';
+import type { Scenario, SeatRef } from './table.ts';
 import { withSeatIds } from './seats.ts';
 
 interface StepSpec {

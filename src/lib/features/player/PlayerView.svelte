@@ -610,6 +610,7 @@
 {#if callRoom}<NeedsAsk
 		code={callRoom?.code ?? ''}
 		needs={callRoom?.view?.needs}
+		files={callRoom?.ownFiles}
 		art={callRoom?.view?.art}
 	/>{/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} />{/if}

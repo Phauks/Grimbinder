@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Character, CharacterType } from '#lib/core/data/index.ts';
-	import { SEATED_TYPES } from '#lib/core/data/types.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { isRuleType, typeOrder } from '#lib/core/data/ruleset/ports.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -50,17 +51,20 @@
 		return () => (cancelled = true);
 	});
 
-	const TYPES: readonly CharacterType[] = [...SEATED_TYPES, 'traveller'];
-
 	/** The characters in a town's bag, as the grimoire will have them, by type. */
 	function byType(open: OpenGame): { type: CharacterType; characters: Character[] }[] {
 		const characters = Object.values(open.game.bag?.tiles ?? {}).flatMap(
 			(tile) => open.characters.get(tile.grimoire) ?? []
 		);
-		return TYPES.map((type) => ({
-			type,
-			characters: characters.filter((c) => c.type === type)
-		})).filter((g) => g.characters.length > 0);
+		// The game's types a bag can hold, in its order: every type but its rules (Fabled, Loric).
+		const ruleset = rulesetOf(open.game.script);
+		const types = typeOrder(ruleset).filter((type) => !isRuleType(ruleset, type));
+		return types
+			.map((type) => ({
+				type,
+				characters: characters.filter((c) => c.type === type)
+			}))
+			.filter((g) => g.characters.length > 0);
 	}
 
 	const ready = $derived(!!towns && towns.length > 0 && towns.every((o) => o.game.bag));

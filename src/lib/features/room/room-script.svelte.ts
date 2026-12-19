@@ -7,7 +7,8 @@ import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import {
 	chooseScript,
 	currentScript,
-	restoreScripts
+	restoreScripts,
+	useScriptForSession
 } from '#lib/features/scripts/current-script.svelte.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 
@@ -32,10 +33,14 @@ export function unfollowRoom(code: string): void {
 	if (followed?.code === code) followed = undefined;
 }
 
-/** Loads `script`, sent by room `code`, and makes it current, unless it already is. */
+/**
+ * Loads `script`, sent by room `code`, and makes it current, unless it already is. It is saved
+ * to the Library only when `keep`: a script with nothing new in it, or one its player added.
+ */
 export async function followRoomScript(
 	script: Script,
-	code: string
+	code: string,
+	keep = true
 ): Promise<LoadedScript | undefined> {
 	const [data] = await Promise.all([loadOfficialData(), restoreScripts()]);
 	const { script: loaded, missing } = fromScript(script, data);
@@ -47,7 +52,8 @@ export async function followRoomScript(
 		followed = { code, script: current };
 		return current;
 	}
-	await chooseScript(loaded, { kind: 'share' });
+	if (keep) await chooseScript(loaded, { kind: 'share' });
+	else useScriptForSession(loaded, { kind: 'share' });
 	followed = { code, script: loaded };
 	return loaded;
 }

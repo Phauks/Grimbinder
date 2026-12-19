@@ -5,7 +5,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import { fetchItemFile } from './workshop-api.ts';
+	import { fetchItemFile } from '../workshop-api.ts';
 
 	/**
 	 * What a connector reaches, before anyone adds it (security review, 2026-12-18): the one site

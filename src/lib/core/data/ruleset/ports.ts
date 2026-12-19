@@ -34,6 +34,20 @@ export function joinsGame(ruleset: Ruleset, type: string | undefined): boolean {
 	return typeRole(ruleset, type) === 'joins';
 }
 
+/** Whether `type` is one of the game's rules, held on the game and never seated (Fabled, Loric). */
+export function isRuleType(ruleset: Ruleset, type: string | undefined): boolean {
+	return typeRole(ruleset, type) === 'rule';
+}
+
+/**
+ * Whether the bag never deals `type`'s characters: they join beyond the table (Travellers) or
+ * are the game's rules (Fabled and Loric), so any script's may come into a game.
+ */
+export function outsideTheBag(ruleset: Ruleset, type: string | undefined): boolean {
+	const role = typeRole(ruleset, type);
+	return role === 'joins' || role === 'rule';
+}
+
 /**
  * How many players a game can start with: its table, and up to `beyond` when players past the
  * table join as Travellers (`joinsBeyondTable`).

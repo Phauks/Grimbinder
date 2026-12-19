@@ -84,7 +84,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 
 	AssignCharacter(game, command, ctx, warn) {
 		const seat = seatOf(game, command.seatId);
-		const character = seatableCharacter(ctx, command.characterId);
+		const character = seatableCharacter(game, ctx, command.characterId);
 		if (!typeJoins(game, character.type) && !isOnScript(game.script, character.id)) {
 			warn('not-on-script', `${character.name} is not on the script`, [character.id]);
 		}
@@ -264,7 +264,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 		const seat = seatOf(game, command.seatId);
 		const via = characterOf(ctx, command.via);
 		if (command.characterId !== undefined) {
-			const given = seatableCharacter(ctx, command.characterId);
+			const given = seatableCharacter(game, ctx, command.characterId);
 			// A jinx may bar the ability (the Boffin's Demon cannot have the Drunk ability,
 			// https://wiki.bloodontheclocktower.com/Boffin#Related_Jinxes): warn, never lock.
 			if (barredAbilities(via.id, game.script, ctx.characters).includes(given.id))
@@ -307,7 +307,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 	SetStorytellerAbility(game, command, ctx, warn) {
 		const via = characterOf(ctx, command.via);
 		if (command.characterId !== undefined) {
-			const given = seatableCharacter(ctx, command.characterId);
+			const given = seatableCharacter(game, ctx, command.characterId);
 			// A jinx may send the ability elsewhere (the Plague Doctor's Spy goes to a Minion,
 			// https://wiki.bloodontheclocktower.com/Plague_Doctor#Related_Jinxes): warn, never lock.
 			if (givenInstead(via.id, given.id, game.script, ctx.characters))
@@ -333,7 +333,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 
 	Reincarnate(game, command, ctx, warn) {
 		const seat = seatOf(game, command.seatId);
-		const character = seatableCharacter(ctx, command.characterId);
+		const character = seatableCharacter(game, ctx, command.characterId);
 		if (!seat.dead) refuse('not-dead', 'only a dead player is reincarnated');
 		if (!typeJoins(game, character.type))
 			warn('not-traveller', `${character.name} is not a Traveller`);

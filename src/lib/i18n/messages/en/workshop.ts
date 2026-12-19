@@ -16,6 +16,8 @@ export const workshop = {
 	'workshop.kind.background': 'Background',
 	'workshop.kind.sound-pack': 'Sound pack',
 	'workshop.fact.sounds': 'Sounds',
+	'workshop.soundCount': { one: '{count} sound', other: '{count} sounds' },
+	'workshop.achievementCount': { one: '{count} achievement', other: '{count} achievements' },
 	'workshop.sounds': 'Sounds',
 	'workshop.playSound': 'Play {name}',
 	'workshop.stopSound': 'Stop {name}',
@@ -118,7 +120,6 @@ export const workshop = {
 	'workshop.checksumFailed':
 		'The download did not match its checksum, so nothing was added. Try again.',
 	'workshop.notAScript': 'This is not a script the app can read.',
-	'workshop.gamesLater': 'Games can be downloaded once custom games can be played.',
 	'workshop.publish.button': 'Publish to the Workshop',
 	'workshop.publish.title': 'Publish {name}',
 	'workshop.publish.newVersion': 'Publish a new version of {name}',

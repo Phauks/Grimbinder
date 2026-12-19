@@ -136,10 +136,11 @@
 	// The game's script becomes this phone's current script, for /play.
 	$effect(() => {
 		const sent = player?.script;
+		const keep = player?.keepScript ?? false;
 		const room = valid;
 		if (!sent || !room || removed) return;
 		let cancelled = false;
-		void followRoomScript(sent, room)
+		void followRoomScript(sent, room, keep)
 			.then((loaded) => {
 				if (cancelled || !loaded) return;
 				if (valid) rememberRoom(valid, loaded.name);

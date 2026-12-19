@@ -1,0 +1,32 @@
+/**
+ * Each kind's extras on its Workshop page (`kind-view.ts`), one entry per kind: a new kind
+ * with a preview or a button of its own is one entry here and its components, never another
+ * branch in WorkshopItemPage.
+ */
+import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import AchievementsSection from './AchievementsSection.svelte';
+import CardsSection from './CardsSection.svelte';
+import ConnectorSection from './ConnectorSection.svelte';
+import BackgroundSection from './BackgroundSection.svelte';
+import { BackgroundView } from './background-view.svelte.ts';
+import type { KindPage } from './kind-view.ts';
+import LaurelSection from './LaurelSection.svelte';
+import { LaurelView } from './laurel-view.svelte.ts';
+import { SoundView } from './sound-view.svelte.ts';
+import SoundsSection from './SoundsSection.svelte';
+
+export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
+	game: {},
+	'game-mode': { playable: true },
+	'special-rule': { playable: true },
+	script: { playable: true },
+	character: {},
+	collection: {},
+	'art-pack': {},
+	background: { view: () => new BackgroundView(), above: BackgroundSection },
+	'sound-pack': { view: () => new SoundView(), above: SoundsSection },
+	achievements: { below: AchievementsSection },
+	laurel: { view: () => new LaurelView(), above: LaurelSection },
+	'info-tokens': { below: CardsSection },
+	connector: { end: ConnectorSection }
+};

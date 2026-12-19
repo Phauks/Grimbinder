@@ -39,7 +39,7 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { typeOrder, typeRole } from '#lib/core/data/ruleset/ports.ts';
+import { isRuleType, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
 
 /**
  * The types offered for a seat, in script-sheet order: every type a player can have, the
@@ -47,9 +47,7 @@ import { typeOrder, typeRole } from '#lib/core/data/ruleset/ports.ts';
  */
 export function seatTypes(script: Script | undefined): CharacterType[] {
 	const ruleset = rulesetOf(script);
-	return typeOrder(ruleset).filter(
-		(type) => typeRole(ruleset, type) !== 'rule' && type !== 'fabled' && type !== 'loric'
-	);
+	return typeOrder(ruleset).filter((type) => !isRuleType(ruleset, type));
 }
 
 export interface CharacterGroup {
@@ -70,9 +68,9 @@ export function pickerGroups(
 ): CharacterGroup[] {
 	const order = new Map(scriptCharacterIds(script).map((id, i) => [id, i]));
 	const rank = (c: Character) => order.get(c.id) ?? Number.MAX_SAFE_INTEGER;
+	const ruleset = rulesetOf(script);
 	const pool = [...characters.values()].filter(
-		(c) =>
-			all || order.has(c.id) || c.type === 'traveller' || c.type === 'fabled' || c.type === 'loric'
+		(c) => all || order.has(c.id) || outsideTheBag(ruleset, c.type)
 	);
 	return types
 		.map((type) => ({

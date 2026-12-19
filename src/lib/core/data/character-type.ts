@@ -1,13 +1,14 @@
 import { isGoodOrEvil, type Alignment, type Character, type CharacterType } from './types.ts';
 import { BOTC } from './ruleset/botc.ts';
 import type { Ruleset } from './ruleset/types.ts';
-import { startingAlignment } from './ruleset/ports.ts';
+import { startingAlignment, typeRole } from './ruleset/ports.ts';
 
-/** Types that take a seat. Fabled and Loric are rule characters held on the game, never seated. */
-export type SeatableType = Exclude<CharacterType, 'fabled' | 'loric'>;
-
-export function isSeatable(type: CharacterType): type is SeatableType {
-	return type !== 'fabled' && type !== 'loric';
+/**
+ * Whether a type's characters take a seat: every type but the game's rules (`role: 'rule'`),
+ * which are held on the game and never seated, as Clocktower's Fabled and Loric are.
+ */
+export function isSeatable(type: CharacterType, ruleset: Ruleset = BOTC): boolean {
+	return typeRole(ruleset, type) !== 'rule';
 }
 
 /**

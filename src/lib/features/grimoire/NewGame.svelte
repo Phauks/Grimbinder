@@ -63,8 +63,19 @@
 		isScriptless,
 		isTableGame,
 		isWordGame,
+		ownGameIdOf,
 		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
+	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import {
+		chooseVersion,
+		chosenVersion,
+		downloadedGame,
+		heldVersions,
+		workshopVersions,
+		type VersionOption
+	} from '#lib/features/workshop/game-versions.ts';
 	import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 	import ElectionCreate from '#lib/features/elections/ElectionCreate.svelte';
 	import CreateTableGame from '#lib/features/one-night/CreateTableGame.svelte';
@@ -165,7 +176,39 @@
 	);
 	const starred = $derived(favouriteGames.has(game));
 	const gameName = $derived(gameOptions().find((o) => o.value === game)?.label ?? game);
-	const versions = $derived(gameVersions(game));
+	/** A game downloaded from the Workshop: its item and the version this device holds. */
+	const workshopGame = $derived.by(() => {
+		const ref = ownGameIdOf(game);
+		return ref === undefined ? undefined : downloadedGame(ref);
+	});
+	/** The versions the Workshop still keeps, once it answers. */
+	let fetchedVersions = $state<VersionOption[] | undefined>();
+	$effect(() => {
+		const item = workshopGame;
+		fetchedVersions = undefined;
+		if (!item) return;
+		let live = true;
+		void workshopVersions(item.id, item.version).then((options) => {
+			if (live) fetchedVersions = options;
+		});
+		return () => {
+			live = false;
+		};
+	});
+	const versions = $derived(
+		workshopGame ? (fetchedVersions ?? heldVersions(workshopGame.version)) : gameVersions(game)
+	);
+	const versionValue = $derived(
+		workshopGame ? chosenVersion(workshopGame.id, workshopGame.version) : versions[0]?.value
+	);
+	async function pickVersion(value: string) {
+		if (!workshopGame) return;
+		try {
+			await chooseVersion(workshopGame.id, workshopGame.version, value);
+		} catch (e) {
+			toast(t('workshop.downloadFailed'), errorMessage(e));
+		}
+	}
 	function chooseCategory(next: string) {
 		pickedCategory = next;
 		const list = gameOptions(next);
@@ -383,15 +426,15 @@
 				{/snippet}
 			</ChoiceGroup>
 		</div>
-		<!-- Only the version this device holds for now, so shown but not choosable until a game
-		     has more (the Workshop keeps a download's versions). -->
+		<!-- A Workshop game offers Latest and each version it keeps; any other game has the one
+		     version it carries, so the drop-down is shown but not choosable. -->
 		<Select
 			label={t('modes.game.versionLabel')}
 			hideLabel
-			value={versions[0]?.value}
+			value={versionValue}
 			options={versions}
 			disabled={versions.length < 2}
-			onChange={() => {}}
+			onChange={pickVersion}
 			testid="new-game-version"
 		/>
 	</div>

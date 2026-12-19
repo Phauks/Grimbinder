@@ -9,7 +9,7 @@
  * "#entry" (today's latest day entry) and "#reminder/<character>/<label>" (the latest such
  * reminder placed).
  */
-import type { Scenario } from '../scenario.ts';
+import type { Scenario } from './table.ts';
 
 const REF = /^@(.+)$/;
 

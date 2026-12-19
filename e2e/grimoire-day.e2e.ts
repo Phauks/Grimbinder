@@ -1247,9 +1247,9 @@ test(
 	async ({ page }) => {
 		await page.clock.install();
 		await startGame(page);
-		await paneButton(page, 'Seats', 'Add Fabled or Loric');
+		await paneButton(page, 'Seats', 'Add rule');
 		await page
-			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('dialog', { name: 'Add rule' })
 			.getByRole('button', { name: 'Buddhist', exact: true })
 			.tap();
 		await expect(

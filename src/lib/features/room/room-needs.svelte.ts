@@ -4,10 +4,16 @@
  * is asked about once per room session: Add to Library downloads it at the version the game
  * uses; Add for this Session keeps nothing, since the room sends a phone what its game needs.
  */
-import { artPackId, type ArtPack } from '#lib/core/art/art-pack.ts';
+import { artPackId, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
+import { loadScript } from '#lib/core/data/index.ts';
+import { sha256Hex } from '#lib/core/codes/hash.ts';
+import { roomScriptPath, type OwnFile } from '#lib/core/sync/own-files.ts';
 import type { RoomArt } from '#lib/core/sync/room-art.ts';
+import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+import { chooseScript } from '#lib/features/scripts/current-script.svelte.ts';
+import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { asksFor, type RoomNeed } from '#lib/core/sync/room-needs.ts';
-import { characterArt, loadRoomPack } from '#lib/features/art/art-packs.svelte.ts';
+import { characterArt, loadRoomPackText } from '#lib/features/art/art-packs.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { downloadItem } from '#lib/features/workshop/workshop-api.ts';
 import {
@@ -35,8 +41,8 @@ let answered = $state.raw<readonly string[]>(
 	typeof sessionStorage === 'undefined' ? [] : readAnswered()
 );
 
-function answer(code: string, needs: readonly RoomNeed[], own: readonly RoomArt[] = []): void {
-	const keys = [...needs.map((n) => `${code}:${n.id}`), ...own.map((f) => ownKey(code, f))];
+function answer(code: string, needs: readonly RoomNeed[], own: readonly OwnFile[] = []): void {
+	const keys = [...needs.map((n) => `${code}:${n.id}`), ...own.map((f) => ownKey(code, f.hash))];
 	answered = [...new Set([...answered, ...keys])];
 	try {
 		sessionStorage.setItem(KEY, JSON.stringify(answered));
@@ -52,19 +58,24 @@ export function unanswered(code: string, needs: readonly RoomNeed[] | undefined)
 	);
 }
 
-const ownKey = (code: string, file: RoomArt) => `${code}:own:${file.hash}`;
+const ownKey = (code: string, hash: string) => `${code}:own:${hash}`;
 
 /**
  * The Storyteller's own files (not on the Workshop) that room `code` offers and this player
  * hasn't trusted yet (Trevor, 2026-12-18: "make sure the user gives special consent").
  */
-export function untrusted(code: string, art: RoomArt | undefined): RoomArt[] {
-	return art?.own && !answered.includes(ownKey(code, art)) ? [art] : [];
+export function untrusted(code: string, files: readonly OwnFile[] | undefined): OwnFile[] {
+	return (files ?? []).filter((f) => !answered.includes(ownKey(code, f.hash)));
 }
 
-/** Whether this phone may load what room `code` offers: on the Workshop, or trusted. */
+/** Whether this player trusted room `code`'s own file `hash`, for this session or to keep. */
+export function trusted(code: string, hash: string): boolean {
+	return answered.includes(ownKey(code, hash));
+}
+
+/** Whether this phone may load the pack room `code` offers: on the Workshop, or trusted. */
 export function mayLoad(code: string, art: RoomArt | undefined): art is RoomArt {
-	return art !== undefined && (!art.own || answered.includes(ownKey(code, art)));
+	return art !== undefined && (!art.own || trusted(code, art.hash));
 }
 
 /**
@@ -74,7 +85,7 @@ export function mayLoad(code: string, art: RoomArt | undefined): art is RoomArt 
 export function addForSession(
 	code: string,
 	needs: readonly RoomNeed[],
-	own: readonly RoomArt[] = []
+	own: readonly OwnFile[] = []
 ): void {
 	answer(code, needs, own);
 }
@@ -86,7 +97,7 @@ export function addForSession(
 export async function addToLibrary(
 	code: string,
 	needs: readonly RoomNeed[],
-	own: readonly RoomArt[] = []
+	own: readonly OwnFile[] = []
 ): Promise<void> {
 	try {
 		for (const file of own) await keepOwn(code, file);
@@ -103,12 +114,42 @@ export async function addToLibrary(
 }
 
 /**
- * Keeps the Storyteller's own pack in this device's Library, checked against the checksum the
- * room named. A pack of another's with the same id is never replaced: this one gets its own id.
+ * The text of own file `file` of room `code`, only when its checksum matches: unchanged since
+ * the Storyteller offered it. Undefined when it can't be loaded or doesn't match.
  */
-async function keepOwn(code: string, file: RoomArt): Promise<void> {
-	const pack = await loadRoomPack(code, file.hash);
-	if (!pack) throw new AddError(t('room.own.loadFailed', { name: file.name }));
+export async function loadOwnFileText(code: string, file: OwnFile): Promise<string | undefined> {
+	if (file.kind === 'art-pack') return loadRoomPackText(code, file.hash);
+	try {
+		const response = await fetchWithTimeout(roomScriptPath(code, file.hash), {
+			timeoutMs: SLOW_FETCH_TIMEOUT_MS
+		});
+		if (!response.ok) return undefined;
+		const bytes = new Uint8Array(await response.arrayBuffer());
+		if ((await sha256Hex(bytes)) !== file.hash) return undefined;
+		return new TextDecoder().decode(bytes);
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Keeps one of the Storyteller's own files in this device's Library, checked against the
+ * checksum the room named. A pack of another's with the same id is never replaced: this one
+ * gets its own id.
+ */
+async function keepOwn(code: string, file: OwnFile): Promise<void> {
+	const text = await loadOwnFileText(code, file);
+	const failed = () => new AddError(t('room.own.loadFailed', { name: file.name }));
+	if (text === undefined) throw failed();
+	if (file.kind === 'script') {
+		const loaded = loadScript(JSON.parse(text) as unknown[], await loadOfficialData()).script;
+		if (!loaded) throw failed();
+		await chooseScript(loaded, { kind: 'share' });
+		return;
+	}
+	const read = readArtPack(JSON.parse(text), text.length);
+	if (!read.ok) throw failed();
+	const pack = read.pack;
 	await characterArt.load();
 	const clash = characterArt.pack(pack.id);
 	const kept: ArtPack =

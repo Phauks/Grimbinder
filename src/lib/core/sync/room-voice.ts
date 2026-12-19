@@ -71,6 +71,11 @@ export interface VoiceState {
 	noChat?: true;
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
+	/**
+	 * The game's dead may not speak (its death part's `speak` is off, as in Werewolf): a dead
+	 * player is heard, seen typing and read by the Storyteller only.
+	 */
+	deadSilent?: true;
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */
@@ -80,6 +85,8 @@ export interface VoiceMember {
 	seated: boolean;
 	/** The seat's place clockwise round the table, from 0, when seated. */
 	seat?: number;
+	/** The seat shows as dead to the town. */
+	dead?: true;
 }
 
 /** Whether a game lets people talk aloud or see each other at any time: if not, it has no call. */
@@ -145,6 +152,13 @@ function seatedOf(members: readonly VoiceMember[], who: string): boolean {
 	return members.find((member) => member.memberId === who)?.seated ?? false;
 }
 
+/** Whether `who` is a dead player the game keeps silent (`deadSilent`). */
+export function silenced(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
+	return (
+		voice.deadSilent === true && members.some((member) => member.memberId === who && member.dead)
+	);
+}
+
 function isMember(members: readonly VoiceMember[], who: string): boolean {
 	return members.some((member) => member.memberId === who);
 }
@@ -175,6 +189,8 @@ export function reaches(
 	const st = (who: string) => who === STORYTELLER;
 	if (!st(listener) && !isMember(members, listener)) return false;
 	if (!st(speaker) && !isMember(members, speaker)) return false;
+	// A game whose dead may not speak: only the Storyteller still hears them.
+	if (!st(listener) && silenced(voice, members, speaker)) return false;
 	if (watch && mode === 'call' && st(listener) && seatedOf(members, speaker)) return true;
 	const listenerCalled = st(listener) || inCall(voice, listener);
 	const speakerCalled = st(speaker) || inCall(voice, speaker);

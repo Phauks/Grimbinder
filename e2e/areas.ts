@@ -77,6 +77,7 @@ export const E2E_AREAS: E2eArea[] = [
 		jobs: 2,
 		files: [
 			'acts-twice.e2e.ts',
+			'add-rule.e2e.ts',
 			'bounty-hunter-setup.e2e.ts',
 			'character-changes.e2e.ts',
 			'character-picker.e2e.ts',
@@ -154,6 +155,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'room.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
+			'room-own-script.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
 			'room-transfer.e2e.ts',

@@ -4,6 +4,7 @@
  * (the script, or a saved script), kept in localStorage beside the guesses.
  */
 import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
+import { isRuleType, joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 import {
 	localPublicSeats,
@@ -80,10 +81,11 @@ export function localPickable(
 	official: readonly Character[],
 	offScript: boolean
 ): Character[] {
+	const ruleset = gameRuleset();
 	const others = official.filter(
 		(c) =>
 			!script.some((s) => s.id === c.id) &&
-			(c.type === 'traveller' || (offScript && c.type !== 'fabled' && c.type !== 'loric'))
+			(joinsGame(ruleset, c.type) || (offScript && !isRuleType(ruleset, c.type)))
 	);
 	return [...script, ...others];
 }

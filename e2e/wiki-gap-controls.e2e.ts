@@ -45,9 +45,9 @@ async function cast(page: Page, names: string[]) {
 
 /** A Fabled or Loric put in play from the board's ⋯. */
 async function addRuleCharacter(page: Page, name: string) {
-	await paneButton(page, 'Seats', 'Add Fabled or Loric');
+	await paneButton(page, 'Seats', 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name, exact: true })
 		.tap();
 }

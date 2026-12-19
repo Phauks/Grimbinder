@@ -3,13 +3,13 @@
  * drafted character's setup change can give with the seats left, and applying one.
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
 import { type CountOp } from '#lib/core/data/parts/setup-modifier.ts';
 import type { DraftState, PendingChange } from './draft.ts';
 
 /** Seats still to draft. */
 export function seatsLeft(state: DraftState): number {
-	return SEATED_TYPES.reduce((n, type) => n + Math.max(0, state.slots[type]), 0);
+	return Object.values(state.slots).reduce((n, open) => n + Math.max(0, open), 0);
 }
 
 /** How many of `type` have been drafted. */

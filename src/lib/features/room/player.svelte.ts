@@ -20,6 +20,7 @@ import {
 	type PlayerView,
 	type SharedGrimoire
 } from '#lib/core/sync/room.ts';
+import type { ScriptView } from '#lib/core/sync/room-protocol.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
@@ -35,7 +36,8 @@ import { dealtSeats } from '#lib/features/modes/players-line.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { mayLoad } from './room-needs.svelte.ts';
+import { mayLoad, trusted } from './room-needs.svelte.ts';
+import { ownFilesOf, scriptForPhone, type OwnFile } from '#lib/core/sync/own-files.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 
 const STORAGE_KEY = 'grim-games-room-player';
@@ -180,8 +182,36 @@ export function forgetRoom(code: string): void {
 
 export class RoomPlayer {
 	view = $state.raw<PlayerView>();
-	/** The game's script, once the Storyteller's device has sent it. */
-	script = $state.raw<Script>();
+	/** The game's script as the room sent it, with its file's checksum (own-files.ts). */
+	#script = $state.raw<ScriptView>();
+	/**
+	 * The game's script, once the Storyteller's device has sent it. One holding the
+	 * Storyteller's own characters shows no pictures until this player trusts it (Trevor,
+	 * 2026-12-18), so nothing loads from outside sites before then.
+	 */
+	get script(): Script | undefined {
+		const sent = this.#script;
+		if (!sent) return undefined;
+		const file = sent.file;
+		return scriptForPhone(sent.script, !file?.own || trusted(this.code, file.hash));
+	}
+	/**
+	 * Whether joining may keep the game's script in this device's Library: not when it holds
+	 * the Storyteller's own files or comes from the Workshop, which wait for Add to Library.
+	 */
+	get keepScript(): boolean {
+		return !this.#script?.file?.own && !this.view?.needs?.some((n) => n.kind === 'script');
+	}
+	/** The Storyteller's own files the room offers, not on the Workshop (own-files.ts). */
+	get ownFiles(): OwnFile[] {
+		const view = this.view;
+		const sent = this.#script;
+		return ownFilesOf(
+			view?.art,
+			sent && { name: sent.script.meta?.name, file: sent.file },
+			view?.needs
+		);
+	}
 	/** The finished grimoire, once the Storyteller shares it after the game (plan R5). */
 	revealed = $state.raw<{ gameId: string; grimoire: SharedGrimoire }>();
 	/** The whole grimoire, live, while the Storyteller gives this phone Grim view (2026-11-16). */
@@ -265,7 +295,7 @@ export class RoomPlayer {
 						...(players ? { players } : {}),
 						...(ruleCharacters?.length ? { ruleCharacters } : {})
 					});
-				} else if (m.type === 'script') this.script = m.script;
+				} else if (m.type === 'script') this.#script = m;
 				else if (m.type === 'grimoire') {
 					if (this.view?.grimView) this.grimView = m.grimoire;
 				} else if (m.type === 'reveal') {

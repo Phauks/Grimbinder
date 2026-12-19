@@ -17,7 +17,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { countText, gameName, KIND_ICON, playersText } from './workshop-text.ts';
+	import { countText, gameName, kindIcon, playersText } from './workshop-text.ts';
 
 	/**
 	 * Search's Workshop table (Trevor, 2026-12-17, layout A): one lead column, the name over a
@@ -152,7 +152,7 @@
 			>
 				{#if column.id === 'name'}
 					<span class="lead">
-						<span class="icon"><Icon name={KIND_ICON[item.kind]} /></span>
+						<span class="icon"><Icon name={kindIcon(item.kind)} /></span>
 						<span class="name">{item.name}</span>
 						<span class="line">{line(item)}</span>
 					</span>

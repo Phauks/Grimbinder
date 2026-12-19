@@ -23,12 +23,13 @@
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { customRules, findRule } from './custom-rules.svelte.ts';
 	import { allModes, customModes, findMode } from './custom-modes.svelte.ts';
-	import { betaName, fitName, forGame } from './game-fit.ts';
-	import { modeLabel } from './labels.ts';
+	import { betaName, forGame } from './game-fit.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import ShareModeDialog from './ShareModeDialog.svelte';
 	import { shownAbout } from './own-wording.svelte.ts';
-	import { RULE_SWITCHES, switched, switchOn, type SwitchChoices } from './rule-switches.ts';
+	import { switched, type SwitchChoices } from './rule-switches.ts';
+	import SpecialRuleRow from './SpecialRuleRow.svelte';
+	import { conflictText, matchingRules } from './rule-search.ts';
 
 	/**
 	 * A game's special rules, on Character selection (Trevor, 2026-10-29; New game's until then.
@@ -106,26 +107,15 @@
 	let shareOpen = $state(false);
 
 	let term = $state('');
-	/** Modes and rules whose name, other names or description hold the search term. */
-	function matching<T extends StackedPick>(rules: readonly T[], term: string): readonly T[] {
-		const q = term.trim().toLocaleLowerCase();
-		if (!q) return rules;
-		return rules.filter((rule) =>
-			[rule.name, ...(rule.aliases ?? []), shownAbout(rule) ?? rule.setup.text?.join(' ') ?? '']
-				.join(' ')
-				.toLocaleLowerCase()
-				.includes(q)
-		);
-	}
-	const shown = $derived(matching(forGame(SPECIAL_RULES, ruleset), term));
-	const shownCustom = $derived(matching(forGame(customRules.list, ruleset), term));
+	const shown = $derived(matchingRules(forGame(SPECIAL_RULES, ruleset), term));
+	const shownCustom = $derived(matchingRules(forGame(customRules.list, ruleset), term));
 	/**
 	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
 	 * marked, when the game changes under it (as the drop-down kept it).
 	 */
 	const shownModes = $derived(
 		modePicks
-			? matching(
+			? matchingRules(
 					allModes().filter(
 						(m) =>
 							m.id !== STANDARD.id &&
@@ -142,12 +132,7 @@
 		id === mode.id
 			? mode
 			: (modes.find((m) => m.id === id) ?? findRule(id) ?? findMode(id) ?? mode);
-	function conflictText(c: RuleConflict): string {
-		const [first, second] = c.ids.map((id) => sideOf(id).name);
-		return c.part
-			? t('modes.conflict', { part: modeLabel('part', c.part) })
-			: t('modes.conflictListed', { first, second });
-	}
+	const conflictWords = (c: RuleConflict) => conflictText(c, (id) => sideOf(id).name);
 	const description = (m: GameMode | SpecialRule) =>
 		shownAbout(m) ?? m.setup.text?.join(' ') ?? t('common.none');
 
@@ -196,49 +181,27 @@
 {/snippet}
 
 {#snippet ruleRow(rule: SpecialRule, custom: boolean, listed: boolean)}
-	<div class="row">
-		<Toggle
-			label={fitName(rule, ruleset)}
-			description={description(rule)}
-			checked={ruleIds.includes(rule.id)}
-			onChange={(on) => toggle(rule.id, on)}
-		/>
-		<IconButton
-			icon="info"
-			label={t('modes.inspectRule', { name: rule.name })}
-			onclick={() => inspect(rule)}
-		/>
-		{#if custom}
-			<IconButton
-				icon="share"
-				label={t('modes.shareFile', { name: rule.name })}
-				onclick={() => {
+	<SpecialRuleRow
+		{rule}
+		{ruleset}
+		checked={ruleIds.includes(rule.id)}
+		onToggle={(on) => toggle(rule.id, on)}
+		oninspect={() => inspect(rule)}
+		onshare={custom
+			? () => {
 					sharing = rule;
 					shareOpen = true;
-				}}
-			/>
-			<DeleteButton
-				label={t('modes.deleteRule', { name: rule.name })}
-				onclick={() => {
+				}
+			: undefined}
+		ondelete={custom
+			? () => {
 					deleting = rule;
 					deleteOpen = true;
-				}}
-			/>
-		{/if}
-	</div>
-	<!-- Always there, so nothing moves when the rule goes on; usable only while it is. -->
-	{#if listed}
-		{#each RULE_SWITCHES[rule.id] ?? [] as sw (sw.id)}
-			<div class="own">
-				<Toggle
-					label={t(sw.label(rule.id))}
-					checked={switchOn(choices, rule.id, sw)}
-					disabled={!ruleIds.includes(rule.id)}
-					onChange={(on) => onSwitch({ ...choices, [`${rule.id}:${sw.id}`]: on })}
-				/>
-			</div>
-		{/each}
-	{/if}
+				}
+			: undefined}
+		choices={listed ? choices : undefined}
+		{onSwitch}
+	/>
 {/snippet}
 
 <Dialog
@@ -300,7 +263,7 @@
 				<ul role="list" class="conflicts" data-testid="rule-conflicts">
 					{#each conflicts as c (`${c.ids.join(' ')} ${c.part ?? ''}`)}
 						<li class="conflict">
-							<p class="why">{conflictText(c)}</p>
+							<p class="why">{conflictWords(c)}</p>
 							{#each c.ids.map(sideOf) as side (side.id)}
 								<div class="side">
 									{#if side.kind === 'special-rule'}

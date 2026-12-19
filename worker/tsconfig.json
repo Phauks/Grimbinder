@@ -23,6 +23,9 @@
 	"exclude": [
 		"../src/lib/core/**/*.test.ts",
 		"../src/lib/core/**/*.test-support.ts",
-		"../src/lib/core/testing/**"
+		"../src/lib/core/testing/**",
+		// A game's tests run in the app and in Vitest, never on the server; its probes are found
+		// with Vite's import.meta.glob.
+		"../src/lib/core/item-tests/**"
 	]
 }

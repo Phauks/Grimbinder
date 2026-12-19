@@ -7,6 +7,7 @@
 		Script
 	} from '#lib/core/data/index.ts';
 	import type { CharacterLookup } from '#lib/core/model/index.ts';
+	import type { Snippet } from 'svelte';
 	import SharedPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -38,6 +39,8 @@
 		onNone?: () => void;
 		/** Every token in this alignment's colours (a reborn player's Travellers). */
 		alignment?: Alignment;
+		/** More sections after the characters, given the search text (Add rule's special rules). */
+		after?: Snippet<[string]>;
 	}
 
 	let {
@@ -53,7 +56,8 @@
 		faded,
 		onPick,
 		onNone,
-		alignment
+		alignment,
+		after
 	}: Props = $props();
 
 	let showAll = $state(false);
@@ -93,6 +97,7 @@
 			onSelect={onPick}
 			{onNone}
 			{alignment}
+			{after}
 		/>
 	</div>
 </Dialog>

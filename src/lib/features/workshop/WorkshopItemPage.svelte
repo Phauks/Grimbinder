@@ -2,34 +2,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { readLaurelFile, type FrameId, type LaurelFile } from '#lib/core/frames/index.ts';
-	import LaurelPreview from '#lib/features/laurels/LaurelPreview.svelte';
-	import { laurelFrame } from '#lib/features/laurels/laurel-frame.ts';
-	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-	import {
-		readBackgroundFile,
-		type BackgroundScene
-	} from '#lib/core/backgrounds/background-file.ts';
-	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
-	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 	import { loadScript } from '#lib/core/data/script.ts';
-	import { readSoundPack, type SoundPack } from '#lib/core/sound/sound-pack.ts';
-	import { momentName } from '#lib/features/sound/sound-names.svelte.ts';
-	import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
-	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import {
 		workshopItemHref,
 		type WorkshopItem,
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
-	import WorkshopAchievements from './WorkshopAchievements.svelte';
-	import WorkshopCards from './WorkshopCards.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
-	import { saveBackground } from '#lib/features/board/backgrounds.ts';
-	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
-	import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
@@ -44,8 +24,9 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import ConnectorReaches from './ConnectorReaches.svelte';
 	import PictureHosts from './PictureHosts.svelte';
+	import { KIND_PAGES } from './kinds/kind-pages.ts';
+	import type { KindView } from './kinds/kind-view.ts';
 	import ReplaceDialog from './ReplaceDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -53,14 +34,13 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import {
 		downloadItem,
-		fetchItemFile,
 		fetchItemPage,
 		setFavourite,
 		setHidden,
 		takeDown
 	} from './workshop-api.ts';
 	import { addDownload, libraryVersion, ReplaceError } from './workshop-library.svelte.ts';
-	import { countLabel, gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
+	import { countLabel, gameName, kindIcon, playersText, typeName } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -82,37 +62,17 @@
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
-	/**
-	 * A background's scene as this page shows it: its author's settings, then any changed here
-	 * (Trevor, 2026-12-18: "if a background is customizable, then we should profer those
-	 * controls in the store as well"), which Download and Use on the board keep.
-	 */
-	let scene = $state.raw<BackgroundScene | undefined>();
-	/** A sound pack's recordings, each played here before downloading. */
-	let sounds = $state.raw<SoundPack | undefined>();
-	/** The recording playing here, by its sound's id. */
-	let hearing = $state<string>();
-	let player: HTMLAudioElement | undefined;
-	/** Each recording's length, once its player has read it. */
-	let lengths = $state<Record<string, string>>({});
+	/** The kind's own state and button, when it has one (`kinds/kind-pages.ts`). */
+	let view = $state.raw<KindView | undefined>();
 
 	onMount(() => {
 		void (async () => {
 			try {
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
-				else if (page.item.kind === 'background' && !page.hidden) {
-					const read = readBackgroundFile((await fetchItemFile(id)).file);
-					if (read.ok) scene = read.file.scene;
-				} else if (page.item.kind === 'sound-pack' && !page.hidden) {
-					const read = readSoundPack((await fetchItemFile(id)).file);
-					if (read.ok) {
-						sounds = read.pack;
-						measure(read.pack);
-					}
-				} else if (page.item.kind === 'laurel') {
-					const read = readLaurelFile((await fetchItemFile(id)).file);
-					if (read.ok) laurel = read.laurel;
+				else {
+					view = KIND_PAGES[page.item.kind].view?.();
+					await view?.load(id, page.hidden);
 				}
 			} catch (e) {
 				problem = errorMessage(e);
@@ -120,68 +80,7 @@
 		})();
 	});
 
-	/** Reads each recording's length, as "0:07". */
-	function measure(pack: SoundPack) {
-		for (const sound of pack.sounds) {
-			const probe = new Audio();
-			probe.preload = 'metadata';
-			probe.onloadedmetadata = () => {
-				if (!Number.isFinite(probe.duration)) return;
-				const seconds = Math.round(probe.duration);
-				lengths = {
-					...lengths,
-					[sound.id]: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-				};
-			};
-			probe.src = sound.audio;
-		}
-	}
-
-	/** Plays a recording on this device alone, at its volume, or stops the one playing. */
-	function hear(soundId: string, audio: string) {
-		player?.pause();
-		if (hearing === soundId) {
-			hearing = undefined;
-			return;
-		}
-		player = new Audio(audio);
-		player.volume = preferences.current.soundVolume;
-		player.onended = () => (hearing = undefined);
-		hearing = soundId;
-		void player.play().catch(() => (hearing = undefined));
-	}
-
-	onMount(() => () => player?.pause());
-
-	/**
-	 * Puts each of the pack's sounds on the moment it names (Trevor picked A, 2026-12-18),
-	 * downloading it first.
-	 */
-	async function useForMoments() {
-		if (!item || !(current || (await download()))) return;
-		await soundPacks.load();
-		const pack = soundPacks.pack((sounds ?? { id: '' }).id) ?? sounds;
-		if (!pack) return;
-		soundPacks.useForMoments(pack);
-		toast(t('workshop.usedForMoments'));
-	}
-
-	const sceneSet = $derived(
-		scene && (scene.kind === 'moving' ? MOVING_BACKGROUNDS[scene.id] : STILL_BACKGROUNDS[scene.id])
-	);
-
-	/** Puts the background on every game's board without its own, with the settings shown. */
-	async function useOnBoard() {
-		if (!scene || !(current || (await download()))) return;
-		try {
-			await saveBackground('default', scene);
-			// Read by synced settings, so the account keeps it too.
-			defaultBackground.set(scene);
-			toast(t('workshop.usedOnBoard'));
-		} catch (e) {
-			toast(t('workshop.downloadFailed'), errorMessage(e));
-		}
-	}
+	onMount(() => () => view?.close?.());
 
 	/** Gone for good; Search no longer lists it. */
 	async function confirmTakeDown() {
@@ -215,17 +114,6 @@
 
 	const item = $derived(page?.item);
 
-	/** A laurel's wreath, tried on round the player's own avatar (Trevor, 2026-12-18). */
-	let laurel = $state.raw<LaurelFile | undefined>();
-	let laurelPicked = $state<FrameId>();
-
-	/** Makes it this player's laurel, in the colour and motion tried here, adding it first. */
-	async function useAsLaurel() {
-		if (!laurel || !(current || (await download()))) return;
-		playerSettings.update({ frame: laurelFrame(laurel, laurelPicked) });
-		toast(t('workshop.usedAsLaurel'));
-	}
-
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
@@ -234,9 +122,8 @@
 	const newer = $derived(
 		have === undefined ? [] : (page?.versions ?? []).filter((v) => v.version > have)
 	);
-	const playable = $derived(
-		item?.kind === 'script' || item?.kind === 'game-mode' || item?.kind === 'special-rule'
-	);
+	const playable = $derived(item !== undefined && KIND_PAGES[item.kind].playable === true);
+	const kindPage = $derived(item && KIND_PAGES[item.kind]);
 
 	/** The game it is for: one the app has, else a Workshop game it needs, else itself. */
 	function itemGameName(game: string | undefined): string {
@@ -255,8 +142,7 @@
 			}
 			const got = await downloadItem(item.id);
 			// A background keeps the settings changed on this page.
-			const file =
-				item.kind === 'background' && scene ? { ...(got.file as object), scene } : got.file;
+			const file = view?.fileForDownload ? view.fileForDownload(got.file) : got.file;
 			await addDownload(item.kind, { ...got, file }, replace);
 			page = page && { ...page, item: { ...item, downloads: item.downloads + 1 } };
 			toast(t('workshop.downloaded'));
@@ -360,7 +246,7 @@
 		<!-- Always there, so the title doesn't move when the item arrives. -->
 		<span class="sub">
 			{#if item}
-				<Icon name={KIND_ICON[item.kind]} />
+				<Icon name={kindIcon(item.kind)} />
 				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game' || !item.game
 					? ''
 					: ` · ${itemGameName(item.game)}`}
@@ -400,7 +286,7 @@
 				{:else}
 					<Button
 						icon="download"
-						disabled={!item || busy || item.kind === 'game' || page?.hidden}
+						disabled={!item || busy || page?.hidden}
 						onclick={() => (have === undefined ? void download() : (updating = true))}
 					>
 						{have === undefined || !item
@@ -408,26 +294,14 @@
 							: t('workshop.update', { version: item.version })}
 					</Button>
 				{/if}
-				{#if item?.kind === 'laurel'}
+				{#if view}
+					{@const own = view}
 					<Button
 						variant="accent"
-						icon="laurel"
-						disabled={busy || !laurel}
-						onclick={() => void useAsLaurel()}>{t('workshop.useAsLaurel')}</Button
-					>
-				{:else if item?.kind === 'sound-pack'}
-					<Button
-						variant="accent"
-						icon="sound"
-						disabled={busy || !sounds?.sounds.some((s) => s.moment)}
-						onclick={() => void useForMoments()}>{t('workshop.useForMoments')}</Button
-					>
-				{:else if item?.kind === 'background'}
-					<Button
-						variant="accent"
-						icon="boardSettings"
-						disabled={busy || !scene}
-						onclick={() => void useOnBoard()}>{t('workshop.useOnBoard')}</Button
+						icon={own.icon}
+						disabled={busy || !own.ready()}
+						onclick={() => void own.act(async () => current || (await download()))}
+						>{own.label()}</Button
 					>
 				{:else}
 					<Button
@@ -468,67 +342,8 @@
 				{t('workshop.hiddenNote')}
 			</p>
 		{/if}
-		{#if page.item.kind === 'background'}
-			<PageSection title={t('workshop.preview')}>
-				<div class="backdrop" data-testid="background-preview">
-					{#if scene}
-						<BoardBackdrop
-							contained
-							preset={scene.kind === 'preset' ? scene : undefined}
-							moving={scene.kind === 'moving' ? scene : undefined}
-						/>
-					{/if}
-				</div>
-				{#if scene && sceneSet}
-					{@const shown = scene}
-					<BackgroundParams
-						background={sceneSet}
-						params={shown.params}
-						onChange={(params) => (scene = { ...shown, params } as BackgroundScene)}
-					/>
-				{/if}
-			</PageSection>
-		{/if}
-		{#if page.item.kind === 'laurel'}
-			<PageSection title={t('workshop.preview')}>
-				{#if laurel}
-					<LaurelPreview {laurel} bind:picked={laurelPicked} />
-				{:else}
-					<NoneState />
-				{/if}
-			</PageSection>
-		{/if}
-		{#if page.item.kind === 'sound-pack'}
-			<PageSection title={t('workshop.sounds')} count={sounds?.sounds.length ?? 0}>
-				{#if !sounds}
-					<NoneState />
-				{:else}
-					<ul class="rows" data-testid="sound-pack-sounds">
-						{#each sounds.sounds as sound (sound.id)}
-							<li class="row sound">
-								<IconButton
-									icon={hearing === sound.id ? 'soundStop' : 'soundPlay'}
-									label={t(hearing === sound.id ? 'workshop.stopSound' : 'workshop.playSound', {
-										name: sound.name
-									})}
-									onclick={() => hear(sound.id, sound.audio)}
-								/>
-								<span class="what">
-									<span class="name">{sound.name}</span>
-									<span class="muted"
-										>{[sound.moment ? momentName(sound.moment) : '', lengths[sound.id] ?? '']
-											.filter(Boolean)
-											.join(' · ')}</span
-									>
-									<span class="muted"
-										>{[sound.licence ?? '', sound.credit ?? ''].filter(Boolean).join(' · ')}</span
-									>
-								</span>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</PageSection>
+		{#if kindPage?.above}
+			<kindPage.above {id} item={page.item} hidden={page.hidden} {view} />
 		{/if}
 		<PageSection title={t('workshop.about')}>
 			{#if page.item.about}
@@ -538,12 +353,8 @@
 			{/if}
 		</PageSection>
 
-		{#if page.item.kind === 'info-tokens'}
-			<WorkshopCards id={page.item.id} count={page.item.count} />
-		{/if}
-
-		{#if page.item.kind === 'achievements'}
-			<WorkshopAchievements id={page.item.id} count={page.item.count} />
+		{#if kindPage?.below}
+			<kindPage.below {id} item={page.item} hidden={page.hidden} {view} />
 		{/if}
 
 		<PageSection title={t('workshop.needs')} count={page.needs.length}>
@@ -554,7 +365,7 @@
 					{#each page.needs as need (need.id)}
 						{@const there = libraryVersion(need.id) !== undefined}
 						<li class="row">
-							<span class="icon"><Icon name={KIND_ICON[need.kind]} /></span>
+							<span class="icon"><Icon name={kindIcon(need.kind)} /></span>
 							<a class="what" href={resolve('/workshop/[id]', { id: need.id })}>
 								<span class="name">{need.name}</span>
 								<span class="muted">{t(`workshop.kind.${need.kind}`)} · {need.author}</span>
@@ -603,7 +414,9 @@
 			</ol>
 		</PageSection>
 		<PictureHosts {id} kind={page.item.kind} hidden={page.hidden} />
-		{#if page.item.kind === 'connector'}<ConnectorReaches {id} hidden={page.hidden} />{/if}
+		{#if kindPage?.end}
+			<kindPage.end {id} item={page.item} hidden={page.hidden} {view} />
+		{/if}
 	{/if}
 </Page>
 
@@ -778,15 +591,6 @@
 		color: var(--on-surface);
 		font-size: 0.8em;
 		letter-spacing: 0;
-	}
-	.backdrop {
-		position: relative;
-		width: 100%;
-		aspect-ratio: 3 / 2;
-		overflow: hidden;
-		border-radius: var(--radius-md);
-		isolation: isolate;
-		background: var(--surface-sunken, var(--surface));
 	}
 	.notes,
 	.checksum {
