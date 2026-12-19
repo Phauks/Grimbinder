@@ -10,6 +10,7 @@ import {
 	type SpyfallSetup
 } from '#lib/core/word-games/spyfall.ts';
 import { spyfallResult } from '#lib/features/history/table-games.ts';
+import { stampTablePlay } from '#lib/features/history/table-plays.ts';
 import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -48,6 +49,8 @@ class SpyfallStore {
 	set(game: SpyfallGame | undefined): void {
 		// A round that ends here goes into History (Trevor, 2026-12-18).
 		keepOnEnd(this.#game, game, spyfallResult);
+		// Still going, it is the device's Last game and in Join game.
+		stampTablePlay('spyfall', game, spyfallResult);
 		this.#game = game;
 		writeStored(GAME_KEY, game);
 	}
