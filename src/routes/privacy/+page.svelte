@@ -430,6 +430,12 @@
 				up to 12 hours, and its members can see them and join the game.
 			</li>
 			<li>
+				A group keeps the rules its starter writes, and a listed public game keeps its host's rules
+				with the listing, until they are changed or taken off. Anyone joining reads and accepts them
+				first; the server checks that what they accepted is the current version and keeps no record
+				of who accepted.
+			</li>
+			<li>
 				If you turn on "Notify me of new games" on a group's page, the group keeps that choice and
 				your account keeps that device's push address (up to 5 devices, apart from game invites) to
 				tell you when a game is shown in the group, until you turn it off or leave. Only members who

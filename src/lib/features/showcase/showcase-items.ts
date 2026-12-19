@@ -235,6 +235,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/groups' }
 			},
 			{
+				// A group's or public game's rules, accepted before joining (plan M128).
+				id: 'join-rules',
+				icon: 'groups',
+				title: 'showcase.joinRules',
+				line: 'showcase.joinRulesLine',
+				target: { page: '/groups' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',

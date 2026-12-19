@@ -28,6 +28,8 @@
 	} from './listing-draft.ts';
 	import { languageName, startText, tagText } from './public-game-text.ts';
 	import SignInDialog from './SignInDialog.svelte';
+	import JoinRulesEditor from '#lib/features/join-rules/JoinRulesEditor.svelte';
+	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 
 	/**
 	 * The Storyteller's public listing: what strangers read about the game in Public games. From
@@ -52,12 +54,26 @@
 		const current = host.listing.current;
 		// In a game, the room's own listing is what is shown.
 		if (inGame && current) {
-			const { name, description, tags, language, talk } = current;
-			draft = { ...draft, listing: { name, description, tags, language, talk } };
+			const { name, description, tags, language, talk, rules } = current;
+			draft = {
+				...draft,
+				listing: { name, description, tags, language, talk, ...(rules ? { rules } : {}) }
+			};
 		}
+		const rules = draft.listing.rules;
+		rulesValue = rules
+			? rules.template
+				? { text: rules.text, template: rules.template }
+				: { text: rules.text }
+			: { text: '' };
 	});
 
 	let signIn = $state(false);
+	/**
+	 * The rules a newcomer accepts before joining (core/join-rules; Trevor, 2026-12-18: "Also allow
+	 * rules to be set for lobbies and public rooms"); none when left empty.
+	 */
+	let rulesValue = $state<JoinRulesText>({ text: '' });
 
 	// The room turned the listing down: say why.
 	$effect(() => {
@@ -92,6 +108,10 @@
 		const kept: ListingDraft = $state.snapshot(draft);
 		kept.listing.name = kept.listing.name.trim();
 		kept.listing.description = kept.listing.description.trim();
+		const rulesText = rulesValue.text.trim();
+		// The room stamps their time; the same words keep the one they had.
+		if (rulesText) kept.listing.rules = { ...rulesValue, text: rulesText, at: Date.now() };
+		else delete kept.listing.rules;
 		writeListingDraft(kept);
 		if (inGame && !host.listing.set(listed ? draftListing(kept, Date.now()) : null)) {
 			toast(t('public-games.listOffline'));
@@ -154,6 +174,13 @@
 				disabled={off}
 				onChange={(v) => (draft.listing.talk = v ? 'video' : 'voice')}
 			/>
+			<h3 class="rules">{t('join-rules.title')}</h3>
+			<JoinRulesEditor
+				name={draft.listing.name.trim()}
+				bind:value={rulesValue}
+				rows={7}
+				disabled={off}
+			/>
 		</section>
 	</div>
 	{#snippet actions()}
@@ -195,6 +222,9 @@
 		font-family: var(--font-heading);
 		color: var(--heading);
 		font-size: 1rem;
+	}
+	h3.rules {
+		margin-block-start: var(--space-3);
 	}
 	.tag-pick {
 		border: 0;

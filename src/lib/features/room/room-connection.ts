@@ -29,6 +29,16 @@ export function releaseRoom(player: RoomPlayer): void {
 	}, LINGER_MS);
 }
 
+/**
+ * Lets go of a room's connection now, for every screen that shows it: one the room turned away
+ * (its rules weren't accepted yet) is opened again, with what was accepted, by the next useRoom.
+ */
+export function dropRoom(player: RoomPlayer): void {
+	if (open.get(player.code)?.player !== player) return;
+	open.delete(player.code);
+	player.stop();
+}
+
 /** How long leaving waits for a room this phone isn't connected to before giving up. */
 const LEAVE_WAIT_MS = 8000;
 

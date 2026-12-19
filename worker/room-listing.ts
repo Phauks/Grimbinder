@@ -10,7 +10,8 @@ import {
 	type PublicGame,
 	type PublicListing
 } from '../src/lib/core/sync/public-games.ts';
-import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import type { RoomPreview, RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import { socketAccount } from './room-accounts.ts';
@@ -28,20 +29,37 @@ interface ListingRoom {
 }
 
 /**
- * Turns away a phone new to a listed room that isn't signed in (`sign-in`); true when it did.
- * Members already in the room keep coming back as they are.
+ * Turns away a phone new to a listed room that isn't signed in (`sign-in`), or that didn't
+ * accept the listing's rules as they are now (`rules`, core/join-rules: `accepted` is the time
+ * of the rules it accepted); true when it did. Members already in the room keep coming back.
  */
 export async function refusesNewcomer(
 	ctx: DurableObjectState,
 	ws: WebSocket,
 	room: RoomState,
-	memberId: string
+	memberId: string,
+	accepted: unknown
 ): Promise<boolean> {
-	if (room.members.some((m) => m.memberId === memberId) || socketAccount(ctx, ws)) return false;
-	if ((await ctx.storage.get(LISTING_KEY)) === undefined) return false;
-	send(ws, { type: 'refused', reason: 'sign-in' });
-	closeSocket(ws, 4401, 'Sign in');
+	if (room.members.some((m) => m.memberId === memberId)) return false;
+	const listing = await ctx.storage.get<PublicListing>(LISTING_KEY);
+	if (!listing) return false;
+	if (!socketAccount(ctx, ws)) {
+		send(ws, { type: 'refused', reason: 'sign-in' });
+		closeSocket(ws, 4401, 'Sign in');
+		return true;
+	}
+	if (acceptsJoinRules(listing.rules, accepted)) return false;
+	send(ws, { type: 'refused', reason: 'rules' });
+	closeSocket(ws, 4403, 'Rules');
 	return true;
+}
+
+/** A listed room's name and rules, for the join screen to show before joining. */
+export async function listingJoinRules(
+	storage: DurableObjectStorage
+): Promise<RoomPreview['joinRules']> {
+	const listing = await storage.get<PublicListing>(LISTING_KEY);
+	return listing?.rules ? { name: listing.name, rules: listing.rules } : undefined;
 }
 
 /** The Storyteller's `listing` message: lists the game, changes its listing, or takes it off. */
@@ -59,8 +77,12 @@ export async function listingMessage(
 	const account = socketAccount(ctx, ws);
 	const current = (await ctx.storage.get<PublicListing>(LISTING_KEY)) ?? null;
 	if (!account) return send(ws, { type: 'listing', listing: current, refused: 'sign-in' });
-	const checked = parseListing(listing, Date.now());
+	const now = Date.now();
+	const checked = parseListing(listing, now);
 	if (!checked) return send(ws, { type: 'listing', listing: current, refused: 'invalid' });
+	// The same rules keep their time, so nobody accepts them again; changed ones are stamped now.
+	const rules = stampJoinRules(current?.rules, checked.rules, now);
+	if (rules) checked.rules = rules;
 	const profile = await userStub(env, account)
 		.profile()
 		.catch(() => undefined);

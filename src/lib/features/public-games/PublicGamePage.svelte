@@ -18,6 +18,9 @@
 	import ListingSeats from './ListingSeats.svelte';
 	import ListingTags from './ListingTags.svelte';
 	import SignInDialog from './SignInDialog.svelte';
+	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
+	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
+	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.ts';
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
 	import NeedsDialog from '#lib/features/room/NeedsDialog.svelte';
 	import NeedsList from '#lib/features/room/NeedsList.svelte';
@@ -67,10 +70,25 @@
 	/** Join game's Public tab (JoinTabs). */
 	const publicTab = `${resolve('/join')}#public` as ResolvedPathname;
 
+	/** The game's rules, accepted before joining (core/join-rules; Trevor picked A, 2026-12-19). */
+	let accepting = $state(false);
+	const rules = $derived(game?.listing.rules);
+
 	function join() {
 		if (account.status !== 'signed-in') signIn = true;
-		else if (lacking.length) asking = true;
+		else if (rules && acceptedRoomRules(code) !== rules.at) accepting = true;
+		else accepted();
+	}
+
+	function accepted() {
+		if (lacking.length) asking = true;
 		else enter();
+	}
+
+	function accept(at: number) {
+		acceptRoomRules(code, at);
+		accepting = false;
+		accepted();
 	}
 
 	const enter = () => void goto(resolve('/join/[code]', { code }));
@@ -108,6 +126,11 @@
 			{#if game.listing.tags.length}<ListingTags tags={game.listing.tags} />{/if}
 			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
 		</PageSection>
+		<PageSection title={t('join-rules.title')}>
+			{#if game.listing.rules}<JoinRulesView rules={game.listing.rules} />{:else}<NoneState
+					testid="public-game-rules-none"
+				/>{/if}
+		</PageSection>
 		<PageSection title={t('room.needs.title')}>
 			<NeedsList needs={game.needs ?? []} />
 		</PageSection>
@@ -124,6 +147,7 @@
 </Page>
 
 <SignInDialog bind:open={signIn} />
+<AcceptRulesSheet bind:open={accepting} name={game?.listing.name ?? ''} {rules} onAccept={accept} />
 <NeedsDialog bind:open={asking} {code} needs={lacking} onDone={enter} />
 <Dialog bind:open={sharing} title={t('public-games.share')}>
 	<SharePanel

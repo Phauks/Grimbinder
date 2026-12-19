@@ -6,6 +6,7 @@
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
+import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 import {
 	GROUP_APPROVE_API,
 	GROUP_CREATE_API,
@@ -16,6 +17,7 @@ import {
 	GROUP_NOTIFY_API,
 	GROUP_REMOVE_API,
 	GROUP_ROOM_API,
+	GROUP_SET_RULES_API,
 	GROUPS_API,
 	type GroupChangeResponse,
 	type GroupMembersResponse,
@@ -61,9 +63,18 @@ export const groups = {
 	create(name: string): Promise<GroupChangeResponse> {
 		return update(() => call<GroupChangeResponse>(GROUP_CREATE_API, 'POST', { name }));
 	},
-	/** Asks to join by code (plan M119): the group waits for its owner. */
-	join(code: string): Promise<GroupChangeResponse> {
-		return update(() => call<GroupChangeResponse>(GROUP_JOIN_API, 'POST', { code }));
+	/**
+	 * Asks to join by code (plan M119): the group waits for its owner. `rules` is the time of
+	 * the rules accepted (core/join-rules); without it, a group with rules answers with them.
+	 */
+	join(code: string, rules?: number): Promise<GroupChangeResponse> {
+		return update(() =>
+			call<GroupChangeResponse>(GROUP_JOIN_API, 'POST', { code, ...(rules ? { rules } : {}) })
+		);
+	},
+	/** The owner's rules for the group, or none. */
+	async setRules(code: string, rules: JoinRulesText | null): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_SET_RULES_API, 'POST', { code, rules }));
 	},
 	/** Leaves the group, or cancels a request to join it; its owner's leaving deletes it. */
 	async leave(code: string): Promise<void> {

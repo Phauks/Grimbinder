@@ -1,5 +1,6 @@
 /** What a room shows before anyone is let in: the preview a phone sees for a typed code. */
 import type { Script } from '#lib/core/data/index.ts';
+import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { RoomState } from './room.ts';
 
 /**
@@ -28,16 +29,23 @@ export interface RoomPreview {
 	seated?: number;
 	/** The phone that asked was removed from this room for the game (plan J37). */
 	removed?: true;
+	/**
+	 * A game in Public games with rules (core/join-rules): its listed name and the rules a
+	 * newcomer accepts before the room lets them in.
+	 */
+	joinRules?: { name: string; rules: JoinRules };
 }
 
 export function roomPreview(
 	room: RoomState | undefined,
 	script?: Script,
-	removed = false
+	removed = false,
+	joinRules?: RoomPreview['joinRules']
 ): RoomPreview {
 	if (!room) return { open: false };
 	const preview: RoomPreview = { open: true };
 	if (removed) preview.removed = true;
+	if (joinRules) preview.joinRules = joinRules;
 	if (script) {
 		const { name = '', author, logo, ruleset } = script.meta ?? {};
 		preview.script = {

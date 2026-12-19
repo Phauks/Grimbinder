@@ -33,6 +33,7 @@ export const groups = {
 	'groups.refused.full': 'That group is full.',
 	'groups.refused.limit': 'You can’t join or start more groups for now.',
 	'groups.refused.unavailable': 'That didn’t work. Try again.',
+	'groups.refused.rules': 'The group’s rules changed. Read them again before asking.',
 	'groups.yours': 'Your groups',
 	'groups.signIn': 'Sign in',
 	'groups.signedOut': 'Sign in to start or join groups.',

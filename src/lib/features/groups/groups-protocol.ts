@@ -12,6 +12,7 @@
  * turn on notifications for a group, off until they do. Codes travel in request bodies, the
  * URL hash and a group page's path, never a query.
  */
+import type { JoinRules, JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
 
 /** Groups one account can be in, its own and those it asked to join included. */
@@ -96,6 +97,14 @@ export interface GroupSummary {
 	requests?: number;
 	/** Whether this account is notified when a game starts in it (off until turned on). */
 	notify?: true;
+	/** The rules its members accepted to join (core/join-rules), for its members; none if unset. */
+	rules?: JoinRules;
+}
+
+/** `POST /api/friends/groups/set-rules`: the owner's rules, or `null` for none. */
+export interface GroupSetRulesRequest {
+	code: string;
+	rules: JoinRulesText | null;
 }
 
 /** `GET /api/friends/groups`. */
@@ -103,12 +112,19 @@ export interface GroupsResponse {
 	groups: GroupSummary[];
 }
 
-/** Why asking to join or starting a group didn't happen. */
-export type GroupRefusal = 'not-found' | 'full' | 'limit' | 'unavailable';
+/**
+ * Why asking to join or starting a group didn't happen. `rules`: the group's rules aren't the
+ * ones the asker accepted (they changed, or weren't read), so they are shown again.
+ */
+export type GroupRefusal = 'not-found' | 'full' | 'limit' | 'unavailable' | 'rules';
 
-/** `POST /api/friends/groups/join` and `/create`: the account's groups after the change. */
+/**
+ * `POST /api/friends/groups/join` and `/create`: the account's groups after the change. Turned
+ * away for `rules`, the answer holds the group's name and its rules, to read and accept.
+ */
 export type GroupChangeResponse =
-	({ ok: true; code: string } & GroupsResponse) | { ok: false; reason: GroupRefusal };
+	| ({ ok: true; code: string } & GroupsResponse)
+	| { ok: false; reason: GroupRefusal; group?: { name: string; rules: JoinRules } };
 
 /**
  * `POST /api/friends/groups/members`, `/remove`, `/approve` and `/decline`: the group's
@@ -141,5 +157,6 @@ export const GROUP_REMOVE_API = `${GROUPS_API}/remove`;
 export const GROUP_ROOM_API = `${GROUPS_API}/room`;
 export const GROUP_APPROVE_API = `${GROUPS_API}/approve`;
 export const GROUP_DECLINE_API = `${GROUPS_API}/decline`;
+export const GROUP_SET_RULES_API = `${GROUPS_API}/set-rules`;
 /** `{ code, notify }`: this account's notifications for one group, answered with its groups. */
 export const GROUP_NOTIFY_API = `${GROUPS_API}/notify`;

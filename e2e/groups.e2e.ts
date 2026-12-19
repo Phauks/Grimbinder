@@ -31,13 +31,32 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	const code = (await shown.textContent())!;
 	await share.getByRole('button', { name: 'Close' }).tap();
 
-	// Bob asks with the code, typed in lower case, and waits for Ann.
+	// Ann sets the group's rules from a template (plan M128; Trevor, 2026-12-18: rules people
+	// accept before they join, with templates to start from).
+	await expect(ann.page.getByTestId('group-rules-none')).toBeVisible();
+	await ann.page.getByRole('button', { name: 'Edit rules' }).tap();
+	const editRules = ann.page.getByRole('dialog', { name: 'Group rules' });
+	await editRules.getByRole('combobox', { name: 'Start from a template' }).tap();
+	await ann.page.getByRole('option', { name: 'Fair play', exact: true }).tap();
+	await expect(editRules.getByLabel('Rules', { exact: true })).toHaveValue(/^Lying is part/);
+	await editRules.getByRole('button', { name: 'Save' }).tap();
+	await expect(editRules).toBeHidden();
+	await expect(ann.page.getByTestId('join-rules')).toContainText(
+		'Play to win, and lose with grace.'
+	);
+
+	// Bob asks with the code, typed in lower case, accepts the rules (option A picked
+	// 2026-12-19: a Rules sheet at the moment of joining) and waits for Ann.
 	await bob.page.goto('/groups');
 	await bob.page.getByRole('button', { name: 'Add a group' }).tap();
 	await bob.page.getByRole('menuitem', { name: 'Join a group' }).tap();
 	const join = bob.page.getByRole('dialog', { name: 'Join a group' });
 	await join.getByLabel('Join code').fill(code.toLowerCase());
 	await join.getByRole('button', { name: 'Ask to join' }).tap();
+	const rules = bob.page.getByRole('dialog', { name: 'Rules' });
+	await expect(rules.getByTestId('join-rules')).toContainText('Play to win, and lose with grace.');
+	await rules.getByRole('button', { name: 'Accept and ask to join' }).tap();
+	await expect(rules).toBeHidden();
 	await expect(join).toBeHidden();
 	const bobRow = bob.page.getByTestId('groups').getByRole('listitem');
 	await expect(bobRow).toContainText('Waiting for the owner to approve');
@@ -60,6 +79,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await expect(bobRow).toContainText('Members: 2');
 	await bobRow.getByRole('button', { name: 'Open' }).tap();
 	await expect(bob.page.getByTestId('group-games-none')).toBeVisible();
+	await expect(bob.page.getByTestId('join-rules')).toContainText('Play to win');
 	await expect(
 		bob.page.getByRole('checkbox', { name: 'Notify me of new games' })
 	).not.toBeChecked();
