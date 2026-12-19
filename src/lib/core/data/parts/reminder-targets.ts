@@ -1,6 +1,7 @@
 import {
 	B,
 	byToken,
+	CHARACTERS,
 	COUNT,
 	NUM,
 	obj,
@@ -8,16 +9,16 @@ import {
 	opt,
 	optObj,
 	ownWords,
+	type SpecValue,
 	STR,
 	TOKEN,
-	CHARACTERS,
-	anyOf,
-	type SpecValue
+	typeOf,
+	typesOf
 } from '../field-spec.ts';
 import { ALIGNMENTS, CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
-const TYPES = anyOf(CHARACTER_TYPES);
+const TYPES = typesOf(CHARACTER_TYPES);
 
 /**
  * `of`: `self`, or a label of this character's tokens whose seat is the centre; `ofType`:
@@ -28,8 +29,8 @@ const TYPES = anyOf(CHARACTER_TYPES);
  */
 const NEIGHBOUR = obj({
 	of: STR,
-	ofType: opt(oneOf(CHARACTER_TYPES)),
-	type: opt(oneOf(CHARACTER_TYPES)),
+	ofType: opt(typeOf(CHARACTER_TYPES)),
+	type: opt(typeOf(CHARACTER_TYPES)),
 	alignment: opt(oneOf(ALIGNMENTS)),
 	alive: opt(B),
 	both: opt(B)

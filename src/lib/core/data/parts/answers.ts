@@ -1,4 +1,4 @@
-import { anyOf, B, obj, oneOf, opt, TOKEN } from '../field-spec.ts';
+import { anyOf, B, obj, oneOf, opt, TOKEN, typesOf } from '../field-spec.ts';
 import { ALIGNMENTS, CHARACTER_TYPES, type Alignment, type CharacterType } from '../types.ts';
 import type { Issues } from '../validate.ts';
 import { DAY_MARKS, type DayMark } from './day-mark.ts';
@@ -159,7 +159,7 @@ export const answers = partWords(
 			question: oneOf(ANSWER_NAMES),
 			among: opt(oneOf(ANSWER_GROUPS)),
 			alignment: opt(oneOf(ALIGNMENTS)),
-			types: opt(anyOf(CHARACTER_TYPES)),
+			types: opt(typesOf(CHARACTER_TYPES)),
 			mark: opt(oneOf(DAY_MARKS)),
 			onlyYes: opt(B),
 			choices: opt(anyOf(ANSWER_CHOICES)),

@@ -4,6 +4,7 @@
  * (`data/parts/becomes.ts`). Placing or taking off such a reminder offers the change; the
  * Storyteller confirms it or leaves the player as they are.
  */
+import { isDemonType } from '#lib/core/rules/demon-type.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { abilityState } from './ability.ts';
 import { baseCounts } from '#lib/core/rules/setup/distribution.ts';
@@ -58,7 +59,7 @@ export function cantTurnGood(
  * character (`givenInstead` `becomes` with `where: "demon-good-neighbour"`, the Plague Doctor's Marionette).
  */
 export function demonGoodNeighbours(game: Game, characters: CharacterLookup): SeatId[] {
-	const demons = game.seating.filter((id) => typeOf(game, id, characters) === 'demon');
+	const demons = game.seating.filter((id) => isDemonType(game, typeOf(game, id, characters)));
 	const skip = (id: SeatId) =>
 		registersAsDead(game, id, characters) || alignmentOf(game, id) !== 'good';
 	return [...new Set(demons.flatMap((id) => aliveNeighbours(game, id, characters, skip)))];
@@ -127,7 +128,7 @@ export function becomesOffer(
 		)
 	)
 		return undefined;
-	const isDemon = typeOf(game, seatId, characters) === 'demon';
+	const isDemon = isDemonType(game, typeOf(game, seatId, characters));
 
 	if (rule.into === 'evil') {
 		const characterId = trueCharacter(game, seatId, characters);
@@ -162,7 +163,7 @@ export function becomesOffer(
 	// The dead Demon's character (the one taken over), else another Demon in play.
 	if (isDemon) return undefined;
 	const demons = game.seating.filter(
-		(id) => id !== seatId && typeOf(game, id, characters) === 'demon'
+		(id) => id !== seatId && isDemonType(game, typeOf(game, id, characters))
 	);
 	const taken = demons.find((id) => game.seats[id].dead) ?? demons[0];
 	const characterId = taken === undefined ? undefined : trueCharacter(game, taken, characters);
@@ -198,7 +199,7 @@ export function swapChoice(
 ): { seatId: SeatId; withSeatId: SeatId; mark: Reminder } | undefined {
 	const rule = rulesFor(game, characterId, characters)?.becomes;
 	if (rule?.into !== 'swap') return undefined;
-	if (typeOf(game, chosen, characters) !== 'demon') return undefined;
+	if (!isDemonType(game, typeOf(game, chosen, characters))) return undefined;
 	const withSeatId = swapPartner(game, characterId, characters, chosen);
 	if (withSeatId === undefined) return undefined;
 	return { seatId: chosen, withSeatId, mark: { characterId, label: rule.token } };
@@ -329,7 +330,7 @@ export function changeableSeats(
 			const type = typeOf(game, id, characters);
 			if (
 				holders.includes(id) ||
-				type === 'demon' ||
+				isDemonType(game, type) ||
 				(type && (rule.types as readonly string[]).includes(type))
 			)
 				return false;

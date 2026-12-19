@@ -4,10 +4,11 @@ import {
 	oneOf,
 	opt,
 	ownWords,
+	type SpecValue,
 	STR,
 	T,
-	variants,
-	type SpecValue
+	typeOf,
+	variants
 } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
@@ -84,7 +85,7 @@ export const deathCause = partWords(
 				spec: obj({
 					kind: oneOf(DEATH_KINDS),
 					onlyWith: opt(CHARACTERS),
-					afterChanging: opt(oneOf(SEATED_TYPES)),
+					afterChanging: opt(typeOf(SEATED_TYPES)),
 					victim: opt(VICTIM)
 				})
 			}

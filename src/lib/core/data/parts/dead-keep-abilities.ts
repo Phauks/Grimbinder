@@ -1,4 +1,4 @@
-import { anyOf, obj } from '../field-spec.ts';
+import { obj, typesOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -13,7 +13,7 @@ export const deadKeepAbilities = partWords(
 		'deaths',
 		'Dead keep abilities',
 		'While in play, dead players keep their abilities, except some types, and living players of some types have none until they die.',
-		obj({ deadLose: anyOf(SEATED_TYPES), livingLose: anyOf(SEATED_TYPES) })
+		obj({ deadLose: typesOf(SEATED_TYPES), livingLose: typesOf(SEATED_TYPES) })
 	),
 	{
 		deadLose: {

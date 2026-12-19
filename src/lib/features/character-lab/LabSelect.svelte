@@ -1,7 +1,6 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { CHARACTER_TYPES } from '#lib/core/data/index.ts';
-	import { gameHasType } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameHasType, gameTypeOrder } from '#lib/features/reference/game-words.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import AddCharactersDialog from '#lib/features/setup/AddCharactersDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -77,7 +76,7 @@
 	<AddCharactersDialog
 		bind:open={adding}
 		title={t('lab.addTitle')}
-		types={CHARACTER_TYPES.filter(gameHasType)}
+		types={gameTypeOrder().filter(gameHasType)}
 		characters={data.characters}
 		selected={session.core ? [session.core] : []}
 		jinxCounts

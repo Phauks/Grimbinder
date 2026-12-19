@@ -5,6 +5,7 @@
  * for all of them, so a homebrew Fabled can do what a special rule does and the other way
  * round. The board shows them; the Storyteller decides (warn, never lock).
  */
+import { isDemonType } from '#lib/core/rules/demon-type.ts';
 import type {
 	CharacterRules,
 	DeadKeepAbilities,
@@ -117,7 +118,7 @@ export function nextScriptOrderTarget(game: Game, characters: CharacterLookup): 
 			const id = trueCharacter(game, seatId, characters);
 			return { seatId, at: id === undefined ? -1 : order.indexOf(id) };
 		})
-		.filter(({ seatId, at }) => at >= 0 && typeOf(game, seatId, characters) !== 'demon')
+		.filter(({ seatId, at }) => at >= 0 && !isDemonType(game, typeOf(game, seatId, characters)))
 		.sort((a, b) => a.at - b.at);
 	const killed = seats.filter(
 		({ seatId }) => game.seats[seatId].dead && game.seats[seatId].deathCause === 'demon'

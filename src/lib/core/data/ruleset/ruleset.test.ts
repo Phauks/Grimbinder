@@ -20,7 +20,8 @@ import {
 	typeRole,
 	shownGroups,
 	shownTypeOf,
-	finalAlive
+	finalAlive,
+	isNightKillType
 } from './ports.ts';
 import { bundledGame } from './read.ts';
 import werewolf from './werewolf.json' with { type: 'json' };
@@ -96,15 +97,19 @@ describe('Werewolf ruleset', () => {
 
 	it('the Werewolves win by matching the Villagers, not at two alive', () => {
 		expect(alignmentWins(WEREWOLF)).toEqual([
-			{ alignment: 'good', eliminated: ['demon'] },
+			{ alignment: 'good', eliminated: ['werewolf'] },
 			{ alignment: 'evil', eliminated: [], matchesOthers: true }
 		]);
 		expect(finalAlive(WEREWOLF)).toBeUndefined();
 	});
 
-	it('names its own types', () => {
-		expect(typeWord(WEREWOLF, 'demon')).toEqual({ one: 'Werewolf', many: 'Werewolves' });
-		expect(startingAlignment(WEREWOLF, 'demon')).toBe('evil');
+	it('names its own types, and marks the Werewolves as the night killers', () => {
+		expect(typeWord(WEREWOLF, 'werewolf')).toEqual({ one: 'Werewolf', many: 'Werewolves' });
+		expect(isNightKillType(WEREWOLF, 'werewolf')).toBe(true);
+		expect(isNightKillType(WEREWOLF, 'villager')).toBe(false);
+		expect(isNightKillType(WEREWOLF, 'demon')).toBe(false);
+		expect(isNightKillType(BOTC, 'demon')).toBe(true);
+		expect(startingAlignment(WEREWOLF, 'werewolf')).toBe('evil');
 	});
 });
 
@@ -122,12 +127,12 @@ describe('types shown together', () => {
 		// Trevor, 2026-12-18: the Werewolves and the Werewolf team "are the same" team. The
 		// rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook) still tells
 		// them apart for the Seer and the Villagers' win, so only the grouping changes.
-		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'minion')).toBe('demon');
-		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'demon')).toBe('demon');
+		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'werewolf-team')).toBe('werewolf');
+		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'werewolf')).toBe('werewolf');
 		expect(shownGroups(ULTIMATE_WEREWOLF)).toEqual([
-			{ type: 'townsfolk', members: ['townsfolk'] },
-			{ type: 'demon', members: ['minion', 'demon'] },
-			{ type: 'outsider', members: ['outsider'] }
+			{ type: 'villager', members: ['villager'] },
+			{ type: 'werewolf', members: ['werewolf-team', 'werewolf'] },
+			{ type: 'vampire', members: ['vampire'] }
 		]);
 	});
 
@@ -157,9 +162,9 @@ describe('a game with every optional part left out', () => {
 		expect(freeSetup(bare)).toBe(true);
 		expect(dealtRange(bare)).toEqual({ min: 1, max: 20 });
 		expect(setupCounts(bare, 8)).toBeUndefined();
-		expect(dealtTypes(bare)).toEqual(['townsfolk', 'demon']);
+		expect(dealtTypes(bare)).toEqual(['villager', 'werewolf']);
 		const analysis = analyseSetup({ players: 8, inPlay: [], ruleset: bare });
-		expect(analysis.expected.demon).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+		expect(analysis.expected.werewolf).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
 	});
 
 	it('counts no day vote, and the dead do not vote', () => {

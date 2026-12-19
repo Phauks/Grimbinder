@@ -1277,7 +1277,7 @@
 					{
 						"id": "villager",
 						"name": "Villager",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You have no ability.",
 						"rules": {},
 						"special": [
@@ -1290,13 +1290,13 @@
 					{
 						"id": "seer",
 						"name": "Seer",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Each night, choose a player: you learn if they are a Werewolf.",
 						"rules": {
 							"learns": {
 								"measure": "any-of",
 								"choose": 1,
-								"types": ["demon"]
+								"types": ["werewolf"]
 							},
 							"nightOrder": {
 								"first": {
@@ -1321,7 +1321,7 @@
 					{
 						"id": "werewolf",
 						"name": "Werewolf",
-						"team": "demon",
+						"team": "werewolf",
 						"ability": "Each night, the Werewolves choose a player together: they die.",
 						"rules": {
 							"kills": {
@@ -1381,7 +1381,7 @@
 					{
 						"id": "villager",
 						"name": "Villager",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Your sole purpose is to find and execute the Werewolves.",
 						"rules": {},
 						"special": [
@@ -1394,7 +1394,7 @@
 					{
 						"id": "werewolf",
 						"name": "Werewolf",
-						"team": "demon",
+						"team": "werewolf",
 						"ability": "Each night, wake with the other Werewolves and together choose a player who is not a Werewolf: they are eliminated.",
 						"rules": {
 							"kills": {
@@ -1426,7 +1426,7 @@
 								},
 								"Two Kills": {
 									"seat": "self",
-									"types": ["demon"],
+									"types": ["werewolf"],
 									"note": "On a Werewolf the night after the Wolf Cub dies: the Werewolves choose two players."
 								}
 							},
@@ -1450,13 +1450,13 @@
 					{
 						"id": "seer",
 						"name": "Seer",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Each night, point to a player: the Moderator shows you a thumbs-up if they are a Werewolf, and shakes their head if not.",
 						"rules": {
 							"learns": {
 								"measure": "any-of",
 								"choose": 1,
-								"types": ["demon", "outsider"]
+								"types": ["werewolf", "vampire"]
 							},
 							"nightOrder": {
 								"first": {
@@ -1481,13 +1481,13 @@
 					{
 						"id": "apprenticeseer",
 						"name": "Apprentice Seer",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "When the Seer is eliminated, you become the Seer, and wake each night in their place.",
 						"rules": {
 							"learns": {
 								"measure": "any-of",
 								"choose": 1,
-								"types": ["demon", "outsider"]
+								"types": ["werewolf", "vampire"]
 							},
 							"wakesWhen": {
 								"markedDied": "Seer"
@@ -1515,7 +1515,7 @@
 					{
 						"id": "priest",
 						"name": "Priest",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Once per game, at night, bless a player other than yourself: the next time they would be eliminated, they survive, and the blessing is lost.",
 						"rules": {
 							"protects": {
@@ -1550,7 +1550,7 @@
 					{
 						"id": "bodyguard",
 						"name": "Bodyguard",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Each night, choose a player who cannot be eliminated that night. You may not choose yourself, or the same player two nights in a row.",
 						"rules": {
 							"protects": {
@@ -1588,7 +1588,7 @@
 					{
 						"id": "uwwitch",
 						"name": "Witch",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Once per game, at night, you may save the player the Werewolves chose. Once per game, at night, you may eliminate a player. You may do both on the same night.",
 						"rules": {
 							"protects": {
@@ -1639,7 +1639,7 @@
 					{
 						"id": "hunter",
 						"name": "Hunter",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "If you are eliminated, you immediately choose a player: they are eliminated too. If you are eliminated at night, you choose in the morning.",
 						"rules": {
 							"actsWhenDead": true,
@@ -1671,7 +1671,7 @@
 					{
 						"id": "cupid",
 						"name": "Cupid",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too.",
 						"rules": {
 							"nightOrder": {
@@ -1696,7 +1696,7 @@
 					{
 						"id": "uwmayor",
 						"name": "Mayor",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Your vote counts twice. The Moderator counts it twice in secret.",
 						"rules": {
 							"voteWeight": {
@@ -1708,7 +1708,7 @@
 					{
 						"id": "prince",
 						"name": "Prince",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "If you would be executed, you reveal your role and survive.",
 						"rules": {
 							"protects": {
@@ -1720,13 +1720,13 @@
 					{
 						"id": "lycan",
 						"name": "Lycan",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You are a Villager, but the Seer sees you as a Werewolf.",
 						"rules": {
 							"registersAs": {
 								"self": {
 									"alignments": ["evil"],
-									"types": ["demon"]
+									"types": ["werewolf"]
 								}
 							}
 						}
@@ -1734,7 +1734,7 @@
 					{
 						"id": "mason",
 						"name": "Mason",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "On the first night, wake with the other Masons and see each other.",
 						"rules": {
 							"nightOrder": {
@@ -1754,7 +1754,7 @@
 					{
 						"id": "cursed",
 						"name": "Cursed",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You are a Villager, but if the Werewolves choose you, you become a Werewolf instead of being eliminated.",
 						"rules": {
 							"protects": {
@@ -1778,7 +1778,7 @@
 					{
 						"id": "diseased",
 						"name": "Diseased",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "If the Werewolves eliminate you, they do not eliminate anyone the following night.",
 						"rules": {
 							"onDeath": {
@@ -1788,12 +1788,12 @@
 							},
 							"stopsKilling": {
 								"token": "No Kill",
-								"type": "demon"
+								"type": "werewolf"
 							},
 							"reminderTargets": {
 								"No Kill": {
 									"seat": "any",
-									"types": ["demon"],
+									"types": ["werewolf"],
 									"note": "On a Werewolf the night after the Werewolves eliminate the Diseased."
 								}
 							}
@@ -1803,7 +1803,7 @@
 					{
 						"id": "wolfcub",
 						"name": "Wolf Cub",
-						"team": "demon",
+						"team": "werewolf",
 						"ability": "You are a Werewolf, and wake with them. If you are eliminated, the Werewolves choose two players to eliminate the following night.",
 						"rules": {
 							"actsWhenDead": true,
@@ -1825,7 +1825,7 @@
 					{
 						"id": "stalwart",
 						"name": "Stalwart",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "If the Werewolves choose you, you are not eliminated that night, but the following night.",
 						"rules": {
 							"protects": {
@@ -1859,7 +1859,7 @@
 					{
 						"id": "elder",
 						"name": "Elder",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You are eliminated on the night after as many nights as there are Werewolves, plus one, as well as anyone else that night. Each Werewolf eliminated shortens your life by a night.",
 						"rules": {
 							"nightOrder": {
@@ -1883,7 +1883,7 @@
 					{
 						"id": "uwdrunk",
 						"name": "Drunk",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You believe you are an ordinary Villager until the third night, when the Moderator shows you your real role.",
 						"rules": {
 							"wakesWhen": {
@@ -1897,7 +1897,7 @@
 							"reminderTargets": {
 								"Is The Drunk": {
 									"seat": "any",
-									"shown": ["townsfolk"],
+									"shown": ["villager"],
 									"note": "Beside the Villager token of the player who is really the Drunk."
 								}
 							},
@@ -1936,23 +1936,28 @@
 					{
 						"id": "minion",
 						"name": "Minion",
-						"team": "minion",
+						"team": "werewolf-team",
 						"ability": "You are on the Werewolf team, and you know who the Werewolves are, but you do not wake with them. The Seer sees you as a Villager.",
 						"rules": {
 							"evilInfo": {
 								"anyPlayerCount": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "minions"
+								}
 							},
 							"setupModifier": {
 								"summary": "Replaces a Villager",
 								"ops": [
 									{
 										"kind": "delta",
-										"type": "minion",
+										"type": "werewolf-team",
 										"values": [1]
 									},
 									{
 										"kind": "delta",
-										"type": "townsfolk",
+										"type": "villager",
 										"values": [-1]
 									}
 								]
@@ -1963,7 +1968,7 @@
 					{
 						"id": "sorceress",
 						"name": "Sorceress",
-						"team": "minion",
+						"team": "werewolf-team",
 						"ability": "You are on the Werewolf team. Each night, point to a player: the Moderator tells you if they are the Seer. Neither you nor the Werewolves know each other.",
 						"rules": {
 							"evilInfo": {
@@ -1984,12 +1989,12 @@
 								"ops": [
 									{
 										"kind": "delta",
-										"type": "minion",
+										"type": "werewolf-team",
 										"values": [1]
 									},
 									{
 										"kind": "delta",
-										"type": "townsfolk",
+										"type": "villager",
 										"values": [-1]
 									}
 								]
@@ -2009,7 +2014,7 @@
 					{
 						"id": "vampire",
 						"name": "Vampire",
-						"team": "outsider",
+						"team": "vampire",
 						"ability": "Each night, wake with the other Vampires and together choose a player. They are eliminated the next day, once the village has voted on an execution. The Werewolves cannot eliminate you.",
 						"rules": {
 							"protects": {
@@ -2029,12 +2034,12 @@
 								"ops": [
 									{
 										"kind": "delta",
-										"type": "outsider",
+										"type": "vampire",
 										"values": [1]
 									},
 									{
 										"kind": "delta",
-										"type": "demon",
+										"type": "werewolf",
 										"values": [-1]
 									}
 								],
@@ -2061,14 +2066,14 @@
 					{
 						"id": "uwfool",
 						"name": "Fool",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You always vote to execute.",
 						"rules": {}
 					},
 					{
 						"id": "uwpacifist",
 						"name": "Pacifist",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You always vote against execution.",
 						"rules": {}
 					}
@@ -2091,7 +2096,7 @@
 					{
 						"id": "villager",
 						"name": "Villager",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "You have no ability.",
 						"rules": {},
 						"special": [
@@ -2104,13 +2109,13 @@
 					{
 						"id": "detective",
 						"name": "Detective",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Each night, choose a player: you learn if they are a Mafioso.",
 						"rules": {
 							"learns": {
 								"measure": "any-of",
 								"choose": 1,
-								"types": ["demon"]
+								"types": ["mafioso"]
 							},
 							"nightOrder": {
 								"first": {
@@ -2135,7 +2140,7 @@
 					{
 						"id": "doctor",
 						"name": "Doctor",
-						"team": "townsfolk",
+						"team": "villager",
 						"ability": "Each night, choose a player (you may choose yourself): they are safe from the Mafia tonight.",
 						"rules": {
 							"protects": {
@@ -2169,7 +2174,7 @@
 					{
 						"id": "mafioso",
 						"name": "Mafioso",
-						"team": "demon",
+						"team": "mafioso",
 						"ability": "Each night, the Mafia choose a player together: they die.",
 						"rules": {
 							"kills": {

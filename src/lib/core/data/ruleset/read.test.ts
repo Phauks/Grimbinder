@@ -110,7 +110,7 @@ describe('reading a game file', () => {
 		];
 		const setup = {
 			...werewolf.setup,
-			counts: { ...werewolf.setup.counts, '6': { townsfolk: 4, demon: 1 } }
+			counts: { ...werewolf.setup.counts, '6': { villager: 4, werewolf: 1 } }
 		};
 		expect(problems({ ...werewolf, types, setup })).toEqual([
 			'types[2].alignment: no alignment “pack”',

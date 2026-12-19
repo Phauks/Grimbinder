@@ -1,5 +1,6 @@
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import type { Character, CharacterType } from '#lib/core/data/index.ts';
+import { CHARACTER_TYPES } from '#lib/core/data/types.ts';
 
 export { foldForSearch };
 
@@ -30,17 +31,6 @@ export function matchesReminderSearch(
 	return words.every((w) => haystack.includes(w));
 }
 
-/** Every character type, in the order the game lists them. */
-export const PICKER_TYPES: readonly CharacterType[] = [
-	'townsfolk',
-	'outsider',
-	'minion',
-	'demon',
-	'traveller',
-	'fabled',
-	'loric'
-];
-
 export interface CharacterGroup {
 	type: CharacterType;
 	characters: Character[];
@@ -51,7 +41,7 @@ export function searchGroups(
 	characters: readonly Character[],
 	query: string,
 	filter: (c: Character) => boolean = () => true,
-	types: readonly CharacterType[] = PICKER_TYPES,
+	types: readonly CharacterType[] = CHARACTER_TYPES,
 	/** The group a type's characters show in (Ultimate Werewolf's Minion with the Werewolves). */
 	groupOf: (type: CharacterType) => CharacterType = (type) => type
 ): CharacterGroup[] {

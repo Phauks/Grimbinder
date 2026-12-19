@@ -1,4 +1,4 @@
-import { obj, oneOf, opt, T, TOKEN } from '../field-spec.ts';
+import { obj, oneOf, opt, T, TOKEN, typeOf } from '../field-spec.ts';
 import { ALIGNMENTS, CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -27,7 +27,7 @@ export const afterExecution = partWords(
 		'After an execution',
 		'Its token goes on its player, or on the executed player, when a player dies by execution.',
 		obj({
-			of: opt(oneOf(CHARACTER_TYPES)),
+			of: opt(typeOf(CHARACTER_TYPES)),
 			alignment: opt(oneOf(ALIGNMENTS)),
 			token: TOKEN,
 			on: opt(oneOf(['executed'])),
