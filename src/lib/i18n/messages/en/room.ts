@@ -548,7 +548,7 @@ export const room = {
 	'room.own.unchanged': 'Unchanged since the {Host} offered it',
 	'room.own.changed': 'Changed since the {Host} offered it, so it will not load',
 	'room.own.loading': 'Loading the file',
-	'room.own.inFile': '{count} in the file',
+	'room.own.inFile': '{count} in the file (PNG, JPEG, WebP)',
 	'room.own.noneInFile': 'None in the file',
 	'room.own.sites': 'Other sites',
 	'room.own.notLoaded': '{sites}, not loaded until you add it',
