@@ -50,7 +50,8 @@
 		rule: 'specialRule',
 		art: 'appearance',
 		achievements: 'achievement',
-		laurel: 'laurel'
+		laurel: 'laurel',
+		'info-tokens': 'info'
 	};
 </script>
 

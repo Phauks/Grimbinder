@@ -1,9 +1,8 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
-import type { InfoTokenAsks } from '#lib/core/data/info-tokens.ts';
+import { MAX_CARD_TEXT, parseAsks } from '#lib/core/data/info-token-cards.ts';
+import type { InfoTokenAsks, InfoTokenGroup } from '#lib/core/data/info-tokens.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import {
-	MAX_CUSTOM_TEXT,
-	parseAsks,
 	parseStoredInfoTokens,
 	type CustomInfoToken,
 	type StoredInfoTokens
@@ -30,6 +29,11 @@ class CustomInfoTokens {
 		return this.#stored.custom;
 	}
 
+	/** The cards worded for `game`. */
+	forGame(game: string): CustomInfoToken[] {
+		return this.#stored.custom.filter((t) => t.game === game);
+	}
+
 	#save(custom: CustomInfoToken[]): void {
 		this.#stored = { version: 3, custom };
 		try {
@@ -41,20 +45,23 @@ class CustomInfoTokens {
 	}
 
 	/**
-	 * Adds a card, or changes an existing one: `characterIds` are the characters it belongs
-	 * to, `asks` what it asks for when shown. Blank text does nothing.
+	 * Adds a card for `game`, or changes an existing one (which keeps its game): `characterIds`
+	 * are the characters it belongs to, `asks` what it asks for when shown, `group` the section
+	 * it is listed in when published in a set. Blank text does nothing.
 	 */
 	save(
 		text: string,
+		game: string,
 		id?: string,
 		options: {
 			characterIds?: readonly CharacterId[];
 			asks?: InfoTokenAsks;
 			answerOnly?: boolean;
+			group?: InfoTokenGroup;
 		} = {}
 	): void {
-		const { characterIds = [] } = options;
-		const clean = text.trim().slice(0, MAX_CUSTOM_TEXT);
+		const { characterIds = [], group } = options;
+		const clean = text.trim().slice(0, MAX_CARD_TEXT);
 		if (!clean) return;
 		// The same checks as reading it back, so a save never holds what a load would drop.
 		const asks = parseAsks(options.asks);
@@ -64,6 +71,8 @@ class CustomInfoTokens {
 			id: at >= 0 ? custom[at].id : `custom-${crypto.randomUUID()}`,
 			text: clean,
 			source: 'custom',
+			game: at >= 0 ? custom[at].game : game,
+			...(group ? { group } : {}),
 			...(asks ? { asks } : {}),
 			...(asks?.value && options.answerOnly ? { answerOnly: true as const } : {}),
 			...(characterIds.length ? { characterIds: [...characterIds] } : {})

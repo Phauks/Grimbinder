@@ -24,6 +24,7 @@
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import WorkshopAchievements from './WorkshopAchievements.svelte';
+	import WorkshopCards from './WorkshopCards.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
 	import { saveBackground } from '#lib/features/board/backgrounds.ts';
@@ -57,7 +58,7 @@
 		takeDown
 	} from './workshop-api.ts';
 	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
-	import { gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
+	import { countLabel, gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -319,17 +320,13 @@
 			<dd>{typeName(i.game, i.type)}</dd>
 		{/if}
 		{#if i.count !== undefined}
-			<dt>
-				{i.kind === 'sound-pack'
-					? t('workshop.fact.sounds')
-					: i.kind === 'achievements'
-						? t('achievements.title')
-						: t('library.characters')}
-			</dt>
+			<dt>{countLabel(i.kind)}</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
-		<dt>{t('workshop.fact.players')}</dt>
-		<dd>{playersText(i)}</dd>
+		{#if i.kind !== 'info-tokens'}
+			<dt>{t('workshop.fact.players')}</dt>
+			<dd>{playersText(i)}</dd>
+		{/if}
 		<dt>{t('workshop.fact.version')}</dt>
 		<dd class="num" data-testid="workshop-version">{intl.number(i.version)}</dd>
 		<dt>{t('workshop.fact.updated')}</dt>
@@ -535,6 +532,10 @@
 				<NoneState />
 			{/if}
 		</PageSection>
+
+		{#if page.item.kind === 'info-tokens'}
+			<WorkshopCards id={page.item.id} count={page.item.count} />
+		{/if}
 
 		{#if page.item.kind === 'achievements'}
 			<WorkshopAchievements id={page.item.id} count={page.item.count} />

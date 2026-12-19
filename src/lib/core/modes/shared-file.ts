@@ -1,13 +1,15 @@
 /**
  * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
  * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
- * rule, script, character, character collection, art pack, background, achievements set or laurel someone else made is read by the app's own
+ * rule, script, character, character collection, art pack, background, achievements set, laurel or
+ * info token set someone else made is read by the app's own
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
+import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
@@ -29,7 +31,8 @@ export const SHARED_KINDS = [
 	'background',
 	'sound-pack',
 	'achievements',
-	'laurel'
+	'laurel',
+	'info-tokens'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];
 
@@ -96,6 +99,13 @@ export function checkSharedFile(
 			const read = readArtPack(file);
 			return read.ok
 				? { ok: true, file: read.pack }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+		case 'info-tokens': {
+			// Cards are words and what they ask for, shown as text; nothing in a set is run.
+			const read = readInfoTokenSet(file);
+			return read.ok
+				? { ok: true, file: read.set }
 				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 		case 'background': {

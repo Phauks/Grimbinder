@@ -15,8 +15,10 @@ import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import type { InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -41,7 +43,7 @@ interface Downloaded {
 	version: number;
 	/**
 	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's, the background's, the achievements set's or the laurel's id.
+	 * art pack's, the background's, the achievements set's, the laurel's or the info token set's id.
 	 */
 	ref: string;
 }
@@ -75,6 +77,8 @@ function present(entry: Downloaded): boolean {
 			return characterCollections.get(entry.ref) !== undefined;
 		case 'art-pack':
 			return characterArt.pack(entry.ref) !== undefined;
+		case 'info-tokens':
+			return infoTokenSets.get(entry.ref) !== undefined;
 		case 'background':
 			return libraryBackgrounds.get(entry.ref) !== undefined;
 		case 'sound-pack':
@@ -129,6 +133,18 @@ async function saveArt(file: unknown): Promise<string> {
 	if (!read.ok) throw new AddError(t(`art.problem.${read.problem}`, { where: read.where ?? '' }));
 	await characterArt.add(read.pack, false);
 	return read.pack.id;
+}
+
+/**
+ * A downloaded info token set: kept in the Library and put in play for its game (Trevor,
+ * 2026-12-18: several card sets in play at once); a newer version replaces the older one. It is
+ * kept under the Workshop item's id, as two authors' own cards share theirs (`own-botc`).
+ */
+function saveCards(set: InfoTokenSet, itemId: string, previous: string | undefined): string {
+	const id = `workshop-${itemId}`;
+	if (previous !== undefined && previous !== id) infoTokenSets.remove(previous);
+	infoTokenSets.add({ ...set, id });
+	return id;
 }
 
 async function saveSounds(file: unknown): Promise<string> {
@@ -229,6 +245,8 @@ async function save(
 			return saveCollection(file, previous);
 		case 'art-pack':
 			return saveArt(file);
+		case 'info-tokens':
+			return saveCards(file as InfoTokenSet, download.id, previous);
 		case 'background':
 			// An update keeps the place of the one it replaces.
 			return libraryBackgrounds.save({

@@ -10,11 +10,8 @@
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
-	import {
-		INFO_TOKEN_GROUPS,
-		STANDARD_INFO_TOKENS,
-		type InfoToken
-	} from '#lib/core/data/info-tokens.ts';
+	import { INFO_TOKEN_GROUPS, type InfoToken } from '#lib/core/data/info-tokens.ts';
+	import { builtInInfoTokens, type SetCard } from '#lib/core/data/info-token-sets.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -33,12 +30,19 @@
 	import { plainText } from '#lib/core/text/rich.ts';
 	import { tokenTitle } from './token-title.ts';
 	import type { CharacterCard } from './character-cards.ts';
-	import { MAX_CUSTOM_TEXT, type CustomInfoToken } from './custom-tokens.ts';
+	import { MAX_CARD_TEXT } from '#lib/core/data/info-token-cards.ts';
+	import type { CustomInfoToken } from './custom-tokens.ts';
 	import { customInfoTokens } from './custom-tokens.svelte.ts';
+	import { infoTokenSets } from './info-token-sets.svelte.ts';
 	import InfoTokenText from './InfoTokenText.svelte';
 	import CustomTokenEditor from './CustomTokenEditor.svelte';
 
 	interface Props {
+		/**
+		 * The game whose cards are listed (Trevor, 2026-12-18): its built-in cards, the cards of
+		 * its sets in play, and the Storyteller's own cards for it.
+		 */
+		game: string;
 		/** A card was tapped; `detail` is what was filled into a fill-in card. */
 		onchoose: (token: InfoToken, detail?: string) => void;
 		/** Heading level of the sections. */
@@ -77,6 +81,7 @@
 	}
 
 	let {
+		game,
 		onchoose,
 		level = 2,
 		characterCards,
@@ -94,13 +99,28 @@
 		plainText(a).localeCompare(plainText(b), undefined, { sensitivity: 'base', numeric: true });
 	const alphabetical = <T extends { text: string }>(tokens: readonly T[]) =>
 		[...tokens].sort((a, b) => byWords(a.text, b.text));
-	// A built-in card that belongs to one character sits under Character-Specific instead.
-	const shared = STANDARD_INFO_TOKENS.filter((token) => !token.characterId);
+	const builtIn = $derived(builtInInfoTokens(game));
+	/**
+	 * The cards of the game's sets in play (Trevor, 2026-12-18), each id made its own: two sets
+	 * may use the same id for different cards.
+	 */
+	const setCards = $derived(
+		infoTokenSets
+			.inPlay(game)
+			.flatMap((set) => set.cards.map((card): SetCard => ({ ...card, id: `${set.id}:${card.id}` })))
+	);
+	// A card that belongs to characters sits under Character-Specific instead.
+	const shared = $derived([
+		...builtIn.filter((token) => !token.characterId),
+		...setCards.filter((card) => !card.characterIds?.length)
+	]);
 	// Questions, Actions and Info, by what each card does (Trevor, 2026-12-16).
-	const groups = INFO_TOKEN_GROUPS.map((group) => ({
-		group,
-		tokens: alphabetical(shared.filter((token) => token.group === group))
-	}));
+	const groups = $derived(
+		INFO_TOKEN_GROUPS.map((group) => ({
+			group,
+			tokens: alphabetical(shared.filter((token) => token.group === group))
+		}))
+	);
 
 	/**
 	 * A card that asks for something to fill in (words, a number or one of its answers) asks
@@ -176,13 +196,13 @@
 	}
 
 	const byId = $derived(new Map(characters.map((c) => [c.id, c])));
-	const ownersOf = (token: CustomInfoToken) =>
+	const ownersOf = (token: { characterIds?: readonly CharacterId[] }) =>
 		(token.characterIds ?? []).flatMap((id) => {
 			const character = byId.get(id);
 			return character ? [character] : [];
 		});
 
-	const sorted = $derived(alphabetical(customInfoTokens.list));
+	const sorted = $derived(alphabetical(customInfoTokens.forGame(game)));
 	// A card that belongs to characters sits under Character-Specific instead of Custom.
 	const custom = $derived(sorted.filter((token) => !token.characterIds?.length));
 	const tied = $derived(
@@ -192,9 +212,17 @@
 				(!activeCharacters || token.characterIds.some((id) => activeCharacters.has(id)))
 		)
 	);
+	/** Set cards of characters, while one of them is in play, as the Storyteller's own are. */
+	const tiedSetCards = $derived(
+		setCards.filter(
+			(card) =>
+				card.characterIds?.length &&
+				(!activeCharacters || card.characterIds.some((id) => activeCharacters.has(id)))
+		)
+	);
 	/** Built-in cards of characters on this list (the Harlot's, the Cerenovus's), with their character. */
 	const owned = $derived(
-		STANDARD_INFO_TOKENS.flatMap((token) => {
+		builtIn.flatMap((token) => {
 			const owner = token.characterId ? byId.get(token.characterId) : undefined;
 			return owner && (!activeCharacters || activeCharacters.has(owner.id))
 				? [{ token, owner }]
@@ -210,7 +238,8 @@
 				tieBreak: row.character.name,
 				row,
 				token: undefined,
-				builtIn: undefined
+				builtIn: undefined,
+				setCard: undefined
 			})),
 			...owned.map((builtIn) => ({
 				key: `standard:${builtIn.token.id}`,
@@ -218,7 +247,17 @@
 				tieBreak: builtIn.owner.name,
 				row: undefined,
 				token: undefined,
-				builtIn
+				builtIn,
+				setCard: undefined
+			})),
+			...tiedSetCards.map((setCard) => ({
+				key: `set:${setCard.id}`,
+				words: setCard.text,
+				tieBreak: '',
+				row: undefined,
+				token: undefined,
+				builtIn: undefined,
+				setCard
 			})),
 			...tied.map((token) => ({
 				key: `custom:${token.id}`,
@@ -226,7 +265,8 @@
 				tieBreak: '',
 				row: undefined,
 				token,
-				builtIn: undefined
+				builtIn: undefined,
+				setCard: undefined
 			}))
 		].sort((a, b) => byWords(a.words, b.words) || byWords(a.tieBreak, b.tieBreak))
 	);
@@ -413,6 +453,15 @@
 								onchoose={() => ask(builtIn.token)}
 								onadd={onadd && (() => ask(builtIn.token, true))}
 							/>
+						{:else if item.setCard}
+							{@const setCard = item.setCard}
+							<InfoTokenTile
+								text={setCard.text}
+								asks={setCard.asks}
+								owners={ownersOf(setCard)}
+								onchoose={() => ask(setCard)}
+								onadd={onadd && (() => ask(setCard, true))}
+							/>
 						{:else if item.token}
 							{@render customTile(item.token)}
 						{/if}
@@ -506,7 +555,7 @@
 			bind:value={quickText}
 			bind:wrapLines={quickWrap}
 			label={t('info-tokens.text')}
-			maxlength={MAX_CUSTOM_TEXT}
+			maxlength={MAX_CARD_TEXT}
 			multiline
 			lists
 			display
@@ -534,7 +583,7 @@
 	{/snippet}
 </Dialog>
 
-<CustomTokenEditor bind:this={editor} {characters} />
+<CustomTokenEditor bind:this={editor} {characters} {game} />
 
 <ConfirmDialog
 	bind:open={confirmOpen}

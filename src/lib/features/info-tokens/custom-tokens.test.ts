@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ASKED_CHARACTERS, STANDARD_INFO_TOKENS } from '#lib/core/data/info-tokens.ts';
-import { MAX_CHOICES, parseAsks, parseStoredInfoTokens } from './custom-tokens.ts';
+import { MAX_CHOICES, parseAsks } from '#lib/core/data/info-token-cards.ts';
+import { parseStoredInfoTokens } from './custom-tokens.ts';
 
 describe('stored custom info tokens', () => {
 	it('reads text as stored, bold staying bold', () => {

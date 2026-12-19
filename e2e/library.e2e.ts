@@ -526,6 +526,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Art packs',
 		'Achievements',
 		'Laurels',
+		'Info token sets',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
