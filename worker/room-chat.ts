@@ -67,7 +67,8 @@ function tell(sockets: ChatSocket[], to: Iterable<string>, message: VoiceServerM
 
 /**
  * `sender` typed, changed or reacted to a line: passes it on, or tells the sender it can't go
- * (voice off, not allowed now, too fast, empty, or a line the room no longer knows). The
+ * (voice off, not allowed now, too fast, empty, or a line the room no longer knows). With
+ * nobody else to read it, it still reaches the sender, as in any chat. The
  * spectators' chat goes to the Storyteller and every spectator, never to a seat; a private
  * message only to its two people.
  */
@@ -131,7 +132,6 @@ export async function relayChat(
 					: chatRecipients(voice, roster, sender, everyone))
 		])
 	];
-	if (to.length === 1) return refuse();
 	const line: ChatMessage = {
 		id: crypto.randomUUID().slice(0, 12),
 		from: sender,
