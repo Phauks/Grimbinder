@@ -180,19 +180,20 @@ test('modes and rules stack on New game, which shows their conflicts', async ({ 
 	const line = modesPanel(page).getByTestId('modes-conflicts');
 	// The line is kept, so nothing moves when a conflict shows.
 	await expect(line).toBeHidden();
-	const before = (await modesPanel(page).getByTestId('mode-about').boundingBox())!.y;
+	// Measured from the top of the page: opening the dialog scrolls the button into view.
+	const top = async () =>
+		(await modesPanel(page).getByTestId('mode-about').boundingBox())!.y +
+		(await page.evaluate(() => scrollY));
+	const before = await top();
 	await pickModes(page, 'Sushi Buffet (Beta)', 'Whale Buffet (Beta)');
 	await expect(modesAndRules(page)).toHaveText(/^\s*Sushi Buffet, Whale Buffet\s*2$/);
 	await expect(line).toBeVisible();
 	await expect(line).toContainText(/conflicts: Sushi Buffet and Whale Buffet both change “[^”]+”/);
-	expect((await modesPanel(page).getByTestId('mode-about').boundingBox())!.y).toBeCloseTo(
-		before,
-		0
-	);
+	expect(await top()).toBeCloseTo(before, 0);
 	// The first mode is the game's: its About and settings show.
-	await expect(modesPanel(page).getByTestId('inspect-about')).toContainText(
-		'three drafted characters'
-	);
+	await expect(
+		modesPanel(page).getByTestId('mode-about').getByTestId('inspect-about')
+	).toContainText('three drafted characters');
 	// The dialog lists the conflicts first, each side with its own switch.
 	const picks = await openModesAndRules(page);
 	const conflicts = picks.getByTestId('rule-conflicts');
@@ -1898,7 +1899,7 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	// Trevor, 2026-12-17: "i don't want these floating" (option A, Cards), and "only dropdown
 	// for collection, script becomes a list, because it gets previewed next to it".
 	await page.goto('/new');
-	for (const name of ['Game', 'Host', 'Players', 'Game mode', 'Script', 'Script preview']) {
+	for (const name of ['Game', 'Host', 'Players', 'Modes and rules', 'Script', 'Script preview']) {
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 	}
 	const list = page.getByTestId('script-list');
