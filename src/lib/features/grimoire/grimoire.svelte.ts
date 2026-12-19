@@ -19,6 +19,8 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import type { Alignment, CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { outsideTheBag } from '#lib/core/data/ruleset/ports.ts';
 import { keepIconsOffline } from '#lib/features/offline/keep-offline.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import type { CounterTime } from '#lib/core/data/parts/counter.ts';
@@ -88,13 +90,10 @@ export class Grimoire {
 		// Icons are stored only once shown; store the ones this game may need mid-game, so
 		// the Traveller and Fabled pickers and an older game's script work offline.
 		const onScript = scriptCharacterIds(open.game.script);
+		const ruleset = rulesetOf(open.game.script);
 		keepIconsOffline(
 			[...open.characters.values()].filter(
-				(c) =>
-					c.type === 'traveller' ||
-					c.type === 'fabled' ||
-					c.type === 'loric' ||
-					onScript.includes(c.id)
+				(c) => outsideTheBag(ruleset, c.type) || onScript.includes(c.id)
 			)
 		);
 	}

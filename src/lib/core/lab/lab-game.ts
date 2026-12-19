@@ -29,6 +29,8 @@ import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { typeRole } from '#lib/core/data/ruleset/ports.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 
 /**
  * The lab's characters: the official data, plus any custom characters made on this device
@@ -55,8 +57,6 @@ export interface LabOpponent {
 	jinxes: Jinx[];
 }
 
-/** The types that go in the game's Fabled and Loric, never on a seat. */
-const RULE_TYPES: readonly CharacterType[] = ['fabled', 'loric'];
 const GOOD_TYPES: readonly CharacterType[] = ['townsfolk', 'outsider'];
 const BLUFFS = 3;
 
@@ -179,10 +179,9 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 	const character = (id: CharacterId): Character | undefined => data.byId.get(id);
 	const typeOf = (id: CharacterId) => character(id)?.type;
 	const wanted = [...setup.locked, ...(setup.opponent ? [setup.opponent] : [])];
-	const ruleCharacters = wanted.filter((id) => {
-		const type = typeOf(id);
-		return type !== undefined && RULE_TYPES.includes(type);
-	});
+	const ruleCharacters = wanted.filter(
+		(id) => typeRole(setup.ruleset ?? BOTC, typeOf(id)) === 'rule'
+	);
 	const notDealt = (id: CharacterId) => {
 		const c = character(id);
 		return c !== undefined && isNotDealt(c);
