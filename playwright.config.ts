@@ -73,6 +73,11 @@ export default defineConfig({
 		// the tablet took 158 s instead of 205 s (Trevor, 2026-12-18: animation tests keep them).
 		// A test of an animation turns them back on with `withMotion` (e2e/motion.ts).
 		reducedMotion: 'reduce',
+		// No service worker unless a test asks for one (test.use({ serviceWorkers: 'allow' })):
+		// each new phone or tablet context installed it and stored the whole offline copy,
+		// about 1,300 files, through the one local server while the test ran. A joining phone's
+		// first screen then took 7 to 8 s, and room.e2e.ts on the phone ran 3.9 min, not 3.2.
+		serviceWorkers: 'block',
 		baseURL: `http://localhost:${PORT}`,
 		launchOptions: { executablePath },
 		// Recording a trace costs every test about a sixth of its time (grimoire-day on the tablet:
