@@ -20,6 +20,9 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
+	import EditRulesSheet from '#lib/features/join-rules/EditRulesSheet.svelte';
+	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
+	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 	import {
 		formatGroupCode,
 		groupLink,
@@ -43,6 +46,7 @@
 	let people = $state<GroupMembersResponse>();
 	let busy = $state(false);
 	let confirmOpen = $state(false);
+	let editingRules = $state(false);
 	let sharing = $state(false);
 
 	onMount(() => void groups.load());
@@ -82,6 +86,16 @@
 		void change(async () => {
 			people = await task();
 			await groups.load();
+		});
+	}
+
+	/** The owner's rules for the group (core/join-rules); none when saved empty. */
+	function saveRules(rules: JoinRulesText | null): void {
+		if (!code) return;
+		const asked = code;
+		void change(async () => {
+			await groups.setRules(asked, rules);
+			editingRules = false;
 		});
 	}
 
@@ -166,6 +180,21 @@
 			</PageSection>
 			<!-- Games scheduled ahead in this group (plan M117), under Games now. -->
 			<ComingUp list={{ group: group.code }} level={2} />
+			<!-- What members accepted to join, and what the next asker reads (Trevor, 2026-12-18). -->
+			<PageSection title={t('join-rules.title')} collapsible storageKey="groups.rules">
+				{#snippet aside()}
+					{#if owner}
+						<IconButton
+							icon="edit"
+							label={t('join-rules.edit')}
+							onclick={() => (editingRules = true)}
+						/>
+					{/if}
+				{/snippet}
+				{#if group.rules}<JoinRulesView rules={group.rules} updated />{:else}<NoneState
+						testid="group-rules-none"
+					/>{/if}
+			</PageSection>
 			{#if owner}
 				<PageSection title={t('groups.requestsTitle')}>
 					{#if people}
@@ -214,6 +243,17 @@
 		/>
 	{/if}
 </Dialog>
+
+{#if group && owner}
+	<EditRulesSheet
+		bind:open={editingRules}
+		title={t('join-rules.groupTitle')}
+		name={group.name}
+		rules={group.rules}
+		{busy}
+		onSave={saveRules}
+	/>
+{/if}
 
 {#if group}
 	{@const { name } = group}

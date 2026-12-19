@@ -60,6 +60,11 @@ export type ClientMessage =
 			inbox?: boolean;
 			/** From a Public Town: it draws the board in the Storyteller's shape (`town-shape`). */
 			shape?: boolean;
+			/**
+			 * From a player new to a listed room: the time of the listing's rules it accepted
+			 * (core/join-rules); turned away with `rules` when they aren't the rules now.
+			 */
+			rules?: number;
 	  }
 	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
 	| { type: 'town-shape'; on: boolean }
@@ -476,6 +481,7 @@ export type ServerMessage =
  * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
  * this Public Town display.
  * `sign-in`: the game is in Public games, which only signed-in people can join.
+ * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  */
 export type RefusedReason =
-	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in';
+	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'rules';

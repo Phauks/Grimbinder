@@ -1,5 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
+	acceptsJoinRules,
+	parseJoinRules,
+	type JoinRules
+} from '../../src/lib/core/join-rules/join-rules.ts';
+import {
 	GROUP_GAME_TTL_MS,
 	MAX_GROUP_MEMBERS,
 	MAX_GROUP_REQUESTS
@@ -51,6 +56,12 @@ export class FriendGroup extends DurableObject {
 			CREATE TABLE IF NOT EXISTS member (id TEXT PRIMARY KEY, joined_at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS request (id TEXT PRIMARY KEY, asked_at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS notify (id TEXT PRIMARY KEY);
+			CREATE TABLE IF NOT EXISTS rules (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				text TEXT NOT NULL,
+				template TEXT,
+				at INTEGER NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS room (
 				room TEXT PRIMARY KEY,
 				storyteller TEXT NOT NULL,
@@ -92,14 +103,42 @@ export class FriendGroup extends DurableObject {
 		return this.sql.exec('SELECT 1 FROM request WHERE id = ?', id).toArray().length > 0;
 	}
 
+	/** The rules people accept to join (core/join-rules); undefined when the owner set none. */
+	async rules(): Promise<JoinRules | undefined> {
+		const row = this.sql
+			.exec<{ text: string; template: string | null; at: number }>(
+				'SELECT text, template, at FROM rules'
+			)
+			.toArray()[0];
+		return row ? parseJoinRules({ ...row, template: row.template ?? undefined }) : undefined;
+	}
+
+	/** The owner's rules, already checked and stamped (`stampJoinRules`), or none. */
+	async setRules(rules: JoinRules | undefined): Promise<void> {
+		this.sql.exec('DELETE FROM rules');
+		if (!rules) return;
+		this.sql.exec(
+			'INSERT INTO rules (id, text, template, at) VALUES (1, ?, ?, ?)',
+			rules.text,
+			rules.template ?? null,
+			rules.at
+		);
+	}
+
 	/**
 	 * Asks to join (plan M119): the owner answers. 'member' when already in, 'missing' with no
-	 * group by this code, 'full' at the member limit or with too many requests waiting.
+	 * group by this code, 'full' at the member limit or with too many requests waiting, 'rules'
+	 * when `accepted` isn't the time of the group's rules now (a newcomer must read them).
 	 */
-	async ask(id: string, now: number): Promise<'asked' | 'member' | 'missing' | 'full'> {
+	async ask(
+		id: string,
+		now: number,
+		accepted?: unknown
+	): Promise<'asked' | 'member' | 'missing' | 'full' | 'rules'> {
 		const info = await this.info();
 		if (!info) return 'missing';
 		if (await this.isMember(id)) return 'member';
+		if (!acceptsJoinRules(await this.rules(), accepted)) return 'rules';
 		if (await this.hasAsked(id)) return 'asked';
 		if (info.members >= MAX_GROUP_MEMBERS || info.requests >= MAX_GROUP_REQUESTS) return 'full';
 		this.sql.exec('INSERT INTO request (id, asked_at) VALUES (?, ?)', id, now);

@@ -5,6 +5,7 @@
  */
 import { authorLogo, editionLogo, OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 import { REMOVED_PROBE_HEADER, type RoomPreview } from '#lib/core/sync/room.ts';
+import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 
 export interface GamePreview {
@@ -16,6 +17,8 @@ export interface GamePreview {
 	seated?: number;
 	/** The Storyteller removed this phone from the game (plan J37): joining is turned away. */
 	removed?: boolean;
+	/** A game in Public games with rules to accept before joining (core/join-rules). */
+	joinRules?: { name: string; rules: JoinRules };
 }
 
 /** `undefined` when no open room has the code. Throws when the Worker can't be reached. */
@@ -46,5 +49,6 @@ export function toGamePreview(preview: RoomPreview): GamePreview | undefined {
 		game.seated = preview.seated ?? 0;
 	}
 	if (preview.removed) game.removed = true;
+	if (preview.joinRules) game.joinRules = preview.joinRules;
 	return game;
 }
