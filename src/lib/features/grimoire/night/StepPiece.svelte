@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
-	import { NIGHT_MARKERS, type NightMarker, type PlayerName } from '#lib/core/data/index.ts';
+	import { NIGHT_MARKERS, type PlayerName } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import type { RowMarker } from '#lib/features/characters/character-templates.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
@@ -26,8 +26,9 @@
 
 	let { step, ...piece }: Props = $props();
 
-	const isMarker = (id: string): id is NightMarker =>
-		(NIGHT_MARKERS as readonly string[]).includes(id);
+	/** Drawn as a marker token: the sheet's markers, and a game's own team info steps. */
+	const isMarker = (s: NamedStep): boolean =>
+		(NIGHT_MARKERS as readonly string[]).includes(s.id) || s.team !== undefined;
 	/** The steps the Glossary has an entry for, with its term id (Trevor, 2026-10-18). */
 	const GLOSSARY_STEPS: Readonly<Record<string, string>> = {
 		dusk: 'dusk',
@@ -40,7 +41,10 @@
 		const name = stepName(step);
 		return {
 			name,
-			team: step.id === 'minioninfo' || step.id === 'demoninfo' ? 'evil' : 'neutral',
+			team:
+				step.team === 'evil' || step.id === 'minioninfo' || step.id === 'demoninfo'
+					? 'evil'
+					: 'neutral',
 			picture,
 			info:
 				step.id in GLOSSARY_STEPS ? () => glossaryDialog.show(GLOSSARY_STEPS[step.id]) : undefined,
@@ -50,7 +54,7 @@
 </script>
 
 {#snippet picture()}
-	{#if isMarker(step.id)}<MarkerToken marker={step.id} fill label="" />{:else}<span
+	{#if isMarker(step)}<MarkerToken marker={step.id} title={step.title} fill label="" />{:else}<span
 			class="marker-icon"><Icon name={MARKER_ICONS[step.id] ?? 'night'} /></span
 		>{/if}
 {/snippet}

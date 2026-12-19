@@ -5,6 +5,7 @@
  * the whole-game tests; the step names and icons stay with the board (refactor review G1).
  */
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { teamInfoStep, teamInfoSteps } from './team-info.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { DeadKeepAbilities } from '#lib/core/data/character-rules.ts';
@@ -205,15 +206,19 @@ export const tonight = (game: Game): Night =>
 
 /**
  * Who wakes for a step, for "Empath · Sam" and the seats marked on the board: the holder of
- * the step's character, or for Minion info and Demon info every player who really is a
- * Minion or the Demon (Trevor, 2026-10-16), so a Drunk never shows as one.
+ * the step's character, or for a team info step (Minion info, Demon info) every player who
+ * really is of its types (Trevor, 2026-10-16), so a Drunk never shows as one.
  */
 export function stepHolders(game: Game, step: NightStep, characters: CharacterLookup): SeatId[] {
-	const wakes = step.id === 'minioninfo' ? 'minion' : step.id === 'demoninfo' ? 'demon' : undefined;
+	const wakes =
+		step.kind === 'marker'
+			? teamInfoStep(teamInfoSteps(rulesetOf(game.script)), step.id)?.types
+			: undefined;
 	if (wakes) {
 		return game.seating.filter((s) => {
 			const id = trueCharacter(game, s, characters);
-			return id !== undefined && characters.get(id)?.type === wakes;
+			const type = id === undefined ? undefined : characters.get(id)?.type;
+			return type !== undefined && wakes.includes(type);
 		});
 	}
 	if (step.changed) return [step.changed.seatId];

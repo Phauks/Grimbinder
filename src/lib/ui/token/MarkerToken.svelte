@@ -1,10 +1,14 @@
 <script lang="ts">
-	import type { NightMarker } from '#lib/core/data/index.ts';
-	import { MARKER_TEXT } from '#lib/core/rules/night/night-order.ts';
+	import { MARKER_TEXT, isNightMarker } from '#lib/core/rules/night/night-order.ts';
 
 	interface Props {
-		/** Which night-order step: Dusk, Minion info, Demon info or Dawn. */
-		marker: NightMarker;
+		/**
+		 * Which night-order step: Dusk, Minion info, Demon info or Dawn, or a game's own team info
+		 * step (`team-info.ts`), drawn with its name's first letter.
+		 */
+		marker: string;
+		/** A game's own team info step's name (Werewolf info). */
+		title?: string;
 		/** Fixed size in px, like character tokens. */
 		size?: number;
 		/** Accessible name; defaults to the step's name. Pass '' when a visible name sits beside it. */
@@ -17,8 +21,17 @@
 		fill?: boolean;
 	}
 
-	let { marker, size = 56, label, fill = false }: Props = $props();
-	const name = $derived(label ?? MARKER_TEXT[marker].name);
+	let { marker, title, size = 56, label, fill = false }: Props = $props();
+	const name = $derived(
+		label ?? (isNightMarker(marker) ? MARKER_TEXT[marker].name : (title ?? marker))
+	);
+	const letter = $derived(
+		marker === 'minioninfo'
+			? 'M'
+			: marker === 'demoninfo'
+				? 'D'
+				: (title ?? marker).charAt(0).toLocaleUpperCase()
+	);
 	// Our own art (Trevor, 2026-10-16): the same parchment face as a character token, with a
 	// simple glyph. Dusk: the sun sinking under the horizon below the first stars. Dawn: the sun
 	// rising with its rays. Minion info and Demon info: a red M and a red D (Trevor, 2026-10-28).
@@ -71,7 +84,7 @@
 				y="52"
 				font-size="60"
 				text-anchor="middle"
-				dominant-baseline="central">{marker === 'minioninfo' ? 'M' : 'D'}</text
+				dominant-baseline="central">{letter}</text
 			>
 		{/if}
 		{#if marker === 'dusk' || marker === 'dawn'}

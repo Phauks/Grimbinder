@@ -12,6 +12,7 @@ import {
 	communicationOf,
 	modeOf,
 	reaches,
+	silenced,
 	STORYTELLER,
 	TOWN,
 	type VoiceMember,
@@ -117,6 +118,8 @@ export function canChat(voice: VoiceState, members: readonly VoiceMember[], who:
 	const member = members.find((m) => m.memberId === who);
 	if (!member) return false;
 	if (inCall(voice, who)) return true;
+	// The game's dead may not speak: only in the Storyteller's call, where only they read it.
+	if (silenced(voice, members, who)) return false;
 	if (mode === 'call') return false;
 	return member.seated || voice.spectatorsSpeak === true;
 }

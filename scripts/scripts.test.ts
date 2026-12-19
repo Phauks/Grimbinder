@@ -55,11 +55,16 @@ describe('generate-character-icons', () => {
 });
 
 describe('generate-parts-catalogue', () => {
-	it('docs/rules-parts.md matches the parts (run `npm run parts:catalogue`)', () => {
-		const onDisk = readFileSync(new URL('../docs/rules-parts.md', import.meta.url), 'utf8');
-		expect(onDisk).toBe(catalogue());
-		// It reads every rules file: about 3 s alone, past the 5 s default under the full suite.
-	}, 30_000);
+	// Building the catalogue reads every part, which takes over 5 s while the whole suite runs
+	// on a 4-core machine (the pre-push hook).
+	it(
+		'docs/rules-parts.md matches the parts (run `npm run parts:catalogue`)',
+		{ timeout: 30_000 },
+		() => {
+			const onDisk = readFileSync(new URL('../docs/rules-parts.md', import.meta.url), 'utf8');
+			expect(onDisk).toBe(catalogue());
+		}
+	);
 });
 
 describe('check-knip-prod', () => {

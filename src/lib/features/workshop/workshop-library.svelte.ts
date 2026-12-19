@@ -11,6 +11,8 @@ import { readLaurelFile } from '#lib/core/frames/index.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { loadScript } from '#lib/core/data/script.ts';
+import type { CharacterId } from '#lib/core/data/index.ts';
+import type { GameData } from '#lib/core/data/game-data.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
@@ -72,34 +74,7 @@ if (typeof window !== 'undefined') void restoreScripts();
 
 /** Whether what `entry` points at is still on this device. */
 function present(entry: Downloaded): boolean {
-	switch (entry.kind) {
-		case 'script':
-			return recentScripts.list.some((s) => s.scriptId === entry.ref);
-		case 'game-mode':
-			return customModes.list.some((m) => m.id === entry.ref);
-		case 'special-rule':
-			return customRules.list.some((r) => r.id === entry.ref);
-		case 'character':
-			return savedCharacters.get(entry.ref) !== undefined;
-		case 'collection':
-			return characterCollections.get(entry.ref) !== undefined;
-		case 'art-pack':
-			return characterArt.pack(entry.ref) !== undefined;
-		case 'info-tokens':
-			return infoTokenSets.get(entry.ref) !== undefined;
-		case 'background':
-			return libraryBackgrounds.get(entry.ref) !== undefined;
-		case 'sound-pack':
-			return soundPacks.pack(entry.ref) !== undefined;
-		case 'achievements':
-			return achievementSets.get(entry.ref) !== undefined;
-		case 'laurel':
-			return libraryLaurels.get(entry.ref) !== undefined;
-		case 'connector':
-			return libraryConnectors.get(entry.ref) !== undefined;
-		case 'game':
-			return customGames.list.some((g) => g.id === entry.ref);
-	}
+	return LIBRARY_KINDS[entry.kind].has(entry.ref);
 }
 
 /**
@@ -182,6 +157,122 @@ function saveLaurel(file: unknown): string {
 	libraryLaurels.add(read.laurel);
 	return read.laurel.id;
 }
+
+/** What a kind's save is given: the checked file's context. */
+interface SaveContext {
+	data: GameData;
+	known: ReadonlySet<CharacterId>;
+	download: WorkshopDownload;
+	/** Where an older version of the item went, which this one replaces. */
+	previous: string | undefined;
+}
+
+/** Where one kind of Workshop item lives in the Library. */
+interface LibraryKind {
+	/** Whether the Library still holds what `ref` points at. */
+	has(ref: string): boolean;
+	/** Puts the checked file where the kind lives; where it went. */
+	save(file: unknown, context: SaveContext): string | Promise<string>;
+	/**
+	 * What the Library keeps by the id the file's author gave it, so a download asks before
+	 * replacing another with the same id (security review W6).
+	 */
+	keptBy?: () => readonly { id: string; name: string }[];
+}
+
+/** Each kind's place in the Library, one entry per kind. */
+const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
+	script: {
+		has: (ref) => recentScripts.list.some((s) => s.scriptId === ref),
+		async save(file, { data, download, previous }) {
+			const script = loadScript(file, data).script;
+			if (!script) throw new AddError(t('workshop.notAScript'));
+			await chooseScript(script, {
+				kind: 'workshop',
+				id: download.id,
+				workshopVersion: download.version
+			});
+			const saved = currentScript.saved;
+			if (!saved) throw new AddError(t('workshop.downloadFailed'));
+			// The older version goes: the Library keeps one copy of each item.
+			if (previous !== undefined && previous !== saved.scriptId) await forgetScript(previous);
+			return saved.scriptId;
+		}
+	},
+	'game-mode': {
+		has: (ref) => customModes.list.some((m) => m.id === ref),
+		save(file, { known }) {
+			const added = customModes.add(JSON.stringify(file), known);
+			if (!added.ok) throw new AddError(added.issues[0]);
+			return added.mode.id;
+		},
+		keptBy: () => customModes.list
+	},
+	'special-rule': {
+		has: (ref) => customRules.list.some((r) => r.id === ref),
+		save(file, { known }) {
+			const added = customRules.add(file, known);
+			if (!added.ok) throw new AddError(added.issues[0]);
+			return added.rule.id;
+		},
+		keptBy: () => customRules.list
+	},
+	character: {
+		has: (ref) => savedCharacters.get(ref) !== undefined,
+		save: (file, { previous }) =>
+			savedCharacters.save(fieldsFromEntry(file as HomebrewEntry), previous)
+	},
+	collection: {
+		has: (ref) => characterCollections.get(ref) !== undefined,
+		save: (file, { previous }) => saveCollection(file, previous)
+	},
+	'art-pack': {
+		has: (ref) => characterArt.pack(ref) !== undefined,
+		save: (file) => saveArt(file),
+		keptBy: () => characterArt.packs
+	},
+	'info-tokens': {
+		has: (ref) => infoTokenSets.get(ref) !== undefined,
+		save: (file, { download, previous }) => saveCards(file as InfoTokenSet, download.id, previous)
+	},
+	background: {
+		has: (ref) => libraryBackgrounds.get(ref) !== undefined,
+		// An update keeps the place of the one it replaces.
+		save: (file, { download, previous }) =>
+			libraryBackgrounds.save({
+				...(file as BackgroundFile),
+				id: previous ?? `workshop-${download.id}`
+			})
+	},
+	'sound-pack': {
+		has: (ref) => soundPacks.pack(ref) !== undefined,
+		save: (file) => saveSounds(file)
+	},
+	achievements: {
+		has: (ref) => achievementSets.get(ref) !== undefined,
+		save: (file) => saveAchievements(file)
+	},
+	laurel: {
+		has: (ref) => libraryLaurels.get(ref) !== undefined,
+		save: (file) => saveLaurel(file)
+	},
+	connector: {
+		has: (ref) => libraryConnectors.get(ref) !== undefined,
+		// Kept by its item, since its list is read through the item.
+		save: (file, { download }) =>
+			libraryConnectors.save(download.id, download.version, file as ConnectorFile)
+	},
+	game: {
+		has: (ref) => customGames.list.some((g) => g.id === ref),
+		// Kept with the games made on this device, so New game lists it (2026-12-19).
+		save(file, { known }) {
+			const added = customGames.add(file, known);
+			if (!added.ok) throw new AddError(added.issues[0]);
+			return added.game.id;
+		},
+		keptBy: () => customGames.list
+	}
+};
 
 /** The version of item `id` in the Library, or undefined when it isn't there. */
 export function libraryVersion(id: string): number | undefined {
@@ -274,76 +365,14 @@ async function save(
 	const checked = checkSharedFile(kind, download.file, data, known);
 	if (!checked.ok) throw new AddError(checked.issues.join('\n'));
 	const { file } = checked;
-	// Modes, rules and art packs are kept by the id their author gave the file.
+	const where = LIBRARY_KINDS[kind];
+	// Modes, rules, art packs and games are kept by the id their author gave the file.
 	const fileId = (file as { id?: unknown }).id;
-	if (!replace && typeof fileId === 'string') {
-		const existing =
-			kind === 'game-mode'
-				? otherUnder(customModes.list, fileId, previous)
-				: kind === 'special-rule'
-					? otherUnder(customRules.list, fileId, previous)
-					: kind === 'art-pack'
-						? otherUnder(characterArt.packs, fileId, previous)
-						: kind === 'game'
-							? otherUnder(customGames.list, fileId, previous)
-							: undefined;
+	if (!replace && typeof fileId === 'string' && where.keptBy) {
+		const existing = otherUnder(where.keptBy(), fileId, previous);
 		if (existing !== undefined) throw new ReplaceError(existing);
 	}
-	switch (kind) {
-		case 'script': {
-			const script = loadScript(file, data).script;
-			if (!script) throw new AddError(t('workshop.notAScript'));
-			await chooseScript(script, {
-				kind: 'workshop',
-				id: download.id,
-				workshopVersion: download.version
-			});
-			const saved = currentScript.saved;
-			if (!saved) throw new AddError(t('workshop.downloadFailed'));
-			// The older version goes: the Library keeps one copy of each item.
-			if (previous !== undefined && previous !== saved.scriptId) await forgetScript(previous);
-			return saved.scriptId;
-		}
-		case 'game-mode': {
-			const added = customModes.add(JSON.stringify(file), known);
-			if (!added.ok) throw new AddError(added.issues[0]);
-			return added.mode.id;
-		}
-		case 'special-rule': {
-			const added = customRules.add(file, known);
-			if (!added.ok) throw new AddError(added.issues[0]);
-			return added.rule.id;
-		}
-		case 'character':
-			return savedCharacters.save(fieldsFromEntry(file as HomebrewEntry), previous);
-		case 'collection':
-			return saveCollection(file, previous);
-		case 'art-pack':
-			return saveArt(file);
-		case 'info-tokens':
-			return saveCards(file as InfoTokenSet, download.id, previous);
-		case 'background':
-			// An update keeps the place of the one it replaces.
-			return libraryBackgrounds.save({
-				...(file as BackgroundFile),
-				id: previous ?? `workshop-${download.id}`
-			});
-		case 'sound-pack':
-			return saveSounds(file);
-		case 'achievements':
-			return saveAchievements(file);
-		case 'laurel':
-			return saveLaurel(file);
-		case 'connector':
-			// Kept by its item, since its list is read through the item.
-			return libraryConnectors.save(download.id, download.version, file as ConnectorFile);
-		case 'game': {
-			// Kept with the games made on this device, so New game lists it (2026-12-19).
-			const added = customGames.add(file, known);
-			if (!added.ok) throw new AddError(added.issues[0]);
-			return added.game.id;
-		}
-	}
+	return where.save(file, { data, known, download, previous });
 }
 
 /**

@@ -11,7 +11,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { isKept, setKept } from './workshop-library.svelte.ts';
-	import { KIND_ICON } from './workshop-text.ts';
+	import { kindIcon } from './workshop-text.ts';
 	import { updates, type UpdateRow } from './workshop-updates.svelte.ts';
 
 	/**
@@ -73,7 +73,7 @@
 			{#each updates.rows as row (row.id)}
 				{@const kept = isKept(row.id)}
 				<li class="row">
-					<span class="icon"><Icon name={KIND_ICON[row.kind]} /></span>
+					<span class="icon"><Icon name={kindIcon(row.kind)} /></span>
 					<a class="what" href={resolve('/workshop/[id]', { id: row.id })}>
 						<span class="name">{row.name}</span>
 						<span class="muted">
