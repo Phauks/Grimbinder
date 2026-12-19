@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TESTS, bundledContext } from './bundled.ts';
-import { parseItemTests } from './format.ts';
-import { runItemTest } from './run.ts';
+import { parseItemTests } from '#lib/core/item-tests/format.ts';
+import { runItemTest } from '#lib/core/item-tests/run.ts';
 
 it('finds the bundled tests files', () => {
 	expect(Object.keys(BUNDLED_TESTS).length).toBeGreaterThan(0);

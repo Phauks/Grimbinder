@@ -12,8 +12,8 @@ import {
 } from '#lib/core/data/index.ts';
 import { testScript } from '#lib/core/model/fixtures.test-support.ts';
 import { committedGameData } from '../committed-data.ts';
-import type { TestScript } from './format.ts';
-import type { ItemTestContext } from './run.ts';
+import type { TestScript } from '#lib/core/item-tests/format.ts';
+import type { ItemTestContext } from '#lib/core/item-tests/run.ts';
 
 /** Every bundled tests file, by its path from the repo root. */
 export const BUNDLED_TESTS: Record<string, unknown> = import.meta.glob(

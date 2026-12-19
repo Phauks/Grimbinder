@@ -8,7 +8,7 @@ import { plainGame, testCharacters as characters } from '#lib/core/model/fixture
 import { withCharacterChangeSteps } from './character-changes.ts';
 import type { NightStep } from './night-order.ts';
 import { nightTextSegments } from './night-text.ts';
-import { nightTextPlain } from '#lib/core/testing/plain-text.ts';
+import { nightTextPlain } from '#lib/core/item-tests/plain-text.ts';
 
 const marker = (id: string, afterDawn = false): NightStep => ({
 	id,

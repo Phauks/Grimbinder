@@ -4,7 +4,8 @@
  * empty list is a pass. A step the engine refuses fails the test, naming the step.
  */
 import type { GameData, Script } from '#lib/core/data/index.ts';
-import { scenario, type Scenario } from '../scenario.ts';
+import { characterLookup } from '#lib/core/model/characters.ts';
+import { castScenario, type Scenario } from './table.ts';
 import { meets } from './compare.ts';
 import { isCheck, type ItemTest } from './format.ts';
 import type { ArgSpec } from './format.ts';
@@ -23,7 +24,7 @@ export interface ItemTestContext {
 export function runItemTest(test: ItemTest, context: ItemTestContext): string[] {
 	let at: Scenario | undefined;
 	try {
-		at = test.cast ? scenario(test.cast, { script: context.script }) : undefined;
+		at = test.cast ? castScenario(test.cast, context.script, characterLookup(context.data, context.script)) : undefined;
 	} catch (error) {
 		return [`the cast could not be seated: ${message(error)}`];
 	}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bundledContext } from './bundled.ts';
+import { bundledContext } from '#lib/core/testing/item-tests/bundled.ts';
 import { equal, matches, meets } from './compare.ts';
 import { parseItemTests, type ItemTest } from './format.ts';
 import { runItemTest } from './run.ts';
