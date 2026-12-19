@@ -6,6 +6,7 @@
  * round. The board shows them; the Storyteller decides (warn, never lock).
  */
 import { isDemonType } from '#lib/core/rules/demon-type.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type {
 	CharacterRules,
 	DeadKeepAbilities,
@@ -44,11 +45,12 @@ export function ruleSources(
 	characters: CharacterLookup,
 	files: readonly RuleFile[]
 ): RuleSource[] {
-	const characterSources = game.ruleCharacters.flatMap((id): RuleSource[] => {
+	const characterSources = ruleCharacterIds(game).flatMap((id): RuleSource[] => {
 		const rules = rulesFor(game, id, characters);
 		return rules ? [{ id, name: characters.get(id)?.name ?? id, rules }] : [];
 	});
-	const kept = game.rules ?? [];
+	// The Fabled and Loric are read above, as characters; the rest are the game's own rules.
+	const kept = (game.rules ?? []).filter((r) => !r.group);
 	const keptIds = new Set(kept.map((r) => r.id));
 	const fileSources = [...kept, ...files.filter((f) => !keptIds.has(f.id))].flatMap(
 		(file): RuleSource[] =>

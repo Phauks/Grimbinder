@@ -123,8 +123,6 @@ export type GameEvent =
 	| { type: 'DayReminderOverrideAdded'; index: number; override: DayReminderOverride }
 	| { type: 'DayReminderOverrideReplaced'; index: number; override: DayReminderOverride }
 	| { type: 'DayReminderOverrideRemoved'; index: number }
-	| { type: 'RuleCharacterAdded'; characterId: CharacterId }
-	| { type: 'RuleCharacterRemoved'; characterId: CharacterId }
 	| { type: 'RuleAdded'; rule: GameRule }
 	| { type: 'RuleRemoved'; ruleId: string }
 	| { type: 'BluffsSet'; set: number; characterIds: CharacterId[] }

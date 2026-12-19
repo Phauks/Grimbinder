@@ -291,10 +291,19 @@ function describeEvent(
 		case 'OverrideSet':
 		case 'OverrideCleared':
 			return [text('Changed an override on '), seatPart(before, event.seatId)];
-		case 'RuleCharacterAdded':
-			return [text('Added '), { kind: 'character', characterId: event.characterId }];
-		case 'RuleCharacterRemoved':
-			return [text('Removed '), { kind: 'character', characterId: event.characterId }];
+		// A Fabled or Loric shows as its character, any other rule by its name.
+		case 'RuleAdded':
+			return [
+				text('Added '),
+				event.rule.group ? { kind: 'character', characterId: event.rule.id } : text(event.rule.name)
+			];
+		case 'RuleRemoved': {
+			const rule = before?.rules?.find((r) => r.id === event.ruleId);
+			return [
+				text('Removed '),
+				!rule || rule.group ? { kind: 'character', characterId: event.ruleId } : text(rule.name)
+			];
+		}
 		case 'RuleReminderAdded':
 			return [
 				{ kind: 'reminder', label: event.reminder.label, characterId: event.reminder.characterId },

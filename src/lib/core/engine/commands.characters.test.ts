@@ -1,5 +1,6 @@
 /** Commands: characters, alignment, death, overrides and rule characters (decide/characters.ts). */
 import { describe, expect, it } from 'vitest';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { codes, newGame, refused, run, warned } from '#lib/core/model/fixtures.test-support.ts';
 import { dispatch, redo, undo } from './log.ts';
 
@@ -341,7 +342,7 @@ describe('rule characters', () => {
 			{ type: 'AddRuleCharacter', characterId: 'djinn' },
 			{ type: 'AddRuleCharacter', characterId: 'bootlegger' }
 		);
-		expect(s.game.ruleCharacters).toEqual(['djinn', 'bootlegger']);
+		expect(ruleCharacterIds(s.game)).toEqual(['djinn', 'bootlegger']);
 		expect(Object.values(s.game.seats).every((seat) => seat.characterId === undefined)).toBe(true);
 		expect(warned(s, ctx, { type: 'AddRuleCharacter', characterId: 'djinn' })).toEqual([
 			'no-change'
@@ -350,7 +351,7 @@ describe('rule characters', () => {
 			'not-rule-character'
 		);
 		const removed = run(s, ctx, { type: 'RemoveRuleCharacter', characterId: 'djinn' });
-		expect(removed.game.ruleCharacters).toEqual(['bootlegger']);
+		expect(ruleCharacterIds(removed.game)).toEqual(['bootlegger']);
 		expect(warned(removed, ctx, { type: 'RemoveRuleCharacter', characterId: 'djinn' })).toEqual([
 			'no-change'
 		]);

@@ -9,6 +9,7 @@
  * event, and alive or dead is who was alive just before it, when the log recorded it.
  */
 import type { JinxCondition, JinxEffect } from '#lib/core/data/jinx-rules.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId, ReminderLabel } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, trueCharacter } from '#lib/core/model/selectors.ts';
@@ -16,7 +17,7 @@ import type { DayEntry, Game, SeatId } from '#lib/core/model/types.ts';
 
 /** What the caller knows of the game: the script, and the board when it has one. */
 export type JinxBoard = Pick<Game, 'script'> &
-	Partial<Pick<Game, 'seating' | 'seats' | 'pastDays' | 'today' | 'ruleCharacters'>>;
+	Partial<Pick<Game, 'seating' | 'seats' | 'pastDays' | 'today' | 'rules'>>;
 
 /** The moment an effect is read at, in place of now. */
 export interface JinxEvent {
@@ -110,7 +111,7 @@ function check(
 		if ('partnerMarked' in c) return carries(playing(partner), self, c.partnerMarked);
 		if ('alive' in c) return playing(c.alive).some(alive);
 		if ('inPlay' in c)
-			return playing(c.inPlay).length > 0 || (board.ruleCharacters ?? []).includes(c.inPlay);
+			return playing(c.inPlay).length > 0 || ruleCharacterIds(board).includes(c.inPlay);
 		const [seats, alignment] =
 			'alignment' in c ? [selfSeats, c.alignment] : [playing(partner), c.partnerAlignment];
 		return seats.some((s) => alignmentOf(board, s) === alignment);

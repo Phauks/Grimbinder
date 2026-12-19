@@ -10,6 +10,7 @@ import {
 	type CharacterId,
 	type CharacterType
 } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { type CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -137,7 +138,7 @@ function ownRegistration(
 				abilityState(game, s, characters).works
 		);
 		// A Fabled has no seat: its tokens work while it is in play.
-		if (!source && !game.ruleCharacters.includes(token.characterId)) continue;
+		if (!source && !ruleCharacterIds(game).includes(token.characterId)) continue;
 		const fixed = rule.asAnything
 			? { alignments: [alignment, ...ALIGNMENTS], types: [type, ...SEATED_TYPES] }
 			: { alignments: rule.alignments ?? [alignment], types: rule.types ?? [type] };

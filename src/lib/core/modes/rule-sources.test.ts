@@ -13,7 +13,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
-import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
+import {
+	castGame,
+	testCharacters as characters,
+	inPlayRules
+} from '#lib/core/model/fixtures.test-support.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import type { Game } from '#lib/core/model/types.ts';
 import {
@@ -149,7 +153,7 @@ describe('rule sources', () => {
 		rules
 	});
 	const withFabled = (game: Game, rules: Character['rules']) => ({
-		game: { ...game, ruleCharacters: ['housefabled'] },
+		game: { ...game, rules: inPlayRules(['housefabled']) },
 		lookup: new Map([...characters, ['housefabled', fabled(rules)]])
 	});
 	const cast = ['imp', 'poisoner', 'chef', 'empath', 'washerwoman'];

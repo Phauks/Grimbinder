@@ -3,6 +3,7 @@
  * for each event type (`reducer.ts` looks them up).
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { Game, ReminderInstance, Seat } from '#lib/core/model/index.ts';
 import { updateSeat, omit, type Reducers } from '#lib/core/engine/reduce/shared.ts';
 
@@ -162,11 +163,11 @@ export const REMINDERS_REDUCERS: Reducers<
 		}));
 	},
 	RuleReminderAdded(game, event) {
-		if (!game.ruleCharacters.includes(event.characterId)) return game;
+		if (!ruleCharacterIds(game).includes(event.characterId)) return game;
 		return withRuleReminder(game, event.characterId, { ...event.reminder });
 	},
 	ReminderMovedToRuleCharacter(game, event) {
-		if (!game.ruleCharacters.includes(event.characterId)) return game;
+		if (!ruleCharacterIds(game).includes(event.characterId)) return game;
 		const held = ruleHoldingReminder(game, event.reminderId);
 		if (held?.characterId === event.characterId) return game;
 		const loose = looseReminder(game, event.reminderId);

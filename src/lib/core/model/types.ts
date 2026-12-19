@@ -674,11 +674,10 @@ export interface Game {
 	seats: Record<SeatId, Seat>;
 	/** Clockwise seating order. Swapping seats (the Matron) reorders this only. */
 	seating: SeatId[];
-	/** Fabled and Loric in play. */
-	ruleCharacters: CharacterId[];
 	/**
-	 * Special rules added in play (M103 step 2), whole files, in the order added: any of them can
-	 * be added or removed at any time, as a Fabled can. Absent while none.
+	 * The special rules in play (M103), whole files, in the order added: the Fabled and Loric
+	 * (`ruleCharacterIds`), and any other rule, each added or removed at any time. Absent while
+	 * none.
 	 */
 	rules?: GameRule[];
 	/**

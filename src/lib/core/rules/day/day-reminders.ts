@@ -12,6 +12,7 @@
  * any generated reminder (hide or reword it) and add their own (`DayReminderOverride`).
  */
 import type { Character, CharacterId, PlayerName } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type {
@@ -227,7 +228,7 @@ export function dayStateFromGame(
 				? [{ ...seat, keepsAbility: true }]
 				: [seat];
 		}),
-		ruleCharacters: game.ruleCharacters,
+		ruleCharacters: ruleCharacterIds(game),
 		...(game.ruleReminders ? { ruleReminders: game.ruleReminders } : {}),
 		character,
 		nominationChoices: game.today.entries.flatMap((e) =>
