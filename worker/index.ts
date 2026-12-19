@@ -1,5 +1,6 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
+import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
 import { handleProfiles } from './friends/scripts.ts';
 import { bloodstarSource, handleBloodstarScript } from './bloodstar.ts';
@@ -79,6 +80,12 @@ const MIRRORED_SOURCES: readonly MirroredSource[] = [
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
+		// Listed in run_worker_first so a former address can retire its service worker.
+		if (url.pathname === '/service-worker.js') {
+			return isFormerHost(url.hostname)
+				? retiringServiceWorkerResponse()
+				: env.ASSETS.fetch(request);
+		}
 		if (url.pathname === '/api/health') {
 			return Response.json({ ok: true });
 		}

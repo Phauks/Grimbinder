@@ -44,7 +44,7 @@ export interface EmailBinding {
 export interface EmailEnv {
 	ENVIRONMENT?: string;
 	EMAIL?: EmailBinding;
-	/** The sending address alone, for example `sign-in@grimbinder.com`. */
+	/** The sending address alone, for example `sign-in@themidnightsaloon.com`. */
 	EMAIL_FROM?: string;
 }
 
