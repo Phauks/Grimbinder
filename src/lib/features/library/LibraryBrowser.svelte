@@ -39,9 +39,8 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import CharacterPane from './CharacterPane.svelte';
 	import CollectionPane from './CollectionPane.svelte';
-	import ModePane from './ModePane.svelte';
-	import ArtPane from './ArtPane.svelte';
-	import { artAt, itemJson, modeAt, storeItems } from './item-files.ts';
+	import StorePane from './StorePane.svelte';
+	import { itemJson, storeItemAt, storeItems } from './item-files.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
 	import FolderNameDialog from './FolderNameDialog.svelte';
@@ -369,12 +368,11 @@
 	const openCollection = $derived(
 		characterCollections.list.find((c) => collectionKey(c.id) === openKey)
 	);
-	const openMode = $derived(modeAt(openKey));
-	const openArt = $derived(artAt(openKey));
+	const openStore = $derived(storeItemAt(openKey));
 	// Closing the pane, or the item going (deleted here or elsewhere), clears it.
 	const paneOpen = {
 		get open() {
-			return !!(openScript || openCharacter || openCollection || openMode || openArt);
+			return !!(openScript || openCharacter || openCollection || openStore);
 		},
 		set open(value: boolean) {
 			if (!value) openKey = undefined;
@@ -662,16 +660,10 @@
 			{inline}
 			onchanged={openItem}
 		/>
-	{:else if openMode}
-		<ModePane
+	{:else if openStore && openKey}
+		<StorePane
 			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			mode={openMode}
-			{inline}
-		/>
-	{:else if openArt}
-		<ArtPane
-			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			pack={openArt}
+			itemKey={openKey}
 			{data}
 			{inline}
 		/>

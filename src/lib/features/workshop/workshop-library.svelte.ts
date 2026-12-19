@@ -4,6 +4,7 @@
  * this device remembers which version of which item each is, so an item's page can say
  * "In your Library".
  */
+import { readAchievementSet } from '#lib/core/achievements/index.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { loadScript } from '#lib/core/data/script.ts';
@@ -11,6 +12,7 @@ import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -23,7 +25,8 @@ import {
 	chooseScript,
 	currentScript,
 	forgetScript,
-	recentScripts
+	recentScripts,
+	restoreScripts
 } from '#lib/features/scripts/current-script.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -34,7 +37,7 @@ interface Downloaded {
 	version: number;
 	/**
 	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's or the background's id.
+	 * art pack's, the background's or the achievements set's id.
 	 */
 	ref: string;
 }
@@ -49,6 +52,9 @@ function read(): Record<string, Downloaded> {
 }
 
 let downloads = $state.raw<Record<string, Downloaded>>(read());
+// A downloaded script is there while the saved scripts hold it, so they are read from storage
+// on any page that asks (an item's page, a public game's Needs), not only the Library's.
+if (typeof window !== 'undefined') void restoreScripts();
 
 /** Whether what `entry` points at is still on this device. */
 function present(entry: Downloaded): boolean {
@@ -67,6 +73,8 @@ function present(entry: Downloaded): boolean {
 			return characterArt.pack(entry.ref) !== undefined;
 		case 'background':
 			return libraryBackgrounds.get(entry.ref) !== undefined;
+		case 'achievements':
+			return achievementSets.get(entry.ref) !== undefined;
 		case 'game':
 			return false;
 	}
@@ -115,10 +123,37 @@ async function saveArt(file: unknown): Promise<string> {
 	return read.pack.id;
 }
 
+/** A downloaded achievements set: kept in the Library, and the Profile reads it (2026-12-18). */
+function saveAchievements(file: unknown): string {
+	const read = readAchievementSet(file);
+	if (!read.ok) {
+		throw new AddError(t(`achievements.problem.${read.problem}`, { where: read.where ?? '' }));
+	}
+	achievementSets.add(read.set);
+	return read.set.id;
+}
+
 /** The version of item `id` in the Library, or undefined when it isn't there. */
 export function libraryVersion(id: string): number | undefined {
 	const entry = downloads[id];
 	return entry && present(entry) ? entry.version : undefined;
+}
+
+/**
+ * The Workshop item, and its version, that the Library's `kind` item `ref` was downloaded as;
+ * undefined for one made on this device or from elsewhere. A room names what its game uses by
+ * it (core/sync/room-needs.ts).
+ */
+export function workshopItemOf(
+	kind: WorkshopKind,
+	ref: string
+): { id: string; version: number } | undefined {
+	for (const [id, entry] of Object.entries(downloads)) {
+		if (entry.kind === kind && entry.ref === ref && present(entry)) {
+			return { id, version: entry.version };
+		}
+	}
+	return undefined;
 }
 
 /** Why a downloaded file couldn't be added. */
@@ -176,6 +211,8 @@ async function save(
 				...(file as BackgroundFile),
 				id: previous ?? `workshop-${download.id}`
 			});
+		case 'achievements':
+			return saveAchievements(file);
 		case 'game':
 			throw new AddError(t('workshop.gamesLater'));
 	}

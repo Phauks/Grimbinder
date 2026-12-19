@@ -53,6 +53,21 @@ describe('a game of one’s own', () => {
 		expect(read.game.game.death.vote).toBe('none');
 	});
 
+	// Trevor, 2026-12-17: "allow games to be categorized", in the author's own words.
+	it('keeps its categories, which only a game of its own has', () => {
+		const read = parseGame({ ...header, version: 1, categories: ['Party games'], game: parts });
+		expect(read.ok && read.game.categories).toEqual(['Party games']);
+		const listed = read.ok ? gameFileRuleset(read.game) : undefined;
+		expect(listed?.categories).toEqual(['Party games']);
+		expect(
+			parseModeOrRule({
+				...header,
+				games: [currentGame(WEREWOLF)],
+				categories: ['Party games']
+			})
+		).toMatchObject({ ok: false, issues: ['categories: only a game of its own has categories'] });
+	});
+
 	it('lists each required part it leaves out, and needs a version', () => {
 		expect(parseGame({ ...header, game: { terms: werewolf.terms } })).toEqual({
 			ok: false,

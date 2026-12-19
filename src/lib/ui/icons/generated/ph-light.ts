@@ -12,6 +12,8 @@ import ph_arrow_clockwise_light from '~icons/ph/arrow-clockwise-light';
 import ph_arrow_counter_clockwise_light from '~icons/ph/arrow-counter-clockwise-light';
 import ph_arrow_down_light from '~icons/ph/arrow-down-light';
 import ph_arrow_left_light from '~icons/ph/arrow-left-light';
+import ph_arrow_line_left_light from '~icons/ph/arrow-line-left-light';
+import ph_arrow_line_right_light from '~icons/ph/arrow-line-right-light';
 import ph_arrow_right_light from '~icons/ph/arrow-right-light';
 import ph_arrow_square_out_light from '~icons/ph/arrow-square-out-light';
 import ph_arrow_u_down_left_light from '~icons/ph/arrow-u-down-left-light';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_light from '~icons/ph/arrow-u-up-right-light';
 import ph_arrow_up_light from '~icons/ph/arrow-up-light';
 import ph_arrows_down_up_light from '~icons/ph/arrows-down-up-light';
 import ph_arrows_in_light from '~icons/ph/arrows-in-light';
+import ph_arrows_in_line_horizontal_light from '~icons/ph/arrows-in-line-horizontal-light';
 import ph_arrows_left_right_light from '~icons/ph/arrows-left-right-light';
 import ph_arrows_out_light from '~icons/ph/arrows-out-light';
 import ph_arrows_out_cardinal_light from '~icons/ph/arrows-out-cardinal-light';
+import ph_arrows_out_line_horizontal_light from '~icons/ph/arrows-out-line-horizontal-light';
 import ph_arrows_split_light from '~icons/ph/arrows-split-light';
 import ph_bag_simple_light from '~icons/ph/bag-simple-light';
 import ph_beer_bottle_light from '~icons/ph/beer-bottle-light';
@@ -159,6 +163,7 @@ import ph_map_pin_light from '~icons/ph/map-pin-light';
 import ph_map_trifold_light from '~icons/ph/map-trifold-light';
 import ph_mask_happy_light from '~icons/ph/mask-happy-light';
 import ph_mask_sad_light from '~icons/ph/mask-sad-light';
+import ph_medal_light from '~icons/ph/medal-light';
 import ph_megaphone_light from '~icons/ph/megaphone-light';
 import ph_megaphone_simple_light from '~icons/ph/megaphone-simple-light';
 import ph_microphone_light from '~icons/ph/microphone-light';
@@ -250,6 +255,7 @@ import ph_trash_light from '~icons/ph/trash-light';
 import ph_trash_simple_light from '~icons/ph/trash-simple-light';
 import ph_tree_light from '~icons/ph/tree-light';
 import ph_triangle_light from '~icons/ph/triangle-light';
+import ph_trophy_light from '~icons/ph/trophy-light';
 import ph_umbrella_light from '~icons/ph/umbrella-light';
 import ph_upload_simple_light from '~icons/ph/upload-simple-light';
 import ph_user_light from '~icons/ph/user-light';
@@ -287,6 +293,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-light': ph_arrow_counter_clockwise_light,
 	'ph:arrow-down-light': ph_arrow_down_light,
 	'ph:arrow-left-light': ph_arrow_left_light,
+	'ph:arrow-line-left-light': ph_arrow_line_left_light,
+	'ph:arrow-line-right-light': ph_arrow_line_right_light,
 	'ph:arrow-right-light': ph_arrow_right_light,
 	'ph:arrow-square-out-light': ph_arrow_square_out_light,
 	'ph:arrow-u-down-left-light': ph_arrow_u_down_left_light,
@@ -295,9 +303,11 @@ const icons: IconMap = {
 	'ph:arrow-up-light': ph_arrow_up_light,
 	'ph:arrows-down-up-light': ph_arrows_down_up_light,
 	'ph:arrows-in-light': ph_arrows_in_light,
+	'ph:arrows-in-line-horizontal-light': ph_arrows_in_line_horizontal_light,
 	'ph:arrows-left-right-light': ph_arrows_left_right_light,
 	'ph:arrows-out-light': ph_arrows_out_light,
 	'ph:arrows-out-cardinal-light': ph_arrows_out_cardinal_light,
+	'ph:arrows-out-line-horizontal-light': ph_arrows_out_line_horizontal_light,
 	'ph:arrows-split-light': ph_arrows_split_light,
 	'ph:bag-simple-light': ph_bag_simple_light,
 	'ph:beer-bottle-light': ph_beer_bottle_light,
@@ -434,6 +444,7 @@ const icons: IconMap = {
 	'ph:map-trifold-light': ph_map_trifold_light,
 	'ph:mask-happy-light': ph_mask_happy_light,
 	'ph:mask-sad-light': ph_mask_sad_light,
+	'ph:medal-light': ph_medal_light,
 	'ph:megaphone-light': ph_megaphone_light,
 	'ph:megaphone-simple-light': ph_megaphone_simple_light,
 	'ph:microphone-light': ph_microphone_light,
@@ -525,6 +536,7 @@ const icons: IconMap = {
 	'ph:trash-simple-light': ph_trash_simple_light,
 	'ph:tree-light': ph_tree_light,
 	'ph:triangle-light': ph_triangle_light,
+	'ph:trophy-light': ph_trophy_light,
 	'ph:umbrella-light': ph_umbrella_light,
 	'ph:upload-simple-light': ph_upload_simple_light,
 	'ph:user-light': ph_user_light,

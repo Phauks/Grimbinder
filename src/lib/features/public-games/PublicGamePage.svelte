@@ -19,6 +19,9 @@
 	import ListingTags from './ListingTags.svelte';
 	import SignInDialog from './SignInDialog.svelte';
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
+	import NeedsDialog from '#lib/features/room/NeedsDialog.svelte';
+	import NeedsList from '#lib/features/room/NeedsList.svelte';
+	import { unanswered } from '#lib/features/room/room-needs.svelte.ts';
 
 	/**
 	 * A listed game's own page (Trevor, 2026-12-17, option B): what the host wrote, its facts and
@@ -34,6 +37,9 @@
 	let now = $state(Date.now());
 	let signIn = $state(false);
 	let sharing = $state(false);
+	/** Asking about the Workshop items the game uses that this player lacks (room-needs.ts). */
+	let asking = $state(false);
+	const lacking = $derived(unanswered(code, game?.needs));
 
 	async function load() {
 		try {
@@ -63,8 +69,11 @@
 
 	function join() {
 		if (account.status !== 'signed-in') signIn = true;
-		else void goto(resolve('/join/[code]', { code }));
+		else if (lacking.length) asking = true;
+		else enter();
 	}
+
+	const enter = () => void goto(resolve('/join/[code]', { code }));
 </script>
 
 <Page title={game?.listing.name ?? t('public-games.title')}>
@@ -99,6 +108,9 @@
 			{#if game.listing.tags.length}<ListingTags tags={game.listing.tags} />{/if}
 			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
 		</PageSection>
+		<PageSection title={t('room.needs.title')}>
+			<NeedsList needs={game.needs ?? []} />
+		</PageSection>
 		<PageSection title={t('public-games.seats')}>
 			{#snippet aside()}<span class="sub"
 					>{t('public-games.seatedOf', {
@@ -112,6 +124,7 @@
 </Page>
 
 <SignInDialog bind:open={signIn} />
+<NeedsDialog bind:open={asking} {code} needs={lacking} onDone={enter} />
 <Dialog bind:open={sharing} title={t('public-games.share')}>
 	<SharePanel
 		{url}

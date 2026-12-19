@@ -1,41 +1,28 @@
 /**
- * Achievements (plan A1, Trevor 2026-10-27): what a player earns from the games they took
- * part in, and what it unlocks. Every reward is part of a laurel worn round their avatar and
- * seat token; each kind of achievement unlocks a different part (form, colour, medallion,
- * crest, accent, motion), and points buy parts too, so a repeat game still counts.
+ * Achievements (plan A1, Trevor 2026-10-27): what a person earns from the games they took part
+ * in. They come from the Workshop, a set for one game per item (Trevor, 2026-12-18: "move
+ * achievements into their own workshop item class"), and earn nothing but themselves: no
+ * laurel, no points (Trevor, 2026-12-18: "achievements from the workshop don't unlock anything,
+ * they just give you the achievement and let you display that achievement on your profile").
  *
- * No achievement may need a player to do something in a game (Trevor, 2026-10-27): criteria
- * read only the characters and alignments a player was given (every one they held, not just
- * the first), whether their team won, and facts about the whole game; never what their seat
- * did (nominations, votes, claims, ability uses, their own death). That is kept by the shape
- * of `Criteria` itself: there is no way to write such a rule. A win may earn an achievement
- * (Trevor: "won a game as a character type" for motion items), never points.
- *
- * Achievements are data, like character rules: the real list comes later, as each reward is
- * agreed. Design: https://claude.ai/artifact/3xwEgmAXm32oPVN6EMWUdL
+ * No achievement may need a player to do something in a game (Trevor, 2026-10-27): a check
+ * reads only the characters and alignments a player was given (every one they held, not just
+ * the first), whether their team won, and facts about the whole game; never what their seat did
+ * (nominations, votes, claims, ability uses, their own death). The shape of `Check` keeps it so:
+ * there is no way to write such a rule. A set is data read by these fixed checks, never code.
  */
-import type { CharacterId, CharacterType } from '#lib/core/data/index.ts';
-import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { GameRecord } from '#lib/core/stats/index.ts';
 
-/** The parts of a laurel; each is one choice from the options a player holds. */
-export const LAUREL_PARTS = ['form', 'colour', 'medallion', 'crest', 'accent', 'motion'] as const;
-export type LaurelPart = (typeof LAUREL_PARTS)[number];
-
-/** One option of one part, such as the form `olive` or the medallion `character:empath`. */
-export interface LaurelOption {
-	part: LaurelPart;
-	option: string;
-}
-
 /** Facts about a whole game; every one given must hold. */
 export interface GameFacts {
-	/** A Fabled or Loric in play at the end. */
+	/** A rule character (a Fabled or Loric in Clocktower) in play at the end. */
 	ruleCharacter?: CharacterId;
 	/** A character any seat had, at the first Dawn or at the end. */
 	characterInPlay?: CharacterId;
-	endReason?: EndReason;
+	/** How the game ended, as its record names it (`demon-dead`, `character:saint`). */
+	endReason?: string;
 	/** Exactly 3 players alive at some point (`GameRecord.finalThree`). */
 	finalThree?: true;
 	/** Players, not counting Travellers, at least this many. */
@@ -44,11 +31,14 @@ export interface GameFacts {
 	minDays?: number;
 }
 
-export type Criteria =
+/** What earns an achievement, in the words of its set's game. */
+export type Check =
 	/** The player's own seat had this character at any point from the first Dawn. */
 	| { kind: 'playedAs'; character: CharacterId }
 	/** The seat had a character of this type at any point; with `won`, and its team won. */
-	| { kind: 'playedType'; type: CharacterType; won?: true }
+	| { kind: 'playedType'; type: string; won?: true }
+	/** The seat was on this team (alignment) at any point; with `won`, and its team won. */
+	| { kind: 'playedTeam'; team: Alignment; won?: true }
 	/** Something changed the seat's character, or its alignment, during the game. */
 	| { kind: 'changed'; what: 'character' | 'alignment' }
 	/** The player took part in a game where these facts held. */
@@ -56,10 +46,29 @@ export type Criteria =
 	/** This many games, optionally only those where the facts held. */
 	| { kind: 'gamesPlayed'; count: number; as?: 'player' | 'storyteller'; where?: GameFacts };
 
+export type CheckKind = Check['kind'];
+
 export interface Achievement {
+	/** Unique in its set; what a profile names it by, so it stays when the name changes. */
 	id: string;
-	criteria: Criteria;
-	unlocks: LaurelOption[];
+	name: string;
+	/** The author's own line about it; the app writes how it is earned from `check`. */
+	about?: string;
+	/** A character of the set's game, drawn in its medallion. */
+	character?: CharacterId;
+	check: Check;
+}
+
+/** A Workshop achievements file: a set of achievements for one game. */
+export interface AchievementSet {
+	/** Unique on a device; what a profile names its achievements by. */
+	id: string;
+	name: string;
+	author?: string;
+	about?: string;
+	/** The game (ruleset id) whose games count. */
+	game: string;
+	achievements: Achievement[];
 }
 
 /**

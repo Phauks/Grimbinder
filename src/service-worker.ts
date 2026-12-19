@@ -62,6 +62,12 @@ import {
 	INVITE_PUSH_PATH,
 	inviteNotification
 } from '#lib/core/sync/invite-push.ts';
+import {
+	isSchedulePagePath,
+	schedulePagePath,
+	scheduleOpenNotification
+} from '#lib/core/schedule/schedule-push.ts';
+import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
@@ -438,7 +444,8 @@ sw.addEventListener('message', (event) => {
  * a site that shows none. Back to town on a phone that is locked or has the app closed (plan
  * U12): the room pushes it only to phones not showing the app. A friend's game invite (plan F8):
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
- * group (plan M119): pushed to the members who turned on its "Notify me of new games". The service
+ * group (plan M119): pushed to the members who turned on its "Notify me of new games". A
+ * scheduled game its host opened (plan M117): to everyone going, on their invite devices. The service
  * worker can't read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {
@@ -483,6 +490,21 @@ sw.addEventListener('push', (event) => {
 		);
 		return;
 	}
+	if (message?.type === 'scheduled-open') {
+		const { title, body } = scheduleOpenNotification(message, {
+			title: schedule['schedule.push.title'],
+			body: schedule['schedule.push.body']
+		});
+		event.waitUntil(
+			sw.registration.showNotification(title, {
+				body,
+				tag: `scheduled-open:${message.id}`,
+				icon: BRAND.icons.small,
+				data: { open: schedulePagePath(message.id) }
+			})
+		);
+		return;
+	}
 	const options: NotificationOptions & { renotify: boolean } = {
 		tag: 'call-town',
 		// A second call rings again rather than only replacing the first.
@@ -495,12 +517,14 @@ sw.addEventListener('push', (event) => {
 
 /**
  * Tapping a notification brings the app forward: Back to town at the player screen, an invite
- * at Friends (its invite has Join), a group's new game at Groups. An open tab is moved there; otherwise the app opens there.
+ * at Friends (its invite has Join), a group's new game at Groups, a scheduled game at its page
+ * (its Join). An open tab is moved there; otherwise the app opens there.
  */
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	const opens = (event.notification.data as { open?: unknown } | null)?.open;
-	const invite = opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH;
+	const invite =
+		opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
 	const path = invite ? opens : '/play';
 	event.waitUntil(
 		(async () => {

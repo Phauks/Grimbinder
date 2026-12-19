@@ -488,6 +488,55 @@ test('an art pack is published from the Library and downloaded into another Libr
 	await expect(row).toHaveAttribute('data-kind', 'art');
 });
 
+// Achievements are their own Workshop kind (Trevor, 2026-12-18), listing each achievement on
+// the item's page with how it is earned.
+test('an achievements set is published, lists its achievements and downloads', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'medals');
+	const stamp = Date.now().toString(36);
+	const name = `Firsts ${stamp}`;
+	const set = {
+		kind: 'achievements',
+		format: 1,
+		id: `firsts-${stamp}`,
+		name,
+		game: 'botc',
+		achievements: [
+			{ id: 'imp', name: 'Imp', check: { kind: 'playedAs', character: 'imp' } },
+			{ id: 'win', name: 'Good wins', check: { kind: 'playedTeam', team: 'good', won: true } }
+		]
+	};
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'firsts.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(set))
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const itemUrl = new URL(author.page.url()).pathname;
+
+	const { page } = await signedIn(browser, 'collector');
+	await page.goto(itemUrl);
+	const listed = page.getByTestId('achievement');
+	await expect(listed).toHaveCount(2);
+	await expect(listed.nth(1)).toContainText(/Win a game on the good team/i);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.goto('/library');
+	const row = page
+		.getByTestId('library-table')
+		.getByRole('button', { name: new RegExp(`^${name}`) });
+	await expect(row).toHaveAttribute('data-kind', 'achievements');
+});
+
 // A download keeps its version until Update, which shows What's new first and replaces the
 // Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
 test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
