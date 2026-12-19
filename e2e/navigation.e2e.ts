@@ -23,6 +23,8 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Join game',
 		'History',
 		'Search',
+		'Updates',
+		'My items',
 		'Library',
 		'Script builder',
 		'Character builder',
@@ -60,6 +62,8 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	);
 	await expect(drawer.getByRole('list', { name: 'Workshop' }).getByRole('link')).toHaveText([
 		'Search',
+		'Updates',
+		'My items',
 		'Library'
 	]);
 	await expect(drawer.getByRole('list', { name: 'Create' }).getByRole('link')).toHaveText([
@@ -125,7 +129,7 @@ test.describe('on a computer', () => {
 		await prepare.click();
 		await expect(prepare).toHaveAttribute('aria-expanded', 'false');
 		await expect(nav.getByRole('link', { name: 'Library' })).toBeHidden();
-		await expect(prepare.getByTestId('section-count')).toHaveText('2');
+		await expect(prepare.getByTestId('section-count')).toHaveText('4');
 		// The other sections stay as they were.
 		await expect(nav.getByRole('link', { name: 'New game' })).toBeVisible();
 		await page.reload();
