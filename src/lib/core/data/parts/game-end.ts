@@ -1,4 +1,4 @@
-import { anyOf, B, list, NUM, obj, oneOf, opt, optObj, T, TOKEN } from '../field-spec.ts';
+import { B, list, NUM, obj, oneOf, opt, optObj, T, TOKEN, typeOf, typesOf } from '../field-spec.ts';
 import {
 	ALIGNMENTS,
 	CHARACTER_TYPES,
@@ -492,7 +492,7 @@ export const gameEnd = partWords(
 						winner: opt(oneOf(ALIGNMENTS)),
 						alive: opt(NUM),
 						alignment: opt(oneOf(ALIGNMENTS)),
-						types: opt(anyOf(CHARACTER_TYPES)),
+						types: opt(typesOf(CHARACTER_TYPES)),
 						count: opt(NUM),
 						day: opt(NUM),
 						night: opt(NUM),
@@ -509,7 +509,7 @@ export const gameEnd = partWords(
 						ownKill: opt(T),
 						token: opt(TOKEN),
 						aliveAtLeast: opt(NUM),
-						to: opt(oneOf(CHARACTER_TYPES)),
+						to: opt(typeOf(CHARACTER_TYPES)),
 						spentToken: opt(TOKEN)
 					})
 				)
@@ -519,7 +519,7 @@ export const gameEnd = partWords(
 			decidedByStoryteller: opt(B),
 			joinsWinner: opt(B),
 			alwaysWinsWith: opt(oneOf(ALIGNMENTS)),
-			contest: opt(obj({ chooser: oneOf(CHARACTER_TYPES), tie: oneOf(ALIGNMENTS) }))
+			contest: opt(obj({ chooser: typeOf(CHARACTER_TYPES), tie: oneOf(ALIGNMENTS) }))
 		}),
 		(value, path, issues): GameEndRules | undefined => {
 			const before = issues.list.length;

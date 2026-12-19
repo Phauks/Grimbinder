@@ -3,6 +3,7 @@
  * character's rules block (our `data/rules/<id>.json`, or a custom character's `rules`), read
  * for the night step's alerts (`night-alerts.ts`) and the death steps.
  */
+import { isDemonType } from '#lib/core/rules/demon-type.ts';
 import type { CharacterId, ReminderLabel } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { DeathCause, Game } from '#lib/core/model/types.ts';
@@ -70,6 +71,6 @@ export function onDeathApplies(
 	const executed = cause === 'exile' || isExecution(game, cause, characters);
 	if (trigger.night && executed) return false;
 	if (trigger.by === 'any') return true;
-	const byDemon = cause === 'demon' || characters.get(cause)?.type === 'demon';
+	const byDemon = cause === 'demon' || isDemonType(game, characters.get(cause)?.type);
 	return trigger.by === 'demon' ? byDemon : !byDemon && !executed;
 }

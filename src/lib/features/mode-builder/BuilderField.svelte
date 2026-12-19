@@ -9,6 +9,8 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
+	import { gameRuleset, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import BuilderRow from './BuilderRow.svelte';
 	import CharactersField from './CharactersField.svelte';
 	import JsonField from './JsonField.svelte';
@@ -43,7 +45,6 @@
 	/** Whole numbers offered in a drop-down (Trevor: number steppers are drop-downs). */
 	const WHOLE_MAX = 20;
 	const NONE = '';
-	const SEATED = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
 
 	const text = (v: unknown) => (typeof v === 'string' ? v : '');
 	const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -147,10 +148,10 @@
 		/>
 	{:else if ctl.kind === 'counts'}
 		<div class="counts">
-			{#each SEATED as type (type)}
+			{#each gameDealtTypes(gameRuleset()) as type (type)}
 				{@const counts = object(value)}
 				<NumberSelect
-					label={modeLabel('value', type)}
+					label={typeLabel(type)}
 					min={0}
 					max={WHOLE_MAX}
 					value={typeof counts[type] === 'number' ? (counts[type] as number) : 0}

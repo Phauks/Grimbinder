@@ -2,7 +2,7 @@
  * Board helpers that are UI only: which characters the pickers offer and the text shown
  * for engine warnings. Rules stay in `#lib/core`; where seats sit is `#lib/ui/seating`.
  */
-import { eliminatedLabel, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+import { eliminatedLabel, nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import {
@@ -168,7 +168,7 @@ export function causeLabel(
 			return 'Exiled';
 		case 'demon':
 			// The game's own word: "The Werewolf" in Werewolf (Trevor, 2026-12-17).
-			return `The ${typeLabel('demon')}`;
+			return `The ${nightKillerLabel()}`;
 		case 'other':
 			return 'Something else';
 		default:

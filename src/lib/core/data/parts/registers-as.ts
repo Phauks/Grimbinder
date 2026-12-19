@@ -1,8 +1,8 @@
-import { anyOf, byToken, oneOf, optObj, T, TOKEN, type SpecValue } from '../field-spec.ts';
+import { anyOf, byToken, oneOf, optObj, type SpecValue, T, TOKEN, typesOf } from '../field-spec.ts';
 import { ALIGNMENTS, CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
-const REGISTERS = optObj({ alignments: anyOf(ALIGNMENTS), types: anyOf(CHARACTER_TYPES) });
+const REGISTERS = optObj({ alignments: anyOf(ALIGNMENTS), types: typesOf(CHARACTER_TYPES) });
 
 /**
  * A `registersAs.tokens` entry. `asAnything`: the carrier may register as either alignment and
@@ -13,7 +13,7 @@ const REGISTERS = optObj({ alignments: anyOf(ALIGNMENTS), types: anyOf(CHARACTER
  */
 const TOKEN_REGISTERS = optObj({
 	alignments: anyOf(ALIGNMENTS),
-	types: anyOf(CHARACTER_TYPES),
+	types: typesOf(CHARACTER_TYPES),
 	carrierAlignment: oneOf(ALIGNMENTS),
 	asAnything: T,
 	whileToken: TOKEN

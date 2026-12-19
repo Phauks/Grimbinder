@@ -1,4 +1,4 @@
-import { anyOf, CHARACTERS, COUNT, obj, oneOf, opt, optObj, T, TOKEN } from '../field-spec.ts';
+import { CHARACTERS, COUNT, obj, oneOf, opt, optObj, T, TOKEN, typesOf } from '../field-spec.ts';
 import { CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -41,7 +41,7 @@ export const wakesWhen = partWords(
 			deadAtLeastLiving: T,
 			deadAtLeast: COUNT,
 			diedTonight: obj({ characters: CHARACTERS, by: opt(oneOf(['demon'])) }),
-			diedToday: obj({ types: anyOf(CHARACTER_TYPES), token: opt(TOKEN) }),
+			diedToday: obj({ types: typesOf(CHARACTER_TYPES), token: opt(TOKEN) }),
 			nobodyDiedToday: T,
 			untilToken: TOKEN,
 			noneMarked: TOKEN,

@@ -7,14 +7,14 @@
  * script or in play join it.
  */
 import type { CharacterId, Script } from '#lib/core/data/types.ts';
-import type { SpecialRule } from './types.ts';
+import type { StackedPick } from './combine.ts';
 
-const lines = (rules: readonly SpecialRule[]) => rules.flatMap((r) => r.setup.text ?? []);
+const lines = (rules: readonly StackedPick[]) => rules.flatMap((r) => r.setup.text ?? []);
 
 export function scriptForRules(
 	script: Script,
-	before: readonly SpecialRule[],
-	after: readonly SpecialRule[]
+	before: readonly StackedPick[],
+	after: readonly StackedPick[]
 ): Script {
 	const old = new Set(lines(before));
 	const kept = (script.meta?.bootlegger ?? []).filter((line) => !old.has(line));

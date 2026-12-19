@@ -1,4 +1,4 @@
-import { anyOf, CHARACTERS, obj, oneOf, opt, TOKEN } from '../field-spec.ts';
+import { CHARACTERS, obj, oneOf, opt, TOKEN, typesOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -28,7 +28,7 @@ export const madAs = partWords(
 		obj({
 			token: TOKEN,
 			mad: oneOf(MAD_AS_WHO),
-			choose: opt(anyOf(SEATED_TYPES)),
+			choose: opt(typesOf(SEATED_TYPES)),
 			characters: opt(CHARACTERS)
 		}),
 		(value, path, issues) => {

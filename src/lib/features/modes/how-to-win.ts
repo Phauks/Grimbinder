@@ -1,4 +1,4 @@
-import type { GameMode, SpecialRule } from '#lib/core/modes/index.ts';
+import type { GameMode, StackedPick } from '#lib/core/modes/index.ts';
 import { shownParts } from './approved-about.ts';
 import { showsOwnWording } from './own-wording.svelte.ts';
 
@@ -9,7 +9,7 @@ import { showsOwnWording } from './own-wording.svelte.ts';
  */
 export function modeWins(
 	mode: GameMode,
-	rules: readonly SpecialRule[]
+	rules: readonly StackedPick[]
 ): { name: string; text: string }[] {
 	return [mode, ...rules].flatMap((m) => {
 		const win = shownParts(m.id, m.setup, showsOwnWording(m)).winConditions;

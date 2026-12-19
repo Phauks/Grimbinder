@@ -1,4 +1,4 @@
-import { obj, oneOf } from '../field-spec.ts';
+import { obj, oneOf, typeOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -24,7 +24,7 @@ export const turnsPlayersInto = partWords(
 		'night',
 		'Turns players into',
 		'Players it turns into another type at setup.',
-		obj({ type: oneOf(SEATED_TYPES), players: oneOf(TURNS_PLAYERS) })
+		obj({ type: typeOf(SEATED_TYPES), players: oneOf(TURNS_PLAYERS) })
 	),
 	{
 		type: {

@@ -6,7 +6,14 @@ import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
 import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
-import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
+import {
+	nameStoryteller,
+	openGameInfo,
+	toBoard,
+	chooseScript,
+	modesAndRules,
+	pickModes
+} from './new-game.ts';
 import { menuButton } from './shell.ts';
 import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
@@ -1060,13 +1067,12 @@ test('New game opens a room for the vote before any game or script', async ({
 	await expect(sheet.getByRole('button', { name: 'New vote' })).toBeVisible({ timeout: 20_000 });
 	await results.filter({ hasText: 'Sushi Buffet' }).getByRole('button', { name: 'Play' }).tap();
 	await expect(mixedBallot).toHaveCount(0);
-	await expect(page.getByRole('combobox', { name: 'Game mode' })).toHaveText(/Sushi Buffet/);
+	await expect(modesAndRules(page)).toHaveText(/Sushi Buffet/);
 
 	// A vote on the special rules (Trevor, 2026-10-26: "Voting should allow selecting game
 	// modes vs scripts, along with special rules"). Rules stack, so the Storyteller keeps the
 	// rules the count favours, or any others, and plays them together.
-	await page.getByRole('combobox', { name: 'Game mode' }).tap();
-	await page.getByRole('option', { name: 'Standard', exact: true }).tap();
+	await pickModes(page);
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await addChoice(page, { script: null, rules: ['+1'] });
 	await addChoice(page, { script: null, rules: ['The Warrens'] });

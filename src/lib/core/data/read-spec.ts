@@ -5,7 +5,7 @@
  * review A1). Each problem is recorded in `issues` under its path, as the hand-written readers
  * do, and a value with any problem reads as undefined.
  */
-import { variantOf, type FieldSpec, type SpecValue } from './field-spec.ts';
+import { inEnum, variantOf, type FieldSpec, type SpecValue } from './field-spec.ts';
 import { ownReminder } from './reminder-fields.ts';
 import type { ReminderLabel } from './types.ts';
 import { describe, isObject, type Issues } from './validate.ts';
@@ -72,7 +72,7 @@ function read(
 			if (ownReminder(raw, reminders)) return raw;
 			return issues.add(path, 'not one of this character’s reminders');
 		case 'enum':
-			if (typeof raw === 'string' && spec.values.includes(raw)) return raw;
+			if (inEnum(spec, raw)) return raw;
 			return issues.add(path, `unknown value ${JSON.stringify(raw)}`);
 		case 'enums':
 		case 'strings':
@@ -142,7 +142,7 @@ function readArray(
 			if (!isWhole(item)) issues.add(at, `expected a whole number, got ${describe(item)}`);
 		} else if (typeof item !== 'string') {
 			issues.add(at, `expected string, got ${describe(item)}`);
-		} else if (spec.kind === 'enums' && !spec.values.includes(item)) {
+		} else if (spec.kind === 'enums' && !inEnum(spec, item)) {
 			issues.add(at, `unknown value ${JSON.stringify(item)}`);
 		}
 	});

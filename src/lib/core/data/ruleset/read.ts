@@ -4,6 +4,7 @@
  * sets only the parts it changes. Each problem is listed with its path (`day.votes`), as the
  * mode reader does, so a file can be fixed in one go.
  */
+import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
@@ -62,9 +63,6 @@ export function readGameParts(
 export function partsOfGame(game: Ruleset): GameParts {
 	return Object.fromEntries(PART_KEYS.map((key) => [key, game[key]])) as GameParts;
 }
-
-/** A type's id: lower-case, as characters' `team` names it in a script. */
-const TYPE_ID = /^[a-z][a-z0-9-]{0,39}$/;
 
 /** What the parts must agree on between them: the names one part gives that another uses. */
 function checkGame(game: GameParts, path: string, issues: Issues): void {

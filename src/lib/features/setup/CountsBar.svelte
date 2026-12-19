@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+	import type { SeatedType } from '#lib/core/data/types.ts';
+	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 	import { shownGroups } from '#lib/core/data/ruleset/ports.ts';
 	import { type SetupAnalysis } from '#lib/core/rules/setup/setup.ts';
 	import { gameHasType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
@@ -68,8 +69,8 @@
 	 * group's cell (its Minion and Sorceress with the Werewolves; Trevor, 2026-12-18).
 	 */
 	const cells = $derived.by(() => {
-		const seated = (type: string): type is SeatedType =>
-			(SEATED_TYPES as readonly string[]).includes(type);
+		const dealt = gameDealtTypes(analysis.ruleset);
+		const seated = (type: string): type is SeatedType => dealt.includes(type);
 		return shownGroups(analysis.ruleset)
 			.filter((g): g is { type: SeatedType; members: string[] } => seated(g.type))
 			.map(({ type, members }) => {
@@ -86,9 +87,8 @@
 	/** The types a cell counts: its own and any shown with it. */
 	function cellMembers(type: SeatedType): SeatedType[] {
 		const group = shownGroups(analysis.ruleset).find((g) => g.type === type);
-		return (group?.members ?? [type]).filter((m): m is SeatedType =>
-			(SEATED_TYPES as readonly string[]).includes(m)
-		);
+		const dealt = gameDealtTypes(analysis.ruleset);
+		return (group?.members ?? [type]).filter((m): m is SeatedType => dealt.includes(m));
 	}
 
 	/** Every total of one value from each list, in order. */

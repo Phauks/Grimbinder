@@ -25,14 +25,16 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		5: 'a82087eadc256401',
 		6: 'd19ba2c4714f98ea',
 		7: '453209a2d9a1f1de',
-		8: '3bfbc14df525c4ff'
+		8: '3bfbc14df525c4ff',
+		9: 'e3657577a482816c'
 	},
-	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64' },
+	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64', 3: '501474b7ee695115' },
 	werewolf: {
 		1: '0321d63db9492992',
 		2: '33d35395a5b6cd04',
 		3: '886d3ad2f7b66076',
-		4: '407ac9f02b57a1e6'
+		4: '407ac9f02b57a1e6',
+		5: '74234b2542862d83'
 	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
@@ -40,7 +42,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		3: 'f00b4932b5c71494',
 		4: 'babb9361875802a7',
 		5: '1477edbe0cdfc29a',
-		6: '08aa483959b19787'
+		6: '08aa483959b19787',
+		7: 'c38abb121eb598b2'
 	}
 };
 

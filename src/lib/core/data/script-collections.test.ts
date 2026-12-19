@@ -34,12 +34,15 @@ describe("a game's own characters", () => {
 		expect(seer && isCustomCharacter(seer)).toBe(true);
 	});
 
-	it('are custom in a script that plays another game', () => {
+	it("don't load in a script that plays another game, whose types they aren't", () => {
 		const asBotc = classicWerewolf().filter(
 			(e) => !(typeof e === 'object' && e !== null && (e as { id?: string }).id === '_meta')
 		);
-		const loaded = loadScript(asBotc, committedGameData()).script;
-		expect(loaded?.characters.every(isCustomCharacter)).toBe(true);
+		const loaded = loadScript(asBotc, committedGameData());
+		expect(loaded.script).toBeUndefined();
+		expect(loaded.problems.map((p) => p.message)).toContain(
+			'Werewolf has an unknown character type “werewolf” (expected one of: townsfolk, outsider, minion, demon, traveller, fabled, loric). Skipped.'
+		);
 	});
 
 	it("stay the game's own after a round trip, as a phone saves the game's script", () => {

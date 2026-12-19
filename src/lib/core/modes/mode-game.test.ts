@@ -82,16 +82,16 @@ describe('a mode that changes parts of its game', () => {
 	});
 
 	it('must still hold together with each game it names', () => {
-		// Werewolf deals Townsfolk and Demons; a mode that drops the Demon type deals a type the
+		// Werewolf deals Villagers and Werewolves; a mode that drops the Werewolf type deals a type the
 		// game no longer has.
 		const read = parseGameMode({
 			...onTheBlock,
-			game: { types: WEREWOLF.types.filter((t) => t.id !== 'demon') }
+			game: { types: WEREWOLF.types.filter((t) => t.id !== 'werewolf') }
 		});
 		expect(read.ok).toBe(false);
 		if (!read.ok) {
 			expect(read.issues).toContain(
-				'game.setup.counts.6.demon: not one of the types, with Werewolf'
+				'game.setup.counts.6.werewolf: not one of the types, with Werewolf'
 			);
 		}
 	});

@@ -173,3 +173,11 @@ export function shownGroups(ruleset: Ruleset): { type: string; members: string[]
 			members: ruleset.types.filter((u) => u.id === t.id || u.shownWith === t.id).map((u) => u.id)
 		}));
 }
+
+/**
+ * Whether a type's kill is the game's night kill, the one character rules call the Demon's
+ * (`nightKill`: Clocktower's Demon, Werewolf's Werewolves).
+ */
+export function isNightKillType(ruleset: Ruleset, type: CharacterType | undefined): boolean {
+	return type !== undefined && ruleset.types.some((t) => t.id === type && t.nightKill === true);
+}

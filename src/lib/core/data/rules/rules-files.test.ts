@@ -57,7 +57,7 @@ describe('parseCharacterRules', () => {
 	it('reads what being nominated sets off, and rejects an unknown type or effect', () => {
 		const onNominated = { by: 'townsfolk', effect: 'execute-nominator' };
 		expect(parse({ onNominated }).rules).toEqual({ onNominated });
-		expect(parse({ onNominated: { ...onNominated, by: 'player' } }).issues).toHaveLength(1);
+		expect(parse({ onNominated: { ...onNominated, by: 'A player' } }).issues).toHaveLength(1);
 		expect(parse({ onNominated: { ...onNominated, effect: 'swap' } }).issues).toHaveLength(1);
 	});
 
@@ -191,8 +191,8 @@ describe('parseCharacterRules', () => {
 		expect(parse({ impairs: { tokens: { Dead: { reason: 'drunk', on: 'all' } } } }).issues).toEqual(
 			['rules.impairs.tokens.Dead.on: unknown value "all"']
 		);
-		expect(parse({ registersAs: { self: { types: ['wizard'] } } }).issues).toEqual([
-			'rules.registersAs.self.types[0]: unknown value "wizard"'
+		expect(parse({ registersAs: { self: { types: ['Wizard'] } } }).issues).toEqual([
+			'rules.registersAs.self.types[0]: unknown value "Wizard"'
 		]);
 		expect(parse({ registersAs: { tokens: { Paw: { alignments: ['evil'] } } } }).issues).toEqual([
 			'rules.registersAs.tokens.Paw: not one of this character’s reminders'
@@ -231,9 +231,9 @@ describe('parseCharacterRules', () => {
 			'rules.setupPrep.reminders[0].target.choose: unknown value "all"'
 		]);
 		expect(
-			parse({ setupModifier: { summary: '+1', ops: [{ kind: 'delta', type: 'traveller' }] } })
+			parse({ setupModifier: { summary: '+1', ops: [{ kind: 'delta', type: 'Traveller' }] } })
 				.issues
-		).toEqual(['rules.setupModifier.ops[0].type: unknown value "traveller"']);
+		).toEqual(['rules.setupModifier.ops[0].type: unknown value "Traveller"']);
 		expect(
 			parse({ setupModifier: { summary: '+1', ops: [{ kind: 'delta', type: 'outsider' }] } }).issues
 		).toEqual(['rules.setupModifier.ops[0].values: expected a list of whole numbers']);
