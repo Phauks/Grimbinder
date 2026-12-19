@@ -81,6 +81,19 @@ describe('offers', () => {
 		expect(s.offer).toEqual([]);
 	});
 
+	it('draft a game’s own types, not Clocktower’s (Werewolf’s Villagers and Werewolves)', () => {
+		const random = seeded(3);
+		const own: Record<string, string> = { townsfolk: 'villager', demon: 'werewolf' };
+		const pool = tb
+			.filter((c) => own[c.type] !== undefined)
+			.map((c) => ({ ...c, type: own[c.type] }));
+		let s = startDraft(config, { villager: 4, werewolf: 1 }, pool, random);
+		for (let n = 0; n < 20 && seatsLeft(s) > 0; n++) s = takeOffer(s, s.offer[0], random);
+		const types = s.picks.map((id) => pool.find((c) => c.id === id)?.type);
+		expect(types.filter((t) => t === 'villager')).toHaveLength(4);
+		expect(types.filter((t) => t === 'werewolf')).toHaveLength(1);
+	});
+
 	it('bring discards back when a type with open slots has run out', () => {
 		const random = seeded();
 		let s = startDraft(config, baseCounts(5), tb, random);
