@@ -212,9 +212,8 @@ export function requesterMay(requester: Requester, need: KeyScope): boolean {
 }
 
 /**
- * Whether the requester reaches the Workshop item `id` (a key may be limited to some). For the
- * Workshop's publish routes, which use it once they take API keys.
- * @public
+ * Whether the requester reaches the Workshop item `id` (a key may be limited to some): the
+ * Workshop's own items list and its new versions.
  */
 export function requesterMayItem(requester: Requester, id: string): boolean {
 	return requester.workshopItems === null || requester.workshopItems.includes(id);
