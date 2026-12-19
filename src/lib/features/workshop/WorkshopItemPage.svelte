@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { readAchievementSet, type AchievementSet } from '#lib/core/achievements/index.ts';
 	import { readLaurelFile, type FrameId, type LaurelFile } from '#lib/core/frames/index.ts';
 	import LaurelPreview from '#lib/features/laurels/LaurelPreview.svelte';
 	import { laurelFrame } from '#lib/features/laurels/laurel-frame.ts';
@@ -24,7 +23,7 @@
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
-	import AchievementList from '#lib/features/achievements/AchievementList.svelte';
+	import WorkshopAchievements from './WorkshopAchievements.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
 	import { saveBackground } from '#lib/features/board/backgrounds.ts';
@@ -105,8 +104,7 @@
 						sounds = read.pack;
 						measure(read.pack);
 					}
-				} else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
-				else if (page.item.kind === 'laurel') {
+				} else if (page.item.kind === 'laurel') {
 					const read = readLaurelFile((await fetchItemFile(id)).file);
 					if (read.ok) laurel = read.laurel;
 				}
@@ -222,19 +220,6 @@
 		toast(t('workshop.usedAsLaurel'));
 	}
 
-	/**
-	 * An achievements set's own achievements, read from its file uncounted (Trevor, 2026-12-18),
-	 * each with how it is earned as the app words it.
-	 */
-	let achievements = $state.raw<AchievementSet | undefined>();
-	async function loadAchievements(itemId: string) {
-		try {
-			const read = readAchievementSet((await fetchItemFile(itemId)).file);
-			if (read.ok) achievements = read.set;
-		} catch {
-			// The page still shows; the list stays empty.
-		}
-	}
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
@@ -551,13 +536,7 @@
 		</PageSection>
 
 		{#if page.item.kind === 'achievements'}
-			<PageSection title={t('achievements.title')} count={page.item.count}>
-				{#if achievements}
-					<AchievementList set={achievements} />
-				{:else}
-					<NoneState />
-				{/if}
-			</PageSection>
+			<WorkshopAchievements id={page.item.id} count={page.item.count} />
 		{/if}
 
 		<PageSection title={t('workshop.needs')} count={page.needs.length}>
