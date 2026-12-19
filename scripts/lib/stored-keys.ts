@@ -90,6 +90,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
+	'grim-games:kept-transcripts:v1': {
+		home: 'device',
+		why: 'transcript lines this device heard, kept after a game only when the Storyteller chose'
+	},
 	'grim-games:character-art:v1': {
 		home: 'device',
 		why: 'the art pack this device shows (Trevor, 2026-12-17: per device)'
@@ -105,6 +109,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:cheese-thief-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:fake-artist-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:election-play-on:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:favourite-games:v1': { home: 'device', why: 'games starred on this device' },
 	'grim-games:fake-artist-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:table-records:v1': {
 		home: 'device',
@@ -166,6 +171,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:scripts:sources': { home: 'device', why: "Search's sources on this screen" },
 	'grim-games:search:kind:v1': { home: 'device', why: "Search's kind on this screen" },
 	'grim-games:settings-linked': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games-sounds': {
+		home: 'device',
+		why: 'sound packs, recordings inside; not synced yet (too large for a settings doc)'
+	},
 	'grim-games:showcase:v1': { home: 'device', why: "the Features page's demo game" },
 	'grim-games:stale-build-reload': { home: 'device', why: "the app's update bookkeeping" },
 	'grim-games:sync-kinds:v1': { home: 'device', why: 'what this device syncs' },

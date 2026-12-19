@@ -255,6 +255,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.art',
 				line: 'showcase.artLine',
 				target: { page: '/library' }
+			},
+			{
+				// Found in Search and added in Settings > Sound (2026-12-18).
+				id: 'sound-packs',
+				icon: 'sound',
+				title: 'showcase.soundPacks',
+				line: 'showcase.soundPacksLine',
+				target: { page: '/scripts' }
 			}
 		]
 	},
@@ -340,6 +348,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.friends',
 				line: 'showcase.friendsLine',
 				target: { page: '/friends' }
+			},
+			{
+				id: 'profile',
+				icon: 'profile',
+				title: 'showcase.profile',
+				line: 'showcase.profileLine',
+				target: { page: '/profile' }
 			},
 			{
 				id: 'account',

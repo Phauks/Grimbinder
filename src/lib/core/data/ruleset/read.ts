@@ -126,7 +126,7 @@ export function readGame(raw: unknown): GameRead {
 		issues.add('', 'expected an object');
 		return { ok: false, issues: issues.list };
 	}
-	const { id, name, version, source, about, ...rest } = raw;
+	const { id, name, version, source, about, categories, ...rest } = raw;
 	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
 	for (const [key, value] of Object.entries({ id, name, source })) {
 		// A game of one's own may have no page for its rules: its source is empty.
@@ -143,16 +143,41 @@ export function readGame(raw: unknown): GameRead {
 	if (typeof id === 'string' && !/^[a-z0-9-]+$/.test(id)) {
 		issues.add('id', 'must be lower-case letters, digits and dashes');
 	}
+	const listed = readCategories(categories, 'categories', issues);
 	const parts = readGameParts(rest, '', issues, true);
-	return parts && issues.list.length === 0
+	return parts && listed && issues.list.length === 0
 		? {
 				ok: true,
 				ruleset: {
 					...(top as Pick<Ruleset, 'id' | 'name' | 'version' | 'source' | 'about'>),
+					categories: listed,
 					...parts
 				}
 			}
 		: { ok: false, issues: issues.list };
+}
+
+/**
+ * A game's categories, in its author's own words (Trevor, 2026-12-17: "allow games to be
+ * categorized, word games, execution games, etc."; he picked any number in the author's words).
+ * New game lists the game under each. Left out, none. Undefined on a problem.
+ */
+export function readCategories(raw: unknown, path: string, issues: Issues): string[] | undefined {
+	if (raw === undefined) return [];
+	if (!Array.isArray(raw)) {
+		issues.add(path, `expected a list of text, got ${describe(raw)}`);
+		return undefined;
+	}
+	const before = issues.list.length;
+	const seen = new Set<string>();
+	raw.forEach((category, i) => {
+		if (typeof category !== 'string' || !category.trim()) {
+			issues.add(`${path}[${i}]`, 'expected text');
+		} else if (seen.has(category.trim().toLowerCase())) {
+			issues.add(`${path}[${i}]`, 'listed twice');
+		} else seen.add(category.trim().toLowerCase());
+	});
+	return issues.list.length > before ? undefined : raw.map((c: string) => c.trim());
 }
 
 /** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */

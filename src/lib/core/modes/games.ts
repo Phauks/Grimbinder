@@ -72,6 +72,7 @@ export function gameFileRuleset(file: GameFile): Ruleset {
 		name: file.name,
 		version: file.version,
 		source: file.sources[0]?.url ?? '',
+		categories: file.categories ?? [],
 		...file.game
 	};
 }

@@ -14,6 +14,10 @@
 	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
 	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 	import { loadScript } from '#lib/core/data/script.ts';
+	import { readSoundPack, type SoundPack } from '#lib/core/sound/sound-pack.ts';
+	import { momentName } from '#lib/features/sound/sound-names.svelte.ts';
+	import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import {
 		workshopItemHref,
 		type WorkshopItem,
@@ -36,13 +40,22 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import { downloadItem, fetchItemFile, fetchItemPage, setFavourite } from './workshop-api.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import {
+		downloadItem,
+		fetchItemFile,
+		fetchItemPage,
+		setFavourite,
+		setHidden,
+		takeDown
+	} from './workshop-api.ts';
 	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
 	import { gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
 
@@ -59,6 +72,8 @@
 	let withNeeds = $state(true);
 	let busy = $state(false);
 	let sharing = $state(false);
+	/** Its author or an admin takes it down, after typing its name. */
+	let takingDown = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
@@ -68,15 +83,28 @@
 	 * controls in the store as well"), which Download and Use on the board keep.
 	 */
 	let scene = $state.raw<BackgroundScene | undefined>();
+	/** A sound pack's recordings, each played here before downloading. */
+	let sounds = $state.raw<SoundPack | undefined>();
+	/** The recording playing here, by its sound's id. */
+	let hearing = $state<string>();
+	let player: HTMLAudioElement | undefined;
+	/** Each recording's length, once its player has read it. */
+	let lengths = $state<Record<string, string>>({});
 
 	onMount(() => {
 		void (async () => {
 			try {
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
-				else if (page.item.kind === 'background') {
+				else if (page.item.kind === 'background' && !page.hidden) {
 					const read = readBackgroundFile((await fetchItemFile(id)).file);
 					if (read.ok) scene = read.file.scene;
+				} else if (page.item.kind === 'sound-pack' && !page.hidden) {
+					const read = readSoundPack((await fetchItemFile(id)).file);
+					if (read.ok) {
+						sounds = read.pack;
+						measure(read.pack);
+					}
 				} else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
 				else if (page.item.kind === 'laurel') {
 					const read = readLaurelFile((await fetchItemFile(id)).file);
@@ -87,6 +115,52 @@
 			}
 		})();
 	});
+
+	/** Reads each recording's length, as "0:07". */
+	function measure(pack: SoundPack) {
+		for (const sound of pack.sounds) {
+			const probe = new Audio();
+			probe.preload = 'metadata';
+			probe.onloadedmetadata = () => {
+				if (!Number.isFinite(probe.duration)) return;
+				const seconds = Math.round(probe.duration);
+				lengths = {
+					...lengths,
+					[sound.id]: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+				};
+			};
+			probe.src = sound.audio;
+		}
+	}
+
+	/** Plays a recording on this device alone, at its volume, or stops the one playing. */
+	function hear(soundId: string, audio: string) {
+		player?.pause();
+		if (hearing === soundId) {
+			hearing = undefined;
+			return;
+		}
+		player = new Audio(audio);
+		player.volume = preferences.current.soundVolume;
+		player.onended = () => (hearing = undefined);
+		hearing = soundId;
+		void player.play().catch(() => (hearing = undefined));
+	}
+
+	onMount(() => () => player?.pause());
+
+	/**
+	 * Puts each of the pack's sounds on the moment it names (Trevor picked A, 2026-12-18),
+	 * downloading it first.
+	 */
+	async function useForMoments() {
+		if (!item || !(current || (await download()))) return;
+		await soundPacks.load();
+		const pack = soundPacks.pack((sounds ?? { id: '' }).id) ?? sounds;
+		if (!pack) return;
+		soundPacks.useForMoments(pack);
+		toast(t('workshop.usedForMoments'));
+	}
 
 	const sceneSet = $derived(
 		scene && (scene.kind === 'moving' ? MOVING_BACKGROUNDS[scene.id] : STILL_BACKGROUNDS[scene.id])
@@ -102,6 +176,36 @@
 			toast(t('workshop.usedOnBoard'));
 		} catch (e) {
 			toast(t('workshop.downloadFailed'), errorMessage(e));
+		}
+	}
+
+	/** Gone for good; Search no longer lists it. */
+	async function confirmTakeDown() {
+		if (!page) return;
+		busy = true;
+		try {
+			await takeDown(page.item.id);
+			toast(t('workshop.takenDown', { name: page.item.name }));
+			await goto(resolve('/scripts'));
+		} catch (e) {
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
+		}
+	}
+
+	/** An admin hides it after a report, or shows it again (Trevor, 2026-12-18). */
+	async function toggleHidden() {
+		if (!page) return;
+		const hidden = !page.hidden;
+		busy = true;
+		try {
+			await setHidden(page.item.id, hidden);
+			page = { ...page, hidden };
+		} catch (e) {
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
 		}
 	}
 
@@ -229,7 +333,13 @@
 			<dd>{typeName(i.game, i.type)}</dd>
 		{/if}
 		{#if i.count !== undefined}
-			<dt>{i.kind === 'achievements' ? t('achievements.title') : t('library.characters')}</dt>
+			<dt>
+				{i.kind === 'sound-pack'
+					? t('workshop.fact.sounds')
+					: i.kind === 'achievements'
+						? t('achievements.title')
+						: t('library.characters')}
+			</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
 		<dt>{t('workshop.fact.players')}</dt>
@@ -285,6 +395,14 @@
 			disabled={!page}
 			onclick={() => (sharing = true)}
 		/>
+		<!-- Reports go to the admins' inbox, with this page's path (Trevor, 2026-12-18). -->
+		<IconButton
+			icon="report"
+			label={t('workshop.report')}
+			disabled={!page}
+			onclick={() =>
+				reportDialog.show({ kind: 'workshop', title: item ? `${item.name}: ` : undefined })}
+		/>
 	{/snippet}
 	{#snippet side()}
 		<div class="side">
@@ -294,7 +412,7 @@
 				{:else}
 					<Button
 						icon="download"
-						disabled={!item || busy || item.kind === 'game'}
+						disabled={!item || busy || item.kind === 'game' || page?.hidden}
 						onclick={() => (have === undefined ? void download() : (updating = true))}
 					>
 						{have === undefined || !item
@@ -309,6 +427,13 @@
 						disabled={busy || !laurel}
 						onclick={() => void useAsLaurel()}>{t('workshop.useAsLaurel')}</Button
 					>
+				{:else if item?.kind === 'sound-pack'}
+					<Button
+						variant="accent"
+						icon="sound"
+						disabled={busy || !sounds?.sounds.some((s) => s.moment)}
+						onclick={() => void useForMoments()}>{t('workshop.useForMoments')}</Button
+					>
 				{:else if item?.kind === 'background'}
 					<Button
 						variant="accent"
@@ -320,18 +445,41 @@
 					<Button
 						variant="accent"
 						icon="quickPlay"
-						disabled={!item || busy || !playable}
+						disabled={!item || busy || !playable || page?.hidden}
 						onclick={() => void play()}>{t('workshop.play')}</Button
 					>
 				{/if}
 			</div>
 			{#if item}{@render facts(item)}{/if}
+			{#if page && (page.mine || account.admin)}
+				<div class="manage" data-testid="workshop-manage">
+					<DeleteButton
+						label={t('workshop.takeDownLabel', { name: page.item.name })}
+						disabled={busy}
+						onclick={() => (takingDown = true)}
+					/>
+					{#if account.admin}
+						<Button
+							icon={page.hidden ? 'show' : 'hide'}
+							disabled={busy}
+							onclick={() => void toggleHidden()}
+							>{page.hidden ? t('workshop.unhide') : t('workshop.hide')}</Button
+						>
+					{/if}
+				</div>
+			{/if}
 		</div>
 	{/snippet}
 
 	{#if problem}
 		<NoneState>{problem}</NoneState>
 	{:else if page}
+		{#if page.hidden}
+			<p class="hidden-note" data-testid="workshop-hidden">
+				<Icon name="hide" />
+				{t('workshop.hiddenNote')}
+			</p>
+		{/if}
 		{#if page.item.kind === 'background'}
 			<PageSection title={t('workshop.preview')}>
 				<div class="backdrop" data-testid="background-preview">
@@ -359,6 +507,38 @@
 					<LaurelPreview {laurel} bind:picked={laurelPicked} />
 				{:else}
 					<NoneState />
+				{/if}
+			</PageSection>
+		{/if}
+		{#if page.item.kind === 'sound-pack'}
+			<PageSection title={t('workshop.sounds')} count={sounds?.sounds.length ?? 0}>
+				{#if !sounds}
+					<NoneState />
+				{:else}
+					<ul class="rows" data-testid="sound-pack-sounds">
+						{#each sounds.sounds as sound (sound.id)}
+							<li class="row sound">
+								<IconButton
+									icon={hearing === sound.id ? 'soundStop' : 'soundPlay'}
+									label={t(hearing === sound.id ? 'workshop.stopSound' : 'workshop.playSound', {
+										name: sound.name
+									})}
+									onclick={() => hear(sound.id, sound.audio)}
+								/>
+								<span class="what">
+									<span class="name">{sound.name}</span>
+									<span class="muted"
+										>{[sound.moment ? momentName(sound.moment) : '', lengths[sound.id] ?? '']
+											.filter(Boolean)
+											.join(' · ')}</span
+									>
+									<span class="muted"
+										>{[sound.licence ?? '', sound.credit ?? ''].filter(Boolean).join(' · ')}</span
+									>
+								</span>
+							</li>
+						{/each}
+					</ul>
 				{/if}
 			</PageSection>
 		{/if}
@@ -456,6 +636,17 @@
 	</ol>
 </ConfirmDialog>
 
+<ConfirmDialog
+	bind:open={takingDown}
+	title={t('workshop.takeDownTitle', { name: item?.name ?? '' })}
+	danger
+	disabled={busy}
+	confirmPhrase={item?.name ?? ''}
+	onConfirm={() => void confirmTakeDown()}
+>
+	<p>{t('workshop.takeDownText')}</p>
+</ConfirmDialog>
+
 <Dialog bind:open={sharing} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}
@@ -476,6 +667,18 @@
 		color: var(--accent-text, var(--accent));
 		text-decoration: underline;
 		text-underline-offset: 0.15em;
+	}
+	.manage {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.hidden-note {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0 0 var(--space-3);
+		color: var(--on-surface-muted);
 	}
 	.side {
 		display: grid;

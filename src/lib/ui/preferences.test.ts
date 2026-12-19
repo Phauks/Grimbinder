@@ -8,6 +8,9 @@ import {
 	parsePreferences,
 	resolveFonts,
 	resolveIcon,
+	preferencesFor,
+	withChange,
+	withGameReset,
 	type Preferences
 } from './preferences.ts';
 import { DEFAULT_ASSISTANCE } from './assistance.ts';
@@ -107,7 +110,8 @@ describe('parsePreferences', () => {
 			qrPictureZoom: 1.5,
 			qrPictureCorners: 'circle',
 			qrModules: 'dot',
-			qrFinders: 'rounded'
+			qrFinders: 'rounded',
+			games: { werewolf: { tileFace: 'letters', assistance: { savantInfo: false } } }
 		};
 		expect(parsePreferences(valid)).toEqual(valid);
 		// Players' phones always show a sun now (Trevor, 2026-10-29): an older build's choice goes.
@@ -245,5 +249,32 @@ describe('resolution order: user override, then theme, then catalogue', () => {
 		).toBe('ph:cross-bold');
 		// Not mapped by the theme: the catalogue default.
 		expect(resolveIcon('settings', prefs(), grimoire)).toBe('ph:gear');
+	});
+});
+
+describe("each game's own settings", () => {
+	it('keeps a change to one game for that game, and the rest for every game', () => {
+		let prefs = parsePreferences({});
+		prefs = withChange(prefs, 'werewolf', {
+			assistance: { ...prefs.assistance, nightWalkthrough: false, explainTerms: false },
+			tileFace: 'letters',
+			soundVolume: 0.5
+		});
+		const werewolf = preferencesFor(prefs, 'werewolf');
+		const botc = preferencesFor(prefs, 'botc');
+		expect(werewolf.assistance.nightWalkthrough).toBe(false);
+		expect(werewolf.tileFace).toBe('letters');
+		expect(botc.assistance.nightWalkthrough).toBe(true);
+		expect(botc.tileFace).toBe('numbers');
+		// How this device shows things is the same for every game.
+		expect(botc.assistance.explainTerms).toBe(false);
+		expect(botc.soundVolume).toBe(0.5);
+	});
+
+	it('reads back what was saved, and puts one game back to the defaults', () => {
+		const saved = withChange(parsePreferences({}), 'mafia', { ownWording: true });
+		const read = parsePreferences(JSON.parse(JSON.stringify(saved)));
+		expect(preferencesFor(read, 'mafia').ownWording).toBe(true);
+		expect(preferencesFor(withGameReset(read, 'mafia'), 'mafia').ownWording).toBe(false);
 	});
 });

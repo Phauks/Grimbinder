@@ -12,6 +12,8 @@ import ph_arrow_clockwise_duotone from '~icons/ph/arrow-clockwise-duotone';
 import ph_arrow_counter_clockwise_duotone from '~icons/ph/arrow-counter-clockwise-duotone';
 import ph_arrow_down_duotone from '~icons/ph/arrow-down-duotone';
 import ph_arrow_left_duotone from '~icons/ph/arrow-left-duotone';
+import ph_arrow_line_left_duotone from '~icons/ph/arrow-line-left-duotone';
+import ph_arrow_line_right_duotone from '~icons/ph/arrow-line-right-duotone';
 import ph_arrow_right_duotone from '~icons/ph/arrow-right-duotone';
 import ph_arrow_square_out_duotone from '~icons/ph/arrow-square-out-duotone';
 import ph_arrow_u_down_left_duotone from '~icons/ph/arrow-u-down-left-duotone';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_duotone from '~icons/ph/arrow-u-up-right-duotone';
 import ph_arrow_up_duotone from '~icons/ph/arrow-up-duotone';
 import ph_arrows_down_up_duotone from '~icons/ph/arrows-down-up-duotone';
 import ph_arrows_in_duotone from '~icons/ph/arrows-in-duotone';
+import ph_arrows_in_line_horizontal_duotone from '~icons/ph/arrows-in-line-horizontal-duotone';
 import ph_arrows_left_right_duotone from '~icons/ph/arrows-left-right-duotone';
 import ph_arrows_out_duotone from '~icons/ph/arrows-out-duotone';
 import ph_arrows_out_cardinal_duotone from '~icons/ph/arrows-out-cardinal-duotone';
+import ph_arrows_out_line_horizontal_duotone from '~icons/ph/arrows-out-line-horizontal-duotone';
 import ph_arrows_split_duotone from '~icons/ph/arrows-split-duotone';
 import ph_bag_simple_duotone from '~icons/ph/bag-simple-duotone';
 import ph_beer_bottle_duotone from '~icons/ph/beer-bottle-duotone';
@@ -291,6 +295,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-duotone': ph_arrow_counter_clockwise_duotone,
 	'ph:arrow-down-duotone': ph_arrow_down_duotone,
 	'ph:arrow-left-duotone': ph_arrow_left_duotone,
+	'ph:arrow-line-left-duotone': ph_arrow_line_left_duotone,
+	'ph:arrow-line-right-duotone': ph_arrow_line_right_duotone,
 	'ph:arrow-right-duotone': ph_arrow_right_duotone,
 	'ph:arrow-square-out-duotone': ph_arrow_square_out_duotone,
 	'ph:arrow-u-down-left-duotone': ph_arrow_u_down_left_duotone,
@@ -299,9 +305,11 @@ const icons: IconMap = {
 	'ph:arrow-up-duotone': ph_arrow_up_duotone,
 	'ph:arrows-down-up-duotone': ph_arrows_down_up_duotone,
 	'ph:arrows-in-duotone': ph_arrows_in_duotone,
+	'ph:arrows-in-line-horizontal-duotone': ph_arrows_in_line_horizontal_duotone,
 	'ph:arrows-left-right-duotone': ph_arrows_left_right_duotone,
 	'ph:arrows-out-duotone': ph_arrows_out_duotone,
 	'ph:arrows-out-cardinal-duotone': ph_arrows_out_cardinal_duotone,
+	'ph:arrows-out-line-horizontal-duotone': ph_arrows_out_line_horizontal_duotone,
 	'ph:arrows-split-duotone': ph_arrows_split_duotone,
 	'ph:bag-simple-duotone': ph_bag_simple_duotone,
 	'ph:beer-bottle-duotone': ph_beer_bottle_duotone,

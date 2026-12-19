@@ -47,6 +47,12 @@
 		 * of its board out of reach (a player's toolbar, with where the game is up to).
 		 */
 		overTop?: string;
+		/**
+		 * Where the pane would be beside the board, the pane fills the screen over it instead,
+		 * under `overTop` (a player's Script on a laptop, Trevor 2026-12-18); Escape or the
+		 * host's own switch puts it back beside.
+		 */
+		wide?: boolean;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
 		testid?: string;
 		pane: Snippet;
@@ -64,13 +70,14 @@
 		locked = false,
 		scroll = false,
 		overTop,
+		wide = false,
 		testid = 'pane',
 		pane,
 		children
 	}: Props = $props();
 
 	const board = $derived(tabs[0]?.value);
-	const over = $derived(!placement && value !== board);
+	const over = $derived(placement ? wide : value !== board);
 	let barHeight = $state(0);
 	let screen = $state<HTMLElement>();
 
@@ -103,7 +110,7 @@
 	style:--over-top={overTop}
 >
 	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
-		<BesidePane {placement} {label} {room} solid pane={placement ? pane : undefined}
+		<BesidePane {placement} {label} {room} solid pane={placement && !wide ? pane : undefined}
 			>{@render children()}</BesidePane
 		>
 	</div>

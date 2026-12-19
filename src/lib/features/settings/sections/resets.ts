@@ -3,7 +3,6 @@ import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { DEFAULT_PREFERENCES, type Preferences } from '#lib/ui/preferences.ts';
 import type { FontRole } from '#lib/ui/fonts/catalogue.ts';
 import { TEXT_FONT_ROLES } from './font-roles.ts';
-import { STORYTELLER_GROUPS } from './storyteller-groups.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 
 /** The given Storyteller switches back to their defaults, the others as they are. */
@@ -40,19 +39,13 @@ export const resets = {
 		// Art packs added stay; the app's own icons show again.
 		characterArt.choose('none');
 	},
-	assistance: () =>
-		preferences.update({
-			...pick(
-				'tileFace',
-				'tileOrderRandom',
-				'requireName',
-				'holdToReveal',
-				'slotMachine',
-				'ownWording',
+	// Each game's own tab resets that game alone (preferences.resetGame).
+	hosting: () =>
+		preferences.update(
+			pick(
 				'timerMode',
 				'timerKeepAwake',
 				'timerPerPlayer',
-				'setupForPlayers',
 				'coverPin',
 				'qrCentre',
 				'qrPictureWhole',
@@ -60,11 +53,6 @@ export const resets = {
 				'qrPictureCorners',
 				'qrModules',
 				'qrFinders'
-			),
-			assistance: assistanceWith([
-				...STORYTELLER_GROUPS.night,
-				...STORYTELLER_GROUPS.day,
-				...STORYTELLER_GROUPS.reminders
-			])
-		})
+			)
+		)
 } satisfies Record<string, () => void>;

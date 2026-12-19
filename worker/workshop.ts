@@ -34,7 +34,7 @@ export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
 /** What the app Worker calls; each call goes over the service binding as plain data. */
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
-	page(id: string, account?: string): Promise<WorkshopPage | undefined>;
+	page(id: string, account?: string, admin?: boolean): Promise<WorkshopPage | undefined>;
 	download(id: string): Promise<WorkshopDownload | undefined>;
 	file(id: string): Promise<WorkshopDownload | undefined>;
 	publish(
@@ -44,7 +44,8 @@ export interface WorkshopApi {
 		now: number
 	): Promise<WorkshopPublishResult>;
 	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
-	remove(author: string, id: string): Promise<boolean>;
+	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
+	hide(id: string, hidden: boolean): Promise<boolean>;
 	mine(account: string): Promise<WorkshopMine>;
 	forget(account: string): Promise<void>;
 }
@@ -71,6 +72,8 @@ interface ItemRow extends Record<string, SqlStorageValue> {
 	needs: string;
 	/** `WorkshopFacets` as JSON, from the newest file. */
 	facets: string;
+	/** 1 when an admin hid it after a report. */
+	hidden: number;
 }
 
 function toItem(row: ItemRow): WorkshopItem {
@@ -127,7 +130,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				favourites INTEGER NOT NULL DEFAULT 0,
 				listed INTEGER NOT NULL,
 				needs TEXT NOT NULL,
-				facets TEXT NOT NULL DEFAULT '{}'
+				facets TEXT NOT NULL DEFAULT '{}',
+				hidden INTEGER NOT NULL DEFAULT 0
 			);
 			CREATE INDEX IF NOT EXISTS item_author ON item (author);
 			CREATE TABLE IF NOT EXISTS version (
@@ -147,6 +151,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			);
 			CREATE INDEX IF NOT EXISTS favourite_item ON favourite (item);
 		`);
+		// Hidden by an admin after a report (Trevor, 2026-12-18): a Workshop made before has no column.
+		const itemColumns = this.sql.exec<{ name: string }>('PRAGMA table_info(item)').toArray();
+		if (!itemColumns.some((c) => c.name === 'hidden')) {
+			this.sql.exec('ALTER TABLE item ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+		}
 		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(version)').toArray();
 		// Each version's tests file (M100, 2026-12-18): a Workshop made before it has no column.
 		if (!columns.some((c) => c.name === 'tests')) {
@@ -184,16 +193,19 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	async list(): Promise<WorkshopItem[]> {
 		return this.sql
 			.exec<ItemRow>(
-				'SELECT * FROM item WHERE listed = 1 ORDER BY downloads DESC, updated DESC LIMIT ?',
+				'SELECT * FROM item WHERE listed = 1 AND hidden = 0 ORDER BY downloads DESC, updated DESC LIMIT ?',
 				LIST_LIMIT
 			)
 			.toArray()
 			.map(toItem);
 	}
 
-	async page(id: string, account?: string): Promise<WorkshopPage | undefined> {
+	/** A hidden item's page is only for its author and admins. */
+	async page(id: string, account?: string, admin = false): Promise<WorkshopPage | undefined> {
 		const row = this.row(id);
 		if (!row) return undefined;
+		const mine = row.author === account;
+		if (row.hidden === 1 && !mine && !admin) return undefined;
 		const versions = this.sql
 			.exec<{ version: number; at: number; notes: string; kept: number; checksum: string | null }>(
 				`SELECT version, at, notes, file IS NOT NULL AS kept, checksum FROM version
@@ -217,7 +229,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			account !== undefined &&
 			this.sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, id).toArray()
 				.length > 0;
-		return { item: toItem(row), versions, needs, favourite, mine: row.author === account };
+		return { item: toItem(row), versions, needs, favourite, mine, hidden: row.hidden === 1 };
 	}
 
 	/** The newest version's file, counted as a download. */
@@ -227,12 +239,13 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return found;
 	}
 
-	/** The newest version's file, not counted: a look before downloading. */
+	/** The newest version's file, not counted: a look before downloading. None while it is hidden. */
 	async file(id: string): Promise<WorkshopDownload | undefined> {
 		const found = this.sql
 			.exec<{ version: number; file: string; tests: string | null; checksum: string }>(
 				`SELECT version.version, version.file, version.tests, version.checksum FROM item JOIN version
-					ON version.item = item.id AND version.version = item.version WHERE item.id = ?`,
+					ON version.item = item.id AND version.version = item.version
+					WHERE item.id = ? AND item.hidden = 0`,
 				id
 			)
 			.toArray()[0];
@@ -337,11 +350,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return this.row(id)?.favourites;
 	}
 
-	/** Takes an author's item down, with its versions and favourites. */
-	async remove(author: string, id: string): Promise<boolean> {
+	/** Takes an item down, with its versions and favourites: its author's, or any for an admin. */
+	async remove(author: string, id: string, admin = false): Promise<boolean> {
 		const row = this.row(id);
-		if (!row || row.author !== author) return false;
+		if (!row || (row.author !== author && !admin)) return false;
 		this.drop(id);
+		return true;
+	}
+
+	/** An admin hides an item after a report, or shows it again; false when it is gone. */
+	async hide(id: string, hidden: boolean): Promise<boolean> {
+		if (!this.row(id)) return false;
+		this.sql.exec('UPDATE item SET hidden = ? WHERE id = ?', hidden ? 1 : 0, id);
 		return true;
 	}
 

@@ -12,19 +12,19 @@ export function isSeatable(type: CharacterType): type is SeatableType {
 
 /**
  * The colour family a character type's headings and labels use: good and evil for the
- * seated types, purple for Travellers (Trevor, 2026-10-18), and the Fabled and Loric tokens'
+ * seated types, by the alignment the game's types part gives them, purple for Travellers (Trevor, 2026-10-18), and the Fabled and Loric tokens'
  * own gold and green (Trevor, 2026-10-29).
  */
 export type TypeTone = 'good' | 'evil' | 'traveller' | 'fabled' | 'loric';
 
-export function typeTone(type: CharacterType): TypeTone | undefined {
+export function typeTone(type: CharacterType, ruleset: Ruleset = BOTC): TypeTone | undefined {
 	switch (type) {
 		case 'traveller':
 		case 'fabled':
 		case 'loric':
 			return type;
 		default: {
-			const alignment = defaultAlignment(type);
+			const alignment = defaultAlignment(type, ruleset);
 			return isGoodOrEvil(alignment) ? alignment : undefined;
 		}
 	}

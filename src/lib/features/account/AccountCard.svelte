@@ -1,0 +1,60 @@
+<script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import { account } from './account.svelte.ts';
+
+	/**
+	 * Who this device is signed in as, under the Profile's seat (Trevor, 2026-12-18: Profile and
+	 * Account on one page, the account one tap away since it changes far less often). Account
+	 * opens the account's settings; signed out, Sign in does.
+	 */
+	let { onOpen }: { onOpen: () => void } = $props();
+	const user = $derived(account.status === 'signed-in' ? account.user : undefined);
+</script>
+
+<div class="account-card" data-testid="profile-account">
+	<span class="who">
+		{#if user}
+			<span class="handle">{user.username ?? user.email}</span>
+			<span class="detail">{user.username ? user.email : ''}</span>
+		{:else}
+			<span class="detail">{t('account.card.signedOut')}</span>
+		{/if}
+	</span>
+	{#if user}
+		<Button variant="quiet" icon="account" onclick={onOpen}>{t('account.title')}</Button>
+	{:else}
+		<Button variant="accent" icon="account" onclick={onOpen}>{t('account.signIn.title')}</Button>
+	{/if}
+</div>
+
+<style>
+	.account-card {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-2) var(--space-3);
+		border: var(--card-border);
+		border-radius: var(--card-radius);
+		background: var(--card-background);
+	}
+	.who {
+		display: grid;
+		min-inline-size: 0;
+	}
+	.handle {
+		color: var(--heading);
+		font-size: 1.1rem;
+		overflow-wrap: anywhere;
+	}
+	.detail {
+		color: var(--on-surface-muted);
+		font-family: var(--font-account);
+		overflow-wrap: anywhere;
+	}
+	.account-card :global(.button) {
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+</style>

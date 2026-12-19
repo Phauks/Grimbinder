@@ -12,6 +12,8 @@ import ph_arrow_clockwise_fill from '~icons/ph/arrow-clockwise-fill';
 import ph_arrow_counter_clockwise_fill from '~icons/ph/arrow-counter-clockwise-fill';
 import ph_arrow_down_fill from '~icons/ph/arrow-down-fill';
 import ph_arrow_left_fill from '~icons/ph/arrow-left-fill';
+import ph_arrow_line_left_fill from '~icons/ph/arrow-line-left-fill';
+import ph_arrow_line_right_fill from '~icons/ph/arrow-line-right-fill';
 import ph_arrow_right_fill from '~icons/ph/arrow-right-fill';
 import ph_arrow_square_out_fill from '~icons/ph/arrow-square-out-fill';
 import ph_arrow_u_down_left_fill from '~icons/ph/arrow-u-down-left-fill';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_fill from '~icons/ph/arrow-u-up-right-fill';
 import ph_arrow_up_fill from '~icons/ph/arrow-up-fill';
 import ph_arrows_down_up_fill from '~icons/ph/arrows-down-up-fill';
 import ph_arrows_in_fill from '~icons/ph/arrows-in-fill';
+import ph_arrows_in_line_horizontal_fill from '~icons/ph/arrows-in-line-horizontal-fill';
 import ph_arrows_left_right_fill from '~icons/ph/arrows-left-right-fill';
 import ph_arrows_out_fill from '~icons/ph/arrows-out-fill';
 import ph_arrows_out_cardinal_fill from '~icons/ph/arrows-out-cardinal-fill';
+import ph_arrows_out_line_horizontal_fill from '~icons/ph/arrows-out-line-horizontal-fill';
 import ph_arrows_split_fill from '~icons/ph/arrows-split-fill';
 import ph_bag_simple_fill from '~icons/ph/bag-simple-fill';
 import ph_beer_bottle_fill from '~icons/ph/beer-bottle-fill';
@@ -291,6 +295,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-fill': ph_arrow_counter_clockwise_fill,
 	'ph:arrow-down-fill': ph_arrow_down_fill,
 	'ph:arrow-left-fill': ph_arrow_left_fill,
+	'ph:arrow-line-left-fill': ph_arrow_line_left_fill,
+	'ph:arrow-line-right-fill': ph_arrow_line_right_fill,
 	'ph:arrow-right-fill': ph_arrow_right_fill,
 	'ph:arrow-square-out-fill': ph_arrow_square_out_fill,
 	'ph:arrow-u-down-left-fill': ph_arrow_u_down_left_fill,
@@ -299,9 +305,11 @@ const icons: IconMap = {
 	'ph:arrow-up-fill': ph_arrow_up_fill,
 	'ph:arrows-down-up-fill': ph_arrows_down_up_fill,
 	'ph:arrows-in-fill': ph_arrows_in_fill,
+	'ph:arrows-in-line-horizontal-fill': ph_arrows_in_line_horizontal_fill,
 	'ph:arrows-left-right-fill': ph_arrows_left_right_fill,
 	'ph:arrows-out-fill': ph_arrows_out_fill,
 	'ph:arrows-out-cardinal-fill': ph_arrows_out_cardinal_fill,
+	'ph:arrows-out-line-horizontal-fill': ph_arrows_out_line_horizontal_fill,
 	'ph:arrows-split-fill': ph_arrows_split_fill,
 	'ph:bag-simple-fill': ph_bag_simple_fill,
 	'ph:beer-bottle-fill': ph_beer_bottle_fill,
