@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pageAction } from './page-actions.ts';
 import { BOTC_VERSION } from './shell.ts';
 
 // The Library's folders, tags, names and character collections follow a signed-in account
@@ -91,7 +92,7 @@ test('Library folders and collections follow the account to another device', asy
 	await eventually(page, () => expect(row(page, 'Teensy')).toBeVisible({ timeout: 2000 }));
 
 	// A collection made on one device shows on the other.
-	await page.getByRole('button', { name: 'New collection' }).tap();
+	await (await pageAction(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Night picks');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
