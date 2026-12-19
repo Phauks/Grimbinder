@@ -20,7 +20,7 @@ import { tallyKiller, tallyKills } from '#lib/core/rules/day/day-tally.ts';
 import { neighbourFollows } from '#lib/core/rules/reminders/reminder-movement.ts';
 import type { Game, SeatId } from '#lib/core/model/index.ts';
 import { plainRule, ruleOfCharacter } from '#lib/core/model/game-rule.ts';
-import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
+import { ruleCharacterIds, typeIsRule } from '#lib/core/model/selectors.ts';
 import type { EngineContext } from '../context.ts';
 import type { GameEvent } from '../events.ts';
 import {
@@ -467,8 +467,8 @@ export const CHARACTERS_DECIDERS: Deciders<
 
 	AddRuleCharacter(game, command, ctx, warn) {
 		const character = characterOf(ctx, command.characterId);
-		if (character.type !== 'fabled' && character.type !== 'loric') {
-			refuse('not-rule-character', `${character.name} is not a Fabled or Loric`);
+		if (!typeIsRule(game, character.type)) {
+			refuse('not-rule-character', `${character.name} is not one of the game's rule characters`);
 		}
 		if (ruleCharacterIds(game).includes(character.id)) {
 			warn('no-change', `${character.name} is already in play`);

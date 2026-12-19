@@ -6,6 +6,7 @@
  * as a choice", 2026-12-17).
  */
 import { artFor, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
+import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { roomArtPath, type RoomArt } from '#lib/core/sync/room-art.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
@@ -96,7 +97,7 @@ class CharacterArt {
 		if (this.#roomPack?.hash === offered.hash) return this.#roomPack.pack;
 		if (this.#fetching !== offered.hash) {
 			this.#fetching = offered.hash;
-			void loadRoomPack(offered).then((pack) => {
+			void loadRoomPack(offered.code, offered.hash).then((pack) => {
 				if (pack) this.#roomPack = { hash: offered.hash, pack };
 				else if (this.#fetching === offered.hash) this.#fetching = undefined;
 			});
@@ -132,13 +133,29 @@ class CharacterArt {
 	}
 }
 
-async function loadRoomPack(offered: OfferedArt): Promise<ArtPack | undefined> {
+/**
+ * The text of the pack room `code` offers, only when its checksum is `hash`: unchanged since the
+ * Storyteller offered it. Undefined when it can't be loaded or doesn't match.
+ */
+export async function loadRoomPackText(code: string, hash: string): Promise<string | undefined> {
 	try {
-		const response = await fetchWithTimeout(roomArtPath(offered.code, offered.hash), {
+		const response = await fetchWithTimeout(roomArtPath(code, hash), {
 			timeoutMs: SLOW_FETCH_TIMEOUT_MS
 		});
 		if (!response.ok) return undefined;
-		const text = await response.text();
+		const bytes = new Uint8Array(await response.arrayBuffer());
+		if ((await sha256Hex(bytes)) !== hash) return undefined;
+		return new TextDecoder().decode(bytes);
+	} catch {
+		return undefined;
+	}
+}
+
+/** The pack room `code` offers, checked against its checksum and read as a pack. */
+export async function loadRoomPack(code: string, hash: string): Promise<ArtPack | undefined> {
+	const text = await loadRoomPackText(code, hash);
+	if (text === undefined) return undefined;
+	try {
 		const read = readArtPack(JSON.parse(text), text.length);
 		return read.ok ? read.pack : undefined;
 	} catch {

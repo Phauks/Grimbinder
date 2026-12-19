@@ -86,6 +86,7 @@
 	onMount(() => void loadOfficialData());
 
 	const game = $derived(port.game);
+	const ruleset = $derived(rulesetOf(game?.script));
 	/** Where this step's Back goes: the start flow's step before until the game begins. */
 	const backStep = $derived(game && notBegun(game) ? ('new' as const) : ('board' as const));
 	const data = $derived(officialData.current);
@@ -101,7 +102,9 @@
 		[...(port.lookup?.values() ?? [])].find((c) => c.name.toLowerCase() === name.toLowerCase())?.id;
 
 	// Fabled and Loric are rule characters: the grimoire adds them, the bag never holds them.
-	const choices = $derived(script?.characters.filter((c) => !isRuleCharacter(c.type)) ?? []);
+	const choices = $derived(
+		script?.characters.filter((c) => !isRuleCharacter(c.type, ruleset)) ?? []
+	);
 	const scriptOrder = $derived(choices.map((c) => c.id));
 	/**
 	 * Travellers listed first (Trevor, 2026-10-18): the script's own, then, on an official
@@ -128,7 +131,9 @@
 	 * 2026-10-18). They go straight into the game's rule characters, never the bag. One not on
 	 * the script leaves the list once taken out, back to its Add dialog (Trevor, 2026-10-31).
 	 */
-	const scriptRules = $derived(script?.characters.filter((c) => isRuleCharacter(c.type)) ?? []);
+	const scriptRules = $derived(
+		script?.characters.filter((c) => isRuleCharacter(c.type, ruleset)) ?? []
+	);
 	const inRule = $derived(new Set(game ? ruleCharacterIds(game) : []));
 	const offScriptRules = $derived.by(() => {
 		const onScript = new Set(scriptRules.map((c) => c.id));
@@ -178,7 +183,7 @@
 	const offScript = $derived(
 		offScriptSeen
 			.map((id) => lookup(id))
-			.filter((c): c is Character => c !== undefined && !isRuleCharacter(c.type))
+			.filter((c): c is Character => c !== undefined && !isRuleCharacter(c.type, ruleset))
 	);
 	/**
 	 * Only the chosen characters, with the search still applying (Trevor, 2026-10-18). The
@@ -233,7 +238,7 @@
 		new Set([...scriptOrder, ...[...editionTravellers, ...scriptRules].map((c) => c.id)])
 	);
 	/** The game's character types first, in its order (the script sheet's). */
-	const TYPES = $derived(typeOrder(rulesetOf(game?.script)));
+	const TYPES = $derived(typeOrder(ruleset));
 
 	const ready = $derived(script !== undefined && game !== undefined && s.gameId === game.gameId);
 	let extrasIncomplete = $state(false);
@@ -265,7 +270,8 @@
 			selection: s.selection,
 			scriptCharacters: choices,
 			lookup,
-			standIns: s.standIns
+			standIns: s.standIns,
+			ruleset
 		})
 	);
 	// The Lunatic's Demon token, changed from the setup check.
@@ -367,7 +373,7 @@
 	}
 
 	function toggle(character: Character) {
-		if (!isRuleCharacter(character.type))
+		if (!isRuleCharacter(character.type, ruleset))
 			return setupSelection.tap(character.id, () => held(character));
 		send({
 			type: inRule.has(character.id) ? 'RemoveRuleCharacter' : 'AddRuleCharacter',
@@ -649,19 +655,19 @@
 				{#snippet item(character)}
 					<CharacterChoice
 						{character}
-						copies={isRuleCharacter(character.type)
+						copies={isRuleCharacter(character.type, ruleset)
 							? inRule.has(character.id)
 								? 1
 								: 0
 							: (s.selection[character.id] ?? 0)}
-						duplicates={!isRuleCharacter(character.type) &&
+						duplicates={!isRuleCharacter(character.type, ruleset) &&
 							canDuplicate(character, inPlay, duplicatesAllowed)}
 						jinxedWith={jinxPartners[character.id]}
 						offScript={offScriptIds.has(character.id)}
 						bluff={bluffIds.has(character.id)}
 						onToggle={() => toggle(character)}
 						locked={s.locked.includes(character.id) || required.has(character.id)}
-						onLock={isRuleCharacter(character.type)
+						onLock={isRuleCharacter(character.type, ruleset)
 							? undefined
 							: required.has(character.id)
 								? () => explainRequired(character)

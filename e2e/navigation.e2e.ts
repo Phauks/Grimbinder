@@ -26,7 +26,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Library',
 		'Script builder',
 		'Character builder',
-		'Mode builder',
+		'Game designer',
 		'Info tokens',
 		'Room map',
 		'Character Analyzer',
@@ -65,7 +65,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	await expect(drawer.getByRole('list', { name: 'Create' }).getByRole('link')).toHaveText([
 		'Script builder',
 		'Character builder',
-		'Mode builder',
+		'Game designer',
 		'Info tokens',
 		'Room map',
 		'Character Analyzer'

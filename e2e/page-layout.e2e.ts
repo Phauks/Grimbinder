@@ -46,7 +46,7 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 		['/library', 'Library'],
 		['/build-script', 'Script builder'],
 		['/build-character', 'Character builder'],
-		['/build-mode', 'Mode builder'],
+		['/build-mode', 'Game designer'],
 		['/scripts', 'Search'],
 		['/reports', 'Reports'],
 		['/test-room', 'Test room'],

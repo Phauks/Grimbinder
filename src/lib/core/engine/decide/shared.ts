@@ -1,6 +1,6 @@
 /** What the engine's deciders share: limits, refusing a command, and the checks they use. */
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
+import { ruleCharacterIds, typeIsRule } from '#lib/core/model/selectors.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import {
@@ -343,14 +343,22 @@ export function ruleHolderOf(
 }
 
 /**
- * Fabled and Loric hold their own reminders; anything else is allowed, with a caution
- * (Trevor, 2026-10-17).
+ * Rule characters (Clocktower's Fabled and Loric) hold their own reminders; anything else is
+ * allowed, with a caution (Trevor, 2026-10-17). Which types are rules is the game's (`typeIsRule`).
  */
-export function warnIfNotRuleReminder(reminder: Reminder, ctx: EngineContext, warn: Warn): void {
+export function warnIfNotRuleReminder(
+	game: Pick<Game, 'script'>,
+	reminder: Reminder,
+	ctx: EngineContext,
+	warn: Warn
+): void {
 	if (reminder.characterId === GENERIC_REMINDER_ID) return;
 	const type = ctx.characters.get(reminder.characterId)?.type;
-	if (type !== 'fabled' && type !== 'loric') {
-		warn('reminder-not-from-rule-character', `${reminder.label} is not a Fabled or Loric reminder`);
+	if (!typeIsRule(game, type)) {
+		warn(
+			'reminder-not-from-rule-character',
+			`${reminder.label} is not a rule character's reminder`
+		);
 	}
 }
 

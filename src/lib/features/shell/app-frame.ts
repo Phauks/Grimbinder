@@ -21,8 +21,10 @@ const READY = 'grimbinder:lab-ready';
  * Where the frame goes: a game's board, with its pane turned to `view` (`board` closes a
  * phone's sheet), or a page of the menu.
  */
-export type FrameTarget =
-	{ gameId: string; view?: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
+export type FrameTarget = { gameId: string; view?: PaneView | 'board' } | { page: FramePage };
+
+/** A page a frame may show: the menu's, a game's own screen, or a page one of them opens. */
+export type FramePage = NavItem['path'] | GamePage | SubPage;
 
 /** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
 export type GamePage =
@@ -51,9 +53,15 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/cheese-thief'
 ];
 
+/** A page that is not in the menu but opens from one that is: Account's API keys. */
+export type SubPage = '/account/api-keys';
+const SUB_PAGES: readonly SubPage[] = ['/account/api-keys'];
+
 /** A frame page's address. */
-export function pagePath(to: NavItem['path'] | GamePage): string {
+export function pagePath(to: FramePage): string {
 	switch (to) {
+		case '/account/api-keys':
+			return resolve('/account/api-keys');
 		case '/imposter':
 			return resolve('/imposter');
 		case '/undercover':
@@ -89,7 +97,9 @@ const VIEWS: readonly string[] = Object.values(PANE_VIEWS).flat();
 /** The pages a frame may be sent to: the menu's own, never any other address. */
 const PAGES: ReadonlySet<string> = new Set(
 	[...NAV_SECTIONS.flatMap((s) => s.items), ...APP_ITEMS].map((item) => item.path as string)
-).union(new Set(GAME_PAGES));
+)
+	.union(new Set(GAME_PAGES))
+	.union(new Set(SUB_PAGES));
 
 const fromThisApp = (event: MessageEvent, from: Window | null | undefined) =>
 	event.origin === location.origin && !!from && event.source === from;
@@ -99,9 +109,7 @@ function targetOf(data: unknown): FrameTarget | undefined {
 	const message = data as { type?: unknown; gameId?: unknown; view?: unknown; page?: unknown };
 	if (message?.type !== OPEN) return undefined;
 	if (typeof message.page === 'string')
-		return PAGES.has(message.page)
-			? { page: message.page as NavItem['path'] | GamePage }
-			: undefined;
+		return PAGES.has(message.page) ? { page: message.page as FramePage } : undefined;
 	if (typeof message.gameId !== 'string' || !GAME_ID.test(message.gameId)) return undefined;
 	const view = message.view;
 	if (view !== undefined && view !== 'board' && !(typeof view === 'string' && VIEWS.includes(view)))

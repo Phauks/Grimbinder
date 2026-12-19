@@ -2,10 +2,10 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * One section of the Mode builder as a bordered table: a header band, then a row per
-	 * setting with a line between them (Trevor, 2026-11-01: "make the sections better
-	 * delineated, and not just hovering on the background. It should be a table of some kind").
-	 * Rows are `BuilderRow`s: the setting's name and file key, its control, its guide link.
+	 * One section of the Game designer as a card: a header band, then its settings laid side by
+	 * side as the editor's width allows (Trevor, 2026-12-18: the old part form's tables were ugly,
+	 * and the editor should use the space around it). Settings are `BuilderRow`s: the setting's
+	 * name and file key, its guide link, and its control under them.
 	 */
 	interface Props {
 		/** The header band's contents; left out, no band. */
@@ -16,15 +16,15 @@
 		/** A part the file leaves out: shown dimmed, every control still usable. */
 		off?: boolean;
 		testid?: string;
-		/** `data-part`, for a part's table. */
+		/** `data-part`, for a part's card. */
 		part?: string;
 	}
 
 	let { head, children, path, off = false, testid, part }: Props = $props();
 </script>
 
-<table
-	class="builder-table"
+<section
+	class="builder-card"
 	class:off
 	data-path={path}
 	data-part={part}
@@ -32,47 +32,47 @@
 	data-off={off ? '' : undefined}
 >
 	{#if head}
-		<thead>
-			<tr>
-				<th colspan="3">{@render head()}</th>
-			</tr>
-		</thead>
+		<header class="head">{@render head()}</header>
 	{/if}
-	<tbody>
+	<div class="rows">
 		{@render children()}
-	</tbody>
-</table>
+	</div>
+</section>
 
 <style>
-	.builder-table {
-		width: 100%;
-		border-collapse: separate;
-		border-spacing: 0;
+	.builder-card {
+		container: builder / inline-size;
 		border: 1px solid var(--border); /* px-ok: hairline */
 		border-radius: var(--radius-sm);
 		background: var(--panel-background);
-		overflow: hidden;
+		min-width: 0;
 	}
-	thead th {
+	.head {
 		padding: var(--space-1) var(--space-2);
 		background: var(--surface-raised);
 		border-bottom: 1px solid var(--border); /* px-ok: hairline */
-		text-align: start;
+		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 		font-weight: 700;
 	}
-	.off thead th {
+	.off .head {
 		background: none;
 	}
-	/* A line between rows. */
-	tbody :global(tr + tr > *) {
-		border-top: 1px solid var(--border); /* px-ok: hairline */
+	/* Settings side by side where the editor is wide, one under another where it is not. */
+	.rows {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-3);
+		padding: var(--space-2) var(--space-3) var(--space-3);
 	}
-	/* A part left out: its rows dimmed until one is used, which turns the part on. */
-	.off tbody :global(tr > *) {
+	.rows:empty {
+		display: none;
+	}
+	/* A part left out: its settings dimmed until one is used, which turns the part on. */
+	.off .rows > :global(*) {
 		opacity: 0.6;
 	}
-	.off tbody :global(tr:hover > *),
-	.off tbody :global(tr:focus-within > *) {
+	.off .rows > :global(*:hover),
+	.off .rows > :global(*:focus-within) {
 		opacity: 1;
 	}
 </style>

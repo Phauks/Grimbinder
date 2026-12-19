@@ -59,6 +59,31 @@ export function readGameParts(
 	return issues.list.length > before ? undefined : parts;
 }
 
+/**
+ * The parts a game being written plays with, each read on its own so one being edited never
+ * hides the rest (the Game designer's How it plays): the file's own part when it reads, else the
+ * game it changes, else the part's fallback. A part none of them gives is left out.
+ */
+export function partsAsPlayed(
+	own: Record<string, unknown>,
+	base: Record<string, unknown> | undefined
+): Partial<GameParts> {
+	const parts: Record<string, unknown> = {};
+	for (const key of PART_KEYS) {
+		for (const raw of [own[key], base?.[key]]) {
+			if (raw === undefined) continue;
+			const read = readGameParts({ [key]: raw }, '', new Issues(), false);
+			if (read?.[key] !== undefined) {
+				parts[key] = read[key];
+				break;
+			}
+		}
+		if (parts[key] === undefined && GAME_PARTS[key].fallback !== undefined)
+			parts[key] = GAME_PARTS[key].fallback;
+	}
+	return parts as Partial<GameParts>;
+}
+
 /** A game's parts alone, without its id, name, version and source. */
 export function partsOfGame(game: Ruleset): GameParts {
 	return Object.fromEntries(PART_KEYS.map((key) => [key, game[key]])) as GameParts;

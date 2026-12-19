@@ -8,6 +8,7 @@ import type { Script } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { parseJoinRulesText, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
+import type { RoomArt } from './room-art.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { RoomState } from './room.ts';
 
@@ -131,6 +132,11 @@ export interface PublicGame {
 	country?: string;
 	/** The Workshop items the game uses, at its versions (room-needs.ts); left out for none. */
 	needs?: RoomNeed[];
+	/**
+	 * The Storyteller's own files the game offers that aren't on the Workshop, which a player
+	 * trusts or not when joining (Trevor, 2026-12-18); left out for none.
+	 */
+	own?: Required<RoomArt>[];
 }
 
 /** What a listed room says of itself besides its state. */
@@ -157,6 +163,7 @@ export function publicGame(
 	if (facts.host) game.host = facts.host;
 	if (facts.country) game.country = facts.country;
 	if (room.needs?.length) game.needs = room.needs;
+	if (room.art?.own) game.own = [room.art as Required<RoomArt>];
 	const phase = room.public?.corner?.phase;
 	if (phase && phase.kind !== 'setup') game.playing = phase;
 	return game;

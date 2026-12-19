@@ -101,10 +101,11 @@ export const showcase = {
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
 	'showcase.buildCharacter': 'Character builder',
 	'showcase.buildCharacterLine': 'Make a character, with the rules the app runs.',
-	'showcase.buildMode': 'Mode builder',
-	'showcase.buildModeLine': 'Make a game of your own, or change one with a mode or rule.',
 	'showcase.cardSets': 'Card sets',
 	'showcase.cardSetsLine': 'Sets of info token cards for any game, several in play at once.',
+	'showcase.buildMode': 'Game designer',
+	'showcase.buildModeLine':
+		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',
@@ -121,5 +122,8 @@ export const showcase = {
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',
-	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
+	'showcase.accountLine': 'Your name and picture, kept in step on every device.',
+	'showcase.apiKeys': 'API keys',
+	'showcase.apiKeysLine':
+		'Let apps, scripts and AI agents work with your Workshop items and Library.'
 } as const;
