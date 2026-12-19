@@ -729,7 +729,10 @@ test('after a game the room votes on the next script, and the next game opens in
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
 	const sheet = page.getByRole('main');
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	// One title, what is voted on as its byline (Trevor, 2026-12-18).
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room vote');
+	await expect(sheet.getByRole('heading', { level: 2, name: /^Vote on/ })).toHaveCount(0);
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	// Each choice is made in a dialog (plan M33), its script found with New game's own
 	// controls (Trevor, 2026-10-23); any number of them (2026-10-23: "should not be limited
 	// to 2 or 3"). Open vote waits for two.
@@ -894,7 +897,7 @@ test('after a game the room vote runs over the board, without leaving the game s
 	const roomVote = newGame.getByRole('button', { name: 'Room vote' });
 	await roomVote.tap();
 	const sheet = page.getByRole('dialog', { name: 'Room vote' });
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	// Still the game screen, with the room's code for the table and no Back (X closes it).
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 	await expect(sheet.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
@@ -991,7 +994,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
 	const sheet = page.getByRole('main');
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	const joinCode = sheet.getByTestId('share-code');
 	await expect(joinCode).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await joinCode.textContent())!.replace(/\s/g, '');
@@ -1088,7 +1091,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await page.getByRole('option', { name: 'Multiple choice' }).tap();
 	await sheet.getByRole('button', { name: 'Open vote' }).tap();
 	// Only special rules: a vote on them, as before.
-	await expect(sheet.getByRole('heading', { name: 'Vote on special rules' })).toBeVisible();
+	await expect(sheet.getByText('Vote on special rules', { exact: true })).toBeVisible();
 	const ruleBallot = phone.getByTestId('ballot-screen');
 	await expect(ruleBallot.getByRole('heading', { name: 'Vote on special rules' })).toBeVisible();
 	await expect(
@@ -1506,42 +1509,46 @@ test('a room tells an app too old for it to update', async ({ page, browser }, t
 	await phoneContext.close();
 });
 
-test('a phone built before the Storyteller app looks for the update, and plays on', async ({
-	page
-}) => {
-	// Trevor, 2026-10-26: an older app is nudged to update, never blocked.
-	await page.addInitScript(() => {
-		const looks = { count: 0 };
-		Object.assign(window, { looks });
-		const update = ServiceWorkerRegistration.prototype.update;
-		ServiceWorkerRegistration.prototype.update = function () {
-			looks.count++;
-			return update.call(this);
-		};
-	});
-	// The service worker from an earlier visit is in place, as it is on a phone that has the app.
-	await page.goto('/');
-	await page.evaluate(() => navigator.serviceWorker.ready);
-	await page.routeWebSocket(/\/api\/room\//, (ws) => {
-		ws.onMessage(() =>
-			ws.send(
-				JSON.stringify({
-					type: 'player-view',
-					me: { memberId: 'me' },
-					takenSeats: [],
-					storytellerBuiltAt: '2999-01-01T00:00:00.000Z'
-				})
+test.describe(() => {
+	// This one needs the app's service worker, which the config blocks for every other test.
+	test.use({ serviceWorkers: 'allow' });
+	test('a phone built before the Storyteller app looks for the update, and plays on', async ({
+		page
+	}) => {
+		// Trevor, 2026-10-26: an older app is nudged to update, never blocked.
+		await page.addInitScript(() => {
+			const looks = { count: 0 };
+			Object.assign(window, { looks });
+			const update = ServiceWorkerRegistration.prototype.update;
+			ServiceWorkerRegistration.prototype.update = function () {
+				looks.count++;
+				return update.call(this);
+			};
+		});
+		// The service worker from an earlier visit is in place, as it is on a phone that has the app.
+		await page.goto('/');
+		await page.evaluate(() => navigator.serviceWorker.ready);
+		await page.routeWebSocket(/\/api\/room\//, (ws) => {
+			ws.onMessage(() =>
+				ws.send(
+					JSON.stringify({
+						type: 'player-view',
+						me: { memberId: 'me' },
+						takenSeats: [],
+						storytellerBuiltAt: '2999-01-01T00:00:00.000Z'
+					})
+				)
+			);
+		});
+		await page.goto('/join/123456');
+		await expect
+			.poll(() =>
+				page.evaluate(() => (window as unknown as { looks: { count: number } }).looks.count)
 			)
-		);
+			.toBeGreaterThan(0);
+		// Nothing is blocked: the join form is still there to use.
+		await expect(page.getByRole('alert')).toHaveCount(0);
 	});
-	await page.goto('/join/123456');
-	await expect
-		.poll(() =>
-			page.evaluate(() => (window as unknown as { looks: { count: number } }).looks.count)
-		)
-		.toBeGreaterThan(0);
-	// Nothing is blocked: the join form is still there to use.
-	await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('a spectator watches the whole grimoire with Grim view, after promising', async ({

@@ -88,6 +88,11 @@ export const NUMBER_INFO_TOKEN: StandardInfoToken = {
 	asks: { value: { kind: 'number', min: 0 } }
 };
 
+/**
+ * The cards Blood on the Clocktower's rules and night text name, which stay with the game. The
+ * table's other cards (did you vote, select a player, are you sure) are an info token set
+ * (Trevor, 2026-12-18: info tokens become Workshop items; Wildheart's "Clocktower table cards").
+ */
 export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = [
 	{ id: 'this-is-the-demon', text: 'This is the Demon', source: 'standard', group: 'info' },
 	{
@@ -121,13 +126,6 @@ export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = [
 		group: 'info',
 		asks: { characters: 1 }
 	},
-	{
-		id: 'did-you-nominate',
-		text: 'Did you nominate today?',
-		source: 'standard',
-		group: 'questions'
-	},
-	{ id: 'did-you-vote', text: 'Did you vote today?', source: 'standard', group: 'questions' },
 	// Trevor's own additions and wording (2026-10-18).
 	NUMBER_INFO_TOKEN,
 	// Yes or No, chosen when shown (Trevor, 2026-10-18).
@@ -139,28 +137,6 @@ export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = [
 		asks: { value: { kind: 'choices', options: ['Yes', 'No'] } },
 		answerOnly: true
 	},
-	// True or False, chosen when shown, like Yes/No (Trevor, 2026-10-18).
-	{
-		id: 'true-false',
-		text: 'True/False',
-		source: 'standard',
-		group: 'info',
-		asks: { value: { kind: 'choices', options: ['True', 'False'] } },
-		answerOnly: true
-	},
-	{
-		id: 'what-are-you-bluffing',
-		text: 'What are you bluffing?',
-		source: 'standard',
-		group: 'questions'
-	},
-	{ id: 'use-your-ability', text: 'Use your ability?', source: 'standard', group: 'questions' },
-	// Asks the player to choose; nothing is filled in (Trevor, 2026-10-18).
-	{ id: 'select-a-player', text: 'Select a player', source: 'standard', group: 'actions' },
-	{ id: 'select-a-character', text: 'Select a character', source: 'standard', group: 'actions' },
-	{ id: 'choose-again', text: 'Please choose again', source: 'standard', group: 'actions' },
-	// Trevor's wording (2026-10-25).
-	{ id: 'are-you-sure', text: 'Are you sure?', source: 'standard', group: 'questions' },
 	// The character whose token a player is woken to see (`shownTo`): the Damsel at Minion info
 	// ("All Minions know a Damsel is in play", https://wiki.bloodontheclocktower.com/Damsel) and
 	// the Widow's Know player (https://wiki.bloodontheclocktower.com/Widow). Trevor's own card

@@ -271,6 +271,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.soundPacks',
 				line: 'showcase.soundPacksLine',
 				target: { page: '/scripts' }
+			},
+			{
+				// Info token sets (2026-12-18): from the Workshop or a file, several in play a game.
+				id: 'card-sets',
+				icon: 'info',
+				title: 'showcase.cardSets',
+				line: 'showcase.cardSetsLine',
+				target: { page: '/info-tokens' }
 			}
 		]
 	},

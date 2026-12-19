@@ -21,6 +21,8 @@
 		open?: boolean;
 		/** Characters the Storyteller can show with a card, in script order. */
 		characters: readonly Character[];
+		/** The game being played: its cards and its sets in play are listed. */
+		game: string;
 		/**
 		 * The game's bluff sets that have characters (`showableBluffSets`). Given, "These
 		 * characters are not in play" shows them instead of asking for characters.
@@ -43,6 +45,7 @@
 	let {
 		open = $bindable(false),
 		characters,
+		game,
 		inPlay,
 		bluffSets,
 		onChooseBluffs,
@@ -238,6 +241,7 @@
 		{#if view.kind === 'list'}
 			<InfoTokenList
 				bind:this={list}
+				{game}
 				quickInHeader
 				onchoose={(token, detail) => choose(token, false, detail)}
 				level={3}

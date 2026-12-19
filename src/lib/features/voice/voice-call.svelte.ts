@@ -31,6 +31,7 @@ import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
+import { heardRecording, noRecording } from './recordings.ts';
 
 /** The most transcript lines a device keeps while open (spike). */
 const TRANSCRIPT_KEPT = 500;
@@ -186,6 +187,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * after the game when the Storyteller keeps transcripts (kept-transcripts.ts).
 	 */
 	transcript = $state<TranscriptLine[]>([]);
+	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
+	recording = $state(noRecording());
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
 	/**
@@ -772,6 +775,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 					me: message.me,
 					speakers: message.speakers
 				};
+				return;
+			case 'voice-recording':
+				this.recording = heardRecording(message);
 				return;
 			case 'voice-transcript':
 				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);

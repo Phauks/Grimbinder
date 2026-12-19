@@ -66,14 +66,15 @@ import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-lim
 import { sendText, type Attachment } from './room-sockets.ts';
 import {
 	deliverLine,
-	isTranscribeSwitch,
+	isListenSwitch,
 	reconcileStreams,
 	tellTranscribing,
 	transcribeMessage,
 	transcriptReaders,
-	type TranscribeRoomEnv,
-	type TranscribeSwitch
+	type ListenSwitch,
+	type TranscribeRoomEnv
 } from './room-transcribe.ts';
+import { recordReaders } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
@@ -389,7 +390,7 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 				const voice = off ? undefined : await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 				const { pubs } = await loadSfu(host.ctx);
 				if (await reconcileStreams(host.ctx, host.env, sfu, voice, rosterOf(room), pubs))
-					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx));
+					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 			} catch (error) {
 				console.error('transcribe sync', String(error));
 			}
@@ -399,7 +400,8 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 }
 
 /** What the room's Transcriber asks the Room: who hears a speaker now, or a finished line. */
-export type TranscriptAsk = { speaker: string } | { line: TranscriptLine; atStart: string[] };
+export type TranscriptAsk =
+	{ speaker: string; record?: boolean } | { line: TranscriptLine; atStart: string[] };
 
 /**
  * Answers the room's Transcriber (through the Room's `transcript`): who reads what a speaker
@@ -414,6 +416,8 @@ export async function transcriptCall(
 	const speaker = 'line' in ask ? ask.line.speaker : ask.speaker;
 	const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 	const inCall = Object.keys((await loadSfu(ctx)).pubs);
+	if ('record' in ask && ask.record)
+		return recordReaders(ctx, voice, rosterOf(room), inCall, speaker);
 	const readers = await transcriptReaders(ctx, voice, rosterOf(room), inCall, speaker);
 	if ('line' in ask) await deliverLine(voiceSockets(ctx), ask.line, ask.atStart, readers);
 	return readers;
@@ -541,7 +545,7 @@ export function voiceMessage(
 			)
 		);
 	}
-	if (isTranscribeSwitch(message)) {
+	if (isListenSwitch(message)) {
 		return transcribeStep(host, speaker, message, room);
 	}
 	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
@@ -551,13 +555,13 @@ export function voiceMessage(
 async function transcribeStep(
 	host: VoiceHost,
 	speaker: string,
-	message: TranscribeSwitch,
+	message: ListenSwitch,
 	room: RoomState
 ): Promise<void> {
 	const sfu = sfuOf(host.env);
 	if (!sfu || !(await host.ctx.storage.get<VoiceState>(VOICE_KEY))) return;
 	if (!(await transcribeMessage(host.ctx, host.env, speaker, message))) return;
-	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx));
+	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 	await streamsFor(host, sfu, room);
 }
 
@@ -582,7 +586,7 @@ async function voiceStep(
 				} else send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				tellViews(ctx, voice, room);
 				tellModeration(await loadModeration(ctx), rosterOf(room), [{ ws, speaker }]);
-				await tellTranscribing(ctx, host.env, [{ ws, speaker }]);
+				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
 				tellMirrors(ctx, await loadSfu(ctx), ws);
 				return;
 			}

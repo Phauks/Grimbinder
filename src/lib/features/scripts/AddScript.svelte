@@ -15,10 +15,13 @@
 		achievementsKey,
 		artKey,
 		laurelKey,
+		cardSetKey,
 		modeKey,
 		ruleKey
 	} from '#lib/features/library/library-items.ts';
 	import { isAchievementsFile, readAchievementSet } from '#lib/core/achievements/index.ts';
+	import { isInfoTokenSetFile, readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
+	import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
 	import { isLaurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
@@ -154,6 +157,7 @@
 			if (isArtPackFile(json)) return addArt(json);
 			if (isAchievementsFile(json)) return addAchievements(json);
 			if (isLaurelFile(json)) return addLaurel(json);
+			if (isInfoTokenSetFile(json)) return addCards(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -200,6 +204,22 @@
 		await characterArt.add(read.pack);
 		addOpen = false;
 		onadded?.(artKey(read.pack.id));
+	}
+
+	/**
+	 * An info token set goes into this device's sets, in play for its game, and opens in the
+	 * Library (Trevor, 2026-12-18: info tokens become Workshop items).
+	 */
+	function addCards(json: unknown) {
+		const read = readInfoTokenSet(json);
+		if (!read.ok) {
+			error = t(`info-tokens.problem.${read.problem}`, { where: read.where ?? '' });
+			if (!addOpen) toast(t('scripts.add.failed'), error);
+			return;
+		}
+		infoTokenSets.add(read.set);
+		addOpen = false;
+		onadded?.(cardSetKey(read.set.id));
 	}
 
 	/** An achievements set goes into this device's sets and opens in the Library (2026-12-18). */

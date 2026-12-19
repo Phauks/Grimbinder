@@ -1,32 +1,35 @@
 /**
  * The file Download saves for a Library item kept in its own store (everything but scripts,
  * whose file is their listing's): a character's script entry, a collection in the Library's
- * collections format, a mode or rule file, an art pack, an achievements set or a laurel.
+ * collections format, a mode or rule file, an art pack, an achievements set, a laurel or an info
+ * token set.
  */
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { achievementsAt, achievementsItems, achievementsJson } from './achievement-items.ts';
 import { artAt, artItems, artJson } from './art-items.ts';
 import { laurelAt, laurelItems, laurelJson } from './laurel-items.ts';
+import { cardSetAt, cardSetItems, cardSetJson } from './card-set-items.ts';
 import { emptyCollections } from './library-collections.ts';
 import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
 import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
-export { achievementsAt, artAt, laurelAt, modeAt };
+export { achievementsAt, artAt, cardSetAt, laurelAt, modeAt };
 
-/** Whether `key` names a mode, rule, art pack, achievements set or laurel on this device. */
+/** Whether `key` names a mode, rule, art pack, achievements set, laurel or info token set here. */
 export const storeItemAt = (key: string | undefined): boolean =>
-	!!(modeAt(key) || artAt(key) || achievementsAt(key) || laurelAt(key));
+	!!(modeAt(key) || artAt(key) || achievementsAt(key) || laurelAt(key) || cardSetAt(key));
 
 /**
- * The game modes, special rules, art packs, achievements sets and laurels added on this device, as
- * Library items.
+ * The game modes, special rules, art packs, achievements sets, laurels and info token sets added
+ * on this device, as Library items.
  */
 export const storeItems = () => [
 	...modeItems(),
 	...artItems(),
 	...achievementsItems(),
-	...laurelItems()
+	...laurelItems(),
+	...cardSetItems()
 ];
 
 /** The file for the item at `key`, or undefined when it isn't one of these (or is gone). */
@@ -42,5 +45,7 @@ export function itemJson(key: string): unknown {
 	const set = achievementsAt(key);
 	if (set) return achievementsJson(set);
 	const laurel = laurelAt(key);
-	return laurel && laurelJson(laurel);
+	if (laurel) return laurelJson(laurel);
+	const cards = cardSetAt(key);
+	return cards && cardSetJson(cards.set);
 }

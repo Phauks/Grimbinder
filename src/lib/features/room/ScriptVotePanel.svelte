@@ -79,13 +79,6 @@
 
 	let { choices, modes, rules, onPlay, onBack, hideBack = false }: Props = $props();
 
-	const TITLES = {
-		script: 'room.scriptVote.title',
-		mode: 'room.scriptVote.modeTitle',
-		rules: 'room.scriptVote.rulesTitle',
-		game: 'room.scriptVote.gameTitle'
-	} as const;
-
 	const host = roomHost();
 	// The base three's characters, for their details on the ballot.
 	$effect(() => {
@@ -279,9 +272,6 @@
 <!-- Its own screen, so it only goes away when the Storyteller leaves it (Trevor, 2026-10-26:
      "As the one running the vote, it goes away really easily"). -->
 <div class="screen">
-	<h2>
-		{t(TITLES[tally ? (tally.subject ?? 'script') : 'game'])}
-	</h2>
 	<!-- Two columns on a tablet or wider (Trevor, 2026-10-23): the scripts on the left; the
 	     room's code and QR, the time and the count on the right, from before the vote opens
 	     so players can join first. One column on a phone, the scripts first. -->
@@ -415,9 +405,6 @@
 	.screen {
 		display: grid;
 		gap: var(--space-3);
-	}
-	h2 {
-		margin: 0;
 	}
 	.vote {
 		display: grid;

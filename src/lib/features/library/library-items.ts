@@ -1,7 +1,8 @@
 /**
  * What the Library holds, like files in a file manager (Trevor, 2026-10-18: "designate files
  * as scripts, characters, or character collections"), game modes and special rules
- * (Trevor, 2026-11-01), and character art packs (Trevor, 2026-12-17) achievements sets and laurels (2026-12-18). Every item has a kind and a key; its
+ * (Trevor, 2026-11-01), character art packs (Trevor, 2026-12-17), achievements sets, laurels and
+ * info token sets (2026-12-18). Every item has a kind and a key; its
  * folder and tags live in the labels (library-labels.ts) under that key, whatever its kind.
  */
 import { foldForSearch } from '#lib/core/text/fold.ts';
@@ -15,7 +16,8 @@ export const ITEM_KINDS = [
 	'rule',
 	'art',
 	'achievements',
-	'laurel'
+	'laurel',
+	'info-tokens'
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 /** The sidebar's kind choice: every kind, or one. */
@@ -35,6 +37,10 @@ export const artKey = (id: string) => `art:${id}`;
 export const achievementsKey = (id: string) => `achievements:${id}`;
 /** A laurel added on this device (Trevor, 2026-12-18), by its id. */
 export const laurelKey = (id: string) => `laurel:${id}`;
+/** An info token set added on this device (Trevor, 2026-12-18), by its id. */
+export const cardSetKey = (id: string) => `cards:${id}`;
+/** The Storyteller's own info tokens for one game, as a set they can share, by the game's id. */
+export const ownCardsKey = (game: string) => `own-cards:${game}`;
 
 export interface LibraryItem {
 	key: string;

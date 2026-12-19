@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { roomHost } from './host.svelte.ts';
 	import RoomVote from './RoomVote.svelte';
+	import { voteTitleKey } from './vote-title.ts';
 	import type { VotePick } from './vote-pick.ts';
 
 	/**
@@ -19,6 +21,7 @@
 </script>
 
 <Dialog bind:open title={t('room.scriptVote.button')} size="screen" shownToPlayers>
+	{#snippet subtitle()}{t(voteTitleKey(roomHost().scriptVote))}{/snippet}
 	<RoomVote
 		hideBack
 		onPlay={(pick) => {

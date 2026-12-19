@@ -39,6 +39,16 @@ describe('voice protocol: transcription', () => {
 		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
 	});
 
+	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
+		const me = parseVoiceMessage({ type: 'voice-record-me', on: true });
+		expect(me).toEqual({ type: 'voice-record-me', on: true });
+		expect(storytellerOnly(me!)).toBe(false);
+		const on = parseVoiceMessage({ type: 'voice-record', on: true });
+		expect(on).toEqual({ type: 'voice-record', on: true });
+		expect(storytellerOnly(on!)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-record', on: 1 })).toBeNull();
+	});
+
 	it('lets only the Storyteller choose whether transcripts are kept after the game', () => {
 		const keep = parseVoiceMessage({ type: 'voice-transcribe-keep', on: true });
 		expect(keep).toEqual({ type: 'voice-transcribe-keep', on: true });

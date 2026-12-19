@@ -16,18 +16,10 @@ describe('info tokens', () => {
 		expect(INFO_TOKEN_GROUPS).toEqual(['questions', 'actions', 'info']);
 		const shared = STANDARD_INFO_TOKENS.filter((t) => !t.characterId);
 		const texts = (group: string) => shared.filter((t) => t.group === group).map((t) => t.text);
-		expect(texts('questions')).toEqual([
-			'Did you nominate today?',
-			'Did you vote today?',
-			'What are you bluffing?',
-			'Use your ability?',
-			'Are you sure?'
-		]);
-		expect(texts('actions')).toEqual([
-			'Select a player',
-			'Select a character',
-			'Please choose again'
-		]);
+		// The table's questions and actions are a set now (Trevor, 2026-12-18), so the game's own
+		// cards are the ones its rules name.
+		expect(texts('questions')).toEqual([]);
+		expect(texts('actions')).toEqual([]);
 		expect(texts('info')).toEqual([
 			'This is the Demon',
 			'These are your Minions',
@@ -37,7 +29,6 @@ describe('info tokens', () => {
 			'This character selected you',
 			'Your number is',
 			'Yes/No',
-			'True/False',
 			'This character is in play'
 		]);
 	});
@@ -82,16 +73,11 @@ describe('info tokens', () => {
 		expect(byId('number')?.asks?.value).toEqual({ kind: 'number', min: 0 });
 		expect(byId('yes-no')?.asks?.value).toEqual({ kind: 'choices', options: ['Yes', 'No'] });
 		expect(byId('yes-no')?.answerOnly).toBe(true);
-		expect(byId('true-false')?.asks?.value).toEqual({
-			kind: 'choices',
-			options: ['True', 'False']
-		});
-		expect(byId('true-false')?.answerOnly).toBe(true);
 	});
 
 	it('asks nothing of the cards the Storyteller only points with', () => {
 		expect(byId('this-is-the-demon')?.asks).toBeUndefined();
-		expect(byId('did-you-vote')?.asks).toBeUndefined();
+		expect(byId('these-are-your-minions')?.asks).toBeUndefined();
 	});
 
 	it('never asks for more characters than a card may hold', () => {
