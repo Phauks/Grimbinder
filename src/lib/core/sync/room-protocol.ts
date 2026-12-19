@@ -3,6 +3,7 @@
  * views the room sends back. Shared by the Worker and the app so both sides agree.
  */
 import type { Alignment, Script } from '#lib/core/data/index.ts';
+import type { RoomScriptFile } from './own-files.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/profile/index.ts';
@@ -403,6 +404,8 @@ export interface TownView {
 export interface ScriptView {
 	type: 'script';
 	script: Script;
+	/** Its file's checksum, and its facts when it holds the Storyteller's own (own-files.ts). */
+	file?: RoomScriptFile;
 }
 
 /** What a phone with Grim view sees, on joining and on every change. */

@@ -1,5 +1,5 @@
-import type { Nomination } from '#lib/core/testing/votes.ts';
-import { tallyOf } from '#lib/core/testing/votes.ts';
+import type { Nomination } from '../votes.ts';
+import { tallyOf } from '../votes.ts';
 import { gameOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {

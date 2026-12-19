@@ -110,6 +110,9 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+	'showcase.gameTests': 'Game tests',
+	'showcase.gameTestsLine':
+		'Write tests for your game in the Game designer and run them to see where it breaks.',
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',

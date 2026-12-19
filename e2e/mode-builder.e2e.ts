@@ -303,3 +303,59 @@ test('on a phone or tablet, How it plays is a tab, and a step opens its settings
 	}
 	await expect(builder.locator('[data-part="rounds"]')).toBeInViewport();
 });
+
+// A game's own tests in the Game designer (M100; Trevor picked A, 2026-12-18: one test at a time
+// beside How it plays, which marks where a test fails).
+test('writes and runs the game’s own tests, and How it plays marks where one fails', async ({
+	page
+}) => {
+	const builder = await designWerewolf(page);
+	const tests = builder.getByTestId('designer-tests');
+	await tests.scrollIntoViewIfNeeded();
+	await expect(tests.getByTestId('tests-status')).toHaveText('None');
+	await tests.getByRole('button', { name: 'Add a test' }).tap();
+	await expect(tests.getByTestId('tests-checks')).toContainText('script.game is "werewolf"');
+	await tests.getByTestId('tests-run').tap();
+	await expect(tests.getByTestId('tests-status')).toHaveText('1 of 1 pass on this version');
+
+	const town = ['werewolf', 'werewolf', 'seer', 'villager', 'villager', 'villager', 'villager'];
+	await tests.getByRole('textbox', { name: 'Tests (JSON)' }).fill(
+		JSON.stringify({
+			script: 'classic-werewolf',
+			tests: [
+				{
+					name: 'A lynch needs four votes',
+					cast: town,
+					steps: [{ probe: 'day.votesNeeded', is: 4 }]
+				},
+				{
+					name: 'Two deaths still need four',
+					cast: town,
+					steps: [{ dies: 3 }, { dies: 4 }, { probe: 'day.votesNeeded', is: 4 }]
+				}
+			]
+		})
+	);
+	await expect(tests.getByTestId('tests-status')).toHaveText('Not run on this version');
+	await tests.getByTestId('tests-run').tap();
+	await expect(tests.getByTestId('tests-status')).toHaveText('1 of 2 pass on this version');
+
+	await tests.getByTestId('tests-pick').tap();
+	await page.getByRole('option', { name: 'Two deaths still need four' }).tap();
+	await expect(tests.getByRole('listitem').first()).toContainText(/Werewolf.*Ana|Ana.*Werewolf/);
+	await expect(tests).toContainText('Dev dies');
+	const check = tests.getByTestId('tests-checks').getByRole('listitem');
+	await expect(check).toHaveAttribute('data-result', 'fail');
+	await expect(check).toContainText('Got: 3');
+
+	const nav = page.getByTestId('designer-nav');
+	if (await nav.isVisible())
+		await expect(nav.locator('[data-section="tests"]')).toContainText('1 of 2');
+	const playsTab = page.getByRole('tab', { name: 'How it plays' });
+	if (await playsTab.isVisible()) await playsTab.tap();
+	const flow = page.getByTestId('game-flow');
+	await expect(flow.getByTestId('flow-tests')).toHaveText(
+		'Fails at Day vote: Two deaths still need four'
+	);
+	await expect(flow.getByTestId('flow-day')).toHaveAttribute('data-failed', 'true');
+});

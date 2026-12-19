@@ -112,6 +112,22 @@ const BUNDLED = new Map<string, string>(
 	})
 );
 
+/** The logos and backgrounds the bundled scripts show. */
+const BUNDLED_PICTURES = new Set<string>(
+	SCRIPT_COLLECTIONS.flatMap(collectionScripts).flatMap((script) =>
+		script.json.flatMap((e) => {
+			if (typeof e !== 'object' || e === null || (e as { id?: unknown }).id !== '_meta') return [];
+			const { logo, background } = e as { logo?: unknown; background?: unknown };
+			return [logo, background].flat().filter((p): p is string => typeof p === 'string');
+		})
+	)
+);
+
+/** Whether a picture is a bundled script's logo or background, which every phone carries. */
+export function isBundledPicture(picture: string): boolean {
+	return BUNDLED_PICTURES.has(picture);
+}
+
 /**
  * Whether a script's character entry is one of a game's own, bundled characters, written
  * exactly as the game's bundled scripts write it; any change makes it a custom character.

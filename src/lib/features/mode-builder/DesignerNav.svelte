@@ -45,6 +45,12 @@
 					<span class="label">{section.label}</span>
 					{#if section.problems > 0}
 						<CountBadge count={section.problems} warn />
+					{:else if section.tally}
+						<CountBadge
+							count={section.tally.count}
+							total={section.tally.total}
+							warn={section.tally.count < section.tally.total}
+						/>
 					{:else if section.changed}
 						<span class="mark">{t('modes.builder.changed')}</span>
 					{/if}

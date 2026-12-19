@@ -105,6 +105,16 @@ function recordFor(script: LoadedScript, source: ScriptSource): NewRecord {
 		: { name: script.name, json: scriptToJson(script), source };
 }
 
+/**
+ * Makes `script` the current script for this visit only: nothing goes in the Library or the
+ * account. A room's script that holds the Storyteller's own files or comes from the Workshop
+ * plays this way until its player adds it to their Library (Trevor, 2026-12-18).
+ */
+export function useScriptForSession(chosen: LoadedScript, source: ScriptSource): void {
+	const script = $state.snapshot(chosen) as LoadedScript;
+	current = { saved: unsaved(recordFor(script, source)), script };
+}
+
 /** Makes `script` the current script and saves it to Recent. */
 export async function chooseScript(chosen: LoadedScript, source: ScriptSource): Promise<void> {
 	// Callers may pass reactive state; IndexedDB can only store plain objects.

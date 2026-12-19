@@ -9,9 +9,9 @@ import {
 	dispatch,
 	type Command,
 	type EngineContext,
-	type EngineWarning,
 	type GameSession
 } from '#lib/core/engine/index.ts';
+import { runCommands, SEAT_NAMES, steadyContext } from '#lib/core/item-tests/table.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { characterLookup, type CharacterLookup } from './characters.ts';
 
@@ -66,39 +66,11 @@ export const testCharacters: CharacterLookup = characterLookup(gameData, testScr
 export function testContext(
 	options: { characters?: CharacterLookup; random?: number[]; seed?: number } = {}
 ): EngineContext {
-	let id = 0;
-	let time = Date.UTC(2026, 9, 15);
-	let seed = options.seed ?? 42;
-	let next = 0;
-	return {
-		characters: options.characters ?? testCharacters,
-		newId: () => `id-${++id}`,
-		now: () => (time += 1000),
-		random: () => {
-			if (options.random) return options.random[next++ % options.random.length];
-			// Park–Miller LCG.
-			seed = (seed * 48271) % 2147483647;
-			return (seed - 1) / 2147483646;
-		}
-	};
+	return steadyContext({ ...options, characters: options.characters ?? testCharacters });
 }
 
 /** Runs commands in order and throws if any is refused. */
-export function run(
-	session: GameSession,
-	ctx: EngineContext,
-	...commands: Command[]
-): GameSession & { warnings: EngineWarning[] } {
-	let current = session;
-	let warnings: EngineWarning[] = [];
-	for (const command of commands) {
-		const result = dispatch(current, command, ctx);
-		if (!result.ok) throw new Error(`${command.type} refused: ${result.error.message}`);
-		current = result.session;
-		warnings = result.warnings;
-	}
-	return { ...current, warnings };
-}
+export const run = runCommands;
 
 /** The codes of a decision's warnings. */
 export function codes(decision: { warnings: { code: string }[] }): string[] {
@@ -174,29 +146,7 @@ export function castWith(options: { script?: Script; characters?: CharacterLooku
 	const characters =
 		options.characters ?? (options.script ? characterLookup(gameData, options.script) : undefined);
 	return (cast: CharacterId[], ...steps: CastStep[]): CastGame => {
-		const names = [
-			'Ana',
-			'Ben',
-			'Cat',
-			'Dev',
-			'Eve',
-			'Fay',
-			'Gus',
-			'Hal',
-			'Ivy',
-			'Jo',
-			'Kit',
-			'Lu',
-			'Mo',
-			'Ned',
-			'Oz',
-			'Pip',
-			'Quin',
-			'Roz',
-			'Sam',
-			'Tia'
-		];
-		const { session, ctx, seats } = newGame(names.slice(0, cast.length), {
+		const { session, ctx, seats } = newGame(SEAT_NAMES.slice(0, cast.length), {
 			script: options.script,
 			ctx: testContext({ characters })
 		});

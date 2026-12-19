@@ -5,7 +5,6 @@ import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import {
 	defaultAlignment,
-	isSeatable,
 	type Alignment,
 	type Character,
 	type CharacterId,
@@ -108,9 +107,13 @@ export function characterOf(ctx: EngineContext, id: CharacterId): Character {
 	return ctx.characters.get(id) ?? refuse('unknown-character', `no character ${id}`);
 }
 
-export function seatableCharacter(ctx: EngineContext, id: CharacterId): Character {
+export function seatableCharacter(
+	game: Pick<Game, 'script'>,
+	ctx: EngineContext,
+	id: CharacterId
+): Character {
 	const character = characterOf(ctx, id);
-	if (!isSeatable(character.type)) {
+	if (typeIsRule(game, character.type)) {
 		refuse('not-seatable', `${character.name} is a rule character and never goes on a seat`);
 	}
 	return character;

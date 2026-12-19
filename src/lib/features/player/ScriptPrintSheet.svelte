@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { scriptLogo, type LoadedScript } from '#lib/core/data/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { isRuleType } from '#lib/core/data/ruleset/ports.ts';
 	import type { PublicRule } from '#lib/core/sync/public-projection.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ScriptLogo from '#lib/features/scripts/ScriptLogo.svelte';
@@ -65,7 +66,7 @@
 	const data = $derived(officialData.current);
 	const characters = $derived(data ? sheetCharacters(script, data) : []);
 	const jinxes = $derived(data ? playerJinxes(script, data) : []);
-	const ruleCharacter = (c: { type: string }) => c.type === 'fabled' || c.type === 'loric';
+	const ruleCharacter = (c: { type: string }) => isRuleType(rulesetOf(script), c.type);
 	const front = $derived(settings.front);
 	const back = $derived(settings.back);
 	// The jinxes-only character (the Djinn) only where its side's switch asks (Trevor, 2026-11-16).

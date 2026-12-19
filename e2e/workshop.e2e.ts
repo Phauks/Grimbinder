@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme } from './theme.ts';
-import { pickOption } from './new-game.ts';
+import { chooseGame, pickOption } from './new-game.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -355,8 +356,7 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await expect(page.getByRole('heading', { name: `${mark} Hush` })).toBeVisible();
 
 	await page.goto('/scripts');
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Scripts', exact: true }).tap();
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Scripts');
 	await expect(page.getByRole('button', { name: /^Sources/ })).toBeEnabled();
 	await expect(page.getByRole('table', { name: 'Scripts' })).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Game' })).toBeDisabled();
@@ -413,8 +413,9 @@ test('Characters filter by type, and a collection downloads with its characters'
 	const type = page.getByRole('combobox', { name: 'Type' });
 	await expect(type).toBeDisabled();
 
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Characters', exact: true }).tap();
+	// The table redraws as the search fills, and a tap meanwhile can miss the drop-down: pickOption
+	// opens it again until the pick shows.
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Characters');
 	await type.tap();
 	await page.getByRole('option', { name: 'Demons', exact: true }).first().tap();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Gloom`) })).toBeVisible();
@@ -497,8 +498,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	const { page } = await signedIn(browser, 'painter');
 	await page.goto('/scripts');
 	// Kind first: the table redraws as the search fills, and a tap meanwhile can miss the drop-down.
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Art packs', exact: true }).tap();
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Art packs');
 	await page.getByRole('searchbox').fill(name);
 	await expect(
 		page
@@ -1026,6 +1026,67 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto(`/workshop/${ids[1]}`);
 	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
+});
+
+/** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
+const botcRuleset = JSON.parse(
+	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
+);
+const wholeGame = (name: string) => ({
+	kind: 'game',
+	name,
+	about: 'Every part of a game, made in the Game designer.',
+	tags: [],
+	notes: 'First version.',
+	listed: true,
+	needs: [],
+	file: {
+		kind: 'game',
+		format: 2,
+		id: 'long-nights',
+		name,
+		version: 1,
+		sources: [],
+		setup: {},
+		game: Object.fromEntries(
+			Object.entries(botcRuleset).filter(
+				([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
+			)
+		)
+	}
+});
+
+// A Workshop game is played from New game, on Latest or a version kept (Trevor, 2026-12-18:
+// "a version dropdown"; "allow version locking, or just setting to latest").
+test('a downloaded game is in New game, and its Version drop-down keeps a version', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'designer');
+	const first = await post(author.page, '/api/workshop/publish', wholeGame('Long Nights'));
+	await post(author.page, '/api/workshop/publish', {
+		...wholeGame('Longer Nights'),
+		id: first.body.id,
+		notes: 'Renamed.'
+	});
+	const { page } = await signedIn(browser, 'night-owl');
+	await page.goto(`/workshop/${first.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.goto('/new');
+	await chooseGame(page, 'Longer Nights (Custom)');
+	const version = page.getByTestId('new-game-version');
+	await expect(version).toHaveText('Latest');
+	await pickOption(page, version, 'Version 1');
+	// The older version replaces the newer one, and stays until set back to Latest.
+	await expect(page.getByTestId('new-game-game')).toHaveText('Long Nights (Custom)');
+	await expect(version).toHaveText('Version 1');
+	await page.reload();
+	await chooseGame(page, 'Long Nights (Custom)');
+	await expect(version).toHaveText('Version 1');
+	await pickOption(page, version, 'Latest');
+	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights (Custom)');
+	await expect(version).toHaveText('Latest');
 });
 
 // API keys (Trevor, 2026-12-19: "Should be able to generate key to access account of app"): a

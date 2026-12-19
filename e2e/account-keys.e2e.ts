@@ -95,8 +95,8 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 	expect((await agent.delete('/api/account')).status()).toBe(403);
 	expect((await agent.get('/api/account/export')).status()).toBe(403);
 	expect((await agent.get('/api/auth/session')).status()).toBe(403);
-	// Its scope is the Library alone: Workshop publishing needs a key that has it.
-	expect((await agent.get('/api/workshop/mine')).status()).toBe(401);
+	// Its scope is the Library alone: the Workshop refuses it, as a key without that part.
+	expect((await agent.get('/api/workshop/mine')).status()).toBe(403);
 
 	// Reading and writing are apart: a write-only key can't read, even the copy after a clash.
 	const keyFor = async (name: string, scopes: string[]) => {

@@ -197,6 +197,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:table-hidden:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:table-widths:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:test-room:v2': { home: 'device', why: "an admin's test room" },
+	'grim-games:item-tests:v1': {
+		home: 'device',
+		why: "own games' and modes' tests (M100), until they publish with their item on the Workshop"
+	},
 	'grim-games:update-checked': { home: 'device', why: "the app's update bookkeeping" }
 };
 

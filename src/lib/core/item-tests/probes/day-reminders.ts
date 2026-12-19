@@ -1,5 +1,5 @@
 import { dayReminders, dayStateFromGame } from '#lib/core/rules/day/day-reminders.ts';
-import { renderReminder } from '../../plain-text.ts';
+import { renderReminder } from '../plain-text.ts';
 import { gameOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {

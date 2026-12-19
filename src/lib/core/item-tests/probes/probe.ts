@@ -7,7 +7,7 @@
  */
 import type { GameData, Script } from '#lib/core/data/index.ts';
 import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
-import type { Scenario } from '../../scenario.ts';
+import type { Scenario } from '../table.ts';
 import type { ArgSpec } from '../format.ts';
 
 /** What a probe reads: the script the tests play on and, when it needs one, the game so far. */
