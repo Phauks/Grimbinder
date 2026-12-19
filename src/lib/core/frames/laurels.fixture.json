@@ -1,0 +1,120 @@
+[
+	{
+		"kind": "laurel",
+		"format": 1,
+		"id": "laurel",
+		"name": "Laurel",
+		"author": "Wildheart",
+		"about": "Bay leaves, long and pointed, outer and inner rows staggered.",
+		"wreath": {
+			"nodes": 16,
+			"length": 9,
+			"width": 0.34,
+			"outerAngle": 30,
+			"innerAngle": 26,
+			"innerScale": 0.8,
+			"pattern": "stagger",
+			"shape": "laurel"
+		}
+	},
+	{
+		"kind": "laurel",
+		"format": 1,
+		"id": "olive",
+		"name": "Olive",
+		"author": "Wildheart",
+		"about": "Narrow leaves in opposite pairs, close to the stem, an olive every third pair.",
+		"wreath": {
+			"nodes": 15,
+			"length": 10.5,
+			"width": 0.19,
+			"outerAngle": 20,
+			"innerAngle": 18,
+			"innerScale": 0.9,
+			"pattern": "pairs",
+			"shape": "laurel",
+			"fruit": { "every": 3, "radius": 1.9, "out": 2.6, "paint": "base" }
+		}
+	},
+	{
+		"kind": "laurel",
+		"format": 1,
+		"id": "myrtle",
+		"name": "Myrtle",
+		"author": "Wildheart",
+		"about": "A dense band of small oval leaves in tight pairs, with dark berries.",
+		"wreath": {
+			"nodes": 26,
+			"length": 5.6,
+			"width": 0.52,
+			"outerAngle": 42,
+			"innerAngle": 38,
+			"innerScale": 0.9,
+			"pattern": "pairs",
+			"shape": "round",
+			"fruit": { "every": 4, "radius": 1.4, "out": 3.6, "paint": "dark" }
+		}
+	},
+	{
+		"kind": "laurel",
+		"format": 1,
+		"id": "ivy",
+		"name": "Ivy",
+		"author": "Wildheart",
+		"about": "Three-lobed leaves on a gently waving vine, alternating out and in, slightly uneven.",
+		"wreath": {
+			"nodes": 18,
+			"length": 7.8,
+			"width": 0.62,
+			"outerAngle": 48,
+			"innerAngle": 36,
+			"innerScale": 0.8,
+			"pattern": "alternate",
+			"shape": "ivy",
+			"wave": 0.9,
+			"jitter": 14,
+			"stemRadius": 42.6
+		}
+	},
+	{
+		"kind": "laurel",
+		"format": 1,
+		"id": "feather",
+		"name": "Feathers",
+		"author": "Wildheart",
+		"about": "Long feathers overlapping like a ruff, with no stem.",
+		"wreath": {
+			"nodes": 22,
+			"length": 17,
+			"width": 0.22,
+			"outerAngle": 11,
+			"pattern": "single",
+			"shape": "feather",
+			"stemRadius": 41.4,
+			"stemWidth": 0,
+			"ink": 1.1
+		}
+	},
+	{
+		"kind": "laurel",
+		"format": 1,
+		"id": "briar",
+		"name": "Briar",
+		"author": "Wildheart",
+		"about": "A thorny cane with rose leaves of three leaflets and a rose hip every third leaf.",
+		"wreath": {
+			"nodes": 16,
+			"length": 8.8,
+			"width": 0.62,
+			"outerAngle": 44,
+			"innerAngle": 34,
+			"innerScale": 0.75,
+			"pattern": "alternate",
+			"shape": "leaflets",
+			"thorns": true,
+			"stemRadius": 42,
+			"stemWidth": 2,
+			"fruit": { "every": 3, "radius": 1.9, "out": 0.2, "paint": "dark" }
+		}
+	}
+]

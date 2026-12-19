@@ -2,7 +2,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { readAchievementSet, type AchievementSet } from '#lib/core/achievements/index.ts';
+	import { readLaurelFile, type FrameId, type LaurelFile } from '#lib/core/frames/index.ts';
+	import LaurelPreview from '#lib/features/laurels/LaurelPreview.svelte';
+	import { laurelFrame } from '#lib/features/laurels/laurel-frame.ts';
+	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import {
 		readBackgroundFile,
 		type BackgroundScene
@@ -20,7 +23,8 @@
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
-	import AchievementList from '#lib/features/achievements/AchievementList.svelte';
+	import WorkshopAchievements from './WorkshopAchievements.svelte';
+	import WorkshopCards from './WorkshopCards.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
 	import { saveBackground } from '#lib/features/board/backgrounds.ts';
@@ -44,8 +48,6 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import { readInfoTokenSet, type SetCard } from '#lib/core/data/info-token-sets.ts';
-	import SetCards from '#lib/features/info-tokens/SetCards.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import {
 		downloadItem,
@@ -95,7 +97,6 @@
 			try {
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
-				else if (page.item.kind === 'info-tokens') void loadCards();
 				else if (page.item.kind === 'background' && !page.hidden) {
 					const read = readBackgroundFile((await fetchItemFile(id)).file);
 					if (read.ok) scene = read.file.scene;
@@ -105,7 +106,10 @@
 						sounds = read.pack;
 						measure(read.pack);
 					}
-				} else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
+				} else if (page.item.kind === 'laurel') {
+					const read = readLaurelFile((await fetchItemFile(id)).file);
+					if (read.ok) laurel = read.laurel;
+				}
 			} catch (e) {
 				problem = errorMessage(e);
 			}
@@ -207,30 +211,17 @@
 
 	const item = $derived(page?.item);
 
-	/** An info token set's cards, read from its newest file uncounted (a set has no Players row). */
-	let setCards = $state.raw<SetCard[]>();
-	async function loadCards() {
-		try {
-			const read = readInfoTokenSet((await fetchItemFile(id)).file);
-			if (read.ok) setCards = read.set.cards;
-		} catch {
-			// The cards stay "None"; Download says what went wrong.
-		}
+	/** A laurel's wreath, tried on round the player's own avatar (Trevor, 2026-12-18). */
+	let laurel = $state.raw<LaurelFile | undefined>();
+	let laurelPicked = $state<FrameId>();
+
+	/** Makes it this player's laurel, in the colour and motion tried here, adding it first. */
+	async function useAsLaurel() {
+		if (!laurel || !(current || (await download()))) return;
+		playerSettings.update({ frame: laurelFrame(laurel, laurelPicked) });
+		toast(t('workshop.usedAsLaurel'));
 	}
 
-	/**
-	 * An achievements set's own achievements, read from its file uncounted (Trevor, 2026-12-18),
-	 * each with how it is earned as the app words it.
-	 */
-	let achievements = $state.raw<AchievementSet | undefined>();
-	async function loadAchievements(itemId: string) {
-		try {
-			const read = readAchievementSet((await fetchItemFile(itemId)).file);
-			if (read.ok) achievements = read.set;
-		} catch {
-			// The page still shows; the list stays empty.
-		}
-	}
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
@@ -321,7 +312,8 @@
 		<dd><a class="link" href={profileHref(i.author)}>{i.author}</a></dd>
 		{#if i.kind !== 'game'}
 			<dt>{t('workshop.fact.game')}</dt>
-			<dd>{itemGameName(i.game)}</dd>
+			<!-- A laurel or background fits any game. -->
+			<dd>{i.game ? itemGameName(i.game) : t('workshop.playersAny')}</dd>
 		{/if}
 		{#if i.type !== undefined}
 			<dt>{t('workshop.filter.type')}</dt>
@@ -364,7 +356,7 @@
 		<span class="sub">
 			{#if item}
 				<Icon name={KIND_ICON[item.kind]} />
-				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game'
+				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game' || !item.game
 					? ''
 					: ` · ${itemGameName(item.game)}`}
 			{:else}
@@ -411,7 +403,14 @@
 							: t('workshop.update', { version: item.version })}
 					</Button>
 				{/if}
-				{#if item?.kind === 'sound-pack'}
+				{#if item?.kind === 'laurel'}
+					<Button
+						variant="accent"
+						icon="laurel"
+						disabled={busy || !laurel}
+						onclick={() => void useAsLaurel()}>{t('workshop.useAsLaurel')}</Button
+					>
+				{:else if item?.kind === 'sound-pack'}
 					<Button
 						variant="accent"
 						icon="sound"
@@ -485,6 +484,15 @@
 				{/if}
 			</PageSection>
 		{/if}
+		{#if page.item.kind === 'laurel'}
+			<PageSection title={t('workshop.preview')}>
+				{#if laurel}
+					<LaurelPreview {laurel} bind:picked={laurelPicked} />
+				{:else}
+					<NoneState />
+				{/if}
+			</PageSection>
+		{/if}
 		{#if page.item.kind === 'sound-pack'}
 			<PageSection title={t('workshop.sounds')} count={sounds?.sounds.length ?? 0}>
 				{#if !sounds}
@@ -526,23 +534,11 @@
 		</PageSection>
 
 		{#if page.item.kind === 'info-tokens'}
-			<PageSection title={t('workshop.fact.cards')} count={page.item.count}>
-				{#if setCards}
-					<SetCards cards={setCards} />
-				{:else}
-					<NoneState />
-				{/if}
-			</PageSection>
+			<WorkshopCards id={page.item.id} count={page.item.count} />
 		{/if}
 
 		{#if page.item.kind === 'achievements'}
-			<PageSection title={t('achievements.title')} count={page.item.count}>
-				{#if achievements}
-					<AchievementList set={achievements} />
-				{:else}
-					<NoneState />
-				{/if}
-			</PageSection>
+			<WorkshopAchievements id={page.item.id} count={page.item.count} />
 		{/if}
 
 		<PageSection title={t('workshop.needs')} count={page.needs.length}>

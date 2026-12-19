@@ -12,6 +12,7 @@ import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
@@ -25,8 +26,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
  * art pack a picture for each of some characters, a background one of the app's scenes with
  * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18; a sound pack
- * recordings for a game's moments, 2026-12-18; an info token set cards for one game's
- * Storytellers to show, 2026-12-18).
+ * recordings for a game's moments, 2026-12-18; a laurel the settings of a wreath, 2026-12-18; an
+ * info token set cards for one game's Storytellers to show, 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -39,6 +40,7 @@ export const WORKSHOP_KINDS = [
 	'background',
 	'sound-pack',
 	'achievements',
+	'laurel',
 	'info-tokens'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
@@ -246,9 +248,9 @@ export function parseItemPath(path: string): { id: string; action?: WorkshopActi
 
 /**
  * Kinds that fit any game, so an item of them may name a game or none: a background fits any
- * board, and a sound pack any game's moments.
+ * board, a sound pack any game's moments, and a laurel any seat.
  */
-export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background', 'sound-pack'];
+export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background', 'sound-pack', 'laurel'];
 
 /** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
@@ -278,6 +280,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (kind === 'sound-pack') return readSoundPack(file).ok;
 	if (kind === 'achievements') return readAchievementSet(file).ok;
+	if (kind === 'laurel') return readLaurelFile(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
 	if (kind === 'game') return isObject(file.game);

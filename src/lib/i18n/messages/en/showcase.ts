@@ -78,6 +78,9 @@ export const showcase = {
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
+	'showcase.joinRules': 'Rules to join',
+	'showcase.joinRulesLine':
+		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
@@ -115,6 +118,8 @@ export const showcase = {
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
+	'showcase.laurels': 'Laurels',
+	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',
 	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
 } as const;

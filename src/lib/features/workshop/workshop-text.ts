@@ -18,6 +18,7 @@ export const KIND_ICON: Record<WorkshopKind, IconSlot> = {
 	background: 'boardSettings',
 	'sound-pack': 'sound',
 	achievements: 'achievement',
+	laurel: 'laurel',
 	'info-tokens': 'info'
 };
 

@@ -235,6 +235,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/groups' }
 			},
 			{
+				// A group's or public game's rules, accepted before joining (plan M128).
+				id: 'join-rules',
+				icon: 'groups',
+				title: 'showcase.joinRules',
+				line: 'showcase.joinRulesLine',
+				target: { page: '/groups' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',
@@ -340,6 +348,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'achievement',
 				title: 'showcase.achievements',
 				line: 'showcase.achievementsLine',
+				target: { page: '/library' }
+			},
+			{
+				// Workshop items worn round your seat, picked in the Profile (Trevor, 2026-12-18).
+				id: 'laurels',
+				icon: 'laurel',
+				title: 'showcase.laurels',
+				line: 'showcase.laurelsLine',
 				target: { page: '/library' }
 			},
 			{

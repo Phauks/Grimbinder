@@ -525,6 +525,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Special rules',
 		'Art packs',
 		'Achievements',
+		'Laurels',
 		'Info token sets',
 		'Campaigns'
 	]);

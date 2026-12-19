@@ -93,11 +93,11 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	await page.reload();
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 	expect(await page.evaluate(() => document.cookie)).not.toContain('gg_session');
-	// Devices are a table; this device signs out from its own row (there is no header).
+	// Devices are rows; this device signs out from its own row or the card at the top.
 	const devices = page.getByTestId('devices-table');
 	await expect(devices.getByText('(this device)')).toBeVisible();
-	// A rough place per device; the local server has none from Cloudflare, so None.
-	await expect(devices.getByText('Location').first()).toBeVisible();
+	// A rough place per device and when it was last used.
+	await expect(devices.getByText(/, last used /).first()).toBeVisible();
 	const own = devices.getByRole('button', { name: /^Sign out .*\(this device\)$/ });
 	await expect(own).toBeEnabled();
 	// Signing out is a text button, not the trash can (Trevor, 2026-10-18).
@@ -105,7 +105,8 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// Sign out other devices sits in the section's header; Delete account has a section of its own.
 	await expect(page.getByRole('button', { name: 'Sign out other devices' })).toBeDisabled();
 	await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(0);
+	// A plain Sign out beside who is signed in (Trevor, 2026-12-18).
+	await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(1);
 
 	await signOut(page);
 	await expect(page.getByLabel('Email address')).toBeVisible();
