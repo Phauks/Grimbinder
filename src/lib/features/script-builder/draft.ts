@@ -7,8 +7,6 @@ import {
 	type HomebrewEntries,
 	type HomebrewEntry
 } from '#lib/core/rules/setup/script-builder.ts';
-import type { TypeCounts } from '#lib/core/rules/setup/distribution.ts';
-import { SEATED_TYPES } from '#lib/core/data/types.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { ScriptSource, VariationOf } from '#lib/features/scripts/saved-scripts.ts';
 import { TEENSYVILLE_MAX_CHARACTERS } from '#lib/features/scripts/picker-rows.ts';
@@ -40,18 +38,18 @@ export interface ScriptDraft {
 	/** What the script is about (`ScriptMeta.description`), as rich text. */
 	description?: string;
 	/**
-	 * A Teensyville script rather than a full one, which sets the counts it is measured against
-	 * (Trevor, 2026-10-18). Optional like `scriptVersion`; absent is a full script. Kept with the
-	 * draft only: TPI's script format has no field for it, so a script opened later is judged by
-	 * its size again (`sizeOfScript`).
+	 * The game mode the script is made for, when it changes the counts a script is measured
+	 * against (Teensyville; Trevor, 2026-12-18: a Clocktower mode, not a switch). Absent is
+	 * Standard. Kept with the draft only: a script's JSON has no field for it, so a script opened
+	 * later is judged by its size again (`isTeensyville`).
 	 */
-	teensyville?: true;
+	mode?: string;
 	/**
-	 * The count of a type this script should have, where the builder set one instead of the
-	 * size's usual count (Trevor, 2026-10-26: some scripts have 1 Demon, some 4). Optional like
-	 * `teensyville`, and kept with the draft only.
+	 * The count of a type this script should have, by type id, where the builder set one instead
+	 * of the usual count (Trevor, 2026-10-26: some scripts have 1 Demon, some 4). Optional like
+	 * `mode`, and kept with the draft only.
 	 */
-	expected?: Partial<TypeCounts>;
+	expected?: Record<string, number>;
 	/** Chosen characters, in the order they were chosen (saving sorts them). */
 	ids: CharacterId[];
 	/** Definitions of the chosen homebrew characters, by id, as their source wrote them. */
@@ -88,16 +86,12 @@ function readVariationOf(raw: unknown): VariationOf | undefined {
 	return { name: raw.name, source: raw.source as unknown as ScriptSource, json: raw.json };
 }
 
-function readExpected(raw: unknown): Partial<TypeCounts> | undefined {
+function readExpected(raw: unknown): Record<string, number> | undefined {
 	if (!isObject(raw)) return undefined;
-	const set: Partial<TypeCounts> = Object.fromEntries(
-		SEATED_TYPES.flatMap((type) => {
-			const n = raw[type];
-			return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_EXPECTED_COUNT
-				? [[type, n]]
-				: [];
-		})
-	);
+	const set: Record<string, number> = {};
+	for (const [type, n] of Object.entries(raw))
+		if (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_EXPECTED_COUNT)
+			set[type] = n;
 	return Object.keys(set).length ? set : undefined;
 }
 
@@ -136,7 +130,7 @@ export function parseDraft(raw: unknown): ScriptDraft {
 		author: text(raw.author),
 		...(text(raw.scriptVersion) ? { scriptVersion: text(raw.scriptVersion) } : {}),
 		...(text(raw.description) ? { description: text(raw.description) } : {}),
-		...(raw.teensyville === true ? { teensyville: true as const } : {}),
+		...(typeof raw.mode === 'string' && raw.mode ? { mode: raw.mode } : {}),
 		...(expected ? { expected } : {}),
 		ids: [...new Set(ids)],
 		homebrew: readHomebrew(raw.homebrew),

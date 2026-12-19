@@ -3,35 +3,40 @@
 	import { DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX } from '#lib/core/data/types.ts';
 	import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
-	import type { TypeCounts } from '#lib/core/rules/setup/distribution.ts';
+	import { scriptModes, STANDARD } from '#lib/core/modes/registry.ts';
 	import ScriptNameFields from '#lib/features/scripts/ScriptNameFields.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import RichTextField from '#lib/ui/primitives/RichTextField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { scriptBuilderDraft as draft } from './draft.svelte.ts';
 	import ExpectedCountsDialog from './ExpectedCountsDialog.svelte';
 
 	/**
 	 * The Script builder's details: the game the script is built for, first (Trevor picked a
 	 * Game drop-down first, as in the Mode builder, 2026-12-18), then its name, author, version,
-	 * description, size and usual counts. Teensyville and the usual counts are Blood on the
-	 * Clocktower's, so another game's script has them off, in place.
+	 * description, game mode and usual counts. The game mode and usual counts follow the game
+	 * (Trevor, 2026-12-18: Teensyville is a Clocktower mode), and a game without them has no row
+	 * for them.
 	 */
 	interface Props {
-		/** What the script is measured against, by seated type. */
-		expected: TypeCounts;
+		/** What the script is measured against, by type id; empty when the game has no usual counts. */
+		expected: Readonly<Record<string, number>>;
 		/** After the game changes. */
 		onGame: (game: string) => void;
 	}
 
 	let { expected, onGame }: Props = $props();
 
-	const SEATED = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
 	const d = $derived(draft.current);
 	const game = $derived(d.game ?? DEFAULT_GAME);
-	const isBotc = $derived(game === DEFAULT_GAME);
+	/** The game's modes that shape its scripts, after Standard; none, no Game mode row. */
+	const modes = $derived(scriptModes(builderRuleset(game)));
+	const modeOptions = $derived([
+		{ value: STANDARD.id, label: STANDARD.name },
+		...modes.map((m) => ({ value: m.id, label: m.name }))
+	]);
+	const types = $derived(Object.keys(expected));
 	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
 	let expectedOpen = $state(false);
 
@@ -78,26 +83,31 @@
 		maxlength={DESCRIPTION_MAX}
 		oninput={(v) => draft.setDescription(v)}
 	/>
-	<!-- Full or Teensyville (Trevor, 2026-10-18): sets the counts the script is measured by. -->
-	<Toggle
-		label={t('script-builder.teensyville')}
-		disabled={!isBotc}
-		checked={!!d.teensyville}
-		onChange={(on) => draft.setTeensyville(on)}
-	/>
+	<!-- The game mode the script is made for, which sets the counts it is measured by
+	     (Teensyville; Trevor, 2026-12-18), for a game that has such modes. -->
+	{#if modes.length > 0}
+		<Select
+			label={t('script-builder.mode')}
+			value={d.mode ?? STANDARD.id}
+			options={modeOptions}
+			testid="builder-mode"
+			onChange={(v) => draft.setMode(v === STANDARD.id ? undefined : v)}
+		/>
+	{/if}
 	<!-- Each type's count to check against, when this script differs (Trevor, 2026-10-26). -->
-	<div class="expected">
-		<span id="builder-expected-label">{t('script-builder.expected')}</span>
-		<Button
-			variant="field"
-			aria-labelledby="builder-expected-label builder-expected"
-			id="builder-expected"
-			data-testid="builder-expected"
-			disabled={!isBotc}
-			onclick={() => (expectedOpen = true)}
-			>{isBotc ? SEATED.map((type) => expected[type]).join(' / ') : t('common.none')}</Button
-		>
-	</div>
+	{#if types.length > 0}
+		<div class="expected">
+			<span id="builder-expected-label">{t('script-builder.expected')}</span>
+			<Button
+				variant="field"
+				aria-labelledby="builder-expected-label builder-expected"
+				id="builder-expected"
+				data-testid="builder-expected"
+				onclick={() => (expectedOpen = true)}
+				>{types.map((type) => expected[type]).join(' / ')}</Button
+			>
+		</div>
+	{/if}
 	<!-- Always shown, so opening a script never moves the page. -->
 	<p class="variation" data-testid="variation-of">
 		<span>{t('script-builder.variationOf')}</span>
@@ -105,7 +115,7 @@
 	</p>
 </section>
 
-<ExpectedCountsDialog bind:open={expectedOpen} {expected} types={SEATED} custom={!!d.expected} />
+<ExpectedCountsDialog bind:open={expectedOpen} {expected} {types} custom={!!d.expected} />
 
 <ConfirmDialog
 	bind:open={gameChangeOpen}
@@ -122,7 +132,7 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
-	/* A row like the Teensyville switch above it: its name, then the control at the end. */
+	/* A row like a switch: its name, then the control at the end. */
 	.expected {
 		display: flex;
 		align-items: center;

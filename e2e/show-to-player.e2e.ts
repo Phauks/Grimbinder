@@ -194,7 +194,7 @@ test('with "Show characters as tokens" off, a shown character is only its script
 	const settings = await openSettingsDialog(page);
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller', exact: true })
+		.getByRole('button', { name: 'Blood on the Clocktower', exact: true })
 		.tap();
 	await settings.getByText('Show characters as tokens', { exact: true }).tap();
 	await expect(

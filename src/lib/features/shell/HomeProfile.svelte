@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { HistorySummary } from '#lib/features/history/history-summary.svelte.ts';
-	import { profileDialog } from '#lib/features/player/profile-dialog.svelte.ts';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import ProfileAvatar from '#lib/features/player/ProfileAvatar.svelte';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
@@ -11,7 +12,7 @@
 	/**
 	 * Home's player card (Trevor, 2026-11-06: "a stats screen above as a player, shows the
 	 * account image, with current customization settings"): the Profile's avatar in its laurel,
-	 * the name and tag-line, then History's summary counts. A tap opens the Profile dialog.
+	 * the name and tag-line, then History's summary counts. A tap opens the Profile page (Trevor, 2026-12-18).
 	 */
 	const history = new HistorySummary();
 	onMount(() => history.load());
@@ -24,7 +25,7 @@
 	class="card"
 	data-testid="home-profile"
 	aria-label={t('player.profile')}
-	onclick={() => profileDialog.show()}
+	onclick={() => goto(resolve('/profile'))}
 >
 	<span class="avatar"><ProfileAvatar /></span>
 	<span class="who">

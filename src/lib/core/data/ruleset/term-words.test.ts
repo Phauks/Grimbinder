@@ -12,3 +12,13 @@ test('each game’s words, as written and starting lower case for mid-sentence',
 		Role: 'Card'
 	});
 });
+
+test('an Interaction Override unless the game names it, as Clocktower names Jinxes', () => {
+	expect(termWords(BOTC)).toMatchObject({ Override: 'Jinx', overrides: 'jinxes' });
+	const werewolf = rulesetById('werewolf');
+	expect(werewolf && termWords(werewolf)).toMatchObject({
+		Override: 'Interaction Override',
+		Overrides: 'Interaction Overrides',
+		overrides: 'interaction overrides'
+	});
+});

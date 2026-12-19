@@ -27,6 +27,15 @@ export const ASSIST_KEYS = [
 export type AssistKey = (typeof ASSIST_KEYS)[number];
 export type Assistance = Record<AssistKey, boolean>;
 
+/**
+ * The help each game keeps for itself, in its own Settings tab (Trevor, 2026-12-18: "allow
+ * games to get their own settings tab"): the night, day and reminder switches. Stacking
+ * reminders and underlining rules terms are how this device shows things, for every game.
+ */
+export const GAME_ASSIST_KEYS: readonly AssistKey[] = ASSIST_KEYS.filter(
+	(key) => key !== 'stackReminders' && key !== 'explainTerms'
+);
+
 export const ASSIST_LABELS: Record<AssistKey, { label: string; description: string }> = {
 	nightWalkthrough: {
 		label: 'Walk me through the night',
@@ -114,6 +123,18 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description: stri
 		description:
 			'A dotted underline on rules words such as poisoned, drunk or might, on every screen. Tap one for its definition. Off shows plain text.'
 	}
+};
+
+/**
+ * Help that works from these characters only, as its description says: a game's Settings tab
+ * shows it when the game has one of them (Trevor, 2026-12-18), so Werewolf has no Savant switch.
+ */
+export const ASSIST_CHARACTERS: Partial<Record<AssistKey, readonly string[]>> = {
+	nightAnswers: ['towncrier', 'flowergirl', 'undertaker', 'juggler', 'gossip', 'oracle'],
+	infoSuggestions: ['washerwoman', 'librarian', 'investigator'],
+	demonVotedButton: ['flowergirl', 'towncrier'],
+	savantInfo: ['savant'],
+	playerClaims: ['juggler', 'gossip', 'amnesiac']
 };
 
 /**

@@ -27,7 +27,7 @@ async function storytellerSetting(page: Page, label: string) {
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
 	await settings.getByText(label, { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
@@ -43,7 +43,7 @@ async function trackNominations(page: Page) {
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();

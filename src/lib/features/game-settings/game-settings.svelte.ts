@@ -71,8 +71,22 @@ class GameSettingsStore {
 
 	/** Settings' change: the default for new games, and the game on screen too. */
 	setDefault(change: Partial<GameSettings>): void {
-		preferences.update(asPreferences(change, preferences.current));
-		if (this.gameId) this.#write(this.gameId, { ...this.of(this.gameId), ...change });
+		this.setDefaultFor(preferences.game, change);
+	}
+
+	/**
+	 * What one game's Settings tab shows (`game` is a game's id, such as Werewolf's): the game on
+	 * screen's own settings when it is that game, else that game's defaults.
+	 */
+	defaultsOf(game: string): GameSettings {
+		return game === preferences.game ? this.current : settingsFrom(preferences.forGame(game));
+	}
+
+	/** A change in one game's Settings tab: its default for new games, and the one on screen. */
+	setDefaultFor(game: string, change: Partial<GameSettings>): void {
+		preferences.updateGame(game, asPreferences(change, preferences.forGame(game)));
+		if (this.gameId && game === preferences.game)
+			this.#write(this.gameId, { ...this.of(this.gameId), ...change });
 	}
 
 	forget(gameId: string): void {

@@ -88,6 +88,9 @@ export const showcase = {
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
+	'showcase.soundPacks': 'Sound packs',
+	'showcase.soundPacksLine':
+		'Recordings for Dusk, Dawn and every other game moment, from Search or your own files. Settings > Sound plays them.',
 	'showcase.art': 'Character art',
 	'showcase.artLine':
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
@@ -102,10 +105,12 @@ export const showcase = {
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',
-	'showcase.analyzerLine': 'Every character, and a game to try it against its jinxes.',
+	'showcase.analyzerLine': 'Every character, and a game to try it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.profile': 'Profile',
+	'showcase.profileLine': 'Your laurel, picture and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

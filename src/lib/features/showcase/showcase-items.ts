@@ -257,6 +257,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// Found in Search and added in Settings > Sound (2026-12-18).
+				id: 'sound-packs',
+				icon: 'sound',
+				title: 'showcase.soundPacks',
+				line: 'showcase.soundPacksLine',
+				target: { page: '/scripts' }
+			},
+			{
 				// Info token sets (2026-12-18): from the Workshop or a file, several in play a game.
 				id: 'card-sets',
 				icon: 'info',
@@ -340,6 +348,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.friends',
 				line: 'showcase.friendsLine',
 				target: { page: '/friends' }
+			},
+			{
+				id: 'profile',
+				icon: 'profile',
+				title: 'showcase.profile',
+				line: 'showcase.profileLine',
+				target: { page: '/profile' }
 			},
 			{
 				id: 'account',

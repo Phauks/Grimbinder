@@ -486,7 +486,7 @@ export default defineConfig(
 		ignores: [
 			'src/lib/features/spikes/**',
 			'src/routes/spikes/**',
-			'src/lib/features/account/AccountPage.svelte'
+			'src/lib/features/account/AccountSettings.svelte'
 		],
 		plugins: { grim },
 		rules: { 'grim/delete-button': 'error' }

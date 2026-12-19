@@ -4,6 +4,7 @@ import { APP_NAME } from '#lib/core/brand.ts';
 export const account = {
 	'account.pageTitle': `Account · ${APP_NAME}`,
 	'account.title': 'Account',
+	'account.card.signedOut': 'Not signed in',
 
 	'account.signIn.title': 'Sign in',
 	'account.signIn.intro':

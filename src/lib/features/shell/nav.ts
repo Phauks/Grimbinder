@@ -22,6 +22,7 @@ export interface NavItem {
 		| '/character-analyzer'
 		| '/info-tokens'
 		| '/room-map'
+		| '/profile'
 		| '/account'
 		| '/friends'
 		| '/groups'
@@ -140,12 +141,15 @@ export const HISTORY_ITEM: NavItem = {
 	icon: 'history'
 };
 
-/** The Account destination, listed with Settings under "You" at the end of the drawer. */
-export const ACCOUNT_ITEM: NavItem = {
-	id: 'account',
-	path: '/account',
-	label: 'shell.navAccount',
-	icon: 'account'
+/**
+ * The Profile, first under "You" at the end of the drawer: the player's look and words, with
+ * the account behind one button on it (Trevor, 2026-12-18: Profile and Account on one page, A).
+ */
+export const PROFILE_ITEM: NavItem = {
+	id: 'profile',
+	path: '/profile',
+	label: 'player.profile',
+	icon: 'profile'
 };
 
 /** Friends (plan F1), under Account in "You" (Trevor, 2026-10-29: "a new friends tab"). */
