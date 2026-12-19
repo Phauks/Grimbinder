@@ -12,20 +12,26 @@
  * other ids nobody sees. They keep working under any name, so a rename leaves them alone.
  */
 export const BRAND = {
-	/** The app's name wherever people see it (Trevor, 2026-10-18: matches the domain). */
-	name: 'Grimbinder',
+	/** The app's name wherever people see it (Trevor, 2026-12-19: matches the domain). */
+	name: 'The Midnight Saloon',
 	/** The installed app's name under its Home Screen icon, where space is short. */
-	shortName: 'Grimbinder',
+	shortName: 'Midnight Saloon',
 	/** The line under the name on About. */
 	tagline: 'A digital toolkit for players of social deduction games.',
 	/** What an install prompt or app store listing says the app is (the web app manifest). */
 	description: 'A touch-first toolkit for running and playing social deduction games.',
 	/** Production's host. */
-	domain: 'grimbinder.com',
+	domain: 'themidnightsaloon.com',
+	/**
+	 * Hosts the app used to live on. A Cloudflare Redirect Rule on each sends every address to
+	 * `domain`, except `/service-worker.js`: there the Worker serves one that retires the copy of
+	 * the app a device kept, so it opens the new address too (`worker/former-domain.ts`).
+	 */
+	formerDomains: ['grimbinder.com'],
 	/** The address sign-in emails come from (Cloudflare Email Service, onboarded per domain). */
-	signInEmail: 'sign-in@grimbinder.com',
+	signInEmail: 'sign-in@themidnightsaloon.com',
 	/** The start of every file the app names for a download, such as an account export. */
-	fileSlug: 'grimbinder',
+	fileSlug: 'midnight-saloon',
 	/** The public GitHub repository, as owner/name: build links, the changelog and reports. */
 	githubRepo: 'Phauks/Grimbinder',
 	/**
@@ -43,7 +49,7 @@ export const BRAND = {
 /** The app's name, as `BRAND.name`: the one most text needs. */
 export const APP_NAME: string = BRAND.name;
 
-/** Production's address, such as `https://grimbinder.com`. */
+/** Production's address, such as `https://themidnightsaloon.com`. */
 export const SITE_URL = `https://${BRAND.domain}`;
 
 /** The repository on GitHub, for links to commits, pull requests and new issues. */

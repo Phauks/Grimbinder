@@ -1,4 +1,4 @@
-# Working on Grim-Games
+# Working on The Midnight Saloon
 
 - Read `README.md` for the stack, layout and commands.
 - `src/lib/core` is pure TypeScript: no Svelte, SvelteKit, DOM or UI imports (ESLint enforces it). Game logic goes there with Vitest tests.

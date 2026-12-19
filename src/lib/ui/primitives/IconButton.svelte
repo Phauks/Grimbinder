@@ -67,6 +67,8 @@
 
 <style>
 	.icon-button {
+		/* A tap target keeps its size in a crowded row (a long app name beside the hamburger). */
+		flex: none;
 		display: grid;
 		place-items: center;
 		width: var(--tap-target);
