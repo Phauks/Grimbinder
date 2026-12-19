@@ -56,6 +56,7 @@ import ph_eye from '~icons/ph/eye';
 import ph_eye_slash from '~icons/ph/eye-slash';
 import ph_flag from '~icons/ph/flag';
 import ph_flask from '~icons/ph/flask';
+import ph_flower_lotus from '~icons/ph/flower-lotus';
 import ph_folder from '~icons/ph/folder';
 import ph_folder_open from '~icons/ph/folder-open';
 import ph_funnel from '~icons/ph/funnel';
@@ -219,6 +220,7 @@ const icons: IconMap = {
 	'ph:eye-slash': ph_eye_slash,
 	'ph:flag': ph_flag,
 	'ph:flask': ph_flask,
+	'ph:flower-lotus': ph_flower_lotus,
 	'ph:folder': ph_folder,
 	'ph:folder-open': ph_folder_open,
 	'ph:funnel': ph_funnel,

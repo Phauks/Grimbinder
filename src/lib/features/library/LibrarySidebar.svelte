@@ -97,6 +97,7 @@
 		{ value: 'rule', label: t('library.kind.rules') },
 		{ value: 'art', label: t('library.kind.art') },
 		{ value: 'achievements', label: t('library.kind.achievements') },
+		{ value: 'laurel', label: t('library.kind.laurels') },
 		// Each version of a living script (Trevor, 2026-10-18).
 		{ value: 'campaigns', label: t('library.campaigns') }
 	]);

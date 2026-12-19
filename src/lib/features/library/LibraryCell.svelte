@@ -49,7 +49,8 @@
 		mode: 'buildMode',
 		rule: 'specialRule',
 		art: 'appearance',
-		achievements: 'achievement'
+		achievements: 'achievement',
+		laurel: 'laurel'
 	};
 </script>
 

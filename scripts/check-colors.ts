@@ -35,7 +35,7 @@ const mixesAllowed = [
 	'src/lib/ui/tokens/',
 	'src/lib/features/board/backgrounds.ts',
 	'src/lib/core/frames/frames.ts',
-	'src/lib/core/achievements/laurel.ts'
+	'src/lib/core/frames/laurel.ts'
 ];
 const extensions = /\.(ts|js|svelte|css|html)$/;
 

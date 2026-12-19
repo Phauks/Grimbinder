@@ -1,8 +1,12 @@
 import { openTab } from './tabs.ts';
+import { oliveFrame } from './laurels.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
+
+/** Olive in red: a laurel's id carries its wreath, so the room needs no download. */
+const OLIVE_DEMON = oliveFrame('demon');
 
 // Trevor, 2026-10-31: "character token for a player with an avatar and laurel is smaller than a
 // character token for a player without those". Every seat's token is one size; a laurel is
@@ -62,11 +66,11 @@ test('a laurel and an avatar never make a seat token smaller, on the board or a 
 	await openProfile(phone);
 	await setPlayerName(phone, 'Alex Kim');
 	await phone.keyboard.press('Escape');
-	await phone.evaluate(() => {
+	await phone.evaluate((frame) => {
 		const key = 'grim-games:player-settings:v1';
 		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
-		localStorage.setItem(key, JSON.stringify({ ...settings, frame: 'laurel-olive-demon' }));
-	});
+		localStorage.setItem(key, JSON.stringify({ ...settings, frame }));
+	}, OLIVE_DEMON);
 	await phone.reload();
 	await expect(page.getByTestId('status-players')).toHaveText('1 player');
 
@@ -79,7 +83,7 @@ test('a laurel and an avatar never make a seat token smaller, on the board or a 
 	});
 	const framed = page.locator('[data-testid="seat"][aria-label^="Seat 3: Alex Kim"]');
 	const plain = page.locator('[data-testid="seat"][aria-label^="Seat 4"]');
-	await expect(framed.locator('svg[data-frame="laurel-olive-demon"]')).toBeAttached();
+	await expect(framed.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
 	await expect(plain.locator('svg[data-frame]')).toHaveCount(0);
 
 	// Before characters, the avatar is the face; after, the character token is.
@@ -96,7 +100,7 @@ test('a laurel and an avatar never make a seat token smaller, on the board or a 
 	await openTab(phone, 'Grim');
 	const mine = phone.getByTestId('grim-seat').nth(2);
 	const other = phone.getByTestId('grim-seat').nth(3);
-	await expect(mine.locator('svg[data-frame="laurel-olive-demon"]')).toBeAttached();
+	await expect(mine.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
 	expect.soft(await faceWidth(mine)).toBeCloseTo(await faceWidth(other), 0);
 	if (SHOTS) {
 		await other.scrollIntoViewIfNeeded();

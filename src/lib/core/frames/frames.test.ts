@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-	LAUREL_COLOURS,
-	LAUREL_FACE_RADIUS,
-	type LaurelColour
-} from '#lib/core/achievements/laurel.ts';
+import { LAUREL_COLOURS, LAUREL_FACE_RADIUS, type LaurelColour } from './laurel.ts';
+import { readLaurelFile, wreathCode, type LaurelFile } from './laurel-file.ts';
+import fixtures from './laurels.fixture.json';
 import {
 	DEFAULT_FRAME,
 	FACE_RADIUS,
@@ -11,20 +9,32 @@ import {
 	FRAME_FORMS,
 	FRAME_MOTIONS,
 	frameById,
+	frameChoices,
 	frameId,
 	frameOf,
-	isFrameUnlocked,
+	LAUREL_NAME,
 	parseFrameId,
 	restyleFrame,
 	seatFrame,
-	unlockedFrames,
 	type Frame
 } from './frames.ts';
+
+/** A Wildheart laurel, as read from its Workshop file. */
+function laurel(id: string): LaurelFile {
+	const read = readLaurelFile(fixtures.find((f) => f.id === id));
+	if (!read.ok) throw new Error(id);
+	return read.laurel;
+}
+const olive = laurel('olive');
+const myrtle = laurel('myrtle');
+/** A laurel's frame id in a colour, and a motion when it moves. */
+const laurelId = (l: LaurelFile, colour: LaurelColour, motion = '') =>
+	`${wreathCode(l.wreath)}-${colour}${motion ? `~${motion}` : ''}`;
 
 const colours = Object.keys(LAUREL_COLOURS) as LaurelColour[];
 
 describe('frames', () => {
-	it('keeps the fixed forms first, then a laurel per leaf, with unique ids', () => {
+	it('keeps the forms the app draws, with unique ids; laurels come from the Library', () => {
 		const ids = FRAME_FORMS.map((form) => form.id);
 		expect(ids.slice(0, 7)).toEqual([
 			'ring',
@@ -35,24 +45,24 @@ describe('frames', () => {
 			'vines',
 			'candle'
 		]);
-		expect(ids).toContain('laurel-olive');
+		expect(ids).toHaveLength(7);
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(DEFAULT_FRAME).toBe('none');
 	});
 
-	it('unlocks every frame for now (Trevor, 2026-10-22), None first', () => {
-		const all = unlockedFrames();
+	it("offers None, every form, then the player's laurels under their own names", () => {
+		const all = frameChoices();
 		expect(all).toHaveLength(FRAME_FORMS.length + 1);
 		expect(all[0]).toMatchObject({ id: 'none', drawing: [] });
 		// Each form in its own colour until one is picked, then all in that one.
 		expect(all.map((frame) => frame.id)).toContain('vines-green');
-		expect(unlockedFrames(undefined, 'demon').at(-1)?.id).toBe('laurel-briar-demon');
-		expect(unlockedFrames(undefined, 'gold', 'rotate-cw')[1].id).toBe('ring-gold~rotate-cw');
-		expect(FRAME_FORMS.every((form) => form.unlock === undefined)).toBe(true);
+		expect(frameChoices('gold', 'rotate-cw')[1].id).toBe('ring-gold~rotate-cw');
+		const withLaurels = frameChoices('demon', 'none', [olive]);
+		expect(withLaurels.at(-1)).toMatchObject({ id: laurelId(olive, 'demon'), name: 'Olive' });
 	});
 
 	it('draws every form, in every colour, outside the face and inside the token', () => {
-		for (const form of FRAME_FORMS.filter((form) => !form.id.startsWith('laurel-'))) {
+		for (const form of FRAME_FORMS) {
 			for (const colour of colours) {
 				const frame = frameOf(form, colour);
 				expect(frame.drawing.length).toBeGreaterThan(0);
@@ -91,16 +101,20 @@ describe('frames', () => {
 		expect(parseFrameId('none')).toBe('none');
 		expect(parseFrameId('vines')).toBe('vines-green');
 		expect(parseFrameId('double-gold')).toBe('double-gold-gold');
-		expect(parseFrameId('laurel-ivy-minion')).toBe('laurel-ivy-minion');
-		// The single Laurel frame from before laurels had forms is the gold Laurel.
-		expect(parseFrameId('laurel')).toBe('laurel-laurel-gold');
-		expect(parseFrameId('laurel-olive-gold~shimmer-ccw')).toBe('laurel-olive-gold~shimmer-ccw');
+		// A laurel's id carries its wreath, so it reads on a device that never downloaded it.
+		expect(parseFrameId(laurelId(olive, 'minion'))).toBe(laurelId(olive, 'minion'));
+		expect(frameById(laurelId(olive, 'minion'))?.faceRadius).toBe(LAUREL_FACE_RADIUS);
+		expect(parseFrameId(laurelId(olive, 'gold', 'shimmer-ccw'))).toBe(
+			laurelId(olive, 'gold', 'shimmer-ccw')
+		);
 		// Sway is gone (Trevor, 2026-10-28): a laurel saved swaying is kept, still.
-		expect(parseFrameId('laurel-olive-gold~sway')).toBe('laurel-olive-gold');
-		expect(parseFrameId('laurel-olive-gold~a~b')).toBeUndefined();
-		expect(parseFrameId('laurel-ivy-pink')).toBeUndefined();
-		expect(parseFrameId('laurel-rose-gold')).toBeUndefined();
-		expect(parseFrameId('laurel-ivy-gold-x')).toBeUndefined();
+		expect(parseFrameId(laurelId(olive, 'gold', 'sway'))).toBe(laurelId(olive, 'gold'));
+		expect(parseFrameId(`${laurelId(olive, 'gold')}~a~b`)).toBeUndefined();
+		expect(parseFrameId(laurelId(olive, 'pink' as LaurelColour))).toBeUndefined();
+		// The six laurels the app drew itself are Workshop items now.
+		expect(parseFrameId('laurel-olive-gold')).toBeUndefined();
+		expect(parseFrameId('laurel')).toBeUndefined();
+		expect(parseFrameId('w_laurel_pairs-gold')).toBeUndefined();
 		expect(parseFrameId('gilded')).toBeUndefined();
 		expect(parseFrameId(3)).toBeUndefined();
 		expect(frameById(undefined)).toBeUndefined();
@@ -111,13 +125,18 @@ describe('frames', () => {
 		// Trevor (2026-10-28): "add the additional motion settings".
 		for (const motion of ['pulse', 'breathe', 'twinkle', 'regrow', 'flicker'] as const) {
 			expect(FRAME_MOTIONS).toContain(motion);
-			expect(parseFrameId(`laurel-olive-gold~${motion}`)).toBe(`laurel-olive-gold~${motion}`);
+			expect(parseFrameId(`vines-gold~${motion}`)).toBe(`vines-gold~${motion}`);
 		}
-		const still = frameById('laurel-myrtle-silver') as Frame;
+		const still = frameById(laurelId(myrtle, 'silver')) as Frame;
 		expect(still.motion).toBeUndefined();
 		const turning = restyleFrame(still, { motion: 'rotate-ccw' });
-		expect(turning).toMatchObject({ id: 'laurel-myrtle-silver~rotate-ccw', motion: 'rotate-ccw' });
-		expect(restyleFrame(turning, { colour: 'demon' }).id).toBe('laurel-myrtle-demon~rotate-ccw');
+		expect(turning).toMatchObject({
+			id: laurelId(myrtle, 'silver', 'rotate-ccw'),
+			motion: 'rotate-ccw'
+		});
+		expect(restyleFrame(turning, { colour: 'demon' }).id).toBe(
+			laurelId(myrtle, 'demon', 'rotate-ccw')
+		);
 		expect(restyleFrame(turning, { motion: 'none' })).toBe(still);
 		expect(restyleFrame(seatFrame('none'), { colour: 'gold' }).id).toBe('none');
 		expect(frameId('vines', 'gold', 'shimmer')).toBe('vines-gold~shimmer');
@@ -125,32 +144,26 @@ describe('frames', () => {
 
 	it("shows the player's own frame, else none: there is no board default", () => {
 		expect(seatFrame('vines-green').id).toBe('vines-green');
-		expect(seatFrame('laurel-myrtle-silver').id).toBe('laurel-myrtle-silver');
+		expect(seatFrame(laurelId(myrtle, 'silver')).id).toBe(laurelId(myrtle, 'silver'));
 		expect(seatFrame(undefined).id).toBe('none');
 		expect(seatFrame('gone').id).toBe('none');
 	});
 
 	it('draws each frame once, laurels with their own smaller face', () => {
-		const olive = frameById('laurel-olive-green');
-		expect(frameById('laurel-olive-green')).toBe(olive);
-		expect(olive?.faceRadius).toBeLessThan(FACE_RADIUS);
+		const drawn = frameById(laurelId(olive, 'green'));
+		expect(frameById(laurelId(olive, 'green'))).toBe(drawn);
+		expect(drawn?.faceRadius).toBeLessThan(FACE_RADIUS);
 	});
 
 	it('knows how far the widest frame reaches past the token, the laurels', () => {
 		expect(FRAME_REACH).toBeCloseTo((50 / LAUREL_FACE_RADIUS - 1) / 2);
 	});
 
-	it('has room for an unlock rule (achievements, A1)', () => {
-		const earned: Frame = {
-			id: 'test',
-			name: 'Test',
-			drawing: [],
-			unlock: { kind: 'gamesPlayed', count: 12 }
-		};
-		expect(isFrameUnlocked(earned)).toBe(false);
-		expect(isFrameUnlocked(earned, { gamesPlayed: 11, accolades: 0 })).toBe(false);
-		expect(isFrameUnlocked(earned, { gamesPlayed: 12, accolades: 0 })).toBe(true);
-		const praised: Frame = { ...earned, unlock: { kind: 'accolades', count: 3 } };
-		expect(isFrameUnlocked(praised, { gamesPlayed: 50, accolades: 3 })).toBe(true);
+	it('names a laurel seen at the table plainly until its file is on this device', () => {
+		const ivy = laurel('ivy');
+		const id = laurelId(ivy, 'green');
+		expect(frameById(id)?.name).toBe(LAUREL_NAME);
+		frameChoices(undefined, 'none', [ivy]);
+		expect(frameById(id)?.name).toBe('Ivy');
 	});
 });
