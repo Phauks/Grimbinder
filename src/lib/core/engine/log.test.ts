@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, run, testContext, testScript } from '#lib/core/model/fixtures.test-support.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
+import {
+	newGame,
+	run,
+	testContext,
+	testScript,
+	inPlayRules
+} from '#lib/core/model/fixtures.test-support.ts';
 import type { Command } from './commands.ts';
 import type { GameEvent } from './events.ts';
 import {
@@ -198,10 +205,10 @@ describe('reducer', () => {
 		const game = applyEvents(undefined, [
 			created,
 			{ type: 'SeatAdded', seatId: 'c', position: 99 },
-			{ type: 'RuleCharacterAdded', characterId: 'djinn' },
-			{ type: 'RuleCharacterAdded', characterId: 'djinn' }
+			{ type: 'RuleAdded', rule: inPlayRules(['djinn'])[0] },
+			{ type: 'RuleAdded', rule: inPlayRules(['djinn'])[0] }
 		])!;
 		expect(game.seating).toEqual(['a', 'b', 'c']);
-		expect(game.ruleCharacters).toEqual(['djinn']);
+		expect(ruleCharacterIds(game)).toEqual(['djinn']);
 	});
 });

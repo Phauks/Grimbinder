@@ -2,7 +2,7 @@
 	import { dayTokens } from './day-tokens.ts';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import type { CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
-	import { alignmentOf, type SeatId } from '#lib/core/model/index.ts';
+	import { alignmentOf, ruleCharacterIds, type SeatId } from '#lib/core/model/index.ts';
 	import { blockThreshold } from '#lib/core/rules/day/voting.ts';
 	import {
 		dayMarkOf,
@@ -154,7 +154,7 @@
 		const id = reminder.characterId;
 		const head = reminder.segments[0];
 		if (!id || head?.kind !== 'character' || head.ref.seatId) return undefined;
-		return ruleCharacterUse(g, id, game.characters) && g.ruleCharacters.includes(id)
+		return ruleCharacterUse(g, id, game.characters) && ruleCharacterIds(g).includes(id)
 			? id
 			: undefined;
 	}

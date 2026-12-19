@@ -298,8 +298,7 @@
 					"rule": "ferryman"
 				},
 				{
-					"probe": "game.at",
-					"path": "ruleCharacters",
+					"probe": "ruleCharactersInPlay",
 					"contains": "ferryman"
 				},
 				{
