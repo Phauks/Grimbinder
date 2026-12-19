@@ -1,0 +1,39 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import WorkshopTable from './WorkshopTable.svelte';
+	import { loadMine, myItems } from './workshop-publish.svelte.ts';
+
+	/**
+	 * My items (Trevor, 2026-12-18, menu option A): what this account published, hidden or
+	 * unlisted ones too, in Search's own table; a row opens the item's page.
+	 */
+	$effect(() => {
+		if (account.status === 'signed-in') void loadMine();
+	});
+</script>
+
+<Page title={t('workshop.mine.title')}>
+	{#snippet actions()}
+		<IconButton
+			icon="refresh"
+			label={t('workshop.updates.check')}
+			disabled={account.status !== 'signed-in' || myItems.status === 'loading'}
+			onclick={() => void loadMine()}
+		/>
+	{/snippet}
+	{#if account.status === 'signed-out'}
+		<SettingRow label={t('workshop.mine.title')} description={t('workshop.mine.signedOut')}>
+			{#snippet control()}<Button variant="quiet" href={resolve('/account')}
+					>{t('api-keys.signIn')}</Button
+				>{/snippet}
+		</SettingRow>
+	{:else}
+		<WorkshopTable filter={{ term: '', tags: [] }} source={myItems} />
+	{/if}
+</Page>
