@@ -250,6 +250,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				// Version locking: each item on Latest or kept (2026-12-18).
+				id: 'updates',
+				icon: 'refresh',
+				title: 'showcase.updates',
+				line: 'showcase.updatesLine',
+				target: { page: '/workshop/updates' }
+			},
+			{
 				id: 'library',
 				icon: 'library',
 				title: 'showcase.library',

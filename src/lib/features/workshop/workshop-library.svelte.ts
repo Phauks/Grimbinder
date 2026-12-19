@@ -48,6 +48,11 @@ interface Downloaded {
 	 * art pack's, the background's, the achievements set's, the laurel's or the info token set's id.
 	 */
 	ref: string;
+	/**
+	 * Kept at this version (Trevor, 2026-12-18: "allow version locking, or just setting to
+	 * 'latest'"): Update all leaves it. Unset is Latest.
+	 */
+	kept?: boolean;
 }
 
 const KEY = 'grim-games:workshop:downloads:v1';
@@ -200,6 +205,36 @@ export function workshopItemOf(
 	return undefined;
 }
 
+/** One item this device downloaded and still has: its id, kind, version and whether it is kept. */
+export interface LibraryDownload {
+	id: string;
+	kind: WorkshopKind;
+	version: number;
+	kept: boolean;
+}
+
+/** Every Workshop item in the Library, for Updates. */
+export function libraryDownloads(): LibraryDownload[] {
+	return Object.entries(downloads).flatMap(([id, entry]) =>
+		present(entry)
+			? [{ id, kind: entry.kind, version: entry.version, kept: entry.kept === true }]
+			: []
+	);
+}
+
+/** Whether item `id` is kept at the version the Library has, rather than Latest. */
+export function isKept(id: string): boolean {
+	return downloads[id]?.kept === true;
+}
+
+/** Keeps item `id` at the version the Library has, or sets it back to Latest. */
+export function setKept(id: string, kept: boolean): void {
+	const entry = downloads[id];
+	if (!entry) return;
+	downloads = { ...downloads, [id]: { ...entry, kept: kept || undefined } };
+	writeStored(KEY, downloads);
+}
+
 /** Why a downloaded file couldn't be added. */
 export class AddError extends Error {}
 
@@ -317,7 +352,11 @@ export async function addDownload(
 	const earlier = downloads[download.id];
 	const previous = earlier && present(earlier) ? earlier.ref : undefined;
 	const ref = await save(kind, download, previous, replace);
-	downloads = { ...downloads, [download.id]: { kind, version: download.version, ref } };
+	// A kept item stays kept at the version it was given (its page can download any kept one).
+	downloads = {
+		...downloads,
+		[download.id]: { kind, version: download.version, ref, kept: earlier?.kept }
+	};
 	// Storage blocked: the item is still added; its page just won't remember it.
 	writeStored(KEY, downloads);
 }

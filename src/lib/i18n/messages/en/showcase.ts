@@ -89,6 +89,8 @@ export const showcase = {
 		'Set a game for a day and time, see who is going, and let someone else host it.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
+	'showcase.updates': 'Updates',
+	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.soundPacks': 'Sound packs',
