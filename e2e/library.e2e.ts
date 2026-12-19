@@ -1067,7 +1067,7 @@ test('game mode and special rule files are Library items, added and opened like 
 	// Edit opens it in the Mode builder.
 	await showKind(page, 'Everything');
 	await open(row(page, 'Tiny Mode'));
-	await mode.getByRole('button', { name: 'Edit Tiny Mode in the Mode builder' }).tap();
+	await mode.getByRole('button', { name: 'Edit Tiny Mode in the Game designer' }).tap();
 	await expect(page).toHaveURL(/\/build-mode/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Tiny Mode');
 

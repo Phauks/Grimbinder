@@ -9,7 +9,7 @@ import botc from './botc.json' with { type: 'json' };
 import mafia from './mafia.json' with { type: 'json' };
 import werewolf from './werewolf.json' with { type: 'json' };
 import { GAME_PARTS } from './parts/index.ts';
-import { readGame } from './read.ts';
+import { partsAsPlayed, readGame } from './read.ts';
 
 /** The file with these parts left out. */
 const without = (file: Record<string, unknown>, ...keys: string[]) =>
@@ -158,5 +158,25 @@ describe('game parts', () => {
 			.filter((name) => name !== 'part' && name !== 'index' && !name.endsWith('.test'));
 		const listed = Object.keys(GAME_PARTS);
 		expect(files.toSorted()).toEqual(listed.toSorted());
+	});
+});
+
+describe('partsAsPlayed', () => {
+	it('takes each part from the file, else its game, else the fallback', () => {
+		const parts = partsAsPlayed({ day: { kind: 'block', votes: 'sequence' } }, werewolf);
+		expect(parts.day).toEqual({ kind: 'block', votes: 'sequence' });
+		expect(parts.death).toEqual(werewolf.death);
+		expect(parts.rounds).toEqual(GAME_PARTS.rounds.fallback);
+	});
+
+	it('plays the game’s part while the file’s own does not read yet', () => {
+		const parts = partsAsPlayed({ day: { kind: 'majority', votes: 'shouting' } }, werewolf);
+		expect(parts.day).toEqual(werewolf.day);
+	});
+
+	it('leaves out a required part nothing gives', () => {
+		const parts = partsAsPlayed({}, undefined);
+		expect(parts.terms).toBeUndefined();
+		expect(parts.night).toEqual(GAME_PARTS.night.fallback);
 	});
 });

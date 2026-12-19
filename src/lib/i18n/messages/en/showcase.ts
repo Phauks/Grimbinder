@@ -105,6 +105,9 @@ export const showcase = {
 	'showcase.buildModeLine': 'Make a game of your own, or change one with a mode or rule.',
 	'showcase.cardSets': 'Card sets',
 	'showcase.cardSetsLine': 'Sets of info token cards for any game, several in play at once.',
+	'showcase.buildMode': 'Game designer',
+	'showcase.buildModeLine':
+		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',

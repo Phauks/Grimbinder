@@ -1,0 +1,152 @@
+import type { Component } from 'svelte';
+import {
+	buildParts,
+	GAME_GUIDE_SECTIONS,
+	splitIssue,
+	type GuideSection
+} from '#lib/core/modes/index.ts';
+import { modeLabel } from '#lib/features/modes/labels.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
+import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+import type { Designer } from './designer.svelte.ts';
+import DetailsPiece from './DetailsPiece.svelte';
+import PartPiece from './PartPiece.svelte';
+
+/**
+ * The Game designer is a list of pieces (Trevor, 2026-12-18: "Design modular so pieces can be
+ * added or taken away"). Each piece is a heading in the nav on the left and one or more
+ * sections in the editor beside it, which the nav moves through as one page. A new piece is a
+ * component and an entry in `DESIGNER_PIECES`; taking one away is taking its entry out. The
+ * page knows nothing of any piece.
+ */
+
+/** One section of the editor, one line of the nav. */
+export interface DesignerSection {
+	/** Where it is in the file (`details`, `game.day`, `setup.pool`), its anchor in the editor. */
+	id: string;
+	label: string;
+	icon: IconSlot;
+	/** Problems the checker finds in it. */
+	problems: number;
+	/** A part the file changes: a game part from its game, a setup part from standard. */
+	changed?: boolean;
+	/** A part, for a piece drawn from the format guide. */
+	part?: GuideSection;
+}
+
+export interface PieceProps {
+	designer: Designer;
+	section: DesignerSection;
+}
+
+export interface DesignerPiece {
+	/** `data-testid="mode-builder-group-<id>"` on its heading. */
+	id: string;
+	/** Its heading in the nav and the editor; none for a piece of one section. */
+	heading?: (designer: Designer) => string;
+	sections: (designer: Designer) => DesignerSection[];
+	component: Component<PieceProps>;
+}
+
+/** Each part's icon in the nav; a part not named here shows the mode icon. */
+const PART_ICONS: Record<string, IconSlot> = {
+	terms: 'pen',
+	types: 'tag',
+	alignments: 'alignment',
+	setup: 'deal',
+	scripts: 'script',
+	day: 'day',
+	nominations: 'nominator',
+	death: 'dead',
+	night: 'night',
+	rounds: 'timer',
+	rulebook: 'glossary',
+	communication: 'messages',
+	pool: 'bag',
+	restricted: 'restricted',
+	setupModifiers: 'changes',
+	duplicates: 'copy',
+	forced: 'lock',
+	ruleChanges: 'changeKind',
+	information: 'info',
+	bluffs: 'demon',
+	daySteps: 'day',
+	winConditions: 'achievement',
+	participants: 'players',
+	text: 'notes',
+	travellers: 'traveller',
+	seats: 'seatSpot',
+	deaths: 'dead',
+	counts: 'deal',
+	assignment: 'random',
+	towns: 'roomMap',
+	betweenGames: 'history'
+};
+export const partIcon = (part: string): IconSlot => PART_ICONS[part] ?? 'buildMode';
+
+function partSections(
+	designer: Designer,
+	parts: readonly GuideSection[],
+	root: 'setup' | 'game'
+): DesignerSection[] {
+	return parts.map((part) => ({
+		id: `${root}.${part.part}`,
+		label: modeLabel('part', part.part),
+		icon: partIcon(part.part),
+		problems: designer.problemsIn(part.part, root),
+		changed:
+			root === 'game'
+				? !!designer.baseGame && part.part in designer.gameParts
+				: part.part in designer.setupParts,
+		part
+	}));
+}
+
+const groups = buildParts();
+
+export const DESIGNER_PIECES: readonly DesignerPiece[] = [
+	{
+		id: 'details',
+		sections: (d) => [
+			{
+				id: 'details',
+				label: t('modes.builder.details'),
+				icon: 'edit',
+				problems: d.shownIssues.length - countIn(d, ['setup.', 'game.'])
+			}
+		],
+		component: DetailsPiece
+	},
+	{
+		id: 'game',
+		heading: (d) =>
+			d.baseGame
+				? t('modes.builder.parts.gameOf', { game: d.baseGame.name })
+				: t('modes.builder.parts.game'),
+		sections: (d) => partSections(d, GAME_GUIDE_SECTIONS, 'game'),
+		component: PartPiece
+	},
+	{
+		id: 'any',
+		heading: () => t('modes.builder.parts.any'),
+		sections: (d) => partSections(d, groups.any, 'setup'),
+		component: PartPiece
+	},
+	{
+		id: 'wholeGame',
+		heading: () => t('modes.builder.parts.wholeGame'),
+		sections: (d) => partSections(d, groups.wholeGame, 'setup'),
+		component: PartPiece
+	}
+];
+
+/** Every part the pieces draw, for the output's summary. */
+export const SETUP_PARTS: readonly GuideSection[] = [...groups.any, ...groups.wholeGame];
+
+/** How many of the shown problems are under one of these paths. */
+function countIn(designer: Designer, prefixes: readonly string[]): number {
+	return designer.shownIssues.filter((i) => {
+		const { path } = splitIssue(i);
+		return prefixes.some((p) => path.startsWith(p));
+	}).length;
+}
