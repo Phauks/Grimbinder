@@ -3,6 +3,7 @@
  * for engine warnings. Rules stay in `#lib/core`; where seats sit is `#lib/ui/seating`.
  */
 import { eliminatedLabel, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import {
 	findEdition,
@@ -380,7 +381,7 @@ export function tableCheck(
 }
 
 /** Why a seat doesn't fit a reminder, in words (codes from reminder-targets.ts). */
-const MISS_WORDS: Record<TargetMiss, string> = {
+const MISS_WORDS: Record<Exclude<TargetMiss, 'jinx' | 'jinx-choice' | 'jinx-redirect'>, string> = {
 	global: 'it marks the game, not a player',
 	'not-self': "it goes on its character's own player",
 	self: "it never goes on its character's own player",
@@ -394,11 +395,16 @@ const MISS_WORDS: Record<TargetMiss, string> = {
 	'max-placed': 'it is already on as many players as it can be at once',
 	'last-night': 'the ability says different to last night',
 	'previous-pick': 'the ability says different from the previous pick',
-	'earlier-pick': 'this player was picked before, and the ability never picks one twice',
-	jinx: 'a jinx says who carries it',
-	'jinx-choice': "a jinx says its character can't choose this player",
-	'jinx-redirect': 'a jinx says the Storyteller chooses another player instead'
+	'earlier-pick': 'this player was picked before, and the ability never picks one twice'
 };
+
+/** A miss by an Interaction Override, in the game's own word for one (a jinx in Clocktower). */
+function missWords(miss: TargetMiss): string {
+	if (miss === 'jinx') return t('day.miss.override');
+	if (miss === 'jinx-choice') return t('day.miss.overrideChoice');
+	if (miss === 'jinx-redirect') return t('day.miss.overrideRedirect');
+	return MISS_WORDS[miss];
+}
 
 /** Checks that need to know who the player is. */
 const NEEDS_CHARACTER: readonly TargetMiss[] = [
@@ -456,7 +462,7 @@ export function reminderFitWarning(
 ): string | undefined {
 	const misses = seatMisses(game, reminder, seatId, characters, past);
 	if (misses.length === 0) return undefined;
-	const why = misses.map((m) => MISS_WORDS[m]).join('; ');
+	const why = misses.map(missWords).join('; ');
 	const note = targetRule(game, reminder, characters)?.note;
 	return `Not a usual place for it: ${why}.${note ? ` ${note}` : ''}`;
 }

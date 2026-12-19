@@ -12,6 +12,8 @@ import { keepOffline } from '#lib/features/offline/keep-offline.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { ambience } from './ambience.ts';
 import { recording } from './recording.ts';
+import { isPackSoundId } from '#lib/core/sound/sound-pack.ts';
+import { soundPacks } from './sound-packs.svelte.ts';
 import { audio, claimSpeaker, playSound, stopSound, unlockSound, vibrate } from './sound.ts';
 
 /**
@@ -145,9 +147,13 @@ class Soundboard {
 			if (this.#heard) playSound(id);
 			return;
 		}
+		// A sound pack's recording is held in its pack; one whose pack isn't here plays nothing.
+		if (isPackSoundId(id)) await soundPacks.load();
+		const packed = soundPacks.sound(id)?.sound;
 		const sound = boardSound(id);
+		const url = packed ? packed.audio : sound && boardSoundUrl(sound);
 		const ctx = audio();
-		if (!sound || !ctx || (this.#level() <= 0 && this.#heard)) return;
+		if (!url || !ctx || (this.#level() <= 0 && this.#heard)) return;
 		if (this.#heard) claimSpeaker();
 		unlockSound();
 		if (!this.#keptOffline) {
@@ -157,7 +163,7 @@ class Soundboard {
 		}
 		this.#pending = id;
 		this.#mark();
-		const [Tone, data] = await Promise.all([tone(ctx), recording(ctx, boardSoundUrl(sound))]);
+		const [Tone, data] = await Promise.all([tone(ctx), recording(ctx, url)]);
 		if (this.#pending !== id || !Tone || !data) {
 			if (this.#pending === id) this.#pending = undefined;
 			this.#mark();
@@ -170,7 +176,7 @@ class Soundboard {
 	#start(Tone: Tone, ctx: AudioContext, { id, data, at }: Held): void {
 		this.#bus ??= new Tone.Gain(this.#level()).toDestination();
 		const player = new Tone.Player(data).connect(this.#bus);
-		player.loop = soundLoops(id);
+		player.loop = soundLoops(id) || soundPacks.sound(id)?.sound.loop === true;
 		player.fadeOut = FADE;
 		const voice: Voice = { id, player, data, startedAt: ctx.currentTime - at };
 		player.onstop = () => {

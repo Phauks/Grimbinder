@@ -167,6 +167,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:scripts:sources': { home: 'device', why: "Search's sources on this screen" },
 	'grim-games:search:kind:v1': { home: 'device', why: "Search's kind on this screen" },
 	'grim-games:settings-linked': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games-sounds': {
+		home: 'device',
+		why: 'sound packs, recordings inside; not synced yet (too large for a settings doc)'
+	},
 	'grim-games:showcase:v1': { home: 'device', why: "the Features page's demo game" },
 	'grim-games:stale-build-reload': { home: 'device', why: "the app's update bookkeeping" },
 	'grim-games:sync-kinds:v1': { home: 'device', why: 'what this device syncs' },

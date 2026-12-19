@@ -3,10 +3,7 @@
 	Trevor 2026-10-26): a guide for the counts, never a limit.
 -->
 <script lang="ts">
-	import {
-		MAX_EXPECTED_COUNT,
-		expectedScriptCounts
-	} from '#lib/core/rules/setup/script-builder.ts';
+	import { MAX_EXPECTED_COUNT } from '#lib/core/rules/setup/script-builder.ts';
 	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -14,12 +11,11 @@
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import { scriptBuilderDraft as draft } from './draft.svelte.ts';
 
-	type Expected = ReturnType<typeof expectedScriptCounts>;
-
 	interface Props {
 		open: boolean;
-		expected: Expected;
-		types: readonly (keyof Expected)[];
+		/** By type id. */
+		expected: Readonly<Record<string, number>>;
+		types: readonly string[];
 		/** The script has its own counts, which Reset clears. */
 		custom: boolean;
 	}
