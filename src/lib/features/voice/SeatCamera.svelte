@@ -56,7 +56,6 @@
 		data-shape={shape}
 		style:aspect-ratio={shape === 'video' && face.video ? ratio : undefined}
 		data-speaking={speaking || undefined}
-		data-video={face.video ? true : undefined}
 		data-testid="seat-camera"
 		aria-hidden="true"
 	>
@@ -120,16 +119,15 @@
 	video.mirror {
 		transform: scaleX(-1);
 	}
-	/* Talking: a bright green ring round the whole seat, no glow, only while its camera is off
-	   (Trevor, 2026-12-19: "When camera on, no ring"). */
-	.seat-camera[data-speaking]:not([data-video])::after {
+	/* Talking: a bright green ring round the whole seat, no glow, whether it shows a face or not. */
+	.seat-camera[data-speaking]::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 		border-radius: 50%;
 		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 	}
-	.seat-camera[data-speaking]:not([data-video]):not([data-covers])::after {
+	.seat-camera[data-speaking]:not([data-covers])::after {
 		inset: auto;
 		inset-inline-start: 11.5%;
 		inset-block-start: 11.5%;
