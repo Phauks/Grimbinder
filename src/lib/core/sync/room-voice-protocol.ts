@@ -90,8 +90,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
 	| { type: 'voice-spectators'; on: boolean }
-	/** How the game lets people talk: its communication part. */
-	| { type: 'voice-communication'; rules: Communication }
+	/**
+	 * How the game lets people talk: its communication part, and whether its dead may speak (its
+	 * death part's `speak`; left out, they may).
+	 */
+	| { type: 'voice-communication'; rules: Communication; deadSpeak?: boolean }
 	/** Transcription for the game, with names a model should spell right (spike). */
 	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
@@ -334,7 +337,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		}
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
-			return rules ? { type: 'voice-communication', rules } : null;
+			if (!rules) return null;
+			return m.deadSpeak === false
+				? { type: 'voice-communication', rules, deadSpeak: false }
+				: { type: 'voice-communication', rules };
 		}
 		case 'voice-spotlight':
 			if (m.speaker === undefined) return { type: 'voice-spotlight' };

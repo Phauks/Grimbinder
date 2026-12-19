@@ -107,6 +107,19 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 		};
 		expect(parseVoiceMessage({ type: 'voice-communication', rules: odd })).toBeNull();
 	});
+
+	it('carries a game whose dead may not speak, and only that', () => {
+		const rules = DEFAULT_COMMUNICATION;
+		expect(parseVoiceMessage({ type: 'voice-communication', rules, deadSpeak: false })).toEqual({
+			type: 'voice-communication',
+			rules,
+			deadSpeak: false
+		});
+		expect(parseVoiceMessage({ type: 'voice-communication', rules, deadSpeak: 'no' })).toEqual({
+			type: 'voice-communication',
+			rules
+		});
+	});
 });
 
 describe('voice protocol: a mirrored camera', () => {

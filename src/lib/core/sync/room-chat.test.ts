@@ -284,3 +284,18 @@ describe('room chat: text and pace', () => {
 		expect(chatRate(times, 1000 + CHAT_WINDOW_MS).allowed).toBe(true);
 	});
 });
+
+describe('room chat: a game whose dead are silent', () => {
+	const withDead: VoiceMember[] = [
+		...members.filter((m) => m.memberId !== 'bob'),
+		{ memberId: 'bob', seated: true, dead: true }
+	];
+	const silent: VoiceState = { ...newVoiceState(), deadSilent: true };
+
+	it('keeps a dead player from typing to the town, but not from the Storyteller', () => {
+		expect(canChat(silent, withDead, 'bob')).toBe(false);
+		expect(canChat(silent, withDead, 'ann')).toBe(true);
+		expect(canChat(newVoiceState(), withDead, 'bob')).toBe(true);
+		expect(chatRecipients(silent, withDead, 'bob', everyone)).toEqual([STORYTELLER]);
+	});
+});

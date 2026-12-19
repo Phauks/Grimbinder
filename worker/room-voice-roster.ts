@@ -3,13 +3,16 @@ import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.t
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 
 export function rosterOf(room: RoomState): VoiceMember[] {
-	const order = new Map(room.public?.seats.map((seat, i) => [seat.seatId, i]) ?? []);
+	const seats = room.public?.seats ?? [];
+	const order = new Map(seats.map((seat, i) => [seat.seatId, i]));
 	return room.members.map((m) => {
 		const seat = m.seatId === undefined ? undefined : order.get(m.seatId);
+		const dead = seat !== undefined && seats[seat].dead;
 		return {
 			memberId: m.memberId,
 			seated: m.seatId !== undefined,
-			...(seat !== undefined && { seat })
+			...(seat !== undefined && { seat }),
+			...(dead && { dead: true as const })
 		};
 	});
 }
