@@ -9,6 +9,7 @@ import {
 	chooseRulesOnSetup,
 	chooseScript,
 	openCustomSheet,
+	pickOption,
 	openGameInfo,
 	pickScript,
 	toBoard
@@ -31,9 +32,7 @@ const modesPanel = (page: Page) => page.getByRole('main');
  */
 async function chooseMode(page: Page, name: string) {
 	const modes = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
-	await page.getByRole('option', { name: betaName(name), exact: true }).tap();
-	await expect(modes).toContainText(betaName(name));
+	await pickOption(page, modes, betaName(name));
 }
 
 /** Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16). */
