@@ -2,15 +2,9 @@
 	import { artFor, artPackText, type ArtPack } from '#lib/core/art/art-pack.ts';
 	import type { CharacterName, GameData } from '#lib/core/data/index.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
-	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
-	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import TokenFace from '#lib/ui/token/TokenFace.svelte';
-	import ItemPane from './ItemPane.svelte';
-	import LabelRows from './LabelRows.svelte';
+	import FilePane from './FilePane.svelte';
 	import { artKey } from './library-items.ts';
 
 	/**
@@ -26,8 +20,6 @@
 	}
 
 	let { open = $bindable(false), pack, data, inline }: Props = $props();
-	let deleting = $state(false);
-	let publishing = $state(false);
 
 	/**
 	 * Each character it pictures, by name where the app knows the character, else by the id the
@@ -45,72 +37,33 @@
 	const NO_MARKS = { firstNight: false, otherNight: false, reminders: 0 };
 </script>
 
-<ItemPane bind:open title={pack.name} {inline}>
-	{#snippet headActions()}
-		<IconButton
-			icon="download"
-			label={t('library.download')}
-			onclick={() => downloadFile(fileNameFor(pack.name, pack.id), artPackText(pack))}
-		/>
-		<IconButton
-			icon="publish"
-			label={t('workshop.publish.button')}
-			onclick={() => (publishing = true)}
-		/>
-		<DeleteButton label={t('art.delete', { name: pack.name })} onclick={() => (deleting = true)} />
-	{/snippet}
-	<div class="art" data-testid="library-art">
-		<dl>
-			{#if pack.author}
-				<dt>{t('art.author')}</dt>
-				<dd>{pack.author}</dd>
-			{/if}
-			<LabelRows itemKey={artKey(pack.id)} />
-		</dl>
-		{#if pack.about}<p class="about">{pack.about}</p>{/if}
-		<ul class="pictures" aria-label={t('art.pictures')}>
-			{#each pictured as p (p.id)}
-				<li>
-					<!-- eslint-disable-next-line grim/names-as-badges -- the pack's own picture, named on it -->
-					<TokenFace src={p.src} label={p.name} name={p.name} marks={NO_MARKS} size={72} />
-				</li>
-			{/each}
-		</ul>
-	</div>
-</ItemPane>
-
-{#if publishing}
-	<!-- Its pictures are named by Blood on the Clocktower's character ids, as Settings uses them. -->
-	<PublishDialog
-		bind:open={publishing}
-		kind="art-pack"
-		itemKey={artKey(pack.id)}
-		file={pack}
-		name={pack.name}
-		about={pack.about}
-		game="botc"
-	/>
-{/if}
-
-<ConfirmDialog
-	bind:open={deleting}
-	title={t('art.deleteConfirm', { name: pack.name })}
-	danger
-	onConfirm={() => {
-		void characterArt.remove(pack.id);
-		open = false;
+<!-- Its pictures are named by Blood on the Clocktower's character ids, as Settings uses them. -->
+<FilePane
+	bind:open
+	{inline}
+	file={pack}
+	itemKey={artKey(pack.id)}
+	testid="library-art"
+	authorLabel={t('art.author')}
+	text={() => artPackText(pack)}
+	publish={{ kind: 'art-pack', file: pack, game: 'botc' }}
+	remove={{
+		label: t('art.delete', { name: pack.name }),
+		confirm: t('art.deleteConfirm', { name: pack.name }),
+		onConfirm: () => void characterArt.remove(pack.id)
 	}}
-/>
+>
+	<ul class="pictures" aria-label={t('art.pictures')}>
+		{#each pictured as p (p.id)}
+			<li>
+				<!-- eslint-disable-next-line grim/names-as-badges -- the pack's own picture, named on it -->
+				<TokenFace src={p.src} label={p.name} name={p.name} marks={NO_MARKS} size={72} />
+			</li>
+		{/each}
+	</ul>
+</FilePane>
 
 <style>
-	.art {
-		display: grid;
-		gap: var(--space-4);
-	}
-	.about {
-		margin: 0;
-		white-space: pre-line;
-	}
 	.pictures {
 		display: flex;
 		flex-wrap: wrap;
@@ -118,15 +71,5 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	dl {
-		margin: 0;
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		gap: var(--space-2) var(--space-3);
-		align-items: center;
-	}
-	dd {
-		margin: 0;
 	}
 </style>
