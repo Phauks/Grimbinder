@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bundledContext } from './bundled.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { bundledContext } from '#lib/core/testing/item-tests/bundled.ts';
 import { equal, matches, meets } from './compare.ts';
+import { playingGame, testsContext } from './context.ts';
+import { flowPartOf } from './flow-parts.ts';
 import { parseItemTests, type ItemTest } from './format.ts';
-import { runItemTest } from './run.ts';
+import { runTestsFile } from './run.ts';
 
 const town = ['werewolf', 'werewolf', 'seer', 'villager', 'villager', 'villager', 'villager'];
 
@@ -98,7 +102,8 @@ describe('running a test', () => {
 	function run(raw: unknown) {
 		const { file, problems } = oneTest(raw);
 		expect(problems).toEqual([]);
-		return runItemTest(file!.tests[0] as ItemTest, context);
+		const test = file!.tests[0] as ItemTest;
+		return runTestsFile({ tests: [test] }, () => context)[0].failures.map((f) => f.message);
 	}
 
 	it('passes with nothing to report', () => {
@@ -126,6 +131,94 @@ describe('running a test', () => {
 	it('fails a cast it cannot seat', () => {
 		expect(run({ name: 'x', cast: ['nobody'], steps: [{ probe: 'game.ends', is: [] }] })).toEqual([
 			expect.stringMatching(/^the cast could not be seated|^steps\[0\]/)
+		]);
+	});
+});
+
+describe('running a whole tests file', () => {
+	const data = committedGameData();
+	const empty = { meta: { name: 'Empty' }, entries: [] };
+	const contextOf = (script: unknown) => testsContext(script as string | undefined, data, empty);
+
+	it('says how each test went, where it failed and what a check got', () => {
+		const { file } = parseItemTests({
+			script: 'classic-werewolf',
+			tests: [
+				{ name: 'passes', cast: town, steps: [{ probe: 'day.votesNeeded', is: 4 }] },
+				{
+					name: 'fails',
+					cast: town,
+					steps: [{ dies: 3 }, { dies: 4 }, { probe: 'day.votesNeeded', is: 4 }]
+				},
+				{
+					name: 'waits',
+					waits: 'not yet',
+					cast: town,
+					steps: [{ probe: 'day.votesNeeded', is: 9 }]
+				}
+			]
+		});
+		const results = runTestsFile(file!, contextOf);
+		expect(results.map((r) => [r.name, r.outcome])).toEqual([
+			['passes', 'pass'],
+			['fails', 'fail'],
+			['waits', 'waits']
+		]);
+		expect(results[1].failures).toEqual([
+			{ step: 2, message: 'steps[2] day.votesNeeded: expected it to is 4, got 3', got: 3 }
+		]);
+	});
+
+	it('fails a test whose script does not load, rather than every test', () => {
+		const { file } = parseItemTests({
+			tests: [
+				{ name: 'lost', script: 'no-such-script', steps: [{ probe: 'script.game', is: 'x' }] },
+				{ name: 'fine', steps: [{ probe: 'script.problems', is: [] }] }
+			]
+		});
+		const results = runTestsFile(file!, contextOf);
+		expect(results.map((r) => r.outcome)).toEqual(['fail', 'pass']);
+		expect(results[0].failures[0].message).toMatch(/no bundled script/);
+	});
+
+	it('plays the script with the game being tested as its game', () => {
+		const werewolf = rulesetById('werewolf')!;
+		const own = { ...werewolf, id: 'village-wolves', name: 'Village Wolves' };
+		const context = playingGame(contextOf('classic-werewolf'), own);
+		const { file } = parseItemTests({
+			tests: [{ name: 'own game', steps: [{ probe: 'script.game', is: 'village-wolves' }] }]
+		});
+		expect(runTestsFile(file!, () => context)[0].outcome).toBe('pass');
+	});
+});
+
+describe("a test's parts on the flowchart", () => {
+	it('puts deaths, the day, the night and the end where the game draws them', () => {
+		const { file } = parseItemTests({
+			tests: [
+				{
+					name: 'x',
+					cast: town,
+					steps: [
+						{ dies: 3 },
+						{ execute: 1 },
+						{ dusk: true },
+						{ drunk: 2 },
+						{ probe: 'game.ends', is: [] },
+						{ probe: 'setup.counts', players: 7, is: {} },
+						{ probe: 'voteWorth', seat: 1, is: 1 }
+					]
+				}
+			]
+		});
+		expect(file!.tests[0].steps.map(flowPartOf)).toEqual([
+			'death',
+			'day',
+			'night',
+			undefined,
+			'alignments',
+			'setup',
+			undefined
 		]);
 	});
 });

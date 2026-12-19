@@ -28,6 +28,7 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
 	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
@@ -43,6 +44,7 @@
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
+	import { itemTests } from './item-tests.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 
 	/**
@@ -69,7 +71,10 @@
 	});
 	onMount(() => {
 		loadOfficialData()
-			.then((data) => (designer.known = new Set(data.characters.map((c) => c.id))))
+			.then((data) => {
+				designer.known = new Set(data.characters.map((c) => c.id));
+				designer.data = data;
+			})
 			.catch((e) => reportError(e, { area: 'modes' }));
 		openFromHash();
 	});
@@ -94,6 +99,25 @@
 			sections: piece.sections(designer)
 		}))
 	);
+	/** Where the file's tests fail, outlined on How it plays (M100). */
+	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
+	/** How the tests went, in one line over How it plays, while the file has tests. */
+	const testsLine = $derived.by(() => {
+		const count = designer.tests?.tests.length ?? 0;
+		if (!count) return undefined;
+		const results = designer.results;
+		if (!results) return { text: t('modes.tests.notRun'), failing: false };
+		const first = designer.failures[0];
+		if (!first)
+			return { text: t('modes.tests.allPass', { total: results.length }), failing: false };
+		const part = first.parts[0];
+		return {
+			text: part
+				? t('modes.tests.failsAt', { part: modeLabel('part', part), test: first.test })
+				: t('modes.tests.failsTest', { test: first.test }),
+			failing: true
+		};
+	});
 	/** How the game plays, from the file's game parts over its game's. */
 	const flowParts = $derived(partsAsPlayed(designer.gameParts, baseGame?.parts));
 	const changedParts = $derived(
@@ -125,7 +149,10 @@
 	const unstampedText = (m: GameMode | SpecialRule | GameFile) =>
 		JSON.stringify(m, (key, value: unknown) => (key === 'revision' ? undefined : value));
 	const isSaved = $derived(
-		!!savedOne && !!built && unstampedText(savedOne) === unstampedText(built)
+		!!savedOne &&
+			!!built &&
+			unstampedText(savedOne) === unstampedText(built) &&
+			JSON.stringify(itemTests.of(savedOne.id)) === JSON.stringify(draft.tests)
 	);
 
 	let openOpen = $state(false);
@@ -148,6 +175,8 @@
 
 	/** The section in view, which the nav marks and How it plays outlines. */
 	let current = $state<string>('details');
+	/** The parts the test in view plays through, marked while the Tests piece is in view. */
+	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
 	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
 	$effect(() => {
 		const root = settingsEl;
@@ -251,13 +280,20 @@
 			if (kept !== 'special-rule') customRules.remove(value.id);
 			if (kept !== 'game') customGames.remove(value.id);
 		} else if (draft.editing) removeSaved(draft.editing);
-		modeDraft.replace({ file: { ...value } as Record<string, unknown>, editing: value.id });
+		// Its tests are kept beside it (M100), as a Workshop version keeps them.
+		itemTests.set(value.id, draft.tests);
+		modeDraft.replace({
+			file: { ...value } as Record<string, unknown>,
+			editing: value.id,
+			...(draft.tests === undefined ? {} : { tests: draft.tests })
+		});
 	}
 
 	function removeSaved(id: string) {
 		customModes.remove(id);
 		customRules.remove(id);
 		customGames.remove(id);
+		itemTests.set(id, undefined);
 	}
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
@@ -283,7 +319,9 @@
 	}
 	function openOne(m: GameMode | SpecialRule | GameFile) {
 		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
-		if (isOwn(m)) modeDraft.replace({ file: copy, editing: m.id });
+		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
+		if (isOwn(m))
+			modeDraft.replace({ file: copy, editing: m.id, ...(tests === undefined ? {} : { tests }) });
 		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
 	}
 
@@ -408,6 +446,9 @@
 							changed={changedParts}
 							current={currentPart}
 							onPick={(part) => go(`game.${part}`)}
+							tested={testedParts}
+							failed={failedParts}
+							{testsLine}
 						/>
 					{:else}
 						<div class="code-font">

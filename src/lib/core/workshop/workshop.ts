@@ -141,7 +141,7 @@ export interface WorkshopPublish {
 	/** The item itself, as the Library would save it to a file. */
 	file: unknown;
 	/**
-	 * Its own tests, a tests file (M100, src/lib/core/testing/item-tests/format.ts), kept beside
+	 * Its own tests, a tests file (M100, src/lib/core/item-tests/format.ts), kept beside
 	 * the file and never part of it. Left out when the author has none.
 	 */
 	tests?: unknown;

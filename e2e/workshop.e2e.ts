@@ -355,8 +355,7 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await expect(page.getByRole('heading', { name: `${mark} Hush` })).toBeVisible();
 
 	await page.goto('/scripts');
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Scripts', exact: true }).tap();
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Scripts');
 	await expect(page.getByRole('button', { name: /^Sources/ })).toBeEnabled();
 	await expect(page.getByRole('table', { name: 'Scripts' })).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Game' })).toBeDisabled();
@@ -413,8 +412,9 @@ test('Characters filter by type, and a collection downloads with its characters'
 	const type = page.getByRole('combobox', { name: 'Type' });
 	await expect(type).toBeDisabled();
 
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Characters', exact: true }).tap();
+	// The table redraws as the search fills, and a tap meanwhile can miss the drop-down: pickOption
+	// opens it again until the pick shows.
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Characters');
 	await type.tap();
 	await page.getByRole('option', { name: 'Demons', exact: true }).first().tap();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Gloom`) })).toBeVisible();
@@ -497,8 +497,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	const { page } = await signedIn(browser, 'painter');
 	await page.goto('/scripts');
 	// Kind first: the table redraws as the search fills, and a tap meanwhile can miss the drop-down.
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Art packs', exact: true }).tap();
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Art packs');
 	await page.getByRole('searchbox').fill(name);
 	await expect(
 		page
