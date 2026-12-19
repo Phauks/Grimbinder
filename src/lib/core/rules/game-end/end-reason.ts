@@ -6,6 +6,7 @@
  * shot, Trevor 2026-10-25), or the Storyteller's call (`other`).
  */
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { trueCharacter } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -93,7 +94,7 @@ export function endCharacters(
 	characters: CharacterLookup,
 	extra?: EndReason
 ): CharacterId[] {
-	const present = new Set<CharacterId>(game.ruleCharacters);
+	const present = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const entry of game.script.entries) {
 		present.add(entry.kind === 'official' ? entry.id : entry.character.id);
 	}

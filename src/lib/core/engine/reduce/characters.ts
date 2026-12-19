@@ -20,8 +20,8 @@ export const CHARACTERS_REDUCERS: Reducers<
 	| 'DeathCauseSet'
 	| 'OverrideSet'
 	| 'OverrideCleared'
-	| 'RuleCharacterAdded'
-	| 'RuleCharacterRemoved'
+	| 'RuleAdded'
+	| 'RuleRemoved'
 > = {
 	CharacterAssigned(game, event) {
 		return updateSeat(game, event.seatId, (seat) => {
@@ -112,21 +112,24 @@ export const CHARACTERS_REDUCERS: Reducers<
 			overrides: seat.overrides.filter((o) => o.field !== event.field)
 		}));
 	},
-	RuleCharacterAdded(game, event) {
-		if (game.ruleCharacters.includes(event.characterId)) return game;
-		return { ...game, ruleCharacters: [...game.ruleCharacters, event.characterId] };
-	},
-	RuleCharacterRemoved(game, event) {
-		const removed: Game = {
+	// A rule the game has is replaced where it stands; a new one goes last.
+	RuleAdded(game, event) {
+		const rules = game.rules ?? [];
+		const at = rules.findIndex((r) => r.id === event.rule.id);
+		return {
 			...game,
-			ruleCharacters: game.ruleCharacters.filter((id) => id !== event.characterId)
+			rules: at < 0 ? [...rules, event.rule] : rules.map((r, i) => (i === at ? event.rule : r))
 		};
-		// Its reminders go back off the board with it.
-		if (!game.ruleReminders || !Object.hasOwn(game.ruleReminders, event.characterId)) {
-			return removed;
+	},
+	RuleRemoved(game, event) {
+		const rules = (game.rules ?? []).filter((r) => r.id !== event.ruleId);
+		const next: Game = { ...game, rules };
+		if (!rules.length) delete next.rules;
+		// A Fabled's or Loric's reminders go back off the board with it.
+		if (next.ruleReminders && Object.hasOwn(next.ruleReminders, event.ruleId)) {
+			next.ruleReminders = { ...next.ruleReminders };
+			delete next.ruleReminders[event.ruleId];
 		}
-		const ruleReminders = { ...game.ruleReminders };
-		delete ruleReminders[event.characterId];
-		return { ...removed, ruleReminders };
+		return next;
 	}
 };

@@ -6,4 +6,4 @@
  * To change the saved shape (including any event shape in `events.ts`): bump it. Games saved
  * in the old shape then stop opening; there are no migrations (Trevor, 2026-11-10).
  */
-export const SAVED_GAME_VERSION = 32;
+export const SAVED_GAME_VERSION = 33;

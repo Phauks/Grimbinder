@@ -16,6 +16,7 @@
  * Doctor's Minion), or a Fabled or Loric in play (`Game.ruleCharacters`), which always works.
  */
 import type { Voting } from '#lib/core/data/parts/voting.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
@@ -51,7 +52,7 @@ export function tableVoting(game: Game, characters: CharacterLookup): TableVotin
 			add(gained.characterId, gained.seatId);
 	}
 	for (const held of game.storytellerAbilities ?? []) add(held.characterId);
-	for (const id of game.ruleCharacters) add(id);
+	for (const id of ruleCharacterIds(game)) add(id);
 	return out;
 }
 

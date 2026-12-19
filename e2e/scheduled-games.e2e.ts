@@ -13,9 +13,10 @@ async function schedule(
 	{ host = 'Me', visibility = [] as string[] } = {}
 ): Promise<string> {
 	await page.goto('/join');
-	await page.getByRole('tab', { name: 'Private' }).tap();
-	await page.getByTestId('schedule-game').tap();
 	const form = page.getByTestId('schedule-form');
+	await page.getByRole('tab', { name: 'Private' }).tap();
+	// Schedule is off until the page knows this device is signed in.
+	await page.getByTestId('schedule-game').tap();
 	await form.getByLabel('Name').fill(name);
 	// Tomorrow, so it is never near enough to say who is here yet.
 	await form.getByRole('combobox', { name: 'Date' }).tap();
@@ -74,9 +75,13 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	// The host opens it from New game: the room opens, and Join takes its people there.
 	await host.page.getByTestId('scheduled-open').tap();
 	await expect(host.page).toHaveURL(/\/new$/);
-	await player.page.goto(path);
+	// The host's New game opens the room and then tells the scheduled game its code, and the
+	// page asks again only every 20 s: look until the code is there, as someone going would.
 	const join = player.page.getByTestId('scheduled-join');
-	await expect(join).toBeEnabled({ timeout: 20_000 });
+	await expect(async () => {
+		await player.page.goto(path);
+		await expect(join).toBeEnabled({ timeout: 3000 });
+	}).toPass({ timeout: 30_000 });
 	await join.tap();
 	await expect(player.page).toHaveURL(/\/join\/[A-Z0-9]{6}$/);
 });

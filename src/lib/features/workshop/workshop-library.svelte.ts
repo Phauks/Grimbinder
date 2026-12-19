@@ -200,6 +200,25 @@ export function workshopItemOf(
 export class AddError extends Error {}
 
 /**
+ * The Library already has something else under the file's id: the person's own, or another
+ * item's download. Nothing is replaced until they say so (security review W6, 2026-12-18).
+ */
+export class ReplaceError extends AddError {
+	constructor(readonly existing: string) {
+		super(t('workshop.replaceTitle', { name: existing }));
+	}
+}
+
+/** What the Library already keeps under `id` that isn't `previous`: its name, or undefined. */
+function otherUnder(
+	list: readonly { id: string; name: string }[],
+	id: string,
+	previous: string | undefined
+): string | undefined {
+	return id === previous ? undefined : list.find((entry) => entry.id === id)?.name;
+}
+
+/**
  * Puts a downloaded item where its kind lives in the Library, in place of `previous` (an older
  * version of it); where it went. The file is read by the app's own checks first, as every
  * shared file is (`checkSharedFile`): data, never code.
@@ -207,13 +226,27 @@ export class AddError extends Error {}
 async function save(
 	kind: WorkshopKind,
 	download: WorkshopDownload,
-	previous: string | undefined
+	previous: string | undefined,
+	replace: boolean
 ): Promise<string> {
 	const data = await loadOfficialData();
 	const known = new Set(data.characters.map((c) => c.id));
 	const checked = checkSharedFile(kind, download.file, data, known);
 	if (!checked.ok) throw new AddError(checked.issues.join('\n'));
 	const { file } = checked;
+	// Modes, rules and art packs are kept by the id their author gave the file.
+	const fileId = (file as { id?: unknown }).id;
+	if (!replace && typeof fileId === 'string') {
+		const existing =
+			kind === 'game-mode'
+				? otherUnder(customModes.list, fileId, previous)
+				: kind === 'special-rule'
+					? otherUnder(customRules.list, fileId, previous)
+					: kind === 'art-pack'
+						? otherUnder(characterArt.packs, fileId, previous)
+						: undefined;
+		if (existing !== undefined) throw new ReplaceError(existing);
+	}
 	switch (kind) {
 		case 'script': {
 			const script = loadScript(file, data).script;
@@ -266,12 +299,17 @@ async function save(
 
 /**
  * Downloads one item into the Library and remembers it; a newer version replaces the one this
- * device has. A game in progress keeps the mode it started with (`modeOfRecord`).
+ * device has. A game in progress keeps the mode it started with (`modeOfRecord`). Anything
+ * else already under the file's id stays unless `replace` (a ReplaceError says what it is).
  */
-export async function addDownload(kind: WorkshopKind, download: WorkshopDownload): Promise<void> {
+export async function addDownload(
+	kind: WorkshopKind,
+	download: WorkshopDownload,
+	replace = false
+): Promise<void> {
 	const earlier = downloads[download.id];
 	const previous = earlier && present(earlier) ? earlier.ref : undefined;
-	const ref = await save(kind, download, previous);
+	const ref = await save(kind, download, previous, replace);
 	downloads = { ...downloads, [download.id]: { kind, version: download.version, ref } };
 	// Storage blocked: the item is still added; its page just won't remember it.
 	writeStored(KEY, downloads);

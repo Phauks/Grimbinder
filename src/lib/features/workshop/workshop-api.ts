@@ -40,14 +40,17 @@ async function checked(download: WorkshopDownload): Promise<WorkshopDownload> {
 	return download;
 }
 
-/** The newest version's file, not counted: a script's details in Search. */
-export async function fetchItemFile(id: string): Promise<WorkshopDownload> {
-	return checked(await call<WorkshopDownload>(itemPath(id, 'file')));
+/** The newest version's file, or a kept older one's, not counted: a script's details in Search. */
+export async function fetchItemFile(id: string, version?: number): Promise<WorkshopDownload> {
+	return checked(await call<WorkshopDownload>(itemPath(id, 'file', version)));
 }
 
-/** The newest version's file; counted as one download. */
-export async function downloadItem(id: string): Promise<WorkshopDownload> {
-	return checked(await call<WorkshopDownload>(itemPath(id, 'download'), 'POST'));
+/**
+ * The newest version's file, or a kept older one's (`WorkshopVersion.kept`), for version
+ * locking and a room's own version; counted as one download.
+ */
+export async function downloadItem(id: string, version?: number): Promise<WorkshopDownload> {
+	return checked(await call<WorkshopDownload>(itemPath(id, 'download', version), 'POST'));
 }
 
 /** Adds the item to the account's favourites, or takes it off; its new count. */

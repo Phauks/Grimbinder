@@ -1,4 +1,5 @@
 import type { CharacterType } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 import { SEATED_TYPES } from '#lib/core/data/types.ts';
@@ -70,7 +71,7 @@ export function dealtSeats(seats: readonly { traveller?: string }[]): {
  */
 export function ruleCharactersLine(game: Game, characters: CharacterLookup | undefined): string {
 	const counts = { fabled: 0, loric: 0 };
-	for (const id of game.ruleCharacters) {
+	for (const id of ruleCharacterIds(game)) {
 		const type = characters?.get(id)?.type;
 		if (type === 'fabled' || type === 'loric') counts[type]++;
 	}

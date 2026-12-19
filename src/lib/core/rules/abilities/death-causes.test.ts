@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest';
 import type { Character, Script } from '#lib/core/data/types.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { newGame, plainGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
+import {
+	newGame,
+	plainGame,
+	testCharacters,
+	inPlayRules
+} from '#lib/core/model/fixtures.test-support.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';
@@ -259,7 +264,7 @@ describe('deathCauses', () => {
 				...session.game.seats,
 				[seats[0]]: { ...session.game.seats[seats[0]], characterId: 'gangster' }
 			},
-			ruleCharacters: ['angel']
+			rules: inPlayRules(['angel'])
 		};
 		const ids = gameDeathCauses(game, characters).map((o) => o.characterId);
 		expect(ids).toContain('slayer');

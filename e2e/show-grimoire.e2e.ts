@@ -95,7 +95,16 @@ test("the Grimoire shown to the Spy has the Demon's bluffs in the bank's place",
 	await choose(page, 1, 'Spy');
 	await choose(page, 2, 'Imp');
 	await chooseBluffs(page, ['Chef', 'Monk', 'Saint']);
-	const bank = (await page.getByRole('list', { name: 'Reminder bank' }).boundingBox())!;
+	// The pane has just closed and the board may still be settling: measure the bank once it stays put.
+	const bankList = page.getByRole('list', { name: 'Reminder bank' });
+	let bank = (await bankList.boundingBox())!;
+	await expect
+		.poll(async () => {
+			const before = bank;
+			bank = (await bankList.boundingBox())!;
+			return [bank.y - before.y, bank.height - before.height];
+		})
+		.toEqual([0, 0]);
 	// Not on the Storyteller's own board, which has the pane's Bluffs view.
 	await expect(page.getByTestId('shown-bluffs')).toHaveCount(0);
 
@@ -109,9 +118,12 @@ test("the Grimoire shown to the Spy has the Demon's bluffs in the bank's place",
 		await expect(
 			strip.getByRole('img', { name: new RegExp(`^${name} token`) }).first()
 		).toBeVisible();
-	const box = (await strip.boundingBox())!;
-	expect(Math.abs(box.y - bank.y)).toBeLessThan(2);
-	expect(Math.abs(box.height - bank.height)).toBeLessThan(2);
+	await expect
+		.poll(async () => {
+			const box = (await strip.boundingBox())!;
+			return Math.max(Math.abs(box.y - bank.y), Math.abs(box.height - bank.height));
+		})
+		.toBeLessThan(2);
 	// Only to look at: no handle bar to pull it up.
 	await expect(page.getByTestId('shown-bluffs').getByRole('button')).toHaveCount(0);
 

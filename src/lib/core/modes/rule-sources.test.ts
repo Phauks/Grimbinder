@@ -13,7 +13,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
-import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
+import {
+	castGame,
+	testCharacters as characters,
+	inPlayRules
+} from '#lib/core/model/fixtures.test-support.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import type { Game } from '#lib/core/model/types.ts';
 import {
@@ -149,10 +153,20 @@ describe('rule sources', () => {
 		rules
 	});
 	const withFabled = (game: Game, rules: Character['rules']) => ({
-		game: { ...game, ruleCharacters: ['housefabled'] },
+		game: { ...game, rules: inPlayRules(['housefabled']) },
 		lookup: new Map([...characters, ['housefabled', fabled(rules)]])
 	});
 	const cast = ['imp', 'poisoner', 'chef', 'empath', 'washerwoman'];
+
+	it('reads the rules the game keeps before the files it is played with', () => {
+		const { session } = castGame(cast);
+		const kept = { ...TRAINED_KILLER, name: 'Trained Killer (kept)' };
+		const game = { ...session.game, rules: [kept] };
+		expect(ruleSources(game, characters, [WARRENS, TRAINED_KILLER]).map((s) => s.name)).toEqual([
+			'Trained Killer (kept)',
+			'The Warrens'
+		]);
+	});
 
 	it('lists the Fabled and Loric in play first, then the files, each by name', () => {
 		const { session } = castGame(cast);

@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { rulesOf } from '#lib/core/data/rules/index.ts';
 	import {
@@ -59,7 +60,7 @@
 	const heldLabel = (name: string) => `${name}'s reminders`;
 	const abilities = $derived(game.storytellerAbilities ?? []);
 	/** The Fabled stack, then the Loric stack, leaving out an empty one. */
-	const stacks = $derived(ruleStacks(game.ruleCharacters, characters));
+	const stacks = $derived(ruleStacks(ruleCharacterIds(game), characters));
 	/** The giver's reminder that marks the ability it gives (the Storyteller Ability). */
 	const markOf = (via: CharacterId) => rulesOf(via, characters)?.givesAbility?.token;
 	/** The character whose art a generic copy shows (Trevor, 2026-10-27), if any. */

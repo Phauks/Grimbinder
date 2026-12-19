@@ -14,6 +14,7 @@ import {
 	withRules,
 	type SpecialRule
 } from '#lib/core/modes/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { scriptRules, scriptRulesCarrier } from '#lib/core/data/script-rules.ts';
 import type { SetupGamePort } from '#lib/features/setup/game-port.ts';
 import { setupSelection } from '#lib/features/setup/selection.svelte.ts';
@@ -58,7 +59,7 @@ export async function applyGameRules(
 		// (startingRuleCharacters), and leaves with them unless the script lists it.
 		const carrier = port.lookup ? scriptRulesCarrier(port.lookup) : undefined;
 		if (carrier) {
-			const has = game.ruleCharacters.includes(carrier.id);
+			const has = ruleCharacterIds(game).includes(carrier.id);
 			const lines = scriptRules(script.meta).length > 0;
 			const listed = script.entries.some((e) => e.kind === 'official' && e.id === carrier.id);
 			const characterId = carrier.id;
