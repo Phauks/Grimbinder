@@ -28,7 +28,7 @@ describe('parseCharacterDraft', () => {
 		const draft = parseCharacterDraft({
 			version: 1,
 			editing: 'a',
-			fields: { name: 'Lamp', team: 'nobody', reminders: ['Lit', 3], firstNight: -1, setup: true }
+			fields: { name: 'Lamp', team: 'No one', reminders: ['Lit', 3], firstNight: -1, setup: true }
 		});
 		expect(draft.editing).toBe('a');
 		expect(draft.fields).toMatchObject({ name: 'Lamp', team: 'townsfolk', reminders: ['Lit'] });
@@ -49,13 +49,13 @@ describe("a character's game", () => {
 			'fabled',
 			'loric'
 		]);
-		expect(gameTypes('werewolf')).toEqual(['townsfolk', 'demon']);
+		expect(gameTypes('werewolf')).toEqual(['villager', 'werewolf']);
 	});
 
 	it("keeps the type when the game has it, else takes the game's first", () => {
 		const fields = emptyCharacterDraft().fields;
-		expect(withGameType({ ...fields, team: 'demon' }, 'werewolf').team).toBe('demon');
-		expect(withGameType({ ...fields, team: 'minion' }, 'werewolf').team).toBe('townsfolk');
+		expect(withGameType({ ...fields, team: 'werewolf' }, 'werewolf').team).toBe('werewolf');
+		expect(withGameType({ ...fields, team: 'minion' }, 'werewolf').team).toBe('villager');
 	});
 
 	it('starts a new character for the game, and reads it back', () => {

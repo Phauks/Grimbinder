@@ -2,7 +2,8 @@
  * The character on the Character builder, kept on this device so leaving the page loses
  * nothing. Versioned; another version is not read (no migrations, CLAUDE.md).
  */
-import { CHARACTER_TYPES, type CharacterType } from '#lib/core/data/index.ts';
+import type { CharacterType } from '#lib/core/data/index.ts';
+import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { emptyCharacterFields, type CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { isGivenName, randomCharacterName } from '#lib/core/rules/new-character-name.ts';
 import { builderRuleset, DEFAULT_GAME, knownGame } from '#lib/core/data/game-characters.ts';
@@ -33,8 +34,7 @@ export function emptyCharacterDraft(taken: Iterable<string> = [], game?: string)
 
 /** The game's own types, the ones a character built for it may have. */
 export function gameTypes(game: string | undefined): CharacterType[] {
-	const ids = builderRuleset(game).types.map((t) => t.id);
-	return CHARACTER_TYPES.filter((type) => ids.includes(type));
+	return builderRuleset(game).types.map((t) => t.id);
 }
 
 /** The fields with a type of `game`'s: the same one when the game has it, else its first. */
@@ -59,7 +59,8 @@ export function parseCharacterDraft(raw: unknown): CharacterDraft {
 		return emptyCharacterDraft();
 	}
 	const f = raw.fields;
-	const team: CharacterType = CHARACTER_TYPES.find((t) => t === f.team) ?? 'townsfolk';
+	const team: CharacterType =
+		typeof f.team === 'string' && TYPE_ID.test(f.team) ? f.team : 'townsfolk';
 	const fields: CharacterFields = {
 		id: text(f.id),
 		name: text(f.name),

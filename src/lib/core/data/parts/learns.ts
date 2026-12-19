@@ -1,4 +1,4 @@
-import { anyOf, B, NUM, obj, oneOf, opt, optObj, TOKEN } from '../field-spec.ts';
+import { B, NUM, obj, oneOf, opt, optObj, TOKEN, typeOf, typesOf } from '../field-spec.ts';
 import {
 	ALIGNMENTS,
 	CHARACTER_TYPES,
@@ -166,19 +166,19 @@ export const learns = partWords(
 		'First-night information the Storyteller picks from the truthful options.',
 		obj({
 			measure: oneOf(LEARNS_MEASURES),
-			type: opt(oneOf(CHARACTER_TYPES)),
+			type: opt(typeOf(CHARACTER_TYPES)),
 			token: opt(TOKEN),
 			noneWhenAbsent: opt(B),
 			self: opt(B),
 			alive: opt(B),
-			types: opt(anyOf(CHARACTER_TYPES)),
+			types: opt(typesOf(CHARACTER_TYPES)),
 			alignment: opt(oneOf(ALIGNMENTS)),
 			reminders: opt(optObj({ target: TOKEN, other: TOKEN, each: TOKEN })),
 			scope: opt(oneOf(LEARNS_SCOPES)),
 			choose: opt(NUM),
 			matching: opt(NUM),
 			woke: opt(B),
-			to: opt(anyOf(CHARACTER_TYPES)),
+			to: opt(typesOf(CHARACTER_TYPES)),
 			atLeast: opt(B),
 			killer: opt(B),
 			differsFromToken: opt(TOKEN)

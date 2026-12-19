@@ -1,4 +1,4 @@
-import { anyOf, oneOf, optObj, T, TOKEN } from '../field-spec.ts';
+import { oneOf, optObj, T, TOKEN, typesOf } from '../field-spec.ts';
 import { ALIGNMENTS, CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -16,7 +16,7 @@ export const falseInfo = partWords(
 		'False information',
 		'These character types’ information must be false.',
 		optObj({
-			types: anyOf(CHARACTER_TYPES),
+			types: typesOf(CHARACTER_TYPES),
 			may: T,
 			alignment: oneOf(ALIGNMENTS),
 			spentToken: TOKEN

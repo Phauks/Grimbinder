@@ -47,7 +47,7 @@ test(
 				format: 2,
 				id: 'later-buffet',
 				name: 'Later Buffet',
-				games: [{ id: 'botc', version: 7 }],
+				games: [{ id: 'botc', version: 8 }],
 				sources: [],
 				setup: { assignment: { kind: 'bag' } }
 			})
@@ -59,7 +59,7 @@ test(
 		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
-			'Blood on the Clocktower, version 7 (this app plays version 6)'
+			'Blood on the Clocktower, version 8 (this app plays version 7)'
 		);
 	}
 );
@@ -78,7 +78,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 			format: 2,
 			id: 'werewolf-on-the-block',
 			name: 'Werewolf on the block',
-			games: [{ id: 'werewolf', version: 4 }],
+			games: [{ id: 'werewolf', version: 5 }],
 			sources: [],
 			setup: {},
 			game: { day: { kind: 'block', votes: 'sequence' } }
