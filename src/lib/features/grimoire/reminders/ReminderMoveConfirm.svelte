@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeIsRule } from '#lib/core/model/selectors.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import {
@@ -120,7 +121,7 @@
 		const type = characters.get(found.reminder.characterId)?.type;
 		const seatWhy =
 			'seatId' in found.from ? fixedReminderReason(game, found.reminder, characters) : undefined;
-		if (type === 'fabled' || type === 'loric') {
+		if (typeIsRule(game, type)) {
 			if (seatWhy === undefined) return void run();
 			return ask({ ...found, to: { characterId }, why: seatWhy, relocators: [], run });
 		}

@@ -154,8 +154,8 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 			}
 		}
 		const tiles: Tile[] = command.tiles.map((spec) => {
-			const shows = seatableCharacter(ctx, spec.shows);
-			const grimoire = seatableCharacter(ctx, spec.grimoire);
+			const shows = seatableCharacter(game, ctx, spec.shows);
+			const grimoire = seatableCharacter(game, ctx, spec.grimoire);
 			if (!command.includeTravellers && grimoire.type === 'traveller') {
 				warn('traveller-in-bag', `${grimoire.name} is a Traveller in a bag without Travellers`);
 			}
@@ -227,7 +227,7 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 		if (tile.confirmed) refuse('tile-confirmed', 'that draw is already confirmed');
 		if (tile.drawnBySeat === undefined) refuse('tile-not-drawn', 'nobody has drawn that tile');
 		const seat = seatOf(game, tile.drawnBySeat);
-		const grimoire = seatableCharacter(ctx, tile.grimoire);
+		const grimoire = seatableCharacter(game, ctx, tile.grimoire);
 		if (seat.characterId !== undefined) {
 			warn('replaces-character', 'the seat already had a character');
 		}

@@ -18,8 +18,9 @@
 	import CharacterPicker from '#lib/features/grimoire/seats/CharacterPicker.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import { placedLook } from '#lib/features/board/reminders.ts';
-	import { kindOf, type RuleKind } from './rule-stacks.ts';
+	import { kindOf, ruleKinds, type RuleKind } from './rule-stacks.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { typeWord } from '#lib/core/data/ruleset/ports.ts';
 	import InGameSpecialRules from '#lib/features/modes/InGameSpecialRules.svelte';
 
 	/**
@@ -41,21 +42,19 @@
 
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
+	const ruleset = $derived(rulesetOf(game.script));
 	/** The game's rule characters' types: Clocktower's Fabled and Loric, none in Werewolf. */
-	const ruleTypes = $derived(
-		rulesetOf(game.script)
-			.types.filter((type) => type.role === 'rule')
-			.map((type) => type.id)
-	);
+	const ruleTypes = $derived(ruleKinds(ruleset));
 
 	let ruleOpen = $state(false);
 	let ruleShown = $state<CharacterId | undefined>();
 	let ruleShownOpen = $state(false);
 	/** One corner stack's Fabled or Loric at once. */
 	let rulesGroupOpen = $state(false);
-	let rulesGroupKind = $state<RuleKind>('fabled');
+	let rulesGroupKind = $state<RuleKind | undefined>();
+	const rulesGroupType = $derived(rulesGroupKind ?? ruleTypes[0]);
 	const rulesGroup = $derived(
-		ruleCharacterIds(game).filter((id) => kindOf(id, characters) === rulesGroupKind)
+		ruleCharacterIds(game).filter((id) => kindOf(id, characters, ruleset) === rulesGroupType)
 	);
 	const removeRuleLabel = (name: string) => `Remove ${name} from the game`;
 	let ruleRemoveOpen = $state(false);
@@ -76,7 +75,7 @@
 	}
 
 	/** One stack's Fabled or Loric at once. */
-	export function showAll(kind: RuleKind = 'fabled'): void {
+	export function showAll(kind?: RuleKind): void {
 		rulesGroupKind = kind;
 		rulesGroupOpen = true;
 	}
@@ -150,12 +149,7 @@
 	}}
 >
 	{#snippet after(query: string)}
-		<InGameSpecialRules
-			{game}
-			ruleset={rulesetOf(game.script)}
-			{query}
-			run={(command) => grimoire.run(command)}
-		/>
+		<InGameSpecialRules {game} {ruleset} {query} run={(command) => grimoire.run(command)} />
 	{/snippet}
 </CharacterPicker>
 
@@ -181,7 +175,10 @@
 {#if ruleDetails}<CharacterDialog bind:open={ruleDetailsOpen} character={ruleDetails} />{/if}
 
 <!-- One stack's, each as every list draws a character (CharacterRow). -->
-<Dialog bind:open={rulesGroupOpen} title={rulesGroupKind === 'loric' ? 'Loric' : 'Fabled'}>
+<Dialog
+	bind:open={rulesGroupOpen}
+	title={rulesGroupType ? typeWord(ruleset, rulesGroupType).many : ''}
+>
 	<ul class="rules-group">
 		{#each rulesGroup as id (id)}
 			{@const character = characters.get(id)}

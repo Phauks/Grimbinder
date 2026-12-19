@@ -4,6 +4,8 @@ import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 import { SEATED_TYPES } from '#lib/core/data/types.ts';
 import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { isRuleType } from '#lib/core/data/ruleset/ports.ts';
 
 /**
  * Game info's Players row (Trevor, 2026-10-19): the player count, then how the characters
@@ -66,18 +68,20 @@ export function dealtSeats(seats: readonly { traveller?: string }[]): {
 }
 
 /**
- * The game's Fabled and Loric, "1 Fabled, 1 Loric", on a line of their own under the
+ * The game's rule characters by type, "1 Fabled, 1 Loric", on a line of their own under the
  * Players row: no player is one (Trevor, 2026-10-20). Empty when there are none.
  */
 export function ruleCharactersLine(game: Game, characters: CharacterLookup | undefined): string {
-	const counts = { fabled: 0, loric: 0 };
+	const ruleset = rulesetOf(game.script);
+	const types = ruleset.types.map((t) => t.id).filter((type) => isRuleType(ruleset, type));
+	const counts = new Map(types.map((type) => [type, 0]));
 	for (const id of ruleCharacterIds(game)) {
 		const type = characters?.get(id)?.type;
-		if (type === 'fabled' || type === 'loric') counts[type]++;
+		if (type !== undefined && counts.has(type)) counts.set(type, (counts.get(type) ?? 0) + 1);
 	}
-	return (['fabled', 'loric'] as const)
-		.filter((type) => counts[type] > 0)
-		.map((type) => count(type, counts[type]))
+	return types
+		.filter((type) => (counts.get(type) ?? 0) > 0)
+		.map((type) => count(type, counts.get(type) ?? 0))
 		.join(', ');
 }
 

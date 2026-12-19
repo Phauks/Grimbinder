@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultAlignment, isSeatable, typeTone } from './character-type.ts';
+import { BOTC } from './ruleset/botc.ts';
 import { characterIcon } from './icons.ts';
 import { findJinx, indexJinxes, jinxesAmong, jinxesFor } from './jinxes.ts';
 import type { Character, Jinx } from './types.ts';
@@ -23,6 +24,19 @@ describe('defaultAlignment', () => {
 		expect(isSeatable('traveller')).toBe(true);
 		expect(isSeatable('fabled')).toBe(false);
 		expect(isSeatable('loric')).toBe(false);
+	});
+
+	it("seats every type but the game's own rule types", () => {
+		const omens = {
+			...BOTC,
+			types: [
+				...BOTC.types.filter((t) => t.role !== 'rule'),
+				{ id: 'omen', one: 'Omen', many: 'Omens', role: 'rule' as const }
+			]
+		};
+		expect(isSeatable('omen', omens)).toBe(false);
+		expect(isSeatable('fabled', omens)).toBe(true);
+		expect(isSeatable('townsfolk', omens)).toBe(true);
 	});
 });
 

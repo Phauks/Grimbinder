@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
-	import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
+	import { isRuleType, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -153,13 +154,9 @@
 			...(data?.characters ?? []).filter((c) => c.type === type && !seen.has(c.id))
 		];
 	}
-	/** Which type's Add dialog is open: Travellers, Fabled or Loric. */
-	let adding = $state<'traveller' | 'fabled' | 'loric' | undefined>(undefined);
-	const ADD_LABELS = {
-		traveller: { button: 'setup.addTraveller', title: 'setup.allTravellers' },
-		fabled: { button: 'setup.addFabled', title: 'setup.allFabled' },
-		loric: { button: 'setup.addLoric', title: 'setup.allLoric' }
-	} as const;
+	/** Which type's Add dialog is open: one the bag never deals (Travellers, Fabled, Loric). */
+	let adding = $state<CharacterType | undefined>(undefined);
+	const outside = $derived(typeOrder(ruleset).filter((type) => outsideTheBag(ruleset, type)));
 	/**
 	 * Travellers are rarely in play, so their section starts closed (Trevor, 2026-10-18),
 	 * unless one was already chosen when the screen opened (a resumed setup).
@@ -617,10 +614,10 @@
 				collapsibleKey="setup"
 				surface="page"
 				types={TYPES}
-				keepTypes={['traveller', 'fabled', 'loric']}
-				closedTypes={travellersChosenAtStart || travellersNeeded > 0
-					? ['fabled', 'loric']
-					: ['traveller', 'fabled', 'loric']}
+				keepTypes={outside}
+				closedTypes={outside.filter(
+					(type) => isRuleType(ruleset, type) || !(travellersChosenAtStart || travellersNeeded > 0)
+				)}
 				onSelect={(id) => {
 					const character = lookup(id);
 					if (character) toggle(character);
@@ -643,10 +640,10 @@
 					/>
 				{/snippet}
 				{#snippet groupAside(type)}
-					{#if type === 'traveller' || type === 'fabled' || type === 'loric'}
+					{#if outside.includes(type)}
 						<IconButton
 							icon="add"
-							label={t(ADD_LABELS[type].button)}
+							label={t('setup.addOfType', { type: typeLabel(type) })}
 							disabled={!ready}
 							onclick={() => (adding = type)}
 						/>
@@ -727,7 +724,7 @@
 	{@const type = adding}
 	<AddCharactersDialog
 		bind:open={() => adding === type, (open) => (adding = open ? type : undefined)}
-		title={t(ADD_LABELS[type].title)}
+		title={t('setup.allOfType', { types: typePlural(type) })}
 		types={[type]}
 		characters={allOf(type)}
 		selected={[...ids, ...inRule]}

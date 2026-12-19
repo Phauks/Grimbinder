@@ -1,8 +1,11 @@
-import type { CharacterId } from '#lib/core/data/index.ts';
+import type { CharacterId, CharacterType } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/index.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { isRuleType, typeOrder, typeWord } from '#lib/core/data/ruleset/ports.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
-/** Which corner stack a rule character sits in. */
-export type RuleKind = 'fabled' | 'loric';
+/** Which corner stack a rule character sits in: one of the game's rule types. */
+export type RuleKind = CharacterType;
 
 export interface RuleStack {
 	kind: RuleKind;
@@ -11,25 +14,36 @@ export interface RuleStack {
 	ids: CharacterId[];
 }
 
-const LABELS: Record<RuleKind, string> = { fabled: 'Fabled', loric: 'Loric' };
+/** The game's rule types in its order: Clocktower's Fabled, then Loric. */
+export const ruleKinds = (ruleset: Ruleset = BOTC): RuleKind[] =>
+	typeOrder(ruleset).filter((type) => isRuleType(ruleset, type));
 
 /**
- * The Fabled in one stack and the Loric in another, side by side in the board's corner
- * (Trevor, 2026-10-31: "stack lorics and fabled separately next to each other"), each in the
- * order they were added. An empty stack is left out.
+ * One stack for each of the game's rule types, side by side in the board's corner (Trevor,
+ * 2026-10-31: "stack lorics and fabled separately next to each other"), each in the order they
+ * were added. An empty stack is left out.
  */
-export function ruleStacks(ids: readonly CharacterId[], characters: CharacterLookup): RuleStack[] {
-	const kinds: RuleKind[] = ['fabled', 'loric'];
-	return kinds
+export function ruleStacks(
+	ids: readonly CharacterId[],
+	characters: CharacterLookup,
+	ruleset: Ruleset = BOTC
+): RuleStack[] {
+	return ruleKinds(ruleset)
 		.map((kind) => ({
 			kind,
-			label: LABELS[kind],
-			ids: ids.filter((id) => kindOf(id, characters) === kind)
+			label: typeWord(ruleset, kind).many,
+			ids: ids.filter((id) => kindOf(id, characters, ruleset) === kind)
 		}))
 		.filter((stack) => stack.ids.length > 0);
 }
 
-/** A rule character's stack; one that isn't a Loric goes with the Fabled. */
-export function kindOf(id: CharacterId, characters: CharacterLookup): RuleKind {
-	return characters.get(id)?.type === 'loric' ? 'loric' : 'fabled';
+/** A rule character's stack; one of no rule type of the game goes in the first. */
+export function kindOf(
+	id: CharacterId,
+	characters: CharacterLookup,
+	ruleset: Ruleset = BOTC
+): RuleKind {
+	const kinds = ruleKinds(ruleset);
+	const type = characters.get(id)?.type;
+	return type !== undefined && kinds.includes(type) ? type : (kinds[0] ?? 'fabled');
 }
