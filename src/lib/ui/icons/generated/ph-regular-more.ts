@@ -5,6 +5,8 @@ import ph_anchor from '~icons/ph/anchor';
 import ph_archive from '~icons/ph/archive';
 import ph_armchair from '~icons/ph/armchair';
 import ph_arrow_left from '~icons/ph/arrow-left';
+import ph_arrow_line_left from '~icons/ph/arrow-line-left';
+import ph_arrow_line_right from '~icons/ph/arrow-line-right';
 import ph_arrow_right from '~icons/ph/arrow-right';
 import ph_arrow_u_up_left from '~icons/ph/arrow-u-up-left';
 import ph_arrow_u_up_right from '~icons/ph/arrow-u-up-right';
@@ -124,6 +126,8 @@ const icons: IconMap = {
 	'ph:archive': ph_archive,
 	'ph:armchair': ph_armchair,
 	'ph:arrow-left': ph_arrow_left,
+	'ph:arrow-line-left': ph_arrow_line_left,
+	'ph:arrow-line-right': ph_arrow_line_right,
 	'ph:arrow-right': ph_arrow_right,
 	'ph:arrow-u-up-left': ph_arrow_u_up_left,
 	'ph:arrow-u-up-right': ph_arrow_u_up_right,

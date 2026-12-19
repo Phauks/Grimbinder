@@ -1,6 +1,6 @@
 /**
  * The app's side of the Workshop (src/lib/core/workshop/workshop.ts): reading items, which
- * needs no account, and favourites and taking an item down, which do.
+ * needs no account, and favourites, taking an item down and hiding it, which do.
  */
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import {
@@ -56,4 +56,14 @@ export function setFavourite(
 	on: boolean
 ): Promise<{ favourite: boolean; favourites: number }> {
 	return call(itemPath(id, 'favourite'), 'POST', { on });
+}
+
+/** Takes an item down for good: its author, or an admin. */
+export async function takeDown(id: string): Promise<void> {
+	await call(itemPath(id, 'remove'), 'POST', {});
+}
+
+/** An admin hides an item after a report, or shows it again. */
+export async function setHidden(id: string, hidden: boolean): Promise<void> {
+	await call(itemPath(id, 'hide'), 'POST', { hidden });
 }

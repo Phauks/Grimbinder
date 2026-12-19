@@ -4,6 +4,7 @@
 	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 	import { dealtRange, freeSetup } from '#lib/core/data/ruleset/ports.ts';
+	import { typeTone } from '#lib/core/data/character-type.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 	interface Props {
@@ -77,7 +78,7 @@
 	</thead>
 	<tbody>
 		{#each types as type (type)}
-			<tr data-type={type}>
+			<tr data-type={type} data-tone={typeTone(type, ruleset)}>
 				<th scope="row">{typePlural(type)}</th>
 				{#each columns as n (n)}
 					<!-- The whole column is the tap target; the header's button serves the keyboard. -->
@@ -130,12 +131,10 @@
 	}
 	/* Each type's name in its tokens' blue or red, whatever the theme (Trevor, 2026-10-29), as
 	   text: the fills are about 2:1 on a dark surface, the text tints about 10:1. */
-	tbody tr[data-type='townsfolk'] th,
-	tbody tr[data-type='outsider'] th {
+	tbody tr[data-tone='good'] th {
 		color: var(--good-text);
 	}
-	tbody tr[data-type='minion'] th,
-	tbody tr[data-type='demon'] th {
+	tbody tr[data-tone='evil'] th {
 		color: var(--evil-text);
 	}
 	button {
@@ -193,20 +192,16 @@
 		border-bottom: 0.1em solid var(--print-ink);
 		border-radius: 0 0 0.5em 0.5em;
 	}
-	.printed tbody tr[data-type='townsfolk'] > *,
-	.printed tbody tr[data-type='outsider'] > * {
+	.printed tbody tr[data-tone='good'] > * {
 		color: var(--good);
 	}
-	.printed tbody tr[data-type='minion'] > *,
-	.printed tbody tr[data-type='demon'] > * {
+	.printed tbody tr[data-tone='evil'] > * {
 		color: var(--evil);
 	}
-	.printed tbody tr[data-type='townsfolk'] td,
-	.printed tbody tr[data-type='outsider'] td {
+	.printed tbody tr[data-tone='good'] td {
 		background: var(--print-good-tint);
 	}
-	.printed tbody tr[data-type='minion'] td,
-	.printed tbody tr[data-type='demon'] td {
+	.printed tbody tr[data-tone='evil'] td {
 		background: var(--print-evil-tint);
 	}
 	/* The chosen total in gold; its counts below stay red (Trevor, 2026-10-18). */
