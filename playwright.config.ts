@@ -41,6 +41,7 @@ const RULE_CHECK_FILES = [
 
 /** Files that only check what is stored, synced or sent between devices, run on the phone alone. */
 const DATA_CHECK_FILES = [
+	'account-keys.e2e.ts',
 	'library-sync.e2e.ts',
 	'role-privacy.e2e.ts',
 	'script-rating.e2e.ts',
