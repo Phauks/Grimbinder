@@ -400,7 +400,7 @@
 				{:else}
 					<Button
 						icon="download"
-						disabled={!item || busy || item.kind === 'game' || page?.hidden}
+						disabled={!item || busy || page?.hidden}
 						onclick={() => (have === undefined ? void download() : (updating = true))}
 					>
 						{have === undefined || !item
