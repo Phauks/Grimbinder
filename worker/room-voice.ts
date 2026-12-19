@@ -581,7 +581,10 @@ async function voiceStep(
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
 			if (message.type === 'voice-ready') {
-				ws.serializeAttachment({ ...who, voice: true } satisfies Attachment);
+				// The socket as it is now: `who` was read before this step waited its turn, and a
+				// `showing` sent meanwhile must not be lost.
+				const now = (ws.deserializeAttachment() as Speaking | null) ?? who;
+				ws.serializeAttachment({ ...now, voice: true } satisfies Attachment);
 				if (!sfu) {
 					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
