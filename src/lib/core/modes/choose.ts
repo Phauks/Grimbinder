@@ -7,13 +7,15 @@
  */
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
 import { type TypeCounts } from '#lib/core/rules/setup/distribution.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
 import type { GameMode } from './types.ts';
 import { pickableCharacters } from './pool.ts';
 
-/** One type per dealt player, shuffled like tiles in a bag. */
+/** One type per dealt player, of the game's dealt types in `counts`, shuffled like tiles in a bag. */
 export function dealTypes(counts: TypeCounts, random: () => number): SeatedType[] {
-	const types = SEATED_TYPES.flatMap((type) => Array.from({ length: counts[type] }, () => type));
+	const types = Object.entries(counts).flatMap(([type, n]) =>
+		Array.from({ length: n }, () => type)
+	);
 	for (let i = types.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
 		[types[i], types[j]] = [types[j], types[i]];

@@ -5,7 +5,7 @@
  * (https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/).
  */
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
 import { bannedIn, type StorytellerRestrictions } from './pool.ts';
 import type { GameMode } from './types.ts';
 
@@ -63,8 +63,8 @@ export function rollExtras(
 	random: () => number
 ): Character[] {
 	const counts = extraCounts(mode);
-	const slots: SeatedType[] = SEATED_TYPES.flatMap((type) =>
-		Array.from({ length: counts[type] ?? 0 }, () => type)
+	const slots: SeatedType[] = Object.entries(counts).flatMap(([type, n]) =>
+		Array.from({ length: n ?? 0 }, () => type)
 	);
 	const { min, max } = extraTotal(mode);
 	const total = min + Math.floor(random() * (max - min + 1));

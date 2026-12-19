@@ -17,6 +17,11 @@ describe('dealTypes', () => {
 		expect(types.filter((t) => t === 'outsider')).toHaveLength(2);
 		expect(types.filter((t) => t === 'demon')).toHaveLength(1);
 	});
+
+	it('deals a game’s own types', () => {
+		const types = dealTypes({ villager: 3, werewolf: 1 }, () => 0.5);
+		expect(types.toSorted()).toEqual(['villager', 'villager', 'villager', 'werewolf']);
+	});
 });
 
 describe('chooseOptions', () => {
