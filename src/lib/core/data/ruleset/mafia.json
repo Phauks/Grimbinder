@@ -1,7 +1,7 @@
 {
 	"id": "mafia",
 	"name": "Mafia",
-	"version": 2,
+	"version": 3,
 	"source": "https://en.wikipedia.org/wiki/Mafia_(party_game)",
 	"about": "A hidden Mafia kills each night, and by day the town argues and votes to find them. The town wins when the Mafia is gone, and the Mafia wins once it matches the town.",
 	"categories": ["Execution games"],
@@ -13,16 +13,17 @@
 	},
 	"types": [
 		{
-			"id": "townsfolk",
+			"id": "villager",
 			"one": "Villager",
 			"many": "Villagers",
 			"alignment": "good"
 		},
 		{
-			"id": "demon",
+			"id": "mafioso",
 			"one": "Mafioso",
 			"many": "Mafiosi",
-			"alignment": "evil"
+			"alignment": "evil",
+			"nightKill": true
 		}
 	],
 	"alignments": [
@@ -32,7 +33,7 @@
 			"informed": false,
 			"win": [
 				{
-					"eliminatedTag": "demon"
+					"eliminatedTag": "mafioso"
 				}
 			]
 		},
@@ -53,44 +54,44 @@
 		"max": 15,
 		"counts": {
 			"6": {
-				"townsfolk": 4,
-				"demon": 2
+				"villager": 4,
+				"mafioso": 2
 			},
 			"7": {
-				"townsfolk": 5,
-				"demon": 2
+				"villager": 5,
+				"mafioso": 2
 			},
 			"8": {
-				"townsfolk": 5,
-				"demon": 3
+				"villager": 5,
+				"mafioso": 3
 			},
 			"9": {
-				"townsfolk": 6,
-				"demon": 3
+				"villager": 6,
+				"mafioso": 3
 			},
 			"10": {
-				"townsfolk": 7,
-				"demon": 3
+				"villager": 7,
+				"mafioso": 3
 			},
 			"11": {
-				"townsfolk": 7,
-				"demon": 4
+				"villager": 7,
+				"mafioso": 4
 			},
 			"12": {
-				"townsfolk": 8,
-				"demon": 4
+				"villager": 8,
+				"mafioso": 4
 			},
 			"13": {
-				"townsfolk": 9,
-				"demon": 4
+				"villager": 9,
+				"mafioso": 4
 			},
 			"14": {
-				"townsfolk": 9,
-				"demon": 5
+				"villager": 9,
+				"mafioso": 5
 			},
 			"15": {
-				"townsfolk": 10,
-				"demon": 5
+				"villager": 10,
+				"mafioso": 5
 			}
 		}
 	},

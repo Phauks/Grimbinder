@@ -1,5 +1,4 @@
 import {
-	anyOf,
 	CHARACTERS,
 	COUNT,
 	list,
@@ -7,9 +6,10 @@ import {
 	oneOf,
 	opt,
 	ownWords,
+	type SpecValue,
 	STR,
 	T,
-	type SpecValue
+	typesOf
 } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, partWords } from './part.ts';
@@ -27,7 +27,7 @@ const WAKE = obj({
 	when: oneOf(['each-night', 'each-night-except-first', 'one-night']),
 	night: opt(COUNT),
 	characters: opt(CHARACTERS),
-	types: opt(anyOf(SEATED_TYPES)),
+	types: opt(typesOf(SEATED_TYPES)),
 	dead: opt(T),
 	chosen: opt(T),
 	minutes: opt(COUNT),

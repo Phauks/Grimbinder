@@ -6,9 +6,10 @@ import {
 	oneOf,
 	opt,
 	optObj,
+	type SpecValue,
 	TOKEN,
 	TOKENS,
-	type SpecValue
+	typeOf
 } from '../field-spec.ts';
 import { CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
@@ -30,9 +31,9 @@ export type ImpairmentReason = SpecValue<typeof REASON>;
 const TOKEN_IMPAIRMENT = obj({
 	reason: REASON,
 	on: oneOf(['carrier', 'others']),
-	type: opt(oneOf(CHARACTER_TYPES)),
+	type: opt(typeOf(CHARACTER_TYPES)),
 	whileWorks: opt(B),
-	whileKept: opt(obj({ token: TOKEN, nearest: opt(oneOf(CHARACTER_TYPES)) }))
+	whileKept: opt(obj({ token: TOKEN, nearest: opt(typeOf(CHARACTER_TYPES)) }))
 });
 export type TokenImpairment = SpecValue<typeof TOKEN_IMPAIRMENT>;
 

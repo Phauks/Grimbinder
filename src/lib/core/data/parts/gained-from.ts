@@ -1,4 +1,4 @@
-import { anyOf, obj, opt, T, TOKEN } from '../field-spec.ts';
+import { obj, opt, T, TOKEN, typesOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -35,7 +35,7 @@ export const gainedFrom = partWords(
 			swapped: opt(T),
 			wakes: opt(T),
 			ifEvil: opt(TOKEN),
-			choose: opt(anyOf(SEATED_TYPES))
+			choose: opt(typesOf(SEATED_TYPES))
 		})
 	),
 	{

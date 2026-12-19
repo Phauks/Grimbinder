@@ -23,8 +23,8 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [5],
-							"demon": [2]
+							"villager": [5],
+							"werewolf": [2]
 						},
 						"warnings": []
 					}

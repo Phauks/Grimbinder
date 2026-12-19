@@ -94,7 +94,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 			format: 2,
 			id: 'werewolf-on-the-block',
 			name: 'Werewolf on the block',
-			games: [{ id: 'werewolf', version: 4 }],
+			games: [{ id: 'werewolf', version: 5 }],
 			sources: [],
 			setup: {},
 			game: { day: { kind: 'block', votes: 'sequence' } }

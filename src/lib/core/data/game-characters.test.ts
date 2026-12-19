@@ -20,9 +20,9 @@ describe('the characters a game offers the builders', () => {
 	it("are another game's own, read as that game's, never custom", () => {
 		const werewolf = gameCharacters('werewolf', committedGameData());
 		expect(werewolf.map((c) => [c.id, c.type, c.game, isCustomCharacter(c)])).toEqual([
-			['villager', 'townsfolk', 'werewolf', false],
-			['seer', 'townsfolk', 'werewolf', false],
-			['werewolf', 'demon', 'werewolf', false]
+			['villager', 'villager', 'werewolf', false],
+			['seer', 'villager', 'werewolf', false],
+			['werewolf', 'werewolf', 'werewolf', false]
 		]);
 		expect([...gameCharacterEntries('werewolf').keys()]).toEqual(['villager', 'seer', 'werewolf']);
 	});
