@@ -15,10 +15,10 @@
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
+	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
 	import {
 		formatGroupCode,
@@ -129,7 +129,17 @@
 	{/if}
 {/snippet}
 
-<Page title={group?.name ?? t('groups.title')} iconActions>
+<Page
+	title={group?.name ?? t('groups.title')}
+	more={[
+		{
+			value: 'leave',
+			label: t(owner ? 'groups.delete' : 'groups.leave'),
+			disabled: !group,
+			onSelect: () => (confirmOpen = true)
+		}
+	]}
+>
 	{#snippet subtitle()}
 		{#if group}<span class="from">{t('groups.members', { count: group.members })}</span>{/if}
 	{/snippet}
@@ -139,17 +149,6 @@
 			label={t('groups.shareTitle')}
 			disabled={!group}
 			onclick={() => (sharing = true)}
-		/>
-		<Menu
-			label={t('groups.actions')}
-			items={[
-				{
-					value: 'leave',
-					label: t(owner ? 'groups.delete' : 'groups.leave'),
-					disabled: !group,
-					onSelect: () => (confirmOpen = true)
-				}
-			]}
 		/>
 	{/snippet}
 	<ErrorBoundary area="friends">
@@ -165,6 +164,8 @@
 				/>
 				<GroupNotifyToggle {group} />
 			</PageSection>
+			<!-- Games scheduled ahead in this group (plan M117), under Games now. -->
+			<ComingUp list={{ group: group.code }} level={2} />
 			{#if owner}
 				<PageSection title={t('groups.requestsTitle')}>
 					{#if people}

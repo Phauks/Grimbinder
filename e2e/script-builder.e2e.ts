@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openCustomSheet } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
+import { expectPageAction, pageAction } from './page-actions.ts';
 
 // The Script builder in Prepare (Trevor, 2026-10-16): pick official characters, see the
 // script check (jinxed pairs, no Djinn line: Trevor 2026-10-17), save into the saved scripts New game uses.
@@ -49,11 +50,11 @@ test('offers the character another needs, and clearing confirms', async ({ page 
 	await check.getByRole('button', { name: 'Add', exact: true }).tap();
 	await expect(character(page, 'King')).toHaveAttribute('aria-pressed', 'true');
 
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Clear the script?' });
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
-	await expect(page.getByRole('button', { name: 'Clear the script' })).toBeDisabled();
+	await expectPageAction(page, 'Clear the script', false);
 });
 
 test('opens a saved script to edit it', async ({ page }) => {
@@ -62,7 +63,7 @@ test('opens a saved script to edit it', async ({ page }) => {
 	for (const name of ['Chef', 'Imp']) await character(page, name).tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Clear the script?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -70,7 +71,7 @@ test('opens a saved script to edit it', async ({ page }) => {
 	await expect(page.getByTestId('count-demon')).toHaveText('0');
 
 	// The Library's file manager, scripts only (Trevor, 2026-10-18), not a bare list.
-	await page.getByRole('button', { name: 'Open a saved script' }).tap();
+	await (await pageAction(page, 'Open a saved script')).tap();
 	const library = page.getByRole('dialog', { name: 'Open a saved script' });
 	await expect(library.getByTestId('library-table')).toBeVisible();
 	await expect(library.getByRole('heading', { name: 'Kinds' })).toHaveCount(0);
@@ -91,7 +92,7 @@ test('opens a saved script to edit it', async ({ page }) => {
 	const id = await page.evaluate(
 		() => JSON.parse(localStorage.getItem('grim-games:script-builder') ?? '{}').editing as string
 	);
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Clear the script?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -111,13 +112,13 @@ test.describe('in a computer window', () => {
 		for (const name of ['Chef', 'Imp']) await character(page, name).click();
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-		await page.getByRole('button', { name: 'Clear the script' }).click();
+		await (await pageAction(page, 'Clear the script')).click();
 		await page
 			.getByRole('alertdialog', { name: 'Clear the script?' })
 			.getByRole('button', { name: 'Confirm' })
 			.click();
 
-		await page.getByRole('button', { name: 'Open a saved script' }).click();
+		await (await pageAction(page, 'Open a saved script')).click();
 		const library = page.getByRole('dialog', { name: 'Open a saved script' });
 		const toggle = library.getByRole('button', { name: 'Preview', exact: true });
 		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -133,12 +134,12 @@ test.describe('in a computer window', () => {
 
 		// With Preview off, a double click opens it straight away (one click only selects,
 		// Trevor 2026-10-18: "require double clicking to enter a folder or file").
-		await page.getByRole('button', { name: 'Clear the script' }).click();
+		await (await pageAction(page, 'Clear the script')).click();
 		await page
 			.getByRole('alertdialog', { name: 'Clear the script?' })
 			.getByRole('button', { name: 'Confirm' })
 			.click();
-		await page.getByRole('button', { name: 'Open a saved script' }).click();
+		await (await pageAction(page, 'Open a saved script')).click();
 		await toggle.click();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 		await library.getByText('Look first').dblclick();
@@ -274,9 +275,8 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 	await page.goto('/build-script');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Edited here');
 	for (const name of ['Chef', 'Imp']) await character(page, name).tap();
-	const saveNew = page.getByRole('button', { name: 'Save as new' });
 	// Nothing saved yet, so there is nothing to copy.
-	await expect(saveNew).toBeDisabled();
+	await expectPageAction(page, 'Save as new', false);
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
@@ -317,7 +317,7 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 
 	// Save as new keeps the saved one as it was.
 	await page.getByRole('textbox', { name: 'Name' }).fill('Edited here too');
-	await saveNew.tap();
+	await (await pageAction(page, 'Save as new')).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 	await page.goto('/library');
 	await search();
@@ -339,7 +339,7 @@ test('editing a script made elsewhere saves a variation of it', async ({ page })
 	await page.goto('/build-script');
 	const variation = page.getByTestId('variation-of');
 	await expect(variation).toContainText('None');
-	await page.getByRole('button', { name: 'Open a saved script' }).tap();
+	await (await pageAction(page, 'Open a saved script')).tap();
 	const saved = page.getByRole('dialog', { name: 'Open a saved script' }).getByText('Storm Front');
 	await saved.tap();
 	await saved.tap();
@@ -576,7 +576,7 @@ test("each type's expected count can be set for this script, and set back", asyn
 test('Download shows the JSON first, with Copy and Download', async ({ page }) => {
 	await page.goto('/build-script');
 	await character(page, 'Imp').tap();
-	await page.getByRole('button', { name: 'Download script JSON' }).tap();
+	await (await pageAction(page, 'Download script JSON')).tap();
 	const dialog = page.getByRole('dialog');
 	// The shared file view: the file's name, Copy and Download in its own header, line numbers.
 	const file = dialog.getByTestId('builder-json');
@@ -649,7 +649,7 @@ test("builds a script for another game, from that game's own characters", async 
 	await expect(character(page, 'Chef')).toHaveCount(0);
 
 	// The script names its game, so it plays Werewolf.
-	await page.getByRole('button', { name: 'Download script JSON' }).tap();
+	await (await pageAction(page, 'Download script JSON')).tap();
 	await expect(page.getByRole('dialog').getByTestId('builder-json')).toContainText(
 		'"ruleset": "werewolf"'
 	);

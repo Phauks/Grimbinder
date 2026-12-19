@@ -7,6 +7,9 @@ import { openTheme } from './theme.ts';
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
 
+const PNG =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGM8wcXFwMDAwMDAxAADABByAOAp6i43AAAAAElFTkSuQmCC';
+
 function origin(page: Page): string {
 	return new URL(page.url()).origin;
 }
@@ -296,7 +299,8 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await page.getByRole('searchbox').fill(mark);
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Wolves`) })).toBeVisible();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Sources/ })).toBeDisabled();
+	// Sources is the Scripts kind's filter; the Workshop's own filters take its place.
+	await expect(page.getByRole('button', { name: /^Sources/ })).toHaveCount(0);
 
 	await page.getByRole('combobox', { name: 'Kind' }).tap();
 	await page.getByRole('option', { name: 'Special rules', exact: true }).tap();
@@ -444,10 +448,8 @@ test('an art pack is published from the Library and downloaded into another Libr
 		format: 1,
 		id: `inked-${Date.now().toString(36)}`,
 		name,
-		pictures: {
-			imp: { evil: 'https://art.test/imp.png' },
-			chef: { default: 'https://art.test/chef.png' }
-		}
+		// A Workshop pack holds its pictures (security review W2): a real 3 by 2 PNG.
+		pictures: { imp: { evil: PNG }, chef: { default: PNG } }
 	};
 	await author.page.goto('/library');
 	await author.page.getByLabel('Script file').setInputFiles({
@@ -687,4 +689,52 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	await expect(author.page).toHaveURL(/\/scripts$/);
 	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(404);
 	await adminContext.close();
+});
+
+// Pictures (security review W2 A, Trevor 2026-12-18): a Workshop art pack holds its pictures, so
+// one that links to them is never published; a script keeps its links, and its page names
+// each site they load from.
+test('an art pack must hold its pictures, and a script page names where its pictures load from', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'framer');
+	const mark = `Qp${Date.now().toString(36)}`;
+	const linked = await post(author.page, '/api/workshop/publish', {
+		kind: 'art-pack',
+		name: `${mark} Linked`,
+		about: '',
+		tags: [],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		game: 'botc',
+		file: {
+			kind: 'art-pack',
+			format: 1,
+			id: `linked-${mark.toLowerCase()}`,
+			name: 'Linked',
+			pictures: { imp: 'https://art.test/imp.png' }
+		}
+	});
+	expect(linked.status).toBe(400);
+
+	const script = await post(author.page, '/api/workshop/publish', {
+		kind: 'script',
+		name: `${mark} Lantern`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		listed: true,
+		needs: [],
+		file: [
+			{ id: '_meta', name: `${mark} Lantern`, logo: 'https://logos.example.org/lantern.png' },
+			'washerwoman',
+			'imp'
+		]
+	});
+	expect(script.body.ok).toBe(true);
+	const { page } = await signedIn(browser, 'looker');
+	await page.goto(`/workshop/${script.body.id}`);
+	await expect(page.getByTestId('workshop-picture-hosts')).toHaveText('logos.example.org');
 });

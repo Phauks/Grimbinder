@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseScript } from './new-game.ts';
+import { addPlayers, chooseScript, createGame } from './new-game.ts';
 
 // Home (plan M69, Trevor 2026-11-06: option A, with the room code typed on Home itself).
 test('Home starts a game, takes a room code and links the Workshop and Create pages', async ({
@@ -52,6 +52,41 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 	await expect(last).toHaveAccessibleName('Last game: Trouble Brewing');
 	await last.tap();
 	await expect(page).toHaveURL(new RegExp(game));
+});
+
+// A game played without a board comes back the same way (Trevor, 2026-12-18, from the
+// Clocktower-only audit): the word games, One Night and the election games were missing.
+test('a word game still going is the last game, and in Join game', async ({ page }) => {
+	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	await expect(page.getByTestId('imposter')).toBeVisible();
+
+	await page.goto('/');
+	const last = page.getByRole('main').getByTestId('last-game');
+	await expect(last).toHaveAccessibleName('Last game: Imposter');
+	await expect(last).toContainText('3 players');
+	await last.tap();
+	await expect(page).toHaveURL(/\/imposter$/);
+	await expect(page.getByTestId('imposter')).toBeVisible();
+
+	// Join game lists it with the towns kept with no Storyteller.
+	await page.goto('/join');
+	const row = page.getByTestId('players-only-games').getByRole('link');
+	await expect(row).toContainText('Imposter');
+	await expect(row).toContainText('3 players');
+
+	// Deleting it from Last game's ⋯ ends it on this device.
+	await page.goto('/');
+	await page.getByRole('main').getByRole('button', { name: 'Last game options' }).tap();
+	await page.getByRole('menuitem', { name: 'Delete game' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Delete this game?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(page.getByRole('main').getByTestId('last-game')).toHaveCount(0);
+	await page.goto('/imposter');
+	await expect(page.getByTestId('word-game-add-player')).toBeVisible();
 });
 
 test('Home shows your Profile and History counts, and opens the Profile', async ({ page }) => {

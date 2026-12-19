@@ -34,8 +34,6 @@
 
 	/** Longest side of a stored picture: sharp on the largest board token. */
 	const PICTURE_SIDE = 256;
-	/** A vector picture is kept as it is, up to this size. */
-	const MAX_SVG_BYTES = 100_000;
 
 	type Picture = { id: string; slot: ArtSlot; picture: string };
 	let input: HTMLInputElement | undefined = $state();
@@ -69,8 +67,8 @@
 		});
 	}
 
+	/** Every picture is kept as a small WebP, vectors too (an SVG can take very long to draw). */
 	async function pictureOf(file: File): Promise<string> {
-		if (file.type === 'image/svg+xml' && file.size <= MAX_SVG_BYTES) return dataUrl(file);
 		return dataUrl(await shrinkImage(file, PICTURE_SIDE, 0.85, 'image/webp'));
 	}
 

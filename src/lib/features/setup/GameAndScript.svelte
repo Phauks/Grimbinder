@@ -6,8 +6,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
-	 * Character selection's subtitle: the game, then its script, a label and its value a row
-	 * each (Trevor, 2026-12-17: "we need to denote game separate from script"). Both values are
+	 * The top of Character selection's Game card: the game, then its script, a label and its
+	 * value a row each (Trevor, 2026-12-17: "we need to denote game separate from script"). Both values are
 	 * script name rows, so the game's name lines up with the script's after the logo's place.
 	 */
 	interface Props {

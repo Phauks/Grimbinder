@@ -29,6 +29,9 @@ export const workshop = {
 	'workshop.kinds.art-pack': 'Art packs',
 	'workshop.kinds.achievements': 'Achievements',
 	'workshop.kinds.background': 'Backgrounds',
+	'workshop.publish.artLinks':
+		'An art pack in the Workshop holds its own pictures rather than linking to them. Make it from picture files instead.',
+	'workshop.pictureHosts': 'Loads pictures from',
 	'workshop.kinds.sound-pack': 'Sound packs',
 	'workshop.filter.kind': 'Kind',
 	'workshop.filter.game': 'Game',
