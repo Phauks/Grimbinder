@@ -1,4 +1,4 @@
-import { about, list, obj, oneOf, opt, STR } from '#lib/core/data/field-spec.ts';
+import { about, B, list, obj, oneOf, opt, STR } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
 
 /** How a type's characters come into the game (`TYPE_ROLES`). */
@@ -14,6 +14,9 @@ export type TypeRole = (typeof TYPE_ROLES)[number];
  * `shownWith`: another type whose group lists its characters too, in lists, pickers and counts,
  * while the rules still tell them apart (Ultimate Werewolf's Minion and Sorceress are on the
  * Werewolf team but are no Werewolves; Trevor, 2026-12-18: one group).
+ * `nightKill`: its characters' kill is the game's night kill, the one character rules name as
+ * the Demon's (`kills.by`, `protects.from`, `onDeath.by`): Clocktower's Demons, Werewolf's
+ * Werewolves, Mafia's Mafiosi.
  * A type's id is the game's own: Clocktower's (`townsfolk` ... `loric`) are what official
  * characters and their rules name, and a game with other ids has its own characters.
  */
@@ -36,6 +39,12 @@ export const TYPES = gamePart(
 					about(
 						'Another type whose group lists its characters too; the rules still tell them apart.',
 						STR
+					)
+				),
+				nightKill: opt(
+					about(
+						'Its characters’ kill is the night kill, the one other characters protect from (Clocktower’s Demon).',
+						B
 					)
 				)
 			})

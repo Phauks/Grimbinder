@@ -424,6 +424,7 @@ export const modes = {
 	'modes.field.types.alignment': 'Starts as',
 	'modes.field.types.role': 'Comes in',
 	'modes.field.types.shownWith': 'Listed with',
+	'modes.field.types.nightKill': 'Kills at night',
 	'modes.field.alignments.id': 'Alignment id',
 	'modes.field.alignments.name': 'Shown as',
 	'modes.field.alignments.informed': 'Learn each other',

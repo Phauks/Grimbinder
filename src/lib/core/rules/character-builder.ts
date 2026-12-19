@@ -6,13 +6,13 @@
  */
 import {
 	CHARACTER_ID_PATTERN,
-	CHARACTER_TYPES,
 	type Character,
 	type CharacterName,
 	type CharacterType,
 	type GameData,
 	type ReminderLabel
 } from '#lib/core/data/index.ts';
+import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { parseCharacterRules, readableRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
@@ -174,7 +174,9 @@ const num = (value: unknown) => (typeof value === 'number' && value > 0 ? value 
 
 /** A character object (from a script, or saved here) back into the form, to edit it. */
 export function fieldsFromEntry(entry: HomebrewEntry): CharacterFields {
-	const team = CHARACTER_TYPES.find((t) => t === entry.team) ?? 'townsfolk';
+	// Any game's own type id (Werewolf's `werewolf`), not only Clocktower's.
+	const team =
+		typeof entry.team === 'string' && TYPE_ID.test(entry.team) ? entry.team : 'townsfolk';
 	const image = Array.isArray(entry.image) ? text(entry.image[0]) : text(entry.image);
 	const fields: CharacterFields = {
 		id: text(entry.id),

@@ -9,6 +9,7 @@ import {
 	STR,
 	STRS,
 	T,
+	typeOf,
 	variants,
 	worded
 } from '../field-spec.ts';
@@ -128,7 +129,7 @@ export const setupModifier = specPart(
 						},
 						oneOf(['delta', 'set', 'any'])
 					),
-					type: worded({ label: 'Character type' }, oneOf(SEATED_TYPES)),
+					type: worded({ label: 'Character type' }, typeOf(SEATED_TYPES)),
 					values: opt(
 						worded(
 							{ label: 'Amounts', about: 'The numbers allowed. Most: most players are this type.' },
@@ -173,7 +174,7 @@ export const setupModifier = specPart(
 				},
 				list(
 					obj({
-						type: worded({ label: 'Character type' }, oneOf(SEATED_TYPES)),
+						type: worded({ label: 'Character type' }, typeOf(SEATED_TYPES)),
 						alignment: worded({ label: 'Starts as' }, oneOf(ALIGNMENTS)),
 						count: worded({ label: 'How many' }, COUNT)
 					})

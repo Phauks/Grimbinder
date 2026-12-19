@@ -1,9 +1,9 @@
-import { obj, oneOf, opt, TOKEN } from '../field-spec.ts';
+import { obj, opt, TOKEN, typeOf } from '../field-spec.ts';
 import { CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
 /** A reminder token and, when given, the only character type it works on. */
-export const TOKEN_ON_TYPE = obj({ token: TOKEN, type: opt(oneOf(CHARACTER_TYPES)) });
+export const TOKEN_ON_TYPE = obj({ token: TOKEN, type: opt(typeOf(CHARACTER_TYPES)) });
 
 /**
  * The `stopsWaking` part of a character's rules block: its reminder token on a player stops

@@ -4,7 +4,7 @@
  */
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { gamePhase } from '#lib/core/rules/game-phase.ts';
+import { gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
 import { playersLine, standardPlayersLine } from '#lib/features/modes/players-line.ts';
 import { savedChoiceFor } from '#lib/features/modes/script-choices.svelte.ts';
 import { scriptVersion } from '#lib/features/player/player-script.ts';
@@ -79,7 +79,8 @@ export class BoardStatus {
 						game.pastDays.length,
 						true
 					)
-				: grimoire.nightRunning || grimoire.nightUnderway
+				: grimoire.nightRunning || grimoire.nightUnderway,
+			dayFirst: opensWithDay(game)
 		});
 	});
 

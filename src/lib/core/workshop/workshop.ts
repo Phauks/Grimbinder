@@ -10,7 +10,7 @@
  */
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
-import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
+import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
@@ -269,7 +269,11 @@ function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
 /** Whether `file` has the shape of a `kind` file: a script is a list, the rest are objects. */
 export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 	if (kind === 'script') return Array.isArray(file) && file.length > 0;
-	if (kind === 'art-pack') return readArtPack(file).ok;
+	if (kind === 'art-pack') {
+		// A Workshop pack holds its pictures, so its checksum covers them (security review W2).
+		const read = readArtPack(file);
+		return read.ok && holdsItsPictures(read.pack);
+	}
 	if (kind === 'info-tokens') return readInfoTokenSet(file).ok;
 	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (kind === 'sound-pack') return readSoundPack(file).ok;

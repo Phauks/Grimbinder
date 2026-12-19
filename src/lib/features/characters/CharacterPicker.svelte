@@ -18,6 +18,7 @@
 	} from '#lib/core/data/index.ts';
 	import {
 		gameShowsType,
+		gameTypeOrder,
 		gameTypeTone,
 		shownType,
 		typePlural
@@ -26,7 +27,7 @@
 	import CharacterSearchBox from './CharacterSearchBox.svelte';
 	import CharacterPiece from './CharacterPiece.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
-	import { PICKER_TYPES, searchGroups, type CharacterGroup } from './character-search.ts';
+	import { searchGroups, type CharacterGroup } from './character-search.ts';
 
 	interface Props {
 		/** The characters to choose from, in the order to show them (usually script order). */
@@ -48,7 +49,7 @@
 		max?: number;
 		/** A short note on the row that doesn't stop the choice, e.g. "In play". */
 		marker?: (character: Character) => string | undefined;
-		/** Group order; types not listed are left out. */
+		/** Group order; types not listed are left out. The game's own types when not given. */
 		types?: readonly CharacterType[];
 		/** The search text; bind it to keep it, or to drive it from your own box. */
 		query?: string;
@@ -114,7 +115,7 @@
 		faded,
 		max,
 		marker,
-		types = PICKER_TYPES,
+		types: typesProp,
 		query = $bindable(''),
 		showSearch = true,
 		contained = true,
@@ -145,6 +146,8 @@
 		});
 	}
 
+	/** The game's own types in its order, unless the caller names them. */
+	const types = $derived(typesProp ?? gameTypeOrder());
 	const groups = $derived.by(() => {
 		// Only the game's own types: a Werewolf game has no Travellers, Fabled or Loric.
 		// Ultimate Werewolf lists its Minion and Sorceress with the Werewolves (Trevor, 2026-12-18).

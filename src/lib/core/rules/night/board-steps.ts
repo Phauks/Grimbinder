@@ -45,6 +45,7 @@ import {
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { wakeConditionMet } from '#lib/core/rules/night/wakes-when.ts';
 import { infoDelayOf, withHeldInfoSteps } from '#lib/core/rules/night/info/held-info.ts';
+import { gameNightNumber, isFirstNight, opensWithDay } from '#lib/core/rules/game-phase.ts';
 
 export function boardNightSteps(
 	game: Game,
@@ -123,7 +124,7 @@ export function boardNightSteps(
 			: steps;
 	// Each player of a character in play more than once wakes on their own step.
 	const woken = withCopySteps(changedWoken, game, characters);
-	const number = night === 'first' ? 1 : game.pastDays.length + 1;
+	const number = night === 'first' ? 1 : gameNightNumber(game);
 	// A player whose ability works twice tonight wakes again straight after each of their steps.
 	const sources = ruleSources(game, characters, rules);
 	const known = [...data.byId.values(), ...characters.values()];
@@ -193,8 +194,10 @@ function duskToDawn<T extends NightStep>(steps: readonly T[]): T[] {
 	];
 }
 
-/** Tonight: the first night until a day has been played, then the other nights. */
-export const tonight = (game: Game): Night => (game.pastDays.length === 0 ? 'first' : 'other');
+/** Tonight: the game's first night (before the first dawn, or after Day 1 where rounds open
+ * with a day), then the other nights. */
+export const tonight = (game: Game): Night =>
+	isFirstNight(game.pastDays.length, opensWithDay(game)) ? 'first' : 'other';
 
 /**
  * Who wakes for a step, for "Empath · Sam" and the seats marked on the board: the holder of

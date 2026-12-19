@@ -18,6 +18,7 @@ import type { ImpairmentReason } from '#lib/core/data/character-rules.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { Game, Reminder, ReminderEffect, ReminderId, SeatId } from '#lib/core/model/types.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 
 /** The effects this reminder may carry, when its character's rules let the Storyteller pick. */
 export function pickedEffectOf(
@@ -35,12 +36,12 @@ export function pickedEffectOf(
  * attack on the next night).
  */
 export function effectNight(game: Game, nightUnderway: boolean): number {
-	return game.pastDays.length + (nightUnderway ? 2 : 1);
+	return gameNightNumber(game) + (nightUnderway ? 1 : 0);
 }
 
-/** Whether `effect` is a `no-kill` acting on the night in progress (`game.pastDays` + 1). */
+/** Whether `effect` is a `no-kill` acting on the night in progress (`gameNightNumber`). */
 export function stopsKillingTonight(effect: ReminderEffect | undefined, game: Game): boolean {
-	return effect?.kind === 'no-kill' && effect.night === game.pastDays.length + 1;
+	return effect?.kind === 'no-kill' && effect.night === gameNightNumber(game);
 }
 
 /** Effects tied to one night and the day before it (a day-long one ends at the New day after). */

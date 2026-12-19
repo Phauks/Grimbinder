@@ -1,4 +1,4 @@
-import { anyOf, oneOf, optObj } from '../field-spec.ts';
+import { optObj, typeOf, typesOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, partWords } from './part.ts';
 
@@ -14,7 +14,7 @@ export const swapsCharacters = partWords(
 		'night',
 		'Swaps characters',
 		'Its night step swaps two chosen players’ characters.',
-		optObj({ notTypes: anyOf(SEATED_TYPES), chooser: oneOf(SEATED_TYPES) })
+		optObj({ notTypes: typesOf(SEATED_TYPES), chooser: typeOf(SEATED_TYPES) })
 	),
 	{
 		notTypes: {

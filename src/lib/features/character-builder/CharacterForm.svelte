@@ -12,7 +12,7 @@
 		withNightPlace,
 		withSetupSwitch
 	} from '#lib/core/rules/character-builder.ts';
-	import { SEATED_TYPES } from '#lib/core/data/types.ts';
+	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 	import { builderRuleset, DEFAULT_GAME, gameCharacters } from '#lib/core/data/game-characters.ts';
 	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 	import { typeWord } from '#lib/core/data/ruleset/ports.ts';
@@ -76,7 +76,7 @@
 
 	/** Characters a setup change can name ("+the King"): official and saved, seated types. */
 	const linkable = $derived(
-		gameOwn.filter((c) => (SEATED_TYPES as readonly string[]).includes(c.type) && c.id !== id)
+		gameOwn.filter((c) => gameDealtTypes(ruleset).includes(c.type) && c.id !== id)
 	);
 
 	/** Characters a rule can name, such as a jinx's partner: official and saved, every type. */

@@ -4,6 +4,7 @@
  * sets only the parts it changes. Each problem is listed with its path (`day.votes`), as the
  * mode reader does, so a file can be fixed in one go.
  */
+import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
@@ -63,9 +64,6 @@ export function partsOfGame(game: Ruleset): GameParts {
 	return Object.fromEntries(PART_KEYS.map((key) => [key, game[key]])) as GameParts;
 }
 
-/** A type's id: lower-case, as characters' `team` names it in a script. */
-const TYPE_ID = /^[a-z][a-z0-9-]{0,39}$/;
-
 /** What the parts must agree on between them: the names one part gives that another uses. */
 function checkGame(game: GameParts, path: string, issues: Issues): void {
 	const add = (key: string, message: string) => issues.add(at(path, key), message);
@@ -85,11 +83,11 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 	game.alignments.forEach((alignment, i) => {
 		if (alignment.win.length === 0) add(`alignments[${i}].win`, 'no way to win');
 	});
-	// The engine plays one phase run as a night, then one run as a day, each round for now
-	// (Trevor, 2026-12-18: a list of named phases; more shapes come as the engine plays them).
+	// The engine plays one night and one day each round, either first (Trevor, 2026-12-18: a
+	// list of named phases; more shapes come as the engine plays them).
 	const runs = game.rounds.phases.map((p) => p.runs).join(',');
-	if (runs !== 'night,day') {
-		add('rounds.phases', 'must be one phase run as a night, then one run as a day, for now');
+	if (runs !== 'night,day' && runs !== 'day,night') {
+		add('rounds.phases', 'must be one phase run as a night and one run as a day, for now');
 	}
 	const { min, max } = game.setup;
 	if (min > max) add('setup.min', 'more than setup.max');

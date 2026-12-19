@@ -47,15 +47,16 @@ describe('reading a game file', () => {
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
 	});
 
-	it('reads named phases, and only the shape the engine plays: a night-run phase, then a day-run one', () => {
+	it('reads named phases, and only the shapes the engine plays: one night-run and one day-run phase, either first', () => {
 		const phases = (...runs: string[]) => ({
 			phases: runs.map((r) => ({ runs: r, name: `${r} {number}` })),
 			nightOrder: { first: 'First', other: 'Other' }
 		});
 		expect(problems({ ...werewolf, rounds: phases('night', 'day') })).toEqual([]);
-		const wrong = 'rounds.phases: must be one phase run as a night, then one run as a day, for now';
-		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([]);
+		const wrong = 'rounds.phases: must be one phase run as a night and one run as a day, for now';
 		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('night', 'night') })).toEqual([wrong]);
 	});
 
 	it("reads a game's summary when it has one, and only as text", () => {
@@ -110,7 +111,7 @@ describe('reading a game file', () => {
 		];
 		const setup = {
 			...werewolf.setup,
-			counts: { ...werewolf.setup.counts, '6': { townsfolk: 4, demon: 1 } }
+			counts: { ...werewolf.setup.counts, '6': { villager: 4, werewolf: 1 } }
 		};
 		expect(problems({ ...werewolf, types, setup })).toEqual([
 			'types[2].alignment: no alignment “pack”',

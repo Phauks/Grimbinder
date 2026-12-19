@@ -40,6 +40,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PictureHosts from './PictureHosts.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
@@ -601,6 +602,7 @@
 				{/each}
 			</ol>
 		</PageSection>
+		<PictureHosts {id} kind={page.item.kind} hidden={page.hidden} />
 	{/if}
 </Page>
 

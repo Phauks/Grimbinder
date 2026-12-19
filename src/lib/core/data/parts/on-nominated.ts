@@ -1,4 +1,4 @@
-import { NUM, obj, oneOf, opt, T, TOKEN, type SpecValue } from '../field-spec.ts';
+import { NUM, obj, oneOf, opt, type SpecValue, T, TOKEN, typeOf } from '../field-spec.ts';
 import { CHARACTER_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -36,7 +36,7 @@ export const onNominated = partWords(
 		'On nomination',
 		'When its player, or the player with one of its reminders, is nominated, something happens; on a Fabled, Loric or rule, any nomination.',
 		obj({
-			by: opt(oneOf(CHARACTER_TYPES)),
+			by: opt(typeOf(CHARACTER_TYPES)),
 			carrier: opt(TOKEN),
 			effect: NOMINATED_EFFECT,
 			first: opt(T),

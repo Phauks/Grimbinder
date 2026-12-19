@@ -1,4 +1,4 @@
-import { anyOf, CHARACTERS, COUNT, obj, oneOf, opt, T, TOKEN } from '../field-spec.ts';
+import { CHARACTERS, COUNT, obj, oneOf, opt, T, TOKEN, typesOf } from '../field-spec.ts';
 import { ALIGNMENTS, SEATED_TYPES } from '../types.ts';
 import { specPart, partWords } from './part.ts';
 
@@ -48,7 +48,7 @@ export const changesCharacter = partWords(
 		'Changes character',
 		'Its night step makes a chosen player another character.',
 		obj({
-			types: anyOf(SEATED_TYPES),
+			types: typesOf(SEATED_TYPES),
 			notInPlay: opt(T),
 			notTravellers: opt(T),
 			alignment: opt(oneOf(ALIGNMENTS)),

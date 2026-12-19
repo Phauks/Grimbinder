@@ -644,8 +644,8 @@ test("builds a script for another game, from that game's own characters", async 
 	await page.keyboard.press('Escape');
 
 	for (const name of ['Villager', 'Seer', 'Werewolf']) await character(page, name).tap();
-	await expect(page.getByTestId('count-townsfolk')).toHaveText('2');
-	await expect(page.getByTestId('count-demon')).toHaveText('1');
+	await expect(page.getByTestId('count-villager')).toHaveText('2');
+	await expect(page.getByTestId('count-werewolf')).toHaveText('1');
 	await expect(character(page, 'Chef')).toHaveCount(0);
 
 	// The script names its game, so it plays Werewolf.
