@@ -451,6 +451,20 @@
 		else select(row);
 	}
 
+	/**
+	 * A double tap is two taps on one row with nothing between: a press anywhere else, or a key,
+	 * starts over, so a row tapped, renamed and tapped again in quick succession is only selected.
+	 */
+	function breakDouble(event: Event) {
+		if (!lastTap) return;
+		const target = event.target instanceof Element ? event.target : null;
+		if (
+			event.type === 'keydown' ||
+			target?.closest('[data-row-key]')?.getAttribute('data-row-key') !== lastTap.key
+		)
+			lastTap = undefined;
+	}
+
 	function select(row: Row) {
 		selectedKey = row.key;
 		if (row.kind !== 'folder' && previewing) openKey = row.key;
@@ -685,6 +699,8 @@
 		onMove={move}
 	/>
 {/snippet}
+
+<svelte:window onpointerdowncapture={breakDouble} onkeydowncapture={breakDouble} />
 
 <!-- The new folder isn't opened (Trevor, 2026-10-18); it is listed in the folder made in. -->
 <FolderNameDialog bind:open={renameOpen} folder={renaming} />
