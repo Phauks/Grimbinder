@@ -28,6 +28,7 @@ import { savedCharacters } from '#lib/features/character-builder/stores.svelte.t
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
 import { characterCollections } from '#lib/features/library/library-collections.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
+import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 import {
 	chooseScript,
@@ -97,7 +98,7 @@ function present(entry: Downloaded): boolean {
 		case 'connector':
 			return libraryConnectors.get(entry.ref) !== undefined;
 		case 'game':
-			return false;
+			return customGames.list.some((g) => g.id === entry.ref);
 	}
 }
 
@@ -283,7 +284,9 @@ async function save(
 					? otherUnder(customRules.list, fileId, previous)
 					: kind === 'art-pack'
 						? otherUnder(characterArt.packs, fileId, previous)
-						: undefined;
+						: kind === 'game'
+							? otherUnder(customGames.list, fileId, previous)
+							: undefined;
 		if (existing !== undefined) throw new ReplaceError(existing);
 	}
 	switch (kind) {
@@ -334,8 +337,12 @@ async function save(
 		case 'connector':
 			// Kept by its item, since its list is read through the item.
 			return libraryConnectors.save(download.id, download.version, file as ConnectorFile);
-		case 'game':
-			throw new AddError(t('workshop.gamesLater'));
+		case 'game': {
+			// Kept with the games made on this device, so New game lists it (2026-12-19).
+			const added = customGames.add(file, known);
+			if (!added.ok) throw new AddError(added.issues[0]);
+			return added.game.id;
+		}
 	}
 }
 

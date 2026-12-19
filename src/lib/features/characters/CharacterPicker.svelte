@@ -103,6 +103,11 @@
 		alignment?: Alignment;
 		/** Each row counts its official jinxes (CharacterPiece's `jinxCount`; the Lab). */
 		jinxCounts?: boolean;
+		/**
+		 * More sections after the type groups, in the same scroller, given the search text (the
+		 * board's Add rule lists the special rules there, M103).
+		 */
+		after?: Snippet<[string]>;
 	}
 
 	let {
@@ -130,7 +135,8 @@
 		pinTop,
 		counts = false,
 		alignment,
-		jinxCounts = false
+		jinxCounts = false,
+		after
 	}: Props = $props();
 
 	// A pinned header closed while pinned leaves its type's top above the window: keep the
@@ -257,8 +263,9 @@
 				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState />{/if}
 			</Collapsible>
 		{:else}
-			{#if !onNone}<NoneState />{/if}
+			{#if !onNone && !after}<NoneState />{/if}
 		{/each}
+		{@render after?.(query)}
 	</div>
 </div>
 

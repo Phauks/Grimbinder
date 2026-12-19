@@ -1831,9 +1831,9 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 		await expect(counts.getByTestId(`count-${type}`)).toHaveText(n);
 	// A Fabled the Storyteller adds reaches the phones with its setup change (Trevor,
 	// 2026-10-27; https://wiki.bloodontheclocktower.com/Sentinel).
-	await paneButton(page, 'Seats', 'Add Fabled or Loric');
+	await paneButton(page, 'Seats', 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Sentinel', exact: true })
 		.tap();
 	await expect(counts.getByTestId('count-outsider')).toHaveText('0–2');

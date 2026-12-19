@@ -48,7 +48,8 @@
 
 <div class="seats" data-testid="pane-seats">
 	<div class="items">
-		<Button variant="quiet" icon="fabled" onclick={() => act(onAddRule)}>Add Fabled or Loric</Button
+		<Button variant="quiet" icon="fabled" onclick={() => act(onAddRule)}
+			>{t('modes.addRule')}</Button
 		>
 		{#if here}
 			<h3 class="heading">{t('room.seating.title')}</h3>
