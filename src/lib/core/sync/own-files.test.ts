@@ -71,7 +71,7 @@ describe("a script with the Storyteller's own files", () => {
 		const data = committedGameData();
 		for (const bundled of SCRIPT_COLLECTIONS.flatMap(collectionScripts)) {
 			const script = toScript(loadScript(bundled.json, data).script!);
-			expect(ownScriptFacts(script, 100), script.name).toBeUndefined();
+			expect(ownScriptFacts(script, 100), script.meta?.name).toBeUndefined();
 		}
 	});
 
