@@ -24,6 +24,7 @@ import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.t
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
 import { tonight } from '#lib/core/rules/night/board-steps.ts';
 import { pendingSetup, type TrayItem } from '#lib/features/board/setup-tray.ts';
+import { gameNightNumber, opensWithDay } from '#lib/core/rules/game-phase.ts';
 
 /** What the phase flow reads from the board, fresh on each call. */
 export interface PhaseFlowContext {
@@ -105,7 +106,7 @@ export class PhaseFlow {
 		setDayOpen(false);
 		if (liveDayTimer.running) liveDayTimer.toggle();
 		// When the night began, for History's stages (Night 1 is Start game's).
-		if (!grimoire.open.viewOnly) nightStarts.start(game.gameId, game.pastDays.length + 1);
+		if (!grimoire.open.viewOnly) nightStarts.start(game.gameId, gameNightNumber(game));
 		grimoire.beginNight();
 		const night = tonight(game);
 		if (!grimoire.isNightStepDone(night, { id: 'dusk' }))
@@ -254,8 +255,19 @@ export class PhaseFlow {
 		this.beginGame();
 	}
 
+	/**
+	 * Starts the game: its first night, or Day 1 where the game's rounds open with a day
+	 * (`opensWithDay`, Trevor 2026-12-18: "not all games" open with a night).
+	 */
 	beginGame(): void {
-		const { game, nw, started } = this.#context();
+		const { grimoire, game, nw, started, setDayOpen } = this.#context();
+		if (opensWithDay(game)) {
+			if (!grimoire.startFirstDay()) return;
+			gameStarts.start(game.gameId);
+			started();
+			grimoire.afterDawnAsk(() => setDayOpen(true));
+			return;
+		}
 		gameStarts.start(game.gameId);
 		started();
 		if (preferences.current.assistance.nightWalkthrough) nw.run();
@@ -336,14 +348,16 @@ export class PhaseFlow {
 				disabled: busy,
 				onclick: () => this.openSetup()
 			};
-		if (game.pastDays.length === 0)
+		if (game.pastDays.length === 0) {
+			const dayFirst = opensWithDay(game);
 			return {
 				label: 'Start game',
 				text: 'Start game',
-				icon: 'night' as const,
-				disabled: !nw.canRun,
+				icon: dayFirst ? ('day' as const) : ('night' as const),
+				disabled: dayFirst ? grimoire.open.viewOnly || busy : !nw.canRun,
 				onclick: () => this.startGame()
 			};
+		}
 		// Execution in place of End day (Trevor, 2026-10-22): ending a day asks who was executed.
 		return {
 			label: t('day.execution'),

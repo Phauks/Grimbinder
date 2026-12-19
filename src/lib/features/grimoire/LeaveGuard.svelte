@@ -10,6 +10,7 @@
 	import LeaveGameDialog, { type LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { storytellerGameLine } from '#lib/features/game/storyteller-games.ts';
+	import { opensWithDay } from '#lib/core/rules/game-phase.ts';
 
 	/**
 	 * Leaving the board asks first, whether through the app's navigation or Back; the game stays
@@ -31,7 +32,12 @@
 		card = {
 			name: game.script.meta?.name,
 			...(logo ? { logo } : {}),
-			line: storytellerGameLine(game.gameId, game.pastDays.length, game.seating.length),
+			line: storytellerGameLine(
+				game.gameId,
+				game.pastDays.length,
+				game.seating.length,
+				opensWithDay(game)
+			),
 			when: t('shell.leave.saved')
 		};
 		exitOpen = true;

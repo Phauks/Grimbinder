@@ -134,7 +134,7 @@
 	}
 
 	const stageText = (game: SavedGameSummary) =>
-		gameStageText(game.gameId, game.days, !!ended[game.gameId]);
+		gameStageText(game.gameId, game.days, !!ended[game.gameId], game.dayFirst);
 </script>
 
 <!-- The mode in its own colour after the script's name, as in the board's corner title. -->

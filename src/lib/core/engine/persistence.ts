@@ -17,6 +17,7 @@ import type { GameId } from '#lib/core/model/index.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import type { GameLog, GameSession } from './log.ts';
 import { SAVED_GAME_VERSION } from './saved-game-version.ts';
+import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
 
 export { SAVED_GAME_VERSION };
 
@@ -44,6 +45,8 @@ export interface SavedGameSummary {
 	 * games list's phase (gamePhase) with what the device knows of the night.
 	 */
 	days: number;
+	/** The game's rounds open with a day (`startsWithDay`), so its nights share a day's number. */
+	dayFirst?: true;
 }
 
 /** A saved game that could not be read, so a list can still offer to delete it. */
@@ -199,6 +202,7 @@ export function summariseSavedGame(saved: SavedGame): SavedGameSummary {
 	}
 	if (script?.meta?.name) summary.scriptName = script.meta.name;
 	summary.game = rulesetOf(script).id;
+	if (startsWithDay(rulesetOf(script))) summary.dayFirst = true;
 	const logo = script && gameScriptLogo(script);
 	if (logo) summary.scriptLogo = logo;
 	summary.seatCount = seats;

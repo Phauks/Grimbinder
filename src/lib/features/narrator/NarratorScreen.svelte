@@ -2,6 +2,7 @@
 	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { boardNightSteps, tonight } from '#lib/core/rules/night/board-steps.ts';
+	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 	import { narrateNight } from '#lib/core/rules/night/narration.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -31,8 +32,8 @@
 
 	const game = $derived(open.game);
 	const night = $derived(tonight(game));
-	/** Night 1 is the first; each New day closes a day, so the next night is one more. */
-	const nightNumber = $derived(game.pastDays.length + 1);
+	/** Tonight's number (`gameNightNumber`): the next night, or today's where rounds open with a day. */
+	const nightNumber = $derived(gameNightNumber(game));
 	const steps = $derived.by(() => {
 		const data = officialData.current;
 		return data ? narrateNight(boardNightSteps(game, open.characters, night, data)) : [];

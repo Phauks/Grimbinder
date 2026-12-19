@@ -7,8 +7,11 @@ import {
 	chooseGameCategory,
 	chooseScript,
 	modesAndRules,
-	openModesAndRules
+	openModesAndRules,
+	toBoard
 } from './new-game.ts';
+import { chooseExecution, startExecution } from './execution.ts';
+import { tapStartGame } from './start-game.ts';
 import { BOTC_VERSION } from './shell.ts';
 
 /**
@@ -180,4 +183,61 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	await favourites();
 	await page.reload();
 	await favourites();
+});
+
+// A game whose rounds open with a day (Trevor, 2026-12-18: "although this game uses a day night
+// cycle, not all games may"): Start game begins Day 1, and the night after it is Night 1.
+test('a game whose rounds open with a day starts on Day 1, then plays Night 1', async ({
+	page
+}) => {
+	const rounds = {
+		phases: [
+			{ runs: 'day', name: 'Day {number}' },
+			{ runs: 'night', name: 'Night {number}' }
+		],
+		nightOrder: { first: 'First night', other: 'Other nights' }
+	};
+	const game = {
+		kind: 'game',
+		format: 2,
+		id: 'day-break',
+		name: 'Day Break',
+		version: 1,
+		sources: [],
+		setup: {},
+		game: { ...botcParts, rounds }
+	};
+	await page.addInitScript(
+		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
+		game
+	);
+	await page.goto('/new');
+	await chooseGame(page, 'Day Break (Custom)');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await pickNumber(page, 'Players', 5);
+	await toBoard(page);
+	const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
+	const start = bank.getByRole('button', { name: 'Start game', exact: true });
+	const setUp = bank.getByRole('button', { name: 'Set up', exact: true });
+	await expect(start.or(setUp)).toBeVisible();
+	if (await setUp.isVisible()) {
+		await page.locator('[data-testid="seat"][aria-label*="no character"]').last().tap();
+		const seatSheet = page.locator('[data-scope="drawer"][data-part="content"]');
+		await seatSheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: /^Character for Seat \d+$/ })
+			.getByRole('button', { name: /^Imp(, Recommended)?$/ })
+			.tap();
+		await page.keyboard.press('Escape');
+		await expect(seatSheet).toBeHidden();
+	}
+	await tapStartGame(page, start);
+	const phase = page.getByTestId('board-phase');
+	// No night before it: the game opens on Day 1, with the day's Execution on the bank.
+	await expect(phase).toHaveText('Day 1');
+	await expect(bank.getByRole('button', { name: 'End night', exact: true })).toHaveCount(0);
+	await startExecution(page);
+	await chooseExecution(page);
+	// The night after Day 1 is the game's first: Night 1.
+	await expect(phase).toHaveText('Night 1');
 });

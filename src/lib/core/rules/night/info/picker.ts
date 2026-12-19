@@ -42,6 +42,7 @@ import {
 	wikiOf
 } from './reliability.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { isFirstNight, opensWithDay } from '#lib/core/rules/game-phase.ts';
 
 /**
  * - `pair-character`: two players and a character, one of whom is that character
@@ -291,7 +292,7 @@ export function infoPicker(
 	seatId: SeatId,
 	characterId: CharacterId,
 	characters: CharacterLookup,
-	night: Night = game.pastDays.length === 0 ? 'first' : 'other'
+	night: Night = isFirstNight(game.pastDays.length, opensWithDay(game)) ? 'first' : 'other'
 ): InfoPicker | undefined {
 	const learns = pickerSpec(game, characterId, characters);
 	if (!learns) return undefined;

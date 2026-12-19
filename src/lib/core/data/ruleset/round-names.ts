@@ -41,3 +41,8 @@ export function dayName(ruleset: Ruleset, number: number): string {
 export function nightOrderHeading(ruleset: Ruleset, night: 'first' | 'other'): string {
 	return ruleset.rounds.nightOrder[night];
 }
+
+/** Whether the game's rounds open with a day, so Start game begins Day 1 (Mafia's way). */
+export function startsWithDay(ruleset: Ruleset): boolean {
+	return ruleset.rounds.phases[0]?.runs === 'day';
+}
