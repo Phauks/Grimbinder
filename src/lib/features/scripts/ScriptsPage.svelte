@@ -118,10 +118,6 @@
 <svelte:window onhashchange={() => void openSharedLink()} />
 
 <Page title={t('scripts.heading')}>
-	{#snippet actions()}
-		<!-- Always there, so nothing moves when Kind changes; usable for scripts only. -->
-		<ScriptSearchBar part="source" bind:sources disabled={!scripts} />
-	{/snippet}
 	{#snippet toolbar()}
 		<div class="filters" data-testid="search-filters">
 			<ScriptSearchBar
@@ -157,15 +153,16 @@
 				disabled={scripts}
 				onValuesChange={(values) => (tags = values)}
 			/>
-			<!-- Each kind's own filter: Characters by type. -->
-			<Select
-				label={t('workshop.filter.type')}
-				hideLabel
-				value={pickedType}
-				options={typeOptions}
-				disabled={kind !== 'character'}
-				onChange={(value) => (typeChoice = value)}
-			/>
+			<!-- Each kind's own filter in one place, so the row keeps its length: Scripts by source
+			     (in the page, not the header, Trevor 2026-12-18), Characters by type. -->
+			{#if scripts}<ScriptSearchBar part="source" bind:sources />{:else}<Select
+					label={t('workshop.filter.type')}
+					hideLabel
+					value={pickedType}
+					options={typeOptions}
+					disabled={kind !== 'character'}
+					onChange={(value) => (typeChoice = value)}
+				/>{/if}
 		</div>
 	{/snippet}
 	<!-- Share links only: adding scripts is the Library's (Trevor, 2026-10-17). -->

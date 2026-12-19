@@ -58,13 +58,13 @@
 		</div>
 	</Page>
 {:else}
-	<!-- Details is always in the title row, so nothing moves. -->
+	<!-- The ways out under the words, in the page, not its title row (Trevor, 2026-12-18). -->
 	<Page title={t('errors.somethingWentWrong')}>
-		{#snippet actions()}
-			<Button variant="quiet" onclick={() => errorLog.showDetails()}>{t('errors.details')}</Button>
-			<Button href={resolve('/')}>{t('errors.home')}</Button>
-		{/snippet}
 		<p>{t('errors.pageFailedDetail')}</p>
+		<div class="failed-ways">
+			<Button variant="quiet" onclick={() => errorLog.showDetails()}>{t('errors.details')}</Button>
+			<Button icon="home" href={resolve('/')}>{t('errors.home')}</Button>
+		</div>
 	</Page>
 {/if}
 
@@ -100,6 +100,12 @@
 	.divider {
 		align-self: stretch;
 		border-left: 1px solid var(--border);
+	}
+
+	.failed-ways {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 
 	.ways-out {
