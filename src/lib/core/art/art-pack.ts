@@ -13,6 +13,7 @@
  * A picture is a link (https) or the picture itself as a `data:` address. A character's entry is
  * one picture for every alignment, or `default`, `good` and `evil` pictures, any of them left out.
  */
+import { isSafeDataPicture } from './picture-size.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
 export const ART_PACK_KIND = 'art-pack';
@@ -32,7 +33,6 @@ export const MAX_ART_ABOUT = 2000;
 const PACK_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 /** A character id as scripts write them (TPI's are lower-case letters; homebrew may add more). */
 const CHARACTER_ID = /^[A-Za-z0-9_-]{1,80}$/;
-const DATA_PICTURE = /^data:image\/(png|jpeg|webp|gif|avif|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
 
 /** One character's pictures: for every alignment, or for good and evil apart. */
 export interface CharacterArt {
@@ -75,10 +75,14 @@ export function isArtPackFile(json: unknown): boolean {
 	return isObject(json) && json.kind === ART_PACK_KIND;
 }
 
-/** Whether a string is a picture a pack may hold: an https link, or a `data:` picture. */
+/**
+ * Whether a string is a picture a pack may hold: an https link, or a PNG, JPEG or WebP `data:`
+ * picture of at most 1024 pixels a side (security review W3, 2026-12-18: an SVG can take very
+ * long to draw, and a small file can claim enough pixels to need gigabytes).
+ */
 export function isPicture(value: unknown): value is string {
 	if (typeof value !== 'string' || value.length === 0) return false;
-	if (value.startsWith('data:')) return DATA_PICTURE.test(value);
+	if (value.startsWith('data:')) return isSafeDataPicture(value);
 	if (!value.startsWith('https://') || /\s/.test(value)) return false;
 	try {
 		return new URL(value).protocol === 'https:';
@@ -148,6 +152,17 @@ export function readArtPack(json: unknown, size?: number): ArtPackRead {
 			pictures
 		}
 	};
+}
+
+/**
+ * Whether every picture is held in the pack rather than linked: a Workshop pack must be (Trevor,
+ * 2026-12-18, security review W2 A), so its checksum covers every picture and nothing loads
+ * from another site.
+ */
+export function holdsItsPictures(pack: ArtPack): boolean {
+	return Object.values(pack.pictures).every((art) =>
+		Object.values(art).every((picture) => picture.startsWith('data:'))
+	);
 }
 
 /**

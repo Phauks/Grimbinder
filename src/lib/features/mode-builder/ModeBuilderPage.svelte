@@ -9,8 +9,10 @@
 		gamePartsOf,
 		parseModeOrRule,
 		setAt,
+		clashes,
 		splitIssue,
 		SPECIAL_RULES,
+		STANDARD,
 		topFields,
 		wholeGamePartsOf,
 		type GameFile,
@@ -90,6 +92,19 @@
 					: parsed.game
 			: undefined
 	);
+
+	/**
+	 * The app's own modes and rules this file conflicts with when played together, for the same
+	 * game (Trevor, 2026-12-17: they stack, and the conflicts are shown); a whole game has none.
+	 */
+	const fileClashes = $derived.by(() => {
+		const pick = built;
+		if (!pick || pick.kind === 'game') return [];
+		const others = [...GAME_MODES.filter((m) => m.id !== STANDARD.id), ...SPECIAL_RULES].filter(
+			(o) => o.games.some((g) => pick.games.some((h) => h.id === g.id))
+		);
+		return clashes(STANDARD, pick, others);
+	});
 
 	/**
 	 * The game the file is for (Trevor picked one form with a Game drop-down, 2026-12-17): a game
@@ -454,6 +469,7 @@
 						{file}
 						sections={parts}
 						issues={shownIssues}
+						clashes={fileClashes}
 						onJump={jump}
 					>
 						{#snippet actions()}

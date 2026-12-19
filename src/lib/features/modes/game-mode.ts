@@ -27,14 +27,16 @@ export function gameModeOf(gameId: GameId): (GameMode & { setup: CombinedSetup }
 /**
  * The rules a game plays by, for the screens that read a rules list (night steps, nominations,
  * abilities): the mode's own rule parts first, as a rule of its own (`modeRule`, Trevor
- * 2026-11-01: one format for modes and rules), then the special rules chosen. The game keeps
+ * 2026-11-01: one format for modes and rules), then the picks on top, each mode's likewise. The game keeps
  * only the chosen ones (game-mode-store.ts), so the mode's never shows as a rule to turn off.
  */
 export function playedRules(gameId: GameId): SpecialRule[] {
 	const record = readGameMode(gameId);
 	if (!record) return [];
-	const own = modeRule(modeOfRecord(record));
-	return [...(own ? [own] : []), ...record.rules];
+	// A game mode stacked on the first plays its rule parts as a rule of its own, too.
+	return [modeOfRecord(record), ...record.rules].flatMap((pick) =>
+		pick.kind === 'special-rule' ? [pick] : (modeRule(pick) ?? [])
+	);
 }
 
 /**

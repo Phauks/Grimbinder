@@ -37,7 +37,9 @@ import {
 	toBoard,
 	chooseScript,
 	chooseGame,
-	chooseCollection
+	chooseCollection,
+	modesAndRules,
+	pickModes
 } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { BOTC_VERSION, openMenu, openSettingsDialog, theMenu } from './shell.ts';
@@ -5477,7 +5479,7 @@ test(
 		await page.evaluate(
 			(id) =>
 				localStorage.setItem(
-					`grim-games:game-mode:v2:${id}`,
+					`grim-games:game-mode:v3:${id}`,
 					JSON.stringify({
 						modeId: 'sushi-buffet',
 						rules: [],
@@ -6041,7 +6043,7 @@ test("a game mode is named where the script's name is, apart from it", async ({ 
 	await page.evaluate(
 		(id) =>
 			localStorage.setItem(
-				`grim-games:game-mode:v2:${id}`,
+				`grim-games:game-mode:v3:${id}`,
 				JSON.stringify({
 					modeId: 'sushi-buffet',
 					rules: [],
@@ -6105,7 +6107,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		await page.evaluate(
 			(id) =>
 				localStorage.setItem(
-					`grim-games:game-mode:v2:${id}`,
+					`grim-games:game-mode:v3:${id}`,
 					JSON.stringify({
 						modeId: 'trouble',
 						rules: [],
@@ -6337,7 +6339,7 @@ test('Join game names a game’s alternative mode beside its script', async ({ p
 	await page.evaluate(
 		(id) =>
 			localStorage.setItem(
-				`grim-games:game-mode:v2:${id}`,
+				`grim-games:game-mode:v3:${id}`,
 				JSON.stringify({
 					modeId: 'sushi-buffet',
 					rules: [],
@@ -8229,11 +8231,9 @@ test(
 		}, mode);
 		await page.reload();
 		await pickScript(page, 'Trouble Brewing');
-		const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
-		await modes.tap();
-		// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
-		await page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true }).tap();
-		await expect(modes).toContainText('Dead Wake (Beta)');
+		// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
+		await pickModes(page, 'Dead Wake (Beta)');
+		await expect(modesAndRules(page)).toContainText('Dead Wake');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await toBoard(page);
 		const sheet = await openSeat(page, 1);
