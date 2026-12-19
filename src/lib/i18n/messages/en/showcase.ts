@@ -39,7 +39,7 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
-		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a {Host}, or the app reading the night aloud.',
+		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
@@ -78,7 +78,6 @@ export const showcase = {
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
-		'Pick a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a Storyteller, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
