@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { gamePhase, parsePlayersPhase, parseSetupLook } from './game-phase.ts';
+import {
+	gamePhase,
+	isFirstNight,
+	nightNumber,
+	parsePlayersPhase,
+	parseSetupLook
+} from './game-phase.ts';
 
 describe('game phase', () => {
 	it('is Setup until the first night begins, then Night 1', () => {
@@ -25,6 +31,33 @@ describe('game phase', () => {
 			kind: 'night',
 			number: 4
 		});
+	});
+
+	it('opens with Day 1 where rounds open with a day, and numbers each night as the day before it', () => {
+		// Trevor, 2026-12-18: "although this game uses a day night cycle, not all games may".
+		const dayFirst = true;
+		expect(gamePhase(0, { begun: true, nightUnderway: false, dayFirst })).toEqual({
+			kind: 'setup'
+		});
+		expect(gamePhase(1, { begun: true, nightUnderway: false, dayFirst })).toEqual({
+			kind: 'day',
+			number: 1
+		});
+		expect(gamePhase(1, { begun: true, nightUnderway: true, dayFirst })).toEqual({
+			kind: 'night',
+			number: 1
+		});
+		expect(gamePhase(2, { begun: true, nightUnderway: false, dayFirst })).toEqual({
+			kind: 'day',
+			number: 2
+		});
+	});
+
+	it("counts the first night from the game's start: before Day 1, or after it where days open", () => {
+		expect([nightNumber(0, false), nightNumber(1, false)]).toEqual([1, 2]);
+		expect([nightNumber(1, true), nightNumber(2, true)]).toEqual([1, 2]);
+		expect([isFirstNight(0, false), isFirstNight(1, false)]).toEqual([true, false]);
+		expect([isFirstNight(1, true), isFirstNight(2, true)]).toEqual([true, false]);
 	});
 });
 

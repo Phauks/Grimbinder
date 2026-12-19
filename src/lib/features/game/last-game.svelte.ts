@@ -58,7 +58,7 @@ async function storytellerCandidate(): Promise<LastGame | undefined> {
 		gameId: newest.gameId,
 		...(newest.scriptName ? { name: newest.scriptName } : {}),
 		...(newest.scriptLogo ? { logo: newest.scriptLogo } : {}),
-		line: storytellerGameLine(newest.gameId, newest.days, newest.seatCount)
+		line: storytellerGameLine(newest.gameId, newest.days, newest.seatCount, newest.dayFirst)
 	};
 }
 
