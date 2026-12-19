@@ -15,8 +15,8 @@
 	 * part of the value and is never typed.
 	 *
 	 * Room codes, transfer codes and the draw PIN change all the time, so password managers
-	 * and autofill are told to leave the field alone (Trevor, 2026-11-05). A sign-in code is a
-	 * TextField with `one-time-code`, not this.
+	 * and autofill are told to leave the field alone (Trevor, 2026-11-05). A sign-in code is
+	 * the exception: `oneTimeCode` lets the phone offer the code from the email or message.
 	 */
 	interface Props {
 		value?: string;
@@ -45,6 +45,8 @@
 		oncomplete?: () => void;
 		/** Fixed text before the boxes that is never typed ("T-" on a transfer code). */
 		prefix?: string;
+		/** An emailed sign-in code: the phone may fill it in, and password managers too. */
+		oneTimeCode?: boolean;
 	}
 
 	let {
@@ -60,7 +62,8 @@
 		enterkeyhint = 'go',
 		onenter,
 		oncomplete,
-		prefix
+		prefix,
+		oneTimeCode = false
 	}: Props = $props();
 
 	let focused = $state(false);
@@ -122,11 +125,11 @@
 		{id}
 		{value}
 		{inputmode}
-		autocomplete="off"
-		data-1p-ignore
-		data-lpignore="true"
-		data-bwignore
-		data-form-type="other"
+		autocomplete={oneTimeCode ? 'one-time-code' : 'off'}
+		data-1p-ignore={!oneTimeCode || undefined}
+		data-lpignore={oneTimeCode ? undefined : 'true'}
+		data-bwignore={!oneTimeCode || undefined}
+		data-form-type={oneTimeCode ? undefined : 'other'}
 		autocapitalize="characters"
 		spellcheck="false"
 		{enterkeyhint}

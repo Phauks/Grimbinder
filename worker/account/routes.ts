@@ -28,6 +28,7 @@ import {
 	type ApiError,
 	type PrivacyRequired,
 	type PutDocRequest,
+	type LookupResponse,
 	type SessionInfo,
 	type SyncResponse,
 	type StartResponse,
@@ -223,6 +224,25 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	return json(response);
 }
 
+/**
+ * `POST /api/auth/lookup`: whether an email has an account and a password (`LookupResponse`).
+ * Limited per network address with the code requests, so addresses can't be tried in bulk.
+ */
+async function lookup(request: Request, env: Env, url: URL): Promise<Response> {
+	if (emailSender(env, url).delivery === 'unavailable') {
+		return fail(503, 'Signing in is not available yet on this site.');
+	}
+	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+	if (env.AUTH_STARTS && !(await env.AUTH_STARTS.limit({ key: caller })).success) {
+		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
+	}
+	const email = cleanEmail((await readBody(request))?.email);
+	if (!email) return fail(400, 'Enter a valid email address.');
+	const userId = await emailStub(env, email).ownerId();
+	const password = userId ? await userStub(env, userId).hasPassword() : false;
+	return json({ account: userId !== undefined, password } satisfies LookupResponse);
+}
+
 async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	if (emailSender(env, url).delivery === 'unavailable') {
 		return fail(503, 'Signing in is not available yet on this site.');
@@ -262,8 +282,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 
 /**
  * `POST /api/auth/password`: signs in with email and password. Limited per network address
- * and per email; every failure gives the same answer, so it never says which addresses
- * have accounts or passwords.
+ * and per email; every failure gives the same answer (which addresses have accounts is
+ * `lookup`'s to say, under its own limit).
  */
 async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Response> {
 	if (emailSender(env, url).delivery === 'unavailable') {
@@ -450,6 +470,7 @@ export async function handleAccount(
 		return fail(403, 'This request must come from the app.');
 	}
 
+	if (path === '/api/auth/lookup' && method === 'POST') return lookup(request, env, url);
 	if (path === '/api/auth/start' && method === 'POST') return start(request, env, url);
 	if (path === '/api/auth/verify' && method === 'POST') return verify(request, env, url);
 	if (path === '/api/auth/password' && method === 'POST') return passwordSignIn(request, env, url);
