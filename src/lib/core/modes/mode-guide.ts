@@ -123,6 +123,20 @@ export const GUIDE_TOP: GuideField[] = [
 			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
 	},
 	{
+		name: 'group',
+		type: 'text',
+		required: false,
+		about:
+			'A special rule only: the rule type of its games it belongs with, such as fabled or loric in Blood on the Clocktower. Every game it names must run that type as a rule. Leave it out for a plain special rule.'
+	},
+	{
+		name: 'token',
+		type: 'object',
+		required: false,
+		about:
+			'A special rule with a group only: how it shows as a token on the board, in the fields of a script’s own character (ability, flavor, setup, reminders, remindersGlobal, image, firstNight, firstNightReminder, otherNight, otherNightReminder, special). Its id, name and type are the file’s.'
+	},
+	{
 		name: 'rules',
 		type: 'rules block',
 		required: false,

@@ -89,6 +89,9 @@ export const modes = {
 	'modes.guide.optional': 'optional',
 	'modes.guide.values': 'One of:',
 	'modes.guide.full': 'A whole mode: Whale Buffet',
+	'modes.guide.ruleToken': 'A Fabled: the Angel',
+	'modes.guide.ruleTokenAbout':
+		'A special rule with a group and a token shows on the board as a Fabled or Loric. The official ones are built from the official character data, so this file is the Angel as the app reads it.',
 	'modes.guide.colField': 'Field',
 	'modes.guide.colType': 'Type',
 	'modes.guide.colRequired': 'Required',
@@ -581,6 +584,8 @@ export const modes = {
 	'modes.field.authors': 'Authors',
 	'modes.field.unconfirmed': 'Unconfirmed parts',
 	'modes.field.conflictsWith': 'Not played with',
+	'modes.field.group': 'Rule type',
+	'modes.field.token': 'Token',
 	'modes.field.duplicates.notTypes': 'One copy of',
 	'modes.field.ops.values': 'Change',
 	'modes.field.nightWakes.night': 'Night',
