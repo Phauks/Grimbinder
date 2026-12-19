@@ -177,6 +177,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:scripts:source': { home: 'device', why: "Search's source on this screen" },
 	'grim-games:scripts:sources': { home: 'device', why: "Search's sources on this screen" },
 	'grim-games:search:kind:v1': { home: 'device', why: "Search's kind on this screen" },
+	'grim-games:info-tokens:game:v1': { home: 'device', why: "Info tokens' game on this screen" },
 	'grim-games:settings-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games-sounds': {
 		home: 'device',
@@ -205,6 +206,7 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games:town-groups:v1': 'saved games',
 	'grim-games:characters': 'characters and tokens',
 	'grim-games:info-tokens': 'characters and tokens',
+	'grim-games:info-token-sets:v1': 'characters and tokens',
 	'grim-games:ended-games:v1': 'history',
 	'grim-games:game-results:v1': 'history',
 	'grim-games:player-names:v1': 'history',

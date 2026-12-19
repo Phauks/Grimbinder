@@ -5,11 +5,11 @@ import { openBand, openTheme } from './theme.ts';
 
 test('an info token is shown full screen and only the close button hides it', async ({ page }) => {
 	await page.goto('/info-tokens');
-	await page.getByRole('button', { name: 'Did you vote today?', exact: true }).tap();
+	await page.getByRole('button', { name: 'This is the Demon', exact: true }).tap();
 
 	const shown = page.getByTestId('show-to-player');
 	await expect(shown).toBeVisible();
-	await expect(shown.getByRole('heading')).toHaveText('Did you vote today?');
+	await expect(shown.getByRole('heading')).toHaveText('This is the Demon');
 	// Opaque: it covers the whole viewport.
 	const box = await shown.boundingBox();
 	const viewport = page.viewportSize();
@@ -67,7 +67,7 @@ test('a shown card fills the screen with its words, never past it', async ({ pag
 	await shown.getByRole('button', { name: 'Close' }).tap();
 
 	// A card of words alone fills the screen, and never splits a word to do it.
-	await page.getByRole('button', { name: 'Did you vote today?', exact: true }).tap();
+	await page.getByRole('button', { name: 'This is the Demon', exact: true }).tap();
 	const title = shown.getByRole('heading');
 	await expect
 		.poll(() => title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
@@ -77,10 +77,10 @@ test('a shown card fills the screen with its words, never past it', async ({ pag
 		const text = el.textContent ?? '';
 		const node = [...el.querySelectorAll('*'), el]
 			.flatMap((n) => [...n.childNodes])
-			.find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.includes('today?'))!;
-		const at = node.textContent!.indexOf('today?');
+			.find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.includes('Demon'))!;
+		const at = node.textContent!.indexOf('Demon');
 		range.setStart(node, at);
-		range.setEnd(node, at + 'today?'.length);
+		range.setEnd(node, at + 'Demon'.length);
 		return { rows: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, text };
 	});
 	expect(lines.rows).toBe(1);

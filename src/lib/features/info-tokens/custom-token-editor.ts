@@ -3,8 +3,9 @@
  * set on its own (Trevor, 2026-10-18), and turned back into what the card asks for on save.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
-import type { InfoTokenAsks, InfoTokenValue } from '#lib/core/data/info-tokens.ts';
-import { cleanChoices, type CustomInfoToken } from './custom-tokens.ts';
+import { cleanChoices } from '#lib/core/data/info-token-cards.ts';
+import type { InfoTokenAsks, InfoTokenGroup, InfoTokenValue } from '#lib/core/data/info-tokens.ts';
+import type { CustomInfoToken } from './custom-tokens.ts';
 
 export type InputKind = 'none' | InfoTokenValue['kind'];
 /** How many characters a card shows: none, an exact count, or a range (Trevor, 2026-10-18). */
@@ -25,6 +26,8 @@ export interface EditorFields {
 	fewest: number;
 	notInPlay: boolean;
 	answerOnly: boolean;
+	/** The section it is listed in once shared in a set. */
+	group: InfoTokenGroup;
 }
 
 export function blankEditor(): EditorFields {
@@ -39,7 +42,8 @@ export function blankEditor(): EditorFields {
 		characters: 1,
 		fewest: 1,
 		notInPlay: false,
-		answerOnly: false
+		answerOnly: false,
+		group: 'info'
 	};
 }
 
@@ -59,7 +63,8 @@ export function editorFor(token?: CustomInfoToken): EditorFields {
 		characters: token?.asks?.characters ?? 1,
 		fewest: token?.asks?.fewest ?? 1,
 		notInPlay: token?.asks?.notInPlay === true,
-		answerOnly: token?.answerOnly === true
+		answerOnly: token?.answerOnly === true,
+		group: token?.group ?? 'info'
 	};
 }
 

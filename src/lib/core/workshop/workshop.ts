@@ -14,6 +14,7 @@ import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
 export const WORKSHOP_API = '/api/workshop';
@@ -25,7 +26,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
  * art pack a picture for each of some characters, a background one of the app's scenes with
  * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18; a sound pack
- * recordings for a game's moments, 2026-12-18; a laurel the settings of a wreath, 2026-12-18).
+ * recordings for a game's moments, 2026-12-18; a laurel the settings of a wreath, 2026-12-18; an
+ * info token set cards for one game's Storytellers to show, 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -38,7 +40,8 @@ export const WORKSHOP_KINDS = [
 	'background',
 	'sound-pack',
 	'achievements',
-	'laurel'
+	'laurel',
+	'info-tokens'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
@@ -165,7 +168,10 @@ export interface WorkshopItem {
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
-	/** How many characters a collection holds, an art pack pictures, a set achievements, or a sound pack sounds. */
+	/**
+	 * How many characters a collection holds, an art pack pictures, a set achievements or cards, or
+	 * a sound pack sounds.
+	 */
 	count?: number;
 }
 
@@ -284,6 +290,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 		const read = readArtPack(file);
 		return read.ok && holdsItsPictures(read.pack);
 	}
+	if (kind === 'info-tokens') return readInfoTokenSet(file).ok;
 	if (kind === 'background') return readBackgroundFile(file).ok;
 	if (kind === 'sound-pack') return readSoundPack(file).ok;
 	if (kind === 'achievements') return readAchievementSet(file).ok;
@@ -322,6 +329,9 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 	if (kind === 'sound-pack' && Array.isArray(file.sounds)) return { count: file.sounds.length };
 	if (kind === 'achievements' && Array.isArray(file.achievements)) {
 		return { count: file.achievements.length };
+	}
+	if (kind === 'info-tokens' && Array.isArray(file.cards)) {
+		return { count: file.cards.length };
 	}
 	return {};
 }

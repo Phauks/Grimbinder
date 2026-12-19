@@ -16,13 +16,15 @@
 	interface Props {
 		/** Characters the Storyteller can show with a card, in script order. */
 		characters: readonly Character[];
+		/** The game whose cards are listed. */
+		game: string;
 		/** `custom`: only the user's own cards (the Library). */
 		only?: 'custom';
 		/** Heading level of the card sections. */
 		level?: 2 | 3;
 	}
 
-	let { characters, only, level = 2 }: Props = $props();
+	let { characters, game, only, level = 2 }: Props = $props();
 
 	let showOpen = $state(false);
 	let list = $state<ReturnType<typeof InfoTokenList>>();
@@ -99,6 +101,7 @@
 			bind:this={list}
 			onchoose={(token, detail) => choose(token, false, detail)}
 			onadd={(token, detail) => choose(token, true, detail)}
+			{game}
 			{only}
 			{level}
 			{characterCards}
