@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openModesAndRules } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 import { BOTC_VERSION } from './shell.ts';
+import { signInWithCode } from './sign-in.ts';
 
 // The Library's folders, tags, names and character collections follow a signed-in account
 // (account sync, Library and Accounts threads, 2026-10-18). Local runs use the preview email
@@ -18,18 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 async function signIn(page: Page, email: string, creating: boolean) {
 	await page.goto('/account');
-	await page.getByLabel('Email address').fill(email);
-	await page.getByRole('button', { name: 'Email me a code' }).tap();
-	const note = page.getByTestId('preview-code');
-	await expect(note).toContainText('Preview build: no email is sent');
-	const code = (await note.locator('strong').textContent()) ?? '';
-	await page.getByLabel(`Code sent to ${email}`).fill(code);
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	if (creating) {
-		const dialog = page.getByRole('alertdialog', { name: 'Privacy policy' });
-		await dialog.getByText('I accept the Privacy policy', { exact: true }).tap();
-		await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	}
+	expect(await signInWithCode(page, email)).toBe(creating ? 'created' : 'signed-in');
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 }
 

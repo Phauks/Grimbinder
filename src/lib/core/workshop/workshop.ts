@@ -68,7 +68,8 @@ export const WORKSHOP_TAGS = {
 	background: ['Moving', 'Still', 'Dark', 'Calm'],
 	'sound-pack': [],
 	achievements: [],
-	laurel: []
+	laurel: [],
+	'info-tokens': []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
 

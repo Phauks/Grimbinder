@@ -6,6 +6,7 @@ import {
 	type Page
 } from '@playwright/test';
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
+import { signInWithCode } from './sign-in.ts';
 
 // Friends' e2e helpers (plan F1): two accounts, each in its own browser. Local runs use the
 // preview email sender, so each sign-in code is shown on screen.
@@ -28,14 +29,7 @@ export async function signedIn(
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
 	const email = `${unique(name)}@example.com`;
 	await page.goto('/account');
-	await page.getByLabel('Email address').fill(email);
-	await page.getByRole('button', { name: 'Email me a code' }).tap();
-	const code = (await page.getByTestId('preview-code').locator('strong').textContent()) ?? '';
-	await page.getByLabel(`Code sent to ${email}`).fill(code);
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	const privacy = page.getByRole('alertdialog', { name: 'Privacy policy' });
-	await privacy.getByText('I accept the Privacy policy', { exact: true }).tap();
-	await privacy.getByRole('button', { name: 'Confirm' }).tap();
+	await signInWithCode(page, email);
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 
 	const username = unique(name);

@@ -1,52 +1,67 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { BRAND } from '#lib/core/brand.ts';
+	import AppName from '#lib/features/shell/AppName.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
-	import {
-		checkPassword,
-		cleanEmail,
-		CODE_LENGTH,
-		normaliseCode,
-		PASSWORD_MAX,
-		PASSWORD_MIN
-	} from './account-protocol.ts';
+	import { cleanEmail, CODE_LENGTH, normaliseCode, PRIVACY_VERSION } from './account-protocol.ts';
 
 	/**
-	 * Signing in with a password, or with a code emailed to the address (Trevor, 2026-10-18).
-	 * "Create account" emails a code too, and the password typed here is set once the code
-	 * proves the address; the same way replaces a forgotten password.
+	 * Signing in, one question at a time (Trevor, 2026-12-18: "a single button for an email, you
+	 * click next, and it tells you to register or gives you login options"). The email comes
+	 * first; then a known address picks a code or its password, and a new one accepts the
+	 * Privacy policy and gets a code that makes the account. The code signs in as soon as its
+	 * last digit is typed. A forgotten password is replaced in Account settings once signed in.
 	 */
 	interface Props {
 		/** A message from outside the form, such as a sign-in link that didn't work. */
 		notice?: string;
+		/** Inside a sheet or a card that has its own frame and title: no wordmark or card. */
+		bare?: boolean;
 	}
 
-	let { notice = '' }: Props = $props();
+	let { notice = '', bare = false }: Props = $props();
 
-	let step = $state<'start' | 'code'>('start');
-	/** Whether the code also sets the typed password (Create account). */
-	let creating = $state(false);
+	type Step = 'email' | 'options' | 'new' | 'code' | 'password';
+	let step = $state<Step>('email');
 	let email = $state('');
+	/** The address the later steps are about, as the server knows it. */
+	let address = $state('');
+	let hasPassword = $state(false);
+	/** The code makes the account, with the Privacy policy already accepted. */
+	let creating = $state(false);
+	let accepted = $state(false);
 	let password = $state('');
 	/** Off: the session ends when the browser closes, or after a while unused. */
 	let remember = $state(true);
 	let code = $state('');
-	let sentTo = $state('');
 	let previewCode = $state<string | undefined>(undefined);
 	let error = $state('');
 	let busy = $state(false);
-	let startForm = $state<HTMLFormElement>();
-	let codeForm = $state<HTMLFormElement>();
 
-	/** Enter submits the form, as it did before (the browser checks `required` first). */
-	function submitOnEnter(form: HTMLFormElement | undefined): false {
-		form?.requestSubmit();
-		return false;
-	}
+	/** Seconds until another code may be asked for. */
+	const RESEND_AFTER_S = 45;
+	let resendIn = $state(0);
+	let timer: ReturnType<typeof setInterval> | undefined;
+	onDestroy(() => clearInterval(timer));
+
+	const id = $props.id();
+	const unavailable = $derived(account.delivery === 'unavailable');
+	const titles = $derived<Record<Step, string>>({
+		email: t('account.signIn.title'),
+		options: t('account.signIn.welcomeBack'),
+		new: t('account.signIn.createTitle'),
+		code: t('account.signIn.codeTitle'),
+		password: t('account.signIn.passwordTitle')
+	});
 
 	/** The preview line, split around the code so the code can be bold. */
 	const previewLine = $derived.by(() => {
@@ -56,8 +71,6 @@
 		);
 		return { before, after: after.join(previewCode) };
 	});
-
-	const unavailable = $derived(account.delivery === 'unavailable');
 
 	async function run(action: () => Promise<void>): Promise<void> {
 		busy = true;
@@ -71,40 +84,40 @@
 		}
 	}
 
-	function typedEmail(): string | undefined {
-		const address = cleanEmail(email);
-		if (!address) error = t('account.signIn.badEmail');
-		return address;
-	}
-
-	function signInWithPassword(event?: SubmitEvent): void {
+	function next(event?: SubmitEvent): void {
 		event?.preventDefault();
-		const address = typedEmail();
-		if (!address) return;
-		void run(async () =>
-			account.signedIn(
-				await withPrivacyConsent((accepted) =>
-					accountApi.signInWithPassword(address, password, remember, accepted)
-				)
-			)
-		);
-	}
-
-	/** Emails a code; with `create`, the code also sets the typed password. */
-	function send(create: boolean): void {
-		const address = typedEmail();
-		if (!address) return;
-		if (create && !checkPassword(password)) {
-			error = t('account.signIn.badPassword', { min: PASSWORD_MIN, max: PASSWORD_MAX });
+		const typed = cleanEmail(email);
+		if (!typed) {
+			error = t('account.signIn.badEmail');
 			return;
 		}
 		void run(async () => {
+			const found = await accountApi.lookup(typed);
+			address = typed;
+			hasPassword = found.password;
+			accepted = false;
+			step = found.account ? 'options' : 'new';
+		});
+	}
+
+	function countDown(): void {
+		clearInterval(timer);
+		resendIn = RESEND_AFTER_S;
+		timer = setInterval(() => {
+			resendIn = Math.max(0, resendIn - 1);
+			if (resendIn === 0) clearInterval(timer);
+		}, 1000);
+	}
+
+	/** Emails a code; `create` makes the account when it is typed. */
+	function send(create: boolean): void {
+		void run(async () => {
 			const sent = await accountApi.start(address);
-			sentTo = address;
 			creating = create;
 			previewCode = sent.preview?.code;
 			code = '';
 			step = 'code';
+			countDown();
 		});
 	}
 
@@ -117,23 +130,68 @@
 		}
 		void run(async () =>
 			account.signedIn(
-				await withPrivacyConsent((accepted) =>
-					accountApi.verifyCode(sentTo, typed, remember, creating ? password : undefined, accepted)
+				creating
+					? await accountApi.verifyCode(address, typed, remember, undefined, PRIVACY_VERSION)
+					: await withPrivacyConsent((ok) =>
+							accountApi.verifyCode(address, typed, remember, undefined, ok)
+						)
+			)
+		);
+	}
+
+	function signInWithPassword(event?: SubmitEvent): void {
+		event?.preventDefault();
+		void run(async () =>
+			account.signedIn(
+				await withPrivacyConsent((ok) =>
+					accountApi.signInWithPassword(address, password, remember, ok)
 				)
 			)
 		);
 	}
 
+	/** Back to the email, keeping what was typed. */
 	function changeEmail(): void {
-		step = 'start';
+		step = 'email';
 		error = '';
+		password = '';
 		previewCode = undefined;
 	}
 </script>
 
-<div class="sign-in">
-	{#if step === 'start'}
-		<form class="start" bind:this={startForm} onsubmit={signInWithPassword}>
+{#snippet who()}
+	<div class="who">
+		<Icon name="account" />
+		<span class="address" data-testid="sign-in-address">{address}</span>
+		<Button
+			variant="quiet"
+			onclick={changeEmail}
+			disabled={busy}
+			aria-label={t('account.signIn.changeEmail')}>{t('account.signIn.change')}</Button
+		>
+	</div>
+{/snippet}
+
+{#snippet keepSignedIn()}
+	<Toggle
+		label={t('account.signIn.remember')}
+		checked={remember}
+		onChange={(on) => (remember = on)}
+		disabled={busy}
+	/>
+{/snippet}
+
+<div class="auth" class:bare data-testid="sign-in">
+	{#if !bare}
+		<div class="brand">
+			<img src={BRAND.icons.small} alt="" />
+			<AppName />
+		</div>
+	{/if}
+	<h2 class:hidden={bare && step === 'email'}>{titles[step]}</h2>
+
+	{#if step === 'email'}
+		<form onsubmit={next}>
 			<TextField
 				plain
 				label={t('account.signIn.email')}
@@ -144,8 +202,84 @@
 				enterkeyhint="next"
 				required
 				disabled={unavailable || busy}
-				oncommit={() => submitOnEnter(startForm)}
 			/>
+			<div class="main">
+				<Button type="submit" variant="accent" disabled={unavailable || busy}
+					>{t('account.signIn.next')}</Button
+				>
+			</div>
+		</form>
+	{:else if step === 'options'}
+		{@render who()}
+		<div class="choices">
+			<Button align="start" icon="messages" onclick={() => send(false)} disabled={busy}
+				>{t('account.signIn.emailCode')}</Button
+			>
+			{#if hasPassword}
+				<Button align="start" icon="lock" onclick={() => (step = 'password')} disabled={busy}
+					>{t('account.signIn.usePassword')}</Button
+				>
+			{/if}
+		</div>
+		{@render keepSignedIn()}
+	{:else if step === 'new'}
+		{@render who()}
+		<p class="lead">{t('account.signIn.noAccount')}</p>
+		<div class="consent">
+			<Toggle
+				label={t('account.privacy.accept')}
+				checked={accepted}
+				onChange={(on) => (accepted = on)}
+				disabled={busy}
+			/>
+			<a href={resolve('/privacy')} target="_blank" rel="noopener">{t('account.privacy.read')}</a>
+		</div>
+		{@render keepSignedIn()}
+		<div class="main">
+			<Button variant="accent" onclick={() => send(true)} disabled={!accepted || busy}
+				>{t('account.signIn.create')}</Button
+			>
+		</div>
+	{:else if step === 'code'}
+		<form onsubmit={verify}>
+			<label class="lead" for="{id}-code">
+				{t('account.signIn.codeSentTo', { email: address })}
+			</label>
+			<div class="code">
+				<CodeField
+					id="{id}-code"
+					bind:value={code}
+					length={CODE_LENGTH}
+					group={3}
+					large
+					oneTimeCode
+					clearLabel={t('account.signIn.clearCode')}
+					oncomplete={() => verify()}
+				/>
+			</div>
+			<p class="note" data-testid="preview-code">
+				{#if previewLine}
+					{previewLine.before}<strong>{previewCode}</strong>{previewLine.after}
+				{:else}
+					{t('account.signIn.checkEmail')}
+				{/if}
+			</p>
+			<div class="row">
+				<Button variant="quiet" onclick={changeEmail} disabled={busy}
+					>{t('account.signIn.changeEmail')}</Button
+				>
+				<Button variant="quiet" onclick={() => send(creating)} disabled={busy || resendIn > 0}
+					>{resendIn > 0
+						? t('account.signIn.resendIn', {
+								time: `0:${String(resendIn).padStart(2, '0')}`
+							})
+						: t('account.signIn.resend')}</Button
+				>
+			</div>
+		</form>
+	{:else}
+		{@render who()}
+		<form onsubmit={signInWithPassword}>
 			<TextField
 				plain
 				label={t('account.signIn.password')}
@@ -153,113 +287,136 @@
 				type="password"
 				autocomplete="current-password"
 				enterkeyhint="go"
-				maxlength={PASSWORD_MAX * 2}
-				disabled={unavailable || busy}
-				oncommit={() => submitOnEnter(startForm)}
-			/>
-			<div class="remember">
-				<Toggle
-					label={t('account.signIn.remember')}
-					checked={remember}
-					onChange={(on) => (remember = on)}
-					disabled={unavailable || busy}
-				/>
-			</div>
-			<p class="note">
-				{unavailable
-					? t('account.signIn.unavailable')
-					: t('account.signIn.howItWorks', { length: CODE_LENGTH })}
-			</p>
-			<div class="buttons">
-				<Button variant="quiet" onclick={() => send(true)} disabled={unavailable || busy}
-					>{t('account.signIn.create')}</Button
-				>
-				<Button variant="quiet" onclick={() => send(false)} disabled={unavailable || busy}
-					>{t('account.signIn.emailCode')}</Button
-				>
-				<Button type="submit" variant="accent" disabled={unavailable || busy}
-					>{t('account.signIn.submit')}</Button
-				>
-			</div>
-		</form>
-	{:else}
-		<form class="code" bind:this={codeForm} onsubmit={verify}>
-			<TextField
-				plain
-				label={t('account.signIn.codeSentTo', { email: sentTo })}
-				bind:value={code}
-				inputmode="numeric"
-				autocomplete="one-time-code"
-				maxlength={CODE_LENGTH + 2}
 				required
 				disabled={busy}
-				oncommit={() => submitOnEnter(codeForm)}
 			/>
-			<p class="note" data-testid="preview-code">
-				{#if previewLine}
-					{previewLine.before}<strong>{previewCode}</strong>{previewLine.after}
-				{:else if creating}
-					{t('account.signIn.checkEmailCreate')}
-				{:else}
-					{t('account.signIn.checkEmail')}
-				{/if}
-			</p>
-			<div class="buttons">
-				<Button variant="quiet" onclick={changeEmail} disabled={busy}
-					>{t('account.signIn.changeEmail')}</Button
-				>
-				<Button variant="quiet" onclick={() => send(creating)} disabled={busy}
-					>{t('account.signIn.resend')}</Button
-				>
+			{@render keepSignedIn()}
+			<div class="main">
 				<Button type="submit" variant="accent" disabled={busy}>{t('account.signIn.submit')}</Button>
+			</div>
+			<div class="row center">
+				<Button variant="quiet" onclick={() => send(false)} disabled={busy}
+					>{t('account.signIn.forgot')}</Button
+				>
 			</div>
 		</form>
 	{/if}
-	<!-- Always there, so an error never moves the buttons. -->
-	<p class="error" role="status">{error || notice}</p>
+	<!-- Always there, so an error never moves what is above it. -->
+	<p class="error" role="status">
+		{unavailable && step === 'email' ? t('account.signIn.unavailable') : error || notice}
+	</p>
 </div>
 
 <style>
-	.sign-in {
+	.auth {
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-3);
+		inline-size: 100%;
+		max-inline-size: 26rem;
+		justify-self: center;
+		margin-block-start: clamp(var(--space-2), 6vh, calc(8 * var(--u)));
+		padding: var(--space-4);
+		border: var(--card-border);
+		border-radius: calc(var(--card-radius) * 1.6);
+		background: var(--card-background);
+		box-sizing: border-box;
+	}
+	.auth.bare {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		max-inline-size: none;
+		justify-self: stretch;
 	}
 	form {
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-3);
 	}
-	/* The address can be long and unbroken. */
-	form :global(.text-field > span) {
+	.brand {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-2);
+		font-size: 1.25rem;
+	}
+	.brand img {
+		inline-size: 2.25em;
+		block-size: 2.25em;
+		border-radius: 22%;
+	}
+	h2 {
+		margin: 0;
+		text-align: center;
+		font-size: 1.5rem;
+		line-height: 1.2;
+	}
+	h2.hidden {
+		display: none;
+	}
+	p {
+		margin: 0;
+	}
+	.lead {
+		text-align: center;
+		font-family: var(--font-account);
+		line-height: 1.45;
 		overflow-wrap: anywhere;
 	}
-	/* Full width on a phone; on a computer, sized to what goes in them. */
-	.start :global(.clearable),
-	.remember {
-		max-width: 28rem;
+	.address {
+		flex: 1;
+		min-inline-size: 0;
+		font-family: var(--font-account);
+		overflow-wrap: anywhere;
 	}
-	.code :global(.clearable) {
-		max-width: 12rem;
+	/* The email as one quiet pill, with its way back to change it. */
+	.who {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+		border: var(--card-border);
+		border-radius: 999rem; /* px-ok: a pill's ends are round at any size */
+		background: var(--surface-selected);
 	}
-	.code :global(input) {
-		letter-spacing: 0.3em;
-		font-variant-numeric: tabular-nums;
+	.main :global(.button),
+	.choices :global(.button) {
+		inline-size: 100%;
+		min-block-size: calc(3.5 * var(--u));
 	}
-	/* Two lines reserved, so the two steps and their notes keep the same height. */
+	.choices {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.consent {
+		display: grid;
+		gap: var(--space-1);
+	}
+	.consent a {
+		justify-self: start;
+		color: var(--heading);
+	}
+	.code {
+		display: grid;
+	}
 	.note {
-		min-height: 2lh;
-		margin: 0;
+		min-block-size: 2lh;
+		text-align: center;
 		color: var(--on-surface-muted);
 		font-family: var(--font-account);
 	}
-	.buttons {
+	.row {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
+		align-items: center;
+		justify-content: space-between;
 		gap: var(--space-2);
 	}
+	.row.center {
+		justify-content: center;
+	}
 	.error {
-		min-height: 2lh;
-		margin: 0;
+		min-block-size: 1lh;
+		text-align: center;
 		color: var(--evil-text);
 		font-family: var(--font-account);
 		overflow-wrap: anywhere;
