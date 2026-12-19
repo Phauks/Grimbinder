@@ -4,6 +4,7 @@
  */
 import { makeRoomCode, normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
+import { parseRoomScriptPath } from '../src/lib/core/sync/own-files.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { withAccount } from './room-accounts.ts';
@@ -43,7 +44,10 @@ export async function handleRoom(
 		}
 		return new Response('No free room code', { status: 503 });
 	}
-	const image = parseRoomImagePath(url.pathname) ?? parseRoomArtPath(url.pathname);
+	const image =
+		parseRoomImagePath(url.pathname) ??
+		parseRoomArtPath(url.pathname) ??
+		parseRoomScriptPath(url.pathname);
 	if (image) {
 		const code = normaliseRoomCode(image.code);
 		if (!code) return new Response('Invalid room code', { status: 400 });

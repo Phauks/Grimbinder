@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { RoomArt } from '#lib/core/sync/room-art.ts';
+	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { KIND_ICON } from '#lib/features/workshop/workshop-text.ts';
@@ -16,14 +16,14 @@
 		inspect,
 		showState = true
 	}: {
-		files: readonly RoomArt[];
-		inspect: (file: RoomArt) => void;
+		files: readonly OwnFile[];
+		inspect: (file: OwnFile) => void;
 		showState?: boolean;
 	} = $props();
 
-	const facts = (file: RoomArt) =>
+	const facts = (file: OwnFile) =>
 		[
-			t('workshop.kind.art-pack'),
+			t(`workshop.kind.${file.kind}`),
 			file.own && formatBytes(file.own.bytes),
 			file.own?.pictures === 1
 				? t('room.own.onePicture')
@@ -39,7 +39,7 @@
 <ul class="rows" data-testid="room-own-files">
 	{#each files as file (file.hash)}
 		<li class="row">
-			<span class="icon"><Icon name={KIND_ICON['art-pack']} /></span>
+			<span class="icon"><Icon name={KIND_ICON[file.kind]} /></span>
 			<button type="button" class="what" onclick={() => inspect(file)}>
 				<span class="name">{file.name}</span>
 				<span class="muted">{facts(file)}</span>

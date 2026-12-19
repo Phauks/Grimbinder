@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { RoomArt } from '#lib/core/sync/room-art.ts';
+	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 	import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
@@ -34,13 +34,13 @@
 		code: string;
 		title?: string;
 		needs: readonly RoomNeed[];
-		own?: readonly RoomArt[];
+		own?: readonly OwnFile[];
 		onDone?: () => void;
 	} = $props();
 
 	let busy = $state(false);
 	let trust = $state(false);
-	let inspecting = $state<RoomArt>();
+	let inspecting = $state<OwnFile>();
 	const blocked = $derived(busy || (own.length > 0 && !trust));
 
 	$effect(() => {
