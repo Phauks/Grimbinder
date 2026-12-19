@@ -45,6 +45,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PictureHosts from './PictureHosts.svelte';
+	import ReplaceDialog from './ReplaceDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
@@ -57,7 +58,7 @@
 		setHidden,
 		takeDown
 	} from './workshop-api.ts';
-	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
+	import { addDownload, libraryVersion, ReplaceError } from './workshop-library.svelte.ts';
 	import { countLabel, gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
 
 	/**
@@ -75,6 +76,8 @@
 	let sharing = $state(false);
 	/** Its author or an admin takes it down, after typing its name. */
 	let takingDown = $state(false);
+	/** What a download would replace in the Library, until the person says it may. */
+	let replacing = $state<string | undefined>();
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
@@ -242,23 +245,24 @@
 	const date = (at: number) => intl.date(at, { dateStyle: 'medium' });
 
 	/** Adds it, and what it needs unless switched off, to the Library: needs first. */
-	async function download(): Promise<boolean> {
+	async function download(replace = false): Promise<boolean> {
 		if (!item || busy) return false;
 		busy = true;
 		try {
 			for (const need of withNeeds ? missing : []) {
-				await addDownload(need.kind, await downloadItem(need.id));
+				await addDownload(need.kind, await downloadItem(need.id), replace);
 			}
 			const got = await downloadItem(item.id);
 			// A background keeps the settings changed on this page.
 			const file =
 				item.kind === 'background' && scene ? { ...(got.file as object), scene } : got.file;
-			await addDownload(item.kind, { ...got, file });
+			await addDownload(item.kind, { ...got, file }, replace);
 			page = page && { ...page, item: { ...item, downloads: item.downloads + 1 } };
 			toast(t('workshop.downloaded'));
 			return true;
 		} catch (e) {
-			toast(t('workshop.downloadFailed'), errorMessage(e));
+			if (e instanceof ReplaceError) replacing = e.existing;
+			else toast(t('workshop.downloadFailed'), errorMessage(e));
 			return false;
 		} finally {
 			busy = false;
@@ -604,9 +608,9 @@
 <ConfirmDialog
 	bind:open={updating}
 	title={t('workshop.updateTitle', { name: item?.name ?? '' })}
+	description={t('workshop.updateBody', { version: have ?? 0 })}
 	onConfirm={() => void download()}
 >
-	<p class="what-new">{t('workshop.updateBody', { version: have ?? 0 })}</p>
 	<ol class="rows" data-testid="workshop-whats-new">
 		{#each newer as version (version.version)}
 			<li class="version">
@@ -618,16 +622,17 @@
 	</ol>
 </ConfirmDialog>
 
+<ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />
+
 <ConfirmDialog
 	bind:open={takingDown}
 	title={t('workshop.takeDownTitle', { name: item?.name ?? '' })}
 	danger
 	disabled={busy}
 	confirmPhrase={item?.name ?? ''}
+	description={t('workshop.takeDownText')}
 	onConfirm={() => void confirmTakeDown()}
->
-	<p>{t('workshop.takeDownText')}</p>
-</ConfirmDialog>
+/>
 
 <Dialog bind:open={sharing} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
@@ -697,9 +702,6 @@
 		border: var(--card-border);
 		font-size: 0.85em;
 		white-space: nowrap;
-	}
-	.what-new {
-		margin: 0 0 var(--space-2);
 	}
 	.about {
 		margin: 0;

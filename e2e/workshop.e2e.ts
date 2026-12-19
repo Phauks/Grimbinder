@@ -821,3 +821,36 @@ test(
 		);
 	}
 );
+
+// Security review W6 (2026-12-18): a download never silently replaces something else the Library
+// keeps under the same id; it asks first.
+test('a download asks before replacing another rule with the same id', async ({ browser }) => {
+	const author = await signedIn(browser, 'twin');
+	const mark = `${Date.now() % 100000}`;
+	const first = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule(`twin-${mark}`, `First Twin ${mark}`, [])
+	);
+	const second = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule(`twin-${mark}`, `Second Twin ${mark}`, [])
+	);
+
+	const { page } = await signedIn(browser, 'collector');
+	await page.goto(`/workshop/${first.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.goto(`/workshop/${second.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	const ask = page.getByRole('alertdialog', { name: `Replace First Twin ${mark}?` });
+	await expect(ask).toBeVisible();
+	await ask.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+});
