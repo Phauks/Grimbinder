@@ -2,8 +2,9 @@
  * The game this device had open last, whichever way it was played (Trevor, 2026-11-06: the
  * last active game at the top of the sidebar): the newest of the games Join game lists, so
  * the two never disagree. A Storyteller's saved game still being played (newest save), a
- * room this phone joined (when it last opened it) or a players-only town (when /play last
- * showed it).
+ * room this phone joined (when it last opened it), a players-only town (when /play last
+ * showed it) or a game played without a board still going on this device (when it last moved
+ * on).
  */
 import { resolve } from '$app/paths';
 import type { GameId } from '#lib/core/model/index.ts';
@@ -20,6 +21,8 @@ import {
 	type PlayersOnlyGame
 } from '#lib/features/player/players-only-games.svelte.ts';
 import { recentRooms } from '#lib/features/room/recent-rooms.ts';
+import { tablePlayCard, tablePlayHref } from '#lib/features/history/table-play-links.ts';
+import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -33,7 +36,8 @@ export type LastGame =
 			line: string;
 	  }
 	| { kind: 'room'; at: number; code: string; town: boolean; name?: string }
-	| { kind: 'local'; at: number; game: PlayersOnlyGame };
+	| { kind: 'local'; at: number; game: PlayersOnlyGame }
+	| { kind: 'table'; at: number; play: TablePlay };
 
 /** The newest of each list's first game. */
 export function newestGame(candidates: (LastGame | undefined)[]): LastGame | undefined {
@@ -82,6 +86,11 @@ async function localCandidate(): Promise<LastGame | undefined> {
 	return game && { kind: 'local', at: game.visit.at, game };
 }
 
+function tableCandidate(): LastGame | undefined {
+	const play = tablePlays().find((p) => tablePlayHref(p.game));
+	return play && { kind: 'table', at: play.at, play };
+}
+
 /** Which game it is, and when it was last played: hiding lasts until it is played again. */
 export function lastGameId(game: LastGame): string {
 	const id =
@@ -89,7 +98,9 @@ export function lastGameId(game: LastGame): string {
 			? game.gameId
 			: game.kind === 'room'
 				? game.code
-				: game.game.visit.key;
+				: game.kind === 'table'
+					? game.play.game
+					: game.game.visit.key;
 	return `${game.kind}:${id}:${game.at}`;
 }
 
@@ -101,7 +112,7 @@ let running: Promise<void> | undefined;
 async function find(): Promise<void> {
 	try {
 		const [storyteller, local] = await Promise.all([storytellerCandidate(), localCandidate()]);
-		const newest = newestGame([storyteller, roomCandidate(), local]);
+		const newest = newestGame([storyteller, roomCandidate(), local, tableCandidate()]);
 		// Hidden from the menu (its ⋯ Hide): nothing shows until another game is played.
 		current = newest && readStored(HIDDEN_KEY) === lastGameId(newest) ? undefined : newest;
 	} catch (e) {
@@ -133,6 +144,7 @@ export function lastGameHref(game: LastGame): string | undefined {
 		return game.town
 			? resolve('/town/[code]', { code: game.code })
 			: resolve('/join/[code]', { code: game.code });
+	if (game.kind === 'table') return tablePlayHref(game.play.game);
 	return undefined;
 }
 
@@ -159,6 +171,7 @@ export function lastGameCard(
 			line: formatRoomCode(game.code),
 			when: game.town ? `${at} · ${t('room.town.title')}` : at
 		};
+	if (game.kind === 'table') return { ...tablePlayCard(game.play), when: at };
 	const logo = scriptLogo(game.game.script);
 	return {
 		name: game.game.script.name,

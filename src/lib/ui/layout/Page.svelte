@@ -1,10 +1,12 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import { fitWords } from '#lib/ui/fit-words.ts';
 	import { oneRow } from '#lib/ui/one-row.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Menu from '#lib/ui/primitives/Menu.svelte';
 
 	interface Props {
 		/** The page's one `<h1>`; every page has one, so screen readers can find it. */
@@ -13,13 +15,15 @@
 		hideTitle?: boolean;
 		/** Before the title, in the same heading (the locked draw's script logo). */
 		lead?: Snippet;
-		/** Buttons at the end of the title row; on a narrow page, in their own row under it. */
-		actions?: Snippet;
 		/**
-		 * The actions are a few icon buttons, small enough to stay at the end of the title's row
-		 * at every width (Trevor, 2026-10-19: the bag's cog and Share beside "Draw").
+		 * The page's own buttons at the end of the title's row, at every width (Trevor,
+		 * 2026-12-18: "A, icons on the title row"): icon buttons only, three at most, each for
+		 * the page as a whole (Save, Share, Download, Refresh). A drop-down, a search or a text
+		 * button belongs in the page, beside what it acts on; the rest goes in `more`.
 		 */
-		iconActions?: boolean;
+		actions?: Snippet;
+		/** The page's other actions, in a ⋯ menu after `actions`. */
+		more?: ComponentProps<typeof Menu>['items'];
 		/**
 		 * The title on its own line under the action row, so a row of player controls and the
 		 * hamburger never squeeze it (Trevor, 2026-10-26: "move the script name down from the
@@ -69,7 +73,7 @@
 		hideTitle = false,
 		lead,
 		actions,
-		iconActions = false,
+		more,
 		titleBelow = false,
 		actionSlots,
 		subtitle,
@@ -98,15 +102,13 @@
 		observer.observe(node, { childList: true, subtree: true, characterData: true });
 		return () => observer.disconnect();
 	};
-	// A row of text buttons goes under the band on a phone; icon buttons stay on the title's row.
-	const buttonsBelow = $derived(!titleBelow && !iconActions && !!actions);
 </script>
 
 <!--
 	The frame of every page reached from the sidebar (Trevor, 2026-10-17): one width and gutter
 	with no narrower variant, so About and Support match Roadmap and Changelog (Trevor, 2026-10-26);
-	the title row with its actions at the end (under the title on a phone), then an optional
-	toolbar, then the content.
+	the title row with its icon buttons and ⋯ at the end at every width (Trevor, 2026-12-18), then
+	an optional toolbar, then the content.
 	No Back button: the sidebar navigates. Overlays (dialogs, sheets) go beside it, not inside.
 -->
 {#snippet heading()}
@@ -117,7 +119,7 @@
 <main class="page" class:wide class:fill>
 	<PageMenuButton show={showMenu} />
 	<div class="head" class:visually-hidden={hideTitle}>
-		<header class="head-grid" class:buttons-below={buttonsBelow}>
+		<header class="head-grid">
 			{#if !hideTitle}<span
 					class="head-band"
 					class:with-subtitle={!!subtitle && !blankSubtitle}
@@ -143,12 +145,13 @@
 				>
 					{#if showMenu && !hideTitle}<span class="menu-room" aria-hidden="true"></span>{/if}
 					{@render heading()}
-					{#if actions}<div class="actions" data-testid="page-actions">
-							{@render actions()}
+					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
+							{#if actions}{@render actions()}{/if}
+							{#if more?.length}<Menu label={t('common.morePageActions')} items={more} />{/if}
 						</div>{/if}
 				</div>
 			{:else}
-				<div class="title-row" data-icon-actions={iconActions ? '' : undefined}>
+				<div class="title-row" data-icon-row="">
 					{#if showMenu && !hideTitle}
 						<div class="start">
 							<span class="menu-room" aria-hidden="true"></span>
@@ -157,8 +160,9 @@
 					{:else}
 						{@render heading()}
 					{/if}
-					{#if actions}<div class="actions" data-testid="page-actions">
-							{@render actions()}
+					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
+							{#if actions}{@render actions()}{/if}
+							{#if more?.length}<Menu label={t('common.morePageActions')} items={more} />{/if}
 						</div>{/if}
 				</div>
 			{/if}
@@ -253,23 +257,7 @@
 	.head-band.with-subtitle {
 		grid-row: 1 / 3;
 	}
-	/* Text buttons: their own row under the band on a phone, a full gap below the title. */
-	.buttons-below > .title-row {
-		display: contents;
-	}
-	.buttons-below > .title-row > :global(*) {
-		grid-row: 1;
-		grid-column: full;
-	}
-	.buttons-below > .title-row > .actions {
-		grid-row: 3;
-		margin-top: var(--space-4);
-	}
-	/*
-	 * A narrow page (phones): the actions get their own row under the title, so a wide button
-	 * can never squeeze the title into a column that breaks its words. Decided by the page's
-	 * width alone, never by how wide the buttons happen to be.
-	 */
+	/* The title, then the page's icon buttons at the end of its row, at every width. */
 	.title-row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -305,13 +293,13 @@
 		align-items: center;
 		gap: var(--space-2);
 	}
-	.title-row[data-icon-actions] {
+	.title-row[data-icon-row] {
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 	}
 	/* Icon buttons side by side, their tap targets touching: the icons keep the space between
-	   them, so six still leave the title its line on a phone (the draw, Trevor 2026-11-06). */
-	.title-row[data-icon-actions] .actions {
+	   them, so the title keeps its line on a phone (the draw, Trevor 2026-11-06). */
+	.title-row[data-icon-row] .actions {
 		gap: 0;
 		flex-wrap: nowrap;
 		justify-content: flex-end;
@@ -325,21 +313,6 @@
 		}
 		.actions {
 			justify-content: flex-end;
-		}
-		.buttons-below {
-			grid-template-columns:
-				[full-start] minmax(calc(20 * var(--u)), 1fr)
-				minmax(0, auto) [full-end];
-			align-items: center;
-			column-gap: var(--space-3);
-		}
-		.buttons-below > .title-row > :global(*) {
-			grid-column: 1;
-		}
-		.buttons-below > .title-row > .actions {
-			grid-row: 1;
-			grid-column: 2;
-			margin-top: 0;
 		}
 	}
 	/*

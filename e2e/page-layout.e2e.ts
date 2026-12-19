@@ -37,3 +37,50 @@ test('the band is as tall on Join and the Library as on a page with only a title
 	expect(await bandHeight('/join', 'Join game')).toBeCloseTo(about, 0);
 	expect(await bandHeight('/library', 'Library')).toBeCloseTo(about, 0);
 });
+
+// Trevor (2026-12-18, "A: icons on the title row"): a page's header holds icon buttons only,
+// three at most and ⋯ for the rest, on the title's row at every width. A drop-down, a search
+// or a text button belongs in the page, so the band is one row everywhere.
+test('every header keeps three icon buttons at most, on the title row', async ({ page }) => {
+	const pages: [string, string][] = [
+		['/library', 'Library'],
+		['/build-script', 'Script builder'],
+		['/build-character', 'Character builder'],
+		['/build-mode', 'Mode builder'],
+		['/scripts', 'Search'],
+		['/reports', 'Reports'],
+		['/test-room', 'Test room'],
+		['/accounts', 'Accounts'],
+		['/live-games', 'Live games'],
+		['/game-history', 'Game history']
+	];
+	await page.goto('/about');
+	const band = (await page.getByRole('main').locator('.head-band').boundingBox())!.height;
+	for (const [path, title] of pages) {
+		await page.goto(path);
+		const heading = page.getByRole('heading', { level: 1, name: title });
+		await expect(heading).toBeVisible();
+		const main = page.getByRole('main');
+		expect(
+			(await main.locator('.head-band').boundingBox())!.height,
+			`${path}: band as tall as About's`
+		).toBeCloseTo(band, 0);
+		// Buttons people see: a hidden file input or drop box in the row isn't one.
+		const actions = main.getByTestId('page-actions').locator('button').filter({ visible: true });
+		const count = await actions.count();
+		const more = await main
+			.getByTestId('page-actions')
+			.getByRole('button', { name: 'More actions' })
+			.count();
+		expect(count - more, `${path}: icon buttons before ⋯`).toBeLessThanOrEqual(3);
+		const row = (await heading.boundingBox())!;
+		for (let i = 0; i < count; i++) {
+			const button = actions.nth(i);
+			expect((await button.innerText()).trim(), `${path}: an icon, not words`).toBe('');
+			const box = (await button.boundingBox())!;
+			const middle = box.y + box.height / 2;
+			expect(middle, `${path}: on the title's row`).toBeGreaterThan(row.y);
+			expect(middle, `${path}: on the title's row`).toBeLessThan(row.y + row.height);
+		}
+	}
+});

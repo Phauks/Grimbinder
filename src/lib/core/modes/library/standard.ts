@@ -20,13 +20,7 @@ export const STANDARD: GameMode = {
 	name: 'Standard',
 	games: everyGame(),
 	about: standardAbout('Blood on the Clocktower'),
-	sources: [
-		{
-			title: 'Setup (Blood on the Clocktower wiki)',
-			url: 'https://wiki.bloodontheclocktower.com/Setup'
-		},
-		{ title: 'Blood on the Clocktower', url: TPI }
-	],
+	sources: [{ title: 'Blood on the Clocktower', url: TPI }],
 	authors: [{ title: 'The Pandemonium Institute', url: TPI }],
 	setup: {}
 };

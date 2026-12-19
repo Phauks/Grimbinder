@@ -10,6 +10,7 @@ import {
 } from './new-game.ts';
 import { chooseExecution, startExecution } from './execution.ts';
 import { tapStartGame } from './start-game.ts';
+import { BOTC_VERSION } from './shell.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -55,7 +56,7 @@ test(
 				format: 2,
 				id: 'later-buffet',
 				name: 'Later Buffet',
-				games: [{ id: 'botc', version: 7 }],
+				games: [{ id: 'botc', version: BOTC_VERSION + 1 }],
 				sources: [],
 				setup: { assignment: { kind: 'bag' } }
 			})
@@ -67,7 +68,7 @@ test(
 		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
-			'Blood on the Clocktower, version 7 (this app plays version 6)'
+			`Blood on the Clocktower, version ${BOTC_VERSION + 1} (this app plays version ${BOTC_VERSION})`
 		);
 	}
 );

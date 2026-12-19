@@ -12,7 +12,7 @@
 
 	/**
 	 * The day timer's starting time per living player, in seconds (Trevor, 2026-10-19: default
-	 * 30). One row for Settings › Storyteller and the timer's own sheet. An untouched timer
+	 * 30). One row for Settings › Hosting and the timer's own sheet. An untouched timer
 	 * follows it at once. A game keeps its own (game-settings.ts): the timer's sheet and Game
 	 * settings change only that game (`game`), Settings the default for new games too.
 	 */

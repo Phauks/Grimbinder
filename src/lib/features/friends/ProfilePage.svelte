@@ -7,6 +7,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { fetchJson } from '#lib/ui/fetch.ts';
 	import AddFriendDialog from './AddFriendDialog.svelte';
 	import FriendRows from './FriendRows.svelte';
@@ -74,12 +75,12 @@
 	{#snippet actions()}
 		{#if account.status === 'signed-in'}
 			<!-- Kept in place, disabled, for yourself and friends, so nothing moves once they load. -->
-			<Button
+			<IconButton
 				icon="add"
-				variant="quiet"
+				label={t('friends.add')}
 				disabled={!profile || own || known !== false}
-				onclick={() => (adding = true)}>{t('friends.add')}</Button
-			>
+				onclick={() => (adding = true)}
+			/>
 		{/if}
 	{/snippet}
 	<ErrorBoundary area="friends">

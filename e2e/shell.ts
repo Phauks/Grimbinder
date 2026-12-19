@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 
@@ -50,3 +51,11 @@ export async function expectWayBack(page: Page) {
 		.poll(() => ways.evaluateAll((all) => all.some((el) => !el.matches(':disabled'))))
 		.toBe(true);
 }
+
+/**
+ * Blood on the Clocktower's ruleset version today, for a mode file a test writes "for the current
+ * rules": the version goes up whenever its file changes.
+ */
+export const BOTC_VERSION: number = JSON.parse(
+	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
+).version;

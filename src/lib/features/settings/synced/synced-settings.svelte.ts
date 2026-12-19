@@ -47,7 +47,7 @@ accountSync.register(KIND, {
 
 const live = (): SyncedValues =>
 	syncedValues(
-		preferences.current,
+		preferences.stored,
 		boardLooks.current,
 		stepFocus.current,
 		defaultBackground.current
@@ -126,8 +126,8 @@ class SyncedSettings {
 	async #apply(values: SyncedValues): Promise<void> {
 		this.#applying = true;
 		try {
-			const next = withSynced(preferences.current, boardLooks.current, values);
-			preferences.update(next.preferences);
+			const next = withSynced(preferences.stored, boardLooks.current, values);
+			preferences.replace(next.preferences);
 			boardLooks.update(next.boardLooks);
 			stepFocus.update(next.stepFocus);
 			const here = defaultBackground.current;

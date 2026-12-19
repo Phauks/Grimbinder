@@ -15,6 +15,7 @@ export const common = {
 	'common.putDown': 'Put down',
 	'common.aboutReminder': 'About this reminder',
 	'common.moreReminderActions': 'More reminder actions',
+	'common.morePageActions': 'More actions',
 	'common.reminderNumber': 'Number',
 	'common.reminderRun': 'Token',
 	'common.hideContents': 'Hide contents',
