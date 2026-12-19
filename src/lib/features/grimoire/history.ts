@@ -13,6 +13,8 @@ import { slot, splitSlots } from '#lib/features/characters/slots.ts';
 import { causeCharacter, causeLabel } from './board.ts';
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
+import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 
 export type HistoryPart =
 	/** Words; `seats` are the seats they name (History's filter, Trevor 2026-10-19). */
@@ -177,8 +179,10 @@ function describeEvent(
 		case 'AlignmentSet':
 			return [seatPart(before, event.seatId), text(` is now ${event.alignment}`)];
 		case 'DeathSet': {
-			const traveller =
-				characters.get(before?.seats[event.seatId]?.characterId ?? '')?.type === 'traveller';
+			const traveller = joinsGame(
+				rulesetOf(after.script),
+				characters.get(before?.seats[event.seatId]?.characterId ?? '')?.type
+			);
 			return event.dead
 				? [
 						seatPart(before, event.seatId),
@@ -189,8 +193,10 @@ function describeEvent(
 				: [seatPart(before, event.seatId), text(' is alive again')];
 		}
 		case 'DeathCauseSet': {
-			const traveller =
-				characters.get(before?.seats[event.seatId]?.characterId ?? '')?.type === 'traveller';
+			const traveller = joinsGame(
+				rulesetOf(after.script),
+				characters.get(before?.seats[event.seatId]?.characterId ?? '')?.type
+			);
 			return [
 				seatPart(before, event.seatId),
 				text(': cause of death '),
