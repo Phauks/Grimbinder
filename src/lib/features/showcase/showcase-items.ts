@@ -378,6 +378,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.account',
 				line: 'showcase.accountLine',
 				target: { page: '/account' }
+			},
+			{
+				id: 'api-keys',
+				icon: 'account',
+				title: 'showcase.apiKeys',
+				line: 'showcase.apiKeysLine',
+				target: { page: '/account/api-keys' }
 			}
 		]
 	}

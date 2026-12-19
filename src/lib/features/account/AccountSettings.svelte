@@ -334,6 +334,20 @@
 						{/if}
 					</PageSection>
 
+					<!-- Keys for apps, scripts and AI agents have a page of their own (Trevor, 2026-12-19:
+					     "Should we have a special subpage for this? Feels important"). -->
+					<PageSection title={t('apiKeys.title')} card>
+						<div class="rows">
+							<SettingRow label={t('apiKeys.title')} description={t('apiKeys.cardLine')}>
+								{#snippet control()}<Button
+										variant="quiet"
+										href={resolve('/account/api-keys')}
+										aria-label={t('apiKeys.title')}>{t('apiKeys.open')}</Button
+									>{/snippet}
+							</SettingRow>
+						</div>
+					</PageSection>
+
 					<PageSection title={t('account.data.title')} card>
 						<div class="rows">
 							<SettingRow
