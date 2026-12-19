@@ -124,8 +124,6 @@ export const account = {
 	'account.data.confirmTitle': 'Delete your account?',
 	'account.data.confirmText':
 		"This deletes your account and every script saved to your profile, and signs out all your devices. Scripts and games saved on this device stay here. This can't be undone.",
-	'account.data.typeBelow': 'To confirm, type:',
-	'account.data.typeToConfirm': 'Type {phrase} to confirm',
 	'account.data.keep': 'Keep my account',
 	'account.data.deleted': 'Your account and all its data were deleted',
 

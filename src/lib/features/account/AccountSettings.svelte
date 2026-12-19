@@ -11,7 +11,6 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
-	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { loadMine, myPublished } from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { accountApi } from './account-api.ts';
@@ -40,11 +39,7 @@
 	 * Deleting needs the account ID typed out (Trevor, 2026-10-18), ignoring case and spaces
 	 * around it; older accounts' long ids can be pasted from the ID row's copy button.
 	 */
-	let typed = $state('');
 	const deletePhrase = $derived(account.user?.id ?? '');
-	const deleteTyped = $derived(
-		deletePhrase !== '' && typed.trim().toLowerCase() === deletePhrase.toLowerCase()
-	);
 
 	const deviceName = (session: DeviceSession) =>
 		session.current ? t('account.devices.thisDevice', { device: session.device }) : session.device;
@@ -191,7 +186,6 @@
 		});
 
 	function askDelete(): void {
-		typed = '';
 		confirmDelete = true;
 		void loadMine();
 	}
@@ -424,7 +418,8 @@
 	bind:open={confirmDelete}
 	title={t('account.data.confirmTitle')}
 	danger
-	disabled={busy || !deleteTyped}
+	disabled={busy}
+	confirmPhrase={deletePhrase}
 	onConfirm={deleteAccount}
 >
 	<p>{t('account.data.confirmText')}</p>
@@ -436,23 +431,6 @@
 			{#each published as item (item.id)}<li>{item.name}</li>{/each}
 		</ul>
 	{/if}
-	<!-- The phrase on its own line, in plain text: field labels are set in capitals. -->
-	<p class="phrase-intro">{t('account.data.typeBelow')}</p>
-	<p class="phrase">{deletePhrase}</p>
-	<TextField
-		plain
-		hideLabel
-		label={t('account.data.typeToConfirm', { phrase: deletePhrase })}
-		bind:value={typed}
-		autocomplete="off"
-		spellcheck={false}
-		disabled={busy}
-		oncommit={() => {
-			if (!deleteTyped) return false;
-			confirmDelete = false;
-			void deleteAccount();
-		}}
-	/>
 </ConfirmDialog>
 
 <style>
@@ -564,13 +542,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-	.phrase-intro {
-		margin: var(--space-2) 0 0;
-	}
-	.phrase {
-		margin: 0 0 var(--space-2);
-		font-weight: bold;
-		overflow-wrap: anywhere;
 	}
 </style>
