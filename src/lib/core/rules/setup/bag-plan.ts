@@ -36,7 +36,7 @@ import {
 } from './bag-characters.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { dealtRange, joinsBeyondTable, joinsGame } from '#lib/core/data/ruleset/ports.ts';
+import { dealtRange, joinsBeyondTable, joinsGame, typeRole } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 /** Copies of each selected character (a missing id or 0 is not selected). */
@@ -95,6 +95,8 @@ export interface BagPlanInput {
 	standIns?: Readonly<Record<CharacterId, CharacterId>>;
 	/** A number in [0, 1); used only to suggest stand-ins. Defaults to the first option. */
 	random?: () => number;
+	/** The game being played, for which types are its rules (`isRuleCharacter`). */
+	ruleset?: Ruleset;
 }
 
 /**
@@ -123,8 +125,9 @@ export function standInKind(
 	return undefined;
 }
 
-export function isRuleCharacter(type: CharacterType): boolean {
-	return type === 'fabled' || type === 'loric';
+/** Whether `type` is a rule of the game (Clocktower's Fabled and Loric), never dealt (`typeRole`). */
+export function isRuleCharacter(type: CharacterType, ruleset: Ruleset = BOTC): boolean {
+	return typeRole(ruleset, type) === 'rule';
 }
 
 /** The selected ids, each repeated by its copies, in script order then any others. */
@@ -165,7 +168,7 @@ export function planBag(input: BagPlanInput): BagPlan {
 			});
 			continue;
 		}
-		if (isRuleCharacter(character.type)) {
+		if (isRuleCharacter(character.type, input.ruleset)) {
 			issues.push({
 				code: 'rule-character',
 				message: `${character.name} is a rule character, not dealt to a player: add it to the grimoire instead.`,
@@ -453,13 +456,14 @@ export interface SelectionCheckInput extends SelectionAnalysisInput {
  */
 export function selectionProblems(input: SelectionCheckInput): string[] {
 	const analysis = analyseSelection(input);
+	const ruleset = rulesetOf(input.script);
 	const plan = planBag({
 		selection: input.selection,
 		scriptCharacters: input.scriptCharacters,
-		lookup: input.lookup
+		lookup: input.lookup,
+		ruleset
 	});
 	const ids = selectedIds(input.selection, input.scriptOrder);
-	const ruleset = rulesetOf(input.script);
 	const travellers = ids.filter((id) => joinsGame(ruleset, input.lookup(id)?.type)).length;
 	return [
 		...analysis.warnings.filter((w) => INVALID.has(w.code)).map((w) => w.message),

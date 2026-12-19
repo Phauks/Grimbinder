@@ -7,7 +7,7 @@
 import type { Alignment, Character, CharacterId, CharacterType } from '#lib/core/data/index.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
+import { joinsGame, typeRole } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from './characters.ts';
 import type {
 	Game,
@@ -161,6 +161,14 @@ export function typeOf(
  */
 export function typeJoins(game: Pick<Game, 'script'>, type: string | undefined): boolean {
 	return joinsGame(rulesetOf(game.script), type);
+}
+
+/**
+ * Whether characters of `type` are rules of the game being played, held on the game and never
+ * seated (Clocktower's Fabled and Loric), from its type's role (`typeRole`).
+ */
+export function typeIsRule(game: Pick<Game, 'script'>, type: string | undefined): boolean {
+	return typeRole(rulesetOf(game.script), type) === 'rule';
 }
 
 /**
