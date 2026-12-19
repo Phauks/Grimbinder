@@ -1,3 +1,4 @@
+import { SITE_URL } from '#lib/core/brand.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	contentKeys,
@@ -90,7 +91,7 @@ describe('web push', () => {
 		expect(claims).toEqual({
 			aud: 'https://fcm.googleapis.com',
 			exp: now / 1000 + 12 * 3600,
-			sub: 'https://grimbinder.com'
+			sub: SITE_URL
 		});
 		const verifier = await crypto.subtle.importKey(
 			'raw',
