@@ -26,14 +26,26 @@
 	 * box and the Kind, Game and Tags drop-downs above it narrow it; a row opens the item's own
 	 * page.
 	 */
-	let { filter }: { filter: WorkshopFilter } = $props();
+	interface Props {
+		filter: WorkshopFilter;
+		/**
+		 * Other items to list in place of Search's (My items, 2026-12-19), with how their loading
+		 * went; Search's own list when left out.
+		 */
+		source?: Pick<typeof workshopList, 'items' | 'status' | 'error'>;
+	}
+	let { filter, source }: Props = $props();
+	const list = $derived(source ?? workshopList);
 
 	let sort = $state<WorkshopSort>(DEFAULT_SORT);
 
-	onMount(() => void workshopList.load());
+	onMount(() => {
+		// The games' names come from Search's list, so it loads for other items too.
+		void workshopList.load();
+	});
 
 	const name = (game: string | undefined) => gameName(game, workshopList.games);
-	const rows = $derived(sortItems(filterItems(workshopList.items, filter, name), sort));
+	const rows = $derived(sortItems(filterItems(list.items, filter, name), sort));
 
 	/**
 	 * "Game mode · Blood on the Clocktower · jonah"; a game leaves out its game, a collection
@@ -106,9 +118,9 @@
 	});
 
 	const empty = $derived(
-		workshopList.status === 'failed'
-			? workshopList.error
-			: workshopList.status === 'ready'
+		list.status === 'failed'
+			? list.error
+			: list.status === 'ready'
 				? t('common.none')
 				: t('workshop.loading')
 	);

@@ -257,6 +257,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/updates' }
 			},
 			{
+				id: 'my-items',
+				icon: 'publish',
+				title: 'showcase.myItems',
+				line: 'showcase.myItemsLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				id: 'library',
 				icon: 'library',
 				title: 'showcase.library',

@@ -1103,3 +1103,23 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 	expect((await limited.post(`/api/workshop/items/${id}/remove`)).status()).toBe(403);
 	expect((await get(author.page, `/api/workshop/items/${id}`)).status).toBe(200);
 });
+
+// My items (Trevor, 2026-12-18, menu option A): what you published, unlisted items too, in
+// Search's table; signed out, it asks you to sign in.
+test('My items lists what you published, unlisted items too', async ({ browser, page }) => {
+	await page.goto('/workshop/mine');
+	await expect(page.getByText('Sign in to see what you published.')).toBeVisible();
+
+	const author = await signedIn(browser, 'lister');
+	await post(author.page, '/api/workshop/publish', quietRule('shown-rule', 'Shown Rule', []));
+	await post(author.page, '/api/workshop/publish', {
+		...quietRule('unlisted-rule', 'Unlisted Rule', []),
+		listed: false
+	});
+	await author.page.goto('/workshop/mine');
+	const table = author.page.getByTestId('workshop-table');
+	await expect(table.getByRole('link', { name: /^Shown Rule/ })).toBeVisible();
+	await expect(table.getByRole('link', { name: /^Unlisted Rule/ })).toBeVisible();
+	await table.getByRole('link', { name: /^Unlisted Rule/ }).tap();
+	await expect(author.page.getByRole('heading', { name: 'Unlisted Rule' })).toBeVisible();
+});
