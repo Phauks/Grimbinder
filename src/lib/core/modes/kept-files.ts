@@ -58,7 +58,9 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	27: (file) =>
 		isObject(file.game) && isObject(file.game.rounds) && file.game.rounds.kind === 'night-day'
 			? { ...file, game: { ...file.game, rounds: phasesBefore28(file.game.rounds) } }
-			: file
+			: file,
+	// 29 let a game list its categories (`categories`): older files read unchanged.
+	28: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

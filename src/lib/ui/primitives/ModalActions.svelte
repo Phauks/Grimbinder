@@ -25,6 +25,11 @@
 		submit?: boolean;
 		/** Other tools for the decision (e.g. "Paste from clipboard"), at the bottom left. */
 		start?: Snippet;
+		/**
+		 * A second way to confirm, between Cancel and Confirm (Add for this Session beside Add
+		 * to Library).
+		 */
+		alternative?: Snippet;
 		/** Confirm's own words and icon when the action has a name, e.g. Print. */
 		confirmLabel?: string;
 		confirmIcon?: IconSlot;
@@ -37,6 +42,7 @@
 		danger = false,
 		submit = false,
 		start,
+		alternative,
 		confirmLabel,
 		confirmIcon = 'check'
 	}: Props = $props();
@@ -47,6 +53,7 @@
 	{#if onCancel}
 		<Button variant="quiet" onclick={() => onCancel?.()}>{t('common.cancel')}</Button>
 	{/if}
+	{#if alternative}{@render alternative()}{/if}
 	{#if onConfirm || submit}
 		<Button
 			variant={danger ? 'danger' : 'accent'}

@@ -40,6 +40,7 @@ import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
+import { achievements } from '#lib/i18n/messages/en/achievements.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
 
 /**
@@ -93,5 +94,6 @@ export const en = {
 	...voice,
 	...workshop,
 	...art,
+	...achievements,
 	...twoRooms
 } as const satisfies Catalog;

@@ -66,11 +66,13 @@ import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-lim
 import { sendText, type Attachment } from './room-sockets.ts';
 import {
 	deliverLine,
+	isTranscribeSwitch,
 	reconcileStreams,
 	tellTranscribing,
 	transcribeMessage,
 	transcriptReaders,
-	type TranscribeRoomEnv
+	type TranscribeRoomEnv,
+	type TranscribeSwitch
 } from './room-transcribe.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 
@@ -539,7 +541,7 @@ export function voiceMessage(
 			)
 		);
 	}
-	if (message.type === 'voice-transcribe' || message.type === 'voice-transcribe-me') {
+	if (isTranscribeSwitch(message)) {
 		return transcribeStep(host, speaker, message, room);
 	}
 	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
@@ -549,7 +551,7 @@ export function voiceMessage(
 async function transcribeStep(
 	host: VoiceHost,
 	speaker: string,
-	message: Extract<VoiceClientMessage, { type: 'voice-transcribe' | 'voice-transcribe-me' }>,
+	message: TranscribeSwitch,
 	room: RoomState
 ): Promise<void> {
 	const sfu = sfuOf(host.env);

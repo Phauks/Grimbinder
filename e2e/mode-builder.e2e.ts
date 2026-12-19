@@ -192,6 +192,8 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^None, a new game/ }).tap();
 	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Game parts');
+	// Only a game of one's own is listed under categories (Trevor, 2026-12-17).
+	await expect(builder.getByText('Categories', { exact: true }).first()).toBeVisible();
 	if (await output.isVisible()) await output.tap();
 	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Game, version 1');
 	// Every required part is missing until it is set.

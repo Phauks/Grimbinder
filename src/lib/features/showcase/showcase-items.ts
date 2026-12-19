@@ -318,6 +318,15 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/history' }
 			},
 			{
+				// Sets from the Workshop, kept in the Library; earned ones show in the Profile
+				// (Trevor, 2026-12-18).
+				id: 'achievements',
+				icon: 'achievement',
+				title: 'showcase.achievements',
+				line: 'showcase.achievementsLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'friends',
 				icon: 'friends',
 				title: 'showcase.friends',

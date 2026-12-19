@@ -5,7 +5,7 @@
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
-import type { ProfileDetail, ProfileWords } from '#lib/core/profile/index.ts';
+import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/profile/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
@@ -30,6 +30,7 @@ import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
+import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
@@ -81,6 +82,7 @@ export type ClientMessage =
 			picture?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
+			achievements?: ShownAchievement[];
 	  }
 	/** Reports the picture on another player's seat to the Storyteller (2026-10-27). */
 	| { type: 'report-picture'; seatId: SeatId }
@@ -235,6 +237,8 @@ export type ClientMessage =
 	| { type: 'spectator-messages'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
 	| { type: 'art'; art: RoomArt | null }
+	// The Workshop items the game uses (room-needs.ts); empty for none.
+	| { type: 'needs'; needs: RoomNeed[] }
 	/** Opens a room transfer with this code's hash, or changes whether it brings the game. */
 	| { type: 'open-transfer'; codeHash: string; bringGame: boolean }
 	| { type: 'close-transfer' }
@@ -372,6 +376,7 @@ export interface PlayerView {
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
+	needs?: RoomNeed[]; // The Workshop items the game uses (room-needs.ts).
 }
 
 /**

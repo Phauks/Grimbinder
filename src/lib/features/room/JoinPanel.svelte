@@ -14,6 +14,7 @@
 	import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
 	import { offlineHash, offlineRoomFrom, scannedScriptHash } from '#lib/features/scripts/share.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
+	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import ScriptBallot from './ScriptBallot.svelte';
 	import FeedbackSheet from './FeedbackSheet.svelte';
@@ -120,6 +121,7 @@
 		void playerSettings.current.frame;
 		void playerSettings.current.flavour;
 		void playerSettings.current.details;
+		void achievementSets.shown;
 		void avatarPicture.url;
 		void player?.view;
 		void player?.sendLook();
