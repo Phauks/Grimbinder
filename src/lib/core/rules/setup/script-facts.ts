@@ -45,7 +45,8 @@ export function scriptFacts(
 		CharacterType,
 		number
 	>;
-	for (const c of characters) counts[c.type] += 1;
+	// Another game's own types count too (Werewolf's `villager`).
+	for (const c of characters) counts[c.type] = (counts[c.type] ?? 0) + 1;
 
 	const byName = new Map(characters.map((c) => [c.name.toLowerCase(), c.id]));
 	const ids = new Set(characters.map((c) => c.id));

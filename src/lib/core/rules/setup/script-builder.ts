@@ -6,7 +6,8 @@
  * Order: TPI's Sort Order (`sortByStandardOrder`), as on official scripts. Output is TPI's
  * script format, so it loads, saves and shares like any other script.
  */
-import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import {
@@ -29,8 +30,13 @@ interface Sortable {
 	name: string;
 }
 
-function homebrewSortable(id: CharacterId, entry: HomebrewEntry): Sortable | undefined {
-	const type = CHARACTER_TYPES.find((t) => t === entry.team);
+function homebrewSortable(
+	id: CharacterId,
+	entry: HomebrewEntry,
+	types: readonly CharacterType[]
+): Sortable | undefined {
+	// One of the game's types, as Werewolf's `villager`; an unknown team is left out.
+	const type = types.find((t) => t === entry.team);
 	if (!type) return undefined;
 	const text = (value: unknown) => (typeof value === 'string' ? value : '');
 	return { id, type, ability: text(entry.ability), name: text(entry.name) };
@@ -43,14 +49,16 @@ function homebrewSortable(id: CharacterId, entry: HomebrewEntry): Sortable | und
 export function scriptOrder(
 	ids: Iterable<CharacterId>,
 	data: GameData,
-	homebrew: HomebrewEntries = {}
+	homebrew: HomebrewEntries = {},
+	/** The game's type order (`typeOrder`); Clocktower's when not given. */
+	types: readonly CharacterType[] = CHARACTER_TYPES
 ): CharacterId[] {
 	const characters = [...new Set(ids)].flatMap((id): Sortable[] => {
 		const entry = Object.hasOwn(homebrew, id) ? homebrew[id] : undefined;
-		const sortable = entry ? homebrewSortable(id, entry) : data.byId.get(id);
+		const sortable = entry ? homebrewSortable(id, entry, types) : data.byId.get(id);
 		return sortable ? [sortable] : [];
 	});
-	return sortByStandardOrder(characters).map((c) => c.id);
+	return sortByStandardOrder(characters, types).map((c) => c.id);
 }
 
 export interface BuiltScriptDetails {
@@ -88,7 +96,7 @@ export function builtScriptJson(
 	if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
 	return [
 		meta,
-		...scriptOrder(ids, data, homebrew).map((id) =>
+		...scriptOrder(ids, data, homebrew, typeOrder(builderRuleset(details.game))).map((id) =>
 			Object.hasOwn(homebrew, id) ? { ...homebrew[id], id } : id
 		)
 	];

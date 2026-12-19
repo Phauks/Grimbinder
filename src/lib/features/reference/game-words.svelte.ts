@@ -48,6 +48,14 @@ export function gameTypeOrder(): CharacterType[] {
 	return typeOrder(active);
 }
 
+/**
+ * The name of the game's night killer, the type behind the "demon" death cause: Clocktower's
+ * Demon, Werewolf's Werewolf, Mafia's Mafioso. A game with none says Demon.
+ */
+export function nightKillerLabel(): string {
+	return typeLabel(active.types.find((t) => t.nightKill)?.id ?? 'demon');
+}
+
 /** One character type's name, in the game's words. */
 export function typeLabel(type: CharacterType): string {
 	return typeWord(active, type).one;

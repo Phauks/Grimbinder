@@ -54,9 +54,12 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import {
 		gameHasType,
+		gameRuleset,
+		gameTypeOrder,
 		typePlural,
 		useGameWords
 	} from '#lib/features/reference/game-words.svelte.ts';
+	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 	import {
 		builderRuleset,
 		DEFAULT_GAME,
@@ -86,10 +89,13 @@
 	 * same saved scripts the Scripts page and New game use.
 	 */
 
-	/** The seated types first, then the rest: when the counts take two lines, these split them. */
+	/** Clocktower's seated types, whose usual counts the builder checks. */
 	const SEATED = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
-	const OTHERS = ['traveller', 'fabled', 'loric'] as const;
-	const TYPES = [...SEATED, ...OTHERS];
+	/** The game's dealt types, then its others, in the game's order (Werewolf's own types). */
+	const dealtNow = $derived(gameDealtTypes(gameRuleset()));
+	const othersNow = $derived(
+		gameTypeOrder().filter((type) => gameHasType(type) && !dealtNow.includes(type))
+	);
 	const isSeated = (type: CharacterType): type is (typeof SEATED)[number] =>
 		(SEATED as readonly CharacterType[]).includes(type);
 
@@ -543,7 +549,7 @@
 					aria-label={t('script-builder.counts')}
 					data-testid="builder-counts"
 				>
-					{#each [SEATED.filter(gameHasType), OTHERS.filter(gameHasType)].filter((g) => g.length) as group, i (i)}
+					{#each [dealtNow, othersNow].filter((g) => g.length) as group, i (i)}
 						<div class="group" role="presentation">
 							{#each group as type (type)}
 								{@const n = counts?.[type] ?? 0}
@@ -586,7 +592,7 @@
 				collapsibleKey="script-builder"
 				surface="page"
 				contained={false}
-				types={TYPES.filter(gameHasType)}
+				types={[...dealtNow, ...othersNow]}
 				counts
 				marker={source === 'official' && !selectedOnly ? undefined : creatorOf}
 				pinTop="calc(var(--app-top) + {Math.max(0, bandHeight - 1)}px)"
