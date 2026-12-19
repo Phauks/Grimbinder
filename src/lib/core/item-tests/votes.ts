@@ -1,5 +1,5 @@
 /**
- * Vote helpers for tests: a nomination's tally after vote weights.
+ * A nomination's tally after vote weights, for the `tallyOf` probe.
  */
 import type { DayEntry } from '#lib/core/model/types.ts';
 import { voteWorth } from '#lib/core/rules/day/vote-weights.ts';

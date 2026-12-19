@@ -7,8 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { characterReference, nightPositions } from './reference.ts';
-import { fullNightOrder, sheetPosition } from '#lib/core/testing/reference.ts';
-import { referenceText } from '#lib/core/item-tests/plain-text.ts';
+import { fullNightOrder, referenceText, sheetPosition } from '#lib/core/testing/reference.ts';
 
 const data = committedGameData();
 const entries = characterReference(data);

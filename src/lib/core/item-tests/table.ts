@@ -100,9 +100,11 @@ export function seatTable(
 		? runCommands(
 				created.session,
 				ctx,
-				...seats.map(
-					(seatId, i): Command => ({ type: 'RenameSeat', seatId, playerName: SEAT_NAMES[i] })
-				)
+				...seats.map((seatId, i): Command => ({
+					type: 'RenameSeat',
+					seatId,
+					playerName: SEAT_NAMES[i]
+				}))
 			)
 		: created.session;
 	return { session, seats };
@@ -118,9 +120,11 @@ export function seatCast(
 	const done = runCommands(
 		session,
 		ctx,
-		...cast.map(
-			(characterId, i): Command => ({ type: 'AssignCharacter', seatId: seats[i], characterId })
-		)
+		...cast.map((characterId, i): Command => ({
+			type: 'AssignCharacter',
+			seatId: seats[i],
+			characterId
+		}))
 	);
 	return { session: done, seats };
 }

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TESTS, bundledContext } from './bundled.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';
-import { runItemTest } from '#lib/core/item-tests/run.ts';
+import { runTestsFile } from '#lib/core/item-tests/run.ts';
 
 it('finds the bundled tests files', () => {
 	expect(Object.keys(BUNDLED_TESTS).length).toBeGreaterThan(0);
@@ -22,8 +22,8 @@ for (const [path, json] of Object.entries(BUNDLED_TESTS)) {
 
 		for (const test of file?.tests ?? []) {
 			(test.waits ? it.fails : it)(test.name, () => {
-				const context = bundledContext(test.script ?? file?.script);
-				expect(runItemTest(test, context)).toEqual([]);
+				const [result] = runTestsFile({ ...file!, tests: [test] }, bundledContext);
+				expect(result.failures.map((f) => f.message)).toEqual([]);
 			});
 		}
 	});

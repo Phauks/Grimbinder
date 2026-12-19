@@ -7,7 +7,7 @@ import type { GameData, Script } from '#lib/core/data/index.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { castScenario, type Scenario } from './table.ts';
 import { meets } from './compare.ts';
-import { isCheck, type ItemTest } from './format.ts';
+import { isCheck, type ItemTest, type ItemTestsFile, type TestScript } from './format.ts';
 import type { ArgSpec } from './format.ts';
 import { PROBES } from './probes/index.ts';
 import { answerSeats, expectedSeats, withSeatIds } from './seats.ts';
@@ -21,14 +21,51 @@ export interface ItemTestContext {
 	problems: string[];
 }
 
-export function runItemTest(test: ItemTest, context: ItemTestContext): string[] {
+/** One thing that went wrong: the step or check it was at (none for the cast), and what. */
+export interface TestFailure {
+	step?: number;
+	message: string;
+	/** A check's answer, with seats as "@2", when it was not what the check expects. */
+	got?: unknown;
+}
+
+/** What a test came to: it passed, it failed, or it waits on the engine and still fails. */
+export type TestOutcome = 'pass' | 'fail' | 'waits';
+
+export interface TestResult {
+	name: string;
+	outcome: TestOutcome;
+	failures: TestFailure[];
+}
+
+/** Every test of a tests file, each on the context its script names. */
+export function runTestsFile(
+	file: ItemTestsFile,
+	contextOf: (script: TestScript | undefined) => ItemTestContext
+): TestResult[] {
+	return file.tests.map((test) => {
+		let failures: TestFailure[];
+		try {
+			failures = testFailures(test, contextOf(test.script ?? file.script));
+		} catch (error) {
+			failures = [{ message: message(error) }];
+		}
+		const outcome: TestOutcome =
+			failures.length === 0 ? 'pass' : test.waits === undefined ? 'fail' : 'waits';
+		return { name: test.name, outcome, failures };
+	});
+}
+
+function testFailures(test: ItemTest, context: ItemTestContext): TestFailure[] {
 	let at: Scenario | undefined;
 	try {
-		at = test.cast ? castScenario(test.cast, context.script, characterLookup(context.data, context.script)) : undefined;
+		at = test.cast
+			? castScenario(test.cast, context.script, characterLookup(context.data, context.script))
+			: undefined;
 	} catch (error) {
-		return [`the cast could not be seated: ${message(error)}`];
+		return [{ message: `the cast could not be seated: ${message(error)}` }];
 	}
-	const failures: string[] = [];
+	const failures: TestFailure[] = [];
 	let warnings: string[] = [];
 	for (const [i, entry] of test.steps.entries()) {
 		if (!isCheck(entry)) {
@@ -36,7 +73,7 @@ export function runItemTest(test: ItemTest, context: ItemTestContext): string[] 
 				at = STEPS[entry.step].run(at!, entry.value);
 				warnings = warningCodes(at);
 			} catch (error) {
-				return [...failures, `steps[${i}] ${entry.step}: ${message(error)}`];
+				return [...failures, { step: i, message: `steps[${i}] ${entry.step}: ${message(error)}` }];
 			}
 			continue;
 		}
@@ -51,14 +88,16 @@ export function runItemTest(test: ItemTest, context: ItemTestContext): string[] 
 			actual = entry.at === undefined ? answer : partAt(answer, entry.at, at);
 			expected = expectedSeats(entry.value, at);
 		} catch (error) {
-			failures.push(`steps[${i}] ${entry.probe}: ${message(error)}`);
+			failures.push({ step: i, message: `steps[${i}] ${entry.probe}: ${message(error)}` });
 			continue;
 		}
 		if (meets(entry.expect, actual, expected) === Boolean(entry.not)) {
 			const expectation = `${entry.not ? 'not ' : ''}${entry.expect}`;
-			failures.push(
-				`steps[${i}] ${entry.probe}: expected it to ${expectation} ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`
-			);
+			failures.push({
+				step: i,
+				message: `steps[${i}] ${entry.probe}: expected it to ${expectation} ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
+				got: actual
+			});
 		}
 	}
 	return failures;

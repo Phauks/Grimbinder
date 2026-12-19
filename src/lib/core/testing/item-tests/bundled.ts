@@ -3,13 +3,7 @@
  * one's data in src/lib/core/data/), and the scripts they play on. Never imported by app code,
  * so no tests file reaches the app's build.
  */
-import {
-	collectionScriptKey,
-	collectionScripts,
-	loadScript,
-	SCRIPT_COLLECTIONS,
-	toScript
-} from '#lib/core/data/index.ts';
+import { testsContext } from '#lib/core/item-tests/context.ts';
 import { testScript } from '#lib/core/model/fixtures.test-support.ts';
 import { committedGameData } from '../committed-data.ts';
 import type { TestScript } from '#lib/core/item-tests/format.ts';
@@ -38,37 +32,5 @@ export function bundledContext(script?: TestScript): ItemTestContext {
 }
 
 function loadContext(script?: TestScript): ItemTestContext {
-	const data = committedGameData();
-	if (script === undefined) return { script: testScript, data, problems: [] };
-	if (Array.isArray(script)) {
-		if (script.every((entry) => typeof entry === 'string')) {
-			return {
-				script: {
-					meta: { name: 'Test script' },
-					entries: script.map((id) => ({ kind: 'official' as const, id }))
-				},
-				data,
-				problems: []
-			};
-		}
-		// A custom character is its script entry, read as the app reads a script file.
-		const loaded = loadScript([{ id: '_meta', name: 'Test script' }, ...script], data);
-		if (!loaded.script) throw new Error('the test script did not load');
-		return {
-			script: toScript(loaded.script),
-			data,
-			problems: loaded.problems.map((p) => p.message)
-		};
-	}
-	const found = SCRIPT_COLLECTIONS.flatMap(collectionScripts).find(
-		(s) => collectionScriptKey(s) === script
-	);
-	if (!found) throw new Error(`no bundled script "${script}"`);
-	const loaded = loadScript(found.json, data);
-	if (!loaded.script) throw new Error(`the script "${script}" did not load`);
-	return {
-		script: toScript(loaded.script),
-		data,
-		problems: loaded.problems.map((p) => p.message)
-	};
+	return testsContext(script, committedGameData(), testScript);
 }

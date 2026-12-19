@@ -24,8 +24,22 @@
 		current?: string;
 		/** Goes to a part's settings. */
 		onPick: (part: string) => void;
+		/** Parts the test in view plays through, marked dashed (M100). */
+		tested?: ReadonlySet<string>;
+		/** Parts where a test fails, outlined in the accent. */
+		failed?: ReadonlySet<string>;
+		/** One line on how the game's tests went, above the teams; set while it has tests. */
+		testsLine?: { text: string; failing: boolean };
 	}
-	let { parts, changed, current, onPick }: Props = $props();
+	let {
+		parts,
+		changed,
+		current,
+		onPick,
+		tested = new Set(),
+		failed = new Set(),
+		testsLine
+	}: Props = $props();
 
 	const host = $derived(parts.terms?.host ?? t('modes.designer.aHost'));
 	const role = $derived((parts.terms?.role ?? t('modes.designer.aRole')).toLowerCase());
@@ -84,6 +98,8 @@
 		class="node"
 		data-testid="flow-{testid}"
 		data-changed={changed.has(part) || undefined}
+		data-tested={tested.has(part) || undefined}
+		data-failed={failed.has(part) || undefined}
 		aria-current={current === part || undefined}
 		onclick={() => onPick(part)}
 	>
@@ -111,6 +127,12 @@
 		{/if}
 	</header>
 
+	{#if testsLine}
+		<p class="tests-line" data-failing={testsLine.failing || undefined} data-testid="flow-tests">
+			<Icon name={testsLine.failing ? 'warning' : 'check'} />
+			<span>{testsLine.text}</span>
+		</p>
+	{/if}
 	{#if parts.alignments?.length}
 		<ul class="teams" aria-label={t('modes.part.alignments')}>
 			{#each parts.alignments as team (team.id)}
@@ -184,6 +206,8 @@
 			type="button"
 			class="node end"
 			data-testid="flow-over"
+			data-tested={tested.has('alignments') || undefined}
+			data-failed={failed.has('alignments') || undefined}
 			aria-current={current === 'alignments' || undefined}
 			onclick={() => onPick('alignments')}
 		>
@@ -311,6 +335,29 @@
 	}
 	.node[data-changed] {
 		border-color: var(--accent);
+	}
+	/* A test's marks (M100): the parts the test in view plays through dashed, where one fails ringed. */
+	.node[data-tested] {
+		border-style: dashed;
+		border-color: var(--accent-edge);
+	}
+	.node[data-failed] {
+		border-color: var(--accent);
+		box-shadow: inset 0 0 0 0.15rem var(--accent);
+	}
+	.tests-line {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--border); /* px-ok: hairline */
+		border-radius: var(--radius-sm);
+		overflow-wrap: anywhere;
+	}
+	.tests-line[data-failing] {
+		border-color: var(--accent-edge);
+		color: var(--accent);
 	}
 	.node[aria-current],
 	.team[aria-current],
