@@ -6,6 +6,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -157,12 +158,10 @@
 											label={t('apiKeys.edit', { name: key.name })}
 											onclick={() => openEdit(key)}
 										/>
-										<Button
-											variant="quiet"
-											icon="remove"
-											aria-label={t('apiKeys.revokeKey', { name: key.name })}
-											onclick={() => (revoking = key)}>{t('apiKeys.revoke')}</Button
-										>
+										<DeleteButton
+											label={t('apiKeys.revokeKey', { name: key.name })}
+											onclick={() => (revoking = key)}
+										/>
 									</div>
 								</td>
 							</tr>
@@ -179,12 +178,10 @@
 										label={t('apiKeys.edit', { name: key.name })}
 										onclick={() => openEdit(key)}
 									/>
-									<Button
-										variant="quiet"
-										icon="remove"
-										aria-label={t('apiKeys.revokeKey', { name: key.name })}
-										onclick={() => (revoking = key)}>{t('apiKeys.revoke')}</Button
-									>
+									<DeleteButton
+										label={t('apiKeys.revokeKey', { name: key.name })}
+										onclick={() => (revoking = key)}
+									/>
 								</div>
 							{/snippet}
 						</SettingRow>

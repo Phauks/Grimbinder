@@ -53,7 +53,7 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await page.getByRole('button', { name: 'Edit Agent' }).filter({ visible: true }).tap();
 	const edit = page.getByRole('dialog', { name: 'Edit Agent' });
 	await expect(edit.getByRole('checkbox', { name: 'All of Library, read' })).toBeChecked();
-	await edit.getByRole('button', { name: 'Parts of Workshop' }).tap();
+	await edit.getByRole('button', { name: /^Workshop/ }).tap();
 	await flip(edit, 'Workshop Items, write');
 	await edit.getByRole('button', { name: 'Save' }).tap();
 	await expect(edit).toBeHidden();

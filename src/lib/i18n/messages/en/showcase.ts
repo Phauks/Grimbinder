@@ -123,5 +123,6 @@ export const showcase = {
 	'showcase.account': 'Account',
 	'showcase.accountLine': 'Your name and picture, kept in step on every device.',
 	'showcase.apiKeys': 'API keys',
-	'showcase.apiKeysLine': 'Let apps, scripts and AI agents work with your Workshop items and Library.'
+	'showcase.apiKeysLine':
+		'Let apps, scripts and AI agents work with your Workshop items and Library.'
 } as const;
