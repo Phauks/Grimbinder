@@ -69,13 +69,13 @@
 			.map(({ area, read, write }) => {
 				const said = (parts: 'all' | KeyPart[]) =>
 					parts === 'all'
-						? t('apiKeys.summaryAll')
+						? t('api-keys.summaryAll')
 						: intl.list(parts.map((part) => partName(area, part).toLocaleLowerCase()));
 				const what = [
-					...(read.length > 0 ? [t('apiKeys.summaryRead', { parts: said(read) })] : []),
-					...(write.length > 0 ? [t('apiKeys.summaryWrite', { parts: said(write) })] : []),
+					...(read.length > 0 ? [t('api-keys.summaryRead', { parts: said(read) })] : []),
+					...(write.length > 0 ? [t('api-keys.summaryWrite', { parts: said(write) })] : []),
 					...(area === 'workshop' && key.items
-						? [t('apiKeys.summaryItems', { count: key.items.length })]
+						? [t('api-keys.summaryItems', { count: key.items.length })]
 						: [])
 				];
 				return `${areaName(area)}: ${what.join('; ')}`;
@@ -83,64 +83,64 @@
 			.join(' · ');
 	}
 	const expires = (key: AccountKey) =>
-		key.expiresAt === null ? t('apiKeys.never') : intl.date(key.expiresAt);
+		key.expiresAt === null ? t('api-keys.never') : intl.date(key.expiresAt);
 	const lastUsed = (key: AccountKey) =>
 		key.lastUsedAt === null
-			? t('apiKeys.never')
+			? t('api-keys.never')
 			: intl.date(key.lastUsedAt, { dateStyle: 'medium', timeStyle: 'short' });
 	const rowLine = (key: AccountKey) =>
 		[
 			shortKey(key),
 			access(key),
 			key.expiresAt === null
-				? t('apiKeys.neverExpires')
-				: t('apiKeys.expiresOn', { date: expires(key) }),
+				? t('api-keys.neverExpires')
+				: t('api-keys.expiresOn', { date: expires(key) }),
 			key.lastUsedAt === null
-				? t('apiKeys.neverUsed')
-				: t('apiKeys.lastUsed', { date: lastUsed(key) })
+				? t('api-keys.neverUsed')
+				: t('api-keys.lastUsed', { date: lastUsed(key) })
 		].join(' · ');
 </script>
 
-<Page title={t('apiKeys.title')}>
+<Page title={t('api-keys.title')}>
 	{#snippet subtitle()}
 		<span class="crumbs"
-			><a href={resolve('/account')} data-way-back>{t('apiKeys.account')}</a>
+			><a href={resolve('/account')} data-way-back>{t('api-keys.account')}</a>
 			<span aria-hidden="true">›</span>
-			{t('apiKeys.title')}</span
+			{t('api-keys.title')}</span
 		>
 	{/snippet}
 	{#snippet actions()}
 		<IconButton
 			icon="add"
-			label={t('apiKeys.new')}
+			label={t('api-keys.new')}
 			disabled={account.status !== 'signed-in' || !keys}
 			onclick={openNew}
 		/>
 	{/snippet}
 	<div class="page">
-		<PageSection title={t('apiKeys.keys')} card>
+		<PageSection title={t('api-keys.keys')} card>
 			{#if account.status === 'signed-out'}
-				<SettingRow label={t('apiKeys.title')} description={t('apiKeys.cardLine')}>
+				<SettingRow label={t('api-keys.title')} description={t('api-keys.cardLine')}>
 					{#snippet control()}<Button variant="quiet" href={resolve('/account')}
-							>{t('apiKeys.signIn')}</Button
+							>{t('api-keys.signIn')}</Button
 						>{/snippet}
 				</SettingRow>
 			{:else if loadError}
 				<p class="muted">{loadError}</p>
 			{:else if !keys}
-				<p class="muted">{t('apiKeys.loading')}</p>
+				<p class="muted">{t('api-keys.loading')}</p>
 			{:else if keys.length === 0}
 				<NoneState testid="no-keys" />
 			{:else}
 				<table class="keys wide" data-testid="keys-table">
 					<thead>
 						<tr>
-							<th scope="col">{t('apiKeys.colName')}</th>
-							<th scope="col">{t('apiKeys.colKey')}</th>
-							<th scope="col">{t('apiKeys.colAccess')}</th>
-							<th scope="col">{t('apiKeys.colExpires')}</th>
-							<th scope="col">{t('apiKeys.colLastUsed')}</th>
-							<th scope="col"><span class="sr">{t('apiKeys.colActions')}</span></th>
+							<th scope="col">{t('api-keys.colName')}</th>
+							<th scope="col">{t('api-keys.colKey')}</th>
+							<th scope="col">{t('api-keys.colAccess')}</th>
+							<th scope="col">{t('api-keys.colExpires')}</th>
+							<th scope="col">{t('api-keys.colLastUsed')}</th>
+							<th scope="col"><span class="sr">{t('api-keys.colActions')}</span></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -155,11 +155,11 @@
 									<div class="row-actions">
 										<IconButton
 											icon="edit"
-											label={t('apiKeys.edit', { name: key.name })}
+											label={t('api-keys.edit', { name: key.name })}
 											onclick={() => openEdit(key)}
 										/>
 										<DeleteButton
-											label={t('apiKeys.revokeKey', { name: key.name })}
+											label={t('api-keys.revokeKey', { name: key.name })}
 											onclick={() => (revoking = key)}
 										/>
 									</div>
@@ -175,11 +175,11 @@
 								<div class="row-actions">
 									<IconButton
 										icon="edit"
-										label={t('apiKeys.edit', { name: key.name })}
+										label={t('api-keys.edit', { name: key.name })}
 										onclick={() => openEdit(key)}
 									/>
 									<DeleteButton
-										label={t('apiKeys.revokeKey', { name: key.name })}
+										label={t('api-keys.revokeKey', { name: key.name })}
 										onclick={() => (revoking = key)}
 									/>
 								</div>
@@ -211,25 +211,25 @@
 	}
 	title={made?.info.name ?? ''}
 >
-	<p>{t('apiKeys.shownOnce')}</p>
+	<p>{t('api-keys.shownOnce')}</p>
 	<div class="key">
 		<code data-testid="made-key">{made?.key}</code>
 		<IconButton
 			icon="copy"
-			label={t('apiKeys.copy')}
-			onclick={() => made && void copyText(made.key, { failed: [t('apiKeys.copyFailed')] })}
+			label={t('api-keys.copy')}
+			onclick={() => made && void copyText(made.key, { failed: [t('api-keys.copyFailed')] })}
 		/>
 	</div>
 	{#snippet actions()}
-		<ModalActions onConfirm={() => (made = undefined)} confirmLabel={t('apiKeys.done')} />
+		<ModalActions onConfirm={() => (made = undefined)} confirmLabel={t('api-keys.done')} />
 	{/snippet}
 </Dialog>
 
 <ConfirmDialog
 	open={revoking !== undefined}
 	danger
-	title={t('apiKeys.revokeTitle', { name: revoking?.name ?? '' })}
-	description={t('apiKeys.revokeText')}
+	title={t('api-keys.revokeTitle', { name: revoking?.name ?? '' })}
+	description={t('api-keys.revokeText')}
 	onConfirm={() => {
 		const key = revoking;
 		revoking = undefined;

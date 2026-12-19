@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>{t('apiKeys.pageTitle')}</title>
+	<title>{t('api-keys.pageTitle')}</title>
 </svelte:head>
 
 <ApiKeysPage />

@@ -53,6 +53,13 @@
 		name.trim().length > 0 && scopes.length > 0 && (chosen === 'all' || items.length > 0)
 	);
 
+	const EXPIRY_WORDS = {
+		'30': 'api-keys.expiry.days30',
+		'90': 'api-keys.expiry.days90',
+		'365': 'api-keys.expiry.days365',
+		never: 'api-keys.expiry.never'
+	} as const satisfies Record<KeyExpiry, string>;
+
 	const expiryOptions = $derived([
 		...(editing
 			? [
@@ -60,12 +67,12 @@
 						value: 'keep' as const,
 						label:
 							editing.expiresAt === null
-								? t('apiKeys.keepNever')
-								: t('apiKeys.keepExpiry', { date: intl.date(editing.expiresAt) })
+								? t('api-keys.keepNever')
+								: t('api-keys.keepExpiry', { date: intl.date(editing.expiresAt) })
 					}
 				]
 			: []),
-		...KEY_EXPIRY.map((value) => ({ value, label: t(`apiKeys.expiry.${value}`) }))
+		...KEY_EXPIRY.map((value) => ({ value, label: t(EXPIRY_WORDS[value]) }))
 	]);
 
 	const itemOptions = $derived(
@@ -107,12 +114,12 @@
 
 <Dialog
 	bind:open
-	title={editing ? t('apiKeys.editTitle', { name: editing.name }) : t('apiKeys.new')}
+	title={editing ? t('api-keys.editTitle', { name: editing.name }) : t('api-keys.new')}
 >
 	<div class="form">
-		<TextField plain label={t('apiKeys.name')} bind:value={name} maxlength={KEY_NAME_MAX} />
+		<TextField plain label={t('api-keys.name')} bind:value={name} maxlength={KEY_NAME_MAX} />
 		<Select
-			label={t('apiKeys.expires')}
+			label={t('api-keys.expires')}
 			value={expires}
 			options={expiryOptions}
 			onChange={(value) => (expires = value)}
@@ -122,17 +129,17 @@
 		{#snippet workshopExtra()}
 			<div class="applies">
 				<Select
-					label={t('apiKeys.appliesTo')}
+					label={t('api-keys.appliesTo')}
 					value={chosen}
 					options={[
-						{ value: 'all' as const, label: t('apiKeys.allItems') },
-						{ value: 'chosen' as const, label: t('apiKeys.chosenItems') }
+						{ value: 'all' as const, label: t('api-keys.allItems') },
+						{ value: 'chosen' as const, label: t('api-keys.chosenItems') }
 					]}
 					onChange={(value) => (chosen = value)}
 				/>
 				{#if chosen === 'chosen'}
 					<Select
-						label={t('apiKeys.items')}
+						label={t('api-keys.items')}
 						multiple
 						values={items}
 						options={itemOptions}
@@ -146,7 +153,7 @@
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={save}
-			confirmLabel={editing ? t('apiKeys.save') : t('apiKeys.make')}
+			confirmLabel={editing ? t('api-keys.save') : t('api-keys.make')}
 			disabled={!ready || busy}
 		/>
 	{/snippet}

@@ -25,9 +25,9 @@
      switches grant it whole, and it opens to its parts, each with its own. -->
 <div class="matrix" data-testid="key-access">
 	<div class="columns" aria-hidden="true">
-		<span>{t('apiKeys.access')}</span>
-		<span class="cell">{t('apiKeys.read')}</span>
-		<span class="cell">{t('apiKeys.write')}</span>
+		<span>{t('api-keys.access')}</span>
+		<span class="cell">{t('api-keys.read')}</span>
+		<span class="cell">{t('api-keys.write')}</span>
 	</div>
 	<SectionStack>
 		{#each AREAS as area (area)}
@@ -36,7 +36,7 @@
 				{#snippet label()}
 					<span class="name">
 						<span class="area">{areaName(area)}</span>
-						<span class="what">{t(`apiKeys.what.${area}`)}</span>
+						<span class="what">{t(`api-keys.what.${area}`)}</span>
 					</span>
 				{/snippet}
 				{#snippet aside()}
@@ -45,7 +45,7 @@
 							<span class="cell">
 								<Toggle
 									hideLabel
-									label={t(access === 'read' ? 'apiKeys.allRead' : 'apiKeys.allWrite', {
+									label={t(access === 'read' ? 'api-keys.allRead' : 'api-keys.allWrite', {
 										area: areaName(area)
 									})}
 									checked={grants[area].all[access]}
@@ -66,7 +66,7 @@
 							<span class="cell">
 								<Toggle
 									hideLabel
-									label={t(access === 'read' ? 'apiKeys.partRead' : 'apiKeys.partWrite', {
+									label={t(access === 'read' ? 'api-keys.partRead' : 'api-keys.partWrite', {
 										area: areaName(area),
 										part: partName(area, part)
 									})}
