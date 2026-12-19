@@ -1,7 +1,8 @@
 /**
  * `/api/workshop/*` (src/lib/core/workshop/workshop.ts): anyone may list items, open an item's
  * page and download it; publishing, favourites and taking an item down need an account, and
- * publishing a username, since Search names the author.
+ * publishing a username, since Search names the author. Admins hide an item after a report, or
+ * take any item down; a hidden item lists nowhere and downloads for nobody.
  */
 import {
 	MAX_ABOUT,
@@ -18,11 +19,13 @@ import {
 	type WorkshopList
 } from '../src/lib/core/workshop/workshop.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
+import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed, type ShareEnv } from './share.ts';
 import { workshop } from './workshop.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
+	AdminsEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'>;
 
 const TOO_MANY = 'Too many tries. Wait a minute and try again.';
@@ -51,7 +54,12 @@ export async function handleWorkshop(
 	if (target && !target.action) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		const auth = await getUser(request, env);
-		const page = await store.page(target.id, auth?.userId);
+		// A hidden item's page is its author's and the admins'; admin is only asked when it matters.
+		const page =
+			(await store.page(target.id, auth?.userId)) ??
+			(auth && (await isAdmin(env, url, auth.user.email))
+				? await store.page(target.id, auth.userId, true)
+				: undefined);
 		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
 	}
 
@@ -104,8 +112,20 @@ export async function handleWorkshop(
 	}
 
 	if (target?.action === 'remove' && method === 'POST') {
-		return (await store.remove(accountId, target.id))
-			? json({ ok: true })
+		// Its author takes it down; an admin may take down any item (Trevor, 2026-12-18).
+		const removed =
+			(await store.remove(accountId, target.id)) ||
+			((await isAdmin(env, url, auth.user.email)) &&
+				(await store.remove(accountId, target.id, true)));
+		return removed ? json({ ok: true }) : fail(404, 'This is no longer in the Workshop.');
+	}
+
+	if (target?.action === 'hide' && method === 'POST') {
+		if (!(await isAdmin(env, url, auth.user.email))) return fail(404, 'Not found');
+		const hidden = (await readBody(request))?.hidden;
+		if (typeof hidden !== 'boolean') return fail(400, 'Bad request.');
+		return (await store.hide(target.id, hidden))
+			? json({ hidden })
 			: fail(404, 'This is no longer in the Workshop.');
 	}
 

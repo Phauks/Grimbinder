@@ -18,8 +18,18 @@
  */
 export const REPORTS_API = '/api/reports';
 
-/** The same kinds as `.github/ISSUE_TEMPLATE/`. */
-export const REPORT_KINDS = ['bug', 'enhancement', 'rules', 'data', 'question'] as const;
+/**
+ * The same kinds as `.github/ISSUE_TEMPLATE/`, and a Workshop item (Trevor, 2026-12-18:
+ * "allow reporting on each workshop item"), which is for the admins, not GitHub.
+ */
+export const REPORT_KINDS = [
+	'bug',
+	'enhancement',
+	'rules',
+	'data',
+	'question',
+	'workshop'
+] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 /**
