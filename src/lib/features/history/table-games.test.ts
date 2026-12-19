@@ -18,11 +18,11 @@ import {
 	insiderResult,
 	oneNightResult,
 	spyfallResult,
-	tableGame,
 	undercoverResult,
 	werewordsResult
 } from './table-games.ts';
 import { keepOnEnd, tableRecords } from './table-records.ts';
+import { tableGame } from '#lib/features/modes/table-games.ts';
 
 const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
 const first = () => 0;
