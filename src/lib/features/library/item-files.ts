@@ -1,19 +1,27 @@
 /**
  * The file Download saves for a Library item kept in its own store (everything but scripts,
  * whose file is their listing's): a character's script entry, a collection in the Library's
- * collections format, a mode or rule file, or an art pack.
+ * collections format, a mode or rule file, an art pack or an achievements set.
  */
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
+import { achievementsAt, achievementsItems, achievementsJson } from './achievement-items.ts';
 import { artAt, artItems, artJson } from './art-items.ts';
 import { emptyCollections } from './library-collections.ts';
 import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
 import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
-export { artAt, modeAt };
+export { achievementsAt, artAt, modeAt };
 
-/** The game modes, special rules and art packs added on this device, as Library items. */
-export const storeItems = () => [...modeItems(), ...artItems()];
+/** Whether `key` names a mode, rule, art pack or achievements set still on this device. */
+export const storeItemAt = (key: string | undefined): boolean =>
+	!!(modeAt(key) || artAt(key) || achievementsAt(key));
+
+/**
+ * The game modes, special rules, art packs and achievements sets added on this device, as
+ * Library items.
+ */
+export const storeItems = () => [...modeItems(), ...artItems(), ...achievementsItems()];
 
 /** The file for the item at `key`, or undefined when it isn't one of these (or is gone). */
 export function itemJson(key: string): unknown {
@@ -24,5 +32,7 @@ export function itemJson(key: string): unknown {
 	const mode = modeAt(key);
 	if (mode) return modeJson(mode);
 	const pack = artAt(key);
-	return pack && artJson(pack);
+	if (pack) return artJson(pack);
+	const set = achievementsAt(key);
+	return set && achievementsJson(set);
 }

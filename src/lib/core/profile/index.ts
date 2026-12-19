@@ -1,6 +1,7 @@
 /**
  * What a player says about themselves on their profile (Trevor, 2026-11-01): their tag-line
- * and any details they add, such as "Favorite script". All optional: a profile with none shows
+ * and any details they add, such as "Favorite script", and the achievements they show
+ * (2026-12-18). All optional: a profile with none shows
  * no rows for them. Sent with their avatar and laurel when they join a room, so the Storyteller
  * and the town see them on the player's profile.
  */
@@ -11,10 +12,23 @@ export interface ProfileDetail {
 	text: string;
 }
 
+/**
+ * An earned achievement a player chose to show on their profile (Trevor, 2026-12-18: "let you
+ * display that achievement on your profile if you wanted to"): its name, its set's name, the game
+ * the set is for and the character it pictures, so others see it without having the set.
+ */
+export interface ShownAchievement {
+	name: string;
+	set: string;
+	game: string;
+	character?: string;
+}
+
 /** The words a player shares on their profile; each part is left out when they wrote none. */
 export interface ProfileWords {
 	tagline?: string;
 	details?: ProfileDetail[];
+	achievements?: ShownAchievement[];
 }
 
 /** The longest tag-line kept. */
@@ -23,6 +37,10 @@ export const MAX_TAGLINE = 200;
 export const MAX_DETAILS = 8;
 export const MAX_DETAIL_LABEL = 30;
 export const MAX_DETAIL_TEXT = 60;
+/** The most achievements a profile shows. */
+export const MAX_SHOWN_ACHIEVEMENTS = 6;
+const MAX_ACHIEVEMENT_NAME = 60;
+const MAX_ID = 60;
 
 /**
  * Suggested labels for a new detail (Trevor, 2026-11-01: "Favorite Script", "Favorite
@@ -62,11 +80,51 @@ export function parseDetails(raw: unknown): ProfileDetail[] | undefined {
 	return details.length ? details : undefined;
 }
 
-/** A tag-line and details, from anything sent; unknown or empty parts are left out. */
-export function parseProfileWords(raw: { tagline?: unknown; details?: unknown }): ProfileWords {
+/** Shown achievements as sent; any without a name, set or game is dropped, and extras. */
+export function parseShownAchievements(raw: unknown): ShownAchievement[] | undefined {
+	if (!Array.isArray(raw)) return undefined;
+	const shown: ShownAchievement[] = [];
+	for (const item of raw) {
+		if (shown.length >= MAX_SHOWN_ACHIEVEMENTS) break;
+		if (typeof item !== 'object' || item === null) continue;
+		const fields = item as Record<string, unknown>;
+		const name = line(fields.name, MAX_ACHIEVEMENT_NAME);
+		const set = line(fields.set, MAX_ACHIEVEMENT_NAME);
+		const game = line(fields.game, MAX_ID);
+		const character = line(fields.character, MAX_ID);
+		if (name && set && game) shown.push({ name, set, game, ...(character ? { character } : {}) });
+	}
+	return shown.length ? shown : undefined;
+}
+
+/** A tag-line, details and shown achievements, from anything sent; unknown or empty parts are left out. */
+export function parseProfileWords(raw: {
+	tagline?: unknown;
+	details?: unknown;
+	achievements?: unknown;
+}): ProfileWords {
 	const tagline = parseTagline(raw.tagline);
 	const details = parseDetails(raw.details);
-	return { ...(tagline ? { tagline } : {}), ...(details ? { details } : {}) };
+	const achievements = parseShownAchievements(raw.achievements);
+	return {
+		...(tagline ? { tagline } : {}),
+		...(details ? { details } : {}),
+		...(achievements ? { achievements } : {})
+	};
+}
+
+/** Whether two lists of shown achievements say the same, in the same order. */
+export function sameAchievements(
+	a: readonly ShownAchievement[] | undefined,
+	b: readonly ShownAchievement[] | undefined
+): boolean {
+	if ((a?.length ?? 0) !== (b?.length ?? 0)) return false;
+	return (a ?? []).every((x, i) => {
+		const y = b?.[i];
+		return (
+			x.name === y?.name && x.set === y.set && x.game === y.game && x.character === y.character
+		);
+	});
 }
 
 /** Whether two sets of details say the same, in the same order. */

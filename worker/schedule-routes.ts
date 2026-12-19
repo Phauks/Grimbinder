@@ -1,0 +1,391 @@
+/**
+ * `/api/scheduled/*` (plan M117, src/lib/core/schedule/schedule.ts). Anyone may open a game's
+ * page by its id, which is unguessable, so its link is how it is shared; everything else needs
+ * an account. Posting into a group needs its membership, and a group's list is only for its
+ * members. Group codes travel in request bodies only, never a URL (groups.ts).
+ */
+import {
+	MAX_POSTED_GAMES,
+	parseDraft,
+	parseSchedulePath,
+	PUBLIC_VISIBILITY,
+	SCHEDULE_API,
+	SCHEDULE_GROUP_API,
+	SCHEDULE_ID_ALPHABET,
+	SCHEDULE_ID_LENGTH,
+	SCHEDULE_PUBLIC_API,
+	isHere,
+	type ScheduleAccount,
+	type ScheduleChange,
+	type ScheduleDraft,
+	type ScheduleList as ScheduleListBody,
+	type ScheduleRole,
+	type ScheduleSummary,
+	type ScheduleView
+} from '../src/lib/core/schedule/schedule.ts';
+import {
+	SCHEDULE_OPEN_PUSH_TTL_SECONDS,
+	scheduleOpenMessage
+} from '../src/lib/core/schedule/schedule-push.ts';
+import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
+import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
+import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
+import { getUser, readBody, sameOriginJson } from './account/routes.ts';
+import { userStub } from './account/objects.ts';
+import { friendGroup } from './friends/groups.ts';
+import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
+import { pushToPhones } from './push.ts';
+import { remote } from './shared-data.ts';
+import type { GameRecord, ScheduledGame, ScheduleList } from './schedule.ts';
+
+type Env = FriendsEnv;
+
+function game(env: Env, id: string): ScheduledGame | undefined {
+	return env.DATA ? remote<ScheduledGame>(env.DATA, 'schedule', id) : undefined;
+}
+
+function list(env: Env, key: string): ScheduleList | undefined {
+	return env.DATA ? remote<ScheduleList>(env.DATA, 'schedule-list', key) : undefined;
+}
+
+const accountList = (id: string) => `account:${id}`;
+const groupList = (code: string) => `group:${code}`;
+const PUBLIC_LIST = 'public';
+
+/** The lists a game shows in, from its visibility. */
+function shownLists(visibility: string[]): string[] {
+	return visibility.map((v) => (v === PUBLIC_VISIBILITY ? PUBLIC_LIST : groupList(v)));
+}
+
+function newId(): string {
+	const bytes = crypto.getRandomValues(new Uint8Array(SCHEDULE_ID_LENGTH));
+	return [...bytes].map((b) => SCHEDULE_ID_ALPHABET[b & 31]).join('');
+}
+
+async function account(env: Env, id: string): Promise<ScheduleAccount | undefined> {
+	const user = await userStub(env, id).profile();
+	return user ? { id, username: user.username, icon: user.icon } : undefined;
+}
+
+function roleOf(record: GameRecord, viewer: string | undefined): ScheduleRole {
+	if (!viewer) return 'signed-out';
+	if (record.host === viewer) return 'host';
+	return record.people.some((p) => p.id === viewer) ? 'going' : 'not';
+}
+
+function summary(
+	id: string,
+	record: GameRecord,
+	host: ScheduleAccount | null,
+	viewer: string | undefined
+): ScheduleSummary {
+	return {
+		id,
+		name: record.draft.name,
+		games: record.draft.games,
+		at: record.draft.at,
+		host,
+		going: record.people.length,
+		seats: record.draft.seats,
+		open: record.room !== null,
+		role: roleOf(record, viewer)
+	};
+}
+
+/** The games on a list, soonest first; ids whose game is gone are taken off it. */
+async function readList(
+	env: Env,
+	key: string,
+	viewer: string | undefined
+): Promise<ScheduleSummary[]> {
+	const store = list(env, key);
+	if (!store) return [];
+	const now = Date.now();
+	const found = await Promise.all(
+		(await store.ids()).map(async (id) => {
+			const record = await game(env, id)?.get(now);
+			if (!record) {
+				await store.remove(id);
+				return undefined;
+			}
+			const host = record.host ? ((await account(env, record.host)) ?? null) : null;
+			return summary(id, record, host, viewer);
+		})
+	);
+	return found.filter((s) => s !== undefined).sort((a, b) => a.at - b.at);
+}
+
+async function view(
+	env: Env,
+	id: string,
+	record: GameRecord,
+	viewer: string | undefined
+): Promise<ScheduleView> {
+	const now = Date.now();
+	const people = (
+		await Promise.all(
+			record.people.map(async (p) => {
+				const found = await account(env, p.id);
+				return found && { ...found, here: isHere(p.seen ?? undefined, record.draft.at, now) };
+			})
+		)
+	).filter((p) => p !== undefined);
+	const host = (record.host && people.find((p) => p.id === record.host)) || null;
+	const mine = viewer === record.poster;
+	const groups = (
+		await Promise.all(
+			record.draft.visibility
+				.filter((v) => v !== PUBLIC_VISIBILITY)
+				.map(async (code) => {
+					const info = await friendGroup(env, code).info();
+					return info && { name: info.name, ...(mine ? { code } : {}) };
+				})
+		)
+	).filter((g) => g !== undefined);
+	const role = roleOf(record, viewer);
+	const postedBy = (await account(env, record.poster)) ?? {
+		id: record.poster,
+		username: null,
+		icon: null
+	};
+	return {
+		...summary(
+			id,
+			record,
+			host && { id: host.id, username: host.username, icon: host.icon },
+			viewer
+		),
+		about: record.draft.about,
+		tags: record.draft.tags,
+		repeats: record.draft.repeats,
+		location: record.draft.location,
+		place: record.draft.place,
+		public: record.draft.visibility.includes(PUBLIC_VISIBILITY),
+		groups,
+		postedBy,
+		mine,
+		people,
+		...(record.room && (role === 'host' || role === 'going') ? { room: record.room } : {})
+	};
+}
+
+/** The draft's groups that `poster` is a member of, its group codes tidied; undefined if any isn't. */
+async function checkVisibility(
+	env: Env,
+	poster: string,
+	draft: ScheduleDraft
+): Promise<string[] | undefined> {
+	const out: string[] = [];
+	for (const entry of draft.visibility) {
+		if (entry === PUBLIC_VISIBILITY) {
+			out.push(entry);
+			continue;
+		}
+		const code = normaliseGroupCode(entry);
+		if (!code || !(await friendGroup(env, code).isMember(poster))) return undefined;
+		out.push(code);
+	}
+	return out;
+}
+
+async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleChange> {
+	const now = Date.now();
+	const draft = parseDraft(raw, now);
+	if (!draft || draft.at < now) return { ok: false, reason: 'invalid' };
+	const visibility = await checkVisibility(env, poster, draft);
+	if (!visibility) return { ok: false, reason: 'not-member' };
+	const mine = list(env, accountList(poster));
+	if (!mine) return { ok: false, reason: 'invalid' };
+	const posted = (await readList(env, accountList(poster), poster)).length;
+	if (posted >= MAX_POSTED_GAMES) return { ok: false, reason: 'limit' };
+	const { host, ...rest } = draft;
+	for (let tries = 0; tries < 5; tries++) {
+		const id = newId();
+		const made = await game(env, id)?.create(
+			{
+				draft: { ...rest, visibility },
+				poster,
+				host: host === 'me' ? poster : null,
+				room: null,
+				created: now
+			},
+			now
+		);
+		if (!made) continue;
+		await mine.add(id, now);
+		await Promise.all(shownLists(visibility).map((key) => list(env, key)?.add(id, now)));
+		return { ok: true, id };
+	}
+	return { ok: false, reason: 'invalid' };
+}
+
+async function edit(env: Env, poster: string, id: string, raw: unknown): Promise<ScheduleChange> {
+	const now = Date.now();
+	const draft = parseDraft(raw, now);
+	if (!draft) return { ok: false, reason: 'invalid' };
+	const stub = game(env, id);
+	const before = await stub?.get(now);
+	if (!stub || !before || before.poster !== poster) return { ok: false, reason: 'not-found' };
+	const visibility = await checkVisibility(env, poster, draft);
+	if (!visibility) return { ok: false, reason: 'not-member' };
+	const { host, ...rest } = draft;
+	if (!(await stub.edit(poster, { ...rest, visibility }, host, now))) {
+		return { ok: false, reason: 'not-found' };
+	}
+	const was = new Set(shownLists(before.draft.visibility));
+	const after = new Set(shownLists(visibility));
+	await Promise.all([
+		...[...was].filter((k) => !after.has(k)).map((k) => list(env, k)?.remove(id)),
+		...[...after].filter((k) => !was.has(k)).map((k) => list(env, k)?.add(id, now))
+	]);
+	return { ok: true, id };
+}
+
+/** Takes a game off every list it was on. */
+async function unlist(env: Env, id: string, people: string[], visibility: string[]) {
+	await Promise.all([
+		...people.map((p) => list(env, accountList(p))?.remove(id)),
+		...shownLists(visibility).map((key) => list(env, key)?.remove(id))
+	]);
+}
+
+/** Tells everyone going, on their game invite devices, that the game is open. */
+async function pushOpen(env: Env, id: string, name: string, people: string[]): Promise<void> {
+	const message = scheduleOpenMessage(id, name);
+	await Promise.allSettled(
+		people.map(async (person) => {
+			const book = friendBook(env, person);
+			const to: PushAddress[] = await book.invitePushTargets(Date.now());
+			if (!to.length) return;
+			const gone = await pushToPhones(
+				env,
+				to.map((address) => [address.endpoint, address]),
+				message,
+				SCHEDULE_OPEN_PUSH_TTL_SECONDS
+			);
+			if (gone.length) await book.dropPushDevices(gone);
+		})
+	);
+}
+
+async function act(
+	env: Env,
+	accountId: string,
+	id: string,
+	action: string,
+	body: Record<string, unknown> | undefined,
+	waitUntil: (promise: Promise<unknown>) => void
+): Promise<Response> {
+	const stub = game(env, id);
+	if (!stub) return fail(503, 'Scheduled games are not available on this site.');
+	const now = Date.now();
+	switch (action) {
+		case 'edit':
+			return json(await edit(env, accountId, id, body?.draft));
+		case 'cancel': {
+			const gone = await stub.cancel(accountId);
+			if (!gone) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
+			await unlist(env, id, [accountId, ...gone.people], gone.visibility);
+			return json({ ok: true, id } satisfies ScheduleChange);
+		}
+		case 'going': {
+			const on = body?.going === true;
+			const answer = await stub.going(accountId, on, now);
+			if (answer === 'not-found') return json({ ok: false, reason: 'not-found' });
+			if (answer === 'full') return json({ ok: false, reason: 'full' } satisfies ScheduleChange);
+			const record = await stub.get(now);
+			const mine = list(env, accountList(accountId));
+			if (on) await mine?.add(id, now);
+			else if (record?.poster !== accountId && answer === 'ok') await mine?.remove(id);
+			return json({ ok: true, id } satisfies ScheduleChange);
+		}
+		case 'host': {
+			const answer = await stub.host(accountId, body?.host === true, now);
+			if (answer !== 'ok') return json({ ok: false, reason: answer } satisfies ScheduleChange);
+			if (body?.host === true) await list(env, accountList(accountId))?.add(id, now);
+			return json({ ok: true, id } satisfies ScheduleChange);
+		}
+		case 'open': {
+			const room = typeof body?.room === 'string' ? normaliseRoomCode(body.room) : undefined;
+			if (!room) return fail(400, 'Bad room code.');
+			const people = await stub.open(accountId, room, now);
+			if (!people) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
+			const record = await stub.get(now);
+			if (people.length && record) waitUntil(pushOpen(env, id, record.draft.name, people));
+			return json({ ok: true, id } satisfies ScheduleChange);
+		}
+		case 'here':
+			await stub.here(accountId, now);
+			return json({ ok: true, id } satisfies ScheduleChange);
+	}
+	return fail(404, 'Not found');
+}
+
+/** Called when an account is deleted: it leaves every game, and the games it posted go. */
+export async function forgetSchedule(env: Env, accountId: string): Promise<void> {
+	const mine = list(env, accountList(accountId));
+	if (!mine) return;
+	try {
+		const ids = await mine.ids();
+		await Promise.all(
+			ids.map(async (id) => {
+				const gone = await game(env, id)?.forget(accountId);
+				if (gone?.deleted) await unlist(env, id, gone.people, gone.visibility);
+			})
+		);
+		await Promise.all(ids.map((id) => mine.remove(id)));
+	} catch {
+		// The shared data Worker is older than this app: it holds none of these yet.
+	}
+}
+
+/** Handles `/api/scheduled` and below; undefined for any other path. */
+export async function handleSchedule(
+	request: Request,
+	env: Env,
+	url: URL,
+	waitUntil: (promise: Promise<unknown>) => void
+): Promise<Response | undefined> {
+	const path = url.pathname;
+	if (path !== SCHEDULE_API && !path.startsWith(`${SCHEDULE_API}/`)) return undefined;
+	const method = request.method;
+	if (method !== 'GET' && !sameOriginJson(request, url)) {
+		return fail(403, 'This request must come from the app.');
+	}
+	if (!env.DATA) return fail(503, 'Scheduled games are not available on this site.');
+	const auth = await getUser(request, env);
+	const viewer = auth?.userId;
+
+	if (path === SCHEDULE_PUBLIC_API) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		return json({ games: await readList(env, PUBLIC_LIST, viewer) } satisfies ScheduleListBody);
+	}
+	const target = parseSchedulePath(path);
+	if (target && !target.action) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		const record = await game(env, target.id)?.get(Date.now());
+		if (!record) return fail(404, 'This game is no longer scheduled.');
+		return json(await view(env, target.id, record, viewer));
+	}
+
+	if (!viewer) return fail(401, 'Sign in first.');
+	if (path === SCHEDULE_API) {
+		if (method === 'GET') {
+			return json({
+				games: await readList(env, accountList(viewer), viewer)
+			} satisfies ScheduleListBody);
+		}
+		if (method !== 'POST') return fail(405, 'Method not allowed');
+		const body = await readBody(request, 8192);
+		return json(await create(env, viewer, body?.draft));
+	}
+	if (method !== 'POST') return fail(405, 'Method not allowed');
+	const body = await readBody(request, 8192);
+	if (path === SCHEDULE_GROUP_API) {
+		const code = normaliseGroupCode(body?.code);
+		if (!code || !(await friendGroup(env, code).isMember(viewer))) return fail(404, 'Not found');
+		return json({ games: await readList(env, groupList(code), viewer) } satisfies ScheduleListBody);
+	}
+	if (!target?.action) return fail(404, 'Not found');
+	return act(env, viewer, target.id, target.action, body, waitUntil);
+}

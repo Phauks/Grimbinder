@@ -14,6 +14,7 @@
 	import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
 	import { offlineHash, offlineRoomFrom, scannedScriptHash } from '#lib/features/scripts/share.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
+	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import ScriptBallot from './ScriptBallot.svelte';
 	import FeedbackSheet from './FeedbackSheet.svelte';
@@ -26,6 +27,7 @@
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import { rememberRoom } from './recent-rooms.ts';
 	import YourGames from './YourGames.svelte';
+	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import PlayersOnlyGames from '#lib/features/player/PlayersOnlyGames.svelte';
 	import SavedGamesSection from '#lib/features/game/SavedGamesSection.svelte';
 	import YourCharacter from './YourCharacter.svelte';
@@ -119,6 +121,7 @@
 		void playerSettings.current.frame;
 		void playerSettings.current.flavour;
 		void playerSettings.current.details;
+		void achievementSets.shown;
 		void avatarPicture.url;
 		void player?.view;
 		void player?.sendLook();
@@ -465,6 +468,8 @@
 			<!-- Joining and resuming on one page: games played above games hosted (Trevor, 2026-10-28). -->
 			{#if code === undefined}<div class="your-games">
 					{#if aside}{@render aside()}{/if}
+					<!-- Games scheduled ahead that this account posted, hosts or goes to (plan M117). -->
+					<ComingUp list="mine" />
 					<YourGames
 						onOpen={(c, town) =>
 							town ? void goto(resolve('/town/[code]', { code: c })) : openRoom(c)}

@@ -10,6 +10,7 @@ import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import { Room, type RoomEnv } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
 import { handleWorkshop } from './workshop-routes.ts';
+import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handleTranscribe, type TranscribeRoutesEnv } from './transcribe/routes.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
@@ -145,6 +146,8 @@ export default {
 		if (reports) return reports;
 		const shop = await handleWorkshop(request, env, url);
 		if (shop) return shop;
+		const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
+		if (scheduled) return scheduled;
 		const profile = await handleProfiles(request, env, url);
 		if (profile) return profile;
 		const friends = await handleFriends(request, env, url);

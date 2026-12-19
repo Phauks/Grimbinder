@@ -81,6 +81,9 @@ export const showcase = {
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
+	'showcase.scheduled': 'Scheduled games',
+	'showcase.scheduledLine':
+		'Set a game for a day and time, see who is going, and let someone else host it.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.library': 'Library',
@@ -101,9 +104,12 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
-	'showcase.friendsLine': 'Friends and groups to play with again.',
 	'showcase.profile': 'Profile',
 	'showcase.profileLine': 'Your laurel, picture and words at every table, with your account.',
+	'showcase.friendsLine': 'Friends to play with again.',
+	'showcase.achievements': 'Achievements',
+	'showcase.achievementsLine':
+		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
 	'showcase.account': 'Account',
 	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
 } as const;

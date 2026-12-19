@@ -19,6 +19,7 @@
 	import { playerSettings } from './player-settings.svelte.ts';
 	import AccountCard from '#lib/features/account/AccountCard.svelte';
 	import AccountSheet from '#lib/features/account/AccountSheet.svelte';
+	import ProfileAchievements from '#lib/features/achievements/ProfileAchievements.svelte';
 
 	/**
 	 * The player's Profile (Trevor, 2026-10-27): who they are at every table, apart from how
@@ -143,6 +144,8 @@
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
+		<!-- Achievements from the sets in the Library (Trevor, 2026-12-18), last: it only grows. -->
+		<ProfileAchievements />
 	</div>
 </div>
 

@@ -20,7 +20,9 @@ export type DataKind =
 	| 'friends'
 	| 'groups'
 	| 'ledger'
-	| 'workshop';
+	| 'workshop'
+	| 'schedule'
+	| 'schedule-list';
 
 /** One method call on one shared object. */
 export interface DataCall {

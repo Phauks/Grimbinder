@@ -1,0 +1,195 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { startGame } from '#lib/core/elections/game.ts';
+import { electionRules } from '#lib/core/elections/rules.ts';
+import { startCheese, type CheeseGame } from '#lib/core/one-night/cheese-thief.ts';
+import { startOneNight, type OneNightGame } from '#lib/core/one-night/one-night.ts';
+import { startFakeArtist } from '#lib/core/word-games/fake-artist.ts';
+import { lastGuess, startImposter, voted } from '#lib/core/word-games/imposter.ts';
+import { startInsider } from '#lib/core/word-games/insider.ts';
+import { startSpyfall } from '#lib/core/word-games/spyfall.ts';
+import { startUndercover } from '#lib/core/word-games/undercover.ts';
+import { startWerewords } from '#lib/core/word-games/werewords.ts';
+import { gameName, teamName, teamSide, winningTeams } from './history-games.ts';
+import {
+	cheeseThiefResult,
+	electionResult,
+	fakeArtistResult,
+	imposterResult,
+	insiderResult,
+	oneNightResult,
+	spyfallResult,
+	tableGame,
+	undercoverResult,
+	werewordsResult
+} from './table-games.ts';
+import { keepOnEnd, tableRecords } from './table-records.ts';
+
+const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
+const first = () => 0;
+const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i] : []));
+
+describe('the games played without a board, as History counts them', () => {
+	it('names every game and its teams in its own words', () => {
+		const ids = ['imposter', 'undercover', 'spyfall', 'insider', 'werewords', 'fake-artist'];
+		for (const id of [...ids, 'one-night', 'cheese-thief', 'secret-hitler']) {
+			expect(gameName(id)).not.toBe(id);
+			expect(tableGame(id)?.teams.length).toBeGreaterThan(1);
+		}
+		expect(teamName('spyfall', 'spy')).toBe('Spy');
+		expect(teamName('secret-hitler', 'fascist')).toBe('Fascists');
+		expect(teamSide('imposter', 'imposter')).toBe('evil');
+		expect(teamSide('undercover', 'mr-white')).toBeUndefined();
+	});
+
+	it('Imposter: a caught Imposter who misses the word loses to the players', () => {
+		const game = startImposter({ players, rounds: 1, list: 'places' }, first);
+		expect(imposterResult(game)).toBeUndefined();
+		const { imposter } = game.round;
+		const ended = imposterResult(lastGuess(voted(game, imposter), false));
+		expect(ended?.winner).toBe('players');
+		expect(ended?.seats[imposter]).toMatchObject({ team: 'imposter', won: false });
+		expect(wonBy(ended?.seats ?? [])).toHaveLength(players.length - 1);
+		// A missed Imposter escapes and wins alone.
+		expect(imposterResult(voted(game, null))?.winner).toBe('imposter');
+	});
+
+	it('Spyfall: the Spy wins on a framed player or a named place, and loses when caught', () => {
+		const game = startSpyfall({ players, seconds: 480 }, first);
+		const end = (outcome: 'caught' | 'framed' | 'named' | 'missed' | 'escaped') =>
+			spyfallResult({ ...game, round: { ...game.round, outcome, phase: 'done' } })?.winner;
+		expect(end('framed')).toBe('spy');
+		expect(end('named')).toBe('spy');
+		expect(end('escaped')).toBe('spy');
+		expect(end('caught')).toBe('players');
+		expect(end('missed')).toBe('players');
+	});
+
+	it('Insider: a lost word has no winner; a caught Insider loses to the Master and Commons', () => {
+		const game = startInsider({ players, list: 'places', seconds: 300 }, first);
+		const end = (outcome: 'lost' | 'caught' | 'framed' | 'escaped') =>
+			insiderResult({ ...game, round: { ...game.round, outcome, phase: 'done' } });
+		expect(end('lost')?.winner).toBeUndefined();
+		expect(wonBy(end('lost')?.seats ?? [])).toEqual([]);
+		const caught = end('caught');
+		expect(caught?.winner).toBe('commons');
+		expect(caught?.seats[game.round.master]).toMatchObject({ role: 'master', won: true });
+		expect(end('escaped')?.winner).toBe('insider');
+	});
+
+	it('Werewords: the werewolves win by naming the Seer, the village by finding a werewolf', () => {
+		const game = startWerewords({ players, list: 'places', seconds: 240 }, first);
+		const end = (outcome: 'named' | 'missed' | 'caught' | 'escaped') =>
+			werewordsResult({ ...game, round: { ...game.round, outcome, phase: 'done' } });
+		expect(end('named')?.winner).toBe('werewolves');
+		const caught = end('caught');
+		expect(caught?.winner).toBe('village');
+		expect(caught?.seats[game.round.seer]).toMatchObject({ role: 'seer', team: 'village' });
+	});
+
+	it('Undercover: Mr. White wins with the Undercover side, or alone', () => {
+		const game = startUndercover({ players, list: 'places', undercovers: 1, mrWhite: true }, first);
+		const end = (winner: 'civilians' | 'undercover' | 'mr-white') =>
+			undercoverResult({
+				...game,
+				round: { ...game.round, winner, out: [0], clueRound: 2, phase: 'done' }
+			});
+		const white = game.round.roles.indexOf('mr-white');
+		expect(end('undercover')?.seats[white]).toMatchObject({ team: 'mr-white', won: true });
+		expect(wonBy(end('mr-white')?.seats ?? [])).toEqual([white]);
+		expect(end('civilians')).toMatchObject({ winner: 'civilians', rounds: 2 });
+		expect(end('civilians')?.seats[0].dead).toBe(true);
+	});
+
+	it('A Fake Artist: the Question Master wins with the Fake Artist', () => {
+		const game = startFakeArtist({ players, laps: 2, list: 'master' }, first);
+		const { fake, master } = game.round;
+		const ended = fakeArtistResult({
+			...game,
+			round: { ...game.round, outcome: 'escaped', phase: 'done' }
+		});
+		expect(ended?.winner).toBe('fake');
+		expect(wonBy(ended?.seats ?? []).sort()).toEqual([fake, master].sort());
+	});
+
+	it('One Night: several sides can win at once', () => {
+		const game: OneNightGame = {
+			...startOneNight(
+				{ players: ['Ana', 'Ben', 'Cy'], cards: { werewolf: 1, tanner: 1, villager: 3, seer: 1 } },
+				first
+			),
+			dealt: [
+				{ role: 'werewolf' },
+				{ role: 'tanner' },
+				{ role: 'villager' },
+				{ role: 'villager' },
+				{ role: 'villager' },
+				{ role: 'villager' }
+			],
+			dead: [0, 1],
+			phase: 'done'
+		};
+		const ended = oneNightResult(game);
+		expect(ended?.winner).toBeUndefined();
+		expect(ended?.seats.map((s) => s.team)).toEqual(['werewolf', 'tanner', 'village']);
+		expect(wonBy(ended?.seats ?? [])).toEqual([1, 2]);
+	});
+
+	it('Cheese Thief: the Thief wins with their Followers', () => {
+		const game: CheeseGame = {
+			...startCheese({ players, fallMouse: false }, first),
+			roles: ['thief', 'sleepyhead', 'sleepyhead', 'sleepyhead', 'sleepyhead'],
+			most: [1],
+			phase: 'done'
+		};
+		const ended = cheeseThiefResult(game);
+		expect(ended?.winner).toBe('thief');
+		expect(ended?.seats[0]).toMatchObject({ role: 'thief', team: 'thief', won: true });
+	});
+
+	it('Secret Hitler: the winning team, by each seat’s role', () => {
+		const rules = electionRules('secret-hitler');
+		if (!rules) throw new Error('no Secret Hitler');
+		const game = startGame(rules, players, first);
+		expect(electionResult(game)).toBeUndefined();
+		const ended = electionResult({
+			...game,
+			phase: 'over',
+			round: 6,
+			winner: { team: 'liberal', reason: 'track' }
+		});
+		expect(ended).toMatchObject({ game: 'secret-hitler', winner: 'liberal', rounds: 6 });
+		const liberals = ended?.seats.filter((s) => s.team === 'liberal') ?? [];
+		expect(liberals.length).toBe(3);
+		expect(liberals.every((s) => s.won && s.roleName === 'Liberal')).toBe(true);
+	});
+});
+
+describe('keeping their records on this device', () => {
+	beforeEach(() => {
+		const items = new Map<string, string>();
+		vi.stubGlobal('localStorage', {
+			getItem: (key: string) => items.get(key) ?? null,
+			setItem: (key: string, value: string) => void items.set(key, value),
+			removeItem: (key: string) => void items.delete(key)
+		});
+	});
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('keeps a record once, as the game ends', () => {
+		const game = startImposter({ players, rounds: 1, list: 'places' }, first);
+		const ended = voted(game, null);
+		keepOnEnd(undefined, game, imposterResult);
+		expect(tableRecords()).toEqual([]);
+		keepOnEnd(game, ended, imposterResult);
+		keepOnEnd(ended, ended, imposterResult);
+		const records = tableRecords();
+		expect(records).toHaveLength(1);
+		expect(records[0]).toMatchObject({ game: 'imposter', winner: 'imposter' });
+		expect(winningTeams(records[0])).toEqual(['imposter']);
+	});
+
+	it('reads a record in another format as none', () => {
+		localStorage.setItem('grim-games:table-records:v1', JSON.stringify([{ recordVersion: 0 }]));
+		expect(tableRecords()).toEqual([]);
+	});
+});

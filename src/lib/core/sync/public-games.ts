@@ -7,6 +7,7 @@
 import type { Script } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
+import type { RoomNeed } from './room-needs.ts';
 import type { RoomState } from './room.ts';
 
 /** `GET` the list; `GET /<code>` one listed game; `GET /<code>/ping` times the trip to it. */
@@ -115,6 +116,8 @@ export interface PublicGame {
 	playing?: GamePhase;
 	/** The country the room was opened from (ISO 3166 code), to judge the trip to it. */
 	country?: string;
+	/** The Workshop items the game uses, at its versions (room-needs.ts); left out for none. */
+	needs?: RoomNeed[];
 }
 
 /** What a listed room says of itself besides its state. */
@@ -140,6 +143,7 @@ export function publicGame(
 	if (script?.meta?.name) game.script = script.meta.name;
 	if (facts.host) game.host = facts.host;
 	if (facts.country) game.country = facts.country;
+	if (room.needs?.length) game.needs = room.needs;
 	const phase = room.public?.corner?.phase;
 	if (phase && phase.kind !== 'setup') game.playing = phase;
 	return game;

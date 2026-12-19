@@ -1,0 +1,65 @@
+/**
+ * Achievements (src/lib/features/achievements): sets from the Workshop, a set's Library pane,
+ * the Profile's Achievements and the ones a player shows on their profile (Trevor, 2026-12-18).
+ * How each is earned is written here from its check, never by the set's author.
+ */
+export const achievements = {
+	'achievements.title': 'Achievements',
+	'achievements.earned': 'Earned {date}',
+	'achievements.show': 'Show on your profile',
+	'achievements.shown': 'Shown on your profile',
+	'achievements.locked': 'Not earned yet',
+	'achievements.author': 'Author',
+	'achievements.game': 'Game',
+	'achievements.delete': 'Delete {name}',
+	'achievements.deleteConfirm': 'Delete {name}?',
+	'achievements.added': 'Added {name}',
+	'achievements.count': {
+		one: '{game}, {count} achievement',
+		other: '{game}, {count} achievements'
+	},
+	'achievements.list': 'Achievements',
+	'achievements.how.playedAs': 'Play a game as the {character}',
+	'achievements.how.playedType': 'Play a game as a {type}',
+	'achievements.how.playedTypeWon': 'Win a game while you are a {type}',
+	'achievements.how.playedTeam': 'Play a game on the {team} team',
+	'achievements.how.playedTeamWon': 'Win a game on the {team} team',
+	'achievements.how.changedCharacter': 'Your {role} changes during a game',
+	'achievements.how.changedAlignment': 'Your team changes during a game',
+	'achievements.how.inGame': 'Take part in a game {facts}',
+	'achievements.how.gamesPlayed': {
+		one: 'Take part in {count} game',
+		other: 'Take part in {count} games'
+	},
+	'achievements.how.gamesPlayedWhere': {
+		one: 'Take part in {count} game {facts}',
+		other: 'Take part in {count} games {facts}'
+	},
+	'achievements.how.gamesHosted': {
+		one: 'Run {count} game as the {host}',
+		other: 'Run {count} games as the {host}'
+	},
+	'achievements.how.gamesHostedWhere': {
+		one: 'Run {count} game as the {host} {facts}',
+		other: 'Run {count} games as the {host} {facts}'
+	},
+	'achievements.fact.ruleCharacter': 'with the {character} in play',
+	'achievements.fact.characterInPlay': 'with the {character} in play',
+	'achievements.fact.endReason': 'that ends with {reason}',
+	'achievements.fact.endCharacter': "that ends by the {character}'s ability",
+	'achievements.fact.finalThree': 'where 3 players were alive at once',
+	'achievements.fact.minPlayers': 'with {count} or more players',
+	'achievements.fact.minDays': 'that reaches {day}',
+	'achievements.fact.and': '{first} and {rest}',
+	'achievements.problem.not-achievements': 'This file is not an achievements set.',
+	'achievements.problem.other-format':
+		'This achievements set was made for another version of the app.',
+	'achievements.problem.no-id': 'This achievements set has no id.',
+	'achievements.problem.no-name': 'Give the achievements set a name.',
+	'achievements.problem.too-long': "The achievements set's {where} is too long.",
+	'achievements.problem.no-game': 'This achievements set names no game.',
+	'achievements.problem.none': 'This achievements set has no achievements.',
+	'achievements.problem.too-many': 'This achievements set has too many achievements (most 200).',
+	'achievements.problem.bad-achievement': 'The achievement {where} is not one this app can check.',
+	'achievements.problem.same-id': 'Two achievements are both called {where}.'
+} as const;

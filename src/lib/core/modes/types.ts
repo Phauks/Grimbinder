@@ -217,6 +217,8 @@ export interface GameFile {
 	about?: string;
 	/** Goes up with every change to the game; a mode names the version it was written for. */
 	version: number;
+	/** Where New game lists it, in the author's own words (`readCategories`). */
+	categories?: string[];
 	unconfirmed?: FileSection[];
 	game: GameParts;
 	setup: ModeSetup;
