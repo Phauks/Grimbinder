@@ -12,7 +12,7 @@ import {
 	type NightMarker
 } from '#lib/core/data/index.ts';
 import { MAX_DEALT_PLAYERS } from '#lib/core/rules/setup/distribution.ts';
-import { gameTypeOrder } from '#lib/features/reference/game-words.svelte.ts';
+import { gameTypeOrder, typeJoinsGame } from '#lib/features/reference/game-words.svelte.ts';
 import { scriptJinxes, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 import { scriptRulesCarrier, withScriptRules } from '#lib/core/data/script-rules.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
@@ -53,7 +53,7 @@ export function sheetCharacters(script: LoadedScript, data: GameData): Character
 	if (!script.edition) return own;
 	const listed = new Set(script.characters.map((c) => c.id));
 	const travellers = data.characters.filter(
-		(c) => c.edition === script.edition && c.type === 'traveller' && !listed.has(c.id)
+		(c) => c.edition === script.edition && typeJoinsGame(c.type) && !listed.has(c.id)
 	);
 	return [...own, ...travellers];
 }
@@ -98,9 +98,9 @@ export function gameSheetCharacters(
 		.filter((id, i) => ids.indexOf(id) === i)
 		.flatMap((id) => {
 			const c = listed.find((l) => l.id === id) ?? byId.get(id);
-			return c?.type === 'traveller' ? [c] : [];
+			return typeJoinsGame(c?.type) && c ? [c] : [];
 		});
-	return [...listed.filter((c) => c.type !== 'traveller'), ...playing];
+	return [...listed.filter((c) => !typeJoinsGame(c.type)), ...playing];
 }
 
 export function playerJinxes(script: LoadedScript, data: GameData): ScriptJinx[] {
