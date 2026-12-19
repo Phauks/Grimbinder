@@ -26,9 +26,10 @@
 		standardFor,
 		townSizes,
 		withRules,
+		combineRules,
 		type GameMode,
 		type JinxedPairs,
-		type SpecialRule
+		type StackedPick
 	} from '#lib/core/modes/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ScriptCopy from '#lib/features/player/ScriptCopy.svelte';
@@ -39,18 +40,15 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
-	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import AddModeDialog from './AddModeDialog.svelte';
-	import { customModes, findMode, modeOptions } from './custom-modes.svelte.ts';
+	import { findMode } from './custom-modes.svelte.ts';
 	import { findRule } from './custom-rules.svelte.ts';
 	import ModeAbout from './ModeAbout.svelte';
-	import ModeInspectDialog from './ModeInspectDialog.svelte';
-	import ShareModeDialog from './ShareModeDialog.svelte';
+	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import ModeValue from './ModeValue.svelte';
@@ -84,13 +82,16 @@
 		 * New game's own Standard game: script, players and Start (Grimoire board thread), given
 		 * the special rules chosen.
 		 */
-		/** Standard's own screen, given the chosen rules and the Start game step that restates them. */
-		standard: Snippet<[readonly SpecialRule[], (go: () => void) => void]>;
+		/** Standard's own screen, given the chosen picks and the Start game step that restates them. */
+		standard: Snippet<[readonly StackedPick[], (go: () => void) => void]>;
 		/** The script Standard's own picker has chosen, for the preview. */
 		standardScript: ScriptChoice;
 		/** Standard's own player count, for the preview's Players breakdown. */
 		standardPlayers: number;
-		/** The mode chosen; New game sets it when the room votes on the mode (Trevor, 2026-10-23). */
+		/**
+		 * The first game mode picked, Standard when none; New game sets it when the room votes on
+		 * the mode (Trevor, 2026-10-23).
+		 */
 		modeId?: string;
 		/** The special rules chosen, in order; New game sets them when the room votes on them. */
 		ruleIds?: string[];
@@ -127,8 +128,9 @@
 		roomKept = true
 	}: Props = $props();
 	/**
-	 * Starts the game. The special rules are chosen on Character selection since 2026-10-29
-	 * (Trevor), where they are restated; a room vote's rules still come with the game.
+	 * Starts the game. Modes and special rules are picked here in one dialog (Trevor, 2026-12-17:
+	 * one framework, they stack); the rules can still change on Character selection (2026-10-29),
+	 * where they are restated. A room vote's rules come with the game too.
 	 */
 	function startKeepingDraft(go: () => void) {
 		const count = modeId === STANDARD.id ? standardPlayers : players;
@@ -137,6 +139,7 @@
 		saveDraft(
 			{
 				modeId,
+				stackedModeIds,
 				ruleIds,
 				switchChoices: { ...switchChoices },
 				banned: restrictions.banned,
@@ -172,6 +175,7 @@
 		if (!openedByBack()) return;
 		const draft = readDraft();
 		if (draft.modeId && findMode(draft.modeId)) modeId = draft.modeId;
+		if (draft.stackedModeIds) stackedModeIds = draft.stackedModeIds.filter((id) => findMode(id));
 		if (draft.ruleIds) ruleIds = draft.ruleIds.filter((id) => findRule(id));
 		if (draft.switchChoices) switchChoices = draft.switchChoices;
 		if (draft.banned || draft.allowed)
@@ -181,20 +185,61 @@
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	const isStandard = $derived(modeId === STANDARD.id);
-	const custom = $derived(customModes.list.some((m) => m.id === modeId));
 	let adding = $state(false);
 	let addText = $state('');
-	let deleting = $state(false);
-	let sharing = $state(false);
+	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
+	/** The game modes picked after the first, each stacked on it like a rule. */
+	let stackedModeIds = $state<string[]>([]);
+	const stacked = $derived(
+		stackedModeIds.flatMap((id) => (id === modeId ? [] : (findMode(id) ?? [])))
+	);
+	/** Every game mode picked, in order: the dialog's switches. */
+	const modeIds = $derived([
+		...(modeId === STANDARD.id ? [] : [modeId]),
+		...stacked.map((m) => m.id)
+	]);
+	/**
+	 * Standard's own screen unless a picked mode sets one of the parts a mode alone has (its
+	 * setup sections: script, players, settings).
+	 */
+	const isStandard = $derived(modeIds.length === 0);
 	/** Rules whose own switch is on (rule-switches.ts), such as +1 naming its character. */
 	let switchChoices = $state<SwitchChoices>({});
-	const rules = $derived(
-		ruleIds.flatMap((id) => findRule(id) ?? []).map((r) => switched(r, switchChoices))
-	);
-	/** The mode as it plays, with the rules folded in. */
+	/** What goes on top of the game's mode: the other modes picked, then the special rules. */
+	const rules = $derived<StackedPick[]>([
+		...stacked,
+		...ruleIds.flatMap((id) => findRule(id) ?? []).map((r) => switched(r, switchChoices))
+	]);
+	/** The mode as it plays, with the picks folded in. */
 	const played = $derived(withRules(mode, rules));
+	const conflicts = $derived(combineRules(mode, rules).conflicts);
+	/** The picks' names on the button, Standard when there are none. */
+	const pickedNames = $derived(
+		[...(modeId === STANDARD.id ? [] : [mode]), ...rules].map((p) => p.name).join(', ') ||
+			t('modes.pickedNone')
+	);
+	const nameOf = (id: string) => [mode, ...rules].find((p) => p.id === id)?.name ?? id;
+
+	/**
+	 * New game's game modes, picked in the dialog: the first is the game's, its settings
+	 * start over when it changes.
+	 */
+	function pickModes(ids: string[]) {
+		const lead = ids[0] ?? STANDARD.id;
+		if (lead !== modeId) {
+			modeId = lead;
+			restrictions = NO_RESTRICTIONS;
+			roleRecycling = undefined;
+			jinxedPairs = 'allow';
+			ivoryDraft = false;
+			marionette = false;
+			oneType = undefined;
+			dealsRequired = true;
+			campaignId = 'new';
+		}
+		stackedModeIds = ids.slice(1);
+	}
 	const pool = $derived(played.setup.pool);
 	const towns = $derived(played.setup.towns);
 	let restrictions = $state(NO_RESTRICTIONS);
@@ -210,7 +255,6 @@
 	);
 	let players = $state(8);
 	let starting = $state(false);
-	let inspecting = $state(false);
 	let restricting = $state(false);
 	let restrictPool = $state.raw<readonly Character[]>([]);
 
@@ -440,51 +484,16 @@
 	header (Trevor, 2026-10-19: "should all share the common header"). -->
 	<div class="modes">
 		{@render top?.()}
-		<!-- The mode and its About in one card (Trevor, 2026-12-17: option A, "Cards"). -->
-		<PageSection title={t('modes.label')} card>
-			<div class="pick">
-				<!-- One drop-down for the mode (Trevor, 2026-10-18: "a dropdown, not buttons"). -->
-				<Select
-					label={t('modes.label')}
-					hideLabel
-					value={modeId}
-					options={modeOptions(ruleset, modeId)}
-					onChange={(v) => {
-						modeId = v;
-						restrictions = NO_RESTRICTIONS;
-						roleRecycling = undefined;
-						jinxedPairs = 'allow';
-						ivoryDraft = false;
-						marionette = false;
-						oneType = undefined;
-						dealsRequired = true;
-						campaignId = 'new';
-					}}
-				/>
-				<!-- Inspect and Add mode beside the drop-down they act on (Trevor, 2026-10-18). -->
-				<IconButton
-					icon="info"
-					label={t('modes.inspect', { name: mode.name })}
-					onclick={() => (inspecting = true)}
-				/>
-				<IconButton icon="add" label={t('modes.add.button')} onclick={() => (adding = true)} />
-				<!-- Always there, so nothing moves; only a mode added on this device can be shared
-					(Trevor, 2026-10-31) or go. -->
-				<IconButton
-					icon="share"
-					label={t('modes.shareFile', { name: mode.name })}
-					disabled={!custom}
-					onclick={() => (sharing = true)}
-				/>
-				<DeleteButton
-					label={t('modes.add.delete', { name: mode.name })}
-					disabled={!custom}
-					onclick={() => (deleting = true)}
-				/>
-			</div>
-			<!-- Every mode's About, Standard's too (Trevor, 2026-10-18). -->
+		<ModesAndRulesCard
+			names={pickedNames}
+			count={modeIds.length + ruleIds.length}
+			{conflicts}
+			{nameOf}
+			onopen={() => (picking = true)}
+		>
+			<!-- Every mode's About, Standard's too (Trevor, 2026-10-18): Standard names the game. -->
 			<ModeAbout mode={isStandard ? standardFor(ruleset) : mode} compact />
-		</PageSection>
+		</ModesAndRulesCard>
 
 		{#if isStandard}
 			{@render standard(rules, startKeepingDraft)}
@@ -675,25 +684,23 @@
 	</aside>
 </div>
 
-<ModeInspectDialog bind:open={inspecting} {mode} />
+<SpecialRulesDialog
+	bind:open={picking}
+	{mode}
+	modes={stacked}
+	modePicks={{ ids: modeIds, onChange: pickModes }}
+	{ruleset}
+	{ruleIds}
+	onChange={(ids) => (ruleIds = ids)}
+	choices={switchChoices}
+	onSwitch={(c) => (switchChoices = c)}
+	onadd={() => (adding = true)}
+/>
 <AddModeDialog
 	bind:open={adding}
 	bind:text={addText}
-	onadded={(m) => {
-		modeId = m.id;
-		restrictions = NO_RESTRICTIONS;
-	}}
-/>
-<ShareModeDialog bind:open={sharing} mode={custom ? mode : undefined} />
-<ConfirmDialog
-	bind:open={deleting}
-	title={t('modes.add.deleteConfirm', { name: mode.name })}
-	danger
-	onConfirm={() => {
-		customModes.remove(modeId);
-		modeId = STANDARD.id;
-		restrictions = NO_RESTRICTIONS;
-	}}
+	onadded={(m) => pickModes([...modeIds.filter((id) => id !== m.id), m.id])}
+	onaddedrule={(r) => (ruleIds = [...ruleIds.filter((id) => id !== r.id), r.id])}
 />
 <RestrictedDialog
 	bind:open={restricting}
@@ -761,18 +768,6 @@
 			overflow: hidden;
 			padding-bottom: var(--space-4);
 		}
-	}
-	/* The drop-down takes the row, the icon buttons their own size; a long mode name is cut
-	   in the drop-down, never the page. */
-	.pick {
-		min-width: 0;
-		display: flex;
-		align-items: flex-end;
-		gap: var(--space-1);
-	}
-	.pick > :global(:first-child) {
-		flex: 1;
-		min-width: 0;
 	}
 	.fixed {
 		display: grid;

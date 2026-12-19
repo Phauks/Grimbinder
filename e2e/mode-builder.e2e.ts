@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openModesAndRules } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
@@ -96,10 +97,11 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 		'dead-wake'
 	);
 	await page.goto('/new');
-	const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
-	// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
-	await expect(page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true })).toBeVisible();
+	// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
+	const picks = await openModesAndRules(page);
+	await expect(
+		picks.getByRole('checkbox', { name: 'Dead Wake (Beta)', includeHidden: true })
+	).toHaveCount(1);
 });
 
 test('a problem keeps Save off and is listed with where it is', async ({ page }) => {
@@ -141,6 +143,13 @@ test('opens a built-in mode as a copy to start from', async ({ page }) => {
 	const builder = page.getByTestId('mode-builder');
 	await expect(builder.getByRole('textbox', { name: /^Id/ })).toHaveValue(/-copy$/);
 	await expect(builder.getByRole('textbox', { name: /^Name/ })).toHaveValue('Whale Buffet');
+	// The output lists the app's own modes and rules it conflicts with, played together
+	// (Trevor, 2026-12-17: they stack, and the conflicts are shown).
+	const clashes = page.getByTestId('mode-builder-clashes');
+	if (!(await clashes.isVisible())) await page.getByRole('tab', { name: /^Output/ }).tap();
+	await expect(clashes.locator('li').filter({ hasText: 'Sushi Buffet' })).toContainText(
+		'Both change'
+	);
 });
 
 // Request feature (Trevor, 2026-11-01): the Report form opens as an enhancement request

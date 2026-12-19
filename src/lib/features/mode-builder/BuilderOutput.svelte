@@ -6,6 +6,7 @@
 		runsSection,
 		splitIssue,
 		type BuildKind,
+		type Clash,
 		type CombinedSetup,
 		type GuideSection,
 		type ModeSection,
@@ -39,9 +40,32 @@
 		actions?: Snippet;
 		/** A game's version. */
 		version?: number;
+		/**
+		 * The built-in modes and rules it conflicts with, played together (Trevor, 2026-12-17:
+		 * they stack, and the conflicts are shown).
+		 */
+		clashes?: readonly Clash[];
 	}
 
-	let { kind, because, file, sections, issues, onJump, actions, version }: Props = $props();
+	let {
+		kind,
+		because,
+		file,
+		sections,
+		issues,
+		onJump,
+		actions,
+		version,
+		clashes = []
+	}: Props = $props();
+
+	/** Why it clashes, in a line: the parts both set, or that one lists the other. */
+	const clashLine = (c: Clash) =>
+		c.parts.length
+			? t('modes.builder.clashParts', {
+					parts: c.parts.map((p) => `“${modeLabel('part', p)}”`).join(', ')
+				})
+			: t('modes.builder.clashListed');
 
 	/** "Game mode, because it sets Setup counts", or "Special rule" (Trevor, 2026-11-01). */
 	const label = $derived(
@@ -96,6 +120,23 @@
 							{at.message}
 						</span>
 					</button>
+				</li>
+			{:else}
+				<NoneState as="li" />
+			{/each}
+		</ul>
+	</section>
+
+	<section class="block" aria-labelledby="builder-clashes">
+		<h2 id="builder-clashes">
+			{t('modes.builder.clashes')}
+			<CountBadge count={clashes.length} />
+		</h2>
+		<ul class="list" data-testid="mode-builder-clashes">
+			{#each clashes as c (c.with.id)}
+				<li class="entry clash">
+					<span class="key">{c.with.name}</span>
+					<span>{clashLine(c)}</span>
 				</li>
 			{:else}
 				<NoneState as="li" />
@@ -202,6 +243,10 @@
 	.entry {
 		flex-direction: column;
 		gap: 0;
+	}
+	/* Read only: nothing to jump to. */
+	.clash {
+		cursor: default;
 	}
 	.key {
 		font-weight: 700;
