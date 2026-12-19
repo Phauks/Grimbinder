@@ -14,6 +14,8 @@
 		"head_sampling_rate": 1,
 		"logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true }
 	},
+	// The Workshop's files (Trevor, 2026-12-18: "workshop in R2"): rows stay in its object.
+	"r2_buckets": [{ "binding": "WORKSHOP_FILES", "bucket_name": "grim-games-workshop" }],
 	"durable_objects": {
 		"bindings": [
 			{ "name": "ACCOUNT_USERS", "class_name": "AccountUser" },
