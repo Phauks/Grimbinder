@@ -171,6 +171,11 @@ export function gameVersions(game: string): { value: string; label: string }[] {
 		: [{ value: String(version), label: t('modes.game.version', { version }) }];
 }
 
+/** The id of the game of one's own a Game drop-down value names; undefined for any other. */
+export function ownGameIdOf(choice: string): string | undefined {
+	return choice.startsWith(OWN) ? choice.slice(OWN.length) : undefined;
+}
+
 /** The game of one's own a Game drop-down value names, as the ruleset its scripts carry. */
 export function ownGameOf(choice: string): Ruleset | undefined {
 	if (!choice.startsWith(OWN)) return undefined;
