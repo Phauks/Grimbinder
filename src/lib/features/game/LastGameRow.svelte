@@ -4,6 +4,7 @@
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { forgetGame } from '#lib/features/game/forget-game.ts';
 	import { forgetLocalTown } from '#lib/features/player/local-town.svelte.ts';
+	import { endTablePlay } from '#lib/features/history/table-play-links.ts';
 	import { leaveRoom } from '#lib/features/room/room-connection.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
@@ -45,14 +46,14 @@
 	let asking = $state<LastGame>();
 	let confirmOpen = $state(false);
 	const remove = $derived(
-		game?.kind === 'storyteller'
+		game?.kind === 'storyteller' || game?.kind === 'table'
 			? t('shell.lastGameDelete')
 			: game?.kind === 'room'
 				? t('shell.lastGameLeave')
 				: t('shell.lastGameDeleteTown')
 	);
 	const confirmText = $derived(
-		asking?.kind === 'storyteller'
+		asking?.kind === 'storyteller' || asking?.kind === 'table'
 			? { title: t('shell.lastGameDeleteTitle'), body: t('shell.lastGameDeleteBody') }
 			: asking?.kind === 'room'
 				? { title: t('shell.lastGameLeaveTitle'), body: t('shell.lastGameLeaveBody') }
@@ -63,6 +64,7 @@
 		if (!gone) return;
 		if (gone.kind === 'storyteller') await forgetGame(gone.gameId);
 		else if (gone.kind === 'room') await leaveRoom(gone.code);
+		else if (gone.kind === 'table') await endTablePlay(gone.play.game);
 		else forgetLocalTown(gone.game.visit.key);
 		await lastGame.refresh();
 	}
