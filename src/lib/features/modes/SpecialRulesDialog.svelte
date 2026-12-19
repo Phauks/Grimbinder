@@ -6,7 +6,9 @@
 		type GameMode,
 		SPECIAL_RULES,
 		type RuleConflict,
-		type SpecialRule
+		type SpecialRule,
+		type StackedPick,
+		STANDARD
 	} from '#lib/core/modes/index.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -20,7 +22,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { customRules, findRule } from './custom-rules.svelte.ts';
-	import { fitName, forGame } from './game-fit.ts';
+	import { allModes, customModes, findMode } from './custom-modes.svelte.ts';
+	import { betaName, fitName, forGame } from './game-fit.ts';
 	import { modeLabel } from './labels.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import ShareModeDialog from './ShareModeDialog.svelte';
@@ -37,6 +40,10 @@
 	 * (Trevor, 2026-10-31: no "In this game" restating them, it only duplicated the list and
 	 * moved things about).
 	 * Design: /mnt/project-files/world-cup-rules/format-design.md.
+	 * On New game the same dialog picks the game modes too, as "Modes and rules" (Trevor,
+	 * 2026-12-17: one framework, "allow stacking rules until there is potential unavoidable
+	 * overlap, and show storytellers the conflicts"; one button, one dialog, picked as option A):
+	 * the first mode picked is the game's, every other stacks on it like a rule.
 	 * Below them, the optional rules of the characters on the script (Trevor, 2026-10-30: an
 	 * official character's optional rule is its own functionality, not a special rule), each
 	 * a switch beside the character's badge, whose page has the rule's wiki text.
@@ -45,7 +52,15 @@
 	 */
 	interface Props {
 		open: boolean;
+		/** The game's mode: the first picked, else Standard. */
 		mode: GameMode;
+		/** The game modes stacked on it, in the order picked. */
+		modes?: readonly GameMode[];
+		/**
+		 * New game's picks of game modes, in order: given, the dialog lists every mode for the
+		 * game to switch on or off, and is titled Modes and rules.
+		 */
+		modePicks?: { ids: readonly string[]; onChange: (ids: string[]) => void };
 		/** The game being set up: only rules written for it are listed (game-fit.ts). */
 		ruleset: Ruleset;
 		/** The chosen rules' ids, in the order chosen. */
@@ -69,6 +84,8 @@
 	let {
 		open = $bindable(),
 		mode,
+		modes = [],
+		modePicks,
 		ruleset,
 		ruleIds,
 		onChange,
@@ -80,17 +97,17 @@
 	}: Props = $props();
 
 	const chosen = $derived(ruleIds.flatMap((id) => findRule(id) ?? []));
-	const conflicts = $derived(combineRules(mode, chosen).conflicts);
+	const conflicts = $derived(combineRules(mode, [...modes, ...chosen]).conflicts);
 	let inspecting = $state<GameMode | SpecialRule | undefined>();
 	let inspectOpen = $state(false);
-	let deleting = $state<SpecialRule | undefined>();
+	let deleting = $state<StackedPick | undefined>();
 	let deleteOpen = $state(false);
-	let sharing = $state<SpecialRule | undefined>();
+	let sharing = $state<StackedPick | undefined>();
 	let shareOpen = $state(false);
 
 	let term = $state('');
-	/** Rules whose name, other names or description hold the search term. */
-	function matching(rules: readonly SpecialRule[], term: string): readonly SpecialRule[] {
+	/** Modes and rules whose name, other names or description hold the search term. */
+	function matching<T extends StackedPick>(rules: readonly T[], term: string): readonly T[] {
 		const q = term.trim().toLocaleLowerCase();
 		if (!q) return rules;
 		return rules.filter((rule) =>
@@ -102,10 +119,29 @@
 	}
 	const shown = $derived(matching(forGame(SPECIAL_RULES, ruleset), term));
 	const shownCustom = $derived(matching(forGame(customRules.list, ruleset), term));
+	/**
+	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
+	 * marked, when the game changes under it (as the drop-down kept it).
+	 */
+	const shownModes = $derived(
+		modePicks
+			? matching(
+					allModes().filter(
+						(m) =>
+							m.id !== STANDARD.id &&
+							(modePicks.ids.includes(m.id) || forGame([m], ruleset).length > 0)
+					),
+					term
+				)
+			: []
+	);
+	const customMode = (m: GameMode) => customModes.list.some((c) => c.id === m.id);
 
-	/** A conflict's side: the game mode, or a rule (switchable here). */
+	/** A conflict's side: a game mode, or a rule (switchable here). */
 	const sideOf = (id: string): GameMode | SpecialRule =>
-		id === mode.id ? mode : (findRule(id) ?? mode);
+		id === mode.id
+			? mode
+			: (modes.find((m) => m.id === id) ?? findRule(id) ?? findMode(id) ?? mode);
 	function conflictText(c: RuleConflict): string {
 		const [first, second] = c.ids.map((id) => sideOf(id).name);
 		return c.part
@@ -115,14 +151,49 @@
 	const description = (m: GameMode | SpecialRule) =>
 		shownAbout(m) ?? m.setup.text?.join(' ') ?? t('common.none');
 
+	const turned = (ids: readonly string[], id: string, on: boolean) =>
+		on ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id);
 	function toggle(id: string, on: boolean) {
-		onChange(on ? [...ruleIds.filter((x) => x !== id), id] : ruleIds.filter((x) => x !== id));
+		onChange(turned(ruleIds, id, on));
 	}
 	function inspect(m: GameMode | SpecialRule) {
 		inspecting = m.kind === 'special-rule' ? switched(m, choices) : m;
 		inspectOpen = true;
 	}
 </script>
+
+{#snippet modeRow(m: GameMode)}
+	<div class="row">
+		<Toggle
+			label={betaName(m, ruleset)}
+			description={description(m)}
+			checked={modePicks?.ids.includes(m.id) ?? false}
+			onChange={(on) => modePicks?.onChange(turned(modePicks.ids, m.id, on))}
+		/>
+		<IconButton
+			icon="info"
+			label={t('modes.inspect', { name: m.name })}
+			onclick={() => inspect(m)}
+		/>
+		{#if customMode(m)}
+			<IconButton
+				icon="share"
+				label={t('modes.shareFile', { name: m.name })}
+				onclick={() => {
+					sharing = m;
+					shareOpen = true;
+				}}
+			/>
+			<DeleteButton
+				label={t('modes.add.delete', { name: m.name })}
+				onclick={() => {
+					deleting = m;
+					deleteOpen = true;
+				}}
+			/>
+		{/if}
+	</div>
+{/snippet}
 
 {#snippet ruleRow(rule: SpecialRule, custom: boolean, listed: boolean)}
 	<div class="row">
@@ -170,12 +241,19 @@
 	{/if}
 {/snippet}
 
-<Dialog bind:open title={t('modes.specialRulesTitle')} size="full">
+<Dialog
+	bind:open
+	title={modePicks ? t('modes.modesAndRules') : t('modes.specialRulesTitle')}
+	size="full"
+>
 	{#snippet headActions()}
 		<IconButton icon="add" label={t('modes.add.button')} onclick={onadd} />
 	{/snippet}
 	<div class="rules">
-		<SearchField bind:value={term} label={t('modes.searchRules')} />
+		<SearchField
+			bind:value={term}
+			label={modePicks ? t('modes.searchModesAndRules') : t('modes.searchRules')}
+		/>
 		<section aria-labelledby="optional-rules-title">
 			<h3 id="optional-rules-title">
 				{t('modes.optionalRules')}
@@ -227,6 +305,8 @@
 								<div class="side">
 									{#if side.kind === 'special-rule'}
 										{@render ruleRow(side, false, false)}
+									{:else if modePicks && side.id !== STANDARD.id}
+										{@render modeRow(side)}
 									{:else}
 										<div class="row">
 											<span class="mode-name">{t('modes.conflictMode', { name: side.name })}</span>
@@ -247,6 +327,22 @@
 				<NoneState testid="rule-conflicts" />
 			{/if}
 		</section>
+		{#if modePicks}
+			<!-- Built-in then this device's own, which can be shared or deleted. -->
+			<section aria-labelledby="mode-list-title">
+				<h3 id="mode-list-title">
+					{t('modes.modesList')}
+					<CountBadge count={modePicks.ids.length} />
+				</h3>
+				<ul role="list" class="rule-list" data-testid="game-modes">
+					{#each shownModes as m (m.id)}
+						<li>{@render modeRow(m)}</li>
+					{:else}
+						<NoneState as="li" />
+					{/each}
+				</ul>
+			</section>
+		{/if}
 		<section aria-labelledby="rule-list-title">
 			<h3 id="rule-list-title">{t('modes.allRules')}</h3>
 			<ul role="list" class="rule-list" data-testid="special-rules">
@@ -288,9 +384,15 @@
 	title={t('modes.deleteRuleConfirm', { name: deleting?.name ?? '' })}
 	danger
 	onConfirm={() => {
-		if (!deleting) return;
-		customRules.remove(deleting.id);
-		onChange(ruleIds.filter((x) => x !== deleting?.id));
+		const gone = deleting;
+		if (!gone) return;
+		if (gone.kind === 'special-rule') {
+			customRules.remove(gone.id);
+			onChange(ruleIds.filter((x) => x !== gone.id));
+		} else {
+			customModes.remove(gone.id);
+			modePicks?.onChange(modePicks.ids.filter((x) => x !== gone.id));
+		}
 	}}
 />
 

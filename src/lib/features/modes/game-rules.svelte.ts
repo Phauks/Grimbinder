@@ -45,7 +45,11 @@ export async function applyGameRules(
 		rules: [],
 		restrictions: NO_RESTRICTIONS
 	};
-	const rules = rulesOf(ids, choices);
+	// The game modes stacked on New game stay; only the special rules change here.
+	const rules = [
+		...record.rules.filter((r) => r.kind !== 'special-rule'),
+		...rulesOf(ids, choices)
+	];
 	if (JSON.stringify(rules) === JSON.stringify(record.rules)) return;
 	const script = scriptForRules(game.script, record.rules, rules);
 	if (JSON.stringify(script) !== JSON.stringify(game.script)) {

@@ -23,7 +23,6 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -161,7 +160,7 @@
 		>{:else}{nameOf(person)}{/if}
 {/snippet}
 
-<Page title={game?.name ?? t('schedule.comingUp')} iconActions>
+<Page title={game?.name ?? t('schedule.comingUp')} more={menuItems}>
 	{#snippet subtitle()}
 		{#if game}<span class="muted">{gameNames(game.games)}</span>{/if}
 	{/snippet}
@@ -172,7 +171,6 @@
 			disabled={!game}
 			onclick={() => (sharing = true)}
 		/>
-		{#if menuItems.length}<Menu label={t('schedule.actions')} items={menuItems} />{/if}
 	{/snippet}
 	{#snippet side()}
 		{#if game}

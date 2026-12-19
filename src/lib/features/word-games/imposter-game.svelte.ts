@@ -10,6 +10,7 @@ import {
 	type ImposterSetup
 } from '#lib/core/word-games/imposter.ts';
 import { imposterResult } from '#lib/features/history/table-games.ts';
+import { stampTablePlay } from '#lib/features/history/table-plays.ts';
 import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -52,6 +53,8 @@ class ImposterStore {
 	set(game: ImposterGame | undefined): void {
 		// A round that ends here goes into History (Trevor, 2026-12-18).
 		keepOnEnd(this.#game, game, imposterResult);
+		// Still going, it is the device's Last game and in Join game.
+		stampTablePlay('imposter', game, imposterResult);
 		this.#game = game;
 		writeStored(GAME_KEY, game);
 	}
