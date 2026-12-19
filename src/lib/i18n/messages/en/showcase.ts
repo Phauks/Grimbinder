@@ -101,8 +101,6 @@ export const showcase = {
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
 	'showcase.buildCharacter': 'Character builder',
 	'showcase.buildCharacterLine': 'Make a character, with the rules the app runs.',
-	'showcase.buildMode': 'Mode builder',
-	'showcase.buildModeLine': 'Make a game of your own, or change one with a mode or rule.',
 	'showcase.cardSets': 'Card sets',
 	'showcase.cardSetsLine': 'Sets of info token cards for any game, several in play at once.',
 	'showcase.buildMode': 'Game designer',
