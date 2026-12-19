@@ -68,6 +68,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
 	/** Transcribe this device's own voice, while the Storyteller has transcription on (spike). */
 	| { type: 'voice-transcribe-me'; on: boolean }
+	/** Record this device's own voice, while the Storyteller has recording on (test builds). */
+	| { type: 'voice-record-me'; on: boolean }
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
@@ -93,7 +95,9 @@ export type VoiceClientMessage =
 	/** Transcription for the game, with names a model should spell right (spike). */
 	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
-	| { type: 'voice-transcribe-keep'; on: boolean };
+	| { type: 'voice-transcribe-keep'; on: boolean }
+	/** Recording for the game (test builds only, core/record). */
+	| { type: 'voice-record'; on: boolean };
 
 /** Another person's track arriving on this device's connection. */
 export interface IncomingTrack {
@@ -103,6 +107,19 @@ export interface IncomingTrack {
 }
 
 /** What the room sends about voice. */
+/**
+ * Recording (test builds): whether this server can, whether the Storyteller turned it on,
+ * whether this device's own voice is recorded, whose voices are now, and this device's own
+ * listen key for the game's recording.
+ */
+export interface VoiceRecording {
+	available: boolean;
+	on: boolean;
+	me: boolean;
+	speakers: string[];
+	recording?: { id: string; key: string };
+}
+
 export type VoiceServerMessage =
 	/**
 	 * Voice isn't set up on this server (no Realtime app), the Storyteller hasn't turned it on,
@@ -166,6 +183,8 @@ export type VoiceServerMessage =
 			me: boolean;
 			speakers: string[];
 	  }
+	/** Recording (test builds): VoiceRecording. */
+	| ({ type: 'voice-recording' } & VoiceRecording)
 	/** A transcript line this device heard live. */
 	| { type: 'voice-transcript'; line: TranscriptLine }
 	| { type: 'voice-error'; reason: string };
@@ -201,7 +220,9 @@ const CLIENT_TYPES = new Set([
 	'voice-communication',
 	'voice-transcribe',
 	'voice-transcribe-keep',
-	'voice-transcribe-me'
+	'voice-transcribe-me',
+	'voice-record',
+	'voice-record-me'
 ]);
 
 const MAX_SDP = 64 * 1024;
@@ -399,6 +420,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-camera',
 		'voice-mic',
 		'voice-transcribe-me',
+		'voice-record-me',
 		'voice-mirror'
 	].includes(message.type);
 }

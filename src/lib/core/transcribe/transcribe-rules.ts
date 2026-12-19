@@ -27,7 +27,7 @@ export function newTranscribeState(): TranscribeState {
 }
 
 /** `who` opts in or out for their own voice; unchanged when already so. */
-export function optIn(state: TranscribeState, who: string, on: boolean): TranscribeState {
+export function optIn<S extends { optedIn: string[] }>(state: S, who: string, on: boolean): S {
 	const has = state.optedIn.includes(who);
 	if (has === on) return state;
 	return {
@@ -54,8 +54,21 @@ export function transcribedSpeakers(
 	inCall: readonly InCall[]
 ): string[] {
 	if (!state?.on) return [];
+	return heardSpeakers(state.optedIn, voice, members, inCall);
+}
+
+/**
+ * Of the people who opted in, those who send audio now and are heard by at least one other
+ * person in the call: whose microphones are worth streaming (also recording, core/record).
+ */
+export function heardSpeakers(
+	optedIn: readonly string[],
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	inCall: readonly InCall[]
+): string[] {
 	return inCall
-		.filter(({ speaker, audio }) => audio && state.optedIn.includes(speaker))
+		.filter(({ speaker, audio }) => audio && optedIn.includes(speaker))
 		.filter(({ speaker }) =>
 			inCall.some((other) => receives(voice, members, other.speaker, speaker, 'audio'))
 		)
