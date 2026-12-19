@@ -17,7 +17,7 @@ export const MAX_CODE_ATTEMPTS = 5;
 export const MAX_CODES_PER_HOUR = 5;
 /** A session ends after this long unused. */
 export const SESSION_IDLE_MS = 180 * 24 * 60 * 60 * 1000;
-/** Without "Remember me", a session ends when the browser closes, or after this long unused. */
+/** Without "Keep me signed in", a session ends when the browser closes, or after this long unused. */
 export const SHORT_SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 /** Passwords are at least this long; no other rules (NIST SP 800-63B §3.1.1.2). */
 export const PASSWORD_MIN = 10;
@@ -118,6 +118,18 @@ export interface StartRequest {
 	email: string;
 }
 /** `POST /api/auth/start` answer. `preview` is only set when `delivery` is `preview`. */
+/**
+ * `POST /api/auth/lookup` answer: whether the typed email has an account, and whether that
+ * account has a password, so sign-in can show "Create your account" or the ways back in
+ * (Trevor, 2026-12-18: "a single button for an email, you click next, and it tells you to
+ * register or gives you login options"). It does say which addresses have accounts; the
+ * per-network-address limit on sign-in starts covers it too.
+ */
+export interface LookupResponse {
+	account: boolean;
+	password: boolean;
+}
+
 export interface StartResponse {
 	delivery: EmailDelivery;
 	preview?: { code: string; link: string };

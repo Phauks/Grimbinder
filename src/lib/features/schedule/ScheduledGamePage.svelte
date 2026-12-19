@@ -45,6 +45,8 @@
 	let now = $state(Date.now());
 	let busy = $state(false);
 	let signIn = $state(false);
+	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
+	const checking = $derived(account.status === 'checking');
 	let sharing = $state(false);
 	let editing = $state(false);
 	let cancelling = $state(false);
@@ -197,14 +199,14 @@
 						<Toggle
 							label={t('schedule.imGoing')}
 							checked={role === 'going'}
-							disabled={busy || (role !== 'going' && full)}
+							disabled={checking || busy || (role !== 'going' && full)}
 							onChange={(on) => void change(() => scheduleApi.going(id, on))}
 						/>
 					</div>
 					{#if !game.host}
 						<Button
 							icon="grimoire"
-							disabled={busy}
+							disabled={checking || busy}
 							data-testid="scheduled-be-host"
 							onclick={() => void change(() => scheduleApi.host(id, true))}
 							>{t('schedule.beHost')}</Button
