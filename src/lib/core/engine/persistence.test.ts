@@ -105,6 +105,26 @@ describe('saved games', () => {
 		expect(summariseSavedGame(toSavedGame(later, 1)).days).toBe(2);
 	});
 
+	it('names the special rules it keeps for the list, not its Fabled or Loric', () => {
+		const { session, ctx } = newGame(names);
+		const rule = (id: string, name: string, group?: string) => ({
+			id,
+			name,
+			...(group ? { group } : {}),
+			setup: {}
+		});
+		const later = run(
+			session,
+			ctx,
+			{ type: 'AddRule', rule: rule('plus-one', '+1') },
+			{ type: 'AddRule', rule: rule('specters', 'Specters') },
+			{ type: 'AddRule', rule: rule('angel', 'Angel', 'fabled') },
+			{ type: 'RemoveRule', ruleId: 'specters' }
+		);
+		expect(summariseSavedGame(toSavedGame(session, 1)).ruleNames).toBeUndefined();
+		expect(summariseSavedGame(toSavedGame(later, 1)).ruleNames).toEqual(['+1']);
+	});
+
 	it('counts seats at the cursor, so an undone seat is not counted', () => {
 		const { saved } = savedGame();
 		const undone = { ...saved, log: { ...saved.log, cursor: saved.log.cursor - 1 } };

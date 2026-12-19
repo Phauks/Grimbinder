@@ -1,26 +1,21 @@
 /**
  * A game's special rules changed on Character selection before it begins (Trevor, 2026-10-29:
  * "special rules implement into the character selection screen"; New game chose them until
- * then). The game keeps the rules beside it (game-mode-store.ts) and in its script's Bootlegger
- * lines (`scriptForRules`), as a game started with them does; the screen opens again on the
+ * then). The game keeps the rules itself (`Game.rules`, M103 step 2c) and in its script's
+ * Bootlegger lines (`scriptForRules`), as a game started with them does; the screen opens again on the
  * new rules, since what it shows (duplicates, hidden characters, required characters) follows
  * from them.
  */
-import {
-	inPlayFor,
-	NO_RESTRICTIONS,
-	scriptForRules,
-	STANDARD,
-	withRules,
-	type SpecialRule
-} from '#lib/core/modes/index.ts';
+import { inPlayFor, scriptForRules, withRules, type SpecialRule } from '#lib/core/modes/index.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { scriptRules, scriptRulesCarrier } from '#lib/core/data/script-rules.ts';
 import type { SetupGamePort } from '#lib/features/setup/game-port.ts';
 import { setupSelection } from '#lib/features/setup/selection.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { findRule } from './custom-rules.svelte.ts';
-import { modeOfRecord, readGameMode, writeGameMode } from './game-mode-store.ts';
+import { gameRuleOf } from '#lib/core/modes/kept-files.ts';
+import { specialRulesOf } from './game-mode.ts';
+import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 import { readExtras, writeExtras } from './mode-extras.ts';
 import { saveDraft } from './new-game-draft.ts';
 import { switched, type SwitchChoices } from './rule-switches.ts';
@@ -41,18 +36,13 @@ export async function applyGameRules(
 	const game = port.game;
 	if (!game) return;
 	const gameId = game.gameId;
-	const record = readGameMode(gameId) ?? {
-		modeId: STANDARD.id,
-		rules: [],
-		restrictions: NO_RESTRICTIONS
-	};
-	// The game modes stacked on New game stay; only the special rules change here.
-	const rules = [
-		...record.rules.filter((r) => r.kind !== 'special-rule'),
-		...rulesOf(ids, choices)
-	];
-	if (JSON.stringify(rules) === JSON.stringify(record.rules)) return;
-	const script = scriptForRules(game.script, record.rules, rules);
+	const record = readGameMode(gameId);
+	// The game modes stacked on New game stay; only the game's special rules change here.
+	const stacked = record?.stacked ?? [];
+	const had = specialRulesOf(game);
+	const rules = rulesOf(ids, choices);
+	if (JSON.stringify(rules) === JSON.stringify(had)) return;
+	const script = scriptForRules(game.script, [...stacked, ...had], [...stacked, ...rules]);
 	if (JSON.stringify(script) !== JSON.stringify(game.script)) {
 		if (!run(port, { type: 'ChangeScript', script })) return;
 		// The Bootlegger carries the lines in play, as a game started with them has it
@@ -67,15 +57,23 @@ export async function applyGameRules(
 			if (!lines && has && !listed) run(port, { type: 'RemoveRuleCharacter', characterId });
 		}
 	}
-	writeGameMode(gameId, { ...record, rules });
+	// The game keeps its special rules (M103 step 2c): each one dropped leaves, each chosen goes in.
+	for (const rule of had)
+		if (!rules.some((r) => r.id === rule.id) && !run(port, { type: 'RemoveRule', ruleId: rule.id }))
+			return;
+	for (const rule of rules) {
+		const kept = had.find((r) => r.id === rule.id);
+		if (kept && JSON.stringify(kept) === JSON.stringify(rule)) continue;
+		if (!run(port, { type: 'AddRule', rule: gameRuleOf(rule) })) return;
+	}
 	const base = modeOfRecord(record);
-	const before = withRules(base, record.rules);
-	const after = withRules(base, rules);
+	const before = withRules(base, [...stacked, ...had]);
+	const after = withRules(base, [...stacked, ...rules]);
 	setupSelection.open(gameId, game.seating.length);
 	// What a new rule always has in play goes in once, as at Start game (seedInPlay).
-	const had = inPlayFor(before);
+	const seeded = inPlayFor(before);
 	for (const id of inPlayFor(after))
-		if (!had.includes(id) && setupSelection.copies(id) === 0) setupSelection.setCopies(id, 1);
+		if (!seeded.includes(id) && setupSelection.copies(id) === 0) setupSelection.setCopies(id, 1);
 	// Hidden characters leave with the rule that added them.
 	if (
 		before.setup.pool?.kind === 'script-plus-hidden' &&

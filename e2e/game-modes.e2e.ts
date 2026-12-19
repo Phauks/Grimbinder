@@ -951,7 +951,7 @@ test(
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const gameId = new URL(page.url()).pathname.split('/')[2];
 		const record = await page.evaluate(
-			(id) => JSON.parse(localStorage.getItem(`grim-games:game-mode:v3:${id}`) ?? '{}'),
+			(id) => JSON.parse(localStorage.getItem(`grim-games:game-mode:v4:${id}`) ?? '{}'),
 			gameId
 		);
 		expect(record.roleRecycling).toBe(true);

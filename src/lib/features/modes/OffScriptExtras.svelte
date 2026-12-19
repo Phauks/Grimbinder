@@ -54,7 +54,7 @@
 	/** Once the game is set up the picks are only a record: the bag is already drawn. */
 	const started = $derived(setupComplete(game));
 	const record = $derived(readGameMode(gameId));
-	const mode = $derived(gameModeOf(gameId) ?? STANDARD);
+	const mode = $derived(gameModeOf(game) ?? STANDARD);
 	const restrictions = $derived(record?.restrictions ?? NO_RESTRICTIONS);
 	const pool = $derived(mode.setup.pool);
 	const announce = $derived(pool?.kind === 'script-plus-hidden' && pool.announceRange);

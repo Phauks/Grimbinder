@@ -93,13 +93,13 @@
 
 	const game = $derived(grimoire.game);
 	/** Characters a special rule put in play from off the script, not flagged (+1). */
-	const offScriptOk = $derived(allowedOffScriptIn(game.gameId));
+	const offScriptOk = $derived(allowedOffScriptIn(game));
 	/**
 	 * A rule's seat no one plays (The Ballad of Seat 7): any seat may be it (Trevor,
 	 * 2026-11-12), marked from its ⋯, and the Storyteller notes when they speak for it.
 	 */
 	const seatsRule = $derived(
-		playedRules(game.gameId).find((r) => r.setup.seats?.kind === 'storyteller-seat')?.setup.seats
+		playedRules(game).find((r) => r.setup.seats?.kind === 'storyteller-seat')?.setup.seats
 	);
 	const noPlayer = $derived(
 		!!seatId && !!seatsRule && noPlayerSeats(game, seatsRule).includes(seatId)

@@ -202,7 +202,7 @@
 	/** Characters a rule put in play (+1, Infinite Possibilities) aren't marked; re-read as picked. */
 	const ruleAllowed = $derived.by(() => {
 		void Object.values(s.selection);
-		return game ? allowedOffScriptIn(game.gameId) : new Set<CharacterId>();
+		return game ? allowedOffScriptIn(game) : new Set<CharacterId>();
 	});
 	const offScriptIds = $derived(
 		new Set(
@@ -243,11 +243,9 @@
 	 * Travellers a special rule lets into the bag (Stowed Away: up to 2, the other counts for
 	 * that many fewer players). Otherwise a selected Traveller is one more player.
 	 */
-	const travellersInBag = $derived(
-		game ? (gameModeOf(game.gameId)?.setup.travellers?.inBag ?? 0) : 0
-	);
+	const travellersInBag = $derived(game ? (gameModeOf(game)?.setup.travellers?.inBag ?? 0) : 0);
 	/** Characters may have several copies (Duplicate Characters, Trevor 2026-10-24). */
-	const duplicatesAllowed = $derived(game ? duplicatesAllowedIn(game.gameId) : undefined);
+	const duplicatesAllowed = $derived(game ? duplicatesAllowedIn(game) : undefined);
 	const analysis = $derived(
 		analyseSelection({
 			script,
@@ -355,7 +353,7 @@
 
 	// A character the mode or a special rule requires stays chosen, locked, and tapping it
 	// says why (Trevor, 2026-10-22): put back if it was taken out before this, or by Clear.
-	const required = $derived(game ? requiredInBag(game.gameId) : new Map<CharacterId, string>());
+	const required = $derived(game ? requiredInBag(game) : new Map<CharacterId, string>());
 	$effect(() => {
 		for (const id of required.keys())
 			if ((s.selection[id] ?? 0) === 0) setupSelection.setCopies(id, 1);
@@ -597,7 +595,7 @@
 	{/snippet}
 
 	<ErrorBoundary area="setup">
-		{#if game && dealt}<SetupDealt gameId={game.gameId} />{/if}
+		{#if game && dealt}<SetupDealt {game} />{/if}
 		<div class:off={dealt} inert={dealt !== undefined}>
 			<!--
 			The counts, search and tools sit right above the characters at every width, sticky, with

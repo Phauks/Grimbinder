@@ -75,7 +75,7 @@
 	const game = $derived(port.game!);
 	const gameId = $derived(game.gameId);
 	const record = $derived(readGameMode(gameId));
-	const mode = $derived(gameModeOf(gameId) ?? STANDARD);
+	const mode = $derived(gameModeOf(game) ?? STANDARD);
 	const assignment = $derived(mode.setup.assignment);
 	const split = $derived(splitPlayers(game.seating.length));
 	const seats = $derived(game.seating.slice(0, split.dealt));
