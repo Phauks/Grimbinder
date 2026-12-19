@@ -19,6 +19,8 @@ import {
 import { tallyKiller, tallyKills } from '#lib/core/rules/day/day-tally.ts';
 import { neighbourFollows } from '#lib/core/rules/reminders/reminder-movement.ts';
 import type { Game, SeatId } from '#lib/core/model/index.ts';
+import { plainRule, ruleOfCharacter } from '#lib/core/model/game-rule.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { EngineContext } from '../context.ts';
 import type { GameEvent } from '../events.ts';
 import {
@@ -56,6 +58,8 @@ export const CHARACTERS_DECIDERS: Deciders<
 	| 'ClearOverride'
 	| 'AddRuleCharacter'
 	| 'RemoveRuleCharacter'
+	| 'AddRule'
+	| 'RemoveRule'
 	| 'SetPretend'
 > = {
 	SetPretend(game, command, ctx, warn) {
@@ -466,19 +470,36 @@ export const CHARACTERS_DECIDERS: Deciders<
 		if (character.type !== 'fabled' && character.type !== 'loric') {
 			refuse('not-rule-character', `${character.name} is not a Fabled or Loric`);
 		}
-		if (game.ruleCharacters.includes(character.id)) {
+		if (ruleCharacterIds(game).includes(character.id)) {
 			warn('no-change', `${character.name} is already in play`);
 			return [];
 		}
-		return [{ type: 'RuleCharacterAdded', characterId: character.id }];
+		return [{ type: 'RuleAdded', rule: ruleOfCharacter(character) }];
 	},
 
-	RemoveRuleCharacter(game, command, ctx, warn) {
-		if (!game.ruleCharacters.includes(command.characterId)) {
+	RemoveRuleCharacter(game, command, _ctx, warn) {
+		if (!ruleCharacterIds(game).includes(command.characterId)) {
 			warn('no-change', `${command.characterId} is not in play`);
 			return [];
 		}
-		return [{ type: 'RuleCharacterRemoved', characterId: command.characterId }];
+		return [{ type: 'RuleRemoved', ruleId: command.characterId }];
+	},
+
+	AddRule(game, command, _ctx, warn) {
+		const kept = game.rules?.find((r) => r.id === command.rule.id);
+		if (kept && JSON.stringify(kept) === JSON.stringify(command.rule)) {
+			warn('no-change', `${command.rule.name} is already in play`);
+			return [];
+		}
+		return [{ type: 'RuleAdded', rule: plainRule(command.rule) }];
+	},
+
+	RemoveRule(game, command, _ctx, warn) {
+		if (!game.rules?.some((r) => r.id === command.ruleId)) {
+			warn('no-change', `${command.ruleId} is not in play`);
+			return [];
+		}
+		return [{ type: 'RuleRemoved', ruleId: command.ruleId }];
 	}
 };
 

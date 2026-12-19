@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { CharacterId } from '#lib/core/data/types.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { CharacterLookup } from '#lib/core/model/characters.ts';
 	import { rulesFor } from '#lib/core/rules/rules-for.ts';
@@ -16,7 +17,7 @@
 	): boolean {
 		return (
 			characterId !== undefined &&
-			game.ruleCharacters.includes(characterId) &&
+			ruleCharacterIds(game).includes(characterId) &&
 			rulesFor(game, characterId, characters)?.voting?.deadRegainToken !== undefined
 		);
 	}

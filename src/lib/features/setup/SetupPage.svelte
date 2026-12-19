@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -128,10 +129,10 @@
 	 * the script leaves the list once taken out, back to its Add dialog (Trevor, 2026-10-31).
 	 */
 	const scriptRules = $derived(script?.characters.filter((c) => isRuleCharacter(c.type)) ?? []);
-	const inRule = $derived(new Set(game?.ruleCharacters ?? []));
+	const inRule = $derived(new Set(game ? ruleCharacterIds(game) : []));
 	const offScriptRules = $derived.by(() => {
 		const onScript = new Set(scriptRules.map((c) => c.id));
-		return (game?.ruleCharacters ?? [])
+		return (game ? ruleCharacterIds(game) : [])
 			.filter((id) => !onScript.has(id))
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined);
@@ -252,7 +253,7 @@
 			script,
 			players: s.players,
 			selection: s.selection,
-			ruleCharacters: game?.ruleCharacters,
+			ruleCharacters: game ? ruleCharacterIds(game) : undefined,
 			scriptOrder,
 			homebrewJinxes: script?.homebrewJinxes,
 			lookup,
@@ -332,7 +333,7 @@
 	// Copies only where a character's rules allow them (Village Idiot, Legion, or with the
 	// Pope or Atheist in play), never through a general switch (Trevor, 2026-10-15).
 	const inPlay = $derived(
-		[...ids, ...(game?.ruleCharacters ?? [])]
+		[...ids, ...(game ? ruleCharacterIds(game) : [])]
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined)
 	);
@@ -490,7 +491,7 @@
 				...Object.fromEntries([...required.keys()].map((id) => [id, 1])),
 				...setupSelection.lockedSelection()
 			},
-			ruleCharacters: game?.ruleCharacters,
+			ruleCharacters: game ? ruleCharacterIds(game) : undefined,
 			// A rule's Travellers come from the recommended ones: the script's and its edition's.
 			scriptCharacters: travellersInBag ? [...choices, ...editionTravellers] : choices,
 			// Players beyond 15 still need Travellers when the script lists too few: its

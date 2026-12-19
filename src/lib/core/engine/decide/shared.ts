@@ -1,5 +1,6 @@
 /** What the engine's deciders share: limits, refusing a command, and the checks they use. */
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import {
@@ -118,7 +119,7 @@ export function seatableCharacter(ctx: EngineContext, id: CharacterId): Characte
 /** Characters in play: tokens, true characters and rule characters. */
 /** True characters on seats, and the Fabled and Loric in play. */
 export function trulyInPlay(game: Game, ctx: EngineContext): Set<CharacterId> {
-	const ids = new Set<CharacterId>(game.ruleCharacters);
+	const ids = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const seatId of game.seating) {
 		const truly = trueCharacter(game, seatId, ctx.characters);
 		if (truly !== undefined) ids.add(truly);
@@ -127,7 +128,7 @@ export function trulyInPlay(game: Game, ctx: EngineContext): Set<CharacterId> {
 }
 
 function inPlay(game: Game, ctx: EngineContext): Set<CharacterId> {
-	const ids = new Set<CharacterId>(game.ruleCharacters);
+	const ids = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const seatId of game.seating) {
 		const token = game.seats[seatId].characterId;
 		if (token !== undefined) ids.add(token);
@@ -335,7 +336,7 @@ export function ruleHolderOf(
 	characterId: CharacterId
 ): CharacterId {
 	const character = characterOf(ctx, characterId);
-	if (!game.ruleCharacters.includes(character.id)) {
+	if (!ruleCharacterIds(game).includes(character.id)) {
 		refuse('rule-character-not-in-play', `${character.name} is not in play as a Fabled or Loric`);
 	}
 	return character.id;

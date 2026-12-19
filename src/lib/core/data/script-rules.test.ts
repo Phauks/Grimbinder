@@ -3,6 +3,7 @@
  * https://wiki.bloodontheclocktower.com/Bootlegger, https://wiki.bloodontheclocktower.com/Fabled
  */
 import { describe, expect, it } from 'vitest';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
 import type { Script } from '#lib/core/data/types.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
@@ -65,7 +66,10 @@ describe('startingRuleCharacters', () => {
 			{ type: 'CreateGame', script: s, playerCount: 5 },
 			testContext({ characters: characterLookup(data, s) })
 		);
-		expect(created.ok && created.session.game.ruleCharacters).toEqual(['ferryman', 'bootlegger']);
+		expect(created.ok && ruleCharacterIds(created.session.game)).toEqual([
+			'ferryman',
+			'bootlegger'
+		]);
 	});
 
 	it('starts with the Fabled and Loric New game chose instead, when it chose', () => {
@@ -75,12 +79,12 @@ describe('startingRuleCharacters', () => {
 			{ type: 'CreateGame', script: s, playerCount: 5, ruleCharacters: ['angel'] },
 			ctx
 		);
-		expect(chosen.ok && chosen.session.game.ruleCharacters).toEqual(['angel']);
+		expect(chosen.ok && ruleCharacterIds(chosen.session.game)).toEqual(['angel']);
 		const none = createGame(
 			{ type: 'CreateGame', script: s, playerCount: 5, ruleCharacters: [] },
 			ctx
 		);
-		expect(none.ok && none.session.game.ruleCharacters).toEqual([]);
+		expect(none.ok && ruleCharacterIds(none.session.game)).toEqual([]);
 		const seated = createGame(
 			{ type: 'CreateGame', script: s, playerCount: 5, ruleCharacters: ['chef'] },
 			ctx
@@ -170,9 +174,9 @@ describe("the script's rules block (bootleggerRules)", () => {
 		);
 		if (!created.ok) throw new Error(created.error.code);
 		const game = created.session.game;
-		expect(game.ruleCharacters).toEqual(['bootlegger']);
+		expect(ruleCharacterIds(game)).toEqual(['bootlegger']);
 		expect(scriptOrderSource(ruleSources(game, characters, []))?.name).toBe('Bootlegger');
-		const without = { ...game, ruleCharacters: [] };
+		const without = { ...game, rules: [] };
 		expect(scriptOrderSource(ruleSources(without, characters, []))).toBeUndefined();
 	});
 

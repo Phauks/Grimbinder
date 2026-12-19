@@ -16,6 +16,7 @@
  * Everything here is a suggestion: the Storyteller can override any of it.
  */
 import { type CharacterId, type ReminderLabel } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { ImpairmentReason, TokenImpairment } from '#lib/core/data/character-rules.ts';
 import { wikiUrl } from '#lib/core/data/wiki.ts';
 import { isOnScript, type CharacterLookup } from '#lib/core/model/characters.ts';
@@ -147,7 +148,7 @@ function sourceWorks(
  * (https://wiki.bloodontheclocktower.com/Poisoner, Example 5).
  */
 function abilityInPlay(game: Game, characterId: CharacterId, characters: CharacterLookup): boolean {
-	if (game.ruleCharacters.includes(characterId)) return true;
+	if (ruleCharacterIds(game).includes(characterId)) return true;
 	if (game.storytellerAbilities?.some((a) => a.characterId === characterId)) return true;
 	const type = characters.get(characterId)?.type ?? '';
 	return game.seating.some((s) => {

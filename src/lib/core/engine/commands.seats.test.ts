@@ -32,7 +32,7 @@ describe('CreateGame', () => {
 			reminders: []
 		});
 		expect(game.script).toBe(testScript);
-		expect(game.ruleCharacters).toEqual([]);
+		expect(game).not.toHaveProperty('rules');
 		expect(game.bluffs).toEqual([]);
 		expect(game.bag).toBeUndefined();
 		expect(result.warnings).toEqual([]);

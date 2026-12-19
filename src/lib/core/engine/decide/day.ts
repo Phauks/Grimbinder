@@ -13,6 +13,7 @@ import {
 	type Reminder,
 	type SeatId
 } from '#lib/core/model/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
@@ -356,7 +357,7 @@ export const DAY_DECIDERS: Deciders<
 		const character = characterOf(ctx, command.characterId);
 		const truly = trueCharacter(game, seat.seatId, ctx.characters);
 		const rule = rulesFor(game, character.id, ctx.characters)?.dayUse;
-		if (rule?.anyone && game.ruleCharacters.includes(character.id)) {
+		if (rule?.anyone && ruleCharacterIds(game).includes(character.id)) {
 			return anyoneUse(game, command, character, ctx, warn);
 		}
 		if (seat.characterId !== character.id && truly !== character.id) {
@@ -730,7 +731,7 @@ function spendFalseInfo(
 	const label = by ? rulesFor(game, by, ctx.characters)?.falseInfo?.spentToken : undefined;
 	if (!by || !label || !abnormal.some((c) => c.characterId === by)) return { events: [], ids: [] };
 	const reminder = { reminderId: ctx.newId(), characterId: by, label };
-	if (game.ruleCharacters.includes(by)) {
+	if (ruleCharacterIds(game).includes(by)) {
 		return {
 			events: [{ type: 'RuleReminderAdded', characterId: by, reminder }],
 			ids: [reminder.reminderId]
