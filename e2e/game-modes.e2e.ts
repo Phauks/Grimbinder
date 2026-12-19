@@ -1273,13 +1273,18 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	// Every part of the one format for game modes and special rules (2026-11-01), less the five
 	// that moved into the file's rules block (M61e).
-	await expect(sections.getByRole('button')).toHaveCount(22);
+	await expect(sections.getByRole('button')).toHaveCount(23);
 	await sections.getByRole('button', { name: 'Character pool', exact: true }).tap();
 	await expect(guide.locator('section[data-part="pool"]')).toBeVisible();
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'Deaths', exact: true }).tap();
 	await expect(guide.locator('section[data-part="deaths"]')).toBeVisible();
+	// A Fabled as a rule file (M103): the Angel, with its rule type and token.
+	if (!(await sections.isVisible()))
+		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
+	await sections.getByRole('button', { name: 'A Fabled: the Angel', exact: true }).tap();
+	await expect(guide.getByText('"group": "fabled"')).toBeVisible();
 	await noSidewaysScroll(page);
 	// The whole guide downloads as Markdown or plain text.
 	await guide.getByRole('button', { name: 'Download the guide' }).tap();

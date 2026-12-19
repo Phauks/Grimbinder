@@ -7,6 +7,7 @@ import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { fileKind } from './file-kind.ts';
+import { checkRuleToken } from './rule-token.ts';
 import { checkGames } from './games.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
@@ -46,6 +47,7 @@ export function parseGameMode(value: unknown, known?: ReadonlySet<CharacterId>):
 	checkConflicts(value, add);
 	checkFile(value, FILE_SECTIONS, add, known);
 	checkGameParts(value, add);
+	rulesOnly(value, 'a game mode', add);
 	const rules = readRules(value, add, known);
 	if (issues.length > 0) return { ok: false, issues };
 	const mode: Record<string, unknown> = { ...value, ...(rules ? { rules } : {}) };
@@ -71,6 +73,7 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 		add('version', 'must be a whole number above 0');
 	if (value.games !== undefined) add('games', 'a game of its own changes no other game');
 	checkFile(value, FILE_SECTIONS, add, known);
+	rulesOnly(value, 'a game', add);
 	const read = new Issues();
 	const categories = readCategories(value.categories, 'categories', read);
 	const game = readGameParts(value.game, 'game', read, true);
@@ -145,6 +148,7 @@ export function parseSpecialRule(value: unknown, known?: ReadonlySet<CharacterId
 		);
 	checkConflicts(value, add);
 	checkFile(value, RULE_SECTIONS, add, known);
+	checkRuleToken(value, add);
 	const rules = readRules(value, add, known);
 	return issues.length > 0
 		? { ok: false, issues }
@@ -171,6 +175,16 @@ export function parseModeOrRule(
 		case 'game-mode':
 			return parseGameMode(value, known);
 	}
+}
+
+/** A group and a token are a special rule's alone: a mode or game is never a Fabled or Loric. */
+function rulesOnly(
+	value: Record<string, unknown>,
+	kind: string,
+	add: (path: string, message: string) => void
+) {
+	for (const key of ['group', 'token'])
+		if (value[key] !== undefined) add(key, `only a special rule has one, and this file is ${kind}`);
 }
 
 /** `conflictsWith`, for a file of either kind. */
