@@ -7,13 +7,14 @@
 	 * and the characters from the script: those whose rules change how a game is won.
 	 */
 	import type { LoadedScript } from '#lib/core/data/index.ts';
-	import type { AlignmentRule, Ruleset, WinCondition } from '#lib/core/data/ruleset/types.ts';
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { changesWin } from '#lib/core/rules/game-end/changes-win.ts';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import { teamWins } from './win-words.ts';
 
 	interface Props {
 		script: LoadedScript;
@@ -22,33 +23,6 @@
 		modeWins?: readonly { name: string; text: string }[];
 	}
 	let { script, ruleset, modeWins = [] }: Props = $props();
-
-	type Alignment = AlignmentRule;
-	type Win = WinCondition;
-
-	const typeName = (id: string) => ruleset.types.find((type) => type.id === id)?.one ?? id;
-
-	/** The type another team must kill to win: the one this team needs alive (BotC: the Demon). */
-	function keptAlive(team: Alignment): string | undefined {
-		for (const other of ruleset.alignments)
-			if (other.id !== team.id)
-				for (const win of other.win) if ('eliminatedTag' in win) return win.eliminatedTag;
-	}
-
-	function sentence(team: Alignment, win: Win): string {
-		if ('eliminatedTag' in win)
-			return t('modes.howToWin.eliminated', { type: typeName(win.eliminatedTag) });
-		if ('aliveAtMost' in win) {
-			const kept = keptAlive(team);
-			return kept
-				? t('modes.howToWin.aliveAtMostWith', {
-						count: win.aliveAtMost,
-						type: typeName(kept)
-					})
-				: t('modes.howToWin.aliveAtMost', { count: win.aliveAtMost });
-		}
-		return t('modes.howToWin.matchesOthers');
-	}
 
 	const changers = $derived(script.characters.filter((c) => changesWin(c.rules?.gameEnd)));
 	const names = $derived(script.characters.map((c) => c.name));
@@ -60,7 +34,7 @@
 			{#each ruleset.alignments as team (team.id)}
 				<div class="line">
 					<dt class={team.id}>{team.name}</dt>
-					<dd>{team.win.map((win) => sentence(team, win)).join(' ')}</dd>
+					<dd>{teamWins(ruleset, team)}</dd>
 				</div>
 			{/each}
 			{#each modeWins as win (win.name)}

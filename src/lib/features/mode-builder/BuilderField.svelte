@@ -17,7 +17,7 @@
 	import LinksField from './LinksField.svelte';
 
 	/**
-	 * One field of a mode file as a table row: its name and the file's key for it, its control
+	 * One field of a mode file as a setting on its card: its name and the file's key for it, its control
 	 * chosen from the type the format guide gives it (core/modes/builder.ts), and a link to the
 	 * guide's row for it (Trevor, 2026-11-01: "each setting should have a link to the specific
 	 * part of the mode creation guide"), which stands in for a description under the label.
@@ -78,9 +78,21 @@
 	const multiline = $derived(
 		ctl.kind === 'text' && (field.name === 'about' || field.name === 'instructions')
 	);
+	/** Lists and blocks of text take the card's whole width. */
+	const WIDE_KINDS = new Set(['texts', 'characters', 'links', 'json', 'counts']);
+	const wide = $derived(multiline || WIDE_KINDS.has(ctl.kind));
 </script>
 
-<BuilderRow {label} name={field.name} {path} {labelId} {onGuide} field={field.name}>
+<BuilderRow
+	{label}
+	name={field.name}
+	{path}
+	{labelId}
+	{onGuide}
+	field={field.name}
+	{wide}
+	inline={ctl.kind === 'boolean'}
+>
 	{#if ctl.kind === 'boolean'}
 		<Toggle
 			{label}

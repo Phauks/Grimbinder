@@ -109,7 +109,7 @@ export const library = {
 		one: 'This mode file has a problem: {problem}',
 		other: 'This mode file has {count} problems, starting with: {problem}'
 	},
-	'library.editMode': 'Edit {name} in the Mode builder',
+	'library.editMode': 'Edit {name} in the Game designer',
 	'library.name': 'Name',
 	'library.deleteFolderConfirm': 'Delete folder?',
 	'library.deleteTagConfirm': 'Delete tag?',

@@ -41,7 +41,7 @@ export const shell = {
 	'shell.navLibrary': 'Library',
 	'shell.navBuildScript': 'Script builder',
 	'shell.navBuildCharacter': 'Character builder',
-	'shell.navBuildMode': 'Mode builder',
+	'shell.navBuildMode': 'Game designer',
 	'shell.navReference': 'Character Analyzer',
 	'shell.navInfoTokens': 'Info tokens',
 	'shell.navRoomMap': 'Room map',
