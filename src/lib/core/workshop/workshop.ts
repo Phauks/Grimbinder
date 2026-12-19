@@ -8,6 +8,7 @@
  * What the app sends and gets back, and the checks both sides share. The items themselves live
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
+import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
@@ -22,7 +23,8 @@ export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 /**
  * What an item is: the same kinds the Library holds (a collection is a set of characters, an
  * art pack a picture for each of some characters, a background one of the app's scenes with
- * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18).
+ * its settings, 2026-12-18; achievements a set for one game, Trevor 2026-12-18; a sound pack
+ * recordings for a game's moments, 2026-12-18).
  */
 export const WORKSHOP_KINDS = [
 	'game',
@@ -33,6 +35,7 @@ export const WORKSHOP_KINDS = [
 	'collection',
 	'art-pack',
 	'background',
+	'sound-pack',
 	'achievements'
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
@@ -146,7 +149,7 @@ export interface WorkshopItem {
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
-	/** How many characters a collection holds, an art pack pictures, or a set achievements. */
+	/** How many characters a collection holds, an art pack pictures, a set achievements, or a sound pack sounds. */
 	count?: number;
 }
 
@@ -235,8 +238,11 @@ export function parseItemPath(path: string): { id: string; action?: WorkshopActi
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 
-/** Kinds that fit any game, so an item of them may name a game or none: a background fits any board. */
-export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background'];
+/**
+ * Kinds that fit any game, so an item of them may name a game or none: a background fits any
+ * board, and a sound pack any game's moments.
+ */
+export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background', 'sound-pack'];
 
 /** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
@@ -263,6 +269,7 @@ export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
 		return read.ok && holdsItsPictures(read.pack);
 	}
 	if (kind === 'background') return readBackgroundFile(file).ok;
+	if (kind === 'sound-pack') return readSoundPack(file).ok;
 	if (kind === 'achievements') return readAchievementSet(file).ok;
 	if (!isObject(file) || typeof file.id !== 'string') return false;
 	// A game file sets the game's parts; a game mode or special rule names the games it fits.
@@ -295,6 +302,7 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 	if (kind === 'art-pack' && isObject(file.pictures)) {
 		return { count: Object.keys(file.pictures).length };
 	}
+	if (kind === 'sound-pack' && Array.isArray(file.sounds)) return { count: file.sounds.length };
 	if (kind === 'achievements' && Array.isArray(file.achievements)) {
 		return { count: file.achievements.length };
 	}

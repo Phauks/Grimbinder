@@ -50,7 +50,7 @@ export const setup = {
 	'setup.buildBag': 'Build bag',
 	'setup.continueDraw': 'Continue draw',
 	'setup.or': 'or',
-	'setup.jinxedWith': 'Jinxed with {names}',
+	'setup.jinxedWith': '{Override} with {names}',
 	'setup.addAnother': 'Add another',
 	'setup.addAnotherOf': 'Add another {name}',
 	'setup.removeOne': 'Remove one',
@@ -103,7 +103,7 @@ export const setup = {
 	'setup.check.isShown': 'is shown',
 	'setup.check.shownTo': 'Shown to the {name}',
 	'setup.check.setupChanges': 'Setup changes',
-	'setup.check.jinxes': 'Jinxes',
+	'setup.check.jinxes': '{Overrides}',
 	'setup.check.and': 'and',
 	'setup.check.choose': 'Choose',
 	'setup.check.notOnScript':

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openCustomSheet } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
+import { expectPageAction, pageAction } from './page-actions.ts';
 
 // The Script builder in Prepare (Trevor, 2026-10-16): pick official characters, see the
 // script check (jinxed pairs, no Djinn line: Trevor 2026-10-17), save into the saved scripts New game uses.
@@ -49,11 +50,11 @@ test('offers the character another needs, and clearing confirms', async ({ page 
 	await check.getByRole('button', { name: 'Add', exact: true }).tap();
 	await expect(character(page, 'King')).toHaveAttribute('aria-pressed', 'true');
 
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Clear the script?' });
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
-	await expect(page.getByRole('button', { name: 'Clear the script' })).toBeDisabled();
+	await expectPageAction(page, 'Clear the script', false);
 });
 
 test('opens a saved script to edit it', async ({ page }) => {
@@ -62,7 +63,7 @@ test('opens a saved script to edit it', async ({ page }) => {
 	for (const name of ['Chef', 'Imp']) await character(page, name).tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Clear the script?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -70,7 +71,7 @@ test('opens a saved script to edit it', async ({ page }) => {
 	await expect(page.getByTestId('count-demon')).toHaveText('0');
 
 	// The Library's file manager, scripts only (Trevor, 2026-10-18), not a bare list.
-	await page.getByRole('button', { name: 'Open a saved script' }).tap();
+	await (await pageAction(page, 'Open a saved script')).tap();
 	const library = page.getByRole('dialog', { name: 'Open a saved script' });
 	await expect(library.getByTestId('library-table')).toBeVisible();
 	await expect(library.getByRole('heading', { name: 'Kinds' })).toHaveCount(0);
@@ -91,7 +92,7 @@ test('opens a saved script to edit it', async ({ page }) => {
 	const id = await page.evaluate(
 		() => JSON.parse(localStorage.getItem('grim-games:script-builder') ?? '{}').editing as string
 	);
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Clear the script?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -111,13 +112,13 @@ test.describe('in a computer window', () => {
 		for (const name of ['Chef', 'Imp']) await character(page, name).click();
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-		await page.getByRole('button', { name: 'Clear the script' }).click();
+		await (await pageAction(page, 'Clear the script')).click();
 		await page
 			.getByRole('alertdialog', { name: 'Clear the script?' })
 			.getByRole('button', { name: 'Confirm' })
 			.click();
 
-		await page.getByRole('button', { name: 'Open a saved script' }).click();
+		await (await pageAction(page, 'Open a saved script')).click();
 		const library = page.getByRole('dialog', { name: 'Open a saved script' });
 		const toggle = library.getByRole('button', { name: 'Preview', exact: true });
 		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -133,12 +134,12 @@ test.describe('in a computer window', () => {
 
 		// With Preview off, a double click opens it straight away (one click only selects,
 		// Trevor 2026-10-18: "require double clicking to enter a folder or file").
-		await page.getByRole('button', { name: 'Clear the script' }).click();
+		await (await pageAction(page, 'Clear the script')).click();
 		await page
 			.getByRole('alertdialog', { name: 'Clear the script?' })
 			.getByRole('button', { name: 'Confirm' })
 			.click();
-		await page.getByRole('button', { name: 'Open a saved script' }).click();
+		await (await pageAction(page, 'Open a saved script')).click();
 		await toggle.click();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 		await library.getByText('Look first').dblclick();
@@ -189,7 +190,7 @@ test('adds a homebrew character from a Homebrew Wiki collection, credited', asyn
 
 	// Back to official characters: the homebrew one stays on the script.
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
-	await page.getByRole('option', { name: 'Official', exact: true }).tap();
+	await page.getByRole('option', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await character(page, 'Imp').tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
@@ -274,9 +275,8 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 	await page.goto('/build-script');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Edited here');
 	for (const name of ['Chef', 'Imp']) await character(page, name).tap();
-	const saveNew = page.getByRole('button', { name: 'Save as new' });
 	// Nothing saved yet, so there is nothing to copy.
-	await expect(saveNew).toBeDisabled();
+	await expectPageAction(page, 'Save as new', false);
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
@@ -317,7 +317,7 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 
 	// Save as new keeps the saved one as it was.
 	await page.getByRole('textbox', { name: 'Name' }).fill('Edited here too');
-	await saveNew.tap();
+	await (await pageAction(page, 'Save as new')).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 	await page.goto('/library');
 	await search();
@@ -339,7 +339,7 @@ test('editing a script made elsewhere saves a variation of it', async ({ page })
 	await page.goto('/build-script');
 	const variation = page.getByTestId('variation-of');
 	await expect(variation).toContainText('None');
-	await page.getByRole('button', { name: 'Open a saved script' }).tap();
+	await (await pageAction(page, 'Open a saved script')).tap();
 	const saved = page.getByRole('dialog', { name: 'Open a saved script' }).getByText('Storm Front');
 	await saved.tap();
 	await saved.tap();
@@ -523,16 +523,17 @@ test('Official lists the base three, Carousel, or both', async ({ page }) => {
 
 // Trevor, 2026-10-18: a full or Teensyville script, and the counts each usually has
 // (13/4/4/4 from TPI's "Behind the Curtain #6"; 6/2/2/2 from the wiki's Teensyville page).
-test('the counts show what a full or Teensyville script usually has', async ({ page }) => {
+// Teensyville is a Clocktower game mode (Trevor, 2026-12-18).
+test('the counts show what a Standard or Teensyville script usually has', async ({ page }) => {
 	await page.goto('/build-script');
 	await character(page, 'Chef').tap();
 	await expect(page.getByTestId('expected-townsfolk')).toHaveText('/13');
 	await expect(page.getByTestId('expected-demon')).toHaveText('/4');
 	await expect(page.getByTestId('expected-traveller')).toHaveCount(0);
-	await page.getByText('Teensyville', { exact: true }).tap();
-	await expect(
-		page.getByRole('checkbox', { name: 'Teensyville', includeHidden: true })
-	).toBeChecked();
+	await expect(page.getByTestId('builder-mode')).toHaveText('Standard');
+	await page.getByTestId('builder-mode').tap();
+	await page.getByRole('option', { name: 'Teensyville', exact: true }).tap();
+	await expect(page.getByTestId('builder-mode')).toHaveText('Teensyville');
 	await expect(page.getByTestId('expected-townsfolk')).toHaveText('/6');
 	await expect(page.getByTestId('expected-outsider')).toHaveText('/2');
 	await expect(page.getByTestId('expected-demon')).toHaveText('/2');
@@ -575,7 +576,7 @@ test("each type's expected count can be set for this script, and set back", asyn
 test('Download shows the JSON first, with Copy and Download', async ({ page }) => {
 	await page.goto('/build-script');
 	await character(page, 'Imp').tap();
-	await page.getByRole('button', { name: 'Download script JSON' }).tap();
+	await (await pageAction(page, 'Download script JSON')).tap();
 	const dialog = page.getByRole('dialog');
 	// The shared file view: the file's name, Copy and Download in its own header, line numbers.
 	const file = dialog.getByTestId('builder-json');
@@ -631,15 +632,15 @@ test("builds a script for another game, from that game's own characters", async 
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('builder-game')).toHaveText('Werewolf');
 
-	// Werewolf's types, in its own words, and no Blood on the Clocktower parts.
+	// Werewolf's types, in its own words, and no Blood on the Clocktower parts: no game mode,
+	// usual counts or editions (Trevor, 2026-12-18: they follow the game).
 	const counts = page.getByTestId('builder-counts');
 	await expect(counts.locator('[data-type]')).toHaveText(['Villagers 0', 'Werewolves 0']);
-	await expect(
-		page.getByRole('checkbox', { name: 'Teensyville', includeHidden: true })
-	).toBeDisabled();
-	await expect(page.getByTestId('builder-expected')).toBeDisabled();
+	await expect(page.getByTestId('builder-mode')).toHaveCount(0);
+	await expect(page.getByTestId('builder-expected')).toHaveCount(0);
+	await expect(page.getByRole('combobox', { name: 'Editions' })).toHaveCount(0);
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
-	await expect(page.getByRole('option')).toHaveText(['Official', 'My characters']);
+	await expect(page.getByRole('option')).toHaveText(['Werewolf', 'My characters']);
 	await page.keyboard.press('Escape');
 
 	for (const name of ['Villager', 'Seer', 'Werewolf']) await character(page, name).tap();
@@ -648,7 +649,7 @@ test("builds a script for another game, from that game's own characters", async 
 	await expect(character(page, 'Chef')).toHaveCount(0);
 
 	// The script names its game, so it plays Werewolf.
-	await page.getByRole('button', { name: 'Download script JSON' }).tap();
+	await (await pageAction(page, 'Download script JSON')).tap();
 	await expect(page.getByRole('dialog').getByTestId('builder-json')).toContainText(
 		'"ruleset": "werewolf"'
 	);
