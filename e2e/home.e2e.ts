@@ -23,6 +23,7 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 	const places = main.getByTestId('home-places').getByRole('link');
 	await expect(places).toHaveText([
 		'Search',
+		'Updates',
 		'Library',
 		'Script builder',
 		'Character builder',
