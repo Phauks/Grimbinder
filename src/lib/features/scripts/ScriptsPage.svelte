@@ -2,7 +2,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
 	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import { WORKSHOP_KINDS, WORKSHOP_TAGS, type WorkshopTag } from '#lib/core/workshop/workshop.ts';
+	import { WORKSHOP_KINDS, type WorkshopTag } from '#lib/core/workshop/workshop.ts';
+	import { usedTags } from '#lib/core/workshop/workshop-search.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import {
@@ -52,7 +53,10 @@
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
 		...workshopList.games.map((g) => ({ value: g.id, label: g.name }))
 	]);
-	const tagOptions = WORKSHOP_TAGS.map((tag) => ({ value: tag, label: tag }));
+	/** Only tags the listed items of the chosen kind carry; picks that no longer fit drop off. */
+	const shownTags = $derived(usedTags(workshopList.items, kind === 'all' ? undefined : kind));
+	const tagOptions = $derived(shownTags.map((tag) => ({ value: tag, label: tag })));
+	const pickedTags = $derived(tags.filter((tag) => shownTags.includes(tag)));
 
 	/**
 	 * Characters' types, in each game's own words (the app knows many games, each naming its
@@ -80,7 +84,7 @@
 		term,
 		kind: kind === 'all' ? undefined : kind,
 		game: game === 'all' ? undefined : game,
-		tags,
+		tags: pickedTags,
 		...(pickedType === 'any'
 			? {}
 			: {
@@ -118,10 +122,6 @@
 <svelte:window onhashchange={() => void openSharedLink()} />
 
 <Page title={t('scripts.heading')}>
-	{#snippet actions()}
-		<!-- Always there, so nothing moves when Kind changes; usable for scripts only. -->
-		<ScriptSearchBar part="source" bind:sources disabled={!scripts} />
-	{/snippet}
 	{#snippet toolbar()}
 		<div class="filters" data-testid="search-filters">
 			<ScriptSearchBar
@@ -152,20 +152,25 @@
 				hideLabel
 				multiple
 				placeholder={t('workshop.tags.any')}
-				values={tags}
+				values={pickedTags}
 				options={tagOptions}
-				disabled={scripts}
+				disabled={scripts || tagOptions.length === 0}
 				onValuesChange={(values) => (tags = values)}
 			/>
-			<!-- Each kind's own filter: Characters by type. -->
-			<Select
-				label={t('workshop.filter.type')}
-				hideLabel
-				value={pickedType}
-				options={typeOptions}
-				disabled={kind !== 'character'}
-				onChange={(value) => (typeChoice = value)}
-			/>
+			<!-- Each kind's own filter in one place, so the row keeps its length: Scripts by source
+			     (in the page, not the header, Trevor 2026-12-18), Characters by type. -->
+			{#if scripts}<ScriptSearchBar
+					part="source"
+					bind:sources
+					onfindconnectors={() => chooseKind('connector')}
+				/>{:else}<Select
+					label={t('workshop.filter.type')}
+					hideLabel
+					value={pickedType}
+					options={typeOptions}
+					disabled={kind !== 'character'}
+					onChange={(value) => (typeChoice = value)}
+				/>{/if}
 		</div>
 	{/snippet}
 	<!-- Share links only: adding scripts is the Library's (Trevor, 2026-10-17). -->

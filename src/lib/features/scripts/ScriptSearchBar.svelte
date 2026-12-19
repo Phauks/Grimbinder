@@ -5,6 +5,10 @@
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import { libraryConnectors } from './library-connectors.svelte.ts';
+	import NewConnectorDialog from './NewConnectorDialog.svelte';
 	import {
 		GROUPED_SOURCES,
 		groupSources,
@@ -17,7 +21,9 @@
 	/**
 	 * Search's search box (`part="search"`, the page's toolbar) or its sources (`part="source"`,
 	 * at the end of the page's title row). The sources are a menu (Trevor, 2026-10-18): All
-	 * Sources, then each group behind its caret, every source on or off.
+	 * Sources, then each group behind its caret, every source on or off. Connectors from the
+	 * Library are a group of their own (Trevor, 2026-12-18), with a way to find more and to make
+	 * one.
 	 */
 	interface Props {
 		part: 'search' | 'source';
@@ -27,6 +33,8 @@
 		placeholder?: string;
 		/** The sources while Search lists no scripts: there, but unusable. */
 		disabled?: boolean;
+		/** Shows the Workshop's connectors. */
+		onfindconnectors?: () => void;
 	}
 
 	let {
@@ -34,23 +42,34 @@
 		term = $bindable(''),
 		sources = $bindable(),
 		placeholder,
-		disabled = false
+		disabled = false,
+		onfindconnectors
 	}: Props = $props();
 
 	const GROUPS: readonly SourceGroup[] = ['engines', 'collections'];
 
 	let open = $state(false);
+	let making = $state(false);
+	const connectors = $derived(libraryConnectors.list);
+	const connectorItems = $derived(connectors.map((c) => c.item));
+	const connectorsOn = $derived(libraryConnectors.on);
+	const connectorsLabel = $derived(t('scripts.sources.group.connectors'));
 	let trigger = $state<HTMLButtonElement>();
 
-	const allOn = $derived(GROUPED_SOURCES.every((s) => sources.includes(s)));
+	const allOn = $derived(
+		GROUPED_SOURCES.every((s) => sources.includes(s)) && connectors.every((c) => c.on)
+	);
+	const onCount = $derived(sources.length + connectorsOn.length);
 	const summary = $derived(
 		allOn
 			? t('scripts.sources.all')
-			: sources.length === 0
+			: onCount === 0
 				? t('common.none')
-				: sources.length === 1
-					? t(`scripts.picker.source.${sources[0]}`)
-					: t('scripts.sources.count', { count: sources.length })
+				: onCount === 1
+					? sources.length === 1
+						? t(`scripts.picker.source.${sources[0]}`)
+						: connectorsOn[0].file.name
+					: t('scripts.sources.count', { count: onCount })
 	);
 
 	function set(changed: readonly PageSource[], on: boolean) {
@@ -91,7 +110,10 @@
 			<Toggle
 				label={t('scripts.sources.all')}
 				checked={allOn}
-				onChange={(on) => set(GROUPED_SOURCES, on)}
+				onChange={(on) => {
+					set(GROUPED_SOURCES, on);
+					libraryConnectors.setOn(connectorItems, on);
+				}}
 			/>
 			{#each GROUPS as group (group)}
 				{@const members = groupSources(group)}
@@ -116,8 +138,55 @@
 					</div>
 				</Collapsible>
 			{/each}
+			<Collapsible title={connectorsLabel} level={3} startClosed>
+				{#snippet aside()}
+					<Toggle
+						label={connectorsLabel}
+						hideLabel
+						checked={connectors.length > 0 && connectors.every((c) => c.on)}
+						disabled={connectors.length === 0}
+						onChange={(on) => libraryConnectors.setOn(connectorItems, on)}
+					/>
+				{/snippet}
+				<div class="members" data-testid="search-connectors">
+					{#each connectors as connector (connector.item)}
+						<Toggle
+							label={connector.file.name}
+							checked={connector.on}
+							onChange={(on) => libraryConnectors.setOn([connector.item], on)}
+						/>
+					{:else}
+						<NoneState />
+					{/each}
+				</div>
+			</Collapsible>
+			<div class="connector-actions">
+				<Button
+					variant="quiet"
+					icon="connector"
+					onclick={() => {
+						open = false;
+						onfindconnectors?.();
+					}}
+				>
+					{t('scripts.connectors.find')}
+				</Button>
+				<Button
+					variant="quiet"
+					icon="add"
+					onclick={() => {
+						open = false;
+						making = true;
+					}}
+				>
+					{t('scripts.connectors.new')}
+				</Button>
+			</div>
 		</div>
 	</Popover>
+	{#if making}
+		<NewConnectorDialog bind:open={making} />
+	{/if}
 {/if}
 
 <style>
@@ -169,6 +238,11 @@
 	.menu {
 		display: grid;
 		gap: var(--space-1);
+	}
+	.connector-actions {
+		display: grid;
+		gap: var(--space-1);
+		padding-block-start: var(--space-2);
 	}
 	/* A group's sources sit under its title. */
 	.members {

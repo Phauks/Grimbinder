@@ -37,10 +37,12 @@ import {
 	toBoard,
 	chooseScript,
 	chooseGame,
-	chooseCollection
+	chooseCollection,
+	modesAndRules,
+	pickModes
 } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
-import { openMenu, openSettingsDialog, theMenu } from './shell.ts';
+import { BOTC_VERSION, openMenu, openSettingsDialog, theMenu } from './shell.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import {
 	bankHandle,
@@ -68,12 +70,12 @@ import { savedGame } from './saved-game.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
-/** Settings › Storyteller › Remove reminders that run out. */
+/** Settings › Blood on the Clocktower › Remove reminders that run out. */
 async function removeReminders(
 	page: Page,
 	choice: 'Automatically remove' | 'Ask at dawn to remove' = 'Automatically remove'
 ) {
-	await boardSettings(page, 'Storyteller');
+	await boardSettings(page, 'Blood on the Clocktower');
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings.getByRole('combobox', { name: 'Remove reminders that run out' }).tap();
 	await page.getByRole('option', { name: choice, exact: true }).tap();
@@ -334,7 +336,9 @@ async function aidInSettings(page: Page, prompt: Locator, label: string) {
 	await prompt.getByRole('button', { name: 'More', exact: true }).tap();
 	await page.getByRole('menuitem', { name: 'View in settings' }).tap();
 	const settings = page.getByRole('dialog', { name: 'Settings' });
-	await expect(settings.getByRole('heading', { name: 'Storyteller', level: 2 })).toBeVisible();
+	await expect(
+		settings.getByRole('heading', { name: 'Blood on the Clocktower', level: 2 })
+	).toBeVisible();
 	const row = settings.locator(`.content [data-search-label="${label}"]`);
 	await expect(row).toBeInViewport();
 	await expect(row).toHaveAttribute('data-search-hit', '');
@@ -403,8 +407,8 @@ test('Join game folds As player and As Storyteller, and boxes the room code', as
 	const player = page.getByRole('button', { name: /As player/ });
 	await player.tap();
 	await expect(player).toHaveAttribute('aria-expanded', 'false');
-	// Only Players only's None is left showing (plan M55).
-	await expect(page.getByText('None', { exact: true }).filter({ visible: true })).toHaveCount(1);
+	// Only Coming up's None (plan M117) and Players only's (plan M55) are left showing.
+	await expect(page.getByText('None', { exact: true }).filter({ visible: true })).toHaveCount(2);
 
 	const form = page.locator('form.code-form');
 	await expect(form).toHaveCSS('border-top-style', 'solid');
@@ -735,9 +739,9 @@ test('Travellers join as a new seat, and Fabled sit in the corner', async ({ pag
 	await expect(seatLabelled(page, 'Seat 9: no name, Thief')).toBeAttached();
 	await closeSheet(page);
 
-	await menu(page, 'Add Fabled or Loric');
+	await menu(page, 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Spirit of Ivory', exact: true })
 		.tap();
 	const fabled = page
@@ -1365,7 +1369,7 @@ test(
 		await page.keyboard.press('Escape');
 		await expect(countsUp).toBeHidden();
 		// Settings › Move counting reminders, off by default like Remove reminders that run out.
-		await boardSettings(page, 'Storyteller');
+		await boardSettings(page, 'Blood on the Clocktower');
 		const settings = page.getByRole('dialog', { name: 'Settings' });
 		await settings.getByRole('combobox', { name: 'Move counting reminders' }).tap();
 		await page.getByRole('option', { name: 'Ask', exact: true }).tap();
@@ -2599,9 +2603,11 @@ test('the board background can be an image from the device, kept after a reload'
 	).toHaveCount(0);
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
-	await expect(settings.getByRole('heading', { name: 'Storyteller', level: 2 })).toBeVisible();
+	await expect(
+		settings.getByRole('heading', { name: 'Blood on the Clocktower', level: 2 })
+	).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(settings).toBeHidden();
 	await expect(page.getByTestId('board-background')).toBeVisible();
@@ -3249,9 +3255,9 @@ test(
 			.getByRole('button', { name: 'Imp', exact: true })
 			.tap();
 		await closeSheet(page);
-		await menu(page, 'Add Fabled or Loric');
+		await menu(page, 'Add rule');
 		await page
-			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('dialog', { name: 'Add rule' })
 			.getByRole('button', { name: 'Toymaker', exact: true })
 			.tap();
 		const first = await walkTo(page, 'Dusk');
@@ -4044,9 +4050,9 @@ test('a Traveller in play is marked on the script with its player', async ({ pag
 	await expect(setupSheet).toBeHidden();
 	await page.keyboard.press('Escape');
 	await expect(script).toBeHidden();
-	await menu(page, 'Add Fabled or Loric');
+	await menu(page, 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Sentinel', exact: true })
 		.tap();
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
@@ -4775,8 +4781,8 @@ test('a Fabled or Loric holds reminders, asking first for one not its own', asyn
 		.getByRole('button', { name: 'Poisoner', exact: true })
 		.tap();
 	await closeSheet(page);
-	await menu(page, 'Add Fabled or Loric');
-	const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+	await menu(page, 'Add rule');
+	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await adding.getByRole('button', { name: 'Angel', exact: true }).tap();
 	// A drag that starts while the dialog is still closing lands on its backdrop (CI, PR #638).
 	await expect(adding).toBeHidden();
@@ -5004,9 +5010,9 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 test('the Fabled stack and the Loric stack sit side by side in the corner', async ({ page }) => {
 	await startGame(page);
 	for (const name of ['Spirit of Ivory', 'Angel', 'Djinn', 'Bootlegger']) {
-		await menu(page, 'Add Fabled or Loric');
+		await menu(page, 'Add rule');
 		await page
-			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('dialog', { name: 'Add rule' })
 			.getByRole('button', { name, exact: true })
 			.tap();
 	}
@@ -5137,9 +5143,9 @@ test(
 // stormcaught, or, with no one marked, the named good character as not in play.
 async function stormCatcherGame(page: Page) {
 	await startGame(page);
-	await menu(page, 'Add Fabled or Loric');
+	await menu(page, 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Storm Catcher', exact: true })
 		.tap();
 	for (const [number, name] of [
@@ -5473,10 +5479,10 @@ test(
 		await page.evaluate(
 			(id) =>
 				localStorage.setItem(
-					`grim-games:game-mode:v2:${id}`,
+					`grim-games:game-mode:v4:${id}`,
 					JSON.stringify({
 						modeId: 'sushi-buffet',
-						rules: [],
+						stacked: [],
 						restrictions: { banned: [], allowed: [] }
 					})
 				),
@@ -5922,7 +5928,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	// Arranging seats, Lock seating (plan J38) and Count off (J40) are one Seating mode
 	// (Trevor, 2026-10-31). Travellers choose (L102) comes with Add seat.
 	await expect(pane.getByTestId('pane-seats').getByRole('button')).toHaveText([
-		'Add Fabled or Loric',
+		'Add rule',
 		'Seating'
 	]);
 	await openPane(page, 'Session');
@@ -6037,10 +6043,10 @@ test("a game mode is named where the script's name is, apart from it", async ({ 
 	await page.evaluate(
 		(id) =>
 			localStorage.setItem(
-				`grim-games:game-mode:v2:${id}`,
+				`grim-games:game-mode:v4:${id}`,
 				JSON.stringify({
 					modeId: 'sushi-buffet',
-					rules: [],
+					stacked: [],
 					restrictions: { banned: [], allowed: [] }
 				})
 			),
@@ -6070,7 +6076,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		format: 2,
 		id: 'trouble',
 		name: 'Trouble',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/trouble' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -6101,10 +6107,10 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		await page.evaluate(
 			(id) =>
 				localStorage.setItem(
-					`grim-games:game-mode:v2:${id}`,
+					`grim-games:game-mode:v4:${id}`,
 					JSON.stringify({
 						modeId: 'trouble',
-						rules: [],
+						stacked: [],
 						restrictions: { banned: [], allowed: [] }
 					})
 				),
@@ -6333,10 +6339,10 @@ test('Join game names a game’s alternative mode beside its script', async ({ p
 	await page.evaluate(
 		(id) =>
 			localStorage.setItem(
-				`grim-games:game-mode:v2:${id}`,
+				`grim-games:game-mode:v4:${id}`,
 				JSON.stringify({
 					modeId: 'sushi-buffet',
-					rules: [],
+					stacked: [],
 					restrictions: { banned: [], allowed: [] }
 				})
 			),
@@ -7934,8 +7940,8 @@ test(
 			.getByRole('button', { name: 'Chef', exact: true })
 			.tap();
 		await closeSheet(page);
-		await menu(page, 'Add Fabled or Loric');
-		const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+		await menu(page, 'Add rule');
+		const adding = page.getByRole('dialog', { name: 'Add rule' });
 		await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
 		await expect(adding).toBeHidden();
 
@@ -7975,8 +7981,8 @@ test(
 				.tap();
 			await closeSheet(page);
 		}
-		await menu(page, 'Add Fabled or Loric');
-		const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+		await menu(page, 'Add rule');
+		const adding = page.getByRole('dialog', { name: 'Add rule' });
 		await adding.getByRole('button', { name: 'Hindu', exact: true }).tap();
 		await expect(adding).toBeHidden();
 
@@ -8214,7 +8220,7 @@ test(
 			format: 2,
 			id: 'dead-wake',
 			name: 'Dead Wake',
-			games: [{ id: 'botc', version: 6 }],
+			games: [{ id: 'botc', version: BOTC_VERSION }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } },
 			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }
@@ -8225,11 +8231,9 @@ test(
 		}, mode);
 		await page.reload();
 		await pickScript(page, 'Trouble Brewing');
-		const modes = page.getByRole('main').getByRole('combobox', { name: 'Game mode' });
-		await modes.tap();
-		// Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16).
-		await page.getByRole('option', { name: 'Dead Wake (Beta)', exact: true }).tap();
-		await expect(modes).toContainText('Dead Wake (Beta)');
+		// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
+		await pickModes(page, 'Dead Wake (Beta)');
+		await expect(modesAndRules(page)).toContainText('Dead Wake');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await toBoard(page);
 		const sheet = await openSeat(page, 1);
@@ -8509,7 +8513,7 @@ async function trackNominations(page: Page) {
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();

@@ -25,9 +25,12 @@ import {
 	SESSION_COOKIE,
 	SESSION_IDLE_MS,
 	signInHash,
+	type AccountUser as AccountUserProfile,
 	type ApiError,
+	type DocKind,
 	type PrivacyRequired,
 	type PutDocRequest,
+	type LookupResponse,
 	type SessionInfo,
 	type SyncResponse,
 	type StartResponse,
@@ -36,6 +39,23 @@ import {
 	USERNAME_MAX,
 	USERNAME_MIN
 } from '../../src/lib/features/account/account-protocol.ts';
+import {
+	bearerKey,
+	DEFAULT_EXPIRY,
+	expiryTime,
+	LIBRARY_PARTS,
+	parseKey,
+	partScope,
+	readExpiry,
+	readItems,
+	readKeyName,
+	readScopes,
+	scopesAllow,
+	type CreateKeyResponse,
+	type KeyExpiry,
+	type KeyScope,
+	type KeysResponse
+} from '../../src/lib/features/account/account-keys.ts';
 import { BRAND } from '../../src/lib/core/brand.ts';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import {
@@ -49,6 +69,7 @@ import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/accou
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
+import { forgetSchedule } from '../schedule-routes.ts';
 import { workshop } from '../workshop.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import {
@@ -169,6 +190,207 @@ export async function getUser(
 	return found && { ...found, userId: match[1] };
 }
 
+/** Whether the request carries an account key (`Authorization: Bearer`), not a session. */
+export function isKeyRequest(request: Request): boolean {
+	return request.headers.has('Authorization');
+}
+
+/** Who sent a request, and how: a signed-in session, or an API key. */
+export type Requester = {
+	userId: string;
+	user: AccountUserProfile;
+	via: 'session' | 'key';
+	/** What the request may do: 'all' for a session, the key's own scopes for a key. */
+	scopes: readonly KeyScope[] | 'all';
+	/** The Workshop items a key is limited to; null for all of them (and for a session). */
+	workshopItems: readonly string[] | null;
+};
+
+/** Whether the requester may do `need`, a part's scope such as 'workshop.items:write'. */
+export function requesterMay(requester: Requester, need: KeyScope): boolean {
+	return requester.scopes === 'all' || scopesAllow(requester.scopes, need);
+}
+
+/**
+ * Whether the requester reaches the Workshop item `id` (a key may be limited to some): the
+ * Workshop's own items list and its new versions.
+ */
+export function requesterMayItem(requester: Requester, id: string): boolean {
+	return requester.workshopItems === null || requester.workshopItems.includes(id);
+}
+
+/**
+ * Who may do `need` with this request, a part's scope such as 'workshop.items:write': the
+ * signed-in user, or the account of an API key whose scopes allow it (account-keys.ts). A
+ * request with a key is judged by the key alone, even if it also has a session cookie.
+ *
+ * A key comes in a header that other sites' pages can't send on a user's behalf, so a key
+ * request needs no `Origin`; callers still check `sameOriginJson` for session requests that
+ * change something (`isKeyRequest` tells them apart).
+ */
+export async function getRequester(
+	request: Request,
+	env: AccountEnv,
+	need: KeyScope
+): Promise<Requester | undefined> {
+	if (!isKeyRequest(request)) {
+		const auth = await getUser(request, env);
+		return (
+			auth && {
+				userId: auth.userId,
+				user: auth.user,
+				via: 'session',
+				scopes: 'all',
+				workshopItems: null
+			}
+		);
+	}
+	const parts = parseKey(bearerKey(request.headers.get('Authorization')) ?? '');
+	if (!parts) return undefined;
+	let stub: DurableObjectStub<AccountUser>;
+	try {
+		stub = userStub(env, parts.accountId);
+	} catch {
+		return undefined;
+	}
+	const found = await stub.checkKey(parts.keyId, parts.secret, Date.now());
+	if (!found || !scopesAllow(found.scopes, need)) return undefined;
+	return {
+		userId: parts.accountId,
+		user: found.user,
+		via: 'key',
+		scopes: found.scopes,
+		workshopItems: found.items
+	};
+}
+
+/**
+ * What a key may do under `/api/account`: read the Library's documents (`library.<part>:read`),
+ * or change them (`library.<part>:write`).
+ */
+async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
+	const url = new URL(request.url);
+	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
+	const kind = docs?.[1] ?? '';
+	const part = isDocKind(kind) ? LIBRARY_PARTS[kind] : undefined;
+	if (!docs || !part || !isDocKind(kind)) return fail(403, 'An API key cannot do this.');
+	const writing = request.method !== 'GET';
+	const need = partScope('library', part, writing ? 'write' : 'read');
+	const requester = await getRequester(request, env, need);
+	if (!requester) {
+		return fail(
+			401,
+			writing
+				? 'This key is not valid, or cannot change this part of the Library.'
+				: 'This key is not valid, or cannot read this part of the Library.'
+		);
+	}
+	// A key that can't read gets no document back, not even the server's copy after a clash.
+	const canRead = requesterMay(requester, partScope('library', part, 'read'));
+	return handleDocs(request, userStub(env, requester.userId), kind, docs[2], canRead);
+}
+
+/** `GET /api/account/docs/<kind>` and `PUT /api/account/docs/<kind>/<id>`. */
+async function handleDocs(
+	request: Request,
+	user: DurableObjectStub<AccountUser>,
+	kind: DocKind,
+	id: string | undefined,
+	canRead = true
+): Promise<Response> {
+	const method = request.method;
+	if (!id && method === 'GET') return json({ docs: await user.listDocs(kind) });
+	if (id && method === 'PUT') {
+		if (!isDocId(id)) return fail(400, 'Bad document id.');
+		const body = (await readBody(request)) as Partial<PutDocRequest> | undefined;
+		const baseRev = body?.baseRev;
+		if (!body || typeof baseRev !== 'number' || !Number.isInteger(baseRev) || baseRev < 0) {
+			return fail(400, 'Bad document.');
+		}
+		const deleted = body.deleted === true;
+		if (!deleted && body.body === undefined) return fail(400, 'Bad document.');
+		// Workers RPC typing can't express `unknown` bodies, so the union is restated here.
+		const result = (await user.putDoc(
+			kind,
+			id,
+			baseRev,
+			body.body,
+			deleted,
+			Date.now()
+		)) as unknown as PutResult;
+		if (result.ok || result.reason === 'conflict') {
+			const doc = canRead ? result.doc : { ...result.doc, body: undefined };
+			return json(doc, result.ok ? 200 : 409);
+		}
+		return fail(
+			413,
+			result.reason === 'too-large' ? 'This is too large to save.' : 'Your profile is full.'
+		);
+	}
+	return fail(404, 'Not found');
+}
+
+/** A key's name, scopes, Workshop items and expiry as sent; `expires` may be left out. */
+function readKeyRequest(
+	body: Record<string, unknown> | undefined
+):
+	| { name: string; scopes: KeyScope[]; items: string[] | null; expires: KeyExpiry | undefined }
+	| undefined {
+	const name = readKeyName(body?.name);
+	const scopes = readScopes(body?.scopes);
+	const items = readItems(body?.items === undefined ? null : body.items);
+	const expires = body?.expires === undefined ? undefined : readExpiry(body.expires);
+	if (!name || !scopes || items === undefined) return undefined;
+	if (body?.expires !== undefined && !expires) return undefined;
+	return { name, scopes, items, expires };
+}
+
+const BAD_KEY = 'An API key needs a name and at least one permission.';
+
+/** `/api/account/keys`: a signed-in session only, never a key. */
+async function handleKeys(
+	request: Request,
+	user: DurableObjectStub<AccountUser>,
+	path: string
+): Promise<Response | undefined> {
+	const method = request.method;
+	const now = Date.now();
+	if (path === '/api/account/keys' && method === 'GET') {
+		return json({ keys: await user.listKeys(now) } satisfies KeysResponse);
+	}
+	if (path === '/api/account/keys' && method === 'POST') {
+		const asked = readKeyRequest(await readBody(request, 10_000));
+		if (!asked) return fail(400, BAD_KEY);
+		const made = await user.createKey(
+			asked.name,
+			asked.scopes,
+			asked.items,
+			expiryTime(asked.expires ?? DEFAULT_EXPIRY, now),
+			now
+		);
+		if (!made) return fail(409, 'You have as many API keys as you can. Revoke one first.');
+		return json(made satisfies CreateKeyResponse);
+	}
+	const one = /^\/api\/account\/keys\/([\w-]{1,32})(\/revoke)?$/.exec(path);
+	if (one && one[2] && method === 'POST') {
+		return (await user.revokeKey(one[1])) ? json({ ok: true }) : fail(404, 'No such key.');
+	}
+	if (one && !one[2] && method === 'PUT') {
+		const asked = readKeyRequest(await readBody(request, 10_000));
+		if (!asked) return fail(400, BAD_KEY);
+		const changed = await user.updateKey(
+			one[1],
+			asked.name,
+			asked.scopes,
+			asked.items,
+			asked.expires && expiryTime(asked.expires, now),
+			now
+		);
+		return changed ? json({ info: changed }) : fail(404, 'No such key.');
+	}
+	return undefined;
+}
+
 /** Changes must come from our own pages, with a JSON body. */
 export function sameOriginJson(request: Request, url: URL): boolean {
 	if (request.headers.get('Origin') !== url.origin) return false;
@@ -222,6 +444,25 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	return json(response);
 }
 
+/**
+ * `POST /api/auth/lookup`: whether an email has an account and a password (`LookupResponse`).
+ * Limited per network address with the code requests, so addresses can't be tried in bulk.
+ */
+async function lookup(request: Request, env: Env, url: URL): Promise<Response> {
+	if (emailSender(env, url).delivery === 'unavailable') {
+		return fail(503, 'Signing in is not available yet on this site.');
+	}
+	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+	if (env.AUTH_STARTS && !(await env.AUTH_STARTS.limit({ key: caller })).success) {
+		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
+	}
+	const email = cleanEmail((await readBody(request))?.email);
+	if (!email) return fail(400, 'Enter a valid email address.');
+	const userId = await emailStub(env, email).ownerId();
+	const password = userId ? await userStub(env, userId).hasPassword() : false;
+	return json({ account: userId !== undefined, password } satisfies LookupResponse);
+}
+
 async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	if (emailSender(env, url).delivery === 'unavailable') {
 		return fail(503, 'Signing in is not available yet on this site.');
@@ -261,8 +502,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 
 /**
  * `POST /api/auth/password`: signs in with email and password. Limited per network address
- * and per email; every failure gives the same answer, so it never says which addresses
- * have accounts or passwords.
+ * and per email; every failure gives the same answer (which addresses have accounts is
+ * `lookup`'s to say, under its own limit).
  */
 async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Response> {
 	if (emailSender(env, url).delivery === 'unavailable') {
@@ -423,6 +664,8 @@ async function setUsername(
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
+	// It leaves every scheduled game, and the games it posted are cancelled.
+	await forgetSchedule(env, userId);
 	// What it published in the Workshop goes too, and its favourites stop counting.
 	await workshop(env)?.forget(userId);
 	const { email, username } = await userStub(env, userId).deleteAccount();
@@ -442,11 +685,15 @@ export async function handleAccount(
 ): Promise<Response | undefined> {
 	const path = url.pathname;
 	if (!path.startsWith('/api/auth/') && !path.startsWith('/api/account')) return undefined;
+	// A key reaches the Library's documents and nothing else here: never sign-in, keys, the
+	// email, username or password, or deleting the account.
+	if (isKeyRequest(request)) return handleKeyRequest(request, env);
 	const method = request.method;
 	if (method !== 'GET' && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');
 	}
 
+	if (path === '/api/auth/lookup' && method === 'POST') return lookup(request, env, url);
 	if (path === '/api/auth/start' && method === 'POST') return start(request, env, url);
 	if (path === '/api/auth/verify' && method === 'POST') return verify(request, env, url);
 	if (path === '/api/auth/password' && method === 'POST') return passwordSignIn(request, env, url);
@@ -504,6 +751,8 @@ export async function handleAccount(
 		await user.endOtherSessions(auth.sessionId);
 		return json({ ok: true });
 	}
+	const keys = await handleKeys(request, user, path);
+	if (keys) return keys;
 	if (path === '/api/account/export' && method === 'GET') {
 		// Named and versioned, so Import can tell it apart and read older files (import-file.ts).
 		const data = {
@@ -530,34 +779,8 @@ export async function handleAccount(
 
 	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(path);
 	if (docs) {
-		const [, kind, id] = docs;
-		if (!isDocKind(kind)) return fail(404, 'Not found');
-		if (!id && method === 'GET') return json({ docs: await user.listDocs(kind) });
-		if (id && method === 'PUT') {
-			if (!isDocId(id)) return fail(400, 'Bad document id.');
-			const body = (await readBody(request)) as Partial<PutDocRequest> | undefined;
-			const baseRev = body?.baseRev;
-			if (!body || typeof baseRev !== 'number' || !Number.isInteger(baseRev) || baseRev < 0) {
-				return fail(400, 'Bad document.');
-			}
-			const deleted = body.deleted === true;
-			if (!deleted && body.body === undefined) return fail(400, 'Bad document.');
-			// Workers RPC typing can't express `unknown` bodies, so the union is restated here.
-			const result = (await user.putDoc(
-				kind,
-				id,
-				baseRev,
-				body.body,
-				deleted,
-				Date.now()
-			)) as unknown as PutResult;
-			if (result.ok) return json(result.doc);
-			if (result.reason === 'conflict') return json(result.doc, 409);
-			return fail(
-				413,
-				result.reason === 'too-large' ? 'This is too large to save.' : 'Your profile is full.'
-			);
-		}
+		if (!isDocKind(docs[1])) return fail(404, 'Not found');
+		return handleDocs(request, user, docs[1], docs[2]);
 	}
 	return fail(404, 'Not found');
 }

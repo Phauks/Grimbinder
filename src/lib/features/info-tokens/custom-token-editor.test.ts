@@ -12,6 +12,7 @@ const card = (asks: CustomInfoToken['asks']): CustomInfoToken => ({
 	id: 'c1',
 	text: 'You learn',
 	source: 'custom',
+	game: 'botc',
 	asks
 });
 

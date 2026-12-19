@@ -1,6 +1,6 @@
 /**
  * The app's side of the Workshop (src/lib/core/workshop/workshop.ts): reading items, which
- * needs no account, and favourites and taking an item down, which do.
+ * needs no account, and favourites, taking an item down and hiding it, which do.
  */
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import {
@@ -12,6 +12,7 @@ import {
 	type WorkshopPage,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Every item listed in Search, most downloaded first. */
@@ -40,14 +41,17 @@ async function checked(download: WorkshopDownload): Promise<WorkshopDownload> {
 	return download;
 }
 
-/** The newest version's file, not counted: a script's details in Search. */
-export async function fetchItemFile(id: string): Promise<WorkshopDownload> {
-	return checked(await call<WorkshopDownload>(itemPath(id, 'file')));
+/** The newest version's file, or a kept older one's, not counted: a script's details in Search. */
+export async function fetchItemFile(id: string, version?: number): Promise<WorkshopDownload> {
+	return checked(await call<WorkshopDownload>(itemPath(id, 'file', version)));
 }
 
-/** The newest version's file; counted as one download. */
-export async function downloadItem(id: string): Promise<WorkshopDownload> {
-	return checked(await call<WorkshopDownload>(itemPath(id, 'download'), 'POST'));
+/**
+ * The newest version's file, or a kept older one's (`WorkshopVersion.kept`), for version
+ * locking and a room's own version; counted as one download.
+ */
+export async function downloadItem(id: string, version?: number): Promise<WorkshopDownload> {
+	return checked(await call<WorkshopDownload>(itemPath(id, 'download', version), 'POST'));
 }
 
 /** Adds the item to the account's favourites, or takes it off; its new count. */
@@ -56,4 +60,22 @@ export function setFavourite(
 	on: boolean
 ): Promise<{ favourite: boolean; favourites: number }> {
 	return call(itemPath(id, 'favourite'), 'POST', { on });
+}
+
+/** Takes an item down for good: its author, or an admin. */
+export async function takeDown(id: string): Promise<void> {
+	await call(itemPath(id, 'remove'), 'POST', {});
+}
+
+/** An admin hides an item after a report, or shows it again. */
+export async function setHidden(id: string, hidden: boolean): Promise<void> {
+	await call(itemPath(id, 'hide'), 'POST', { hidden });
+}
+
+/**
+ * The scripts a connector's list holds, read by our server from the link the published version
+ * holds (`worker/workshop-connector.ts`); each is checked like any script before it is listed.
+ */
+export function fetchConnectorScripts(id: string, version?: number): Promise<ConnectorList> {
+	return call<ConnectorList>(itemPath(id, 'connector', version));
 }

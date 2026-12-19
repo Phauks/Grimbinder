@@ -21,6 +21,7 @@ import type { CollectionScript } from './collection-api.ts';
 import type { BloodstarScript } from './bloodstar-api.ts';
 import type { HomebrewScript } from './homebrew-scripts-api.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
+import type { ConnectorScript } from '#lib/core/connectors/connector-file.ts';
 import type { WorldCupStage, WorldCupYear } from './world-cup.ts';
 import type { WorldCupScript } from './world-cup.svelte.ts';
 import {
@@ -79,6 +80,13 @@ export interface LocalContext {
 	bloodstar?: readonly BloodstarScript[];
 	/** The Workshop's listed items; its scripts are a source. */
 	workshop?: readonly WorkshopItem[];
+	/** The connectors turned on, each with the scripts its list held (`library-connectors.svelte.ts`). */
+	connectors?: readonly {
+		item: string;
+		name: string;
+		url: string;
+		scripts: readonly ConnectorScript[];
+	}[];
 	recent: readonly SavedScript[];
 	profile: readonly ProfileScriptEntry[];
 	/** Says where a saved script came from. */
@@ -226,6 +234,44 @@ const workshopProvider: LocalProvider = {
 			.map((item) => ({ row: workshopRow(item), target: { kind: 'workshop', id: item.id } }))
 };
 
+/**
+ * Connectors from the Library (Trevor, 2026-12-18): each one's scripts, read by the app's own
+ * script checks like any other; one that isn't a script is passed over.
+ */
+const connectorProvider: LocalProvider = {
+	kind: 'local',
+	id: 'connector',
+	listings: ({ data, connectors = [] }) =>
+		connectors.flatMap((connector) =>
+			connector.scripts.flatMap((entry, at) => {
+				const script = loadScript(entry.json, data).script;
+				if (!script) return [];
+				const row = pickerRow(script, `connector:${connector.item}:${at}`, 'connector');
+				return [
+					{
+						row: {
+							...row,
+							name: row.name || entry.name,
+							author: row.author || entry.author,
+							sourceName: connector.name,
+							...(entry.page ? { page: entry.page } : {})
+						},
+						target: {
+							kind: 'json',
+							json: entry.json,
+							source: {
+								kind: 'link',
+								url: connector.url,
+								...(entry.page ? { page: entry.page } : {})
+							}
+						},
+						identity: { json: scriptToJson(script) }
+					}
+				];
+			})
+		)
+};
+
 export const recentProvider: LocalProvider = {
 	kind: 'local',
 	id: 'recent',
@@ -285,6 +331,7 @@ const LOCAL_PROVIDERS: readonly LocalProvider[] = [
 /** The Scripts page leaves out the base three: they are always in New game (Trevor, 2026-10-16). */
 export const SCRIPTS_PAGE_PROVIDERS: readonly LocalProvider[] = [
 	workshopProvider,
+	connectorProvider,
 	collectionProvider,
 	worldCup2023Provider,
 	worldCup2025Provider,

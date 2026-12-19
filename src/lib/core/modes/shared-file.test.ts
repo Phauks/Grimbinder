@@ -69,4 +69,35 @@ describe('checking a shared file', () => {
 		const script = { imp: { evil: 'javascript:alert(1)' } };
 		expect(checkSharedFile('art-pack', { ...pack, pictures: script }, data).ok).toBe(false);
 	});
+
+	it('reads an info token set as the app reads one, words only', () => {
+		const set = {
+			kind: 'info-tokens',
+			format: 1,
+			id: 'cards',
+			name: 'Cards',
+			game: 'botc',
+			cards: [{ id: 'a', text: 'Are you sure?', group: 'questions', onShow: 'alert(1)' }]
+		};
+		const checked = checkSharedFile('info-tokens', set, data);
+		expect(checked.ok && checked.file).toMatchObject({
+			cards: [{ id: 'a', text: 'Are you sure?', group: 'questions' }]
+		});
+		expect(JSON.stringify(checked)).not.toContain('alert');
+		expect(checkSharedFile('info-tokens', { ...set, cards: [] }, data).ok).toBe(false);
+	});
+
+	it('reads an achievements set as data for the app’s own checks only', () => {
+		const set = {
+			kind: 'achievements',
+			format: 1,
+			id: 'milestones',
+			name: 'Milestones',
+			game: 'botc',
+			achievements: [{ id: 'first', name: 'First', check: { kind: 'gamesPlayed', count: 1 } }]
+		};
+		expect(checkSharedFile('achievements', set, data)).toEqual({ ok: true, file: set });
+		const code = [{ id: 'x', name: 'X', check: { kind: 'gamesPlayed', count: 1, run: 'go()' } }];
+		expect(checkSharedFile('achievements', { ...set, achievements: code }, data).ok).toBe(false);
+	});
 });

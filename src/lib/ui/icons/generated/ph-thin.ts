@@ -12,6 +12,8 @@ import ph_arrow_clockwise_thin from '~icons/ph/arrow-clockwise-thin';
 import ph_arrow_counter_clockwise_thin from '~icons/ph/arrow-counter-clockwise-thin';
 import ph_arrow_down_thin from '~icons/ph/arrow-down-thin';
 import ph_arrow_left_thin from '~icons/ph/arrow-left-thin';
+import ph_arrow_line_left_thin from '~icons/ph/arrow-line-left-thin';
+import ph_arrow_line_right_thin from '~icons/ph/arrow-line-right-thin';
 import ph_arrow_right_thin from '~icons/ph/arrow-right-thin';
 import ph_arrow_square_out_thin from '~icons/ph/arrow-square-out-thin';
 import ph_arrow_u_down_left_thin from '~icons/ph/arrow-u-down-left-thin';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_thin from '~icons/ph/arrow-u-up-right-thin';
 import ph_arrow_up_thin from '~icons/ph/arrow-up-thin';
 import ph_arrows_down_up_thin from '~icons/ph/arrows-down-up-thin';
 import ph_arrows_in_thin from '~icons/ph/arrows-in-thin';
+import ph_arrows_in_line_horizontal_thin from '~icons/ph/arrows-in-line-horizontal-thin';
 import ph_arrows_left_right_thin from '~icons/ph/arrows-left-right-thin';
 import ph_arrows_out_thin from '~icons/ph/arrows-out-thin';
 import ph_arrows_out_cardinal_thin from '~icons/ph/arrows-out-cardinal-thin';
+import ph_arrows_out_line_horizontal_thin from '~icons/ph/arrows-out-line-horizontal-thin';
 import ph_arrows_split_thin from '~icons/ph/arrows-split-thin';
 import ph_bag_simple_thin from '~icons/ph/bag-simple-thin';
 import ph_beer_bottle_thin from '~icons/ph/beer-bottle-thin';
@@ -101,6 +105,7 @@ import ph_flag_thin from '~icons/ph/flag-thin';
 import ph_flask_thin from '~icons/ph/flask-thin';
 import ph_floppy_disk_thin from '~icons/ph/floppy-disk-thin';
 import ph_flower_thin from '~icons/ph/flower-thin';
+import ph_flower_lotus_thin from '~icons/ph/flower-lotus-thin';
 import ph_folder_thin from '~icons/ph/folder-thin';
 import ph_folder_open_thin from '~icons/ph/folder-open-thin';
 import ph_folder_simple_thin from '~icons/ph/folder-simple-thin';
@@ -159,6 +164,7 @@ import ph_map_pin_thin from '~icons/ph/map-pin-thin';
 import ph_map_trifold_thin from '~icons/ph/map-trifold-thin';
 import ph_mask_happy_thin from '~icons/ph/mask-happy-thin';
 import ph_mask_sad_thin from '~icons/ph/mask-sad-thin';
+import ph_medal_thin from '~icons/ph/medal-thin';
 import ph_megaphone_thin from '~icons/ph/megaphone-thin';
 import ph_megaphone_simple_thin from '~icons/ph/megaphone-simple-thin';
 import ph_microphone_thin from '~icons/ph/microphone-thin';
@@ -182,8 +188,10 @@ import ph_pencil_simple_thin from '~icons/ph/pencil-simple-thin';
 import ph_pencil_simple_line_thin from '~icons/ph/pencil-simple-line-thin';
 import ph_person_simple_walk_thin from '~icons/ph/person-simple-walk-thin';
 import ph_phone_x_thin from '~icons/ph/phone-x-thin';
+import ph_plant_thin from '~icons/ph/plant-thin';
 import ph_play_thin from '~icons/ph/play-thin';
 import ph_play_circle_thin from '~icons/ph/play-circle-thin';
+import ph_plugs_connected_thin from '~icons/ph/plugs-connected-thin';
 import ph_plus_thin from '~icons/ph/plus-thin';
 import ph_plus_circle_thin from '~icons/ph/plus-circle-thin';
 import ph_plus_square_thin from '~icons/ph/plus-square-thin';
@@ -250,6 +258,7 @@ import ph_trash_thin from '~icons/ph/trash-thin';
 import ph_trash_simple_thin from '~icons/ph/trash-simple-thin';
 import ph_tree_thin from '~icons/ph/tree-thin';
 import ph_triangle_thin from '~icons/ph/triangle-thin';
+import ph_trophy_thin from '~icons/ph/trophy-thin';
 import ph_umbrella_thin from '~icons/ph/umbrella-thin';
 import ph_upload_simple_thin from '~icons/ph/upload-simple-thin';
 import ph_user_thin from '~icons/ph/user-thin';
@@ -287,6 +296,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-thin': ph_arrow_counter_clockwise_thin,
 	'ph:arrow-down-thin': ph_arrow_down_thin,
 	'ph:arrow-left-thin': ph_arrow_left_thin,
+	'ph:arrow-line-left-thin': ph_arrow_line_left_thin,
+	'ph:arrow-line-right-thin': ph_arrow_line_right_thin,
 	'ph:arrow-right-thin': ph_arrow_right_thin,
 	'ph:arrow-square-out-thin': ph_arrow_square_out_thin,
 	'ph:arrow-u-down-left-thin': ph_arrow_u_down_left_thin,
@@ -295,9 +306,11 @@ const icons: IconMap = {
 	'ph:arrow-up-thin': ph_arrow_up_thin,
 	'ph:arrows-down-up-thin': ph_arrows_down_up_thin,
 	'ph:arrows-in-thin': ph_arrows_in_thin,
+	'ph:arrows-in-line-horizontal-thin': ph_arrows_in_line_horizontal_thin,
 	'ph:arrows-left-right-thin': ph_arrows_left_right_thin,
 	'ph:arrows-out-thin': ph_arrows_out_thin,
 	'ph:arrows-out-cardinal-thin': ph_arrows_out_cardinal_thin,
+	'ph:arrows-out-line-horizontal-thin': ph_arrows_out_line_horizontal_thin,
 	'ph:arrows-split-thin': ph_arrows_split_thin,
 	'ph:bag-simple-thin': ph_bag_simple_thin,
 	'ph:beer-bottle-thin': ph_beer_bottle_thin,
@@ -376,6 +389,7 @@ const icons: IconMap = {
 	'ph:flask-thin': ph_flask_thin,
 	'ph:floppy-disk-thin': ph_floppy_disk_thin,
 	'ph:flower-thin': ph_flower_thin,
+	'ph:flower-lotus-thin': ph_flower_lotus_thin,
 	'ph:folder-thin': ph_folder_thin,
 	'ph:folder-open-thin': ph_folder_open_thin,
 	'ph:folder-simple-thin': ph_folder_simple_thin,
@@ -434,6 +448,7 @@ const icons: IconMap = {
 	'ph:map-trifold-thin': ph_map_trifold_thin,
 	'ph:mask-happy-thin': ph_mask_happy_thin,
 	'ph:mask-sad-thin': ph_mask_sad_thin,
+	'ph:medal-thin': ph_medal_thin,
 	'ph:megaphone-thin': ph_megaphone_thin,
 	'ph:megaphone-simple-thin': ph_megaphone_simple_thin,
 	'ph:microphone-thin': ph_microphone_thin,
@@ -457,8 +472,10 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-thin': ph_pencil_simple_line_thin,
 	'ph:person-simple-walk-thin': ph_person_simple_walk_thin,
 	'ph:phone-x-thin': ph_phone_x_thin,
+	'ph:plant-thin': ph_plant_thin,
 	'ph:play-thin': ph_play_thin,
 	'ph:play-circle-thin': ph_play_circle_thin,
+	'ph:plugs-connected-thin': ph_plugs_connected_thin,
 	'ph:plus-thin': ph_plus_thin,
 	'ph:plus-circle-thin': ph_plus_circle_thin,
 	'ph:plus-square-thin': ph_plus_square_thin,
@@ -525,6 +542,7 @@ const icons: IconMap = {
 	'ph:trash-simple-thin': ph_trash_simple_thin,
 	'ph:tree-thin': ph_tree_thin,
 	'ph:triangle-thin': ph_triangle_thin,
+	'ph:trophy-thin': ph_trophy_thin,
 	'ph:umbrella-thin': ph_umbrella_thin,
 	'ph:upload-simple-thin': ph_upload_simple_thin,
 	'ph:user-thin': ph_user_thin,

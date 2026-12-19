@@ -1,4 +1,5 @@
 import { expectInRoom } from './player-status.ts';
+import { oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
@@ -6,7 +7,14 @@ import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
 import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
-import { nameStoryteller, openGameInfo, toBoard, chooseScript } from './new-game.ts';
+import {
+	nameStoryteller,
+	openGameInfo,
+	toBoard,
+	chooseScript,
+	modesAndRules,
+	pickModes
+} from './new-game.ts';
 import { menuButton } from './shell.ts';
 import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
@@ -24,6 +32,9 @@ import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
 import { withMotion } from './motion.ts';
+
+/** Olive in red: a laurel's id carries its wreath, so the room needs no download. */
+const OLIVE_DEMON = oliveFrame('demon');
 
 // Share's Players tab in a live room (07-accounts-and-multi-device.md §4.2): a phone gives its
 // name, the Storyteller picks its seat, and the seat is named in the grimoire. There is no
@@ -718,7 +729,10 @@ test('after a game the room votes on the next script, and the next game opens in
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
 	const sheet = page.getByRole('main');
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	// One title, what is voted on as its byline (Trevor, 2026-12-18).
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room vote');
+	await expect(sheet.getByRole('heading', { level: 2, name: /^Vote on/ })).toHaveCount(0);
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	// Each choice is made in a dialog (plan M33), its script found with New game's own
 	// controls (Trevor, 2026-10-23); any number of them (2026-10-23: "should not be limited
 	// to 2 or 3"). Open vote waits for two.
@@ -883,7 +897,7 @@ test('after a game the room vote runs over the board, without leaving the game s
 	const roomVote = newGame.getByRole('button', { name: 'Room vote' });
 	await roomVote.tap();
 	const sheet = page.getByRole('dialog', { name: 'Room vote' });
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	// Still the game screen, with the room's code for the table and no Back (X closes it).
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 	await expect(sheet.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
@@ -980,7 +994,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await expect(page).toHaveURL(/\/vote$/);
 	const sheet = page.getByRole('main');
-	await expect(sheet.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
+	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	const joinCode = sheet.getByTestId('share-code');
 	await expect(joinCode).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await joinCode.textContent())!.replace(/\s/g, '');
@@ -1060,13 +1074,12 @@ test('New game opens a room for the vote before any game or script', async ({
 	await expect(sheet.getByRole('button', { name: 'New vote' })).toBeVisible({ timeout: 20_000 });
 	await results.filter({ hasText: 'Sushi Buffet' }).getByRole('button', { name: 'Play' }).tap();
 	await expect(mixedBallot).toHaveCount(0);
-	await expect(page.getByRole('combobox', { name: 'Game mode' })).toHaveText(/Sushi Buffet/);
+	await expect(modesAndRules(page)).toHaveText(/Sushi Buffet/);
 
 	// A vote on the special rules (Trevor, 2026-10-26: "Voting should allow selecting game
 	// modes vs scripts, along with special rules"). Rules stack, so the Storyteller keeps the
 	// rules the count favours, or any others, and plays them together.
-	await page.getByRole('combobox', { name: 'Game mode' }).tap();
-	await page.getByRole('option', { name: 'Standard', exact: true }).tap();
+	await pickModes(page);
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await addChoice(page, { script: null, rules: ['+1'] });
 	await addChoice(page, { script: null, rules: ['The Warrens'] });
@@ -1078,7 +1091,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await page.getByRole('option', { name: 'Multiple choice' }).tap();
 	await sheet.getByRole('button', { name: 'Open vote' }).tap();
 	// Only special rules: a vote on them, as before.
-	await expect(sheet.getByRole('heading', { name: 'Vote on special rules' })).toBeVisible();
+	await expect(sheet.getByText('Vote on special rules', { exact: true })).toBeVisible();
 	const ruleBallot = phone.getByTestId('ballot-screen');
 	await expect(ruleBallot.getByRole('heading', { name: 'Vote on special rules' })).toBeVisible();
 	await expect(
@@ -1496,42 +1509,46 @@ test('a room tells an app too old for it to update', async ({ page, browser }, t
 	await phoneContext.close();
 });
 
-test('a phone built before the Storyteller app looks for the update, and plays on', async ({
-	page
-}) => {
-	// Trevor, 2026-10-26: an older app is nudged to update, never blocked.
-	await page.addInitScript(() => {
-		const looks = { count: 0 };
-		Object.assign(window, { looks });
-		const update = ServiceWorkerRegistration.prototype.update;
-		ServiceWorkerRegistration.prototype.update = function () {
-			looks.count++;
-			return update.call(this);
-		};
-	});
-	// The service worker from an earlier visit is in place, as it is on a phone that has the app.
-	await page.goto('/');
-	await page.evaluate(() => navigator.serviceWorker.ready);
-	await page.routeWebSocket(/\/api\/room\//, (ws) => {
-		ws.onMessage(() =>
-			ws.send(
-				JSON.stringify({
-					type: 'player-view',
-					me: { memberId: 'me' },
-					takenSeats: [],
-					storytellerBuiltAt: '2999-01-01T00:00:00.000Z'
-				})
+test.describe(() => {
+	// This one needs the app's service worker, which the config blocks for every other test.
+	test.use({ serviceWorkers: 'allow' });
+	test('a phone built before the Storyteller app looks for the update, and plays on', async ({
+		page
+	}) => {
+		// Trevor, 2026-10-26: an older app is nudged to update, never blocked.
+		await page.addInitScript(() => {
+			const looks = { count: 0 };
+			Object.assign(window, { looks });
+			const update = ServiceWorkerRegistration.prototype.update;
+			ServiceWorkerRegistration.prototype.update = function () {
+				looks.count++;
+				return update.call(this);
+			};
+		});
+		// The service worker from an earlier visit is in place, as it is on a phone that has the app.
+		await page.goto('/');
+		await page.evaluate(() => navigator.serviceWorker.ready);
+		await page.routeWebSocket(/\/api\/room\//, (ws) => {
+			ws.onMessage(() =>
+				ws.send(
+					JSON.stringify({
+						type: 'player-view',
+						me: { memberId: 'me' },
+						takenSeats: [],
+						storytellerBuiltAt: '2999-01-01T00:00:00.000Z'
+					})
+				)
+			);
+		});
+		await page.goto('/join/123456');
+		await expect
+			.poll(() =>
+				page.evaluate(() => (window as unknown as { looks: { count: number } }).looks.count)
 			)
-		);
+			.toBeGreaterThan(0);
+		// Nothing is blocked: the join form is still there to use.
+		await expect(page.getByRole('alert')).toHaveCount(0);
 	});
-	await page.goto('/join/123456');
-	await expect
-		.poll(() =>
-			page.evaluate(() => (window as unknown as { looks: { count: number } }).looks.count)
-		)
-		.toBeGreaterThan(0);
-	// Nothing is blocked: the join form is still there to use.
-	await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('a spectator watches the whole grimoire with Grim view, after promising', async ({
@@ -1814,9 +1831,9 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 		await expect(counts.getByTestId(`count-${type}`)).toHaveText(n);
 	// A Fabled the Storyteller adds reaches the phones with its setup change (Trevor,
 	// 2026-10-27; https://wiki.bloodontheclocktower.com/Sentinel).
-	await paneButton(page, 'Seats', 'Add Fabled or Loric');
+	await paneButton(page, 'Seats', 'Add rule');
 	await page
-		.getByRole('dialog', { name: 'Add Fabled or Loric' })
+		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Sentinel', exact: true })
 		.tap();
 	await expect(counts.getByTestId('count-outsider')).toHaveText('0–2');
@@ -2645,6 +2662,63 @@ test("on a laptop the player's screen shows the script's logo, and the guess she
 	await laptop.close();
 });
 
+test("a player's pane beside the grim fills the screen with Full width, and Escape puts it back", async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor (2026-12-18): "yes" to a full-width Script during a game on a laptop.
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	await phone.goto(`/join/${code}`);
+	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	const toolbar = phone.getByRole('toolbar', { name: 'Your grim' });
+	await expect(toolbar).toBeVisible();
+	const full = toolbar.getByRole('button', { name: 'Full width', exact: true });
+	if (testInfo.project.name === 'phone') {
+		// A phone's pane already fills the screen over the grim, from the bar along the bottom.
+		await expect(full).toHaveCount(0);
+		await context.close();
+		return;
+	}
+
+	const over = phone.getByTestId('player-screen-over');
+	const script = phone.getByTestId('player-pane-script');
+	await expect(script).toBeVisible();
+	await expect(over).toHaveCount(0);
+	const beside = (await script.boundingBox())!;
+	await full.tap();
+	await expect(full).toHaveAttribute('aria-pressed', 'true');
+	await expect(over).toBeVisible();
+	await expect(script).toBeVisible();
+	// The whole width, under the toolbar, which stays in use; the grim under it is out of reach.
+	const wide = (await script.boundingBox())!;
+	expect(wide.width).toBeGreaterThan(phone.viewportSize()!.width * 0.9);
+	expect(wide.width * wide.height).toBeGreaterThan(beside.width * beside.height * 1.3);
+	const bar = (await toolbar.boundingBox())!;
+	expect(wide.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+	await expect(phone.locator('[inert] [data-testid="player-grim"]')).toHaveCount(1);
+	// Its views still change, and Escape puts the pane back beside the grim.
+	await openTab(phone, 'Night');
+	await expect(phone.getByTestId('player-pane-night')).toBeVisible();
+	await expect(over).toBeVisible();
+	await phone.keyboard.press('Escape');
+	await expect(over).toHaveCount(0);
+	await expect(full).toHaveAttribute('aria-pressed', 'false');
+	await expect(phone.getByTestId('player-pane-night')).toBeVisible();
+	await expect(phone.locator('[inert] [data-testid="player-grim"]')).toHaveCount(0);
+	// The button puts it back too.
+	await full.tap();
+	await expect(over).toBeVisible();
+	await full.tap();
+	await expect(over).toHaveCount(0);
+	await context.close();
+});
+
 test("a player's initials and frame go on their seat, until a guess covers their avatar", async ({
 	page,
 	browser
@@ -2686,13 +2760,13 @@ test("a player's initials and frame go on their seat, until a guess covers their
 			}
 		}).observe(document.body, { subtree: true, childList: true, attributes: true });
 	});
-	await phone.evaluate(() => {
+	await phone.evaluate((frame) => {
 		const key = 'grim-games:player-settings:v1';
 		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
-		localStorage.setItem(key, JSON.stringify({ ...settings, frame: 'laurel-olive-demon' }));
-	});
+		localStorage.setItem(key, JSON.stringify({ ...settings, frame }));
+	}, OLIVE_DEMON);
 	await phone.reload();
-	await expect(seat.locator('svg[data-frame="laurel-olive-demon"]')).toBeAttached();
+	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
 	await expect(seat.getByTestId('avatar-face')).toHaveText('AK');
 	await expect
 		.poll(() => page.evaluate(() => (window as unknown as { grew: boolean }).grew))

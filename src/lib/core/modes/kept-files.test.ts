@@ -7,7 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
+import { specialRuleById } from './rules/index.ts';
 import {
+	gameRuleOf,
+	keptSpecialRules,
 	KEPT_FROM_REVISION,
 	readGameFile,
 	readGameModeFile,
@@ -155,6 +158,18 @@ describe('a whole game written before revision 24', () => {
 		});
 	});
 
+	it('keeps calling them Jinxes, from before a game named its Interaction Overrides', () => {
+		const terms = { host: 'Moderator', elimination: 'Lynch', role: 'Card', board: 'Table' };
+		const old = readGameFile({ ...game, game: { ...game.game, terms }, revision: 29 });
+		expect(old.ok && old.game.game.terms).toEqual({
+			...terms,
+			override: 'Jinx',
+			overrides: 'Jinxes'
+		});
+		const now = readGameFile(stampRevision({ ...game, game: { ...game.game, terms } }));
+		expect(now.ok && now.game.game.terms).toEqual(terms);
+	});
+
 	it('plays them as nothing from revision 24 on', () => {
 		const read = readGameFile(stampRevision(game));
 		expect(read.ok && read.game.game.day).toEqual({ kind: 'none' });
@@ -169,5 +184,22 @@ describe('reading a stamped file', () => {
 		).rules[0];
 		const read = readSpecialRuleFile(stampRevision(rule));
 		expect(read.ok && 'revision' in read.rule).toBe(false);
+	});
+});
+
+describe('the special rules a game keeps (M103 step 2c)', () => {
+	it('reads each kept rule back as the file it was added as', () => {
+		const rule = specialRuleById('plus-one')!;
+		expect(keptSpecialRules([gameRuleOf(rule)])).toEqual([rule]);
+	});
+
+	it('leaves out Fabled and Loric, which the game reads as characters', () => {
+		const angel = { id: 'angel', name: 'Angel', group: 'fabled', setup: {} };
+		expect(keptSpecialRules([angel])).toEqual([]);
+	});
+
+	it('leaves out a kept rule that no longer reads as a file', () => {
+		expect(keptSpecialRules([{ id: 'odd', name: 'Odd', setup: {} }])).toEqual([]);
+		expect(keptSpecialRules(undefined)).toEqual([]);
 	});
 });

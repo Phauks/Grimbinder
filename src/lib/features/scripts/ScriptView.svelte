@@ -23,6 +23,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ScriptSourceButton from './ScriptSourceButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import { rowSourceLabel } from './picker-columns.ts';
 	import { compareVersions, scriptPageUrl } from './botcscripts-api.ts';
 	import { fetchRemote, isRemote, remotePreviews } from './remote-previews.svelte.ts';
 	import { botcVersions } from './botc-versions.svelte.ts';
@@ -235,7 +236,7 @@
 		const label = source
 			? describeSource(source)
 			: row
-				? row.note || t(`scripts.sourceLabel.${row.source}`)
+				? row.note || rowSourceLabel(row)
 				: undefined;
 		return { page, label };
 	});
@@ -332,9 +333,7 @@
 {/snippet}
 
 <ScriptDetails
-	heading={shownListing
-		? t(`scripts.sourceLabel.${shownListing.row.source}`)
-		: t('scripts.current.defaultName')}
+	heading={shownListing ? rowSourceLabel(shownListing.row) : t('scripts.current.defaultName')}
 	name={shownListing?.row.name ?? ''}
 	logo={shownListing?.row.logo}
 	{facts}

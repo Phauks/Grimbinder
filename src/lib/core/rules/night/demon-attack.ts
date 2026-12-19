@@ -7,6 +7,8 @@
  * reminded; on a night the Demon's attack could end the game, the Demon doesn't wake or attack.
  * Warns only: the Storyteller decides (`night-alerts.ts` shows these at the step).
  */
+import { isDemonType } from '#lib/core/rules/demon-type.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import type { CharacterId, ReminderLabel } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
@@ -25,7 +27,7 @@ export function demonAttackRule(
 	game: Game,
 	characters: CharacterLookup
 ): DemonAttackRule | undefined {
-	const ids = new Set<CharacterId>(game.ruleCharacters);
+	const ids = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const s of game.seating) {
 		const id = trueCharacter(game, s, characters);
 		if (id) ids.add(id);
@@ -64,7 +66,7 @@ export function noAttackState(
 	seatId: SeatId,
 	characters: CharacterLookup
 ): NoAttackState | undefined {
-	if (typeOf(game, seatId, characters) !== 'demon') return undefined;
+	if (!isDemonType(game, typeOf(game, seatId, characters))) return undefined;
 	const rule = demonAttackRule(game, characters);
 	if (!rule) return undefined;
 	const pending = rule.mustSkipOnce

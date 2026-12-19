@@ -1,21 +1,35 @@
 {
 	"id": "werewolf",
 	"name": "Werewolf",
-	"version": 3,
+	"version": 5,
 	"source": "https://www.eblong.com/zarf/werewolf.html",
 	"about": "Werewolves secretly kill a villager each night, and by day everyone votes on who to eliminate. The village wins when the Werewolves are gone, and the Werewolves win once they match the village.",
+	"categories": ["Execution games"],
 	"terms": {
 		"host": "Moderator",
 		"elimination": "Lynch",
+		"eliminate": "Lynch",
+		"eliminated": "lynched",
 		"role": "Card",
 		"board": "Grimoire"
 	},
 	"types": [
-		{ "id": "townsfolk", "one": "Villager", "many": "Villagers", "alignment": "good" },
-		{ "id": "demon", "one": "Werewolf", "many": "Werewolves", "alignment": "evil" }
+		{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+		{
+			"id": "werewolf",
+			"one": "Werewolf",
+			"many": "Werewolves",
+			"alignment": "evil",
+			"nightKill": true
+		}
 	],
 	"alignments": [
-		{ "id": "good", "name": "Villagers", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
+		{
+			"id": "good",
+			"name": "Villagers",
+			"informed": false,
+			"win": [{ "eliminatedTag": "werewolf" }]
+		},
 		{ "id": "evil", "name": "Werewolves", "informed": true, "win": [{ "matchesOthers": true }] }
 	],
 	"setup": {
@@ -23,16 +37,16 @@
 		"min": 6,
 		"max": 15,
 		"counts": {
-			"6": { "townsfolk": 4, "demon": 2 },
-			"7": { "townsfolk": 5, "demon": 2 },
-			"8": { "townsfolk": 6, "demon": 2 },
-			"9": { "townsfolk": 7, "demon": 2 },
-			"10": { "townsfolk": 8, "demon": 2 },
-			"11": { "townsfolk": 9, "demon": 2 },
-			"12": { "townsfolk": 10, "demon": 2 },
-			"13": { "townsfolk": 11, "demon": 2 },
-			"14": { "townsfolk": 12, "demon": 2 },
-			"15": { "townsfolk": 13, "demon": 2 }
+			"6": { "villager": 4, "werewolf": 2 },
+			"7": { "villager": 5, "werewolf": 2 },
+			"8": { "villager": 6, "werewolf": 2 },
+			"9": { "villager": 7, "werewolf": 2 },
+			"10": { "villager": 8, "werewolf": 2 },
+			"11": { "villager": 9, "werewolf": 2 },
+			"12": { "villager": 10, "werewolf": 2 },
+			"13": { "villager": 11, "werewolf": 2 },
+			"14": { "villager": 12, "werewolf": 2 },
+			"15": { "villager": 13, "werewolf": 2 }
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },

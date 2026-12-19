@@ -8,9 +8,12 @@ import {
 	type GameMode,
 	type JinxedPairs,
 	type SpecialRule,
+	type StackedPick,
 	type StorytellerRestrictions
 } from '#lib/core/modes/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
+import { gameRuleOf, keptSpecialRules } from '#lib/core/modes/kept-files.ts';
 import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
 import { findMode } from './custom-modes.svelte.ts';
@@ -19,10 +22,37 @@ import { saveCampaign, type Campaign } from './campaigns.ts';
 import { seedInPlay } from './in-play.ts';
 import { saveTownGroup } from './town-groups.ts';
 
+/** A started game: what a start flow writes the chosen special rules into. */
+interface Started {
+	game: { gameId: GameId; seating: readonly unknown[]; script: Script };
+	run: (command: { type: 'AddRule'; rule: GameRule }) => { ok: boolean };
+	save: () => Promise<void>;
+}
+
+/**
+ * The picks on top of the mode split as they are kept: the game modes stacked on it, beside the
+ * game on this device, and the special rules, in the game itself (M103 step 2c).
+ */
+export function splitPicks(picks: readonly StackedPick[]): {
+	stacked: GameMode[];
+	special: SpecialRule[];
+} {
+	return {
+		stacked: picks.flatMap((p) => (p.kind === 'special-rule' ? [] : [p])),
+		special: picks.flatMap((p) => (p.kind === 'special-rule' ? [p] : []))
+	};
+}
+
+/** Puts the chosen special rules in a new game, and saves it. */
+async function keepRules(open: Started, special: readonly SpecialRule[]): Promise<void> {
+	for (const rule of special) open.run({ type: 'AddRule', rule: gameRuleOf(rule) });
+	if (special.length) await open.save();
+}
+
 interface StartInput<G> {
 	modeId: string;
-	/** The special rules chosen on top of the mode. */
-	rules: readonly SpecialRule[];
+	/** The game modes and special rules chosen on top of the mode, in the order chosen. */
+	rules: readonly StackedPick[];
 	restrictions: StorytellerRestrictions;
 	data: GameData;
 	loaded: LoadedScript;
@@ -64,13 +94,11 @@ export function rulesScript(
 
 /**
  * Starts a game in a mode: the game is created with the mode's script (its pool, less banned
- * and restricted characters, plus those it always puts on the script), and the mode and its
- * special rules are kept beside the game on this device. A campaign mode (Flesh and Bone) also
+ * and restricted characters, plus those it always puts on the script), the mode and the modes
+ * stacked on it are kept beside the game on this device, and the special rules go in the game. A campaign mode (Flesh and Bone) also
  * starts its campaign, with this as its first game.
  */
-export async function startInMode<
-	G extends { game: { gameId: GameId; seating: readonly unknown[]; script: Script } }
->(input: StartInput<G>): Promise<G> {
+export async function startInMode<G extends Started>(input: StartInput<G>): Promise<G> {
 	const base = findMode(input.modeId) ?? STANDARD;
 	const mode = withRules(base, input.rules);
 	const script = rulesScript(
@@ -81,9 +109,11 @@ export async function startInMode<
 		input.restrictions
 	);
 	const open = await input.create(script);
+	const { stacked, special } = splitPicks(input.rules);
+	await keepRules(open, special);
 	writeGameMode(open.game.gameId, {
 		modeId: base.id,
-		rules: [...input.rules],
+		stacked,
 		restrictions: input.restrictions,
 		...(input.roleRecycling !== undefined ? { roleRecycling: input.roleRecycling } : {}),
 		...(input.jinxedPairs !== undefined ? { jinxedPairs: input.jinxedPairs } : {}),
@@ -115,7 +145,7 @@ export function setupHref(gameId: GameId): ResolvedPathname {
 
 interface TownsInput<G> {
 	modeId: string;
-	rules: readonly SpecialRule[];
+	rules: readonly StackedPick[];
 	restrictions: StorytellerRestrictions;
 	data: GameData;
 	/** One script per town. */
@@ -129,9 +159,7 @@ interface TownsInput<G> {
  * Starts a game of several towns: one saved game per town, tied together by a town group.
  * Returns the group's id.
  */
-export async function startTowns<G extends { game: { gameId: GameId } }>(
-	input: TownsInput<G>
-): Promise<string> {
+export async function startTowns<G extends Started>(input: TownsInput<G>): Promise<string> {
 	const base = findMode(input.modeId) ?? STANDARD;
 	const mode = withRules(base, input.rules);
 	const gameIds: GameId[] = [];
@@ -144,11 +172,9 @@ export async function startTowns<G extends { game: { gameId: GameId } }>(
 			input.restrictions
 		);
 		const open = await input.create(script, input.sizes[i] ?? input.sizes[0]);
-		writeGameMode(open.game.gameId, {
-			modeId: base.id,
-			rules: [...input.rules],
-			restrictions: input.restrictions
-		});
+		const { stacked, special } = splitPicks(input.rules);
+		await keepRules(open, special);
+		writeGameMode(open.game.gameId, { modeId: base.id, stacked, restrictions: input.restrictions });
 		gameIds.push(open.game.gameId);
 	}
 	const groupId = crypto.randomUUID();
@@ -160,8 +186,18 @@ interface ContinueInput<G> {
 	campaign: Campaign;
 	/** The saved version of the campaign's script to play with. */
 	script: Script;
-	/** The campaign's current game, whose player names carry over; absent if deleted. */
-	latest?: { game: { seating: readonly string[]; seats: Record<string, { playerName?: string }> } };
+	/**
+	 * The campaign's current game, whose player names and special rules carry over; absent if
+	 * deleted.
+	 */
+	latest?: {
+		game: {
+			gameId: GameId;
+			seating: readonly string[];
+			seats: Record<string, { playerName?: string }>;
+			rules?: readonly GameRule[];
+		};
+	};
 	create: (script: Script) => Promise<G>;
 }
 
@@ -171,8 +207,8 @@ interface ContinueInput<G> {
  * use"). Named as the campaign page names its next game; the same players carry over.
  */
 export async function continueCampaign<
-	G extends {
-		game: { gameId: GameId; seating: readonly string[]; script: Script };
+	G extends Started & {
+		game: { seating: readonly string[] };
 		run: (command: { type: 'RenameSeat'; seatId: string; playerName: string }) => unknown;
 	}
 >(input: ContinueInput<G>, name: (first: string, number: number) => string): Promise<G> {
@@ -187,10 +223,12 @@ export async function continueCampaign<
 		const to = open.game.seating[i];
 		if (playerName && to) open.run({ type: 'RenameSeat', seatId: to, playerName });
 	}
+	// The stacked modes carry over from the campaign's first game, the special rules from the
+	// game before.
+	await keepRules(open, keptSpecialRules(input.latest?.game.rules));
 	writeGameMode(open.game.gameId, {
 		modeId: campaign.modeId,
-		// The rules carry over from the campaign's first game.
-		rules: readGameMode(campaign.games[0]?.gameId ?? '')?.rules ?? [],
+		stacked: readGameMode(campaign.games[0]?.gameId ?? '')?.stacked ?? [],
 		restrictions: campaign.restrictions
 	});
 	saveCampaign({

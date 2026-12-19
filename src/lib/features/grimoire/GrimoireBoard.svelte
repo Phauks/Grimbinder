@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import GuidedStep from '#lib/features/grimoire/night/GuidedStep.svelte';
@@ -192,7 +193,7 @@
 
 	const game = $derived(grimoire.game);
 	/** Characters a special rule put in play from off the script, not flagged (+1). */
-	const offScriptOk = $derived(allowedOffScriptIn(game.gameId));
+	const offScriptOk = $derived(allowedOffScriptIn(game));
 	// Once every tile is drawn the bag and selection are closed; seats change here instead.
 	const setUp = $derived(setupComplete(game));
 	const characters = $derived(grimoire.open.characters);
@@ -284,7 +285,7 @@
 	});
 
 	/** The game's special rules, with its mode's own rule parts first (playedRules). */
-	const gameRules = $derived(playedRules(game.gameId));
+	const gameRules = $derived(playedRules(game));
 	/** The game's rule sources: its Fabled and Loric in play, then its mode and rules (M61e). */
 	const sources = $derived(ruleSources(game, characters, gameRules));
 	/**
@@ -1029,6 +1030,7 @@
 	bind:this={infoSheet}
 	bind:open={infoOpen}
 	characters={infoCharacters}
+	game={rulesetOf(game.script).id}
 	inPlay={charactersInPlay(game)}
 	bluffSets={infoBluffSets}
 	onChooseBluffs={() => {

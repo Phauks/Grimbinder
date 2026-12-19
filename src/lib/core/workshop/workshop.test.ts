@@ -8,10 +8,15 @@ import {
 	MAX_FILE,
 	MAX_TESTS,
 	MAX_NAME,
+	itemPath,
 	parseItemPath,
 	readPublish,
 	workshopChecksum
 } from './workshop.ts';
+
+// A real 3 by 2 PNG: a Workshop pack holds its pictures, which are read for their size.
+const PNG =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGM8wcXFwMDAwMDAxAADABByAOAp6i43AAAAAElFTkSuQmCC';
 
 const art = {
 	kind: 'art-pack',
@@ -19,8 +24,8 @@ const art = {
 	id: 'inked',
 	name: 'Inked',
 	pictures: {
-		imp: { evil: 'https://art.test/imp.png' },
-		chef: { default: 'https://art.test/c.png' }
+		imp: { evil: PNG },
+		chef: { default: PNG }
 	}
 };
 
@@ -38,9 +43,28 @@ const mode = {
 	checksum: `sha256-${'0'.repeat(64)}`
 };
 
+const achievements = {
+	kind: 'achievements',
+	format: 1,
+	id: 'milestones',
+	name: 'Milestones',
+	game: 'botc',
+	achievements: [{ id: 'first', name: 'First', check: { kind: 'gamesPlayed', count: 1 } }]
+};
+
 describe('readPublish', () => {
 	it('reads a game mode, trimming its name', () => {
 		expect(readPublish(mode)).toEqual({ ...mode, name: 'Lantern Festival' });
+	});
+
+	it('drops characters that change how text reads without showing', () => {
+		const read = readPublish({
+			...mode,
+			name: 'Lantern\u202e Fest\u200bival',
+			about: '\u2066Wolves\u2069 at night\ufeff'
+		});
+		expect(read?.name).toBe('Lantern Festival');
+		expect(read?.about).toBe('Wolves at night');
 	});
 
 	it('reads a new version of an item by its id', () => {
@@ -57,6 +81,12 @@ describe('readPublish', () => {
 		expect(readPublish({ ...mode, tags: ['Chaotic', 'Chaotic'] })).toBeUndefined();
 	});
 
+	it("refuses a tag that isn't the kind's own, such as a lobby's or a background's", () => {
+		expect(readPublish({ ...mode, tags: ['Beginners welcome'] })).toBeUndefined();
+		expect(readPublish({ ...mode, tags: ['Moving'] })).toBeUndefined();
+		expect(readPublish({ ...mode, tags: ['Short games'] })?.tags).toEqual(['Short games']);
+	});
+
 	it('refuses a name too long or empty', () => {
 		expect(readPublish({ ...mode, name: 'x'.repeat(MAX_NAME + 1) })).toBeUndefined();
 		expect(readPublish({ ...mode, name: '   ' })).toBeUndefined();
@@ -67,6 +97,7 @@ describe('readPublish', () => {
 		const game = {
 			...mode,
 			kind: 'game',
+			tags: [],
 			game: undefined,
 			file: { id: 'hidden-wolves', game: { id: 'hidden-wolves' } }
 		};
@@ -86,14 +117,15 @@ describe('readPublish', () => {
 	});
 
 	it('takes an art pack larger than other files, up to its own limit', () => {
-		const picture = `data:image/webp;base64,${'A'.repeat(MAX_FILE)}`;
+		// A picture with room after it: its header still reads, and the file is that much bigger.
+		const picture = `${PNG}${'A'.repeat(MAX_FILE)}`;
 		const big = { ...art, pictures: { imp: { default: picture } } };
-		expect(readPublish({ ...mode, kind: 'art-pack', file: big })?.file).toEqual(big);
+		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: big })?.file).toEqual(big);
 		const huge = {
 			...art,
 			pictures: { imp: { default: `${picture}${'A'.repeat(MAX_ART_FILE)}` } }
 		};
-		expect(readPublish({ ...mode, kind: 'art-pack', file: huge })).toBeUndefined();
+		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: huge })).toBeUndefined();
 	});
 
 	it('keeps a tests file beside the file, and leaves it out when there is none', () => {
@@ -132,6 +164,20 @@ describe('fitsKind', () => {
 		expect(fitsKind('special-rule', { id: 'r', game: {} })).toBe(false);
 	});
 
+	it('takes an info token set only when every card reads', () => {
+		const set = {
+			kind: 'info-tokens',
+			format: 1,
+			id: 'cards',
+			name: 'Cards',
+			game: 'werewolf',
+			cards: [{ id: 'a', text: 'Who do you suspect?', group: 'questions' }]
+		};
+		expect(fitsKind('info-tokens', set)).toBe(true);
+		expect(fitsKind('info-tokens', { ...set, cards: [{ id: 'a', text: 'A' }] })).toBe(false);
+		expect(fitsKind('art-pack', set)).toBe(false);
+	});
+
 	it('takes a collection of official ids and whole characters', () => {
 		const lamplighter = { id: 'lamplighter', name: 'Lamplighter', team: 'townsfolk' };
 		expect(fitsKind('collection', { id: 'c', characters: ['imp', lamplighter] })).toBe(true);
@@ -141,8 +187,16 @@ describe('fitsKind', () => {
 
 	it('takes an art pack only when the app can read it as one', () => {
 		expect(fitsKind('art-pack', art)).toBe(true);
+		expect(fitsKind('art-pack', { ...art, pictures: { imp: 'https://art.test/imp.png' } })).toBe(
+			false
+		);
 		expect(fitsKind('art-pack', { ...art, pictures: {} })).toBe(false);
 		expect(fitsKind('art-pack', { ...art, kind: 'collection' })).toBe(false);
+	});
+
+	it('takes an achievements set only when the app can read it as one', () => {
+		expect(fitsKind('achievements', achievements)).toBe(true);
+		expect(fitsKind('achievements', { ...achievements, achievements: [] })).toBe(false);
 	});
 });
 
@@ -155,6 +209,10 @@ describe('itemFacets', () => {
 		});
 		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
 		expect(itemFacets('art-pack', art)).toEqual({ count: 2 });
+		expect(itemFacets('achievements', achievements)).toEqual({ count: 1 });
+		const cards = [{ id: 'a', text: 'A', group: 'info' }];
+		const set = { kind: 'info-tokens', format: 1, id: 's', name: 'S', game: 'botc', cards };
+		expect(itemFacets('info-tokens', set)).toEqual({ count: 1 });
 	});
 });
 
@@ -170,6 +228,26 @@ describe('item paths', () => {
 	it('answers undefined for other paths', () => {
 		expect(parseItemPath('/api/workshop/items/ABC')).toBeUndefined();
 		expect(parseItemPath('/api/workshop/items/abcdefghij/sell')).toBeUndefined();
+		// One kept version, for a download or a look only.
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/3/download')).toEqual({
+			id: 'abcdefghij',
+			action: 'download',
+			version: 3
+		});
+		expect(parseItemPath(itemPath('abcdefghij', 'file', 12))).toEqual({
+			id: 'abcdefghij',
+			action: 'file',
+			version: 12
+		});
+		expect(itemPath('abcdefghij', 'favourite', 2)).toBe('/api/workshop/items/abcdefghij/favourite');
+		expect(parseItemPath(itemPath('abcdefghij', 'connector', 4))).toEqual({
+			id: 'abcdefghij',
+			action: 'connector',
+			version: 4
+		});
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/2/favourite')).toBeUndefined();
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/0/file')).toBeUndefined();
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/2')).toBeUndefined();
 	});
 });
 

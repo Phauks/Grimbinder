@@ -1,7 +1,17 @@
 /**
  * The files a room keeps beside its state, served from the room's own paths: its pictures
- * (core/sync/room-images.ts) and the Storyteller's art pack (core/sync/room-art.ts).
+ * (core/sync/room-images.ts), the Storyteller's art pack (core/sync/room-art.ts) and the
+ * game's script file (core/sync/own-files.ts).
  */
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import type { Script } from '../src/lib/core/data/types.ts';
+import {
+	ownScriptFacts,
+	parseRoomScriptPath,
+	scriptFileText,
+	type RoomScriptFile
+} from '../src/lib/core/sync/own-files.ts';
+import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
@@ -20,5 +30,37 @@ export function roomFile(
 	if (image) return roomImage(storage, request, room, image.hash, touch);
 	const art = parseRoomArtPath(pathname);
 	if (art) return roomArt(storage, request, room, art.hash, touch);
+	const script = parseRoomScriptPath(pathname);
+	if (script) return roomScript(storage, request, room, script.hash);
 	return undefined;
+}
+
+/** The script's file checksum and, when it holds the Storyteller's own, its facts. */
+export async function roomScriptFile(script: Script): Promise<RoomScriptFile> {
+	const bytes = new TextEncoder().encode(scriptFileText(script));
+	const own = ownScriptFacts(script, bytes.length);
+	return { hash: await sha256Hex(bytes), ...(own ? { own } : {}) };
+}
+
+/**
+ * The game's script as a file, for a player to inspect before trusting it: only by the
+ * checksum the room lists, and only while it is the room's script.
+ */
+async function roomScript(
+	storage: DurableObjectStorage,
+	request: Request,
+	room: RoomState | undefined,
+	hash: string
+): Promise<Response> {
+	if (!room) return new Response('No such room', { status: 404 });
+	if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+	const view = await storage.get<ScriptView>('script');
+	if (!view || view.file?.hash !== hash) return new Response('No such script', { status: 404 });
+	return new Response(scriptFileText(view.script), {
+		headers: {
+			'Content-Type': 'application/json',
+			'Cache-Control': 'private, max-age=86400, immutable',
+			'X-Content-Type-Options': 'nosniff'
+		}
+	});
 }

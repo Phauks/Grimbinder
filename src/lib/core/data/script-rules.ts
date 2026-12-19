@@ -15,6 +15,8 @@
  */
 import { rulesOf, rulesOfCharacter } from '#lib/core/data/rules/index.ts';
 import { isCustomCharacter } from '#lib/core/data/character-type.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import type { Character, CharacterId, Script, ScriptMeta } from '#lib/core/data/types.ts';
 
 /** Whether a character carries a script's own rules (its `carriesScriptRules`, the Bootlegger). */
@@ -94,7 +96,7 @@ export function startingRuleCharacters(
 		const character = entry.kind === 'official' ? characters.get(entry.id) : entry.character;
 		if (!character || ids.includes(character.id)) continue;
 		if (rulesOf(character.id, characters)?.jinxesOnly) continue;
-		if (character.type === 'fabled' || character.type === 'loric') ids.push(character.id);
+		if (typeRole(rulesetOf(script), character.type) === 'rule') ids.push(character.id);
 	}
 	const bootlegged = homebrew || scriptRules(script.meta).length > 0;
 	const carrier = scriptRulesCarrier(characters);

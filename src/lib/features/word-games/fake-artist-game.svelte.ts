@@ -10,6 +10,9 @@ import {
 	type FakeArtistGame,
 	type FakeArtistSetup
 } from '#lib/core/word-games/fake-artist.ts';
+import { fakeArtistResult } from '#lib/features/history/table-games.ts';
+import { stampTablePlay } from '#lib/features/history/table-plays.ts';
+import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const GAME_KEY = 'grim-games:fake-artist-game:v1';
@@ -48,6 +51,10 @@ class FakeArtistStore {
 	}
 
 	set(game: FakeArtistGame | undefined): void {
+		// A round that ends here goes into History (Trevor, 2026-12-18).
+		keepOnEnd(this.#game, game, fakeArtistResult);
+		// Still going, it is the device's Last game and in Join game.
+		stampTablePlay('fake-artist', game, fakeArtistResult);
 		this.#game = game;
 		writeStored(GAME_KEY, game);
 	}

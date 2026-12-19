@@ -39,7 +39,7 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
-		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, and who hosts: a {Host}, or the app reading the night aloud.',
+		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
@@ -78,13 +78,24 @@ export const showcase = {
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
+	'showcase.joinRules': 'Rules to join',
+	'showcase.joinRulesLine':
+		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
+	'showcase.scheduled': 'Scheduled games',
+	'showcase.scheduledLine':
+		'Set a game for a day and time, see who is going, and let someone else host it.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
+	'showcase.updates': 'Updates',
+	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
+	'showcase.soundPacks': 'Sound packs',
+	'showcase.soundPacksLine':
+		'Recordings for Dusk, Dawn and every other game moment, from Search or your own files. Settings > Sound plays them.',
 	'showcase.art': 'Character art',
 	'showcase.artLine':
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
@@ -92,16 +103,32 @@ export const showcase = {
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
 	'showcase.buildCharacter': 'Character builder',
 	'showcase.buildCharacterLine': 'Make a character, with the rules the app runs.',
-	'showcase.buildMode': 'Mode builder',
-	'showcase.buildModeLine': 'Make a game of your own, or change one with a mode or rule.',
+	'showcase.cardSets': 'Card sets',
+	'showcase.cardSetsLine': 'Sets of info token cards for any game, several in play at once.',
+	'showcase.buildMode': 'Game designer',
+	'showcase.buildModeLine':
+		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+	'showcase.gameTests': 'Game tests',
+	'showcase.gameTestsLine':
+		'Write tests for your game in the Game designer and run them to see where it breaks.',
 	'showcase.infoTokens': 'Info tokens',
 	'showcase.infoTokensLine': 'Cards to show players at night.',
 	'showcase.analyzer': 'Character Analyzer',
-	'showcase.analyzerLine': 'Every character, and a game to try it against its jinxes.',
+	'showcase.analyzerLine': 'Every character, and a game to try it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.profile': 'Profile',
+	'showcase.profileLine': 'Your laurel, picture and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',
+	'showcase.achievements': 'Achievements',
+	'showcase.achievementsLine':
+		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
+	'showcase.laurels': 'Laurels',
+	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',
-	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
+	'showcase.accountLine': 'Your name and picture, kept in step on every device.',
+	'showcase.apiKeys': 'API keys',
+	'showcase.apiKeysLine':
+		'Let apps, scripts and AI agents work with your Workshop items and Library.'
 } as const;

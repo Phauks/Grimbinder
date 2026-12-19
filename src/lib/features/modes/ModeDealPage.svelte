@@ -29,7 +29,7 @@
 	import { scriptJinxes } from '#lib/core/rules/jinxes/jinxes.ts';
 	import { type BagSlot } from '#lib/core/rules/setup/bag-plan.ts';
 	import { splitPlayers } from '#lib/core/rules/setup/distribution.ts';
-	import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+	import type { SeatedType } from '#lib/core/data/types.ts';
 	import SharedPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
@@ -43,6 +43,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -74,7 +75,7 @@
 	const game = $derived(port.game!);
 	const gameId = $derived(game.gameId);
 	const record = $derived(readGameMode(gameId));
-	const mode = $derived(gameModeOf(gameId) ?? STANDARD);
+	const mode = $derived(gameModeOf(game) ?? STANDARD);
 	const assignment = $derived(mode.setup.assignment);
 	const split = $derived(splitPlayers(game.seating.length));
 	const seats = $derived(game.seating.slice(0, split.dealt));
@@ -268,7 +269,7 @@
 		progress?.kind === 'draft' ? progress.state.previous?.slots : undefined
 	);
 	const redraftTypes = $derived(
-		previousSlots ? SEATED_TYPES.filter((type) => previousSlots[type] > 0) : []
+		previousSlots ? Object.keys(previousSlots).filter((type) => previousSlots[type] > 0) : []
 	);
 	function draftAgain(type: SeatedType | undefined) {
 		redrafting = false;
@@ -453,9 +454,7 @@
 
 <Page title={dealTitle(gameId)}>
 	{#snippet actions()}
-		<Button variant="danger" icon="reset" onclick={() => (restarting = true)}>
-			{t('modes.deal.restart')}
-		</Button>
+		<IconButton icon="reset" label={t('modes.deal.restart')} onclick={() => (restarting = true)} />
 	{/snippet}
 
 	<BagTiles {slots} {marks} seatLabel={label} onpick={draw} />

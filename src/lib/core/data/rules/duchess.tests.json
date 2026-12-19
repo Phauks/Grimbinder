@@ -406,8 +406,7 @@
 					}
 				},
 				{
-					"probe": "game.at",
-					"path": "ruleCharacters",
+					"probe": "ruleCharactersInPlay",
 					"not": true,
 					"contains": "duchess"
 				},

@@ -18,7 +18,7 @@
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { DayPort } from './day-port.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
 
 	/** The day's Announcements section: who died or came back, and what to read out (moved from DayPanel). */
 	interface Props {
@@ -64,7 +64,7 @@
 					: cause === 'exile'
 						? t('day.announce.exiled')
 						: cause === 'demon'
-							? t('day.announce.demon', { demon: typeLabel('demon') })
+							? t('day.announce.demon', { demon: nightKillerLabel() })
 							: cause === 'other'
 								? t('day.announce.other')
 								: t('day.announce.killedBy', { killer: slot('cause') });
@@ -92,7 +92,7 @@
 	 * With "I See Dead People" on, deaths are never announced (World Cup thread, 2026-10-19):
 	 * the spoken line says so instead.
 	 */
-	const privateDeaths = $derived(gameModeOf(g.gameId)?.setup.deaths?.kind === 'private');
+	const privateDeaths = $derived(gameModeOf(g)?.setup.deaths?.kind === 'private');
 
 	// ── What didn't happen: a kill whose Dead token sits on a living player (Trevor) ──
 

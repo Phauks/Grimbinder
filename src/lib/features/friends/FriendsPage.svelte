@@ -444,7 +444,7 @@
 				<p class="muted">{t('friends.signedOut')}</p>
 				{#if waiting}
 					<!-- From someone's friend code: sign in here, then Add friend opens (plan F12). -->
-					<SignInPanel />
+					<SignInPanel bare />
 				{:else}
 					<Button variant="accent" href={resolve('/account')}>{t('friends.signIn')}</Button>
 				{/if}

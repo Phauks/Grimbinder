@@ -1,5 +1,6 @@
 /** Commands: reminders, generic tokens and loose reminders (decide/reminders.ts). */
 import { describe, expect, it } from 'vitest';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { newGame, refused, run, warned } from '#lib/core/model/fixtures.test-support.ts';
 import {
 	GENERIC_REMINDER_ID,
@@ -211,7 +212,7 @@ describe('reminders on Fabled and Loric', () => {
 			},
 			{ type: 'RemoveRuleCharacter', characterId: 'angel' }
 		);
-		expect(s.game.ruleCharacters).toEqual([]);
+		expect(ruleCharacterIds(s.game)).toEqual([]);
 		expect(s.game.ruleReminders).toEqual({});
 		// Undo brings both back.
 		const undone = undo(s);

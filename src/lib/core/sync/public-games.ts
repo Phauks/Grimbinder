@@ -7,6 +7,9 @@
 import type { Script } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
+import { parseJoinRulesText, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
+import { ownFilesOf, type OwnFile, type RoomScriptFile } from './own-files.ts';
+import type { RoomNeed } from './room-needs.ts';
 import type { RoomState } from './room.ts';
 
 /** `GET` the list; `GET /<code>` one listed game; `GET /<code>/ping` times the trip to it. */
@@ -62,6 +65,11 @@ export interface PublicListing {
 	startsAt?: number;
 	/** The seats planned until the board publishes its own (New game's player count). */
 	seats?: number;
+	/**
+	 * The rules a newcomer accepts before joining (core/join-rules; Trevor, 2026-12-18: "Also
+	 * allow rules to be set for lobbies and public rooms"); the room stamps their time.
+	 */
+	rules?: JoinRules;
 }
 
 /** A listing as the Storyteller's device sent it, checked; undefined when anything is wrong. */
@@ -96,6 +104,13 @@ export function parseListing(value: unknown, now: number): PublicListing | undef
 			return undefined;
 		listing.seats = seats as number;
 	}
+	if (v.rules !== undefined) {
+		const rules = parseJoinRulesText(v.rules);
+		if (!rules) return undefined;
+		// Their time as kept, or now for rules just written; the room stamps them again.
+		const at = (v.rules as { at?: unknown }).at;
+		listing.rules = { ...rules, at: typeof at === 'number' && Number.isFinite(at) ? at : now };
+	}
 	return listing;
 }
 
@@ -115,12 +130,21 @@ export interface PublicGame {
 	playing?: GamePhase;
 	/** The country the room was opened from (ISO 3166 code), to judge the trip to it. */
 	country?: string;
+	/** The Workshop items the game uses, at its versions (room-needs.ts); left out for none. */
+	needs?: RoomNeed[];
+	/**
+	 * The Storyteller's own files the game offers that aren't on the Workshop, which a player
+	 * trusts or not when joining (Trevor, 2026-12-18); left out for none.
+	 */
+	own?: OwnFile[];
 }
 
 /** What a listed room says of itself besides its state. */
 export interface PublicGameFacts {
 	host?: string;
 	country?: string;
+	/** The script's file as the room keeps it (own-files.ts). */
+	scriptFile?: RoomScriptFile;
 }
 
 export function publicGame(
@@ -140,6 +164,13 @@ export function publicGame(
 	if (script?.meta?.name) game.script = script.meta.name;
 	if (facts.host) game.host = facts.host;
 	if (facts.country) game.country = facts.country;
+	if (room.needs?.length) game.needs = room.needs;
+	const own = ownFilesOf(
+		room.art,
+		{ name: script?.meta?.name, file: facts.scriptFile },
+		room.needs
+	);
+	if (own.length) game.own = own;
 	const phase = room.public?.corner?.phase;
 	if (phase && phase.kind !== 'setup') game.playing = phase;
 	return game;

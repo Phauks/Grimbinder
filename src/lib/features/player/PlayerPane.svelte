@@ -117,13 +117,20 @@
 	$effect(() => {
 		choice.beside = !!placement;
 	});
+	/**
+	 * A laptop's pane over the whole screen, under the toolbar, for the script at full width
+	 * (Trevor, 2026-12-18: "yes" to a full-width Script in a game). None on a phone, whose pane
+	 * already fills the screen.
+	 */
+	let wide = $state(false);
+	const widened = $derived(wide && !!placement);
 	$effect(() => {
 		if (screen) return fillToBottom(screen);
 	});
 
 	/** The tab as the script page names it: the grim while it shows, else the pane's view. */
 	function current(): string {
-		return choice.open && !choice.beside ? choice.view : 'grim';
+		return (choice.open && !choice.beside) || widened ? choice.view : 'grim';
 	}
 	// A tab set from outside (joining lands on the script, a seat to pick turns to the grim).
 	$effect.pre(() => {
@@ -132,11 +139,19 @@
 			if (wanted === current()) return;
 			if (wanted === 'script' || wanted === 'night' || wanted === 'notes' || wanted === 'chat')
 				choice.show(wanted);
-			else choice.hide();
+			else {
+				choice.hide();
+				wide = false;
+			}
 		});
 	});
 	function choose(chosen: Subject | 'board') {
 		choice.choose(chosen);
+		if (chosen === 'board') wide = false;
+		tab = current();
+	}
+	function widen() {
+		wide = !widened;
 		tab = current();
 	}
 
@@ -188,6 +203,7 @@
 		onChoose={choose}
 		scroll
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
+		wide={widened}
 		testid="player-screen"
 		{pane}
 	>
@@ -201,10 +217,17 @@
 					<!-- The eye first among the buttons (Trevor, 2026-12-18: option A). -->
 					<HideGuessesButton />
 					{@render actions?.()}
+					{#if placement}<IconButton
+							icon={widened ? 'paneBeside' : 'paneFullWidth'}
+							label={t('player.pane.fullWidth')}
+							aria-pressed={widened}
+							data-testid="pane-full-width"
+							onclick={widen}
+						/>{/if}
 				</GameToolbar>
 			{/if}
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use (overTop). -->
-			<div class="grim" inert={choice.open && !choice.beside}>
+			<div class="grim" inert={(choice.open && !choice.beside) || widened}>
 				<ErrorBoundary area="play">{@render grim()}</ErrorBoundary>
 			</div>
 		</div>
@@ -212,7 +235,7 @@
 </div>
 
 {#snippet pane()}
-	<div class="side-pane" data-at={placement ?? 'over'}>
+	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>
 		<SubjectPane
 			{choice}
 			label={t('room.players.pane')}
@@ -299,7 +322,9 @@
 		/* The day's sky keeps to the row's height (PlayersDayStatus). */
 		--sky-max: calc(var(--tap-target) - var(--space-2));
 	}
-	.status > :global(*) {
+	/* The player's room row arrives in a box of no size of its own (PlayerView's room-row). */
+	.status > :global(*),
+	.status :global(.room-row > *) {
 		flex: 1;
 		min-width: 0;
 	}

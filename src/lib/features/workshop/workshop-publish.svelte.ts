@@ -2,6 +2,7 @@
  * What this account published to the Workshop, and which Library item each came from on this
  * device, so Publish on the same item sends a new version of it rather than a second item.
  */
+import { holdsItsPictures, type ArtPack } from '#lib/core/art/art-pack.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { stampRevision } from '#lib/core/modes/kept-files.ts';
@@ -45,6 +46,11 @@ export async function loadMine(): Promise<void> {
 	}
 }
 
+/** What this account published, once `loadMine` has run (Delete account lists them). */
+export function myPublished(): readonly WorkshopItem[] | undefined {
+	return mine?.published;
+}
+
 /** The Workshop item the Library item `itemKey` was published as, while this account has it. */
 export function publishedItem(itemKey: string): WorkshopItem | undefined {
 	const id = fromItems[itemKey];
@@ -64,6 +70,10 @@ async function sharedFile(item: WorkshopPublish): Promise<unknown> {
 		new Set(data.characters.map((c) => c.id))
 	);
 	if (!checked.ok) throw new Error(t('workshop.publish.notValid', { problem: checked.issues[0] }));
+	// A Workshop pack holds its pictures, so its checksum covers them (security review W2).
+	if (item.kind === 'art-pack' && !holdsItsPictures(checked.file as ArtPack)) {
+		throw new Error(t('workshop.publish.artLinks'));
+	}
 	const revisioned =
 		item.kind === 'game' || item.kind === 'game-mode' || item.kind === 'special-rule';
 	return revisioned && isObject(checked.file) ? stampRevision(checked.file) : checked.file;

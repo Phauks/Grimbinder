@@ -19,6 +19,7 @@ import { collectionScripts } from './collection.svelte.ts';
 import { bloodstarScripts } from './bloodstar.svelte.ts';
 import { homebrewScripts } from './homebrew-scripts.svelte.ts';
 import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
+import { libraryConnectors } from './library-connectors.svelte.ts';
 import { fetchRemote, remotePreviews } from './remote-previews.svelte.ts';
 import { worldCupScripts } from './world-cup.svelte.ts';
 import { recentScripts } from './current-script.svelte.ts';
@@ -58,14 +59,24 @@ function listState(status: string, kept: number): SourceState {
 	return 'loading';
 }
 
-/** Source names in a sentence: "BotC Scripts and Bloodstar Clocktica". */
-function sourceNames(list: readonly PageSource[]): string {
-	const names = list.map((s) => t(`scripts.picker.source.${s}`));
+/** Source names in a sentence: "BotC Scripts and Bloodstar Clocktica", connectors' last. */
+function sourceNames(list: readonly PageSource[], connectors: readonly string[] = []): string {
+	const names = [...list.map((s) => t(`scripts.picker.source.${s}`)), ...connectors];
 	return new Intl.ListFormat(locale.current, { type: 'conjunction' }).format(names);
 }
 
+/**
+ * What the page asks for: the sources turned on and the typed words. `connectors`: the
+ * Library's connectors turned on are searched too (Search; the script sheet asks one source).
+ */
+interface SearchInput {
+	sources: PageSource[];
+	term: string;
+	connectors?: boolean;
+}
+
 export class ScriptSearch {
-	readonly #input: () => { sources: PageSource[]; term: string };
+	readonly #input: () => SearchInput;
 
 	sort = $state<RowSort | undefined>();
 	data = $state.raw<GameData>();
@@ -79,7 +90,10 @@ export class ScriptSearch {
 	readonly sourcesKey = $derived(this.sources.join(','));
 	readonly searchingBotc = $derived(this.sources.includes('botc'));
 
-	constructor(input: () => { sources: PageSource[]; term: string }) {
+	/** The Library's connectors searched, when the page asks for them. */
+	readonly connectors = $derived.by(() => (this.#input().connectors ? libraryConnectors.on : []));
+
+	constructor(input: () => SearchInput) {
 		this.#input = input;
 
 		let prevSources = untrack(() => this.sourcesKey);
@@ -101,6 +115,14 @@ export class ScriptSearch {
 				if (wanted.includes('bloodstar')) void bloodstarScripts.load();
 				if (wanted.includes('worldcup2023')) void worldCupScripts.load('2023');
 				if (wanted.includes('worldcup2025')) void worldCupScripts.load('2025');
+			});
+		});
+
+		// Each connector's list is asked for once it is searched.
+		$effect(() => {
+			const wanted = this.connectors;
+			untrack(() => {
+				for (const connector of wanted) void libraryConnectors.load(connector);
 			});
 		});
 
@@ -133,6 +155,15 @@ export class ScriptSearch {
 				homebrew: homebrewScripts.list,
 				bloodstar: bloodstarScripts.list,
 				workshop: workshopList.items,
+				connectors: this.connectors.map((connector) => {
+					const state = libraryConnectors.state(connector);
+					return {
+						item: connector.item,
+						name: connector.file.name,
+						url: connector.file.url,
+						scripts: state.status === 'done' ? state.scripts : []
+					};
+				}),
 				recent: recentScripts.list,
 				profile: [],
 				describe: describeSource,
@@ -150,7 +181,9 @@ export class ScriptSearch {
 		const context = this.#localContext;
 		if (!context) return [];
 		return SCRIPTS_PAGE_PROVIDERS.filter((p) =>
-			(this.sources as readonly string[]).includes(p.id)
+			p.id === 'connector'
+				? this.connectors.length > 0
+				: (this.sources as readonly string[]).includes(p.id)
 		).flatMap((provider) => localListings(context, [provider]));
 	});
 	/** Saved scripts: not listed here (the Library lists them), but the details show the latest. */
@@ -165,7 +198,7 @@ export class ScriptSearch {
 			this.#local.map((l) => l.row),
 			{
 				term: this.term,
-				sources: this.sources,
+				sources: [...this.sources, 'connector'],
 				kind: f.type,
 				author: f.author,
 				include: f.include,
@@ -272,6 +305,13 @@ export class ScriptSearch {
 	}
 	readonly pendingSources = $derived(this.sources.filter((s) => this.stateOf(s) === 'loading'));
 	readonly #failedSources = $derived(this.sources.filter((s) => this.stateOf(s) === 'failed'));
+	/** The names of the connectors still loading, and of those that failed. */
+	readonly #connectorsIn = (status: 'loading' | 'failed') =>
+		this.connectors
+			.filter((c) => libraryConnectors.state(c).status === status)
+			.map((c) => c.file.name);
+	readonly pendingConnectors = $derived(this.#connectorsIn('loading'));
+	readonly #failedConnectors = $derived(this.#connectorsIn('failed'));
 
 	/**
 	 * Every source's rows in one list, shown only once every source has answered (Trevor,
@@ -279,7 +319,9 @@ export class ScriptSearch {
 	 * its further pages add to the end.
 	 */
 	readonly shown = $derived.by<ScriptListing[]>(() => {
-		if (!this.data || this.pendingSources.length > 0) return [];
+		if (!this.data || this.pendingSources.length > 0 || this.pendingConnectors.length > 0) {
+			return [];
+		}
 		const botcRows = !this.searchingBotc
 			? []
 			: this.botcRef
@@ -311,17 +353,24 @@ export class ScriptSearch {
 								}))
 	);
 	readonly #failedNote = $derived(
-		this.#failedSources.length > 0
-			? t('scripts.sources.failed', { names: sourceNames(this.#failedSources) })
+		this.#failedSources.length + this.#failedConnectors.length > 0
+			? t('scripts.sources.failed', {
+					names: sourceNames(this.#failedSources, this.#failedConnectors)
+				})
 			: ''
 	);
 	/** The line under the table. */
 	readonly status = $derived(
 		!this.data
 			? t('scripts.picker.loading')
-			: this.pendingSources.length > 0
-				? t('scripts.sources.searching', { names: sourceNames(this.pendingSources) })
-				: this.sources.length === 1 && this.searchingBotc && !this.botcRef
+			: this.pendingSources.length + this.pendingConnectors.length > 0
+				? t('scripts.sources.searching', {
+						names: sourceNames(this.pendingSources, this.pendingConnectors)
+					})
+				: this.sources.length === 1 &&
+					  this.connectors.length === 0 &&
+					  this.searchingBotc &&
+					  !this.botcRef
 					? this.#botcStatus || t('common.none')
 					: (this.shownCount === 0
 							? t('common.none')

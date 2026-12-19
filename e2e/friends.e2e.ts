@@ -6,6 +6,7 @@ import { toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { befriend, liveRoom, sendRequest, signedIn, unique } from './friends.ts';
 import { theMenu } from './shell.ts';
+import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { paneButton } from './players.ts';
 
@@ -177,14 +178,7 @@ test('a friend code opened with no account signs in on Friends, then fills in Ad
 	// The name waits on the device, so a reload keeps it.
 	await page.reload();
 	const email = `${unique('cat')}@example.com`;
-	await page.getByLabel('Email address').fill(email);
-	await page.getByRole('button', { name: 'Email me a code' }).tap();
-	const code = (await page.getByTestId('preview-code').locator('strong').textContent()) ?? '';
-	await page.getByLabel(`Code sent to ${email}`).fill(code);
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	const privacy = page.getByRole('alertdialog', { name: 'Privacy policy' });
-	await privacy.getByText('I accept the Privacy policy', { exact: true }).tap();
-	await privacy.getByRole('button', { name: 'Confirm' }).tap();
+	await signInWithCode(page, email);
 
 	// A new account picks its username first, then Add friend opens with Ann's name in.
 	const naming = page.getByRole('dialog', { name: 'Change username' });

@@ -1,11 +1,11 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
-import type { GameId } from '#lib/core/model/index.ts';
+import type { Game, GameId } from '#lib/core/model/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameModeOf } from './game-mode.ts';
 
 /** Whether the game's mode or rules give spectators a vote (Specters), for a link from its board. */
-export function hasSpectatorVote(gameId: GameId): boolean {
-	const mode = gameModeOf(gameId);
+export function hasSpectatorVote(game: Pick<Game, 'gameId' | 'rules'>): boolean {
+	const mode = gameModeOf(game);
 	return mode?.setup.daySteps?.some((s) => s.kind === 'spectator-vote') === true;
 }
 

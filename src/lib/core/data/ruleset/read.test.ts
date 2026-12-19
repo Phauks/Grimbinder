@@ -9,7 +9,7 @@ import botc from './botc.json' with { type: 'json' };
 import mafia from './mafia.json' with { type: 'json' };
 import werewolf from './werewolf.json' with { type: 'json' };
 import { GAME_PARTS } from './parts/index.ts';
-import { readGame } from './read.ts';
+import { partsAsPlayed, readGame } from './read.ts';
 
 /** The file with these parts left out. */
 const without = (file: Record<string, unknown>, ...keys: string[]) =>
@@ -47,15 +47,16 @@ describe('reading a game file', () => {
 		expect(read.ruleset.night).toEqual({ kind: 'host' });
 	});
 
-	it('reads named phases, and only the shape the engine plays: a night-run phase, then a day-run one', () => {
+	it('reads named phases, and only the shapes the engine plays: one night-run and one day-run phase, either first', () => {
 		const phases = (...runs: string[]) => ({
 			phases: runs.map((r) => ({ runs: r, name: `${r} {number}` })),
 			nightOrder: { first: 'First', other: 'Other' }
 		});
 		expect(problems({ ...werewolf, rounds: phases('night', 'day') })).toEqual([]);
-		const wrong = 'rounds.phases: must be one phase run as a night, then one run as a day, for now';
-		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([]);
+		const wrong = 'rounds.phases: must be one phase run as a night and one run as a day, for now';
 		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('night', 'night') })).toEqual([wrong]);
 	});
 
 	it("reads a game's summary when it has one, and only as text", () => {
@@ -110,7 +111,7 @@ describe('reading a game file', () => {
 		];
 		const setup = {
 			...werewolf.setup,
-			counts: { ...werewolf.setup.counts, '6': { townsfolk: 4, demon: 1 } }
+			counts: { ...werewolf.setup.counts, '6': { villager: 4, werewolf: 1 } }
 		};
 		expect(problems({ ...werewolf, types, setup })).toEqual([
 			'types[2].alignment: no alignment “pack”',
@@ -122,6 +123,22 @@ describe('reading a game file', () => {
 		expect(problems(without(werewolf, 'version'))).toEqual(['version: missing']);
 		expect(problems({ ...werewolf, version: 1.5 })).toEqual([
 			'version: expected a whole number from 1'
+		]);
+	});
+
+	// Trevor, 2026-12-17: "allow games to be categorized, word games, execution games, etc.",
+	// picking any number of categories in each author's own words.
+	it('reads its categories, any number in the author’s words, and none when left out', () => {
+		const read = readGame({ ...werewolf, categories: [' Execution games ', 'Hidden roles'] });
+		expect(read.ok && read.ruleset.categories).toEqual(['Execution games', 'Hidden roles']);
+		const none = readGame(without(werewolf, 'categories'));
+		expect(none.ok && none.ruleset.categories).toEqual([]);
+		expect(problems({ ...werewolf, categories: ['Word games', '', 'word games'] })).toEqual([
+			'categories[1]: expected text',
+			'categories[2]: listed twice'
+		]);
+		expect(problems({ ...werewolf, categories: 'Word games' })).toEqual([
+			'categories: expected a list of text, got string'
 		]);
 	});
 
@@ -141,5 +158,25 @@ describe('game parts', () => {
 			.filter((name) => name !== 'part' && name !== 'index' && !name.endsWith('.test'));
 		const listed = Object.keys(GAME_PARTS);
 		expect(files.toSorted()).toEqual(listed.toSorted());
+	});
+});
+
+describe('partsAsPlayed', () => {
+	it('takes each part from the file, else its game, else the fallback', () => {
+		const parts = partsAsPlayed({ day: { kind: 'block', votes: 'sequence' } }, werewolf);
+		expect(parts.day).toEqual({ kind: 'block', votes: 'sequence' });
+		expect(parts.death).toEqual(werewolf.death);
+		expect(parts.rounds).toEqual(GAME_PARTS.rounds.fallback);
+	});
+
+	it('plays the game’s part while the file’s own does not read yet', () => {
+		const parts = partsAsPlayed({ day: { kind: 'majority', votes: 'shouting' } }, werewolf);
+		expect(parts.day).toEqual(werewolf.day);
+	});
+
+	it('leaves out a required part nothing gives', () => {
+		const parts = partsAsPlayed({}, undefined);
+		expect(parts.terms).toBeUndefined();
+		expect(parts.night).toEqual(GAME_PARTS.night.fallback);
 	});
 });

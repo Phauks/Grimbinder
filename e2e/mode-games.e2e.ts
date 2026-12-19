@@ -1,7 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
-import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import {
+	chooseCollection,
+	chooseGame,
+	chooseGameCategory,
+	chooseScript,
+	modesAndRules,
+	openModesAndRules,
+	toBoard
+} from './new-game.ts';
+import { chooseExecution, startExecution } from './execution.ts';
+import { tapStartGame } from './start-game.ts';
+import { BOTC_VERSION } from './shell.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -13,19 +24,18 @@ const panel = (page: Page) => page.getByRole('main');
 
 test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await page.goto('/new');
-	const modes = panel(page).getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
+	let picks = await openModesAndRules(page);
 	await expect(
-		page.getByRole('option', { name: 'Sushi Buffet (Beta)', exact: true })
-	).toBeVisible();
-	await page.keyboard.press('Escape');
-	// Werewolf has no modes of its own yet, so only Standard, which changes nothing, is offered.
+		picks.getByRole('checkbox', { name: 'Sushi Buffet (Beta)', includeHidden: true })
+	).toHaveCount(1);
+	await picks.getByRole('button', { name: 'Close' }).tap();
+	// Werewolf has no modes of its own yet: none is offered, and Standard changes nothing.
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
-	await modes.tap();
-	await expect(page.getByRole('option')).toHaveText(['Standard']);
-	await page.keyboard.press('Escape');
+	picks = await openModesAndRules(page);
+	await expect(picks.getByTestId('game-modes')).toHaveText('None');
+	await picks.getByRole('button', { name: 'Close' }).tap();
 	// Standard is the chosen game's own normal rules (Trevor, 2026-12-17: it "still reads as
 	// blood on the clocktower when werewolf game is selected").
 	const about = panel(page).getByTestId('mode-about');
@@ -40,27 +50,35 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/new');
-		await panel(page).getByRole('button', { name: 'Add mode' }).tap();
+		const picks = await openModesAndRules(page);
+		await picks.getByRole('button', { name: 'Add mode' }).tap();
 		const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
 		await dialog.getByTestId('mode-file').fill(
 			JSON.stringify({
 				format: 2,
 				id: 'later-buffet',
 				name: 'Later Buffet',
-				games: [{ id: 'botc', version: 7 }],
+				games: [{ id: 'botc', version: BOTC_VERSION + 1 }],
 				sources: [],
 				setup: { assignment: { kind: 'bag' } }
 			})
 		);
 		await dialog.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(dialog).toHaveCount(0);
-		const modes = panel(page).getByRole('combobox', { name: 'Game mode' });
-		await expect(modes).toContainText('Later Buffet (Beta, for newer rules)');
-		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
+		await expect(
+			picks.getByRole('checkbox', {
+				name: 'Later Buffet (Beta, for newer rules)',
+				includeHidden: true
+			})
+		).toBeChecked();
+		await picks.getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
-			'Blood on the Clocktower, version 7 (this app plays version 6)'
+			`Blood on the Clocktower, version ${BOTC_VERSION + 1} (this app plays version ${BOTC_VERSION})`
 		);
+		await inspect.getByRole('button', { name: 'Close' }).first().tap();
+		await picks.getByRole('button', { name: 'Close' }).tap();
+		await expect(modesAndRules(page)).toContainText('Later Buffet');
 	}
 );
 
@@ -71,14 +89,15 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
-	await panel(page).getByRole('button', { name: 'Add mode' }).tap();
+	const picks = await openModesAndRules(page);
+	await picks.getByRole('button', { name: 'Add mode' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
 	await dialog.getByTestId('mode-file').fill(
 		JSON.stringify({
 			format: 2,
 			id: 'werewolf-on-the-block',
 			name: 'Werewolf on the block',
-			games: [{ id: 'werewolf', version: 3 }],
+			games: [{ id: 'werewolf', version: 5 }],
 			sources: [],
 			setup: {},
 			game: { day: { kind: 'block', votes: 'sequence' } }
@@ -86,7 +105,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog).toHaveCount(0);
-	await panel(page).getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
+	await picks.getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Werewolf on the block' });
 	const day = inspect.locator('[data-part="game.day"]');
 	await expect(day).toContainText('Day vote');
@@ -99,7 +118,7 @@ const botc = JSON.parse(
 );
 const botcParts = Object.fromEntries(
 	Object.entries(botc).filter(
-		([key]) => !['id', 'name', 'version', 'source', 'about'].includes(key)
+		([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
 	)
 );
 
@@ -113,6 +132,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		id: 'no-minions',
 		name: 'No Minions',
 		version: 1,
+		categories: ['Execution games', 'Homebrew games'],
 		sources: [],
 		setup: {},
 		game: { ...botcParts, setup }
@@ -122,6 +142,18 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		game
 	);
 	await page.goto('/new');
+	// Listed under each of its categories, which load the Game drop-down (Trevor, 2026-12-17:
+	// "allow games to be categorized"; 2026-12-18: a drop-down for the category).
+	const listed = async (category: string) => {
+		await chooseGameCategory(page, category);
+		return (
+			await page.getByTestId('new-game-games').locator('[data-part="item"]').allTextContents()
+		).map((o) => o.trim());
+	};
+	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
+	expect(await listed('Execution games')).toContain('No Minions (Custom)');
+	expect(await listed('Execution games')).toContain('Werewolf');
+	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
 	await chooseGame(page, 'No Minions (Custom)');
 	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -129,4 +161,83 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	await pickNumber(page, 'Players', 5);
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody [data-current]')).toHaveText(['4', '0', '0', '1']);
+});
+
+// A starred game is listed under Favourites (Trevor, 2026-12-18: "add a favorites category and
+// a way to delineate a game as a favorite"), kept on the device.
+test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
+	await star.tap();
+	await expect(page.getByRole('button', { name: 'Take Werewolf off Favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	const favourites = async () => {
+		await chooseGameCategory(page, 'Favourites');
+		await expect(page.getByTestId('new-game-games').locator('[data-part="item"]')).toHaveText([
+			'Werewolf'
+		]);
+	};
+	await favourites();
+	await page.reload();
+	await favourites();
+});
+
+// A game whose rounds open with a day (Trevor, 2026-12-18: "although this game uses a day night
+// cycle, not all games may"): Start game begins Day 1, and the night after it is Night 1.
+test('a game whose rounds open with a day starts on Day 1, then plays Night 1', async ({
+	page
+}) => {
+	const rounds = {
+		phases: [
+			{ runs: 'day', name: 'Day {number}' },
+			{ runs: 'night', name: 'Night {number}' }
+		],
+		nightOrder: { first: 'First night', other: 'Other nights' }
+	};
+	const game = {
+		kind: 'game',
+		format: 2,
+		id: 'day-break',
+		name: 'Day Break',
+		version: 1,
+		sources: [],
+		setup: {},
+		game: { ...botcParts, rounds }
+	};
+	await page.addInitScript(
+		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
+		game
+	);
+	await page.goto('/new');
+	await chooseGame(page, 'Day Break (Custom)');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await pickNumber(page, 'Players', 5);
+	await toBoard(page);
+	const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
+	const start = bank.getByRole('button', { name: 'Start game', exact: true });
+	const setUp = bank.getByRole('button', { name: 'Set up', exact: true });
+	await expect(start.or(setUp)).toBeVisible();
+	if (await setUp.isVisible()) {
+		await page.locator('[data-testid="seat"][aria-label*="no character"]').last().tap();
+		const seatSheet = page.locator('[data-scope="drawer"][data-part="content"]');
+		await seatSheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: /^Character for Seat \d+$/ })
+			.getByRole('button', { name: /^Imp(, Recommended)?$/ })
+			.tap();
+		await page.keyboard.press('Escape');
+		await expect(seatSheet).toBeHidden();
+	}
+	await tapStartGame(page, start);
+	const phase = page.getByTestId('board-phase');
+	// No night before it: the game opens on Day 1, with the day's Execution on the bank.
+	await expect(phase).toHaveText('Day 1');
+	await expect(bank.getByRole('button', { name: 'End night', exact: true })).toHaveCount(0);
+	await startExecution(page);
+	await chooseExecution(page);
+	// The night after Day 1 is the game's first: Night 1.
+	await expect(phase).toHaveText('Night 1');
 });

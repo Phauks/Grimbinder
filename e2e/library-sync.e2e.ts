@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openModesAndRules } from './new-game.ts';
+import { pageAction } from './page-actions.ts';
+import { BOTC_VERSION } from './shell.ts';
+import { signInWithCode } from './sign-in.ts';
 
 // The Library's folders, tags, names and character collections follow a signed-in account
 // (account sync, Library and Accounts threads, 2026-10-18). Local runs use the preview email
@@ -15,18 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 async function signIn(page: Page, email: string, creating: boolean) {
 	await page.goto('/account');
-	await page.getByLabel('Email address').fill(email);
-	await page.getByRole('button', { name: 'Email me a code' }).tap();
-	const note = page.getByTestId('preview-code');
-	await expect(note).toContainText('Preview build: no email is sent');
-	const code = (await note.locator('strong').textContent()) ?? '';
-	await page.getByLabel(`Code sent to ${email}`).fill(code);
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	if (creating) {
-		const dialog = page.getByRole('alertdialog', { name: 'Privacy policy' });
-		await dialog.getByText('I accept the Privacy policy', { exact: true }).tap();
-		await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	}
+	expect(await signInWithCode(page, email)).toBe(creating ? 'created' : 'signed-in');
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 }
 
@@ -90,7 +83,7 @@ test('Library folders and collections follow the account to another device', asy
 	await eventually(page, () => expect(row(page, 'Teensy')).toBeVisible({ timeout: 2000 }));
 
 	// A collection made on one device shows on the other.
-	await page.getByRole('button', { name: 'New collection' }).tap();
+	await (await pageAction(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Night picks');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -161,5 +154,63 @@ test('a script removed from the Library on one device leaves the other too', asy
 		await expect(row(second, 'Second Wind')).toBeVisible();
 		await expect(row(second, 'Storm Front')).toHaveCount(0, { timeout: 2000 });
 	});
+	await other.close();
+});
+
+/** Adds a game mode file on New game (Modes and rules, Add mode), as someone pasting one they wrote. */
+async function addMode(page: Page, id: string, name: string) {
+	await page.goto('/new');
+	const picks = await openModesAndRules(page);
+	await picks.getByRole('button', { name: 'Add mode' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
+	await dialog.getByTestId('mode-file').fill(
+		JSON.stringify({
+			format: 2,
+			id,
+			name,
+			games: [{ id: 'botc', version: BOTC_VERSION }],
+			sources: [],
+			setup: { assignment: { kind: 'bag' } }
+		})
+	);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog).toHaveCount(0);
+}
+
+/** Opens New game again until Modes and rules offers `name`. */
+async function modeOffered(page: Page, name: string) {
+	await expect(async () => {
+		await page.goto('/new');
+		const picks = await openModesAndRules(page);
+		await expect(
+			picks.getByTestId('game-modes').getByText(`${name} (Beta)`, { exact: true })
+		).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 20_000 });
+	await page.keyboard.press('Escape');
+}
+
+// Games, game modes and special rules follow the account too (Trevor, 2026-12-18: "account sync
+// should sync everything").
+test('a game mode added on one device is offered on the other', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const email = `modes-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+	const other = await browser.newContext({ ...testInfo.project.use });
+	const second = await other.newPage();
+	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+
+	// Added before signing in: the first sign-in sheet offers it.
+	await addMode(page, 'cloud-buffet', 'Cloud Buffet');
+	await signIn(page, email, true);
+	await answerSheet(page, '1 game, game mode or special rule', true);
+
+	await signIn(second, email, false);
+	await modeOffered(second, 'Cloud Buffet');
+
+	// Added after signing in: it goes to the account at once.
+	await addMode(second, 'rain-buffet', 'Rain Buffet');
+	await modeOffered(page, 'Rain Buffet');
 	await other.close();
 });

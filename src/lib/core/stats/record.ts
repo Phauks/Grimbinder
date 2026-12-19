@@ -95,7 +95,13 @@ export interface GameRecord {
 	dayLog: RecordDay[];
 	/**
 	 * Name and type of every character the record mentions, so a record reads without the
-	 * script that defined a homebrew character.
+	 * script that defined a homebrew character. A game with no character types (a word or
+	 * table game) gives each role its team's id as its type.
 	 */
-	characters: Record<CharacterId, { name: CharacterName; type: CharacterType }>;
+	characters: Record<CharacterId, { name: CharacterName; type: CharacterType | string }>;
+	/**
+	 * Who won, by seat, when that isn't simply everyone on `winner`'s team: a player who wins
+	 * alone, several sides at once, or no one at all.
+	 */
+	winners?: SeatId[];
 }

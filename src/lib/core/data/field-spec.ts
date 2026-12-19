@@ -57,9 +57,13 @@ type Shape =
 	| { kind: 'string' }
 	/** One of the character's own reminders. */
 	| { kind: 'token' }
-	| { kind: 'enum'; values: readonly string[] }
-	/** Any number of `values`. */
-	| { kind: 'enums'; values: readonly string[] }
+	/**
+	 * One of `values`. `open`: a character type, where `values` are Clocktower's and any game's
+	 * own type id is taken too (`TYPE_ID`).
+	 */
+	| { kind: 'enum'; values: readonly string[]; open?: true }
+	/** Any number of `values` (`open` as for `enum`). */
+	| { kind: 'enums'; values: readonly string[]; open?: true }
 	/** Any number of the character's own reminders. */
 	| { kind: 'tokens' }
 	/** A list of text, such as character ids. */
@@ -126,6 +130,28 @@ export const oneOf = <const V extends string>(values: readonly V[]): Spec<V> => 
 export const anyOf = <const V extends string>(values: readonly V[]): Spec<readonly V[]> => ({
 	kind: 'enums',
 	values
+});
+/** A character type's id: lower-case, as a game's `types` part and characters' `team` name it. */
+export const TYPE_ID = /^[a-z][a-z0-9-]{0,39}$/;
+/** Whether `value` is one of an enum's `values`, or, for an `open` one, any type id. */
+export function inEnum(spec: { values: readonly string[]; open?: true }, value: unknown): boolean {
+	if (typeof value !== 'string') return false;
+	return spec.values.includes(value) || (spec.open === true && TYPE_ID.test(value));
+}
+/**
+ * A character type: Clocktower's `values` are offered, and a game's own type id is taken too
+ * (Werewolf's `werewolf`). Whether the game has it is the script's check, not the part's.
+ */
+export const typeOf = (values: readonly string[]): Spec<string> => ({
+	kind: 'enum',
+	values,
+	open: true
+});
+/** Any number of character types, as `typeOf`. */
+export const typesOf = (values: readonly string[]): Spec<readonly string[]> => ({
+	kind: 'enums',
+	values,
+	open: true
 });
 export const list = <S extends FieldSpec>(of: S): Spec<readonly SpecValue<S>[]> => ({
 	kind: 'list',
@@ -387,9 +413,9 @@ export function uncovered(spec: FieldSpec, value: unknown, path = ''): string[] 
 		case 'character':
 			return typeof value === 'string' ? [] : bad;
 		case 'enum':
-			return typeof value === 'string' && spec.values.includes(value) ? [] : bad;
+			return inEnum(spec, value) ? [] : bad;
 		case 'enums':
-			return Array.isArray(value) && value.every((v) => spec.values.includes(v)) ? [] : bad;
+			return Array.isArray(value) && value.every((v) => inEnum(spec, v)) ? [] : bad;
 		case 'tokens':
 		case 'strings':
 			return Array.isArray(value) && value.every((v) => typeof v === 'string') ? [] : bad;

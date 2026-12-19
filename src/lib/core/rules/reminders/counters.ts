@@ -19,6 +19,7 @@ import {
 	type SeatId
 } from '#lib/core/model/types.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 
 export type CounterMove =
 	/** The run's next token goes on `seatId`. */
@@ -37,10 +38,11 @@ export type CounterMove =
 
 /**
  * The day or night that `at` begins: after the New day, dawn begins day `pastDays.length`;
- * dusk begins night `pastDays.length + 1` (night 1 is before the first dawn).
+ * dusk begins the next night (`gameNightNumber`: night 1 is before the first dawn, or after
+ * Day 1 where rounds open with a day).
  */
 export function counterDay(game: Game, at: CounterTime): number {
-	return at === 'dawn' ? game.pastDays.length : game.pastDays.length + 1;
+	return at === 'dawn' ? game.pastDays.length : gameNightNumber(game);
 }
 
 /** What would move at `at` (run after the New day for dawn, at the Dusk step for dusk). */

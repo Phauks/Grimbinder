@@ -139,7 +139,7 @@ describe('reading a special rule file', () => {
 			{
 				...rule('x', {}),
 				rules: {
-					setupModifier: { summary: '+1 Demon', ops: [{ kind: 'delta', type: 'fabled' }] },
+					setupModifier: { summary: '+1 Demon', ops: [{ kind: 'delta', type: 'Fabled' }] },
 					nightWakes: [{ when: 'each-night', characters: ['nobody'] }],
 					demonAttack: { target: 'anyone' },
 					sleeps: true
@@ -150,7 +150,7 @@ describe('reading a special rule file', () => {
 		expect(parsed.ok ? [] : parsed.issues).toEqual([
 			'rules.sleeps: unknown rule',
 			'rules.demonAttack.target: unknown value "anyone"',
-			'rules.setupModifier.ops[0].type: unknown value "fabled"',
+			'rules.setupModifier.ops[0].type: unknown value "Fabled"',
 			'rules.nightWakes[0].characters[0]: unknown character nobody'
 		]);
 		const good = parseSpecialRule(

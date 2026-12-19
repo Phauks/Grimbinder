@@ -28,6 +28,8 @@ export type PickerSource =
 	| 'homebrew'
 	| 'bloodstar'
 	| 'workshop'
+	/** A connector's list from the Library (`library-connectors.svelte.ts`). */
+	| 'connector'
 	| 'recent'
 	| 'profile'
 	| 'campaign'
@@ -42,6 +44,8 @@ export interface PickerRow {
 	/** Empty when the script names no author. */
 	author: string;
 	source: PickerSource;
+	/** The source's own name, for a source the app doesn't name itself (a connector). */
+	sourceName?: string;
 	/** The script's logo (`scriptLogo`): TPI's for the base three, else the author's link. */
 	logo?: string;
 	/** A detail under the name, e.g. the Curated section; empty for none. */
@@ -259,6 +263,7 @@ const SOURCE_ORDER: readonly PickerSource[] = [
 	'homebrew',
 	'bloodstar',
 	'workshop',
+	'connector',
 	'recent',
 	'profile',
 	'botc'

@@ -1,12 +1,18 @@
 /**
  * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
  * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
- * rule, script, character, character collection, art pack or background someone else made is read by the app's own
+ * rule, script, character, character collection, art pack, background, achievements set, laurel or
+ * info token set someone else made is read by the app's own
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
+import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
+import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
+import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import { laurelFile, readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
@@ -23,7 +29,12 @@ export const SHARED_KINDS = [
 	'character',
 	'collection',
 	'art-pack',
-	'background'
+	'background',
+	'sound-pack',
+	'achievements',
+	'laurel',
+	'info-tokens',
+	'connector'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];
 
@@ -92,9 +103,42 @@ export function checkSharedFile(
 				? { ok: true, file: read.pack }
 				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
+		case 'info-tokens': {
+			// Cards are words and what they ask for, shown as text; nothing in a set is run.
+			const read = readInfoTokenSet(file);
+			return read.ok
+				? { ok: true, file: read.set }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
 		case 'background': {
 			// A scene the app already draws and its settings, never a drawing of its own.
 			const read = readBackgroundFile(file);
+			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
+		}
+		case 'sound-pack': {
+			// Recordings held in the file, only ever played as sound; nothing in a pack is run.
+			const read = readSoundPack(file);
+			return read.ok
+				? { ok: true, file: read.pack }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+		case 'achievements': {
+			// Each check is one of the app's own, read field by field; a set never holds code.
+			const read = readAchievementSet(file);
+			return read.ok
+				? { ok: true, file: achievementSetFile(read.set) }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+		case 'laurel': {
+			// The settings of a wreath the app draws itself, each within its limits.
+			const read = readLaurelFile(file);
+			return read.ok
+				? { ok: true, file: laurelFile(read.laurel) }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+		case 'connector': {
+			// A link to a list of scripts our server fetches; each script is checked when listed.
+			const read = readConnectorFile(file);
 			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
 		}
 	}

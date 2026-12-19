@@ -40,8 +40,11 @@ export function readListingDraft(): ListingDraft {
 		const listing = parseListing(r.listing, Date.now());
 		const startsIn = STARTS_IN.find((s) => s === r.startsIn);
 		if (!listing || startsIn === undefined) return emptyDraft();
-		const { name, description, tags, language, talk } = listing;
-		return { listing: { name, description, tags, language, talk }, startsIn };
+		const { name, description, tags, language, talk, rules } = listing;
+		return {
+			listing: { name, description, tags, language, talk, ...(rules ? { rules } : {}) },
+			startsIn
+		};
 	});
 }
 

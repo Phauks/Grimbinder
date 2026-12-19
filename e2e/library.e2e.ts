@@ -1,4 +1,7 @@
+import { BOTC_VERSION } from './shell.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { pageAction } from './page-actions.ts';
+import { pickOption } from './new-game.ts';
 
 // Trevor (2026-10-16): a Library tab with every script the user has saved or made, folders and
 // tags for them ("favorite", "wanna try", "stupid fun"). Trevor (2026-10-18): held like files in
@@ -30,14 +33,9 @@ const crumbs = (page: Page) => page.getByRole('navigation', { name: 'Folder path
 const sidebar = (page: Page) => page.getByTestId('library-sidebar');
 /** Kinds and Campaigns are one drop-down at the top of the sidebar (Trevor, 2026-11-14). */
 async function showKind(page: Page, name: string) {
-	const option = page.getByRole('option', { name, exact: true });
-	// The first tap can land while the search box is still giving up focus.
-	await expect(async () => {
-		if (!(await option.isVisible()))
-			await sidebar(page).getByRole('combobox', { name: 'Kinds' }).tap();
-		await expect(option).toBeVisible({ timeout: 1000 });
-	}).toPass();
-	await option.tap();
+	// The first tap can land while the search box is still giving up focus, and on a busy runner
+	// the list can close again before its option is tapped: pickOption tries again.
+	await pickOption(page, sidebar(page).getByRole('combobox', { name: 'Kinds' }), name);
 }
 /** The open item: a pane beside the list on a computer, over the screen on a phone or tablet. */
 const pane = (page: Page, name: string) =>
@@ -391,7 +389,7 @@ test('characters and character collections are Library items too', async ({ page
 
 	// A collection is a named set of characters, official or the user's own.
 	await character.getByRole('button', { name: 'Close' }).tap();
-	await page.getByRole('button', { name: 'New collection' }).tap();
+	await (await pageAction(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Lamp set');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -522,6 +520,9 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Game modes',
 		'Special rules',
 		'Art packs',
+		'Achievements',
+		'Laurels',
+		'Info token sets',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
@@ -534,7 +535,7 @@ test('an item changes kind, told first what won’t carry over', async ({ page }
 	// Trevor (2026-10-18): "allow changing type of file from character collection to script or
 	// character, but note if being changed to incompatible format".
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'New collection' }).tap();
+	await (await pageAction(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Lamp set');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -826,7 +827,7 @@ test('a script made in the Script builder opens there from the Library', async (
 	}
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Clear the script' }).tap();
+	await (await pageAction(page, 'Clear the script')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Clear the script?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -1026,7 +1027,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'tiny-mode',
 		name: 'Tiny Mode',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
 		setup: { counts: { kind: 'standard' }, restricted: { banned: ['pithag'] } }
@@ -1040,7 +1041,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'quiet-rule',
 		name: 'Quiet Rule',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	});
@@ -1062,7 +1063,7 @@ test('game mode and special rule files are Library items, added and opened like 
 	// Edit opens it in the Mode builder.
 	await showKind(page, 'Everything');
 	await open(row(page, 'Tiny Mode'));
-	await mode.getByRole('button', { name: 'Edit Tiny Mode in the Mode builder' }).tap();
+	await mode.getByRole('button', { name: 'Edit Tiny Mode in the Game designer' }).tap();
 	await expect(page).toHaveURL(/\/build-mode/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Tiny Mode');
 

@@ -12,6 +12,7 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
 import { isObject } from '#lib/core/data/validate.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { fileKind } from './file-kind.ts';
 import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
 import {
@@ -22,6 +23,7 @@ import {
 	type ParsedMode,
 	type ParsedRule
 } from './validate.ts';
+import type { SpecialRule } from './types.ts';
 
 export { KEPT_FROM_REVISION };
 
@@ -58,7 +60,27 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	27: (file) =>
 		isObject(file.game) && isObject(file.game.rounds) && file.game.rounds.kind === 'night-day'
 			? { ...file, game: { ...file.game, rounds: phasesBefore28(file.game.rounds) } }
-			: file
+			: file,
+	// 29 let a game list its categories (`categories`): older files read unchanged.
+	28: (file) => file,
+	// 30 added the game's word for an Interaction Override (`terms.override`, `overrides`). Before
+	// it every game called them Jinxes, so a whole game written before it keeps that word.
+	29: (file) =>
+		fileKind(file) === 'game' && isObject(file.game) && isObject(file.game.terms)
+			? {
+					...file,
+					game: {
+						...file.game,
+						terms: { override: 'Jinx', overrides: 'Jinxes', ...file.game.terms }
+					}
+				}
+			: file,
+	// 31 added `scripts`, a script's usual counts, a guide only: older files read unchanged.
+	30: (file) => file,
+	// 32 added a special rule's optional `group` and `token` (M103): older files read unchanged.
+	31: (file) => file,
+	// 33 moved a token's type to the game model (M103 step 2): files read unchanged.
+	32: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */
@@ -158,4 +180,22 @@ export function readSpecialRuleFile(value: unknown, known?: ReadonlySet<Characte
 export function readGameFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedGame {
 	const up = upgradeFile(value);
 	return up.ok ? parseGame(unstamped(up.file), known) : up;
+}
+
+/**
+ * The special rules a game keeps (M103 step 2c): its kept rules with no group, each read as the
+ * file it was added as. Fabled and Loric are kept by their group and read as characters, so they
+ * aren't here; a kept rule that no longer reads as a file is left out, as an unreadable file is.
+ */
+export function keptSpecialRules(rules: readonly GameRule[] | undefined): SpecialRule[] {
+	return (rules ?? []).flatMap((rule) => {
+		if (rule.group !== undefined) return [];
+		const read = readSpecialRuleFile(rule);
+		return read.ok ? [read.rule] : [];
+	});
+}
+
+/** A special rule as the game keeps it: the whole file, stamped with its revision. */
+export function gameRuleOf(rule: SpecialRule): GameRule {
+	return stampRevision(rule);
 }

@@ -5,6 +5,7 @@
  */
 import type { Alignment, CharacterId, Script, PlayerName } from '#lib/core/data/index.ts';
 import type { DayMark } from '#lib/core/data/parts/day-mark.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
 import type { CounterTime } from '#lib/core/data/parts/counter.ts';
 import type { DayReminderOverride, NightStepOverride } from '#lib/core/model/overrides.ts';
 import type { ExecutionOutcome } from '#lib/core/rules/day/execution-outcome.ts';
@@ -283,6 +284,9 @@ export type Command =
 	/** Fabled and Loric only. */
 	| { type: 'AddRuleCharacter'; characterId: CharacterId }
 	| { type: 'RemoveRuleCharacter'; characterId: CharacterId }
+	/** A special rule file, kept whole; adding one the game has replaces it. */
+	| { type: 'AddRule'; rule: GameRule }
+	| { type: 'RemoveRule'; ruleId: string }
 	/** Replaces bluff set `set` (0-based); `set` equal to the number of sets adds one. */
 	| { type: 'SetBluffs'; set: number; characterIds: CharacterId[] }
 	| { type: 'RemoveBluffSet'; set: number }

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
+	import { isRuleType, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount, untrack } from 'svelte';
@@ -61,7 +63,10 @@
 	import PlayerCountSheet from './PlayerCountSheet.svelte';
 	import SetupBar from './SetupBar.svelte';
 	import SetupDealt from './SetupDealt.svelte';
-	import SetupActions from './SetupActions.svelte';
+	import BagSettings from './BagSettings.svelte';
+	import JoinButton from './JoinButton.svelte';
+	import { arrangeSeats } from './arrange-seats.ts';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { buildErrors, setupWarningMessages } from './build-check.ts';
 	import { setupSelection } from './selection.svelte.ts';
@@ -82,6 +87,7 @@
 	onMount(() => void loadOfficialData());
 
 	const game = $derived(port.game);
+	const ruleset = $derived(rulesetOf(game?.script));
 	/** Where this step's Back goes: the start flow's step before until the game begins. */
 	const backStep = $derived(game && notBegun(game) ? ('new' as const) : ('board' as const));
 	const data = $derived(officialData.current);
@@ -97,7 +103,9 @@
 		[...(port.lookup?.values() ?? [])].find((c) => c.name.toLowerCase() === name.toLowerCase())?.id;
 
 	// Fabled and Loric are rule characters: the grimoire adds them, the bag never holds them.
-	const choices = $derived(script?.characters.filter((c) => !isRuleCharacter(c.type)) ?? []);
+	const choices = $derived(
+		script?.characters.filter((c) => !isRuleCharacter(c.type, ruleset)) ?? []
+	);
 	const scriptOrder = $derived(choices.map((c) => c.id));
 	/**
 	 * Travellers listed first (Trevor, 2026-10-18): the script's own, then, on an official
@@ -124,11 +132,13 @@
 	 * 2026-10-18). They go straight into the game's rule characters, never the bag. One not on
 	 * the script leaves the list once taken out, back to its Add dialog (Trevor, 2026-10-31).
 	 */
-	const scriptRules = $derived(script?.characters.filter((c) => isRuleCharacter(c.type)) ?? []);
-	const inRule = $derived(new Set(game?.ruleCharacters ?? []));
+	const scriptRules = $derived(
+		script?.characters.filter((c) => isRuleCharacter(c.type, ruleset)) ?? []
+	);
+	const inRule = $derived(new Set(game ? ruleCharacterIds(game) : []));
 	const offScriptRules = $derived.by(() => {
 		const onScript = new Set(scriptRules.map((c) => c.id));
-		return (game?.ruleCharacters ?? [])
+		return (game ? ruleCharacterIds(game) : [])
 			.filter((id) => !onScript.has(id))
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined);
@@ -144,13 +154,9 @@
 			...(data?.characters ?? []).filter((c) => c.type === type && !seen.has(c.id))
 		];
 	}
-	/** Which type's Add dialog is open: Travellers, Fabled or Loric. */
-	let adding = $state<'traveller' | 'fabled' | 'loric' | undefined>(undefined);
-	const ADD_LABELS = {
-		traveller: { button: 'setup.addTraveller', title: 'setup.allTravellers' },
-		fabled: { button: 'setup.addFabled', title: 'setup.allFabled' },
-		loric: { button: 'setup.addLoric', title: 'setup.allLoric' }
-	} as const;
+	/** Which type's Add dialog is open: one the bag never deals (Travellers, Fabled, Loric). */
+	let adding = $state<CharacterType | undefined>(undefined);
+	const outside = $derived(typeOrder(ruleset).filter((type) => outsideTheBag(ruleset, type)));
 	/**
 	 * Travellers are rarely in play, so their section starts closed (Trevor, 2026-10-18),
 	 * unless one was already chosen when the screen opened (a resumed setup).
@@ -174,7 +180,7 @@
 	const offScript = $derived(
 		offScriptSeen
 			.map((id) => lookup(id))
-			.filter((c): c is Character => c !== undefined && !isRuleCharacter(c.type))
+			.filter((c): c is Character => c !== undefined && !isRuleCharacter(c.type, ruleset))
 	);
 	/**
 	 * Only the chosen characters, with the search still applying (Trevor, 2026-10-18). The
@@ -198,7 +204,7 @@
 	/** Characters a rule put in play (+1, Infinite Possibilities) aren't marked; re-read as picked. */
 	const ruleAllowed = $derived.by(() => {
 		void Object.values(s.selection);
-		return game ? allowedOffScriptIn(game.gameId) : new Set<CharacterId>();
+		return game ? allowedOffScriptIn(game) : new Set<CharacterId>();
 	});
 	const offScriptIds = $derived(
 		new Set(
@@ -229,7 +235,7 @@
 		new Set([...scriptOrder, ...[...editionTravellers, ...scriptRules].map((c) => c.id)])
 	);
 	/** The game's character types first, in its order (the script sheet's). */
-	const TYPES = $derived(typeOrder(rulesetOf(game?.script)));
+	const TYPES = $derived(typeOrder(ruleset));
 
 	const ready = $derived(script !== undefined && game !== undefined && s.gameId === game.gameId);
 	let extrasIncomplete = $state(false);
@@ -239,17 +245,15 @@
 	 * Travellers a special rule lets into the bag (Stowed Away: up to 2, the other counts for
 	 * that many fewer players). Otherwise a selected Traveller is one more player.
 	 */
-	const travellersInBag = $derived(
-		game ? (gameModeOf(game.gameId)?.setup.travellers?.inBag ?? 0) : 0
-	);
+	const travellersInBag = $derived(game ? (gameModeOf(game)?.setup.travellers?.inBag ?? 0) : 0);
 	/** Characters may have several copies (Duplicate Characters, Trevor 2026-10-24). */
-	const duplicatesAllowed = $derived(game ? duplicatesAllowedIn(game.gameId) : undefined);
+	const duplicatesAllowed = $derived(game ? duplicatesAllowedIn(game) : undefined);
 	const analysis = $derived(
 		analyseSelection({
 			script,
 			players: s.players,
 			selection: s.selection,
-			ruleCharacters: game?.ruleCharacters,
+			ruleCharacters: game ? ruleCharacterIds(game) : undefined,
 			scriptOrder,
 			homebrewJinxes: script?.homebrewJinxes,
 			lookup,
@@ -263,7 +267,8 @@
 			selection: s.selection,
 			scriptCharacters: choices,
 			lookup,
-			standIns: s.standIns
+			standIns: s.standIns,
+			ruleset
 		})
 	);
 	// The Lunatic's Demon token, changed from the setup check.
@@ -329,7 +334,7 @@
 	// Copies only where a character's rules allow them (Village Idiot, Legion, or with the
 	// Pope or Atheist in play), never through a general switch (Trevor, 2026-10-15).
 	const inPlay = $derived(
-		[...ids, ...(game?.ruleCharacters ?? [])]
+		[...ids, ...(game ? ruleCharacterIds(game) : [])]
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined)
 	);
@@ -351,7 +356,7 @@
 
 	// A character the mode or a special rule requires stays chosen, locked, and tapping it
 	// says why (Trevor, 2026-10-22): put back if it was taken out before this, or by Clear.
-	const required = $derived(game ? requiredInBag(game.gameId) : new Map<CharacterId, string>());
+	const required = $derived(game ? requiredInBag(game) : new Map<CharacterId, string>());
 	$effect(() => {
 		for (const id of required.keys())
 			if ((s.selection[id] ?? 0) === 0) setupSelection.setCopies(id, 1);
@@ -365,7 +370,7 @@
 	}
 
 	function toggle(character: Character) {
-		if (!isRuleCharacter(character.type))
+		if (!isRuleCharacter(character.type, ruleset))
 			return setupSelection.tap(character.id, () => held(character));
 		send({
 			type: inRule.has(character.id) ? 'RemoveRuleCharacter' : 'AddRuleCharacter',
@@ -487,7 +492,7 @@
 				...Object.fromEntries([...required.keys()].map((id) => [id, 1])),
 				...setupSelection.lockedSelection()
 			},
-			ruleCharacters: game?.ruleCharacters,
+			ruleCharacters: game ? ruleCharacterIds(game) : undefined,
 			// A rule's Travellers come from the recommended ones: the script's and its edition's.
 			scriptCharacters: travellersInBag ? [...choices, ...editionTravellers] : choices,
 			// Players beyond 15 still need Travellers when the script lists too few: its
@@ -539,17 +544,28 @@
 	}
 </script>
 
-<Page title={t('setup.characters')} sideFlow iconActions>
-	{#snippet actions()}<!-- Seating from here (Trevor, 2026-10-31: players sit and count off while the
-			Storyteller picks characters). --><SetupActions
-			{port}
-			from="setup"
-			seatingDisabled={!ready}
+<Page title={t('setup.characters')} sideFlow>
+	{#snippet actions()}{#if port.openGame}<JoinButton
+				game={port.openGame}
+			/>{/if}<!-- Seating
+			from here (Trevor, 2026-10-31: players sit and count off while the Storyteller picks
+			characters). --><IconButton
+			icon="arrange"
+			label={t('room.seating.title')}
+			disabled={!ready || !game}
+			onclick={() => void arrangeSeats(port, 'setup')}
 		/>{/snippet}
-	{#snippet subtitle()}<GameAndScript {game} {script} />{/snippet}
 	{#snippet side()}
 		<ErrorBoundary area="setup">
-			<GameOptions {port} />
+			<!-- The game, its script and every setting for it in one card, so one cog (Trevor,
+				2026-12-18: settings go in their section, the header keeps one row). -->
+			<PageSection title={t('setup.game')} card>
+				<div class="game-card">
+					<GameAndScript {game} {script} />
+					<GameOptions {port} />
+					<BagSettings {port} />
+				</div>
+			</PageSection>
 			<!-- Who has connected, as players' phones see it (Trevor, 2026-10-29). -->
 			<SetupCandles {game} />
 			<PlayerCountSheet
@@ -582,7 +598,7 @@
 	{/snippet}
 
 	<ErrorBoundary area="setup">
-		{#if game && dealt}<SetupDealt gameId={game.gameId} />{/if}
+		{#if game && dealt}<SetupDealt {game} />{/if}
 		<div class:off={dealt} inert={dealt !== undefined}>
 			<!--
 			The counts, search and tools sit right above the characters at every width, sticky, with
@@ -598,10 +614,10 @@
 				collapsibleKey="setup"
 				surface="page"
 				types={TYPES}
-				keepTypes={['traveller', 'fabled', 'loric']}
-				closedTypes={travellersChosenAtStart || travellersNeeded > 0
-					? ['fabled', 'loric']
-					: ['traveller', 'fabled', 'loric']}
+				keepTypes={outside}
+				closedTypes={outside.filter(
+					(type) => isRuleType(ruleset, type) || !(travellersChosenAtStart || travellersNeeded > 0)
+				)}
 				onSelect={(id) => {
 					const character = lookup(id);
 					if (character) toggle(character);
@@ -624,10 +640,10 @@
 					/>
 				{/snippet}
 				{#snippet groupAside(type)}
-					{#if type === 'traveller' || type === 'fabled' || type === 'loric'}
+					{#if outside.includes(type)}
 						<IconButton
 							icon="add"
-							label={t(ADD_LABELS[type].button)}
+							label={t('setup.addOfType', { type: typeLabel(type) })}
 							disabled={!ready}
 							onclick={() => (adding = type)}
 						/>
@@ -636,19 +652,19 @@
 				{#snippet item(character)}
 					<CharacterChoice
 						{character}
-						copies={isRuleCharacter(character.type)
+						copies={isRuleCharacter(character.type, ruleset)
 							? inRule.has(character.id)
 								? 1
 								: 0
 							: (s.selection[character.id] ?? 0)}
-						duplicates={!isRuleCharacter(character.type) &&
+						duplicates={!isRuleCharacter(character.type, ruleset) &&
 							canDuplicate(character, inPlay, duplicatesAllowed)}
 						jinxedWith={jinxPartners[character.id]}
 						offScript={offScriptIds.has(character.id)}
 						bluff={bluffIds.has(character.id)}
 						onToggle={() => toggle(character)}
 						locked={s.locked.includes(character.id) || required.has(character.id)}
-						onLock={isRuleCharacter(character.type)
+						onLock={isRuleCharacter(character.type, ruleset)
 							? undefined
 							: required.has(character.id)
 								? () => explainRequired(character)
@@ -708,7 +724,7 @@
 	{@const type = adding}
 	<AddCharactersDialog
 		bind:open={() => adding === type, (open) => (adding = open ? type : undefined)}
-		title={t(ADD_LABELS[type].title)}
+		title={t('setup.allOfType', { types: typePlural(type) })}
 		types={[type]}
 		characters={allOf(type)}
 		selected={[...ids, ...inRule]}
@@ -765,6 +781,10 @@
 </ConfirmDialog>
 
 <style>
+	.game-card {
+		display: grid;
+		gap: var(--space-2);
+	}
 	.off {
 		opacity: 0.4;
 	}

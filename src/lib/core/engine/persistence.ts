@@ -17,6 +17,7 @@ import type { GameId } from '#lib/core/model/index.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import type { GameLog, GameSession } from './log.ts';
 import { SAVED_GAME_VERSION } from './saved-game-version.ts';
+import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
 
 export { SAVED_GAME_VERSION };
 
@@ -44,6 +45,10 @@ export interface SavedGameSummary {
 	 * games list's phase (gamePhase) with what the device knows of the night.
 	 */
 	days: number;
+	/** The game's rounds open with a day (`startsWithDay`), so its nights share a day's number. */
+	dayFirst?: true;
+	/** The names of the special rules it keeps (no Fabled or Loric), for the list's mode line. */
+	ruleNames?: string[];
 }
 
 /** A saved game that could not be read, so a list can still offer to delete it. */
@@ -189,16 +194,22 @@ export function summariseSavedGame(saved: SavedGame): SavedGameSummary {
 	// Script and seat count at the cursor, without replaying the whole game.
 	let script = created?.script;
 	let seats = created?.seatIds.length ?? 0;
+	const rules = new Map<string, string>();
 	for (const entry of saved.log.entries.slice(1, saved.log.cursor)) {
 		for (const event of entry.events) {
 			if (event.type === 'SeatAdded') seats++;
 			else if (event.type === 'SeatRemoved') seats--;
 			else if (event.type === 'ScriptChanged') script = event.script;
 			else if (event.type === 'DayStarted') summary.days++;
+			else if (event.type === 'RuleAdded' && event.rule.group === undefined)
+				rules.set(event.rule.id, event.rule.name);
+			else if (event.type === 'RuleRemoved') rules.delete(event.ruleId);
 		}
 	}
+	if (rules.size) summary.ruleNames = [...rules.values()];
 	if (script?.meta?.name) summary.scriptName = script.meta.name;
 	summary.game = rulesetOf(script).id;
+	if (startsWithDay(rulesetOf(script))) summary.dayFirst = true;
 	const logo = script && gameScriptLogo(script);
 	if (logo) summary.scriptLogo = logo;
 	summary.seatCount = seats;

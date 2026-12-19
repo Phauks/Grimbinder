@@ -27,11 +27,13 @@ import { modes } from '#lib/i18n/messages/en/modes.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
+import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
@@ -39,6 +41,9 @@ import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
+import { achievements } from '#lib/i18n/messages/en/achievements.ts';
+import { laurels } from '#lib/i18n/messages/en/laurels.ts';
+import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
 
 /**
@@ -76,6 +81,7 @@ export const en = {
 	...history,
 	...friends,
 	...groups,
+	...joinRules,
 	...scriptBuilder,
 	...characterBuilder,
 	...modes,
@@ -84,6 +90,7 @@ export const en = {
 	...lab,
 	...showcase,
 	...publicGames,
+	...schedule,
 	...wordGames,
 	...oneNight,
 	...elections,
@@ -91,5 +98,8 @@ export const en = {
 	...voice,
 	...workshop,
 	...art,
+	...achievements,
+	...laurels,
+	...apiKeys,
 	...twoRooms
 } as const satisfies Catalog;

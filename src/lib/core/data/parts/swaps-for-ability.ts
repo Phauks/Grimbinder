@@ -1,4 +1,4 @@
-import { anyOf, obj, TOKEN } from '../field-spec.ts';
+import { obj, TOKEN, typesOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -15,7 +15,7 @@ export const swapsForAbility = partWords(
 		'abilities',
 		'Swaps for an ability',
 		'Its player’s token is swapped for a character whose ability they gain.',
-		obj({ token: TOKEN, good: anyOf(SEATED_TYPES), evil: anyOf(SEATED_TYPES) })
+		obj({ token: TOKEN, good: typesOf(SEATED_TYPES), evil: typesOf(SEATED_TYPES) })
 	),
 	{
 		token: {

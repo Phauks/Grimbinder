@@ -4,26 +4,40 @@
  * this device remembers which version of which item each is, so an item's page can say
  * "In your Library".
  */
+import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
+import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+import { readAchievementSet } from '#lib/core/achievements/index.ts';
+import { readLaurelFile } from '#lib/core/frames/index.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { loadScript } from '#lib/core/data/script.ts';
+import type { CharacterId } from '#lib/core/data/index.ts';
+import type { GameData } from '#lib/core/data/game-data.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import type { InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
+import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
+import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
+import type { ConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
 import { characterCollections } from '#lib/features/library/library-collections.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
+import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 import {
 	chooseScript,
 	currentScript,
 	forgetScript,
-	recentScripts
+	recentScripts,
+	restoreScripts
 } from '#lib/features/scripts/current-script.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -34,9 +48,14 @@ interface Downloaded {
 	version: number;
 	/**
 	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's or the background's id.
+	 * art pack's, the background's, the achievements set's, the laurel's or the info token set's id.
 	 */
 	ref: string;
+	/**
+	 * Kept at this version (Trevor, 2026-12-18: "allow version locking, or just setting to
+	 * 'latest'"): Update all leaves it. Unset is Latest.
+	 */
+	kept?: boolean;
 }
 
 const KEY = 'grim-games:workshop:downloads:v1';
@@ -49,27 +68,13 @@ function read(): Record<string, Downloaded> {
 }
 
 let downloads = $state.raw<Record<string, Downloaded>>(read());
+// A downloaded script is there while the saved scripts hold it, so they are read from storage
+// on any page that asks (an item's page, a public game's Needs), not only the Library's.
+if (typeof window !== 'undefined') void restoreScripts();
 
 /** Whether what `entry` points at is still on this device. */
 function present(entry: Downloaded): boolean {
-	switch (entry.kind) {
-		case 'script':
-			return recentScripts.list.some((s) => s.scriptId === entry.ref);
-		case 'game-mode':
-			return customModes.list.some((m) => m.id === entry.ref);
-		case 'special-rule':
-			return customRules.list.some((r) => r.id === entry.ref);
-		case 'character':
-			return savedCharacters.get(entry.ref) !== undefined;
-		case 'collection':
-			return characterCollections.get(entry.ref) !== undefined;
-		case 'art-pack':
-			return characterArt.pack(entry.ref) !== undefined;
-		case 'background':
-			return libraryBackgrounds.get(entry.ref) !== undefined;
-		case 'game':
-			return false;
-	}
+	return LIBRARY_KINDS[entry.kind].has(entry.ref);
 }
 
 /**
@@ -115,32 +120,71 @@ async function saveArt(file: unknown): Promise<string> {
 	return read.pack.id;
 }
 
-/** The version of item `id` in the Library, or undefined when it isn't there. */
-export function libraryVersion(id: string): number | undefined {
-	const entry = downloads[id];
-	return entry && present(entry) ? entry.version : undefined;
+/**
+ * A downloaded info token set: kept in the Library and put in play for its game (Trevor,
+ * 2026-12-18: several card sets in play at once); a newer version replaces the older one. It is
+ * kept under the Workshop item's id, as two authors' own cards share theirs (`own-botc`).
+ */
+function saveCards(set: InfoTokenSet, itemId: string, previous: string | undefined): string {
+	const id = `workshop-${itemId}`;
+	if (previous !== undefined && previous !== id) infoTokenSets.remove(previous);
+	infoTokenSets.add({ ...set, id });
+	return id;
 }
 
-/** Why a downloaded file couldn't be added. */
-export class AddError extends Error {}
+async function saveSounds(file: unknown): Promise<string> {
+	// Already read by checkSharedFile; read again for the pack's own shape.
+	const read = readSoundPack(file);
+	if (!read.ok) throw new AddError(`${read.where ?? '(file)'}: ${read.problem}`);
+	await soundPacks.add(read.pack);
+	return read.pack.id;
+}
 
-/**
- * Puts a downloaded item where its kind lives in the Library, in place of `previous` (an older
- * version of it); where it went. The file is read by the app's own checks first, as every
- * shared file is (`checkSharedFile`): data, never code.
- */
-async function save(
-	kind: WorkshopKind,
-	download: WorkshopDownload,
-	previous: string | undefined
-): Promise<string> {
-	const data = await loadOfficialData();
-	const known = new Set(data.characters.map((c) => c.id));
-	const checked = checkSharedFile(kind, download.file, data, known);
-	if (!checked.ok) throw new AddError(checked.issues.join('\n'));
-	const { file } = checked;
-	switch (kind) {
-		case 'script': {
+/** A downloaded achievements set: kept in the Library, and the Profile reads it (2026-12-18). */
+function saveAchievements(file: unknown): string {
+	const read = readAchievementSet(file);
+	if (!read.ok) {
+		throw new AddError(t(`achievements.problem.${read.problem}`, { where: read.where ?? '' }));
+	}
+	achievementSets.add(read.set);
+	return read.set.id;
+}
+
+/** A downloaded laurel: kept in the Library, which the Profile offers (2026-12-18). */
+function saveLaurel(file: unknown): string {
+	const read = readLaurelFile(file);
+	if (!read.ok) throw new AddError(t(`laurels.problem.${read.problem}`));
+	libraryLaurels.add(read.laurel);
+	return read.laurel.id;
+}
+
+/** What a kind's save is given: the checked file's context. */
+interface SaveContext {
+	data: GameData;
+	known: ReadonlySet<CharacterId>;
+	download: WorkshopDownload;
+	/** Where an older version of the item went, which this one replaces. */
+	previous: string | undefined;
+}
+
+/** Where one kind of Workshop item lives in the Library. */
+interface LibraryKind {
+	/** Whether the Library still holds what `ref` points at. */
+	has(ref: string): boolean;
+	/** Puts the checked file where the kind lives; where it went. */
+	save(file: unknown, context: SaveContext): string | Promise<string>;
+	/**
+	 * What the Library keeps by the id the file's author gave it, so a download asks before
+	 * replacing another with the same id (security review W6).
+	 */
+	keptBy?: () => readonly { id: string; name: string }[];
+}
+
+/** Each kind's place in the Library, one entry per kind. */
+const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
+	script: {
+		has: (ref) => recentScripts.list.some((s) => s.scriptId === ref),
+		async save(file, { data, download, previous }) {
 			const script = loadScript(file, data).script;
 			if (!script) throw new AddError(t('workshop.notAScript'));
 			await chooseScript(script, {
@@ -154,42 +198,201 @@ async function save(
 			if (previous !== undefined && previous !== saved.scriptId) await forgetScript(previous);
 			return saved.scriptId;
 		}
-		case 'game-mode': {
+	},
+	'game-mode': {
+		has: (ref) => customModes.list.some((m) => m.id === ref),
+		save(file, { known }) {
 			const added = customModes.add(JSON.stringify(file), known);
 			if (!added.ok) throw new AddError(added.issues[0]);
 			return added.mode.id;
-		}
-		case 'special-rule': {
+		},
+		keptBy: () => customModes.list
+	},
+	'special-rule': {
+		has: (ref) => customRules.list.some((r) => r.id === ref),
+		save(file, { known }) {
 			const added = customRules.add(file, known);
 			if (!added.ok) throw new AddError(added.issues[0]);
 			return added.rule.id;
-		}
-		case 'character':
-			return savedCharacters.save(fieldsFromEntry(file as HomebrewEntry), previous);
-		case 'collection':
-			return saveCollection(file, previous);
-		case 'art-pack':
-			return saveArt(file);
-		case 'background':
-			// An update keeps the place of the one it replaces.
-			return libraryBackgrounds.save({
+		},
+		keptBy: () => customRules.list
+	},
+	character: {
+		has: (ref) => savedCharacters.get(ref) !== undefined,
+		save: (file, { previous }) =>
+			savedCharacters.save(fieldsFromEntry(file as HomebrewEntry), previous)
+	},
+	collection: {
+		has: (ref) => characterCollections.get(ref) !== undefined,
+		save: (file, { previous }) => saveCollection(file, previous)
+	},
+	'art-pack': {
+		has: (ref) => characterArt.pack(ref) !== undefined,
+		save: (file) => saveArt(file),
+		keptBy: () => characterArt.packs
+	},
+	'info-tokens': {
+		has: (ref) => infoTokenSets.get(ref) !== undefined,
+		save: (file, { download, previous }) => saveCards(file as InfoTokenSet, download.id, previous)
+	},
+	background: {
+		has: (ref) => libraryBackgrounds.get(ref) !== undefined,
+		// An update keeps the place of the one it replaces.
+		save: (file, { download, previous }) =>
+			libraryBackgrounds.save({
 				...(file as BackgroundFile),
 				id: previous ?? `workshop-${download.id}`
-			});
-		case 'game':
-			throw new AddError(t('workshop.gamesLater'));
+			})
+	},
+	'sound-pack': {
+		has: (ref) => soundPacks.pack(ref) !== undefined,
+		save: (file) => saveSounds(file)
+	},
+	achievements: {
+		has: (ref) => achievementSets.get(ref) !== undefined,
+		save: (file) => saveAchievements(file)
+	},
+	laurel: {
+		has: (ref) => libraryLaurels.get(ref) !== undefined,
+		save: (file) => saveLaurel(file)
+	},
+	connector: {
+		has: (ref) => libraryConnectors.get(ref) !== undefined,
+		// Kept by its item, since its list is read through the item.
+		save: (file, { download }) =>
+			libraryConnectors.save(download.id, download.version, file as ConnectorFile)
+	},
+	game: {
+		has: (ref) => customGames.list.some((g) => g.id === ref),
+		// Kept with the games made on this device, so New game lists it (2026-12-19).
+		save(file, { known }) {
+			const added = customGames.add(file, known);
+			if (!added.ok) throw new AddError(added.issues[0]);
+			return added.game.id;
+		},
+		keptBy: () => customGames.list
 	}
+};
+
+/** The version of item `id` in the Library, or undefined when it isn't there. */
+export function libraryVersion(id: string): number | undefined {
+	const entry = downloads[id];
+	return entry && present(entry) ? entry.version : undefined;
+}
+
+/**
+ * The Workshop item, and its version, that the Library's `kind` item `ref` was downloaded as;
+ * undefined for one made on this device or from elsewhere. A room names what its game uses by
+ * it (core/sync/room-needs.ts).
+ */
+export function workshopItemOf(
+	kind: WorkshopKind,
+	ref: string
+): { id: string; version: number } | undefined {
+	for (const [id, entry] of Object.entries(downloads)) {
+		if (entry.kind === kind && entry.ref === ref && present(entry)) {
+			return { id, version: entry.version };
+		}
+	}
+	return undefined;
+}
+
+/** One item this device downloaded and still has: its id, kind, version and whether it is kept. */
+export interface LibraryDownload {
+	id: string;
+	kind: WorkshopKind;
+	version: number;
+	kept: boolean;
+}
+
+/** Every Workshop item in the Library, for Updates. */
+export function libraryDownloads(): LibraryDownload[] {
+	return Object.entries(downloads).flatMap(([id, entry]) =>
+		present(entry)
+			? [{ id, kind: entry.kind, version: entry.version, kept: entry.kept === true }]
+			: []
+	);
+}
+
+/** Whether item `id` is kept at the version the Library has, rather than Latest. */
+export function isKept(id: string): boolean {
+	return downloads[id]?.kept === true;
+}
+
+/** Keeps item `id` at the version the Library has, or sets it back to Latest. */
+export function setKept(id: string, kept: boolean): void {
+	const entry = downloads[id];
+	if (!entry) return;
+	downloads = { ...downloads, [id]: { ...entry, kept: kept || undefined } };
+	writeStored(KEY, downloads);
+}
+
+/** Why a downloaded file couldn't be added. */
+export class AddError extends Error {}
+
+/**
+ * The Library already has something else under the file's id: the person's own, or another
+ * item's download. Nothing is replaced until they say so (security review W6, 2026-12-18).
+ */
+export class ReplaceError extends AddError {
+	constructor(readonly existing: string) {
+		super(t('workshop.replaceTitle', { name: existing }));
+	}
+}
+
+/** What the Library already keeps under `id` that isn't `previous`: its name, or undefined. */
+function otherUnder(
+	list: readonly { id: string; name: string }[],
+	id: string,
+	previous: string | undefined
+): string | undefined {
+	return id === previous ? undefined : list.find((entry) => entry.id === id)?.name;
+}
+
+/**
+ * Puts a downloaded item where its kind lives in the Library, in place of `previous` (an older
+ * version of it); where it went. The file is read by the app's own checks first, as every
+ * shared file is (`checkSharedFile`): data, never code.
+ */
+async function save(
+	kind: WorkshopKind,
+	download: WorkshopDownload,
+	previous: string | undefined,
+	replace: boolean
+): Promise<string> {
+	const data = await loadOfficialData();
+	const known = new Set(data.characters.map((c) => c.id));
+	const checked = checkSharedFile(kind, download.file, data, known);
+	if (!checked.ok) throw new AddError(checked.issues.join('\n'));
+	const { file } = checked;
+	const where = LIBRARY_KINDS[kind];
+	// Modes, rules, art packs and games are kept by the id their author gave the file.
+	const fileId = (file as { id?: unknown }).id;
+	if (!replace && typeof fileId === 'string' && where.keptBy) {
+		const existing = otherUnder(where.keptBy(), fileId, previous);
+		if (existing !== undefined) throw new ReplaceError(existing);
+	}
+	return where.save(file, { data, known, download, previous });
 }
 
 /**
  * Downloads one item into the Library and remembers it; a newer version replaces the one this
- * device has. A game in progress keeps the mode it started with (`modeOfRecord`).
+ * device has. A game in progress keeps the mode it started with (`modeOfRecord`). Anything
+ * else already under the file's id stays unless `replace` (a ReplaceError says what it is).
  */
-export async function addDownload(kind: WorkshopKind, download: WorkshopDownload): Promise<void> {
+export async function addDownload(
+	kind: WorkshopKind,
+	download: WorkshopDownload,
+	replace = false
+): Promise<void> {
 	const earlier = downloads[download.id];
 	const previous = earlier && present(earlier) ? earlier.ref : undefined;
-	const ref = await save(kind, download, previous);
-	downloads = { ...downloads, [download.id]: { kind, version: download.version, ref } };
+	const ref = await save(kind, download, previous, replace);
+	// A kept item stays kept at the version it was given (its page can download any kept one).
+	downloads = {
+		...downloads,
+		[download.id]: { kind, version: download.version, ref, kept: earlier?.kept }
+	};
 	// Storage blocked: the item is still added; its page just won't remember it.
 	writeStored(KEY, downloads);
 }

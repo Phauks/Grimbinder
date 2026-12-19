@@ -322,8 +322,7 @@
 					}
 				},
 				{
-					"probe": "game.at",
-					"path": "ruleCharacters",
+					"probe": "ruleCharactersInPlay",
 					"contains": "angel",
 					"not": true
 				},

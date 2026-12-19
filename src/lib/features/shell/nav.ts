@@ -16,12 +16,14 @@ export interface NavItem {
 		| '/history'
 		| '/scripts'
 		| '/library'
+		| '/workshop/updates'
 		| '/build-script'
 		| '/build-character'
 		| '/build-mode'
 		| '/character-analyzer'
 		| '/info-tokens'
 		| '/room-map'
+		| '/profile'
 		| '/account'
 		| '/friends'
 		| '/groups'
@@ -82,6 +84,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		label: 'shell.navSectionWorkshop',
 		items: [
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
+			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
 			// Everything the user has saved or made (Trevor, 2026-10-16).
 			{ id: 'library', path: '/library', label: 'shell.navLibrary', icon: 'library' }
 		]
@@ -140,12 +143,15 @@ export const HISTORY_ITEM: NavItem = {
 	icon: 'history'
 };
 
-/** The Account destination, listed with Settings under "You" at the end of the drawer. */
-export const ACCOUNT_ITEM: NavItem = {
-	id: 'account',
-	path: '/account',
-	label: 'shell.navAccount',
-	icon: 'account'
+/**
+ * The Profile, first under "You" at the end of the drawer: the player's look and words, with
+ * the account behind one button on it (Trevor, 2026-12-18: Profile and Account on one page, A).
+ */
+export const PROFILE_ITEM: NavItem = {
+	id: 'profile',
+	path: '/profile',
+	label: 'player.profile',
+	icon: 'profile'
 };
 
 /** Friends (plan F1), under Account in "You" (Trevor, 2026-10-29: "a new friends tab"). */

@@ -76,12 +76,12 @@
  */
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
 import { type TypeCounts } from '#lib/core/rules/setup/distribution.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 import { canDuplicate } from '#lib/core/rules/setup/bag-characters.ts';
 import { type CountOp } from '#lib/core/data/parts/setup-modifier.ts';
 import type { TurnsPlayersInto } from '#lib/core/data/parts/turns-players-into.ts';
-import { isSeated, keptForNeighbours, rulesFor, type ReservedHidden } from './draft-seats.ts';
+import { keptForNeighbours, rulesFor, type ReservedHidden } from './draft-seats.ts';
 import {
 	applyTotal,
 	canApply,
@@ -242,7 +242,8 @@ export function startDraft(
 	random: Random,
 	jinxes: readonly { characters: readonly [CharacterId, CharacterId] }[] = []
 ): DraftState {
-	const seated = pool.filter((c) => isSeated(c.type));
+	// The characters of the game's dealt types, the ones `counts` has.
+	const seated = pool.filter((c) => c.type in counts);
 	const modifiers = config.modifiers
 		? Object.fromEntries(
 				seated.flatMap((c) => {
@@ -539,7 +540,9 @@ function nextOffer(state: DraftState, random: Random): DraftState {
 
 /** A type with open seats that only copies fill (Legion's Demons). */
 const copyType = (state: DraftState) =>
-	SEATED_TYPES.find((type) => state.copies?.[type] !== undefined && state.slots[type] > 0);
+	Object.keys(state.slots).find(
+		(type) => state.copies?.[type] !== undefined && state.slots[type] > 0
+	);
 
 /** This seat is a copy, which it can't refuse, told which character in play put it there. */
 function copyOffer(state: DraftState, type: SeatedType): DraftState {
@@ -664,7 +667,7 @@ function makeOffer(state: DraftState, size: number, random: Random): CharacterId
 	}
 	if (state.config.oneTypePerOffer && candidates.length > 0) {
 		// A type with open slots, weighted by how many are open.
-		const open = SEATED_TYPES.filter(
+		const open = Object.keys(state.slots).filter(
 			(t) => state.slots[t] > 0 && candidates.some((id) => state.types[id] === t)
 		);
 		const total = open.reduce((n, t) => n + state.slots[t], 0);

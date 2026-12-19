@@ -48,7 +48,10 @@
 		collection: 'players',
 		mode: 'buildMode',
 		rule: 'specialRule',
-		art: 'appearance'
+		art: 'appearance',
+		achievements: 'achievement',
+		laurel: 'laurel',
+		'info-tokens': 'info'
 	};
 </script>
 
@@ -58,6 +61,7 @@
 		class="pick"
 		data-drop-folder={row.folderId}
 		data-kind={row.kind}
+		data-row-key={row.key}
 		onclick={onTap}
 		onkeydown={onKey}
 		use:dragToFolder={{

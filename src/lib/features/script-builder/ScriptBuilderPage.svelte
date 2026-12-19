@@ -13,7 +13,13 @@
 		type GameData,
 		type LoadedScript
 	} from '#lib/core/data/index.ts';
-	import { builtScriptJson, expectedScriptCounts } from '#lib/core/rules/setup/script-builder.ts';
+	import {
+		builtScriptJson,
+		expectedScriptCounts,
+		usualScriptCounts
+	} from '#lib/core/rules/setup/script-builder.ts';
+	import { scriptModes } from '#lib/core/modes/registry.ts';
+	import { TEENSYVILLE } from '#lib/core/modes/library/teensyville.ts';
 	import { scriptFacts } from '#lib/core/rules/setup/script-facts.ts';
 	import CharacterDialog from '#lib/features/characters/CharacterDialog.svelte';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
@@ -54,9 +60,12 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import {
 		gameHasType,
+		gameRuleset,
+		gameTypeOrder,
 		typePlural,
 		useGameWords
 	} from '#lib/features/reference/game-words.svelte.ts';
+	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 	import {
 		builderRuleset,
 		DEFAULT_GAME,
@@ -86,10 +95,13 @@
 	 * same saved scripts the Scripts page and New game use.
 	 */
 
-	/** The seated types first, then the rest: when the counts take two lines, these split them. */
+	/** Clocktower's seated types, whose usual counts the builder checks. */
 	const SEATED = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
-	const OTHERS = ['traveller', 'fabled', 'loric'] as const;
-	const TYPES = [...SEATED, ...OTHERS];
+	/** The game's dealt types, then its others, in the game's order (Werewolf's own types). */
+	const dealtNow = $derived(gameDealtTypes(gameRuleset()));
+	const othersNow = $derived(
+		gameTypeOrder().filter((type) => gameHasType(type) && !dealtNow.includes(type))
+	);
 	const isSeated = (type: CharacterType): type is (typeof SEATED)[number] =>
 		(SEATED as readonly CharacterType[]).includes(type);
 
@@ -182,10 +194,12 @@
 	});
 
 	const d = $derived(draft.current);
+	let adder = $state<AddScript>();
 	/**
 	 * The game the script is built for (Trevor, 2026-12-18: "choose the game it is built for"):
-	 * its characters, types and words are the builder's. Only Blood on the Clocktower has
-	 * editions, Homebrew Wiki characters, Teensyville and usual script counts.
+	 * its characters, types and words are the builder's, and its game modes and usual script
+	 * counts (Trevor, 2026-12-18: the details follow the chosen game). Only Blood on the
+	 * Clocktower has editions and Homebrew Wiki characters.
 	 */
 	const game = $derived(d.game ?? DEFAULT_GAME);
 	const ruleset = $derived(builderRuleset(game));
@@ -306,11 +320,12 @@
 		info ? (homebrewSet?.credits[info.id]?.url ?? d.credits[info.id]?.url) || undefined : undefined
 	);
 	/**
-	 * What the script should have of each seated type: a full or Teensyville script's usual
-	 * counts, or what the builder set (Trevor, 2026-10-26). A guide, never a limit.
+	 * What the script should have of each type: the game's usual counts, or its chosen game
+	 * mode's (Teensyville), or what the builder set (Trevor, 2026-10-26). A guide, never a
+	 * limit; none for a game whose scripts have no usual counts.
 	 */
-	const size = $derived(d.teensyville ? 'teensyville' : 'full');
-	const expected = $derived(expectedScriptCounts(size, d.expected));
+	const mode = $derived(d.mode ? scriptModes(ruleset).find((m) => m.id === d.mode) : undefined);
+	const expected = $derived(expectedScriptCounts(usualScriptCounts(ruleset, mode), d.expected));
 	const savedRecord = $derived(recentScripts.list.find((s) => s.scriptId === d.editing));
 	const isSaved = $derived(
 		!!savedRecord && !!builtJson && sameScript(savedRecord, { json: builtJson })
@@ -417,7 +432,7 @@
 			...(script.meta.version ? { scriptVersion: script.meta.version } : {}),
 			...(script.meta.description ? { description: script.meta.description } : {}),
 			...(!game && isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
-				? { teensyville: true as const }
+				? { mode: TEENSYVILLE.id }
 				: {}),
 			ids: script.characters.map((c) => c.id),
 			homebrew: entries,
@@ -433,13 +448,8 @@
 
 <Page title={t('script-builder.heading')}>
 	{#snippet actions()}
-		<AddScript onloaded={useAsBase} />
-		<!-- In the header, with the other controls (Trevor, 2026-10-18). -->
-		<IconButton
-			icon="buildCharacter"
-			label={t('character-builder.newCharacter')}
-			onclick={() => buildCharacter()}
-		/>
+		<!-- Drawn by ⋯; drops still add a script anywhere on the page. -->
+		<AddScript bind:this={adder} face="none" onloaded={useAsBase} />
 		<BuilderTools
 			save={{
 				ready: !!built,
@@ -460,6 +470,20 @@
 			clearLabel={t('script-builder.clear')}
 			clearDisabled={isEmptyDraft(d)}
 			onClear={() => (clearOpen = true)}
+			more={[
+				{
+					value: 'add-script',
+					label: t('scripts.picker.add'),
+					icon: 'add',
+					onSelect: () => adder?.open()
+				},
+				{
+					value: 'new-character',
+					label: t('character-builder.newCharacter'),
+					icon: 'buildCharacter',
+					onSelect: () => buildCharacter()
+				}
+			]}
 		>
 			<ShareControl
 				what="script"
@@ -481,7 +505,8 @@
 					hideLabel
 					value={source}
 					options={[
-						{ value: 'official', label: t('script-builder.source.official') },
+						// The game's own characters, named as the game (Trevor, 2026-12-18).
+						{ value: 'official', label: ruleset.name },
 						// The Homebrew Wiki's characters are Blood on the Clocktower's.
 						...(isBotc
 							? [{ value: 'homebrew' as const, label: t('script-builder.source.homebrew') }]
@@ -491,12 +516,12 @@
 					onChange={(value) => (value === 'homebrew' ? void showHomebrew() : (source = value))}
 				/>
 				<!-- Always in place, so switching source never moves the page: Official's editions,
-				     or the Homebrew Wiki collection (disabled for My characters). -->
-				{#if source === 'official'}
+				     or the Homebrew Wiki collection (disabled for My characters). A game with no
+				     editions has none (Trevor, 2026-12-18). -->
+				{#if source === 'official' && isBotc}
 					<Select
 						label={t('script-builder.editions')}
 						hideLabel
-						disabled={!isBotc}
 						value={officialPart}
 						options={[
 							{ value: 'all', label: t('script-builder.editions.all') },
@@ -505,7 +530,7 @@
 						]}
 						onChange={(value) => (officialPart = value)}
 					/>
-				{:else}
+				{:else if source !== 'official'}
 					<!-- A search over the collections, not a drop-down of all of them (Trevor, 2026-10-18),
 				     so it stays usable when more sources (Bloodstar) are added. -->
 					<Button
@@ -543,11 +568,11 @@
 					aria-label={t('script-builder.counts')}
 					data-testid="builder-counts"
 				>
-					{#each [SEATED.filter(gameHasType), OTHERS.filter(gameHasType)].filter((g) => g.length) as group, i (i)}
+					{#each [dealtNow, othersNow].filter((g) => g.length) as group, i (i)}
 						<div class="group" role="presentation">
 							{#each group as type (type)}
 								{@const n = counts?.[type] ?? 0}
-								{@const target = isBotc && isSeated(type) ? expected[type] : undefined}
+								{@const target = expected[type]}
 								<span
 									class="type"
 									role="listitem"
@@ -586,7 +611,7 @@
 				collapsibleKey="script-builder"
 				surface="page"
 				contained={false}
-				types={TYPES.filter(gameHasType)}
+				types={[...dealtNow, ...othersNow]}
 				counts
 				marker={source === 'official' && !selectedOnly ? undefined : creatorOf}
 				pinTop="calc(var(--app-top) + {Math.max(0, bandHeight - 1)}px)"

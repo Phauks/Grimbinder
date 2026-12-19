@@ -1,4 +1,4 @@
-import { COUNT, obj, oneOf, opt } from '../field-spec.ts';
+import { COUNT, obj, opt, typeOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -15,7 +15,7 @@ export const reincarnates = partWords(
 		'deaths',
 		'Reborn as Travellers',
 		'The first players to die are reborn as Travellers.',
-		obj({ first: COUNT, demonTo: opt(oneOf(SEATED_TYPES)) })
+		obj({ first: COUNT, demonTo: opt(typeOf(SEATED_TYPES)) })
 	),
 	{
 		first: {

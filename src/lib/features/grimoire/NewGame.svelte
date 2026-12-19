@@ -20,7 +20,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import GameModesPanel from '#lib/features/modes/GameModesPanel.svelte';
 	import { setupHref, startInMode } from '#lib/features/modes/start.ts';
-	import { NO_RESTRICTIONS, STANDARD, type SpecialRule } from '#lib/core/modes/index.ts';
+	import { NO_RESTRICTIONS, STANDARD, type StackedPick } from '#lib/core/modes/index.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import {
@@ -44,21 +44,39 @@
 	import { isSideGame } from '#lib/features/game/side-games.ts';
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { roomMaps } from '#lib/features/board/device-notes.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
+	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
+		categoryOfGame,
+		categoryOptions,
 		gameOfChoice,
 		gameOptions,
+		gameVersions,
 		isElectionGame,
 		isPartyGame,
 		isScriptless,
 		isTableGame,
 		isWordGame,
+		ownGameIdOf,
 		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
+	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import {
+		chooseVersion,
+		chosenVersion,
+		downloadedGame,
+		heldVersions,
+		workshopVersions,
+		type VersionOption
+	} from '#lib/features/workshop/game-versions.ts';
+	import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 	import ElectionCreate from '#lib/features/elections/ElectionCreate.svelte';
 	import CreateTableGame from '#lib/features/one-night/CreateTableGame.svelte';
 	import CreateWordGame from '#lib/features/word-games/CreateWordGame.svelte';
@@ -115,6 +133,10 @@
 		if (compact) carriedNames = readNextGame()?.names;
 		else void findLastSeats();
 		hasRoom = !!roomMaps.read();
+		// A scheduled game's host pressed Open the game (plan M117): its room opens now, so
+		// everyone going can join while the game is chosen.
+		const scheduled = compact ? undefined : takeScheduledHash();
+		if (scheduled) openScheduled(scheduled);
 		// Played from the room vote's screen (Trevor, 2026-10-26), over what Back put back.
 		const voted = takeVotePick();
 		applyVote(voted);
@@ -145,6 +167,53 @@
 	 * or a secret word game, which has its own setup in place of the script and game mode.
 	 */
 	let game = $state('botc');
+	/** The category picked in New game, kept while it lists the game (a room vote can change it). */
+	let pickedCategory = $state<string | undefined>();
+	const category = $derived(
+		pickedCategory !== undefined && gameOptions(pickedCategory).some((o) => o.value === game)
+			? pickedCategory
+			: categoryOfGame(game)
+	);
+	const starred = $derived(favouriteGames.has(game));
+	const gameName = $derived(gameOptions().find((o) => o.value === game)?.label ?? game);
+	/** A game downloaded from the Workshop: its item and the version this device holds. */
+	const workshopGame = $derived.by(() => {
+		const ref = ownGameIdOf(game);
+		return ref === undefined ? undefined : downloadedGame(ref);
+	});
+	/** The versions the Workshop still keeps, once it answers. */
+	let fetchedVersions = $state<VersionOption[] | undefined>();
+	$effect(() => {
+		const item = workshopGame;
+		fetchedVersions = undefined;
+		if (!item) return;
+		let live = true;
+		void workshopVersions(item.id, item.version).then((options) => {
+			if (live) fetchedVersions = options;
+		});
+		return () => {
+			live = false;
+		};
+	});
+	const versions = $derived(
+		workshopGame ? (fetchedVersions ?? heldVersions(workshopGame.version)) : gameVersions(game)
+	);
+	const versionValue = $derived(
+		workshopGame ? chosenVersion(workshopGame.id, workshopGame.version) : versions[0]?.value
+	);
+	async function pickVersion(value: string) {
+		if (!workshopGame) return;
+		try {
+			await chooseVersion(workshopGame.id, workshopGame.version, value);
+		} catch (e) {
+			toast(t('workshop.downloadFailed'), errorMessage(e));
+		}
+	}
+	function chooseCategory(next: string) {
+		pickedCategory = next;
+		const list = gameOptions(next);
+		if (!list.some((o) => o.value === game) && list[0]) chooseGame(list[0].value);
+	}
 	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
 	function playing(loaded: LoadedScript): LoadedScript {
@@ -277,7 +346,7 @@
 		}
 	}
 
-	async function start(rules: readonly SpecialRule[]) {
+	async function start(rules: readonly StackedPick[]) {
 		starting = true;
 		saveDraft({ edition, players });
 		try {
@@ -328,14 +397,57 @@
 </script>
 
 {#snippet gameSelect()}
-	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. -->
-	<Select
-		label={t('modes.game')}
-		hideLabel
-		value={game}
-		options={gameOptions()}
-		onChange={chooseGame}
-		testid="new-game-game"
+	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. Three lines (Trevor,
+	     2026-12-18): the category, which loads the list of its games, then the game's version. -->
+	<div class="game-pick">
+		<Select
+			label={t('modes.game.category')}
+			hideLabel
+			value={category}
+			options={categoryOptions()}
+			onChange={chooseCategory}
+			testid="new-game-category"
+		/>
+		<div class="game-list">
+			<ChoiceGroup
+				label={t('modes.game')}
+				hideLabel
+				layout="list"
+				value={game}
+				options={gameOptions(category)}
+				onChange={chooseGame}
+				testid="new-game-games"
+			>
+				{#snippet item(option)}
+					<!-- The chosen line names the chosen game, as the drop-down did. -->
+					<span data-testid={option.value === game ? 'new-game-game' : undefined}
+						>{option.label}</span
+					>
+				{/snippet}
+			</ChoiceGroup>
+		</div>
+		<!-- A Workshop game offers Latest and each version it keeps; any other game has the one
+		     version it carries, so the drop-down is shown but not choosable. -->
+		<Select
+			label={t('modes.game.versionLabel')}
+			hideLabel
+			value={versionValue}
+			options={versions}
+			disabled={versions.length < 2}
+			onChange={pickVersion}
+			testid="new-game-version"
+		/>
+	</div>
+{/snippet}
+
+{#snippet gameStar()}
+	<!-- Stars the game for the Favourites category (Trevor, 2026-12-18). -->
+	<IconButton
+		icon="favourite"
+		label={t(starred ? 'modes.game.unfavourite' : 'modes.game.favourite', { name: gameName })}
+		aria-pressed={starred}
+		onclick={() => favouriteGames.set(game, !starred)}
+		data-testid="new-game-favourite"
 	/>
 {/snippet}
 
@@ -343,18 +455,18 @@
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
 	{#if isTableGame(game)}
-		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
 		<CreateTableGame {game} />
 	{:else if isElectionGame(game)}
 		<!-- New game only picks the game; who plays and on what comes on its own screen (Trevor,
 		     2026-12-18: "select what game to [play], not the details yet"). -->
-		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
 		<ElectionCreate {game} />
 	{:else if isPartyGame(game)}
 		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
 		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
 	{:else if isWordGame(game)}
-		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
+		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
 		<CreateWordGame {game} />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
@@ -375,7 +487,7 @@
 				     option A, "Cards"; 2026-12-18: Host its own card). Host isn't over a game's
 				     board: that sheet starts the Storyteller's next game. The game is there too, so a
 				     game the room voted for can start from over the board. -->
-				<PageSection title={t('modes.game')} card>
+				<PageSection title={t('modes.game')} card aside={gameStar}>
 					{@render gameSelect()}
 					<!-- What the game is, as the Game mode card says what the mode is (Trevor,
 					     2026-12-18, option A). -->
@@ -459,6 +571,18 @@
 </section>
 
 <style>
+	/* Category and Game side by side, one above the other where both would be cut short
+	   (Trevor, 2026-12-18). */
+	.game-pick {
+		display: grid;
+		gap: var(--space-2);
+	}
+	/* Room for a few games; a longer list scrolls in its box, so nothing below moves. */
+	.game-list {
+		--choice-list-height: calc(
+			4.5 * (var(--tap-target) + 1px)
+		); /* px-ok: the list's 1px rules between lines */
+	}
 	.host {
 		display: grid;
 		gap: var(--space-1);

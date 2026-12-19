@@ -23,6 +23,7 @@ import {
 	seatNumber,
 	seatsInOrder,
 	trueCharacter,
+	typeIsRule,
 	typeOf
 } from './selectors.ts';
 
@@ -401,5 +402,20 @@ describe('nearestOfType', () => {
 		});
 		expect(nearestOfType(game, saint, 'minion', testCharacters).clockwise).toBe(baron);
 		expect(nearestOfType(game, empath, 'traveller', testCharacters)).toEqual({});
+	});
+});
+
+describe('rule types come from the game being played', () => {
+	it("are Clocktower's Fabled and Loric, never its seated types", () => {
+		const clocktower = { script: { entries: [] } };
+		expect(typeIsRule(clocktower, 'fabled')).toBe(true);
+		expect(typeIsRule(clocktower, 'loric')).toBe(true);
+		expect(typeIsRule(clocktower, 'townsfolk')).toBe(false);
+		expect(typeIsRule(clocktower, 'traveller')).toBe(false);
+	});
+
+	it('are none in a game whose file has no rule types', () => {
+		const werewolf = { script: { entries: [], meta: { name: 'W', ruleset: 'werewolf' } } };
+		expect(typeIsRule(werewolf, 'fabled')).toBe(false);
 	});
 });

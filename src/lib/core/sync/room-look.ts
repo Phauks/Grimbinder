@@ -1,18 +1,23 @@
 /**
  * A player's look in the room (plan R6): their avatar, frame and own picture, which the
  * Storyteller's device puts on their seat, and the words on their profile (tag-line and details,
- * Trevor 2026-11-01). Purely decorative, so no approval, but a picture the Storyteller took away
+ * Trevor 2026-11-01, and the achievements they show, 2026-12-18). Purely decorative, so no approval, but a picture the Storyteller took away
  * stays away for the game (room-pictures.ts).
  */
 import { parseAvatarId } from '#lib/core/avatars/index.ts';
 import { parseFrameId } from '#lib/core/frames/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
-import { parseProfileWords, sameDetails, type ProfileWords } from '#lib/core/profile/index.ts';
+import {
+	parseProfileWords,
+	sameAchievements,
+	sameDetails,
+	type ProfileWords
+} from '#lib/core/profile/index.ts';
 import { isImageHash } from './room-images.ts';
 import { mayShowPicture } from './room-pictures.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
-type Look = 'avatar' | 'frame' | 'picture' | 'tagline' | 'details';
+type Look = 'avatar' | 'frame' | 'picture' | 'tagline' | 'details' | 'achievements';
 
 export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 	return {
@@ -27,7 +32,8 @@ export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 export function wordsOf(m: ProfileWords): ProfileWords {
 	return {
 		...(m.tagline === undefined ? {} : { tagline: m.tagline }),
-		...(m.details === undefined ? {} : { details: m.details })
+		...(m.details === undefined ? {} : { details: m.details }),
+		...(m.achievements === undefined ? {} : { achievements: m.achievements })
 	};
 }
 
@@ -55,6 +61,7 @@ export function setLook(
 		picture?: unknown;
 		tagline?: unknown;
 		details?: unknown;
+		achievements?: unknown;
 	},
 	uploaded?: string
 ): RoomState {
@@ -69,10 +76,19 @@ export function setLook(
 		avatar === member.avatar &&
 		frame === member.frame &&
 		words.tagline === member.tagline &&
-		sameDetails(words.details, member.details);
+		sameDetails(words.details, member.details) &&
+		sameAchievements(words.achievements, member.achievements);
 	if (same && picture === member.picture) return room;
-	const { avatar: _a, frame: _f, picture: _p, tagline: _t, details: _d, ...rest } = member;
-	void [_a, _f, _p, _t, _d];
+	const {
+		avatar: _a,
+		frame: _f,
+		picture: _p,
+		tagline: _t,
+		details: _d,
+		achievements: _h,
+		...rest
+	} = member;
+	void [_a, _f, _p, _t, _d, _h];
 	const updated: RoomMember = { ...rest, ...lookOf({ avatar, frame, picture, ...words }) };
 	return { ...room, members: room.members.map((m) => (m.memberId === memberId ? updated : m)) };
 }

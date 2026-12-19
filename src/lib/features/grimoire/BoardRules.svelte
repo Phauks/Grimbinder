@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { rulesOf } from '#lib/core/data/rules/index.ts';
 	import {
@@ -23,6 +24,7 @@
 	import { isGeneric, reminderWords } from '#lib/features/board/reminders.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { ruleStacks, type RuleKind } from './rule-stacks.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 
 	interface Props {
 		game: Game;
@@ -58,8 +60,8 @@
 
 	const heldLabel = (name: string) => `${name}'s reminders`;
 	const abilities = $derived(game.storytellerAbilities ?? []);
-	/** The Fabled stack, then the Loric stack, leaving out an empty one. */
-	const stacks = $derived(ruleStacks(game.ruleCharacters, characters));
+	/** A stack for each of the game's rule types (Fabled, then Loric), leaving out an empty one. */
+	const stacks = $derived(ruleStacks(ruleCharacterIds(game), characters, rulesetOf(game.script)));
 	/** The giver's reminder that marks the ability it gives (the Storyteller Ability). */
 	const markOf = (via: CharacterId) => rulesOf(via, characters)?.givesAbility?.token;
 	/** The character whose art a generic copy shows (Trevor, 2026-10-27), if any. */

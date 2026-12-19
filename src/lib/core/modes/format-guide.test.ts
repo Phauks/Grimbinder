@@ -47,7 +47,12 @@ const FORMAT_HASH: Record<number, string> = {
 	25: 'f77676586159f10d',
 	26: 'f77676586159f10d',
 	27: '1030c1eceaffb3b0',
-	28: '1030c1eceaffb3b0'
+	28: '1030c1eceaffb3b0',
+	29: '12f36cfa4c8e5559',
+	30: '12f36cfa4c8e5559',
+	31: '12f36cfa4c8e5559',
+	32: '27e155d2141acd69',
+	33: '64523393d0e5c69a'
 };
 
 function formatHash(): string {
@@ -66,7 +71,8 @@ function keys(value: unknown, out: Set<string>) {
 	if (Array.isArray(value)) for (const v of value) keys(v, out);
 	else if (typeof value === 'object' && value !== null)
 		for (const [k, v] of Object.entries(value)) {
-			out.add(k);
+			// A table's keys are player counts, not fields.
+			if (!/^\d+$/.test(k)) out.add(k);
 			if (k !== 'rules') keys(v, out);
 		}
 }

@@ -2,12 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import {
-		readBackgroundFile,
-		type BackgroundScene
-	} from '#lib/core/backgrounds/background-file.ts';
-	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
-	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 	import { loadScript } from '#lib/core/data/script.ts';
 	import {
 		workshopItemHref,
@@ -16,10 +10,6 @@
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
-	import { saveBackground } from '#lib/features/board/backgrounds.ts';
-	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
-	import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
@@ -30,15 +20,27 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PictureHosts from './PictureHosts.svelte';
+	import { KIND_PAGES } from './kinds/kind-pages.ts';
+	import type { KindView } from './kinds/kind-view.ts';
+	import ReplaceDialog from './ReplaceDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import { downloadItem, fetchItemFile, fetchItemPage, setFavourite } from './workshop-api.ts';
-	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
-	import { gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import {
+		downloadItem,
+		fetchItemPage,
+		setFavourite,
+		setHidden,
+		takeDown
+	} from './workshop-api.ts';
+	import { addDownload, libraryVersion, ReplaceError } from './workshop-library.svelte.ts';
+	import { countLabel, gameName, kindIcon, playersText, typeName } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -53,24 +55,24 @@
 	let withNeeds = $state(true);
 	let busy = $state(false);
 	let sharing = $state(false);
+	/** Its author or an admin takes it down, after typing its name. */
+	let takingDown = $state(false);
+	/** What a download would replace in the Library, until the person says it may. */
+	let replacing = $state<string | undefined>();
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
-	/**
-	 * A background's scene as this page shows it: its author's settings, then any changed here
-	 * (Trevor, 2026-12-18: "if a background is customizable, then we should profer those
-	 * controls in the store as well"), which Download and Use on the board keep.
-	 */
-	let scene = $state.raw<BackgroundScene | undefined>();
+	/** The kind's own state and button, when it has one (`kinds/kind-pages.ts`). */
+	let view = $state.raw<KindView | undefined>();
 
 	onMount(() => {
 		void (async () => {
 			try {
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
-				else if (page.item.kind === 'background') {
-					const read = readBackgroundFile((await fetchItemFile(id)).file);
-					if (read.ok) scene = read.file.scene;
+				else {
+					view = KIND_PAGES[page.item.kind].view?.();
+					await view?.load(id, page.hidden);
 				}
 			} catch (e) {
 				problem = errorMessage(e);
@@ -78,24 +80,40 @@
 		})();
 	});
 
-	const sceneSet = $derived(
-		scene && (scene.kind === 'moving' ? MOVING_BACKGROUNDS[scene.id] : STILL_BACKGROUNDS[scene.id])
-	);
+	onMount(() => () => view?.close?.());
 
-	/** Puts the background on every game's board without its own, with the settings shown. */
-	async function useOnBoard() {
-		if (!scene || !(current || (await download()))) return;
+	/** Gone for good; Search no longer lists it. */
+	async function confirmTakeDown() {
+		if (!page) return;
+		busy = true;
 		try {
-			await saveBackground('default', scene);
-			// Read by synced settings, so the account keeps it too.
-			defaultBackground.set(scene);
-			toast(t('workshop.usedOnBoard'));
+			await takeDown(page.item.id);
+			toast(t('workshop.takenDown', { name: page.item.name }));
+			await goto(resolve('/scripts'));
 		} catch (e) {
-			toast(t('workshop.downloadFailed'), errorMessage(e));
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
+		}
+	}
+
+	/** An admin hides it after a report, or shows it again (Trevor, 2026-12-18). */
+	async function toggleHidden() {
+		if (!page) return;
+		const hidden = !page.hidden;
+		busy = true;
+		try {
+			await setHidden(page.item.id, hidden);
+			page = { ...page, hidden };
+		} catch (e) {
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
 		}
 	}
 
 	const item = $derived(page?.item);
+
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
@@ -104,9 +122,8 @@
 	const newer = $derived(
 		have === undefined ? [] : (page?.versions ?? []).filter((v) => v.version > have)
 	);
-	const playable = $derived(
-		item?.kind === 'script' || item?.kind === 'game-mode' || item?.kind === 'special-rule'
-	);
+	const playable = $derived(item !== undefined && KIND_PAGES[item.kind].playable === true);
+	const kindPage = $derived(item && KIND_PAGES[item.kind]);
 
 	/** The game it is for: one the app has, else a Workshop game it needs, else itself. */
 	function itemGameName(game: string | undefined): string {
@@ -116,23 +133,23 @@
 	const date = (at: number) => intl.date(at, { dateStyle: 'medium' });
 
 	/** Adds it, and what it needs unless switched off, to the Library: needs first. */
-	async function download(): Promise<boolean> {
+	async function download(replace = false): Promise<boolean> {
 		if (!item || busy) return false;
 		busy = true;
 		try {
 			for (const need of withNeeds ? missing : []) {
-				await addDownload(need.kind, await downloadItem(need.id));
+				await addDownload(need.kind, await downloadItem(need.id), replace);
 			}
 			const got = await downloadItem(item.id);
 			// A background keeps the settings changed on this page.
-			const file =
-				item.kind === 'background' && scene ? { ...(got.file as object), scene } : got.file;
-			await addDownload(item.kind, { ...got, file });
+			const file = view?.fileForDownload ? view.fileForDownload(got.file) : got.file;
+			await addDownload(item.kind, { ...got, file }, replace);
 			page = page && { ...page, item: { ...item, downloads: item.downloads + 1 } };
 			toast(t('workshop.downloaded'));
 			return true;
 		} catch (e) {
-			toast(t('workshop.downloadFailed'), errorMessage(e));
+			if (e instanceof ReplaceError) replacing = e.existing;
+			else toast(t('workshop.downloadFailed'), errorMessage(e));
 			return false;
 		} finally {
 			busy = false;
@@ -186,18 +203,21 @@
 		<dd><a class="link" href={profileHref(i.author)}>{i.author}</a></dd>
 		{#if i.kind !== 'game'}
 			<dt>{t('workshop.fact.game')}</dt>
-			<dd>{itemGameName(i.game)}</dd>
+			<!-- A laurel or background fits any game. -->
+			<dd>{i.game ? itemGameName(i.game) : t('workshop.playersAny')}</dd>
 		{/if}
 		{#if i.type !== undefined}
 			<dt>{t('workshop.filter.type')}</dt>
 			<dd>{typeName(i.game, i.type)}</dd>
 		{/if}
 		{#if i.count !== undefined}
-			<dt>{t('library.characters')}</dt>
+			<dt>{countLabel(i.kind)}</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
-		<dt>{t('workshop.fact.players')}</dt>
-		<dd>{playersText(i)}</dd>
+		{#if i.kind !== 'info-tokens'}
+			<dt>{t('workshop.fact.players')}</dt>
+			<dd>{playersText(i)}</dd>
+		{/if}
 		<dt>{t('workshop.fact.version')}</dt>
 		<dd class="num" data-testid="workshop-version">{intl.number(i.version)}</dd>
 		<dt>{t('workshop.fact.updated')}</dt>
@@ -226,8 +246,8 @@
 		<!-- Always there, so the title doesn't move when the item arrives. -->
 		<span class="sub">
 			{#if item}
-				<Icon name={KIND_ICON[item.kind]} />
-				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game'
+				<Icon name={kindIcon(item.kind)} />
+				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game' || !item.game
 					? ''
 					: ` · ${itemGameName(item.game)}`}
 			{:else}
@@ -249,6 +269,14 @@
 			disabled={!page}
 			onclick={() => (sharing = true)}
 		/>
+		<!-- Reports go to the admins' inbox, with this page's path (Trevor, 2026-12-18). -->
+		<IconButton
+			icon="report"
+			label={t('workshop.report')}
+			disabled={!page}
+			onclick={() =>
+				reportDialog.show({ kind: 'workshop', title: item ? `${item.name}: ` : undefined })}
+		/>
 	{/snippet}
 	{#snippet side()}
 		<div class="side">
@@ -258,7 +286,7 @@
 				{:else}
 					<Button
 						icon="download"
-						disabled={!item || busy || item.kind === 'game'}
+						disabled={!item || busy || page?.hidden}
 						onclick={() => (have === undefined ? void download() : (updating = true))}
 					>
 						{have === undefined || !item
@@ -266,49 +294,56 @@
 							: t('workshop.update', { version: item.version })}
 					</Button>
 				{/if}
-				{#if item?.kind === 'background'}
+				{#if view}
+					{@const own = view}
 					<Button
 						variant="accent"
-						icon="boardSettings"
-						disabled={busy || !scene}
-						onclick={() => void useOnBoard()}>{t('workshop.useOnBoard')}</Button
+						icon={own.icon}
+						disabled={busy || !own.ready()}
+						onclick={() => void own.act(async () => current || (await download()))}
+						>{own.label()}</Button
 					>
 				{:else}
 					<Button
 						variant="accent"
 						icon="quickPlay"
-						disabled={!item || busy || !playable}
+						disabled={!item || busy || !playable || page?.hidden}
 						onclick={() => void play()}>{t('workshop.play')}</Button
 					>
 				{/if}
 			</div>
 			{#if item}{@render facts(item)}{/if}
+			{#if page && (page.mine || account.admin)}
+				<div class="manage" data-testid="workshop-manage">
+					<DeleteButton
+						label={t('workshop.takeDownLabel', { name: page.item.name })}
+						disabled={busy}
+						onclick={() => (takingDown = true)}
+					/>
+					{#if account.admin}
+						<Button
+							icon={page.hidden ? 'show' : 'hide'}
+							disabled={busy}
+							onclick={() => void toggleHidden()}
+							>{page.hidden ? t('workshop.unhide') : t('workshop.hide')}</Button
+						>
+					{/if}
+				</div>
+			{/if}
 		</div>
 	{/snippet}
 
 	{#if problem}
 		<NoneState>{problem}</NoneState>
 	{:else if page}
-		{#if page.item.kind === 'background'}
-			<PageSection title={t('workshop.preview')}>
-				<div class="backdrop" data-testid="background-preview">
-					{#if scene}
-						<BoardBackdrop
-							contained
-							preset={scene.kind === 'preset' ? scene : undefined}
-							moving={scene.kind === 'moving' ? scene : undefined}
-						/>
-					{/if}
-				</div>
-				{#if scene && sceneSet}
-					{@const shown = scene}
-					<BackgroundParams
-						background={sceneSet}
-						params={shown.params}
-						onChange={(params) => (scene = { ...shown, params } as BackgroundScene)}
-					/>
-				{/if}
-			</PageSection>
+		{#if page.hidden}
+			<p class="hidden-note" data-testid="workshop-hidden">
+				<Icon name="hide" />
+				{t('workshop.hiddenNote')}
+			</p>
+		{/if}
+		{#if kindPage?.above}
+			<kindPage.above {id} item={page.item} hidden={page.hidden} {view} />
 		{/if}
 		<PageSection title={t('workshop.about')}>
 			{#if page.item.about}
@@ -318,6 +353,10 @@
 			{/if}
 		</PageSection>
 
+		{#if kindPage?.below}
+			<kindPage.below {id} item={page.item} hidden={page.hidden} {view} />
+		{/if}
+
 		<PageSection title={t('workshop.needs')} count={page.needs.length}>
 			{#if page.needs.length === 0}
 				<NoneState />
@@ -326,7 +365,7 @@
 					{#each page.needs as need (need.id)}
 						{@const there = libraryVersion(need.id) !== undefined}
 						<li class="row">
-							<span class="icon"><Icon name={KIND_ICON[need.kind]} /></span>
+							<span class="icon"><Icon name={kindIcon(need.kind)} /></span>
 							<a class="what" href={resolve('/workshop/[id]', { id: need.id })}>
 								<span class="name">{need.name}</span>
 								<span class="muted">{t(`workshop.kind.${need.kind}`)} · {need.author}</span>
@@ -374,15 +413,19 @@
 				{/each}
 			</ol>
 		</PageSection>
+		<PictureHosts {id} kind={page.item.kind} hidden={page.hidden} />
+		{#if kindPage?.end}
+			<kindPage.end {id} item={page.item} hidden={page.hidden} {view} />
+		{/if}
 	{/if}
 </Page>
 
 <ConfirmDialog
 	bind:open={updating}
 	title={t('workshop.updateTitle', { name: item?.name ?? '' })}
+	description={t('workshop.updateBody', { version: have ?? 0 })}
 	onConfirm={() => void download()}
 >
-	<p class="what-new">{t('workshop.updateBody', { version: have ?? 0 })}</p>
 	<ol class="rows" data-testid="workshop-whats-new">
 		{#each newer as version (version.version)}
 			<li class="version">
@@ -393,6 +436,18 @@
 		{/each}
 	</ol>
 </ConfirmDialog>
+
+<ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />
+
+<ConfirmDialog
+	bind:open={takingDown}
+	title={t('workshop.takeDownTitle', { name: item?.name ?? '' })}
+	danger
+	disabled={busy}
+	confirmPhrase={item?.name ?? ''}
+	description={t('workshop.takeDownText')}
+	onConfirm={() => void confirmTakeDown()}
+/>
 
 <Dialog bind:open={sharing} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
@@ -414,6 +469,18 @@
 		color: var(--accent-text, var(--accent));
 		text-decoration: underline;
 		text-underline-offset: 0.15em;
+	}
+	.manage {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.hidden-note {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0 0 var(--space-3);
+		color: var(--on-surface-muted);
 	}
 	.side {
 		display: grid;
@@ -450,9 +517,6 @@
 		border: var(--card-border);
 		font-size: 0.85em;
 		white-space: nowrap;
-	}
-	.what-new {
-		margin: 0 0 var(--space-2);
 	}
 	.about {
 		margin: 0;
@@ -527,15 +591,6 @@
 		color: var(--on-surface);
 		font-size: 0.8em;
 		letter-spacing: 0;
-	}
-	.backdrop {
-		position: relative;
-		width: 100%;
-		aspect-ratio: 3 / 2;
-		overflow: hidden;
-		border-radius: var(--radius-md);
-		isolation: isolate;
-		background: var(--surface-sunken, var(--surface));
 	}
 	.notes,
 	.checksum {

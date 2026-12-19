@@ -10,6 +10,7 @@
 	 * in their own sheet.
 	 */
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { Character, CharacterId, PlayerName } from '#lib/core/data/index.ts';
 	import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
 	import type { Command, TileSpec } from '#lib/core/engine/index.ts';
@@ -21,7 +22,9 @@
 		type LateSeatProposal
 	} from '#lib/core/rules/setup/late-seat-proposal.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
+	import { isRuleType, joinsGame, typeOrder } from '#lib/core/data/ruleset/ports.ts';
+	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import type { CharacterType } from '#lib/core/data/types.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -84,7 +87,7 @@
 	let changesOpen = $state(false);
 	/** The player whose character is being changed. */
 	let changing = $state<SeatId | undefined>(undefined);
-	let adding = $state<'fabled' | 'loric' | undefined>(undefined);
+	let adding = $state<CharacterType | undefined>(undefined);
 
 	// A roll is for a number of late players: another one means rolling again.
 	const extra = $derived(players.length);
@@ -106,21 +109,23 @@
 	}
 
 	const drawn = $derived(drawState(game, lookup));
+	const ruleset = $derived(rulesetOf(game.script));
 	/** The game's types in its order; a late player takes no type that joins beyond the table. */
-	const listTypes = $derived(
-		typeOrder(rulesetOf(game.script)).filter((type) => type !== 'traveller')
-	);
+	const listTypes = $derived(typeOrder(ruleset).filter((type) => !joinsGame(ruleset, type)));
+	/** The game's rule types (Fabled, Loric), each with an Add for every one there is. */
+	const ruleTypes = $derived(listTypes.filter((type) => isRuleType(ruleset, type)));
+	const isRule = (c: Character) => isRuleType(ruleset, c.type);
 	const dealt = $derived(drawn.seen.length + drawn.bag.length);
 	const ruleCharacters = $derived([
-		...game.ruleCharacters.filter((id) => !rulesOff.includes(id)),
+		...ruleCharacterIds(game).filter((id) => !rulesOff.includes(id)),
 		...rulesOn
 	]);
 	// A rule character not in play yet whose rules change the setup counts.
 	const setupRules = $derived(
 		official.filter(
 			(c) =>
-				(c.type === 'fabled' || c.type === 'loric') &&
-				!game.ruleCharacters.includes(c.id) &&
+				isRule(c) &&
+				!ruleCharacterIds(game).includes(c.id) &&
 				rulesOfCharacter(c)?.setupModifier?.ops.some((op) => op.kind === 'delta')
 		)
 	);
@@ -183,10 +188,8 @@
 	const ruleListed = $derived(
 		[
 			...new Set([
-				...scriptCharacters
-					.filter((c) => c.type === 'fabled' || c.type === 'loric')
-					.map((c) => c.id),
-				...game.ruleCharacters,
+				...scriptCharacters.filter(isRule).map((c) => c.id),
+				...ruleCharacterIds(game),
 				...setupRules.map((c) => c.id),
 				...rulesSeen
 			])
@@ -209,8 +212,8 @@
 	}
 	function toggle(character: Character) {
 		const id = character.id;
-		if (character.type === 'fabled' || character.type === 'loric') {
-			if (game.ruleCharacters.includes(id))
+		if (isRule(character)) {
+			if (ruleCharacterIds(game).includes(id))
 				rulesOff = rulesOff.includes(id) ? rulesOff.filter((r) => r !== id) : [...rulesOff, id];
 			else rulesOn = rulesOn.includes(id) ? rulesOn.filter((r) => r !== id) : [...rulesOn, id];
 			if (!rulesSeen.includes(id)) rulesSeen = [...rulesSeen, id];
@@ -231,7 +234,7 @@
 		if (!drawn.unseated.includes(id)) edited = [...bag, id];
 	}
 	/** Every Fabled or Loric there is, the script's first, for its Add dialog. */
-	const allOf = (type: 'fabled' | 'loric') => [
+	const allOf = (type: CharacterType) => [
 		...scriptCharacters.filter((c) => c.type === type),
 		...official.filter((c) => c.type === type && !scriptCharacters.includes(c))
 	];
@@ -375,7 +378,7 @@
 			collapsibleKey="late-player"
 			surface="sheet"
 			types={listTypes}
-			closedTypes={['loric']}
+			closedTypes={ruleTypes.slice(1)}
 			onSelect={(id) => {
 				const character = lookup(id);
 				if (character) toggle(character);
@@ -409,10 +412,10 @@
 				/>
 			{/snippet}
 			{#snippet groupAside(type)}
-				{#if type === 'fabled' || type === 'loric'}
+				{#if ruleTypes.includes(type)}
 					<IconButton
 						icon="add"
-						label={t(type === 'fabled' ? 'setup.addFabled' : 'setup.addLoric')}
+						label={t('setup.addOfType', { type: typeLabel(type) })}
 						onclick={() => (adding = type)}
 					/>
 				{/if}
@@ -534,7 +537,7 @@
 	{@const type = adding}
 	<AddCharactersDialog
 		bind:open={() => adding === type, (o) => (adding = o ? type : undefined)}
-		title={t(type === 'fabled' ? 'setup.allFabled' : 'setup.allLoric')}
+		title={t('setup.allOfType', { types: typePlural(type) })}
 		types={[type]}
 		characters={allOf(type)}
 		{selected}

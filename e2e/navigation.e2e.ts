@@ -23,14 +23,15 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Join game',
 		'History',
 		'Search',
+		'Updates',
 		'Library',
 		'Script builder',
 		'Character builder',
-		'Mode builder',
+		'Game designer',
 		'Info tokens',
 		'Room map',
 		'Character Analyzer',
-		'Account'
+		'Profile'
 	]) {
 		await expect(drawer.getByRole('link', { name })).toBeVisible();
 	}
@@ -53,18 +54,20 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	await expect(
 		drawer.getByRole('list', { name: 'Play', exact: true }).getByRole('link')
 	).toHaveText(['New game', 'Join game', 'Groups']);
-	// History sits under You with Account and Friends (Trevor, 2026-10-29).
+	// History sits under You with Profile and Friends (Trevor, 2026-10-29; Profile with the
+	// account inside it replaced Account, plan M123).
 	await expect(drawer.getByRole('list', { name: 'You', exact: true }).getByRole('link')).toHaveText(
-		['Account', 'Friends', 'History']
+		['Profile', 'Friends', 'History']
 	);
 	await expect(drawer.getByRole('list', { name: 'Workshop' }).getByRole('link')).toHaveText([
 		'Search',
+		'Updates',
 		'Library'
 	]);
 	await expect(drawer.getByRole('list', { name: 'Create' }).getByRole('link')).toHaveText([
 		'Script builder',
 		'Character builder',
-		'Mode builder',
+		'Game designer',
 		'Info tokens',
 		'Room map',
 		'Character Analyzer'
@@ -124,7 +127,7 @@ test.describe('on a computer', () => {
 		await prepare.click();
 		await expect(prepare).toHaveAttribute('aria-expanded', 'false');
 		await expect(nav.getByRole('link', { name: 'Library' })).toBeHidden();
-		await expect(prepare.getByTestId('section-count')).toHaveText('2');
+		await expect(prepare.getByTestId('section-count')).toHaveText('3');
 		// The other sections stay as they were.
 		await expect(nav.getByRole('link', { name: 'New game' })).toBeVisible();
 		await page.reload();
@@ -147,9 +150,8 @@ test.describe('on a computer', () => {
 			await expect(item.getByRole('link')).toHaveCount(1);
 		}
 		const you = nav.getByRole('list', { name: 'You', exact: true });
-		await expect(you.getByRole('link')).toHaveText(['Account', 'Friends', 'History']);
+		await expect(you.getByRole('link')).toHaveText(['Profile', 'Friends', 'History']);
 		await expect(nav.getByTestId(/^nav-action-/)).toHaveText([
-			'Profile',
 			'Settings',
 			'Full screen',
 			'Install app',

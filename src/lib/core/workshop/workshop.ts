@@ -8,9 +8,15 @@
  * What the app sends and gets back, and the checks both sides share. The items themselves live
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
-import { MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
+import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
+import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
+import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
+import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
 /** The Workshop's routes. Item ids go in the path; nothing private goes in a query string. */
 export const WORKSHOP_API = '/api/workshop';
@@ -19,38 +25,46 @@ export const WORKSHOP_PUBLISH_API = `${WORKSHOP_API}/publish`;
 export const WORKSHOP_MINE_API = `${WORKSHOP_API}/mine`;
 
 /**
- * What an item is: the same kinds the Library holds (a collection is a set of characters, an
- * art pack a picture for each of some characters, a background one of the app's scenes with
- * its settings, 2026-12-18).
+ * What an item is: the kinds of file people share (`SHARED_KINDS`, which the Library holds and
+ * `checkSharedFile` reads). What the Workshop does with each kind is its entry in `KIND_RULES`
+ * below; the app's own per-kind registries are in `features/workshop/` (text, Library, page).
  */
-export const WORKSHOP_KINDS = [
-	'game',
-	'game-mode',
-	'special-rule',
-	'script',
-	'character',
-	'collection',
-	'art-pack',
-	'background'
-] as const;
-export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
+export const WORKSHOP_KINDS = SHARED_KINDS;
+export type WorkshopKind = SharedKind;
 
-/** The fixed tags an author may pick, as in the public games lobby. */
-export const WORKSHOP_TAGS = [
-	'Beginners welcome',
-	'Experienced only',
-	'Teensy',
-	'Large groups',
-	'Chaotic',
-	'Information heavy',
-	'Homebrew characters',
-	'No night deaths',
-	'Moving',
-	'Still',
-	'Dark',
-	'Calm'
-] as const;
-export type WorkshopTag = (typeof WORKSHOP_TAGS)[number];
+/**
+ * The tags an author may pick, for each kind: words about the item itself, never about a table
+ * or who plays at it (those are the public games lobby's, Trevor 2026-12-18). A kind with none
+ * has no tags yet.
+ */
+export const WORKSHOP_TAGS = {
+	game: ['Hidden roles', 'Word game', 'Party', 'Needs a Storyteller', 'No Storyteller'],
+	'game-mode': ['Beginner friendly', 'Chaotic', 'Information heavy', 'Short games'],
+	'special-rule': ['Beginner friendly', 'Chaotic', 'Information heavy', 'Short games'],
+	script: [
+		'Beginner friendly',
+		'Teensy',
+		'Chaotic',
+		'Information heavy',
+		'Homebrew characters',
+		'No night deaths'
+	],
+	character: ['Beginner friendly', 'Chaotic', 'Information heavy'],
+	collection: [],
+	'art-pack': ['Pixel art', 'Painted', 'Simple'],
+	background: ['Moving', 'Still', 'Dark', 'Calm'],
+	'sound-pack': [],
+	achievements: [],
+	laurel: [],
+	'info-tokens': [],
+	connector: []
+} as const satisfies Record<WorkshopKind, readonly string[]>;
+export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
+
+/** The tags a kind's items may carry. */
+export function tagsOf(kind: WorkshopKind): readonly WorkshopTag[] {
+	return WORKSHOP_TAGS[kind];
+}
 
 export const MAX_NAME = 60;
 export const MAX_ABOUT = 2000;
@@ -67,7 +81,7 @@ export const MAX_ART_FILE = MAX_ART_PACK_CHARS;
 
 /** The largest file a `kind` item's version may hold. */
 export function maxFile(kind: WorkshopKind): number {
-	return kind === 'art-pack' ? MAX_ART_FILE : MAX_FILE;
+	return KIND_RULES[kind].maxChars ?? MAX_FILE;
 }
 /** The largest tests file one version may hold, in characters of JSON. */
 export const MAX_TESTS = 256_000;
@@ -111,7 +125,7 @@ export interface WorkshopPublish {
 	/** The item itself, as the Library would save it to a file. */
 	file: unknown;
 	/**
-	 * Its own tests, a tests file (M100, src/lib/core/testing/item-tests/format.ts), kept beside
+	 * Its own tests, a tests file (M100, src/lib/core/item-tests/format.ts), kept beside
 	 * the file and never part of it. Left out when the author has none.
 	 */
 	tests?: unknown;
@@ -144,7 +158,10 @@ export interface WorkshopItem {
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
-	/** How many characters a collection holds, or an art pack pictures. */
+	/**
+	 * How many characters a collection holds, an art pack pictures, a set achievements or cards, or
+	 * a sound pack sounds.
+	 */
 	count?: number;
 }
 
@@ -173,6 +190,8 @@ export interface WorkshopPage {
 	favourite: boolean;
 	/** The signed-in account published it. */
 	mine: boolean;
+	/** An admin hid it after a report: only its author and admins see its page, and nobody can download it. */
+	hidden: boolean;
 }
 
 /** `GET /api/workshop/items`: every listed item, most downloaded first. */
@@ -212,32 +231,51 @@ export function workshopItemHref(id: string): string {
 	return `/workshop/${id}`;
 }
 
-/** The path of one item, or of one of its actions. */
-export function itemPath(
-	id: string,
-	action?: 'download' | 'file' | 'favourite' | 'remove'
-): string {
-	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
+/** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
+export type WorkshopAction = 'download' | 'file' | 'connector' | 'favourite' | 'remove' | 'hide';
+
+/** Actions that read one version's file, the newest or a kept older one. */
+const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
+
+/** A path below an item: what it does and, for a download or a look, which version. */
+export interface ItemTarget {
+	id: string;
+	action?: WorkshopAction;
+	/** One kept version's file rather than the newest (version locking, Trevor 2026-12-18). */
+	version?: number;
 }
 
-/** The item id and action a path names, for the Worker; undefined for any other path. */
-export function parseItemPath(
-	path: string
-): { id: string; action?: 'download' | 'file' | 'favourite' | 'remove' } | undefined {
+/** The path of one item, or of one of its actions; a version only goes with an action that reads a file. */
+export function itemPath(id: string, action?: WorkshopAction, version?: number): string {
+	const at = version !== undefined && action !== undefined && VERSIONED.includes(action);
+	return `${WORKSHOP_LIST_API}/${id}${at ? `/versions/${version}` : ''}${action ? `/${action}` : ''}`;
+}
+
+/** The item id, action and version a path names, for the Worker; undefined for any other path. */
+export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove))?$/.exec(path);
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|remove|hide))?)$/.exec(
+			path
+		);
 	if (!match) return undefined;
-	const action = match[2] as 'download' | 'file' | 'favourite' | 'remove' | undefined;
+	if (match[2]) {
+		return { id: match[1], action: match[3] as WorkshopAction, version: Number(match[2]) };
+	}
+	const action = match[4] as WorkshopAction | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 
-/** Kinds that fit any game, so an item of them may name a game or none: a background fits any board. */
-export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background'];
+/**
+ * Characters that change how text reads without showing: direction overrides and isolates,
+ * and zero-width ones. A name with them could pass for another item's or another author's
+ * (security review W8, 2026-12-18), so item text never keeps them.
+ */
+const HIDDEN_CHARACTERS = /[\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
 
-/** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
+/** Plain text of at most `max` characters, without hidden characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
 	if (typeof value !== 'string') return undefined;
-	const trimmed = value.trim();
+	const trimmed = value.replace(HIDDEN_CHARACTERS, '').trim();
 	return trimmed.length <= max ? trimmed : undefined;
 }
 
@@ -250,48 +288,103 @@ function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
 	return { min, max };
 }
 
-/** Whether `file` has the shape of a `kind` file: a script is a list, the rest are objects. */
-export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
-	if (kind === 'script') return Array.isArray(file) && file.length > 0;
-	if (kind === 'art-pack') return readArtPack(file).ok;
-	if (kind === 'background') return readBackgroundFile(file).ok;
-	if (!isObject(file) || typeof file.id !== 'string') return false;
-	// A game file sets the game's parts; a game mode or special rule names the games it fits.
-	if (kind === 'game') return isObject(file.game);
-	if (kind === 'game-mode' || kind === 'special-rule') return file.game === undefined;
-	// A collection lists official characters by id and its own characters whole.
-	if (kind === 'collection') {
-		return (
-			Array.isArray(file.characters) &&
-			file.characters.every(
-				(c) => (typeof c === 'string' && c !== '') || (isObject(c) && typeof c.id === 'string')
-			)
-		);
-	}
-	return true;
+/** What the Workshop knows of one kind of item. */
+interface KindRules {
+	/** Whether a file has this kind's shape: the first check, before `checkSharedFile`. */
+	fits(file: unknown): boolean;
+	/** What Search filters an item of this kind by, read from its file. */
+	facets?(file: Record<string, unknown>): WorkshopFacets;
+	/**
+	 * It fits any game, so it may name a game or none: a background fits any board, a sound pack
+	 * any game's moments, and a laurel any seat.
+	 */
+	anyGame?: true;
+	/** The largest file a version may hold, when not `MAX_FILE`. */
+	maxChars?: number;
 }
+
+/** An object with a string `id`: what a game, mode, rule or character file is at least. */
+const hasId = (file: unknown): file is Record<string, unknown> =>
+	isObject(file) && typeof file.id === 'string';
+
+const listed = (list: unknown): WorkshopFacets =>
+	Array.isArray(list) ? { count: list.length } : {};
 
 /** A character type id as files write it. */
 const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
 
+/**
+ * Each kind's rules, one entry per kind: a new kind is one entry here (and one in each of the
+ * app's registries), never another branch in the functions that read them.
+ */
+const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
+	// A game file sets the game's parts.
+	game: { fits: (file) => hasId(file) && isObject(file.game) },
+	// A game mode or special rule names the games it fits.
+	'game-mode': { fits: (file) => hasId(file) && file.game === undefined },
+	'special-rule': { fits: (file) => hasId(file) && file.game === undefined },
+	script: { fits: (file) => Array.isArray(file) && file.length > 0 },
+	character: {
+		fits: hasId,
+		facets: (file) =>
+			typeof file.team === 'string' && TYPE_ID.test(file.team) ? { type: file.team } : {}
+	},
+	// A collection lists official characters by id and its own characters whole.
+	collection: {
+		fits: (file) =>
+			hasId(file) &&
+			Array.isArray(file.characters) &&
+			file.characters.every(
+				(c) => (typeof c === 'string' && c !== '') || (isObject(c) && typeof c.id === 'string')
+			),
+		facets: (file) => listed(file.characters)
+	},
+	'art-pack': {
+		// A Workshop pack holds its pictures, so its checksum covers them (security review W2).
+		fits: (file) => {
+			const read = readArtPack(file);
+			return read.ok && holdsItsPictures(read.pack);
+		},
+		facets: (file) => (isObject(file.pictures) ? { count: Object.keys(file.pictures).length } : {}),
+		maxChars: MAX_ART_FILE
+	},
+	background: { fits: (file) => readBackgroundFile(file).ok, anyGame: true },
+	'sound-pack': {
+		fits: (file) => readSoundPack(file).ok,
+		facets: (file) => listed(file.sounds),
+		anyGame: true
+	},
+	achievements: {
+		fits: (file) => readAchievementSet(file).ok,
+		facets: (file) => listed(file.achievements)
+	},
+	laurel: { fits: (file) => readLaurelFile(file).ok, anyGame: true },
+	'info-tokens': {
+		fits: (file) => readInfoTokenSet(file).ok,
+		facets: (file) => listed(file.cards)
+	},
+	connector: { fits: (file) => readConnectorFile(file).ok }
+};
+
+/** Whether an item of `kind` fits any game, so it may name a game or none. */
+export const fitsAnyGame = (kind: WorkshopKind): boolean => KIND_RULES[kind].anyGame === true;
+
+/** Whether `file` has the shape of a `kind` file: a script is a list, the rest are objects. */
+export function fitsKind(kind: WorkshopKind, file: unknown): boolean {
+	return KIND_RULES[kind].fits(file);
+}
+
 /** What Search filters `file` by: a character's type, a collection's or art pack's size. */
 export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
-	if (!isObject(file)) return {};
-	if (kind === 'character' && typeof file.team === 'string' && TYPE_ID.test(file.team)) {
-		return { type: file.team };
-	}
-	if (kind === 'collection' && Array.isArray(file.characters)) {
-		return { count: file.characters.length };
-	}
-	if (kind === 'art-pack' && isObject(file.pictures)) {
-		return { count: Object.keys(file.pictures).length };
-	}
-	return {};
+	const facets = KIND_RULES[kind].facets;
+	return facets && isObject(file) ? facets(file) : {};
 }
 
 /**
  * The publish request in `body`, checked; undefined when any part is missing or wrong. The
- * file's own contents are the app's to check when it opens: here only its shape and size.
+ * file's contents are read by the app's own checks too: the app before publishing and before
+ * the Library, the Worker before it stores it (`worker/workshop-check.ts`). Here only its shape
+ * and size.
  */
 export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!isObject(body)) return undefined;
@@ -309,7 +402,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (
 		kind === 'game'
 			? game !== undefined
-			: GAME_OPTIONAL_KINDS.includes(kind)
+			: fitsAnyGame(kind)
 				? game !== undefined && !gameValid
 				: !gameValid
 	) {
@@ -322,7 +415,9 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!Array.isArray(tags) || tags.length > MAX_TAGS || new Set(tags).size !== tags.length) {
 		return undefined;
 	}
-	if (!tags.every((tag) => (WORKSHOP_TAGS as readonly unknown[]).includes(tag))) return undefined;
+	if (!kind || !tags.every((tag) => (tagsOf(kind) as readonly unknown[]).includes(tag))) {
+		return undefined;
+	}
 
 	const needs = body.needs;
 	if (!Array.isArray(needs) || needs.length > MAX_NEEDS || !needs.every(isItemId)) {

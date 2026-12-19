@@ -7,6 +7,7 @@
  */
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
+import type { RuleToken } from '#lib/core/model/game-rule.ts';
 import type { GameVersion } from './games.ts';
 import type { CAMPAIGN_ENDS, LinkValue, SectionValue } from './setup-spec.ts';
 
@@ -54,6 +55,8 @@ export type BetweenGamesRule = SectionValue<'betweenGames'>;
 export type TravellersRule = SectionValue<'travellers'>;
 export type SeatsRule = SectionValue<'seats'>;
 export type DeathsRule = SectionValue<'deaths'>;
+
+export type { RuleToken };
 
 export type CampaignEnd = (typeof CAMPAIGN_ENDS)[number];
 
@@ -197,6 +200,14 @@ export interface SpecialRule {
 	setup: RuleSetup;
 	/** What the rule does in play, as a rules block (`FileRules`). */
 	rules?: FileRules;
+	/**
+	 * The rule group it belongs to (M103, Trevor 2026-12-18: Fabled and Loric become rule files):
+	 * the id of a type each game it names runs as a rule (`role: 'rule'`), such as Blood on the
+	 * Clocktower's `fabled` or `loric`. A rule with no group is a plain special rule.
+	 */
+	group?: string;
+	/** How the rule shows as a token on the board, as a Fabled or Loric does (`rule-token.ts`). */
+	token?: RuleToken;
 }
 
 /**
@@ -217,6 +228,8 @@ export interface GameFile {
 	about?: string;
 	/** Goes up with every change to the game; a mode names the version it was written for. */
 	version: number;
+	/** Where New game lists it, in the author's own words (`readCategories`). */
+	categories?: string[];
 	unconfirmed?: FileSection[];
 	game: GameParts;
 	setup: ModeSetup;

@@ -30,15 +30,26 @@ export async function storytellerGames(): Promise<StorytellerGames> {
 }
 
 /** Where a game is up to: the board's phase (gamePhase), so the list and the board agree. */
-export function gameStageText(gameId: GameId, days: number, ended: boolean): string {
+export function gameStageText(
+	gameId: GameId,
+	days: number,
+	ended: boolean,
+	dayFirst = false
+): string {
 	const phase = gamePhase(days, {
 		begun: gameStarts.read(gameId) !== undefined,
-		nightUnderway: nightUnderway(nightViews.read(gameId), days, ended)
+		nightUnderway: nightUnderway(nightViews.read(gameId), days, ended),
+		dayFirst
 	});
 	return phase.kind === 'setup' ? 'Setting up' : phaseText(phase);
 }
 
 /** "Day 2 · 8 seats": a game's stage and seats, as its row says them. */
-export function storytellerGameLine(gameId: GameId, days: number, seats: number): string {
-	return `${gameStageText(gameId, days, false)} · ${seats} seats`;
+export function storytellerGameLine(
+	gameId: GameId,
+	days: number,
+	seats: number,
+	dayFirst = false
+): string {
+	return `${gameStageText(gameId, days, false, dayFirst)} · ${seats} seats`;
 }

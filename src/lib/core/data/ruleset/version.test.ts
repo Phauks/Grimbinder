@@ -2,7 +2,9 @@
  * Each ruleset's version goes up whenever its file changes (Trevor, 2026-12-17: "modes will need
  * to be verified against a version number of the game, in case there are updates"), so a mode
  * written for one version of a game can tell when the game has changed since. The file of each
- * version is pinned here by its hash.
+ * version is pinned here by its hash. A game's categories (Trevor, 2026-12-17: "allow games to be
+ * categorized") say where it is listed, not how it plays, so they are left out of the hash and
+ * changing them needs no new version.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -21,22 +23,33 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		3: 'b412e96bde4e8213',
 		4: '10ab7333ff234e51',
 		5: 'a82087eadc256401',
-		6: 'd19ba2c4714f98ea'
+		6: 'd19ba2c4714f98ea',
+		7: '453209a2d9a1f1de',
+		8: '3bfbc14df525c4ff',
+		9: 'e3657577a482816c'
 	},
-	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64' },
-	werewolf: { 1: '0321d63db9492992', 2: '33d35395a5b6cd04', 3: '886d3ad2f7b66076' },
+	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64', 3: '501474b7ee695115' },
+	werewolf: {
+		1: '0321d63db9492992',
+		2: '33d35395a5b6cd04',
+		3: '886d3ad2f7b66076',
+		4: '407ac9f02b57a1e6',
+		5: '74234b2542862d83'
+	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
 		2: '5a6e1702810ecdb1',
 		3: 'f00b4932b5c71494',
 		4: 'babb9361875802a7',
-		5: '1477edbe0cdfc29a'
+		5: '1477edbe0cdfc29a',
+		6: '08aa483959b19787',
+		7: 'c38abb121eb598b2'
 	}
 };
 
 function fileHash(id: string): string {
 	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8').replace(
-		/^\t"about": .*,\n/m,
+		/^\t"(about|categories)": .*,\n/gm,
 		''
 	);
 	return createHash('sha256').update(text).digest('hex').slice(0, 16);

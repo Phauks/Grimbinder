@@ -204,9 +204,7 @@
 	 * marked in Earlier days with their own Show to player. Drunk or poisoned is read now, when
 	 * they are given ("Droisoning only affects the receiving of information").
 	 */
-	const delay = $derived(
-		infoDelayOf(ruleSources(game, characters, playedRules(grimoire.game.gameId)))
-	);
+	const delay = $derived(infoDelayOf(ruleSources(game, characters, playedRules(grimoire.game))));
 	const delayed = $derived(
 		!!delay && holder !== undefined && delaysDayInfo(game, holder, characters, delay)
 	);

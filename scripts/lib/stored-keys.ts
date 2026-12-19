@@ -31,11 +31,17 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: "players' feedback, which the room writes to the account (kind feedback)"
 	},
+	'grim-games:custom-games:v1': { home: 'synced', why: 'games made or added (kind game-file)' },
+	'grim-games:custom-modes:v1': { home: 'synced', why: 'game modes added (kind game-file)' },
+	'grim-games:custom-rules:v1': { home: 'synced', why: 'special rules added (kind game-file)' },
 
 	// ---- One saved game's own state ----
 	'grim-games:bank-copies:v1:*': { home: 'game', why: "a game's reminder bank copies" },
 	'grim-games:game-end-dismissed:v1:*': { home: 'game', why: "a game's dismissed end prompt" },
-	'grim-games:game-mode:v2:*': { home: 'game', why: 'the game mode a game started with' },
+	'grim-games:game-mode:v4:*': {
+		home: 'game',
+		why: 'the game modes a game started with'
+	},
 	'grim-games:game-settings:v1:*': { home: 'game', why: "a game's table settings" },
 	'grim-games:game-start:v1:*': { home: 'game', why: 'when a game started' },
 	'grim-games:mode-deal:v1:*': { home: 'game', why: "a game mode's deal in progress" },
@@ -76,21 +82,42 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:achievement-sets:v1': {
+		home: 'device',
+		why: 'achievement sets added to the Library from the Workshop or a file'
+	},
+	'grim-games:achievements-shown:v1': {
+		home: 'device',
+		why: 'which earned achievements this device shows on the profile'
+	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
+	'grim-games:kept-transcripts:v1': {
+		home: 'device',
+		why: 'transcript lines this device heard, kept after a game only when the Storyteller chose'
+	},
 	'grim-games:character-art:v1': {
 		home: 'device',
 		why: 'the art pack this device shows (Trevor, 2026-12-17: per device)'
 	},
 	'grim-games:character-lab:v1': { home: 'device', why: "an admin's Character Lab bench" },
 	'grim-games:checked-characters:v1': { home: 'device', why: 'a setup in progress' },
+	'grim-games:laurels:v1': {
+		home: 'device',
+		why: 'laurels added to the Library from the Workshop or a file'
+	},
 	'grim-games:setup-selection': { home: 'device', why: 'a setup in progress' },
 	'grim-games:cheese-thief-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:cheese-thief-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:fake-artist-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:election-play-on:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:favourite-games:v1': { home: 'device', why: 'games starred on this device' },
 	'grim-games:fake-artist-setup:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:table-records:v1': {
+		home: 'device',
+		why: 'records of word, table and election games ended here, for History'
+	},
 	'grim-games:imposter-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:imposter-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:insider-game:v1': { home: 'device', why: 'a game being played' },
@@ -98,6 +125,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:one-night-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:one-night-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:spyfall-game:v1': { home: 'device', why: 'a game being played' },
+	'grim-games:room-needs:answered': {
+		home: 'device',
+		why: "this tab's answers about a room's Workshop items, for the session"
+	},
 	'grim-games:spyfall-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:undercover-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
@@ -108,6 +139,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:undercover-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:werewords-game:v1': { home: 'device', why: 'a game being played' },
 	'grim-games:werewords-setup:v1': { home: 'device', why: 'last options on this device' },
+	'grim-games:connectors:library:v1': {
+		home: 'device',
+		why: 'connectors added from the Workshop, on this device until Workshop items sync'
+	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:draw-lock:': { home: 'device', why: "this device's draw PIN" },
@@ -119,6 +154,8 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:library-closed-folders': { home: 'device', why: 'folders folded on this screen' },
 	'grim-games:library-collections-before-sync': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:library-collections-linked': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:game-files-before-sync': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:game-files-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:library-labels-before-sync': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:library-labels-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:library-preview': { home: 'device', why: "the Library's preview on this screen" },
@@ -134,19 +171,36 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:push-uses': { home: 'device', why: "this device's push subscription" },
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
+	'grim-games:recordings:v1': {
+		home: 'device',
+		why: 'listen keys for call recordings heard on this device (test builds)'
+	},
 	'grim-games:scratch-pad-shape': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scratch-sizes': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scripts:quick-play': { home: 'device', why: 'the script last played here' },
 	'grim-games:scripts:source': { home: 'device', why: "Search's source on this screen" },
 	'grim-games:scripts:sources': { home: 'device', why: "Search's sources on this screen" },
 	'grim-games:search:kind:v1': { home: 'device', why: "Search's kind on this screen" },
+	'grim-games:info-tokens:game:v1': { home: 'device', why: "Info tokens' game on this screen" },
 	'grim-games:settings-linked': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games-sounds': {
+		home: 'device',
+		why: 'sound packs, recordings inside; not synced yet (too large for a settings doc)'
+	},
+	'grim-games:table-plays:v1': {
+		home: 'device',
+		why: 'games without a board still going on this device'
+	},
 	'grim-games:showcase:v1': { home: 'device', why: "the Features page's demo game" },
 	'grim-games:stale-build-reload': { home: 'device', why: "the app's update bookkeeping" },
 	'grim-games:sync-kinds:v1': { home: 'device', why: 'what this device syncs' },
 	'grim-games:table-hidden:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:table-widths:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:test-room:v2': { home: 'device', why: "an admin's test room" },
+	'grim-games:item-tests:v1': {
+		home: 'device',
+		why: "own games' and modes' tests (M100), until they publish with their item on the Workshop"
+	},
 	'grim-games:update-checked': { home: 'device', why: "the app's update bookkeeping" }
 };
 
@@ -156,13 +210,11 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
  * only shrinks: a new key goes in `STORED_KEYS`, never here.
  */
 export const SYNC_TODO: Record<string, string> = {
-	'grim-games:custom-games:v1': 'game files',
-	'grim-games:custom-modes:v1': 'game files',
-	'grim-games:custom-rules:v1': 'game files',
-	'grim-games:campaigns:v1': 'game files',
-	'grim-games:town-groups:v1': 'game files',
+	'grim-games:campaigns:v1': 'saved games',
+	'grim-games:town-groups:v1': 'saved games',
 	'grim-games:characters': 'characters and tokens',
 	'grim-games:info-tokens': 'characters and tokens',
+	'grim-games:info-token-sets:v1': 'characters and tokens',
 	'grim-games:ended-games:v1': 'history',
 	'grim-games:game-results:v1': 'history',
 	'grim-games:player-names:v1': 'history',

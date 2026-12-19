@@ -116,9 +116,9 @@ export function isMadeSound(id: unknown): id is MadeSound {
 	return (MADE_SOUNDS as readonly unknown[]).includes(id);
 }
 
-/** A sound the game can play, made or recorded. */
+/** A sound the game can play: made, one of the app's recordings, or a sound pack's. */
 export function isGameSound(id: unknown): id is string {
-	return isMadeSound(id) || (typeof id === 'string' && !!boardSound(id));
+	return isMadeSound(id) || (typeof id === 'string' && !!boardSound(id)) || isPackSoundId(id);
 }
 
 /** Every sound, made first, as the drop-downs list them. */
@@ -156,7 +156,26 @@ export const DEFAULT_MOMENT_SOUNDS: Readonly<Record<SoundMoment, MomentSound>> =
 	gameEnd: 'remembrance-bells'
 };
 
-/** Each moment's sound as stored; an unknown sound becomes the default. */
+/** How a pack's sound is named wherever a sound is chosen: `pack:<pack id>:<sound id>`. */
+export const packSoundId = (packId: string, soundId: string): string => `pack:${packId}:${soundId}`;
+
+/** Whether an id names a pack's sound, installed or not. */
+export function isPackSoundId(id: unknown): id is string {
+	return typeof id === 'string' && /^pack:[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9-]*$/.test(id);
+}
+
+/** The pack and sound an id names. */
+export function parsePackSoundId(id: string): { pack: string; sound: string } | undefined {
+	if (!isPackSoundId(id)) return undefined;
+	const [, pack, sound] = id.split(':');
+	return { pack, sound };
+}
+
+/**
+ * Each moment's sound as stored; an unknown sound becomes the default. A pack's sound is kept
+ * even while its pack isn't on this device (`sound-pack.ts`): playing it then plays the
+ * moment's default.
+ */
 export function parseMomentSounds(raw: unknown): Record<SoundMoment, MomentSound> {
 	const stored = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
 	const sounds = { ...DEFAULT_MOMENT_SOUNDS };

@@ -1,7 +1,8 @@
 /**
  * The mode file on the Mode builder, kept on this device on every change, as the Character
  * builder keeps its character. `editing` is the id of the custom mode or rule it was opened
- * from, so Save replaces that one and Delete removes it. The key carries a version; a stored
+ * from, so Save replaces that one and Delete removes it. `tests` is its tests file (M100), kept
+ * beside the file as a Workshop item keeps it. The key carries a version; a stored
  * draft that no longer reads starts again empty.
  */
 import { emptyFile } from '#lib/core/modes/index.ts';
@@ -12,6 +13,8 @@ const KEY = 'grim-games:mode-builder:v1';
 export interface ModeDraft {
 	file: Record<string, unknown>;
 	editing?: string;
+	/** Its tests file as written; left out when it has none. */
+	tests?: unknown;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -19,9 +22,19 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 
 function parse(raw: unknown): ModeDraft {
 	if (!isObject(raw) || !isObject(raw.file)) return { file: emptyFile() };
-	return typeof raw.editing === 'string'
-		? { file: raw.file, editing: raw.editing }
-		: { file: raw.file };
+	return {
+		file: raw.file,
+		...(typeof raw.editing === 'string' ? { editing: raw.editing } : {}),
+		...(raw.tests === undefined ? {} : { tests: raw.tests })
+	};
+}
+
+/** The draft with one optional field set, or left out when undefined. */
+function withField<K extends 'editing' | 'tests'>(d: ModeDraft, key: K, value: ModeDraft[K]) {
+	const next: ModeDraft = { ...d };
+	if (value === undefined) delete next[key];
+	else next[key] = value;
+	return next;
 }
 
 let draft = $state.raw<ModeDraft>(readParsed(KEY, parse));
@@ -43,7 +56,10 @@ export const modeDraft = {
 		set(next);
 	},
 	setEditing(id: string | undefined) {
-		set(id ? { ...draft, editing: id } : { file: draft.file });
+		set(withField(draft, 'editing', id));
+	},
+	setTests(tests: unknown) {
+		set(withField(draft, 'tests', tests));
 	},
 	clear() {
 		set({ file: emptyFile() });
@@ -55,6 +71,7 @@ export function isEmptyDraft(d: ModeDraft): boolean {
 	const f = d.file;
 	return (
 		!d.editing &&
+		d.tests === undefined &&
 		!f.id &&
 		!f.name &&
 		(!isObject(f.setup) || Object.keys(f.setup).length === 0) &&

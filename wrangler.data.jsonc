@@ -14,6 +14,8 @@
 		"head_sampling_rate": 1,
 		"logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true }
 	},
+	// The Workshop's files (Trevor, 2026-12-18: "workshop in R2"): rows stay in its object.
+	"r2_buckets": [{ "binding": "WORKSHOP_FILES", "bucket_name": "grim-games-workshop" }],
 	"durable_objects": {
 		"bindings": [
 			{ "name": "ACCOUNT_USERS", "class_name": "AccountUser" },
@@ -29,7 +31,10 @@
 			{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" },
 			{ "name": "GAME_LEDGER", "class_name": "GameLedger" },
 			// Published games, modes, rules, scripts and characters (worker/workshop.ts).
-			{ "name": "WORKSHOPS", "class_name": "Workshop" }
+			{ "name": "WORKSHOPS", "class_name": "Workshop" },
+			// Games scheduled ahead, and the lists that show them (worker/schedule.ts).
+			{ "name": "SCHEDULED_GAMES", "class_name": "ScheduledGame" },
+			{ "name": "SCHEDULE_LISTS", "class_name": "ScheduleList" }
 		]
 	},
 	"migrations": [
@@ -47,6 +52,7 @@
 		{ "tag": "v3", "new_sqlite_classes": ["AccountDirectory"] },
 		{ "tag": "v4", "new_sqlite_classes": ["FriendGroup"] },
 		{ "tag": "v5", "new_sqlite_classes": ["GameLedger"] },
-		{ "tag": "v6", "new_sqlite_classes": ["Workshop"] }
+		{ "tag": "v6", "new_sqlite_classes": ["Workshop"] },
+		{ "tag": "v7", "new_sqlite_classes": ["ScheduledGame", "ScheduleList"] }
 	]
 }

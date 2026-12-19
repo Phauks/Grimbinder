@@ -50,7 +50,7 @@ export const LATE_PLAYER_DECIDERS: Deciders<'AddLatePlayer'> = {
 		let added = game.nightOrderOverrides.length;
 		for (const change of command.changes) {
 			const seat = seatOf(game, change.seatId);
-			const character = seatableCharacter(ctx, change.characterId);
+			const character = seatableCharacter(game, ctx, change.characterId);
 			const tile = tiles.find((t) => t.drawnBySeat === seat.seatId);
 			if (tile) {
 				events.push({
@@ -113,8 +113,8 @@ export const LATE_PLAYER_DECIDERS: Deciders<'AddLatePlayer'> = {
 		/** The tiles still in the bag become `specs`, keeping each tile that already matches. */
 		function refill(inBag: Tile[], specs: readonly TileSpec[]): GameEvent[] {
 			const wanted = specs.map((spec) => {
-				const shows = seatableCharacter(ctx, spec.shows).id;
-				const grimoire = seatableCharacter(ctx, spec.grimoire).id;
+				const shows = seatableCharacter(game, ctx, spec.shows).id;
+				const grimoire = seatableCharacter(game, ctx, spec.grimoire).id;
 				const reminders = (spec.reminders ?? []).map((r) => {
 					const source = characterOf(ctx, r.characterId);
 					if (!isKnownReminder(source, r.label)) {

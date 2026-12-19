@@ -8,7 +8,7 @@
 	 * someone's friend code (plan F12). Waits while the session is checked, and says when the
 	 * app is offline. The page mounts `PrivacyConsent` once, beside it.
 	 */
-	let { notice = '' }: { notice?: string } = $props();
+	let { notice = '', bare = false }: { notice?: string; bare?: boolean } = $props();
 </script>
 
 <div class="panel">
@@ -18,7 +18,7 @@
 		{#if account.status === 'offline'}
 			<p class="muted">{t('account.signIn.offline')}</p>
 		{/if}
-		<SignInForm {notice} />
+		<SignInForm {notice} {bare} />
 	{/if}
 </div>
 

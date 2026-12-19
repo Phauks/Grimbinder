@@ -12,6 +12,8 @@ import ph_arrow_clockwise_fill from '~icons/ph/arrow-clockwise-fill';
 import ph_arrow_counter_clockwise_fill from '~icons/ph/arrow-counter-clockwise-fill';
 import ph_arrow_down_fill from '~icons/ph/arrow-down-fill';
 import ph_arrow_left_fill from '~icons/ph/arrow-left-fill';
+import ph_arrow_line_left_fill from '~icons/ph/arrow-line-left-fill';
+import ph_arrow_line_right_fill from '~icons/ph/arrow-line-right-fill';
 import ph_arrow_right_fill from '~icons/ph/arrow-right-fill';
 import ph_arrow_square_out_fill from '~icons/ph/arrow-square-out-fill';
 import ph_arrow_u_down_left_fill from '~icons/ph/arrow-u-down-left-fill';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_fill from '~icons/ph/arrow-u-up-right-fill';
 import ph_arrow_up_fill from '~icons/ph/arrow-up-fill';
 import ph_arrows_down_up_fill from '~icons/ph/arrows-down-up-fill';
 import ph_arrows_in_fill from '~icons/ph/arrows-in-fill';
+import ph_arrows_in_line_horizontal_fill from '~icons/ph/arrows-in-line-horizontal-fill';
 import ph_arrows_left_right_fill from '~icons/ph/arrows-left-right-fill';
 import ph_arrows_out_fill from '~icons/ph/arrows-out-fill';
 import ph_arrows_out_cardinal_fill from '~icons/ph/arrows-out-cardinal-fill';
+import ph_arrows_out_line_horizontal_fill from '~icons/ph/arrows-out-line-horizontal-fill';
 import ph_arrows_split_fill from '~icons/ph/arrows-split-fill';
 import ph_bag_simple_fill from '~icons/ph/bag-simple-fill';
 import ph_beer_bottle_fill from '~icons/ph/beer-bottle-fill';
@@ -101,6 +105,7 @@ import ph_flag_fill from '~icons/ph/flag-fill';
 import ph_flask_fill from '~icons/ph/flask-fill';
 import ph_floppy_disk_fill from '~icons/ph/floppy-disk-fill';
 import ph_flower_fill from '~icons/ph/flower-fill';
+import ph_flower_lotus_fill from '~icons/ph/flower-lotus-fill';
 import ph_folder_fill from '~icons/ph/folder-fill';
 import ph_folder_open_fill from '~icons/ph/folder-open-fill';
 import ph_folder_simple_fill from '~icons/ph/folder-simple-fill';
@@ -159,6 +164,7 @@ import ph_map_pin_fill from '~icons/ph/map-pin-fill';
 import ph_map_trifold_fill from '~icons/ph/map-trifold-fill';
 import ph_mask_happy_fill from '~icons/ph/mask-happy-fill';
 import ph_mask_sad_fill from '~icons/ph/mask-sad-fill';
+import ph_medal_fill from '~icons/ph/medal-fill';
 import ph_megaphone_fill from '~icons/ph/megaphone-fill';
 import ph_megaphone_simple_fill from '~icons/ph/megaphone-simple-fill';
 import ph_microphone_fill from '~icons/ph/microphone-fill';
@@ -182,8 +188,10 @@ import ph_pencil_simple_fill from '~icons/ph/pencil-simple-fill';
 import ph_pencil_simple_line_fill from '~icons/ph/pencil-simple-line-fill';
 import ph_person_simple_walk_fill from '~icons/ph/person-simple-walk-fill';
 import ph_phone_x_fill from '~icons/ph/phone-x-fill';
+import ph_plant_fill from '~icons/ph/plant-fill';
 import ph_play_fill from '~icons/ph/play-fill';
 import ph_play_circle_fill from '~icons/ph/play-circle-fill';
+import ph_plugs_connected_fill from '~icons/ph/plugs-connected-fill';
 import ph_plus_fill from '~icons/ph/plus-fill';
 import ph_plus_circle_fill from '~icons/ph/plus-circle-fill';
 import ph_plus_square_fill from '~icons/ph/plus-square-fill';
@@ -250,6 +258,7 @@ import ph_trash_fill from '~icons/ph/trash-fill';
 import ph_trash_simple_fill from '~icons/ph/trash-simple-fill';
 import ph_tree_fill from '~icons/ph/tree-fill';
 import ph_triangle_fill from '~icons/ph/triangle-fill';
+import ph_trophy_fill from '~icons/ph/trophy-fill';
 import ph_umbrella_fill from '~icons/ph/umbrella-fill';
 import ph_upload_simple_fill from '~icons/ph/upload-simple-fill';
 import ph_user_fill from '~icons/ph/user-fill';
@@ -287,6 +296,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-fill': ph_arrow_counter_clockwise_fill,
 	'ph:arrow-down-fill': ph_arrow_down_fill,
 	'ph:arrow-left-fill': ph_arrow_left_fill,
+	'ph:arrow-line-left-fill': ph_arrow_line_left_fill,
+	'ph:arrow-line-right-fill': ph_arrow_line_right_fill,
 	'ph:arrow-right-fill': ph_arrow_right_fill,
 	'ph:arrow-square-out-fill': ph_arrow_square_out_fill,
 	'ph:arrow-u-down-left-fill': ph_arrow_u_down_left_fill,
@@ -295,9 +306,11 @@ const icons: IconMap = {
 	'ph:arrow-up-fill': ph_arrow_up_fill,
 	'ph:arrows-down-up-fill': ph_arrows_down_up_fill,
 	'ph:arrows-in-fill': ph_arrows_in_fill,
+	'ph:arrows-in-line-horizontal-fill': ph_arrows_in_line_horizontal_fill,
 	'ph:arrows-left-right-fill': ph_arrows_left_right_fill,
 	'ph:arrows-out-fill': ph_arrows_out_fill,
 	'ph:arrows-out-cardinal-fill': ph_arrows_out_cardinal_fill,
+	'ph:arrows-out-line-horizontal-fill': ph_arrows_out_line_horizontal_fill,
 	'ph:arrows-split-fill': ph_arrows_split_fill,
 	'ph:bag-simple-fill': ph_bag_simple_fill,
 	'ph:beer-bottle-fill': ph_beer_bottle_fill,
@@ -376,6 +389,7 @@ const icons: IconMap = {
 	'ph:flask-fill': ph_flask_fill,
 	'ph:floppy-disk-fill': ph_floppy_disk_fill,
 	'ph:flower-fill': ph_flower_fill,
+	'ph:flower-lotus-fill': ph_flower_lotus_fill,
 	'ph:folder-fill': ph_folder_fill,
 	'ph:folder-open-fill': ph_folder_open_fill,
 	'ph:folder-simple-fill': ph_folder_simple_fill,
@@ -434,6 +448,7 @@ const icons: IconMap = {
 	'ph:map-trifold-fill': ph_map_trifold_fill,
 	'ph:mask-happy-fill': ph_mask_happy_fill,
 	'ph:mask-sad-fill': ph_mask_sad_fill,
+	'ph:medal-fill': ph_medal_fill,
 	'ph:megaphone-fill': ph_megaphone_fill,
 	'ph:megaphone-simple-fill': ph_megaphone_simple_fill,
 	'ph:microphone-fill': ph_microphone_fill,
@@ -457,8 +472,10 @@ const icons: IconMap = {
 	'ph:pencil-simple-line-fill': ph_pencil_simple_line_fill,
 	'ph:person-simple-walk-fill': ph_person_simple_walk_fill,
 	'ph:phone-x-fill': ph_phone_x_fill,
+	'ph:plant-fill': ph_plant_fill,
 	'ph:play-fill': ph_play_fill,
 	'ph:play-circle-fill': ph_play_circle_fill,
+	'ph:plugs-connected-fill': ph_plugs_connected_fill,
 	'ph:plus-fill': ph_plus_fill,
 	'ph:plus-circle-fill': ph_plus_circle_fill,
 	'ph:plus-square-fill': ph_plus_square_fill,
@@ -525,6 +542,7 @@ const icons: IconMap = {
 	'ph:trash-simple-fill': ph_trash_simple_fill,
 	'ph:tree-fill': ph_tree_fill,
 	'ph:triangle-fill': ph_triangle_fill,
+	'ph:trophy-fill': ph_trophy_fill,
 	'ph:umbrella-fill': ph_umbrella_fill,
 	'ph:upload-simple-fill': ph_upload_simple_fill,
 	'ph:user-fill': ph_user_fill,

@@ -1,7 +1,7 @@
 /**
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
- * history (worker/game-ledger.ts) and the Workshop (worker/workshop.ts), for production and every preview of the app (worker/shared-data.ts). Live rooms and
+ * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts) and scheduled games (worker/schedule.ts), for production and every preview of the app (worker/shared-data.ts). Live rooms and
  * the script mirror stay in each build: a room only lasts one game and its protocol can
  * differ between builds, and the mirror is a cache.
  *
@@ -24,6 +24,7 @@ import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
 import { GameLedger } from './game-ledger.ts';
 import { Workshop } from './workshop.ts';
+import { ScheduledGame, ScheduleList } from './schedule.ts';
 
 export {
 	AccountDirectory,
@@ -34,6 +35,8 @@ export {
 	FriendGroup,
 	GameLedger,
 	ReportBox,
+	ScheduledGame,
+	ScheduleList,
 	SharedScript,
 	Workshop
 };
@@ -45,6 +48,9 @@ type DataEnv = Omit<AccountEnv, 'DATA'> &
 		FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
 		GAME_LEDGER: DurableObjectNamespace<GameLedger>;
 		WORKSHOPS: DurableObjectNamespace<Workshop>;
+		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
+		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
+		WORKSHOP_FILES: R2Bucket;
 	};
 
 /** Each kind's class, and its object by key. */
@@ -61,7 +67,15 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 	friends: [FriendBook, (env, key) => env.FRIEND_BOOKS.get(env.FRIEND_BOOKS.idFromName(key))],
 	groups: [FriendGroup, (env, key) => env.FRIEND_GROUPS.get(env.FRIEND_GROUPS.idFromName(key))],
 	ledger: [GameLedger, (env, key) => env.GAME_LEDGER.get(env.GAME_LEDGER.idFromName(key))],
-	workshop: [Workshop, (env, key) => env.WORKSHOPS.get(env.WORKSHOPS.idFromName(key))]
+	workshop: [Workshop, (env, key) => env.WORKSHOPS.get(env.WORKSHOPS.idFromName(key))],
+	schedule: [
+		ScheduledGame,
+		(env, key) => env.SCHEDULED_GAMES.get(env.SCHEDULED_GAMES.idFromName(key))
+	],
+	'schedule-list': [
+		ScheduleList,
+		(env, key) => env.SCHEDULE_LISTS.get(env.SCHEDULE_LISTS.idFromName(key))
+	]
 };
 
 /** The methods the app may call on each kind of object: its own, not the runtime's. */

@@ -14,7 +14,7 @@
  * Base scripts keep their own order (the article says they predate it), so nothing sorts a
  * script automatically; this is for tools that build or tidy a script.
  */
-import { CHARACTER_TYPES, type Character } from './types.ts';
+import { CHARACTER_TYPES, type Character, type CharacterType } from './types.ts';
 
 /** The article's phrases, in order. Each is its own rank. */
 export const SORT_ORDER_PHRASES: readonly string[] = [
@@ -76,13 +76,17 @@ export function sortOrderRank(ability: string): number {
 	return best === -1 ? SORT_ORDER_PHRASES.length : best;
 }
 
-/** Compares two characters in TPI's Sort Order. */
+/**
+ * Compares two characters in TPI's Sort Order. `types` is the type order: Clocktower's, or
+ * another game's own types (Werewolf's Villagers before its Werewolves).
+ */
 export function compareSortOrder(
 	a: Pick<Character, 'type' | 'ability' | 'name'>,
-	b: Pick<Character, 'type' | 'ability' | 'name'>
+	b: Pick<Character, 'type' | 'ability' | 'name'>,
+	types: readonly CharacterType[] = CHARACTER_TYPES
 ): number {
 	return (
-		CHARACTER_TYPES.indexOf(a.type) - CHARACTER_TYPES.indexOf(b.type) ||
+		types.indexOf(a.type) - types.indexOf(b.type) ||
 		sortOrderRank(a.ability) - sortOrderRank(b.ability) ||
 		a.ability.length - b.ability.length ||
 		a.name.length - b.name.length ||
@@ -92,7 +96,8 @@ export function compareSortOrder(
 
 /** A copy of the characters in TPI's Sort Order. */
 export function sortByStandardOrder<C extends Pick<Character, 'type' | 'ability' | 'name'>>(
-	characters: readonly C[]
+	characters: readonly C[],
+	types: readonly CharacterType[] = CHARACTER_TYPES
 ): C[] {
-	return [...characters].sort(compareSortOrder);
+	return [...characters].sort((a, b) => compareSortOrder(a, b, types));
 }

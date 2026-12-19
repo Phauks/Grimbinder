@@ -1,32 +1,41 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 5,
+	"version": 7,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
+	"categories": ["Execution games"],
 	"terms": {
 		"host": "Moderator",
 		"elimination": "Execution",
+		"eliminate": "Execute",
+		"eliminated": "executed",
 		"role": "Role",
 		"board": "Grimoire"
 	},
 	"types": [
-		{ "id": "townsfolk", "one": "Villager", "many": "Villagers", "alignment": "good" },
+		{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 		{
-			"id": "minion",
+			"id": "werewolf-team",
 			"one": "Werewolf team",
 			"many": "Werewolf team",
 			"alignment": "evil",
-			"shownWith": "demon"
+			"shownWith": "werewolf"
 		},
-		{ "id": "demon", "one": "Werewolf", "many": "Werewolves", "alignment": "evil" },
-		{ "id": "outsider", "one": "Vampire", "many": "Vampires", "alignment": "vampires" }
+		{
+			"id": "werewolf",
+			"one": "Werewolf",
+			"many": "Werewolves",
+			"alignment": "evil",
+			"nightKill": true
+		},
+		{ "id": "vampire", "one": "Vampire", "many": "Vampires", "alignment": "vampires" }
 	],
 	"alignments": [
 		{
 			"id": "good",
 			"name": "Villagers",
 			"informed": false,
-			"win": [{ "eliminatedTag": "demon" }, { "eliminatedTag": "outsider" }]
+			"win": [{ "eliminatedTag": "werewolf" }, { "eliminatedTag": "vampire" }]
 		},
 		{ "id": "evil", "name": "Werewolves", "informed": true, "win": [{ "matchesOthers": true }] },
 		{
@@ -34,9 +43,9 @@
 			"name": "Vampires",
 			"informed": true,
 			"win": [
-				{ "eliminatedTag": "townsfolk" },
-				{ "eliminatedTag": "minion" },
-				{ "eliminatedTag": "demon" }
+				{ "eliminatedTag": "villager" },
+				{ "eliminatedTag": "werewolf-team" },
+				{ "eliminatedTag": "werewolf" }
 			]
 		}
 	],
@@ -45,16 +54,16 @@
 		"min": 6,
 		"max": 15,
 		"counts": {
-			"6": { "townsfolk": 5, "minion": 0, "demon": 1, "outsider": 0 },
-			"7": { "townsfolk": 6, "minion": 0, "demon": 1, "outsider": 0 },
-			"8": { "townsfolk": 7, "minion": 0, "demon": 1, "outsider": 0 },
-			"9": { "townsfolk": 7, "minion": 0, "demon": 2, "outsider": 0 },
-			"10": { "townsfolk": 8, "minion": 0, "demon": 2, "outsider": 0 },
-			"11": { "townsfolk": 9, "minion": 0, "demon": 2, "outsider": 0 },
-			"12": { "townsfolk": 9, "minion": 0, "demon": 3, "outsider": 0 },
-			"13": { "townsfolk": 10, "minion": 0, "demon": 3, "outsider": 0 },
-			"14": { "townsfolk": 11, "minion": 0, "demon": 3, "outsider": 0 },
-			"15": { "townsfolk": 12, "minion": 0, "demon": 3, "outsider": 0 }
+			"6": { "villager": 5, "werewolf-team": 0, "werewolf": 1, "vampire": 0 },
+			"7": { "villager": 6, "werewolf-team": 0, "werewolf": 1, "vampire": 0 },
+			"8": { "villager": 7, "werewolf-team": 0, "werewolf": 1, "vampire": 0 },
+			"9": { "villager": 7, "werewolf-team": 0, "werewolf": 2, "vampire": 0 },
+			"10": { "villager": 8, "werewolf-team": 0, "werewolf": 2, "vampire": 0 },
+			"11": { "villager": 9, "werewolf-team": 0, "werewolf": 2, "vampire": 0 },
+			"12": { "villager": 9, "werewolf-team": 0, "werewolf": 3, "vampire": 0 },
+			"13": { "villager": 10, "werewolf-team": 0, "werewolf": 3, "vampire": 0 },
+			"14": { "villager": 11, "werewolf-team": 0, "werewolf": 3, "vampire": 0 },
+			"15": { "villager": 12, "werewolf-team": 0, "werewolf": 3, "vampire": 0 }
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },

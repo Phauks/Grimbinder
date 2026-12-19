@@ -38,6 +38,23 @@ describe('voice protocol: transcription', () => {
 		expect(storytellerOnly(me!)).toBe(false);
 		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
 	});
+
+	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
+		const me = parseVoiceMessage({ type: 'voice-record-me', on: true });
+		expect(me).toEqual({ type: 'voice-record-me', on: true });
+		expect(storytellerOnly(me!)).toBe(false);
+		const on = parseVoiceMessage({ type: 'voice-record', on: true });
+		expect(on).toEqual({ type: 'voice-record', on: true });
+		expect(storytellerOnly(on!)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-record', on: 1 })).toBeNull();
+	});
+
+	it('lets only the Storyteller choose whether transcripts are kept after the game', () => {
+		const keep = parseVoiceMessage({ type: 'voice-transcribe-keep', on: true });
+		expect(keep).toEqual({ type: 'voice-transcribe-keep', on: true });
+		expect(storytellerOnly(keep!)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-transcribe-keep' })).toBeNull();
+	});
 });
 
 describe('voice protocol: private messages, replies, edits and reactions', () => {
@@ -89,6 +106,19 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 			night: { ...DEFAULT_COMMUNICATION.night, video: 'all' }
 		};
 		expect(parseVoiceMessage({ type: 'voice-communication', rules: odd })).toBeNull();
+	});
+
+	it('carries a game whose dead may not speak, and only that', () => {
+		const rules = DEFAULT_COMMUNICATION;
+		expect(parseVoiceMessage({ type: 'voice-communication', rules, deadSpeak: false })).toEqual({
+			type: 'voice-communication',
+			rules,
+			deadSpeak: false
+		});
+		expect(parseVoiceMessage({ type: 'voice-communication', rules, deadSpeak: 'no' })).toEqual({
+			type: 'voice-communication',
+			rules
+		});
 	});
 });
 

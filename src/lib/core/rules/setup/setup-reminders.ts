@@ -13,6 +13,7 @@
  * reminders (`ApplySetupReminders`), so the Storyteller can move or remove any of them.
  */
 import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type {
 	SeatFilter,
 	SetupCondition,
@@ -289,7 +290,7 @@ export function setupReminders(
 			if (id !== undefined && !order.includes(id)) order.push(id);
 		}
 	}
-	for (const id of game.ruleCharacters) if (!order.includes(id)) order.push(id);
+	for (const id of ruleCharacterIds(game)) if (!order.includes(id)) order.push(id);
 	const out: SetupReminder[] = [];
 	if (timings.has('setup'))
 		out.push(...drawnTileReminders(game, lookup), ...unseatedReminders(game, seats, lookup));

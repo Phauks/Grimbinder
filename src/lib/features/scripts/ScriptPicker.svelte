@@ -33,7 +33,7 @@
 		restoreScripts
 	} from './current-script.svelte.ts';
 	import { ScriptFetchError, type FetchedScript } from './fetch-script.ts';
-	import { pickerColumns } from './picker-columns.ts';
+	import { pickerColumns, rowSourceLabel } from './picker-columns.ts';
 	import { nextSort, type SortColumn } from './picker-rows.ts';
 	import { relaxJson } from './relaxed-json.ts';
 	import { reloadSavedScript, type ScriptSource } from './saved-scripts.ts';
@@ -109,7 +109,7 @@
 	let checkOpen = $state(false);
 
 	// The search box (toolbar) and sources (title row) live on the page (`ScriptSearchBar`).
-	const search = new ScriptSearch(() => ({ sources, term }));
+	const search = new ScriptSearch(() => ({ sources, term, connectors: true }));
 	let error = $state('');
 
 	let checking = $state.raw<{ result: ScriptLoadResult; source: ScriptSource } | undefined>();
@@ -418,7 +418,7 @@
 			type="button"
 			class="pick"
 			aria-pressed={isSelected(listing)}
-			aria-label="{row.name} {row.note || t(`scripts.sourceLabel.${row.source}`)}"
+			aria-label="{row.name} {row.note || rowSourceLabel(row)}"
 			disabled={busy}
 			onclick={() => select(listing)}
 		>
@@ -427,7 +427,7 @@
 	{:else if column.id === 'author'}
 		<span class="text">{row.author || t('common.none')}</span>
 	{:else if column.id === 'source'}
-		<span class="text">{t(`scripts.sourceLabel.${row.source}`)}</span>
+		<span class="text">{rowSourceLabel(row)}</span>
 	{:else if column.id === 'kind'}
 		<span class="text">{row.unsized ? t('common.none') : t(`scripts.kind.${row.kind}`)}</span>
 	{:else if column.id === 'characters'}

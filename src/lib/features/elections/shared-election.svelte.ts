@@ -13,6 +13,9 @@ import {
 	type Random
 } from '#lib/core/elections/game.ts';
 import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionResult } from '#lib/features/history/table-games.ts';
+import { stampTablePlay } from '#lib/features/history/table-plays.ts';
+import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export interface SharedElection {
@@ -89,6 +92,10 @@ export class SharedElectionStore {
 	}
 
 	#set(shared: SharedElection | undefined): void {
+		// A game that ends here goes into History (Trevor, 2026-12-18).
+		keepOnEnd(this.#shared?.game, shared?.game, electionResult);
+		// Still going, it is the device's Last game and in Join game.
+		stampTablePlay(this.id, shared?.game, electionResult);
 		this.#shared = shared;
 		writeStored(gameKey(this.id), shared);
 	}

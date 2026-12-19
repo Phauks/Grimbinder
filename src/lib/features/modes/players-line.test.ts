@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { castGame, newGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
-import { playersLine, ruleCharactersLine } from './players-line.ts';
+import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
+import { playersLine, ruleCharactersLine, standardPlayersLine } from './players-line.ts';
 
 describe('Game info’s Players row', () => {
 	it('gives the standard split for the table before characters are assigned', () => {
@@ -38,5 +39,12 @@ describe('Game info’s Players row', () => {
 		// No player is a Fabled (Trevor, 2026-10-20).
 		expect(ruleCharactersLine(session.game, testCharacters)).toBe('1 Fabled');
 		expect(ruleCharactersLine(newGame(8).session.game, testCharacters)).toBe('');
+	});
+
+	it('splits a game with no Travellers by its own types, every seat dealt', () => {
+		// No player joins beyond Werewolf's table, so 16 seats are all dealt.
+		const line = standardPlayersLine(16, undefined, WEREWOLF);
+		expect(line).toMatch(/^16 \(/);
+		expect(line).not.toMatch(/Traveller|Townsfolk|Demon/);
 	});
 });

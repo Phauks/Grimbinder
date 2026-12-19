@@ -66,4 +66,9 @@ export type Ruleset = {
 	 * 2026-12-18), and a game published to the Workshop starts its description from it.
 	 */
 	about?: string;
+	/**
+	 * Where the game is listed, in its author's own words, such as Execution games (Trevor,
+	 * 2026-12-17). Not part of its rules: changing them needs no new version.
+	 */
+	categories: string[];
 } & GameParts;

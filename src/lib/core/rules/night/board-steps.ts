@@ -4,7 +4,9 @@
  * Storyteller's board (Night order sheet, guided step, walk-through strip), the player view and
  * the whole-game tests; the step names and icons stay with the board (refactor review G1).
  */
-import { isSeatable } from '#lib/core/data/character-type.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { typeRole } from '#lib/core/data/ruleset/ports.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { DeadKeepAbilities } from '#lib/core/data/character-rules.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
@@ -45,6 +47,7 @@ import {
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { wakeConditionMet } from '#lib/core/rules/night/wakes-when.ts';
 import { infoDelayOf, withHeldInfoSteps } from '#lib/core/rules/night/info/held-info.ts';
+import { gameNightNumber, isFirstNight, opensWithDay } from '#lib/core/rules/game-phase.ts';
 
 export function boardNightSteps(
 	game: Game,
@@ -63,11 +66,12 @@ export function boardNightSteps(
 	/** The game's mode and special rules, for the steps they add to a night (Council of the Dead). */
 	rules: readonly RuleFile[] = []
 ): NightStep[] {
+	const ruleset = rulesetOf(game.script);
 	// Players wake by the token they hold (a Drunk wakes as their Townsfolk).
 	const inPlay: Character[] = [];
 	for (const id of [
 		...game.seating.map((s) => game.seats[s].characterId),
-		...game.ruleCharacters
+		...ruleCharacterIds(game)
 	]) {
 		const c = id ? characters.get(id) : undefined;
 		if (c) inPlay.push(c);
@@ -83,7 +87,8 @@ export function boardNightSteps(
 			sheet: data.nightSheet,
 			official: data.byId,
 			inPlay: [...inPlay, ...pretending],
-			players: inPlay.filter((c) => isSeatable(c.type) && c.type !== 'traveller').length,
+			// Players dealt a character: not the game's rules, nor those who joined beyond the table.
+			players: inPlay.filter((c) => (typeRole(ruleset, c.type) ?? 'dealt') === 'dealt').length,
 			customOrder: night === 'first' ? game.script.meta?.firstNight : game.script.meta?.otherNight,
 			overrides: game.nightOrderOverrides,
 			noAbility: evilInfoNotesLeftOut(game, characters),
@@ -123,7 +128,7 @@ export function boardNightSteps(
 			: steps;
 	// Each player of a character in play more than once wakes on their own step.
 	const woken = withCopySteps(changedWoken, game, characters);
-	const number = night === 'first' ? 1 : game.pastDays.length + 1;
+	const number = night === 'first' ? 1 : gameNightNumber(game);
 	// A player whose ability works twice tonight wakes again straight after each of their steps.
 	const sources = ruleSources(game, characters, rules);
 	const known = [...data.byId.values(), ...characters.values()];
@@ -193,8 +198,10 @@ function duskToDawn<T extends NightStep>(steps: readonly T[]): T[] {
 	];
 }
 
-/** Tonight: the first night until a day has been played, then the other nights. */
-export const tonight = (game: Game): Night => (game.pastDays.length === 0 ? 'first' : 'other');
+/** Tonight: the game's first night (before the first dawn, or after Day 1 where rounds open
+ * with a day), then the other nights. */
+export const tonight = (game: Game): Night =>
+	isFirstNight(game.pastDays.length, opensWithDay(game)) ? 'first' : 'other';
 
 /**
  * Who wakes for a step, for "Empath · Sam" and the seats marked on the board: the holder of

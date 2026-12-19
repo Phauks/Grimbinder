@@ -123,6 +123,9 @@
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [{ "binding": "DATA", "service": "grim-games-data" }],
+		// Recordings of online games (worker/room-record.ts), test builds only: production has no
+		// bucket, so recording stays off there. The bucket deletes every object after 30 days.
+		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
 		"durable_objects": {
 			"bindings": [
 				{ "name": "ROOMS", "class_name": "Room" },

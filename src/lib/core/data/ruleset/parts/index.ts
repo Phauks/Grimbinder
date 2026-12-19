@@ -11,6 +11,7 @@ import { NIGHT } from './night.ts';
 import { NOMINATIONS } from './nominations.ts';
 import { ROUNDS } from './rounds.ts';
 import { RULEBOOK } from './rulebook.ts';
+import { SCRIPTS } from './scripts.ts';
 import { SETUP } from './setup.ts';
 import { TERMS } from './terms.ts';
 import { TYPES } from './types.ts';
@@ -20,6 +21,7 @@ export const GAME_PARTS = {
 	types: TYPES,
 	alignments: ALIGNMENTS,
 	setup: SETUP,
+	scripts: SCRIPTS,
 	day: DAY,
 	nominations: NOMINATIONS,
 	death: DEATH,

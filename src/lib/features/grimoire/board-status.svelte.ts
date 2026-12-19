@@ -4,7 +4,7 @@
  */
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { gamePhase } from '#lib/core/rules/game-phase.ts';
+import { gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
 import { playersLine, standardPlayersLine } from '#lib/features/modes/players-line.ts';
 import { savedChoiceFor } from '#lib/features/modes/script-choices.svelte.ts';
 import { scriptVersion } from '#lib/features/player/player-script.ts';
@@ -13,6 +13,7 @@ import { cornerLines } from './corner-lines.ts';
 import { gameStarts, nightUnderway, type EndedGame } from '#lib/features/board/device-notes.ts';
 import type { Grimoire } from './grimoire.svelte.ts';
 import { phaseText } from '#lib/features/game/phase-text.ts';
+import { specialRulesOf } from '#lib/features/modes/game-mode.ts';
 
 /** What the status reads from the board, fresh on each call. */
 export interface BoardStatusContext {
@@ -42,7 +43,11 @@ export class BoardStatus {
 			if (!watching)
 				roomHost().showCorner(game.gameId, {
 					...corner,
-					...(corner.players ? { players: standardPlayersLine(game.seating.length) } : {})
+					...(corner.players
+						? {
+								players: standardPlayersLine(game.seating.length, undefined, rulesetOf(game.script))
+							}
+						: {})
 				});
 		});
 		// Players see where the game is up to, and the day timer during the day (Trevor,
@@ -79,7 +84,8 @@ export class BoardStatus {
 						game.pastDays.length,
 						true
 					)
-				: grimoire.nightRunning || grimoire.nightUnderway
+				: grimoire.nightRunning || grimoire.nightUnderway,
+			dayFirst: opensWithDay(game)
 		});
 	});
 
@@ -90,6 +96,7 @@ export class BoardStatus {
 		const { game, characters, ended, watching, watchers } = this.#context();
 		return cornerLines({
 			gameId: game.gameId,
+			ruleNames: specialRulesOf(game).map((r) => r.name),
 			phase: this.now,
 			startedAt: this.startedAt,
 			endedAt: ended?.endedAt,

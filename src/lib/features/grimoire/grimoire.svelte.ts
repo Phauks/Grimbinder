@@ -8,6 +8,7 @@ import { linkedDeaths, type LinkedDeaths } from '#lib/core/rules/abilities/linke
 import { explosionOf, type Explosion } from '#lib/core/rules/day/explosion.ts';
 import { remindersRunOutByDawn } from '#lib/core/rules/reminders/reminder-ends.ts';
 import { counterMoves } from '#lib/core/rules/reminders/counters.ts';
+import { tonight as tonightOf } from '#lib/core/rules/night/board-steps.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 import { doneKey } from '#lib/features/grimoire/night/night-steps.ts';
 import {
@@ -18,6 +19,8 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import type { Alignment, CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { outsideTheBag } from '#lib/core/data/ruleset/ports.ts';
 import { keepIconsOffline } from '#lib/features/offline/keep-offline.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import type { CounterTime } from '#lib/core/data/parts/counter.ts';
@@ -87,13 +90,10 @@ export class Grimoire {
 		// Icons are stored only once shown; store the ones this game may need mid-game, so
 		// the Traveller and Fabled pickers and an older game's script work offline.
 		const onScript = scriptCharacterIds(open.game.script);
+		const ruleset = rulesetOf(open.game.script);
 		keepIconsOffline(
 			[...open.characters.values()].filter(
-				(c) =>
-					c.type === 'traveller' ||
-					c.type === 'fabled' ||
-					c.type === 'loric' ||
-					onScript.includes(c.id)
+				(c) => outsideTheBag(ruleset, c.type) || onScript.includes(c.id)
 			)
 		);
 	}
@@ -240,7 +240,7 @@ export class Grimoire {
 	 * day) and no new day has started since.
 	 */
 	get nightRunning(): boolean {
-		const night = this.game.pastDays.length === 0 ? 'first' : 'other';
+		const night = tonightOf(this.game);
 		return (
 			this.nightDay === this.game.pastDays.length && this.isNightStepDone(night, { id: 'dusk' })
 		);
@@ -253,6 +253,19 @@ export class Grimoire {
 	 */
 	get nightUnderway(): boolean {
 		return nightUnderway({ day: this.nightDay, done: this.nightDone }, this.game.pastDays.length);
+	}
+
+	/**
+	 * Starts Day 1 at Start game, in a game whose rounds open with a day (`opensWithDay`):
+	 * there is no night before it.
+	 */
+	startFirstDay(): boolean {
+		if (this.open.viewOnly) {
+			toast('Not done', this.open.readOnlyMessage);
+			return false;
+		}
+		if (this.game.pastDays.length !== 0) return false;
+		return this.beginDay();
 	}
 
 	/**

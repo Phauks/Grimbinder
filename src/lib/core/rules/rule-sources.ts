@@ -5,11 +5,14 @@
  * for all of them, so a homebrew Fabled can do what a special rule does and the other way
  * round. The board shows them; the Storyteller decides (warn, never lock).
  */
+import { isDemonType } from '#lib/core/rules/demon-type.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type {
 	CharacterRules,
 	DeadKeepAbilities,
 	NightWake
 } from '#lib/core/data/character-rules.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
 import type { CharacterId, CharacterName, CharacterType } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
@@ -28,38 +31,39 @@ export interface RuleSource {
 	rules: CharacterRules;
 }
 
-/** A mode or special rule file with a rules block, as the game keeps it. */
-export interface RuleFile {
-	id: string;
-	name: string;
-	rules?: CharacterRules;
-	setup: { text?: readonly string[] };
-}
+/** A mode or special rule file with a rules block, as the game keeps it (`GameRule`). */
+export type RuleFile = GameRule;
 
 /**
  * The game's rule sources, in order: each Fabled and Loric in play with a rules block (as it
- * is in the game, `rulesFor`), then each file with one, in the order given.
+ * is in the game, `rulesFor`), then each special rule the game keeps (`Game.rules`, added in
+ * play), then each file it is played with, in the order given, less those the game keeps its
+ * own copy of.
  */
 export function ruleSources(
 	game: Game,
 	characters: CharacterLookup,
 	files: readonly RuleFile[]
 ): RuleSource[] {
-	const characterSources = game.ruleCharacters.flatMap((id): RuleSource[] => {
+	const characterSources = ruleCharacterIds(game).flatMap((id): RuleSource[] => {
 		const rules = rulesFor(game, id, characters);
 		return rules ? [{ id, name: characters.get(id)?.name ?? id, rules }] : [];
 	});
-	const fileSources = files.flatMap((file): RuleSource[] =>
-		file.rules
-			? [
-					{
-						id: file.id,
-						name: file.name,
-						...(file.setup.text?.length ? { text: file.setup.text } : {}),
-						rules: file.rules
-					}
-				]
-			: []
+	// The Fabled and Loric are read above, as characters; the rest are the game's own rules.
+	const kept = (game.rules ?? []).filter((r) => !r.group);
+	const keptIds = new Set(kept.map((r) => r.id));
+	const fileSources = [...kept, ...files.filter((f) => !keptIds.has(f.id))].flatMap(
+		(file): RuleSource[] =>
+			file.rules
+				? [
+						{
+							id: file.id,
+							name: file.name,
+							...(file.setup.text?.length ? { text: file.setup.text } : {}),
+							rules: file.rules
+						}
+					]
+				: []
 	);
 	return [...characterSources, ...fileSources];
 }
@@ -117,7 +121,7 @@ export function nextScriptOrderTarget(game: Game, characters: CharacterLookup): 
 			const id = trueCharacter(game, seatId, characters);
 			return { seatId, at: id === undefined ? -1 : order.indexOf(id) };
 		})
-		.filter(({ seatId, at }) => at >= 0 && typeOf(game, seatId, characters) !== 'demon')
+		.filter(({ seatId, at }) => at >= 0 && !isDemonType(game, typeOf(game, seatId, characters)))
 		.sort((a, b) => a.at - b.at);
 	const killed = seats.filter(
 		({ seatId }) => game.seats[seatId].dead && game.seats[seatId].deathCause === 'demon'

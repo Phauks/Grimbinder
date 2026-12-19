@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { randomAccountId } from './account-id.ts';
+import {
+	bearerKey,
+	expiryTime,
+	GRANTABLE_SCOPES,
+	keyText,
+	LIBRARY_PARTS,
+	parseKey,
+	readExpiry,
+	readItems,
+	readKeyName,
+	readScopes,
+	scopesAllow,
+	storedScopes
+} from './account-keys.ts';
+
+const accountId = randomAccountId();
+const keyId = 'abcDEF012-_x';
+const secret = 'A'.repeat(43);
+
+describe('account keys', () => {
+	it('reads back the key it writes', () => {
+		const text = keyText({ accountId, keyId, secret });
+		expect(text.startsWith('key.')).toBe(true);
+		expect(parseKey(text)).toEqual({ accountId, keyId, secret });
+		expect(parseKey(` ${text}\n`)).toEqual({ accountId, keyId, secret });
+	});
+
+	it('refuses text that is not a key', () => {
+		for (const text of [
+			'',
+			`${accountId}.${keyId}.${secret}`,
+			`other.${accountId}.${keyId}.${secret}`,
+			`key.not-an-account.${keyId}.${secret}`,
+			`key.${accountId}.short.${secret}`,
+			`key.${accountId}.${keyId}.${secret.slice(1)}`,
+			`key.${accountId}.${keyId}.${secret}.extra`,
+			`key.${accountId}.${keyId}.${'A'.repeat(42)}!`
+		]) {
+			expect(parseKey(text)).toBeUndefined();
+		}
+	});
+
+	it('takes a key only from a Bearer header', () => {
+		expect(bearerKey('Bearer key.a.b.c')).toBe('key.a.b.c');
+		expect(bearerKey('bearer  key.a.b.c ')).toBe('key.a.b.c');
+		expect(bearerKey('Basic abc')).toBeUndefined();
+		expect(bearerKey('Bearer two words')).toBeUndefined();
+		expect(bearerKey(null)).toBeUndefined();
+	});
+
+	it('needs at least one grantable scope, each once, in dialog order', () => {
+		expect(readScopes(['library.scripts:write', 'workshop:read', 'library.scripts:write'])).toEqual(
+			['workshop:read', 'library.scripts:write']
+		);
+		expect(readScopes(['library:read'])).toEqual(['library:read']);
+		expect(readScopes([])).toBeUndefined();
+		expect(readScopes(['library:read', 'account:write'])).toBeUndefined();
+		// Categories the server doesn't serve yet can't be granted.
+		expect(readScopes(['friends:read'])).toBeUndefined();
+		expect(readScopes(['library.settings:read'])).toBeUndefined();
+		expect(readScopes('library:read')).toBeUndefined();
+		expect(storedScopes('library.games:write,workshop:write,gone')).toEqual([
+			'workshop:write',
+			'library.games:write'
+		]);
+	});
+
+	it('lets a category scope cover every part of it, apart for reading and writing', () => {
+		expect(scopesAllow(['workshop:write'], 'workshop.versions:write')).toBe(true);
+		expect(scopesAllow(['workshop:write'], 'workshop.versions:read')).toBe(false);
+		expect(scopesAllow(['workshop.items:write'], 'workshop.items:write')).toBe(true);
+		expect(scopesAllow(['workshop.items:write'], 'workshop.versions:write')).toBe(false);
+		expect(scopesAllow(['library:read'], 'workshop.items:read')).toBe(false);
+		expect(GRANTABLE_SCOPES).toContain('library.labels:write');
+		expect(GRANTABLE_SCOPES.some((scope) => scope.startsWith('history'))).toBe(false);
+	});
+
+	it('takes all Workshop items, or a list of item ids', () => {
+		expect(readItems(null)).toBeNull();
+		expect(readItems(['abcdef1234', 'abcdef1234'])).toEqual(['abcdef1234']);
+		expect(readItems([])).toBeUndefined();
+		expect(readItems(['not an id'])).toBeUndefined();
+	});
+
+	it('ends a key after the chosen days, or never', () => {
+		expect(expiryTime('30', 0)).toBe(30 * 24 * 60 * 60 * 1000);
+		expect(expiryTime('never', 5)).toBeNull();
+		expect(readExpiry('90')).toBe('90');
+		expect(readExpiry(90)).toBeUndefined();
+	});
+
+	it('trims a name and refuses an empty or long one', () => {
+		expect(readKeyName('  Publishing   agent ')).toBe('Publishing agent');
+		expect(readKeyName('   ')).toBeUndefined();
+		expect(readKeyName('x'.repeat(41))).toBeUndefined();
+		expect(readKeyName(3)).toBeUndefined();
+	});
+
+	it('keeps settings and feedback out of the Library', () => {
+		expect(LIBRARY_PARTS.script).toBe('scripts');
+		expect(LIBRARY_PARTS['game-file']).toBe('games');
+		expect(LIBRARY_PARTS.settings).toBeUndefined();
+		expect(LIBRARY_PARTS.feedback).toBeUndefined();
+	});
+});

@@ -1,7 +1,6 @@
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
-import type { NavItem } from '#lib/features/shell/nav.ts';
-import type { GamePage } from '#lib/features/shell/app-frame.ts';
+import type { FramePage } from '#lib/features/shell/app-frame.ts';
 import type { PaneView } from '#lib/features/room/side-pane.svelte.ts';
 
 /**
@@ -10,7 +9,7 @@ import type { PaneView } from '#lib/features/room/side-pane.svelte.ts';
  * or a page of the menu, so the page never shows anything the app doesn't.
  */
 export type ShowcaseTarget =
-	{ demo: 'day' | 'over'; view: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
+	{ demo: 'day' | 'over'; view: PaneView | 'board' } | { page: FramePage };
 
 export interface ShowcaseItem {
 	id: string;
@@ -220,10 +219,26 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
+				// Join game's Private tab: Coming up and Schedule (plan M117).
+				id: 'scheduled',
+				icon: 'join',
+				title: 'showcase.scheduled',
+				line: 'showcase.scheduledLine',
+				target: { page: '/join' }
+			},
+			{
 				id: 'groups',
 				icon: 'groups',
 				title: 'showcase.groups',
 				line: 'showcase.groupsLine',
+				target: { page: '/groups' }
+			},
+			{
+				// A group's or public game's rules, accepted before joining (plan M128).
+				id: 'join-rules',
+				icon: 'groups',
+				title: 'showcase.joinRules',
+				line: 'showcase.joinRulesLine',
 				target: { page: '/groups' }
 			},
 			{
@@ -232,6 +247,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.scripts',
 				line: 'showcase.scriptsLine',
 				target: { page: '/scripts' }
+			},
+			{
+				// Version locking: each item on Latest or kept (2026-12-18).
+				id: 'updates',
+				icon: 'refresh',
+				title: 'showcase.updates',
+				line: 'showcase.updatesLine',
+				target: { page: '/workshop/updates' }
 			},
 			{
 				id: 'library',
@@ -247,6 +270,22 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.art',
 				line: 'showcase.artLine',
 				target: { page: '/library' }
+			},
+			{
+				// Found in Search and added in Settings > Sound (2026-12-18).
+				id: 'sound-packs',
+				icon: 'sound',
+				title: 'showcase.soundPacks',
+				line: 'showcase.soundPacksLine',
+				target: { page: '/scripts' }
+			},
+			{
+				// Info token sets (2026-12-18): from the Workshop or a file, several in play a game.
+				id: 'card-sets',
+				icon: 'info',
+				title: 'showcase.cardSets',
+				line: 'showcase.cardSetsLine',
+				target: { page: '/info-tokens' }
 			}
 		]
 	},
@@ -273,6 +312,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
+				target: { page: '/build-mode' }
+			},
+			{
+				// A game's own tests, run in the Game designer (M100).
+				id: 'game-tests',
+				icon: 'check',
+				title: 'showcase.gameTests',
+				line: 'showcase.gameTestsLine',
 				target: { page: '/build-mode' }
 			},
 			{
@@ -310,6 +357,23 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/history' }
 			},
 			{
+				// Sets from the Workshop, kept in the Library; earned ones show in the Profile
+				// (Trevor, 2026-12-18).
+				id: 'achievements',
+				icon: 'achievement',
+				title: 'showcase.achievements',
+				line: 'showcase.achievementsLine',
+				target: { page: '/library' }
+			},
+			{
+				// Workshop items worn round your seat, picked in the Profile (Trevor, 2026-12-18).
+				id: 'laurels',
+				icon: 'laurel',
+				title: 'showcase.laurels',
+				line: 'showcase.laurelsLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'friends',
 				icon: 'friends',
 				title: 'showcase.friends',
@@ -317,11 +381,25 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/friends' }
 			},
 			{
+				id: 'profile',
+				icon: 'profile',
+				title: 'showcase.profile',
+				line: 'showcase.profileLine',
+				target: { page: '/profile' }
+			},
+			{
 				id: 'account',
 				icon: 'account',
 				title: 'showcase.account',
 				line: 'showcase.accountLine',
 				target: { page: '/account' }
+			},
+			{
+				id: 'api-keys',
+				icon: 'account',
+				title: 'showcase.apiKeys',
+				line: 'showcase.apiKeysLine',
+				target: { page: '/account/api-keys' }
 			}
 		]
 	}

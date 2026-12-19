@@ -1,10 +1,10 @@
 /** What the engine's deciders share: limits, refusing a command, and the checks they use. */
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { ruleCharacterIds, typeIsRule } from '#lib/core/model/selectors.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import {
 	defaultAlignment,
-	isSeatable,
 	type Alignment,
 	type Character,
 	type CharacterId,
@@ -107,9 +107,13 @@ export function characterOf(ctx: EngineContext, id: CharacterId): Character {
 	return ctx.characters.get(id) ?? refuse('unknown-character', `no character ${id}`);
 }
 
-export function seatableCharacter(ctx: EngineContext, id: CharacterId): Character {
+export function seatableCharacter(
+	game: Pick<Game, 'script'>,
+	ctx: EngineContext,
+	id: CharacterId
+): Character {
 	const character = characterOf(ctx, id);
-	if (!isSeatable(character.type)) {
+	if (typeIsRule(game, character.type)) {
 		refuse('not-seatable', `${character.name} is a rule character and never goes on a seat`);
 	}
 	return character;
@@ -118,7 +122,7 @@ export function seatableCharacter(ctx: EngineContext, id: CharacterId): Characte
 /** Characters in play: tokens, true characters and rule characters. */
 /** True characters on seats, and the Fabled and Loric in play. */
 export function trulyInPlay(game: Game, ctx: EngineContext): Set<CharacterId> {
-	const ids = new Set<CharacterId>(game.ruleCharacters);
+	const ids = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const seatId of game.seating) {
 		const truly = trueCharacter(game, seatId, ctx.characters);
 		if (truly !== undefined) ids.add(truly);
@@ -127,7 +131,7 @@ export function trulyInPlay(game: Game, ctx: EngineContext): Set<CharacterId> {
 }
 
 function inPlay(game: Game, ctx: EngineContext): Set<CharacterId> {
-	const ids = new Set<CharacterId>(game.ruleCharacters);
+	const ids = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const seatId of game.seating) {
 		const token = game.seats[seatId].characterId;
 		if (token !== undefined) ids.add(token);
@@ -335,21 +339,29 @@ export function ruleHolderOf(
 	characterId: CharacterId
 ): CharacterId {
 	const character = characterOf(ctx, characterId);
-	if (!game.ruleCharacters.includes(character.id)) {
+	if (!ruleCharacterIds(game).includes(character.id)) {
 		refuse('rule-character-not-in-play', `${character.name} is not in play as a Fabled or Loric`);
 	}
 	return character.id;
 }
 
 /**
- * Fabled and Loric hold their own reminders; anything else is allowed, with a caution
- * (Trevor, 2026-10-17).
+ * Rule characters (Clocktower's Fabled and Loric) hold their own reminders; anything else is
+ * allowed, with a caution (Trevor, 2026-10-17). Which types are rules is the game's (`typeIsRule`).
  */
-export function warnIfNotRuleReminder(reminder: Reminder, ctx: EngineContext, warn: Warn): void {
+export function warnIfNotRuleReminder(
+	game: Pick<Game, 'script'>,
+	reminder: Reminder,
+	ctx: EngineContext,
+	warn: Warn
+): void {
 	if (reminder.characterId === GENERIC_REMINDER_ID) return;
 	const type = ctx.characters.get(reminder.characterId)?.type;
-	if (type !== 'fabled' && type !== 'loric') {
-		warn('reminder-not-from-rule-character', `${reminder.label} is not a Fabled or Loric reminder`);
+	if (!typeIsRule(game, type)) {
+		warn(
+			'reminder-not-from-rule-character',
+			`${reminder.label} is not a rule character's reminder`
+		);
 	}
 }
 

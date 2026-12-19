@@ -26,9 +26,9 @@
 	import type { GuideAt } from './guide-at.ts';
 
 	/**
-	 * One part of a mode file as its own bordered table (Trevor picked layout B, 2026-11-01):
-	 * a header band with the switch for whether the file changes it, its Source and Storyteller
-	 * instructions and its guide link, then a row per setting. A part the file leaves out
+	 * One part of a mode file as its own card (Trevor picked layout B, 2026-11-01): a header band
+	 * with the switch for whether the file changes it, its Source and Storyteller instructions and
+	 * its guide link, then its settings. A part the file leaves out
 	 * shows its settings dimmed but usable, and changing one turns the part on. A list part
 	 * (night steps, nominations) holds any number of entries, each with its own kind, settings
 	 * and notes.
@@ -198,49 +198,41 @@
 			onChange(setPartAt(part, value, [field], next))
 		)}
 	{:else if isLinesPart(part)}
-		<tr class="wide">
-			<td colspan="3">
-				<TextListField
-					label={name}
-					values={items.map((v) => (typeof v === 'string' ? v : ''))}
-					onChange={(lines) => onChange(lines.length ? lines : undefined)}
-					rowLabel={(n) => t('modes.builder.line', { number: n })}
-					removeLabel={(n) => t('modes.builder.removeLine', { number: n })}
-					addLabel={t('modes.builder.addLine')}
-				/>
-			</td>
-		</tr>
+		<div class="span">
+			<TextListField
+				label={name}
+				values={items.map((v) => (typeof v === 'string' ? v : ''))}
+				onChange={(lines) => onChange(lines.length ? lines : undefined)}
+				rowLabel={(n) => t('modes.builder.line', { number: n })}
+				removeLabel={(n) => t('modes.builder.removeLine', { number: n })}
+				addLabel={t('modes.builder.addLine')}
+			/>
+		</div>
 	{:else}
 		{#each items as item, i (i)}
 			{@const at = `${path}[${i}]`}
 			{@const change = (next: unknown) => onChange(items.map((x, n) => (n === i ? next : x)))}
-			<tr class="item" data-path={at}>
-				<th colspan="3" scope="rowgroup">
-					<div class="head">
-						<span class="name">{t('modes.builder.item', { part: name, number: i + 1 })}</span>
-						<span class="end">
-							{#if notesShown}{@render notes(item, i)}{/if}
-							<DeleteButton
-								label={t('modes.builder.removeItem', { part: name, number: i + 1 })}
-								onclick={() => {
-									const next = items.filter((_, n) => n !== i);
-									onChange(next.length ? next : undefined);
-								}}
-							/>
-						</span>
-					</div>
-				</th>
-			</tr>
+			<div class="span item head" data-path={at}>
+				<span class="name">{t('modes.builder.item', { part: name, number: i + 1 })}</span>
+				<span class="end">
+					{#if notesShown}{@render notes(item, i)}{/if}
+					<DeleteButton
+						label={t('modes.builder.removeItem', { part: name, number: i + 1 })}
+						onclick={() => {
+							const next = items.filter((_, n) => n !== i);
+							onChange(next.length ? next : undefined);
+						}}
+					/>
+				</span>
+			</div>
 			{@render kindRow(item, at, change)}
 			{@render fieldRows(item, at, (field, next) => change(setAt(item, [field], next)))}
 		{/each}
-		<tr class="wide">
-			<td colspan="3">
-				<Button icon="add" onclick={() => onChange([...items, newPartValue(part)])}>
-					{t('modes.builder.addItem', { part: name })}
-				</Button>
-			</td>
-		</tr>
+		<div class="span">
+			<Button icon="add" onclick={() => onChange([...items, newPartValue(part)])}>
+				{t('modes.builder.addItem', { part: name })}
+			</Button>
+		</div>
 	{/if}
 </BuilderTable>
 
@@ -290,12 +282,13 @@
 		gap: var(--space-1);
 		margin-inline-start: auto;
 	}
-	.wide td,
-	.item th {
-		padding: var(--space-1) var(--space-2);
-		text-align: start;
+	/* A list's lines, an entry's header band and Add take the card's whole width. */
+	.span {
+		grid-column: 1 / -1;
 	}
-	.item th {
+	.item {
+		padding: var(--space-1) var(--space-2);
+		border-radius: var(--radius-sm);
 		background: var(--surface-hover);
 		font-weight: 600;
 	}

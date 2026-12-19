@@ -39,9 +39,8 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import CharacterPane from './CharacterPane.svelte';
 	import CollectionPane from './CollectionPane.svelte';
-	import ModePane from './ModePane.svelte';
-	import ArtPane from './ArtPane.svelte';
-	import { artAt, itemJson, modeAt, storeItems } from './item-files.ts';
+	import StorePane from './StorePane.svelte';
+	import { itemJson, storeItemAt, storeItems } from './item-files.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
 	import FolderNameDialog from './FolderNameDialog.svelte';
@@ -75,6 +74,7 @@
 	} from './library-labels.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { libraryLabels } from './library-labels.svelte.ts';
+	import { DoubleTap } from './double-tap.ts';
 
 	/**
 	 * Everything the user has kept, held like files in a file manager (Trevor, 2026-10-18): a
@@ -369,12 +369,11 @@
 	const openCollection = $derived(
 		characterCollections.list.find((c) => collectionKey(c.id) === openKey)
 	);
-	const openMode = $derived(modeAt(openKey));
-	const openArt = $derived(artAt(openKey));
+	const openStore = $derived(storeItemAt(openKey));
 	// Closing the pane, or the item going (deleted here or elsewhere), clears it.
 	const paneOpen = {
 		get open() {
-			return !!(openScript || openCharacter || openCollection || openMode || openArt);
+			return !!(openScript || openCharacter || openCollection || openStore);
 		},
 		set open(value: boolean) {
 			if (!value) openKey = undefined;
@@ -408,15 +407,12 @@
 	});
 
 	/**
-	 * Like Finder (Trevor, 2026-10-18: "require double clicking to enter a folder or file"): one
-	 * click or tap selects a row, and with Preview on a selected item shows beside the list; a
+	 * One click or tap selects a row, and with Preview on a selected item shows beside the list; a
 	 * double click or double tap (or Enter) opens it: a folder is entered, an item opens in a
-	 * window, and a picker takes it. Timed here rather than with `dblclick`, so a double tap on a
-	 * touchscreen opens the same way.
+	 * window, and a picker takes it (double-tap.ts).
 	 */
-	const DOUBLE_MS = 450;
 	let selectedKey = $state<string>();
-	let lastTap: { key: string; at: number } | undefined;
+	const doubleTap = new DoubleTap();
 	/** A selected folder row in the list as it stands (not one left behind in another folder). */
 	const selectedFolder = $derived(rows.find((r) => r.key === selectedKey)?.folderId);
 
@@ -446,10 +442,7 @@
 	}
 
 	function tapRow(row: Row, event: MouseEvent) {
-		const now = event.timeStamp;
-		const double = lastTap?.key === row.key && now - lastTap.at < DOUBLE_MS;
-		lastTap = double ? undefined : { key: row.key, at: now };
-		if (double) activate(row);
+		if (doubleTap.tap(row.key, event)) activate(row);
 		else select(row);
 	}
 
@@ -662,16 +655,10 @@
 			{inline}
 			onchanged={openItem}
 		/>
-	{:else if openMode}
-		<ModePane
+	{:else if openStore && openKey}
+		<StorePane
 			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			mode={openMode}
-			{inline}
-		/>
-	{:else if openArt}
-		<ArtPane
-			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			pack={openArt}
+			itemKey={openKey}
 			{data}
 			{inline}
 		/>
@@ -693,6 +680,8 @@
 		onMove={move}
 	/>
 {/snippet}
+
+<svelte:window onpointerdowncapture={doubleTap.interrupt} onkeydowncapture={doubleTap.interrupt} />
 
 <!-- The new folder isn't opened (Trevor, 2026-10-18); it is listed in the folder made in. -->
 <FolderNameDialog bind:open={renameOpen} folder={renaming} />

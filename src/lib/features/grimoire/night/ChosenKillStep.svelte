@@ -1,6 +1,7 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { SEATED_TYPES, type CharacterId } from '#lib/core/data/index.ts';
+	import type { CharacterId } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import {
 		killChoice,
@@ -126,7 +127,9 @@
 		title="Named character"
 		{characters}
 		script={game.script}
-		types={[...SEATED_TYPES, 'traveller']}
+		types={rulesetOf(game.script)
+			.types.filter((t) => t.role !== 'rule')
+			.map((t) => t.id)}
 		current={named}
 		onPick={(id) => {
 			named = id;

@@ -6,17 +6,18 @@
  * Order: TPI's Sort Order (`sortByStandardOrder`), as on official scripts. Output is TPI's
  * script format, so it loads, saves and shares like any other script.
  */
-import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import {
 	CHARACTER_TYPES,
-	SEATED_TYPES,
 	type CharacterId,
 	type CharacterType,
 	type ScriptMeta
 } from '#lib/core/data/types.ts';
-import type { TypeCounts } from './distribution.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import type { GameMode } from '#lib/core/modes/types.ts';
 
 /** A homebrew character in TPI's script format (`id`, `name`, `team`, `ability`, ...). */
 export type HomebrewEntry = Readonly<Record<string, unknown>>;
@@ -29,8 +30,13 @@ interface Sortable {
 	name: string;
 }
 
-function homebrewSortable(id: CharacterId, entry: HomebrewEntry): Sortable | undefined {
-	const type = CHARACTER_TYPES.find((t) => t === entry.team);
+function homebrewSortable(
+	id: CharacterId,
+	entry: HomebrewEntry,
+	types: readonly CharacterType[]
+): Sortable | undefined {
+	// One of the game's types, as Werewolf's `villager`; an unknown team is left out.
+	const type = types.find((t) => t === entry.team);
 	if (!type) return undefined;
 	const text = (value: unknown) => (typeof value === 'string' ? value : '');
 	return { id, type, ability: text(entry.ability), name: text(entry.name) };
@@ -43,14 +49,16 @@ function homebrewSortable(id: CharacterId, entry: HomebrewEntry): Sortable | und
 export function scriptOrder(
 	ids: Iterable<CharacterId>,
 	data: GameData,
-	homebrew: HomebrewEntries = {}
+	homebrew: HomebrewEntries = {},
+	/** The game's type order (`typeOrder`); Clocktower's when not given. */
+	types: readonly CharacterType[] = CHARACTER_TYPES
 ): CharacterId[] {
 	const characters = [...new Set(ids)].flatMap((id): Sortable[] => {
 		const entry = Object.hasOwn(homebrew, id) ? homebrew[id] : undefined;
-		const sortable = entry ? homebrewSortable(id, entry) : data.byId.get(id);
+		const sortable = entry ? homebrewSortable(id, entry, types) : data.byId.get(id);
 		return sortable ? [sortable] : [];
 	});
-	return sortByStandardOrder(characters).map((c) => c.id);
+	return sortByStandardOrder(characters, types).map((c) => c.id);
 }
 
 export interface BuiltScriptDetails {
@@ -88,40 +96,36 @@ export function builtScriptJson(
 	if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
 	return [
 		meta,
-		...scriptOrder(ids, data, homebrew).map((id) =>
+		...scriptOrder(ids, data, homebrew, typeOrder(builderRuleset(details.game))).map((id) =>
 			Object.hasOwn(homebrew, id) ? { ...homebrew[id], id } : id
 		)
 	];
 }
 
-/** A full script, or a Teensyville one for 5 or 6 players. */
-export type ScriptSize = 'full' | 'teensyville';
-
 /**
- * How many of each type a script usually has, shown beside the builder's counts as a guide,
- * never a limit (Trevor, 2026-10-18). Full: 13, 4, 4, 4, as TPI's "Behind the Curtain #6"
- * gives for a full script. Teensyville: 6, 2, 2, 2, from the BotC wiki's Teensyville page
- * (TPI's same post says 1 Demon; the wiki is our rules authority).
+ * How many of each type a script for the game usually has, shown beside the builder's counts as
+ * a guide, never a limit (Trevor, 2026-10-18): the game's `scripts` part, or the chosen game
+ * mode's (Teensyville). Blood on the Clocktower's full script is 13, 4, 4, 4, as TPI's "Behind
+ * the Curtain #6" gives; Teensyville's 6, 2, 2, 2 is from the BotC wiki's Teensyville page.
  */
-const EXPECTED_SCRIPT_COUNTS: Readonly<Record<ScriptSize, Readonly<TypeCounts>>> = {
-	full: { townsfolk: 13, outsider: 4, minion: 4, demon: 4 },
-	teensyville: { townsfolk: 6, outsider: 2, minion: 2, demon: 2 }
-};
+export function usualScriptCounts(
+	ruleset: Ruleset,
+	mode?: GameMode
+): Readonly<Record<string, number>> {
+	return mode?.game?.scripts?.counts ?? ruleset.scripts.counts;
+}
 
 /** The most of one type a script's expected count can be set to. */
 export const MAX_EXPECTED_COUNT = 40;
 
 /**
- * What a script is measured against: the size's usual counts, with any type the builder set
+ * What a script is measured against: the usual counts, with any type the builder set
  * itself in their place (Trevor, 2026-10-26: some scripts have 1 Demon, some 4, some 5 or 6
  * Outsiders or Minions). Still a guide, never a limit.
  */
 export function expectedScriptCounts(
-	size: ScriptSize,
-	set: Readonly<Partial<TypeCounts>> = {}
-): TypeCounts {
-	const usual = EXPECTED_SCRIPT_COUNTS[size];
-	return Object.fromEntries(
-		SEATED_TYPES.map((type) => [type, set[type] ?? usual[type]])
-	) as TypeCounts;
+	usual: Readonly<Record<string, number>>,
+	set: Readonly<Record<string, number>> = {}
+): Record<string, number> {
+	return Object.fromEntries(Object.entries(usual).map(([type, n]) => [type, set[type] ?? n]));
 }

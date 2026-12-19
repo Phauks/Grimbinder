@@ -100,7 +100,7 @@ async function trackNominations(page: Page) {
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Storyteller' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
 		.tap();
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
@@ -116,8 +116,8 @@ test('the Big Wig asks whom a nominee chose, who might die for breaking madness 
 	await choose(page, 1, 'Clockmaker');
 	await choose(page, 2, 'Dreamer');
 	await choose(page, 3, 'Oracle');
-	await paneButton(page, 'Seats', 'Add Fabled or Loric');
-	const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+	await paneButton(page, 'Seats', 'Add rule');
+	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await adding.getByRole('button', { name: 'Big Wig', exact: true }).tap();
 	await expect(adding).toBeHidden();
 	await trackNominations(page);

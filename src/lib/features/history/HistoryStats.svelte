@@ -3,9 +3,9 @@
 	 * History's stats (Trevor, 2026-10-16), worked out from the games ended on this device
 	 * (`#lib/core/stats`). All games (Trevor, 2026-12-18, A): a summary, each game played and the
 	 * players across them. One game: its summary in its own teams and ends, then its scripts,
-	 * {Host}s, {Role}s and players.
+	 * {Host}s, {Role}s and players. A game played without a board (a word, table or election
+	 * game) has no scripts or {Host}s: its roles and players.
 	 */
-	import type { CharacterType } from '#lib/core/data/index.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { finalAlive, typeWord } from '#lib/core/data/ruleset/ports.ts';
 	import {
@@ -32,7 +32,15 @@
 	import FeedbackSummary from '#lib/features/room/FeedbackSummary.svelte';
 	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-	import { ALL_GAMES, gameName, teamName, type GameChoice } from './history-games.ts';
+	import {
+		ALL_GAMES,
+		gameName,
+		gameTeams,
+		teamName,
+		teamSide,
+		type GameChoice
+	} from './history-games.ts';
+	import { tableGame } from './table-games.ts';
 	import { matchesText, nextSort, sortRows } from './stat-rows.ts';
 
 	interface Props {
@@ -49,12 +57,20 @@
 	const stats = $derived(historyStats(shown));
 	/** The chosen game's rules: its teams, its character types and how it ends. */
 	const ruleset = $derived(all ? undefined : rulesetById(game));
-	const teams = $derived(ruleset?.alignments ?? []);
-	const types = $derived((ruleset?.types ?? []).map((type) => type.id));
-	const typePlural = (type: string) => (ruleset ? typeWord(ruleset, type).many : type);
+	/** A game played without a board: its teams, and whether it counts rounds and deaths. */
+	const table = $derived(all || ruleset ? undefined : tableGame(game));
+	const teams = $derived(all ? [] : gameTeams(game));
+	/** Kinds of {Role}: the game's character types, or its teams in a game without them. */
+	const types = $derived(
+		ruleset ? ruleset.types.map((type) => type.id) : teams.map((team) => team.id)
+	);
+	const typePlural = (type: string) =>
+		ruleset ? typeWord(ruleset, type).many : teamName(game, type);
 	const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+	/** Games that ended with no one winning (Insider's word not found). */
+	const nobodyWon = $derived(shown.filter((r) => r.winners?.length === 0).length);
 	// Shares of the games with a recorded winner (Trevor, 2026-10-18), as win rates count them.
-	const decided = $derived(sum(stats.summary.wins));
+	const decided = $derived(sum(stats.summary.wins) + nobodyWon);
 	const finalDecided = $derived(sum(stats.summary.finalThree.wins));
 
 	const count = (n: number) => intl.number(n);
@@ -89,11 +105,25 @@
 				value: count(wins[a.id] ?? 0),
 				share: percent(wins[a.id] ?? 0, decided)
 			})),
-			{
-				label: t('history.alternateWins'),
-				value: count(summary.alternateWins),
-				share: percent(summary.alternateWins, decided)
-			},
+			...(table?.nobody
+				? [
+						{
+							label: t('history.nobodyWon'),
+							value: count(nobodyWon),
+							share: percent(nobodyWon, decided)
+						}
+					]
+				: []),
+			// Alternate wins and days are the board's; a game without one may count rounds.
+			...(ruleset
+				? [
+						{
+							label: t('history.alternateWins'),
+							value: count(summary.alternateWins),
+							share: percent(summary.alternateWins, decided)
+						}
+					]
+				: []),
 			...(final === undefined
 				? []
 				: [
@@ -108,7 +138,11 @@
 							share: percent(finalThree.wins[a.id] ?? 0, finalDecided)
 						}))
 					]),
-			{ label: t('history.averageDays'), value: decimal(summary.averageDays) },
+			...(ruleset
+				? [{ label: t('history.averageDays'), value: decimal(summary.averageDays) }]
+				: table?.rounds
+					? [{ label: t('history.averageRounds'), value: decimal(summary.averageDays) }]
+					: []),
 			averagePlayers
 		];
 	});
@@ -287,14 +321,19 @@
 	);
 
 	// ── {Role}s: by the character each player started as, typed in the game's words ──
+	const roleWords = $derived(
+		table
+			? { one: t('history.role'), many: t('history.roles') }
+			: { one: t('history.character'), many: t('history.characters') }
+	);
 	type CharacterColumn = 'character' | 'type' | 'games' | 'wins' | 'rate';
 	let characterSort = $state<DataSort<CharacterColumn> | undefined>();
 	let characterFilter = $state('');
-	let typeFilter = $state<CharacterType[]>([]);
+	let typeFilter = $state<string[]>([]);
 	const characterColumns = $derived<DataColumn<CharacterColumn, CharacterStats>[]>([
 		{
 			id: 'character',
-			label: t('history.character'),
+			label: roleWords.one,
 			rowHeader: true,
 			sortable: true,
 			filterable: true,
@@ -302,7 +341,7 @@
 		},
 		{
 			id: 'type',
-			label: t('history.type'),
+			label: table ? t('history.team') : t('history.type'),
 			sortable: true,
 			filterable: true,
 			filtered: typeFilter.length > 0,
@@ -356,7 +395,7 @@
 			characterValue
 		)
 	);
-	function toggleType(type: CharacterType, on: boolean) {
+	function toggleType(type: string, on: boolean) {
 		typeFilter = on ? [...typeFilter, type] : typeFilter.filter((x) => x !== type);
 	}
 
@@ -412,17 +451,19 @@
 						value: (p: PlayerStats) => gameName(p.mostPlayed)
 					}
 				]
-			: [
-					{
-						id: 'deaths' as const,
-						label: t('history.deaths'),
-						sortable: true,
-						align: 'end' as const,
-						wide: true,
-						width: width(5),
-						value: (p: PlayerStats) => playerValue(p, 'deaths')
-					}
-				])
+			: ruleset || table?.deaths
+				? [
+						{
+							id: 'deaths' as const,
+							label: t('history.deaths'),
+							sortable: true,
+							align: 'end' as const,
+							wide: true,
+							width: width(5),
+							value: (p: PlayerStats) => playerValue(p, 'deaths')
+						}
+					]
+				: [])
 	]);
 	const playerValue = (p: PlayerStats, column: PlayerColumn) =>
 		column === 'player'
@@ -479,7 +520,7 @@
 				{:else if column.id === 'most'}
 					{@const most = mostWins(g)}
 					{#if most}<AlignmentPill
-							alignment={most.team}
+							alignment={teamSide(g.game, most.team)}
 							text={t('history.teamShare', {
 								team: teamName(g.game, most.team),
 								share: most.share
@@ -494,81 +535,89 @@
 		</DataTable>
 	</PageSection>
 {:else}
-	<PageSection title={t('history.scripts')} collapsible storageKey="history.scripts">
-		<DataTable
-			label={t('history.scripts')}
-			testid="history-scripts"
-			columns={scriptColumns}
-			rows={scriptRows}
-			key={(s) => s.key}
-			sort={scriptSort}
-			onSort={(c) => (scriptSort = nextSort(scriptSort, c, ['script']))}
-			narrow="stack"
-			empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
-		>
-			{#snippet cell(s, column)}
-				{#if column.id === 'script'}
-					<span class="script">{s.name || t('common.none')}</span>
-					{#if s.author}<span class="author">{t('history.byAuthor', { author: s.author })}</span
-						>{/if}
-				{:else if column.id === 'rating'}
-					{@const rating = scriptRating(s)}
-					{@const label =
-						rating === undefined
-							? t('common.none')
-							: t('room.feedback.ratingValue', { rating: intl.number(rating) })}
-					{#if scriptFeedback.get(s.key)?.length}
-						<Button variant="quiet" aria-haspopup="dialog" onclick={() => (feedbackOf = s)}
-							>{label}</Button
-						>
+	{#if ruleset}
+		<PageSection title={t('history.scripts')} collapsible storageKey="history.scripts">
+			<DataTable
+				label={t('history.scripts')}
+				testid="history-scripts"
+				columns={scriptColumns}
+				rows={scriptRows}
+				key={(s) => s.key}
+				sort={scriptSort}
+				onSort={(c) => (scriptSort = nextSort(scriptSort, c, ['script']))}
+				narrow="stack"
+				empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
+			>
+				{#snippet cell(s, column)}
+					{#if column.id === 'script'}
+						<span class="script">{s.name || t('common.none')}</span>
+						{#if s.author}<span class="author">{t('history.byAuthor', { author: s.author })}</span
+							>{/if}
+					{:else if column.id === 'rating'}
+						{@const rating = scriptRating(s)}
+						{@const label =
+							rating === undefined
+								? t('common.none')
+								: t('room.feedback.ratingValue', { rating: intl.number(rating) })}
+						{#if scriptFeedback.get(s.key)?.length}
+							<Button variant="quiet" aria-haspopup="dialog" onclick={() => (feedbackOf = s)}
+								>{label}</Button
+							>
+						{:else}
+							{label}
+						{/if}
 					{:else}
-						{label}
+						{count(scriptValue(s, column.id) as number)}
 					{/if}
-				{:else}
-					{count(scriptValue(s, column.id) as number)}
-				{/if}
-			{/snippet}
-			{#snippet filter(column, close)}
-				{@render textFilter(column.label, scriptFilter, (v) => (scriptFilter = v), close)}
-			{/snippet}
-		</DataTable>
-	</PageSection>
+				{/snippet}
+				{#snippet filter(column, close)}
+					{@render textFilter(column.label, scriptFilter, (v) => (scriptFilter = v), close)}
+				{/snippet}
+			</DataTable>
+		</PageSection>
 
-	<BottomSheet
-		bind:open={() => !!feedbackOf, (on) => !on && (feedbackOf = undefined)}
-		title={t('history.scriptFeedback', { script: feedbackOf?.name || t('common.none') })}
-	>
-		<FeedbackSummary entries={feedbackOf ? (scriptFeedback.get(feedbackOf.key) ?? []) : []} />
-	</BottomSheet>
-
-	<PageSection title={t('history.storytellers')} collapsible storageKey="history.storytellers">
-		<DataTable
-			label={t('history.storytellers')}
-			testid="history-storytellers"
-			columns={storytellerColumns}
-			rows={storytellerRows}
-			key={(s) => s.key}
-			sort={storytellerSort}
-			onSort={(c) => (storytellerSort = nextSort(storytellerSort, c, ['storyteller']))}
-			narrow="stack"
-			empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
+		<BottomSheet
+			bind:open={() => !!feedbackOf, (on) => !on && (feedbackOf = undefined)}
+			title={t('history.scriptFeedback', { script: feedbackOf?.name || t('common.none') })}
 		>
-			{#snippet cell(s, column)}
-				{#if column.id === 'storyteller'}
-					{s.name ?? t('common.none')}
-				{:else}
-					{count(storytellerValue(s, column.id) as number)}
-				{/if}
-			{/snippet}
-			{#snippet filter(column, close)}
-				{@render textFilter(column.label, storytellerFilter, (v) => (storytellerFilter = v), close)}
-			{/snippet}
-		</DataTable>
-	</PageSection>
+			<FeedbackSummary entries={feedbackOf ? (scriptFeedback.get(feedbackOf.key) ?? []) : []} />
+		</BottomSheet>
 
-	<PageSection title={t('history.characters')} collapsible storageKey="history.characters">
+		<PageSection title={t('history.storytellers')} collapsible storageKey="history.storytellers">
+			<DataTable
+				label={t('history.storytellers')}
+				testid="history-storytellers"
+				columns={storytellerColumns}
+				rows={storytellerRows}
+				key={(s) => s.key}
+				sort={storytellerSort}
+				onSort={(c) => (storytellerSort = nextSort(storytellerSort, c, ['storyteller']))}
+				narrow="stack"
+				empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
+			>
+				{#snippet cell(s, column)}
+					{#if column.id === 'storyteller'}
+						{s.name ?? t('common.none')}
+					{:else}
+						{count(storytellerValue(s, column.id) as number)}
+					{/if}
+				{/snippet}
+				{#snippet filter(column, close)}
+					{@render textFilter(
+						column.label,
+						storytellerFilter,
+						(v) => (storytellerFilter = v),
+						close
+					)}
+				{/snippet}
+			</DataTable>
+		</PageSection>
+	{/if}
+
+	<!-- A game without a board has roles on teams, not characters of types. -->
+	<PageSection title={roleWords.many} collapsible storageKey="history.characters">
 		<DataTable
-			label={t('history.characters')}
+			label={roleWords.many}
 			testid="history-characters"
 			columns={characterColumns}
 			rows={characterRows}
@@ -580,7 +629,12 @@
 		>
 			{#snippet cell(c, column)}
 				{#if column.id === 'character'}
-					<CharacterPiece template="badge" characterId={c.characterId} text={c.name} />
+					<!-- A role of a game without a board has no token to show. -->
+					{#if table}{c.name}{:else}<CharacterPiece
+							template="badge"
+							characterId={c.characterId}
+							text={c.name}
+						/>{/if}
 				{:else if column.id === 'type'}
 					{typePlural(c.type)}
 				{:else if column.id === 'rate'}
@@ -596,7 +650,7 @@
 						hideLegend
 						options={types.map((type) => ({ value: type, label: typePlural(type) }))}
 						values={typeFilter}
-						ontoggle={(type, on) => toggleType(type as CharacterType, on)}
+						ontoggle={toggleType}
 					/>
 					<Button variant="quiet" onclick={() => (typeFilter = [])}>{t('history.allTypes')}</Button>
 				{:else}

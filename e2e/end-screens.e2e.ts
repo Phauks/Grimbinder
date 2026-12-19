@@ -60,8 +60,8 @@ test('the fiddle contest runs in its own dialog and opens End game with its resu
 	await startGame(page);
 	await choose(page, 1, 'Chef');
 	await choose(page, 2, 'Imp');
-	await menu(page, 'Add Fabled or Loric');
-	const adding = page.getByRole('dialog', { name: 'Add Fabled or Loric' });
+	await menu(page, 'Add rule');
+	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await adding.getByRole('button', { name: 'Fiddler', exact: true }).tap();
 	await expect(adding).toBeHidden();
 

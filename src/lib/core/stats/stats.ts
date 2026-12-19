@@ -60,7 +60,8 @@ export interface GameStats {
 export interface CharacterStats {
 	characterId: CharacterId;
 	name: CharacterName;
-	type: CharacterType;
+	/** Its character type, or its team in a game with no types (`GameRecord.characters`). */
+	type: CharacterType | string;
 	games: number;
 	decided: number;
 	wins: number;
@@ -111,8 +112,15 @@ export function playerCount(record: GameRecord): number {
 const average = (values: number[]): number | undefined =>
 	values.length === 0 ? undefined : values.reduce((a, b) => a + b, 0) / values.length;
 
-const won = (record: GameRecord, alignment: Alignment | undefined): boolean =>
-	record.winner !== undefined && alignment === record.winner;
+/** Whether a seat won: it's one of `winners`, else its team is the one that won. */
+const won = (record: GameRecord, seat: RecordSeat, alignment: Alignment | undefined): boolean =>
+	record.winners
+		? record.winners.includes(seat.seatId)
+		: record.winner !== undefined && alignment === record.winner;
+
+/** Whether the game's winners are known: a team or the players who won were recorded. */
+const isDecided = (record: GameRecord): boolean =>
+	record.winner !== undefined || record.winners !== undefined;
 
 const scriptKey = (script: GameRecord['script']): string =>
 	`${script.name ?? ''}\u0000${script.author ?? ''}`;
@@ -153,8 +161,8 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 			games.set(record.game, played);
 		}
 		played.games++;
+		if (isDecided(record)) played.decided++;
 		if (record.winner) {
-			played.decided++;
 			played.wins[record.winner] = (played.wins[record.winner] ?? 0) + 1;
 		}
 
@@ -205,8 +213,8 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 					characters.set(id, character);
 				}
 				character.games++;
-				if (record.winner) character.decided++;
-				if (won(record, team)) character.wins++;
+				if (isDecided(record)) character.decided++;
+				if (won(record, seat, team)) character.wins++;
 			}
 
 			const name = seat.playerName?.trim();
@@ -233,8 +241,8 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 			}
 			player.games++;
 			if (team) player.teams[team] = (player.teams[team] ?? 0) + 1;
-			if (record.winner && team) player.decided++;
-			if (won(record, team)) player.wins++;
+			if (record.winners || (record.winner && team)) player.decided++;
+			if (won(record, seat, team)) player.wins++;
 			if (seat.dead) player.deaths++;
 		}
 	}

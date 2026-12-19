@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openMenu, openSettingsDialog } from './shell.ts';
 import { openTheme } from './theme.ts';
 import { BRAND } from '../src/lib/core/brand.ts';
+import { previewCode, signInWithCode as signInWith } from './sign-in.ts';
 
 // Local runs use the preview email sender: no email is sent and the code is shown on screen.
 const homebrew = [
@@ -24,15 +25,6 @@ function uniqueEmail(name: string): string {
 	return `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
 }
 
-/** The code shown on screen by a preview build. */
-async function previewCode(page: Page): Promise<string> {
-	const note = page.getByTestId('preview-code');
-	await expect(note).toContainText('Preview build: no email is sent');
-	const code = (await note.locator('strong').textContent()) ?? '';
-	expect(code).toMatch(/^\d{6}$/);
-	return code;
-}
-
 /** This device signs out from its own row in Devices on the Account page (2026-10-22). */
 async function signOut(page: Page) {
 	await page.goto('/account');
@@ -42,15 +34,11 @@ async function signOut(page: Page) {
 		.tap();
 }
 
-async function signInWithCode(page: Page, email: string, creating = true) {
+/** Signs in on the Account page with an emailed code, making the account if it is new. */
+async function signInWithCode(page: Page, email: string) {
 	await page.goto('/account');
-	await page.getByLabel('Email address').fill(email);
-	await page.getByRole('button', { name: 'Email me a code' }).tap();
-	await page.getByLabel(`Code sent to ${email}`).fill(await previewCode(page));
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	if (creating) await acceptPrivacy(page);
+	await signInWith(page, email);
 	await expect(page.getByTestId('account-email')).toHaveText(email);
-	await expect(page.getByRole('alertdialog', { name: 'Privacy policy' })).toHaveCount(0);
 }
 
 /** A new account accepts the privacy policy before it is made (Trevor, 2026-10-18). */
@@ -65,39 +53,52 @@ async function acceptPrivacy(page: Page) {
 test('signing in with an emailed code, then signing out', async ({ page }) => {
 	const email = uniqueEmail('code');
 	await page.goto('/account');
+	// The email first, then Next (Trevor, 2026-12-18): a new address is offered an account.
 	await page.getByLabel('Email address').fill(email);
-	await page.getByRole('button', { name: 'Email me a code' }).tap();
-	await page.getByLabel(`Code sent to ${email}`).fill('000000');
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	await expect(page.getByRole('status').filter({ hasText: 'not right' })).toBeVisible();
-
-	// A new account waits for the privacy policy; declining leaves the code still usable.
-	await page.getByLabel(`Code sent to ${email}`).fill(await previewCode(page));
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	const privacy = page.getByRole('alertdialog', { name: 'Privacy policy' });
-	await expect(privacy.getByRole('link', { name: 'Read the Privacy policy' })).toHaveAttribute(
+	await page.getByRole('button', { name: 'Next' }).tap();
+	await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+	await expect(page.getByTestId('sign-in-address')).toHaveText(email);
+	await expect(page.getByRole('link', { name: 'Read the Privacy policy' })).toHaveAttribute(
 		'href',
 		'/privacy'
 	);
-	await privacy.getByRole('button', { name: 'Cancel' }).tap();
-	await expect(
-		page.getByRole('status').filter({ hasText: 'needs the Privacy policy accepted' })
-	).toBeVisible();
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	await acceptPrivacy(page);
+	// A new account accepts the Privacy policy before it is made (Trevor, 2026-10-18).
+	const create = page.getByRole('button', { name: 'Create account' });
+	await expect(create).toBeDisabled();
+	await page.getByText('I accept the Privacy policy', { exact: true }).tap();
+	await create.tap();
+	// A wrong code says so; the last digit of the right one signs in, with no button.
+	const field = page.getByLabel(`Code sent to ${email}`);
+	await expect(field).toHaveAttribute('autocomplete', 'one-time-code');
+	await expect(page.getByRole('button', { name: /^New code in 0:\d\d$/ })).toBeDisabled();
+	await field.fill('000000');
+	await expect(page.getByRole('status').filter({ hasText: 'not right' })).toBeVisible();
+	await page.getByRole('button', { name: 'Clear code' }).tap();
+	await field.fill(await previewCode(page));
 	await expect(page.getByTestId('account-email')).toHaveText(email);
+	await expect(page.getByRole('alertdialog', { name: 'Privacy policy' })).toHaveCount(0);
 	await signOut(page);
+
+	// Known now: Welcome back, with only a code, as the account has no password.
+	await page.getByLabel('Email address').fill(email);
+	await page.getByRole('button', { name: 'Next' }).tap();
+	await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Use my password' })).toHaveCount(0);
+	// Change goes back to the email, keeping what was typed.
+	await page.getByRole('button', { name: 'Change email' }).tap();
+	await expect(page.getByLabel('Email address')).toHaveValue(email);
 	// Accepted once: signing in again doesn't ask.
-	await signInWithCode(page, email, false);
+	expect(await signInWith(page, email)).toBe('signed-in');
+	await expect(page.getByTestId('account-email')).toHaveText(email);
 	// The session survives a reload: it's a cookie the page can't read.
 	await page.reload();
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 	expect(await page.evaluate(() => document.cookie)).not.toContain('gg_session');
-	// Devices are a table; this device signs out from its own row (there is no header).
+	// Devices are rows; this device signs out from its own row or the card at the top.
 	const devices = page.getByTestId('devices-table');
 	await expect(devices.getByText('(this device)')).toBeVisible();
-	// A rough place per device; the local server has none from Cloudflare, so None.
-	await expect(devices.getByText('Location').first()).toBeVisible();
+	// A rough place per device and when it was last used.
+	await expect(devices.getByText(/, last used /).first()).toBeVisible();
 	const own = devices.getByRole('button', { name: /^Sign out .*\(this device\)$/ });
 	await expect(own).toBeEnabled();
 	// Signing out is a text button, not the trash can (Trevor, 2026-10-18).
@@ -105,7 +106,8 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// Sign out other devices sits in the section's header; Delete account has a section of its own.
 	await expect(page.getByRole('button', { name: 'Sign out other devices' })).toBeDisabled();
 	await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(0);
+	// A plain Sign out beside who is signed in (Trevor, 2026-12-18).
+	await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(1);
 
 	await signOut(page);
 	await expect(page.getByLabel('Email address')).toBeVisible();
@@ -270,7 +272,7 @@ test(
 		await strikeGhostVotes(page, true);
 
 		// The second takes the account's settings and keeps its own text size.
-		await signInWithCode(second, email, false);
+		await signInWithCode(second, email);
 		await expect.poll(() => savedLooks(second)).toEqual({ ghostVote: 'struck', textScale: 1.3 });
 
 		// A change there comes back; the first device's text size is untouched.
@@ -301,7 +303,7 @@ test(
 		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
 
 		// The second device gets it when it signs in, without adding anything itself.
-		await signInWithCode(second, email, false);
+		await signInWithCode(second, email);
 		await second.goto('/library');
 		await expect(libraryRow(second, 'Storm Front')).toBeVisible();
 
@@ -413,22 +415,30 @@ test('the account id is a chain of words that stays when the username and email 
 	await expect(naming.getByRole('status')).toHaveText('That username is taken.');
 });
 
-test('Account in the menu opens the Account page, signed in or out', async ({ page }) => {
+// Profile and Account on one page (Trevor, 2026-12-18, A): Profile in the menu, and the
+// account one button away under the seat.
+test('Profile in the menu shows who is signed in, and Account opens its settings', async ({
+	page
+}) => {
 	const email = uniqueEmail('menu');
 	await signInWithCode(page, email);
 	await page.goto('/library');
-	const account = (await openMenu(page)).getByRole('link', { name: 'Account' });
-	await account.tap();
-	await expect(page).toHaveURL(/\/account$/);
-	await expect(page.getByTestId('account-email')).toHaveText(email);
+	await (await openMenu(page)).getByRole('link', { name: 'Profile', exact: true }).tap();
+	await expect(page).toHaveURL(/\/profile$/);
+	const card = page.getByTestId('profile-account');
+	await expect(card).toContainText(email);
+	await card.getByRole('button', { name: 'Account', exact: true }).tap();
+	const sheet = page.getByRole('dialog', { name: 'Account', exact: true });
+	await expect(sheet.getByTestId('account-email')).toHaveText(email);
 
 	await signOut(page);
 	await expect(page.getByLabel('Email address')).toBeVisible();
-	// Signed out, the same item goes to sign-in.
-	await page.goto('/library');
-	await (await openMenu(page)).getByRole('link', { name: 'Account' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
-	await expect(page.getByLabel('Email address')).toBeVisible();
+	// Signed out, the same card offers Sign in.
+	await page.goto('/profile');
+	await page.getByTestId('profile-account').getByRole('button', { name: 'Sign in' }).tap();
+	await expect(
+		page.getByRole('dialog', { name: 'Sign in', exact: true }).getByLabel('Email address')
+	).toBeVisible();
 });
 
 test('my data downloads with the account name and the time in its file name', async ({ page }) => {
@@ -446,49 +456,49 @@ async function sessionCookie(page: Page) {
 	return (await page.context().cookies()).find((cookie) => cookie.name === 'gg_session');
 }
 
-test('creating an account with a password, then signing in with it', async ({ page }) => {
+test('a password set in Account settings signs in from Welcome back', async ({ page }) => {
 	// Capitals in the address are kept as typed; the account is still found ignoring case.
 	const email = uniqueEmail('Create');
 	const password = 'correct horse battery';
-	await page.goto('/account');
-	await page.getByLabel('Email address').fill(email);
-	await page.getByLabel('Password', { exact: true }).fill('short');
-	await page.getByRole('button', { name: 'Create account' }).tap();
-	await expect(page.getByRole('status').filter({ hasText: 'A password is 10' })).toBeVisible();
-
-	await page.getByLabel('Password', { exact: true }).fill(password);
-	await page.getByRole('button', { name: 'Create account' }).tap();
-	await page.getByLabel(`Code sent to ${email}`).fill(await previewCode(page));
-	await page.getByRole('button', { name: 'Sign in' }).tap();
-	await acceptPrivacy(page);
-	await expect(page.getByTestId('account-email')).toHaveText(email);
+	await signInWithCode(page, email);
+	await expect(page.getByTestId('account-password')).toHaveText('None');
+	await page.getByRole('button', { name: 'Set password' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Set password' });
+	await dialog.getByLabel('New password').fill(password);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('account-password')).toHaveText('Set');
-	// Remember me is on by default: the cookie outlives the browser.
+	// Keep me signed in is on by default: the cookie outlives the browser.
 	expect((await sessionCookie(page))?.expires).toBeGreaterThan(Date.now() / 1000 + 86400);
 
 	await signOut(page);
-	// A wrong password and an unknown address get the same answer.
 	await page.getByLabel('Email address').fill(email.toLowerCase());
+	await page.getByRole('button', { name: 'Next' }).tap();
+	await page.getByRole('button', { name: 'Use my password' }).tap();
+	await expect(page.getByRole('heading', { name: 'Enter your password' })).toBeVisible();
 	await page.getByLabel('Password', { exact: true }).fill('not the password');
-	const answer = async () => {
-		const response = page.waitForResponse((r) => r.url().endsWith('/api/auth/password'));
-		await page.getByRole('button', { name: 'Sign in' }).tap();
-		return [(await response).status(), (await (await response).json()).error];
-	};
-	const wrong = await answer();
+	const response = page.waitForResponse((r) => r.url().endsWith('/api/auth/password'));
+	await page.getByRole('button', { name: 'Sign in', exact: true }).tap();
+	const wrong = [(await response).status(), (await (await response).json()).error];
 	expect(wrong[0]).toBe(401);
 	await expect(page.getByRole('status').filter({ hasText: 'do not match' })).toBeVisible();
-	await page.getByLabel('Email address').fill(uniqueEmail('nobody'));
-	expect(await answer()).toEqual(wrong);
+	// Signing in with a password still never says whether an address has an account.
+	const unknown = await page.evaluate(async (address) => {
+		const answer = await fetch('/api/auth/password', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ email: address, password: 'not the password' })
+		});
+		return [answer.status, (await answer.json()).error];
+	}, uniqueEmail('nobody'));
+	expect(unknown).toEqual(wrong);
 
-	// Without Remember me, the cookie ends with the browser.
-	await page.getByLabel('Email address').fill(email.toLowerCase());
+	// Without Keep me signed in, the cookie ends with the browser.
 	await page.getByLabel('Password', { exact: true }).fill(password);
-	const remember = page.getByRole('checkbox', { name: 'Remember me' });
+	const remember = page.getByRole('checkbox', { name: 'Keep me signed in' });
 	await expect(remember).toBeChecked();
-	await page.getByText('Remember me', { exact: true }).tap();
+	await page.getByText('Keep me signed in', { exact: true }).tap();
 	await expect(remember).not.toBeChecked();
-	await page.getByRole('button', { name: 'Sign in' }).tap();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).tap();
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 	expect((await sessionCookie(page))?.expires).toBe(-1);
 	await page.reload();
@@ -496,10 +506,9 @@ test('creating an account with a password, then signing in with it', async ({ pa
 	expect((await sessionCookie(page))?.expires).toBe(-1);
 });
 
-test('a code-only account can set a password in Account settings', async ({ page }) => {
-	const email = uniqueEmail('later');
+test('a forgotten password signs in with a code instead', async ({ page }) => {
+	const email = uniqueEmail('forgot');
 	await signInWithCode(page, email);
-	await expect(page.getByTestId('account-password')).toHaveText('None');
 	await page.getByRole('button', { name: 'Set password' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Set password' });
 	await dialog.getByLabel('New password').fill('a much longer password');
@@ -508,16 +517,16 @@ test('a code-only account can set a password in Account settings', async ({ page
 
 	await signOut(page);
 	await page.getByLabel('Email address').fill(email);
-	await page.getByLabel('Password', { exact: true }).fill('a much longer password');
-	await page.getByRole('button', { name: 'Sign in' }).tap();
+	await page.getByRole('button', { name: 'Next' }).tap();
+	await page.getByRole('button', { name: 'Use my password' }).tap();
+	await page.getByRole('button', { name: 'Forgot it? Email me a code' }).tap();
+	await page.getByLabel(`Code sent to ${email}`).fill(await previewCode(page));
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 });
 
-// Account has no icon row of its own (Trevor, 2026-10-30), and Account in the menu keeps the
-// plain account icon even when the Profile has a character token (Trevor, 2026-10-30).
-test('Account in the menu keeps the account icon with a character token chosen', async ({
-	page
-}) => {
+// Account has no icon row of its own (Trevor, 2026-10-30), and Profile in the menu keeps its
+// own icon even when the Profile has a character token (Trevor, 2026-10-30).
+test('Profile in the menu keeps its icon with a character token chosen', async ({ page }) => {
 	await signInWithCode(page, uniqueEmail('icon'));
 	await expect(page.getByRole('button', { name: 'Change icon' })).toHaveCount(0);
 	const settings = await openSettingsDialog(page);
@@ -540,7 +549,7 @@ test('Account in the menu keeps the account icon with a character token chosen',
 	await profile.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(profile).toBeHidden();
 
-	const link = (await openMenu(page)).getByRole('link', { name: 'Account' });
+	const link = (await openMenu(page)).getByRole('link', { name: 'Profile', exact: true });
 	await expect(link.getByTestId('profile-icon')).toHaveCount(0);
 	await expect(link.locator('img')).toHaveCount(0);
 });

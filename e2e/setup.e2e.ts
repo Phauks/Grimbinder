@@ -10,6 +10,7 @@ import {
 	chooseScript
 } from './new-game.ts';
 import { menuButton } from './shell.ts';
+import { pageAction } from './page-actions.ts';
 import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
 
@@ -57,6 +58,19 @@ test("character selection names the script with its logo, as every script's name
 	await expect(name).toHaveText('Trouble Brewing');
 	await expect(name.getByTestId('script-logo')).toHaveAttribute('data-logo', /tb/);
 	await expect(name.locator('img')).toBeVisible();
+	// The game, its script and its settings are one Game card, so one cog; the header is one
+	// row of icons (Trevor, 2026-12-18: settings go in their section).
+	const card = page.getByRole('region', { name: 'Game', exact: true });
+	await expect(card.getByTestId('setup-game-name')).toBeVisible();
+	await expect(card.getByTestId('setup-script-name')).toBeVisible();
+	await expect(card.getByRole('button', { name: /^Special rules/ })).toBeVisible();
+	await expect(card.getByRole('button', { name: 'Game settings' })).toBeVisible();
+	await card.getByRole('button', { name: 'Bag draw' }).tap();
+	await expect(page.getByTestId('bag-settings')).toBeVisible();
+	await page.keyboard.press('Escape');
+	const header = page.getByTestId('page-actions');
+	await expect(header.getByRole('button', { name: 'Bag draw' })).toHaveCount(0);
+	await expect(header.getByRole('button', { name: 'Seating' })).toBeVisible();
 });
 
 test('setup is one flow of two steps with the same bar on each', async ({ page }) => {
@@ -503,7 +517,7 @@ test('Random label order mixes the bag tile labels, so colours are not always a 
 		(await bag.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).sort();
 	const settings = page.getByTestId('bag-settings');
 	const order = settings.getByRole('checkbox', { name: 'Random label order' });
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	await settings.getByRole('combobox', { name: 'Bag tile labels' }).tap();
 	await page.getByRole('option', { name: 'Colours' }).tap();
 	await expect(order).not.toBeChecked();
@@ -512,7 +526,7 @@ test('Random label order mixes the bag tile labels, so colours are not always a 
 	expect(await labels()).toEqual(rainbow);
 
 	// Colours come from the whole list, every tile still different, and they stay put.
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	await settings.getByText('Random label order', { exact: true }).tap();
 	await expect(order).toBeChecked();
 	await page.keyboard.press('Escape');
@@ -523,12 +537,12 @@ test('Random label order mixes the bag tile labels, so colours are not always a 
 	await expect.poll(labels).toEqual(mixed);
 
 	// Numbers keep 1 to 5. Random already mixes everything, so the switch has nothing to do.
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	await settings.getByRole('combobox', { name: 'Bag tile labels' }).tap();
 	await page.getByRole('option', { name: 'Numbers' }).tap();
 	await page.keyboard.press('Escape');
 	await expect.poll(labels).toEqual(['Tile 1', 'Tile 2', 'Tile 3', 'Tile 4', 'Tile 5']);
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	await settings.getByRole('combobox', { name: 'Bag tile labels' }).tap();
 	await page.getByRole('option', { name: 'Random', exact: true }).tap();
 	await expect(order).toBeDisabled();
@@ -541,7 +555,7 @@ test('bag tiles can show kanji numerals or Norse runes', async ({ page }, info) 
 	await expect(page).toHaveURL(/\/draw$/);
 	const settings = page.getByTestId('bag-settings');
 	const pick = async (option: string) => {
-		await page.getByRole('button', { name: 'Bag draw' }).tap();
+		await (await pageAction(page, 'Bag draw')).tap();
 		await settings.getByRole('combobox', { name: 'Bag tile labels' }).tap();
 		await page.getByRole('option', { name: option }).tap();
 		await page.keyboard.press('Escape');
@@ -578,9 +592,9 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 	// A dropdown, not a switch (Trevor, 2026-10-16).
 	// One cog: Bag draw, with All settings inside (Trevor, 2026-10-24).
 	await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
-	await page.getByRole('button', { name: 'Storyteller', exact: true }).tap();
+	await page.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await page.getByRole('combobox', { name: 'Bag tile labels' }).tap();
 	await page.getByRole('option', { name: 'Letters' }).tap();
 	await page.keyboard.press('Escape');
@@ -589,12 +603,12 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 
 	// The same setting from the draw itself (Trevor, 2026-10-17), which shows the choice made
 	// in Settings. Symbols, colours, or Random mixing everything, named in words.
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	const here = page.getByTestId('bag-settings');
 	await expect(here.getByRole('combobox', { name: 'Bag tile labels' })).toContainText('Letters');
 	await page.keyboard.press('Escape');
 	async function choose(option: string) {
-		await page.getByRole('button', { name: 'Bag draw' }).tap();
+		await (await pageAction(page, 'Bag draw')).tap();
 		await page.getByTestId('bag-settings').getByRole('combobox', { name: 'Bag tile labels' }).tap();
 		await page.getByRole('option', { name: option }).tap();
 		await page.keyboard.press('Escape');
@@ -643,7 +657,7 @@ test('with Require a name, the token stays hidden until a name is given', async 
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
 	// Bag draw's own copy of the switch is still on the page while that dialog closes.
 	const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-	await settings.getByRole('button', { name: 'Storyteller', exact: true }).tap();
+	await settings.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await settings.getByText('Require a name before drawing', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
@@ -858,6 +872,7 @@ test('the names come before the token, marking shared names and phones with no n
 test('a player whose phone sleeps stays in the names list', async ({ page, browser }, testInfo) => {
 	// Bug report #3 (2026-10-27): a name left the list while the player's screen was off or the
 	// app was in the background. A closed page drops its connection the same way.
+	test.slow(); // Two phones join the room (about 18 s alone; a busy CI runner passed 30 s).
 	await selectionFor(page, 5);
 	const setup = new URL(page.url()).pathname;
 	await page.goto(setup.replace(/\/setup$/, '/room'));
@@ -1186,7 +1201,7 @@ test(
 			'data-partner',
 			'spy'
 		);
-		await expect(partners('magician')).toHaveAttribute('title', 'Jinxed with Spy');
+		await expect(partners('magician')).toHaveAttribute('title', 'Jinx with Spy');
 		await expect(partners('spy').locator('[data-partner]')).toHaveAttribute(
 			'data-partner',
 			'magician'
@@ -1530,7 +1545,7 @@ test('the keyboard focus ring on a character token is round, around the token', 
 });
 
 // Trevor, 2026-10-19: the bag's cog and Share sit on the Draw heading's line, at the right.
-test('Draw keeps its cog and Share on the heading line', async ({ page }) => {
+test('Draw keeps its buttons on the heading line', async ({ page }) => {
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
@@ -1544,7 +1559,7 @@ test('Draw keeps its cog and Share on the heading line', async ({ page }) => {
 		const middle = box.y + box.height / 2;
 		expect(middle).toBeGreaterThan(title.y);
 		expect(middle).toBeLessThan(title.y + title.height);
-		// The hamburger comes before the title (no app header); the cog and Share after it.
+		// The hamburger comes before the title (no app header); Deal, Lock and ⋯ after it.
 		if ((await button.getAttribute('aria-label')) === 'Menu') expect(box.x).toBeLessThan(title.x);
 		else expect(box.x).toBeGreaterThan(title.x);
 	}
@@ -1979,9 +1994,9 @@ test('Hold to see character, a Bag draw setting, shows the token only while held
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
-	// Character selection has its own Bag draw button: wait for the draw before opening it.
+	// Character selection has its own Bag draw button: wait for the draw's ⋯ before opening it.
 	await expect(page).toHaveURL(/\/draw$/);
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	await page.getByTestId('bag-settings').getByText('Hold to see character', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 
@@ -2034,9 +2049,9 @@ test("Slot machine reveal, a Bag draw setting, spins the token before it stops o
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
-	// Character selection has its own Bag draw button: wait for the draw before opening it.
+	// Character selection has its own Bag draw button: wait for the draw's ⋯ before opening it.
 	await expect(page).toHaveURL(/\/draw$/);
-	await page.getByRole('button', { name: 'Bag draw' }).tap();
+	await (await pageAction(page, 'Bag draw')).tap();
 	const setting = page
 		.getByTestId('bag-settings')
 		.getByText('Slot machine reveal', { exact: true });

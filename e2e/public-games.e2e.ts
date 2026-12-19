@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { liveRoom, signedIn } from './friends.ts';
+import { chooseCollection, chooseScript, toBoard } from './new-game.ts';
+import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
@@ -21,6 +24,9 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const name = `Town ${code}`;
 	await dialog.getByLabel('Name').fill(name);
 	await dialog.getByRole('button', { name: 'Beginners welcome' }).tap();
+	// Rules players accept before joining (plan M128; Trevor, 2026-12-18: "Also allow rules to be
+	// set for lobbies and public rooms").
+	await dialog.getByLabel('Rules', { exact: true }).fill('Be kind.\n- No phones at the table');
 	await dialog.getByRole('button', { name: 'Save' }).tap();
 	await expect(dialog).toBeHidden();
 
@@ -42,12 +48,33 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 		`${code.slice(0, 3)} ${code.slice(3)}`
 	);
 	await expect(page.getByText('Beginners welcome')).toBeVisible();
+	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
 	await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
 	await page.goto('/join');
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 	await expect(row).toBeVisible();
+
+	// Signed in, joining shows the rules first; accepting them goes on to the game.
+	const player = await signedIn(browser, 'rulereader');
+	await player.page.goto(`/public-games/${code}`);
+	await player.page.getByTestId('public-game-join').tap();
+	const rules = player.page.getByRole('dialog', { name: 'Rules' });
+	await expect(rules.getByTestId('join-rules')).toContainText('Be kind.');
+	await rules.getByRole('button', { name: 'Accept and join' }).tap();
+	await expect(player.page).toHaveURL(new RegExp(`/join/${code}`));
+	await expect(player.page.getByRole('dialog', { name: 'Rules' })).toBeHidden();
+	await expectInRoom(player.page);
+
+	// Joining by the code alone asks the same before the room lets them in.
+	const coder = await signedIn(browser, 'codereader');
+	await coder.page.goto(`/join/${code}`);
+	const asked = coder.page.getByRole('dialog', { name: 'Rules' });
+	await expect(asked.getByTestId('join-rules')).toContainText('No phones at the table');
+	await asked.getByRole('button', { name: 'Accept and join' }).tap();
+	await expect(asked).toBeHidden();
+	await expectInRoom(coder.page);
 
 	// Taken off the list, its page says so.
 	await (
@@ -65,4 +92,83 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await page.getByRole('link', { name: 'Public games' }).tap();
 	await expect(page).toHaveURL(/\/join#public$/);
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
+});
+
+// Trevor (2026-12-18): show "what dependencies and items are necessary to join a room, so users
+// can know if they may be asked to install or add more to their account during the game", then
+// "Just give two options, 'Add to Library', 'Add for this Session'".
+test('a game lists the Workshop items it uses, and each player chooses how to add them', async ({
+	browser
+}) => {
+	test.slow();
+	const host = await signedIn(browser, 'brewer');
+	const scriptName = `Brew ${Date.now() % 100000}`;
+	const file = [{ id: '_meta', name: scriptName, author: 'brewer' }, 'washerwoman', 'chef', 'imp'];
+	const publish = await host.page.request.post('/api/workshop/publish', {
+		headers: { Origin: new URL(host.page.url()).origin },
+		data: {
+			kind: 'script',
+			name: scriptName,
+			about: '',
+			game: 'botc',
+			tags: [],
+			notes: 'First version.',
+			listed: false,
+			needs: [],
+			file,
+			checksum: await workshopChecksum(file, undefined)
+		}
+	});
+	const { id } = (await publish.json()) as { id: string };
+
+	// The Storyteller plays it from the Workshop and lists the game.
+	await host.page.goto(`/workshop/${id}`);
+	await host.page.getByRole('button', { name: 'Download' }).tap();
+	await expect(host.page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await host.page.goto('/new');
+	await chooseCollection(host.page, 'Saved');
+	await chooseScript(host.page, scriptName);
+	await host.page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(host.page);
+	const board = new URL(host.page.url()).pathname;
+	await host.page.goto(`${board}/room`);
+	await expect(host.page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await host.page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await host.page.goto(board);
+	const session = (await openPane(host.page, 'Session')).getByTestId('pane-session');
+	await session.getByRole('button', { name: 'Public listing' }).tap();
+	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+	await dialog.getByText('Listed in Public games', { exact: true }).tap();
+	await dialog.getByLabel('Name').fill(`Needs ${code}`);
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(dialog).toBeHidden();
+
+	// A player sees what the game uses before joining, and adds it for this session only.
+	const visitor = await signedIn(browser, 'visitor');
+	await visitor.page.goto(`/public-games/${code}`);
+	const needs = visitor.page.getByTestId('room-needs');
+	await expect(needs.getByRole('link', { name: new RegExp(scriptName) })).toContainText(
+		'Version 1'
+	);
+	await expect(needs).toContainText('Not in your Library');
+	await visitor.page.getByTestId('public-game-join').tap();
+	const ask = visitor.page.getByRole('dialog', { name: 'This game uses' });
+	await ask.getByRole('button', { name: 'Add for this Session' }).tap();
+	await expect(visitor.page).toHaveURL(new RegExp(`/join/${code}`));
+	await expect(visitor.page.getByText(scriptName).first()).toBeVisible();
+	// Answered already, so the game doesn't ask again.
+	await expect(visitor.page.getByRole('dialog', { name: 'This game uses' })).toBeHidden();
+	await visitor.page.goto(`/workshop/${id}`);
+	await expect(visitor.page.getByRole('button', { name: 'Download' })).toBeVisible();
+
+	// Another joins by the code alone: the game asks on their phone, and they keep it.
+	const keeper = await signedIn(browser, 'keeper');
+	await keeper.page.goto(`/join/${code}`);
+	const asked = keeper.page.getByRole('dialog', { name: 'This game uses' });
+	await expect(asked.getByTestId('room-needs')).toContainText(scriptName);
+	await asked.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(asked).toBeHidden();
+	await expect(keeper.page.getByText('Added to your Library')).toBeVisible();
+	await keeper.page.goto(`/workshop/${id}`);
+	await expect(keeper.page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });

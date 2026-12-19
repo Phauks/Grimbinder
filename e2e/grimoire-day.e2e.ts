@@ -1247,9 +1247,9 @@ test(
 	async ({ page }) => {
 		await page.clock.install();
 		await startGame(page);
-		await paneButton(page, 'Seats', 'Add Fabled or Loric');
+		await paneButton(page, 'Seats', 'Add rule');
 		await page
-			.getByRole('dialog', { name: 'Add Fabled or Loric' })
+			.getByRole('dialog', { name: 'Add rule' })
 			.getByRole('button', { name: 'Buddhist', exact: true })
 			.tap();
 		await expect(
@@ -1327,7 +1327,7 @@ test(
 		const settings = page.getByRole('dialog', { name: 'Settings' });
 		await settings
 			.getByRole('navigation', { name: 'Settings sections' })
-			.getByRole('button', { name: 'Storyteller' })
+			.getByRole('button', { name: 'Blood on the Clocktower' })
 			.tap();
 		await settings.getByText('Track nominations', { exact: true }).tap();
 		await settings.getByRole('button', { name: 'Close' }).first().tap();
@@ -1367,7 +1367,7 @@ test(
 		const settings = page.getByRole('dialog', { name: 'Settings' });
 		await settings
 			.getByRole('navigation', { name: 'Settings sections' })
-			.getByRole('button', { name: 'Storyteller' })
+			.getByRole('button', { name: 'Blood on the Clocktower' })
 			.tap();
 		await settings.getByText('Track nominations', { exact: true }).tap();
 		await settings.getByRole('button', { name: 'Close' }).first().tap();

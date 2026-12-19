@@ -1,4 +1,4 @@
-import { anyOf, obj, oneOf, opt, T, TOKEN, TOKENS } from '../field-spec.ts';
+import { obj, oneOf, opt, T, TOKEN, TOKENS, typesOf } from '../field-spec.ts';
 import { SEATED_TYPES } from '../types.ts';
 import { specPart, type PartValue, partWords } from './part.ts';
 
@@ -38,7 +38,7 @@ export const givesAbility = partWords(
 		'It gives another player an ability held without its token.',
 		obj({
 			to: oneOf(GIVES_ABILITY_TO),
-			types: anyOf(SEATED_TYPES),
+			types: typesOf(SEATED_TYPES),
 			notInPlay: opt(T),
 			onScript: opt(T),
 			token: opt(TOKEN),

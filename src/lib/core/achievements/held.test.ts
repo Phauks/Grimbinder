@@ -13,8 +13,14 @@ import { toSavedGame } from '#lib/core/engine/index.ts';
 import { gameData, newGame, run } from '#lib/core/model/fixtures.test-support.ts';
 import { deriveGameRecord } from '#lib/core/stats/index.ts';
 import { charactersOf, earned } from './engine.ts';
-import { pointsEarned } from './points.ts';
-import type { Achievement, TakenPart } from './types.ts';
+import type { Achievement, AchievementSet, TakenPart } from './types.ts';
+
+const set = (...achievements: Achievement[]): AchievementSet => ({
+	id: 'set',
+	name: 'Set',
+	game: 'botc',
+	achievements
+});
 
 function playedGame() {
 	const { session, ctx, seats } = newGame(['Ana', 'Ben', 'Cat', 'Dev', 'Eve', 'Fay']);
@@ -53,17 +59,15 @@ describe('characters and alignments held mid-game', () => {
 		expect(record.seats[0].held).toBeUndefined();
 	});
 
-	it('counts the middle character for "played as" and for a first-time points bonus', () => {
+	it('counts the middle character for "played as"', () => {
 		const { record, seats } = playedGame();
 		const cat: TakenPart = { record, seatId: seats[2] };
 		const asMonk: Achievement = {
-			id: 'played-as:monk',
-			criteria: { kind: 'playedAs', character: 'monk' },
-			unlocks: [{ part: 'medallion', option: 'character:monk' }]
+			id: 'as-monk',
+			name: 'Monk',
+			check: { kind: 'playedAs', character: 'monk' }
 		};
-		expect(earned([asMonk], [cat])).toHaveLength(1);
-		const bonus = pointsEarned([{ id: 'new', kind: 'newCharacter', points: 5 }], [cat]);
-		expect(bonus).toHaveLength(1);
+		expect(earned(set(asMonk), [cat])).toHaveLength(1);
 	});
 
 	it('earns "changed alignment" and a win as a Townsfolk on the evil team', () => {
@@ -71,28 +75,20 @@ describe('characters and alignments held mid-game', () => {
 		const dev: TakenPart = { record, seatId: seats[3] };
 		const turned: Achievement = {
 			id: 'turned',
-			criteria: { kind: 'changed', what: 'alignment' },
-			unlocks: [{ part: 'accent', option: 'two-tone' }]
+			name: 'Turned',
+			check: { kind: 'changed', what: 'alignment' }
 		};
 		const wonTownsfolk: Achievement = {
 			id: 'won-townsfolk',
-			criteria: { kind: 'playedType', type: 'townsfolk', won: true },
-			unlocks: [{ part: 'motion', option: 'sway' }]
+			name: 'Won as a Townsfolk',
+			check: { kind: 'playedType', type: 'townsfolk', won: true }
 		};
-		expect(earned([turned, wonTownsfolk], [dev]).map((e) => e.id)).toEqual([
+		expect(earned(set(turned, wonTownsfolk), [dev]).map((e) => e.id)).toEqual([
 			'turned',
 			'won-townsfolk'
 		]);
 		// Fay stayed a good Washerwoman, so evil's win is not hers.
 		const fay: TakenPart = { record, seatId: seats[5] };
-		expect(earned([turned, wonTownsfolk], [fay])).toEqual([]);
-	});
-
-	it('pays the same points to winners and losers of the same game', () => {
-		const { record, seats } = playedGame();
-		const perGame = [{ id: 'game', kind: 'perGame' as const, points: 10 }];
-		expect(pointsEarned(perGame, [{ record, seatId: seats[0] }])).toEqual(
-			pointsEarned(perGame, [{ record, seatId: seats[5] }])
-		);
+		expect(earned(set(turned, wonTownsfolk), [fay])).toEqual([]);
 	});
 });

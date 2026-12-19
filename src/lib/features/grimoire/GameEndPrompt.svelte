@@ -22,7 +22,7 @@
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import AidMenu from '#lib/features/settings/AidMenu.svelte';
-	import { readGameMode } from '#lib/features/modes/game-mode-store.ts';
+	import { picksOf } from '#lib/features/modes/game-mode.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import { dismissedGameEnds } from '#lib/features/board/device-notes.ts';
@@ -68,8 +68,7 @@
 	const on = $derived(active && preferences.current.assistance.gameEndPrompts);
 	// A special rule under which an executed Demon wins it for good (Binary Supernovae).
 	const demonExecutedBy = $derived(
-		readGameMode(game.gameId)?.rules.find((r) => r.setup.winConditions?.kind === 'demon-executed')
-			?.name
+		picksOf(game).find((r) => r.setup.winConditions?.kind === 'demon-executed')?.name
 	);
 	const ends = $derived(on ? gameEnds(game, characters, { dayEnded, demonExecutedBy }) : []);
 

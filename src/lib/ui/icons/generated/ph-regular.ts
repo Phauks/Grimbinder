@@ -12,9 +12,11 @@ import ph_arrow_u_down_left from '~icons/ph/arrow-u-down-left';
 import ph_arrow_up from '~icons/ph/arrow-up';
 import ph_arrows_down_up from '~icons/ph/arrows-down-up';
 import ph_arrows_in from '~icons/ph/arrows-in';
+import ph_arrows_in_line_horizontal from '~icons/ph/arrows-in-line-horizontal';
 import ph_arrows_left_right from '~icons/ph/arrows-left-right';
 import ph_arrows_out from '~icons/ph/arrows-out';
 import ph_arrows_out_cardinal from '~icons/ph/arrows-out-cardinal';
+import ph_arrows_out_line_horizontal from '~icons/ph/arrows-out-line-horizontal';
 import ph_arrows_split from '~icons/ph/arrows-split';
 import ph_beer_stein from '~icons/ph/beer-stein';
 import ph_bell_simple_ringing from '~icons/ph/bell-simple-ringing';
@@ -54,6 +56,7 @@ import ph_eye from '~icons/ph/eye';
 import ph_eye_slash from '~icons/ph/eye-slash';
 import ph_flag from '~icons/ph/flag';
 import ph_flask from '~icons/ph/flask';
+import ph_flower_lotus from '~icons/ph/flower-lotus';
 import ph_folder from '~icons/ph/folder';
 import ph_folder_open from '~icons/ph/folder-open';
 import ph_funnel from '~icons/ph/funnel';
@@ -90,6 +93,7 @@ import ph_map_pin from '~icons/ph/map-pin';
 import ph_map_trifold from '~icons/ph/map-trifold';
 import ph_mask_happy from '~icons/ph/mask-happy';
 import ph_mask_sad from '~icons/ph/mask-sad';
+import ph_medal from '~icons/ph/medal';
 import ph_megaphone from '~icons/ph/megaphone';
 import ph_microphone from '~icons/ph/microphone';
 import ph_microphone_slash from '~icons/ph/microphone-slash';
@@ -108,6 +112,7 @@ import ph_person_simple_walk from '~icons/ph/person-simple-walk';
 import ph_phone_x from '~icons/ph/phone-x';
 import ph_play from '~icons/ph/play';
 import ph_play_circle from '~icons/ph/play-circle';
+import ph_plugs_connected from '~icons/ph/plugs-connected';
 import ph_plus from '~icons/ph/plus';
 import ph_plus_square from '~icons/ph/plus-square';
 import ph_poker_chip from '~icons/ph/poker-chip';
@@ -125,6 +130,7 @@ import ph_shield from '~icons/ph/shield';
 import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
+import ph_sign_out from '~icons/ph/sign-out';
 import ph_skull from '~icons/ph/skull';
 import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
 import ph_smiley from '~icons/ph/smiley';
@@ -171,9 +177,11 @@ const icons: IconMap = {
 	'ph:arrow-up': ph_arrow_up,
 	'ph:arrows-down-up': ph_arrows_down_up,
 	'ph:arrows-in': ph_arrows_in,
+	'ph:arrows-in-line-horizontal': ph_arrows_in_line_horizontal,
 	'ph:arrows-left-right': ph_arrows_left_right,
 	'ph:arrows-out': ph_arrows_out,
 	'ph:arrows-out-cardinal': ph_arrows_out_cardinal,
+	'ph:arrows-out-line-horizontal': ph_arrows_out_line_horizontal,
 	'ph:arrows-split': ph_arrows_split,
 	'ph:beer-stein': ph_beer_stein,
 	'ph:bell-simple-ringing': ph_bell_simple_ringing,
@@ -213,6 +221,7 @@ const icons: IconMap = {
 	'ph:eye-slash': ph_eye_slash,
 	'ph:flag': ph_flag,
 	'ph:flask': ph_flask,
+	'ph:flower-lotus': ph_flower_lotus,
 	'ph:folder': ph_folder,
 	'ph:folder-open': ph_folder_open,
 	'ph:funnel': ph_funnel,
@@ -249,6 +258,7 @@ const icons: IconMap = {
 	'ph:map-trifold': ph_map_trifold,
 	'ph:mask-happy': ph_mask_happy,
 	'ph:mask-sad': ph_mask_sad,
+	'ph:medal': ph_medal,
 	'ph:megaphone': ph_megaphone,
 	'ph:microphone': ph_microphone,
 	'ph:microphone-slash': ph_microphone_slash,
@@ -267,6 +277,7 @@ const icons: IconMap = {
 	'ph:phone-x': ph_phone_x,
 	'ph:play': ph_play,
 	'ph:play-circle': ph_play_circle,
+	'ph:plugs-connected': ph_plugs_connected,
 	'ph:plus': ph_plus,
 	'ph:plus-square': ph_plus_square,
 	'ph:poker-chip': ph_poker_chip,
@@ -284,6 +295,7 @@ const icons: IconMap = {
 	'ph:shuffle': ph_shuffle,
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,
+	'ph:sign-out': ph_sign_out,
 	'ph:skull': ph_skull,
 	'ph:sliders-horizontal': ph_sliders_horizontal,
 	'ph:smiley': ph_smiley,

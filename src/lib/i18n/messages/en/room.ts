@@ -4,6 +4,7 @@ import { APP_NAME } from '#lib/core/brand.ts';
 export const room = {
 	// Storyteller's page
 	'room.title': 'Share',
+	'room.board': '{Board}',
 	// Back to town (plan U2, Trevor's words): the Storyteller's call, and what a phone shows.
 	'room.callTown': 'Back to town',
 	'room.callTownHeard': 'Back to town',
@@ -11,7 +12,6 @@ export const room = {
 	'room.callTownWhat': 'Notify Players to return to their seats.',
 	'room.callTownFailed': 'Couldn’t reach the players’ phones.',
 	// The sound Back to town sends (Trevor, 2026-11-06), with the timer's sound names.
-	'room.back': '{Board}',
 	'room.openingRoom': 'Opening a room…',
 	'room.framedNoRoom':
 		'This game stays on this device, so it has no room. Start a game of your own for players to join.',
@@ -149,6 +149,7 @@ export const room = {
 	// A game listed in Public games takes newcomers who are signed in.
 	'room.signInPublic':
 		'This game is in Public games, so joining it needs an account. Sign in, then join again.',
+	'room.rulesToAccept': 'This game has rules to accept before you join.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',
 	'room.closeRoom': 'Close room',
@@ -515,5 +516,44 @@ export const room = {
 	'room.inbox.consult': 'Consult requested',
 	'room.inbox.picture': 'Reported picture',
 	'room.message.delivered': 'Message delivered to the {Host}',
-	'room.message.notDelivered': 'Message not delivered. Wait a moment and try again.'
+	'room.message.notDelivered': 'Message not delivered. Wait a moment and try again.',
+	'room.needs.title': 'Needs',
+	'room.needs.ask': 'This game uses',
+	'room.needs.version': 'Version {version}',
+	'room.needs.have': 'In your Library',
+	'room.needs.haveOther': 'Version {version} in your Library',
+	'room.needs.missing': 'Not in your Library',
+	'room.needs.offered': 'Offered, yours to pick',
+	'room.needs.addLibrary': 'Add to Library',
+	'room.needs.addSession': 'Add for this Session',
+	'room.needs.added': 'Added to your Library',
+	'room.needs.addFailed': 'Could not add to your Library',
+	'room.needs.versionGone':
+		'{name} version {version} is no longer kept on the Workshop, so it plays for this session only.',
+	'room.own.mark': 'Own files',
+	'room.own.markTitle': 'Uses files that are not on the Workshop',
+	'room.own.listed': 'On the Workshop',
+	'room.own.unlisted': 'Not on the Workshop',
+	'room.own.pictures': '{count} pictures',
+	'room.own.onePicture': '1 picture',
+	'room.own.picturesLabel': 'Pictures',
+	'room.own.links': 'Links {sites}',
+	'room.own.inspect': 'Inspect {name}',
+	'room.own.trust': 'I trust these files from the {Host}',
+	'room.own.report': 'Report this room',
+	'room.own.kind': 'Kind',
+	'room.own.from': 'From',
+	'room.own.fromHost': 'The {Host}, not on the Workshop',
+	'room.own.size': 'Size',
+	'room.own.checksum': 'Checksum',
+	'room.own.unchanged': 'Unchanged since the {Host} offered it',
+	'room.own.changed': 'Changed since the {Host} offered it, so it will not load',
+	'room.own.loading': 'Loading the file',
+	'room.own.inFile': '{count} in the file (PNG, JPEG, WebP)',
+	'room.own.noneInFile': 'None in the file',
+	'room.own.sites': 'Other sites',
+	'room.own.notLoaded': '{sites}, not loaded until you add it',
+	'room.own.copy': 'Copy the file',
+	'room.own.download': 'Download the file',
+	'room.own.loadFailed': 'Could not load {name} from the room'
 } as const;

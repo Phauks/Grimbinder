@@ -8,7 +8,6 @@
 
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { typeTone } from '#lib/core/data/character-type.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { tick, type Snippet } from 'svelte';
 	import {
@@ -19,6 +18,8 @@
 	} from '#lib/core/data/index.ts';
 	import {
 		gameShowsType,
+		gameTypeOrder,
+		gameTypeTone,
 		shownType,
 		typePlural
 	} from '#lib/features/reference/game-words.svelte.ts';
@@ -26,7 +27,7 @@
 	import CharacterSearchBox from './CharacterSearchBox.svelte';
 	import CharacterPiece from './CharacterPiece.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
-	import { PICKER_TYPES, searchGroups, type CharacterGroup } from './character-search.ts';
+	import { searchGroups, type CharacterGroup } from './character-search.ts';
 
 	interface Props {
 		/** The characters to choose from, in the order to show them (usually script order). */
@@ -48,7 +49,7 @@
 		max?: number;
 		/** A short note on the row that doesn't stop the choice, e.g. "In play". */
 		marker?: (character: Character) => string | undefined;
-		/** Group order; types not listed are left out. */
+		/** Group order; types not listed are left out. The game's own types when not given. */
 		types?: readonly CharacterType[];
 		/** The search text; bind it to keep it, or to drive it from your own box. */
 		query?: string;
@@ -102,6 +103,11 @@
 		alignment?: Alignment;
 		/** Each row counts its official jinxes (CharacterPiece's `jinxCount`; the Lab). */
 		jinxCounts?: boolean;
+		/**
+		 * More sections after the type groups, in the same scroller, given the search text (the
+		 * board's Add rule lists the special rules there, M103).
+		 */
+		after?: Snippet<[string]>;
 	}
 
 	let {
@@ -114,7 +120,7 @@
 		faded,
 		max,
 		marker,
-		types = PICKER_TYPES,
+		types: typesProp,
 		query = $bindable(''),
 		showSearch = true,
 		contained = true,
@@ -129,7 +135,8 @@
 		pinTop,
 		counts = false,
 		alignment,
-		jinxCounts = false
+		jinxCounts = false,
+		after
 	}: Props = $props();
 
 	// A pinned header closed while pinned leaves its type's top above the window: keep the
@@ -145,6 +152,8 @@
 		});
 	}
 
+	/** The game's own types in its order, unless the caller names them. */
+	const types = $derived(typesProp ?? gameTypeOrder());
 	const groups = $derived.by(() => {
 		// Only the game's own types: a Werewolf game has no Travellers, Fabled or Loric.
 		// Ultimate Werewolf lists its Minion and Sorceress with the Werewolves (Trevor, 2026-12-18).
@@ -244,7 +253,7 @@
 				count={counts ? group.characters.length : undefined}
 				countOpen
 				level={3}
-				tone={typeTone(group.type)}
+				tone={gameTypeTone(group.type)}
 				storageKey="{collapsibleKey}:{group.type}"
 				forceOpen={searching}
 				empty={group.characters.length === 0}
@@ -254,8 +263,9 @@
 				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState />{/if}
 			</Collapsible>
 		{:else}
-			{#if !onNone}<NoneState />{/if}
+			{#if !onNone && !after}<NoneState />{/if}
 		{/each}
+		{@render after?.(query)}
 	</div>
 </div>
 

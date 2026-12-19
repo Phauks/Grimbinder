@@ -25,6 +25,8 @@
 		 * control is touched, whose tap says what it costs (Trevor, 2026-10-23).
 		 */
 		warning?: string;
+		/** A test id on the description, where a test reads the value it shows (Account). */
+		descriptionTestid?: string;
 	}
 
 	let {
@@ -34,7 +36,8 @@
 		onReset,
 		isDefault = false,
 		layout = 'inline',
-		warning
+		warning,
+		descriptionTestid
 	}: Props = $props();
 	const labelId = $props.id();
 </script>
@@ -73,7 +76,7 @@
 				>
 			{/if}
 		</div>
-		{#if description}<p class="description">{description}</p>{/if}
+		{#if description}<p class="description" data-testid={descriptionTestid}>{description}</p>{/if}
 		<div class="control">{@render control(labelId)}</div>
 	</div>
 </div>

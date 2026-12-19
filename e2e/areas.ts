@@ -48,6 +48,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'hand-seat-marks.e2e.ts',
 			'held-reminder-front.e2e.ts',
 			'info-tokens-sheet.e2e.ts',
+			'info-token-sets.e2e.ts',
 			'menu-spot.e2e.ts',
 			'mouse.e2e.ts',
 			'neighbour-reminders.e2e.ts',
@@ -76,6 +77,7 @@ export const E2E_AREAS: E2eArea[] = [
 		jobs: 2,
 		files: [
 			'acts-twice.e2e.ts',
+			'add-rule.e2e.ts',
 			'bounty-hunter-setup.e2e.ts',
 			'character-changes.e2e.ts',
 			'character-picker.e2e.ts',
@@ -127,8 +129,10 @@ export const E2E_AREAS: E2eArea[] = [
 		jobs: 2,
 		files: [
 			'account.e2e.ts',
+			'account-keys.e2e.ts',
 			'admin-accounts.e2e.ts',
 			'ambience.e2e.ts',
+			'api-keys-page.e2e.ts',
 			'badges.e2e.ts',
 			'call-health.e2e.ts',
 			'call-moderation.e2e.ts',
@@ -151,9 +155,11 @@ export const E2E_AREAS: E2eArea[] = [
 			'room.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
+			'room-own-script.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
 			'room-transfer.e2e.ts',
+			'scheduled-games.e2e.ts',
 			'share.e2e.ts',
 			'show-grimoire.e2e.ts',
 			'show-records.e2e.ts',
@@ -177,6 +183,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'test-room',
 			'voice',
 			'public-games',
+			'schedule',
 			'two-rooms'
 		]
 	},
@@ -277,6 +284,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 1,
 		files: [
+			'achievements.e2e.ts',
 			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
 			'character-lab.e2e.ts',
@@ -294,12 +302,14 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',
 			'scripts.e2e.ts',
+			'sound-packs.e2e.ts',
 			'workshop.e2e.ts'
 		],
 		features: [
 			'scripts',
 			'library',
 			'art',
+			'achievements',
 			'script-builder',
 			'character-builder',
 			'character-lab',

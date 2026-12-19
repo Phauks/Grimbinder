@@ -9,14 +9,15 @@ const BASE_THREE = ['Trouble Brewing', 'Bad Moon Rising', 'Sects & Violets'];
 export async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
 	if ((await trigger.textContent())?.trim() === name) return;
 	const option = page.getByRole('option', { name, exact: true });
-	// A tap straight after the page loads can land before the drop-down listens: try again.
+	// A tap straight after the page loads can land before the drop-down listens, the trigger's
+	// or the option's (on a slow CI runner, Saved tapped and Starter still shown): try again.
 	// Taps, not clicks: a click leaves the mouse where a later toast shows, pausing it there.
 	await expect(async () => {
 		if (!(await option.isVisible())) await trigger.tap();
 		await expect(option).toBeVisible({ timeout: 2000 });
+		await option.tap({ timeout: 2000 });
+		await expect(trigger).toHaveText(name, { timeout: 2000 });
 	}).toPass();
-	await option.tap();
-	await expect(trigger).toHaveText(name);
 }
 
 /**
@@ -48,11 +49,24 @@ export async function chooseScript(
 }
 
 /**
- * Sets New game's Game drop-down (Trevor, 2026-12-17), which lists only that game's
- * collections and picks its first script.
+ * Chooses New game's game (Trevor, 2026-12-17), which lists only that game's collections and
+ * picks its first script: All games in the Category drop-down, then the game's line in the
+ * list it loads (Trevor, 2026-12-18).
  */
 export async function chooseGame(page: Page, name: string): Promise<void> {
-	await pickOption(page, page.getByTestId('new-game-game'), name);
+	const chosen = page.getByTestId('new-game-game');
+	if ((await chosen.textContent())?.trim() === name) return;
+	await chooseGameCategory(page, 'All games');
+	const line = page.getByTestId('new-game-games').getByText(name, { exact: true });
+	// A tap on touch screens, a click in a computer window.
+	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await line.tap();
+	else await line.click();
+	await expect(chosen).toHaveText(name);
+}
+
+/** Sets New game's Category drop-down, which loads the list of its games. */
+export async function chooseGameCategory(page: Page, name: string): Promise<void> {
+	await pickOption(page, page.getByTestId('new-game-category'), name);
 }
 
 /**
@@ -108,12 +122,16 @@ export async function pickScript(page: Page, name: string): Promise<void> {
 export async function openCustomSheet(page: Page, scope: Page | Locator = page) {
 	const trigger = scope.getByTestId('script-collection').filter({ visible: true }).first();
 	const find = page.getByRole('option', { name: 'Find more scripts' });
+	const sheet = page.getByTestId('script-sheet');
+	// The option's tap sits inside the retry too: a list that opened late can close again on the
+	// retry's second tap of the trigger, which left a bare tap waiting on a hidden option.
 	await expect(async () => {
-		if (!(await find.isVisible())) await trigger.tap();
-		await expect(find).toBeVisible({ timeout: 2000 });
+		if (!(await sheet.isVisible())) {
+			if (!(await find.isVisible())) await trigger.tap();
+			await find.tap({ timeout: 2000 });
+		}
+		await expect(sheet).toBeVisible({ timeout: 2000 });
 	}).toPass();
-	await find.tap();
-	await expect(page.getByTestId('script-sheet')).toBeVisible();
 	return scope.getByTestId('script-choice').filter({ visible: true }).first();
 }
 
@@ -172,4 +190,35 @@ export async function chooseRulesOnSetup(page: Page, ...names: string[]): Promis
 	await dialog.getByRole('button', { name: 'Close' }).tap();
 	await expect(dialog).toBeHidden();
 	await expect(button).toHaveText(`Special rules ${names.length}`);
+}
+
+/** New game's Modes and rules button (Trevor, 2026-12-17: one button, one dialog). */
+export const modesAndRules = (page: Page): Locator =>
+	page.getByRole('main').getByTestId('modes-and-rules');
+
+/** Opens New game's Modes and rules dialog. */
+export async function openModesAndRules(page: Page): Promise<Locator> {
+	await modesAndRules(page).tap();
+	const dialog = page.getByRole('dialog', { name: 'Modes and rules' });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/**
+ * Picks exactly these game modes on New game, in this order (the first is the game's, each
+ * other stacks on it), each named as the dialog shows it: `Whale Buffet (Beta)`. None is
+ * Standard.
+ */
+export async function pickModes(page: Page, ...labels: string[]): Promise<void> {
+	const dialog = await openModesAndRules(page);
+	const list = dialog.getByTestId('game-modes');
+	const on = list.getByRole('checkbox', { checked: true, includeHidden: true });
+	// Each switch's label holds its hidden checkbox: tap the label to turn it off.
+	while ((await on.count()) > 0) await on.first().locator('xpath=ancestor::label[1]').tap();
+	for (const name of labels) {
+		await list.getByText(name, { exact: true }).tap();
+		await expect(list.getByRole('checkbox', { name, includeHidden: true })).toBeChecked();
+	}
+	await dialog.getByRole('button', { name: 'Close' }).tap();
+	await expect(dialog).toBeHidden();
 }

@@ -3,6 +3,9 @@ import { befriend, liveRoom, signedIn } from './friends.ts';
 import { ENDPOINT, fakePush } from './push.ts';
 import { openSettingsDialog } from './shell.ts';
 
+// These tests need the app's service worker, which the config blocks for every other test.
+test.use({ serviceWorkers: 'allow' });
+
 // Push invites (plan F8; Trevor: friends features must not be spammy, so invites only, and off
 // until turned on): "Notify me of game invites" on Friends keeps this device's push address on
 // the account, and a friend's invite is pushed to it. The local server sends no push to a push
@@ -38,7 +41,7 @@ test('invite notifications start off, and turning them on keeps this device on t
 	browser
 }) => {
 	test.slow();
-	const bob = await signedIn(browser, 'bob');
+	const bob = await signedIn(browser, 'bob', { serviceWorkers: 'allow' });
 	await fakePush(bob.page);
 	await bob.page.goto('/friends');
 	const toggle = bob.page.getByRole('checkbox', { name: LABEL });
@@ -76,8 +79,8 @@ test("a friend's invite is pushed to a device with invite notifications on", asy
 	browser
 }) => {
 	test.slow();
-	const ann = await signedIn(browser, 'ann');
-	const bob = await signedIn(browser, 'bob');
+	const ann = await signedIn(browser, 'ann', { serviceWorkers: 'allow' });
+	const bob = await signedIn(browser, 'bob', { serviceWorkers: 'allow' });
 	await fakePush(bob.page);
 	await befriend(ann, bob);
 	await bob.page.goto('/friends');
@@ -100,7 +103,7 @@ test("a friend's invite is pushed to a device with invite notifications on", asy
 test('invite notifications are off and disabled where the browser has no push', async ({
 	browser
 }) => {
-	const bob = await signedIn(browser, 'bob');
+	const bob = await signedIn(browser, 'bob', { serviceWorkers: 'allow' });
 	await bob.page.addInitScript(() => {
 		delete (window as { PushManager?: unknown }).PushManager;
 	});

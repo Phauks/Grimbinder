@@ -33,10 +33,10 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [5],
-							"demon": [1],
-							"minion": [0],
-							"outsider": [0]
+							"villager": [5],
+							"werewolf": [1],
+							"werewolf-team": [0],
+							"vampire": [0]
 						},
 						"warnings": []
 					}
@@ -62,10 +62,10 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [7],
-							"demon": [2],
-							"minion": [0],
-							"outsider": [0]
+							"villager": [7],
+							"werewolf": [2],
+							"werewolf-team": [0],
+							"vampire": [0]
 						},
 						"warnings": []
 					}
@@ -247,10 +247,10 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [7],
-							"demon": [2],
-							"minion": [0],
-							"outsider": [0]
+							"villager": [7],
+							"werewolf": [2],
+							"werewolf-team": [0],
+							"vampire": [0]
 						},
 						"warnings": []
 					}
@@ -335,10 +335,10 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [5],
-							"minion": [1],
-							"demon": [1],
-							"outsider": [0]
+							"villager": [5],
+							"werewolf-team": [1],
+							"werewolf": [1],
+							"vampire": [0]
 						},
 						"warnings": []
 					}
@@ -359,10 +359,10 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [5],
-							"minion": [1],
-							"demon": [1],
-							"outsider": [0]
+							"villager": [5],
+							"werewolf-team": [1],
+							"werewolf": [1],
+							"vampire": [0]
 						},
 						"warnings": []
 					}
@@ -398,10 +398,10 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [7],
-							"minion": [0],
-							"demon": [1],
-							"outsider": [1]
+							"villager": [7],
+							"werewolf-team": [0],
+							"werewolf": [1],
+							"vampire": [1]
 						},
 						"warnings": []
 					}
@@ -537,10 +537,10 @@
 					},
 					"matches": {
 						"expected": {
-							"townsfolk": [6],
-							"outsider": [0],
-							"minion": [0],
-							"demon": [1]
+							"villager": [6],
+							"vampire": [0],
+							"werewolf-team": [0],
+							"werewolf": [1]
 						},
 						"warnings": []
 					}
@@ -635,10 +635,10 @@
 					"probe": "setup.check",
 					"matches": {
 						"expected": {
-							"townsfolk": [10],
-							"minion": [0],
-							"demon": [1],
-							"outsider": [2]
+							"villager": [10],
+							"werewolf-team": [0],
+							"werewolf": [1],
+							"vampire": [2]
 						},
 						"warnings": []
 					}

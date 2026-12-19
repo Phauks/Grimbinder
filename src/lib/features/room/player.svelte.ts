@@ -3,11 +3,13 @@
  * public table and asks the Storyteller for a name and a seat. The phone's key is its own
  * secret, kept on the device, so it is the same member when it comes back.
  */
+import { acceptedRoomRules } from '#lib/features/join-rules/accepted.ts';
+import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
-import { sameDetails } from '#lib/core/profile/index.ts';
+import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import {
@@ -18,6 +20,7 @@ import {
 	type PlayerView,
 	type SharedGrimoire
 } from '#lib/core/sync/room.ts';
+import type { ScriptView } from '#lib/core/sync/room-protocol.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
@@ -33,6 +36,8 @@ import { dealtSeats } from '#lib/features/modes/players-line.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { mayLoad, trusted } from './room-needs.svelte.ts';
+import { ownFilesOf, scriptForPhone, type OwnFile } from '#lib/core/sync/own-files.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 
 const STORAGE_KEY = 'grim-games-room-player';
@@ -177,8 +182,36 @@ export function forgetRoom(code: string): void {
 
 export class RoomPlayer {
 	view = $state.raw<PlayerView>();
-	/** The game's script, once the Storyteller's device has sent it. */
-	script = $state.raw<Script>();
+	/** The game's script as the room sent it, with its file's checksum (own-files.ts). */
+	#script = $state.raw<ScriptView>();
+	/**
+	 * The game's script, once the Storyteller's device has sent it. One holding the
+	 * Storyteller's own characters shows no pictures until this player trusts it (Trevor,
+	 * 2026-12-18), so nothing loads from outside sites before then.
+	 */
+	get script(): Script | undefined {
+		const sent = this.#script;
+		if (!sent) return undefined;
+		const file = sent.file;
+		return scriptForPhone(sent.script, !file?.own || trusted(this.code, file.hash));
+	}
+	/**
+	 * Whether joining may keep the game's script in this device's Library: not when it holds
+	 * the Storyteller's own files or comes from the Workshop, which wait for Add to Library.
+	 */
+	get keepScript(): boolean {
+		return !this.#script?.file?.own && !this.view?.needs?.some((n) => n.kind === 'script');
+	}
+	/** The Storyteller's own files the room offers, not on the Workshop (own-files.ts). */
+	get ownFiles(): OwnFile[] {
+		const view = this.view;
+		const sent = this.#script;
+		return ownFilesOf(
+			view?.art,
+			sent && { name: sent.script.meta?.name, file: sent.file },
+			view?.needs
+		);
+	}
 	/** The finished grimoire, once the Storyteller shares it after the game (plan R5). */
 	revealed = $state.raw<{ gameId: string; grimoire: SharedGrimoire }>();
 	/** The whole grimoire, live, while the Storyteller gives this phone Grim view (2026-11-16). */
@@ -219,7 +252,9 @@ export class RoomPlayer {
 				role: 'player',
 				key: this.#key,
 				protocol: ROOM_PROTOCOL,
-				builtAt: buildInfo.builtAt
+				builtAt: buildInfo.builtAt,
+				// The listed room's rules this phone accepted, if it has any (core/join-rules).
+				...withAccepted(code)
 			},
 			(m) => {
 				if (m.type === 'player-view') {
@@ -231,7 +266,8 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
-					characterArt.offer(this.code, m.art);
+					// A pack not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
+					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
 					this.#sounds.follow(m.public);
 					// No name in this room yet: the Profile's name goes, once.
 					if (!m.me?.name && playerName.current && !this.#offeredName) {
@@ -259,7 +295,7 @@ export class RoomPlayer {
 						...(players ? { players } : {}),
 						...(ruleCharacters?.length ? { ruleCharacters } : {})
 					});
-				} else if (m.type === 'script') this.script = m.script;
+				} else if (m.type === 'script') this.#script = m;
 				else if (m.type === 'grimoire') {
 					if (this.view?.grimView) this.grimView = m.grimoire;
 				} else if (m.type === 'reveal') {
@@ -316,6 +352,7 @@ export class RoomPlayer {
 	 */
 	async sendLook(): Promise<void> {
 		const { avatar, frame, flavour: tagline, details } = playerSettings.current;
+		const achievements = achievementSets.profile;
 		const picture = await this.#picture();
 		const me = this.view?.me;
 		if (
@@ -324,10 +361,19 @@ export class RoomPlayer {
 			me.frame === frame &&
 			me.picture === picture &&
 			me.tagline === tagline &&
-			sameDetails(me.details, details)
+			sameDetails(me.details, details) &&
+			sameAchievements(me.achievements, achievements)
 		)
 			return;
-		const look = JSON.stringify([this.view?.gameId, avatar, frame, picture, tagline, details]);
+		const look = JSON.stringify([
+			this.view?.gameId,
+			avatar,
+			frame,
+			picture,
+			tagline,
+			details,
+			achievements
+		]);
 		if (look === this.#lastLook) return;
 		const sent = this.#socket.send({
 			type: 'look',
@@ -335,7 +381,8 @@ export class RoomPlayer {
 			...(frame ? { frame } : {}),
 			...(picture ? { picture } : {}),
 			...(tagline ? { tagline } : {}),
-			...(details?.length ? { details } : {})
+			...(details?.length ? { details } : {}),
+			...(achievements.length ? { achievements } : {})
 		});
 		if (sent) this.#lastLook = look;
 	}
@@ -483,4 +530,9 @@ export class RoomPlayer {
 		this.#socket.stop();
 		this.#sounds.stop();
 	}
+}
+
+function withAccepted(code: string): { rules?: number } {
+	const at = acceptedRoomRules(code);
+	return at === undefined ? {} : { rules: at };
 }

@@ -1,25 +1,20 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import {
-		buildParts,
 		closestPath,
-		fileKind,
-		GAME_GUIDE_SECTIONS,
-		GAME_MODES,
 		gamePartsOf,
-		parseModeOrRule,
-		setAt,
-		splitIssue,
+		GAME_MODES,
+		clashes,
 		SPECIAL_RULES,
-		topFields,
+		STANDARD,
 		wholeGamePartsOf,
 		type GameFile,
 		type GameMode,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
-	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
-	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -33,127 +28,114 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
 	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
-	import BuilderField from './BuilderField.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
-	import BuilderPart from './BuilderPart.svelte';
-	import BuilderTable from './BuilderTable.svelte';
-	import BuilderRow from './BuilderRow.svelte';
-	import Select from '#lib/ui/primitives/Select.svelte';
+	import DesignerNav from './DesignerNav.svelte';
+	import GameFlow from './GameFlow.svelte';
+	import { Designer } from './designer.svelte.ts';
+	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
+	import { itemTests } from './item-tests.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 
 	/**
-	 * Make a game mode or special rule without writing JSON (Trevor, 2026-10-31: "an interactive
-	 * mode creator that automatically builds and updates depending upon the actual framework of
-	 * the modes"). Both are one format, and the file's parts say which it is (Trevor, 2026-11-01:
-	 * "One format, auto-labelled"), so there is nothing to pick. The whole form is drawn from the format guide (core/modes/builder.ts), so a
-	 * part or field added to the format shows here by itself. The file is checked as it is
-	 * edited, with the checker Add mode uses; Save keeps it with the modes and rules added on
-	 * this device, where New game and Special rules list it, and Share sends it as a link.
+	 * The Game designer: make a game, a game mode or a special rule without writing JSON (Trevor,
+	 * 2026-10-31: "an interactive mode creator that automatically builds and updates depending
+	 * upon the actual framework of the modes"; 2026-12-18: a game designer, laid out for a
+	 * computer). All three are one format, and the file's parts say which it is (Trevor,
+	 * 2026-11-01: "One format, auto-labelled"), so there is nothing to pick.
+	 *
+	 * Three columns (Trevor, 2026-12-18: "nav on the left, details next to it, and the final
+	 * product on the right"): the nav moves through the editor as one page; the editor holds
+	 * every piece's settings (`designer-pieces.ts`), drawn from the format guide, so a part or
+	 * field added to the format shows by itself; How it plays draws the game as a flowchart, with
+	 * the output (problems, summary, JSON) beside it. The file is checked as it is edited, with
+	 * the checker Add mode uses; Save keeps it on this device, where New game and Special rules
+	 * list it, and Share sends it as a link.
 	 */
 
-	let known = $state.raw<ReadonlySet<CharacterId>>();
+	let guideOpen = $state(false);
+	let guideAt = $state<GuideAt>();
+	const designer = new Designer((at) => {
+		guideAt = at;
+		guideOpen = true;
+	});
 	onMount(() => {
 		loadOfficialData()
-			.then((data) => (known = new Set(data.characters.map((c) => c.id))))
+			.then((data) => {
+				designer.known = new Set(data.characters.map((c) => c.id));
+				designer.data = data;
+			})
 			.catch((e) => reportError(e, { area: 'modes' }));
 		openFromHash();
 	});
 
-	const draft = $derived(modeDraft.current);
-	const file = $derived(draft.file);
-	const kind = $derived(fileKind(file));
-	const groups = buildParts();
-	const parts = [...groups.any, ...groups.wholeGame];
-	const partsValue = $derived(
-		typeof file.setup === 'object' && file.setup !== null
-			? (file.setup as Record<string, unknown>)
-			: {}
-	);
-	const parsed = $derived(parseModeOrRule(file, known));
-	const built = $derived<GameMode | SpecialRule | GameFile | undefined>(
-		parsed.ok
-			? 'mode' in parsed
-				? parsed.mode
-				: 'rule' in parsed
-					? parsed.rule
-					: parsed.game
-			: undefined
-	);
-
-	/**
-	 * The game the file is for (Trevor picked one form with a Game drop-down, 2026-12-17): a game
-	 * the app plays, whose parts show beside the file's, or none, when the file is a game of its
-	 * own.
-	 */
-	type BaseGame = { id: string; name: string; version: number; parts: Record<string, unknown> };
-	const games: BaseGame[] = ALL_RULESETS.map((r) => ({
-		id: r.id,
-		name: r.name,
-		version: r.version,
-		parts: r
-	}));
-	/** The option for a game of one's own. */
-	const NEW_GAME = 'new-game';
-	const firstGame = $derived(
-		Array.isArray(file.games) && typeof file.games[0] === 'object' && file.games[0] !== null
-			? (file.games[0] as { id?: unknown }).id
-			: undefined
-	);
-	const baseGame = $derived(kind === 'game' ? undefined : games.find((g) => g.id === firstGame));
-	const gameChoice = $derived(kind === 'game' ? NEW_GAME : baseGame?.id);
+	const draft = $derived(designer.draft);
+	const file = $derived(designer.file);
+	const kind = $derived(designer.kind);
+	const built = $derived(designer.built);
+	const shownIssues = $derived(designer.shownIssues);
+	const baseGame = $derived(designer.baseGame);
+	const name = $derived(designer.name || t('common.none'));
 	provideBuilderGame(() => baseGame?.id);
 	// Its characters' types in the game's own words, as on Choose characters.
 	useGameWords(() => (baseGame ? rulesetById(baseGame.id) : undefined));
-	const gameOptions = $derived([
-		...games.map((g) => ({
-			value: g.id,
-			label: g.name,
-			description: t('modes.builder.gameVersion', { version: g.version })
-		})),
-		{
-			value: NEW_GAME,
-			label: t('modes.builder.newGame'),
-			description: t('modes.builder.newGameAbout')
-		}
-	]);
-	const gameParts = $derived(
-		typeof file.game === 'object' && file.game !== null
-			? (file.game as Record<string, unknown>)
-			: {}
+
+	/** Every piece's sections, under its heading, in the editor's order. */
+	const groups = $derived(
+		DESIGNER_PIECES.map((piece) => ({
+			id: piece.id,
+			heading: piece.heading?.(designer),
+			piece,
+			sections: piece.sections(designer)
+		}))
 	);
-	function chooseGame(id: string) {
-		let next: Record<string, unknown> = { ...file };
-		if (id === NEW_GAME) {
-			delete next.games;
-			next = { ...next, game: next.game ?? {}, version: next.version ?? 1 };
-		} else {
-			const game = games.find((g) => g.id === id);
-			if (!game) return;
-			delete next.version;
-			next.games = [{ id: game.id, version: game.version }];
-		}
-		modeDraft.setFile(next);
-	}
-	/** One part of the game set, or left to the game (an empty `game` is left out of a mode). */
-	function setGamePart(part: string, value: unknown) {
-		const next = setAt(file, ['game', part], value) as Record<string, unknown>;
-		const game = next.game as Record<string, unknown> | undefined;
-		if (kind !== 'game' && game && Object.keys(game).length === 0) delete next.game;
-		modeDraft.setFile(next);
-	}
-	const issues = $derived(parsed.ok ? [] : parsed.issues);
-	const name = $derived(typeof file.name === 'string' && file.name ? file.name : t('common.none'));
+	/** Where the file's tests fail, outlined on How it plays (M100). */
+	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
+	/** How the tests went, in one line over How it plays, while the file has tests. */
+	const testsLine = $derived.by(() => {
+		const count = designer.tests?.tests.length ?? 0;
+		if (!count) return undefined;
+		const results = designer.results;
+		if (!results) return { text: t('modes.tests.notRun'), failing: false };
+		const first = designer.failures[0];
+		if (!first)
+			return { text: t('modes.tests.allPass', { total: results.length }), failing: false };
+		const part = first.parts[0];
+		return {
+			text: part
+				? t('modes.tests.failsAt', { part: modeLabel('part', part), test: first.test })
+				: t('modes.tests.failsTest', { test: first.test }),
+			failing: true
+		};
+	});
+	/** How the game plays, from the file's game parts over its game's. */
+	const flowParts = $derived(partsAsPlayed(designer.gameParts, baseGame?.parts));
+	const changedParts = $derived(
+		new Set(baseGame ? Object.keys(designer.gameParts) : ([] as string[]))
+	);
+
+	/**
+	 * The app's own modes and rules this file conflicts with when played together, for the same
+	 * game (Trevor, 2026-12-17: they stack, and the conflicts are shown); a whole game has none.
+	 */
+	const fileClashes = $derived.by(() => {
+		const pick = built;
+		if (!pick || pick.kind === 'game') return [];
+		const others = [...GAME_MODES.filter((m) => m.id !== STANDARD.id), ...SPECIAL_RULES].filter(
+			(o) => o.games.some((g) => pick.games.some((h) => h.id === g.id))
+		);
+		return clashes(STANDARD, pick, others);
+	});
 
 	/** What it was opened from, if it is one of this device's own. */
 	const savedOne = $derived<GameMode | SpecialRule | GameFile | undefined>(
@@ -167,7 +149,10 @@
 	const unstampedText = (m: GameMode | SpecialRule | GameFile) =>
 		JSON.stringify(m, (key, value: unknown) => (key === 'revision' ? undefined : value));
 	const isSaved = $derived(
-		!!savedOne && !!built && unstampedText(savedOne) === unstampedText(built)
+		!!savedOne &&
+			!!built &&
+			unstampedText(savedOne) === unstampedText(built) &&
+			JSON.stringify(itemTests.of(savedOne.id)) === JSON.stringify(draft.tests)
 	);
 
 	let openOpen = $state(false);
@@ -177,29 +162,73 @@
 	let shareOpen = $state(false);
 	let replacing = $state.raw<GameMode | SpecialRule | GameFile>();
 	let replaceOpen = $state(false);
-	let saveIssues = $state<string[]>([]);
+	/**
+	 * Narrow windows show one of these at a time; wide ones show the editor always, with How it
+	 * plays or the output beside it.
+	 */
+	let tab = $state<'settings' | 'plays' | 'output'>('settings');
+	const sideTab = $derived(tab === 'output' ? 'output' : 'plays');
+	let settingsEl = $state<HTMLElement>();
+	/** Whether the editor is hidden behind a tab (a narrow window). */
+	const editorHidden = () => !settingsEl || settingsEl.offsetParent === null;
+	const scrollBehavior = (): ScrollBehavior => (animationsOn() ? 'smooth' : 'instant');
 
-	/** Save's own problems first, then the checker's. */
-	const shownIssues = $derived([...saveIssues, ...issues.filter((i) => !saveIssues.includes(i))]);
-	function problemsIn(part: string, root: 'setup' | 'game' = 'setup') {
-		const at = `${root}.${part}`;
-		return shownIssues.filter((i) => {
-			const { path } = splitIssue(i);
-			return path === at || path.startsWith(`${at}.`) || path.startsWith(`${at}[`);
-		}).length;
+	/** The section in view, which the nav marks and How it plays outlines. */
+	let current = $state<string>('details');
+	/** The parts the test in view plays through, marked while the Tests piece is in view. */
+	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
+	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
+	$effect(() => {
+		const root = settingsEl;
+		if (!root || typeof IntersectionObserver === 'undefined') return;
+		// Re-observed as the pieces' sections change.
+		void groups;
+		const seen: Record<string, boolean> = {};
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const e of entries)
+					seen[(e.target as HTMLElement).dataset.section ?? ''] = e.isIntersecting;
+				const first = [...root.querySelectorAll<HTMLElement>('[data-section]')].find(
+					(el) => seen[el.dataset.section ?? '']
+				);
+				if (first?.dataset.section) current = first.dataset.section;
+			},
+			{ rootMargin: '-10% 0px -60% 0px' }
+		);
+		root.querySelectorAll('[data-section]').forEach((el) => observer.observe(el));
+		return () => observer.disconnect();
+	});
+
+	/** From the nav or How it plays to a section, scrolled to its top. */
+	async function go(id: string) {
+		if (editorHidden()) {
+			tab = 'settings';
+			await tick();
+		}
+		const el = settingsEl?.querySelector<HTMLElement>(`[data-section="${CSS.escape(id)}"]`);
+		if (!el) return;
+		current = id;
+		el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+		el.focus({ preventScroll: true });
 	}
 
-	let tab = $state<'settings' | 'output'>('settings');
-	let settingsEl = $state<HTMLElement>();
+	const outputLabel = $derived(
+		shownIssues.length
+			? t('modes.builder.outputProblems', { count: shownIssues.length })
+			: t('modes.builder.output')
+	);
+
 	let flashTimer: ReturnType<typeof setTimeout> | undefined;
 	/**
 	 * From the output to the setting it is about (Trevor, 2026-11-01: "Allow clicking the items
-	 * in the right area to move to those settings fast in the left side"): the nearest row or
-	 * table holding that path, scrolled to, outlined for a moment and focused.
+	 * in the right area to move to those settings fast in the left side"): the nearest setting or
+	 * card holding that path, scrolled to, outlined for a moment and focused.
 	 */
 	async function jump(path: string) {
-		tab = 'settings';
-		await tick();
+		if (editorHidden()) {
+			tab = 'settings';
+			await tick();
+		}
 		const root = settingsEl;
 		if (!root) return;
 		const places = [...root.querySelectorAll<HTMLElement>('[data-path]')];
@@ -210,7 +239,7 @@
 			) ?? 'id';
 		const el = places.find((p) => p.dataset.path === target);
 		if (!el) return;
-		el.scrollIntoView({ behavior: animationsOn() ? 'smooth' : 'instant', block: 'center' });
+		el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 		el.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')?.focus({
 			preventScroll: true
 		});
@@ -218,17 +247,6 @@
 		el.setAttribute('data-flash', '');
 		clearTimeout(flashTimer);
 		flashTimer = setTimeout(() => el.removeAttribute('data-flash'), 1500);
-	}
-
-	let guideOpen = $state(false);
-	let guideAt = $state<GuideAt>();
-	function guide(at: GuideAt) {
-		guideAt = at;
-		guideOpen = true;
-	}
-
-	function set(path: readonly (string | number)[], value: unknown) {
-		modeDraft.setFile(setAt(file, path, value) as Record<string, unknown>);
 	}
 
 	function save(asNew = false) {
@@ -244,16 +262,16 @@
 		}
 		const result =
 			value.kind === 'special-rule'
-				? customRules.add(value, known)
+				? customRules.add(value, designer.known)
 				: value.kind === 'game'
-					? customGames.add(value, known)
-					: customModes.add(JSON.stringify(value), known);
+					? customGames.add(value, designer.known)
+					: customModes.add(JSON.stringify(value), designer.known);
 		if (!result.ok) {
-			saveIssues = result.issues;
+			designer.saveIssues = result.issues;
 			tab = 'output';
 			return;
 		}
-		saveIssues = [];
+		designer.saveIssues = [];
 		// The old copy goes when the id was changed on the builder, or when it changed kind, so
 		// it moves between this device's games, modes and rules.
 		if (draft.editing === value.id) {
@@ -262,13 +280,20 @@
 			if (kept !== 'special-rule') customRules.remove(value.id);
 			if (kept !== 'game') customGames.remove(value.id);
 		} else if (draft.editing) removeSaved(draft.editing);
-		modeDraft.replace({ file: { ...value } as Record<string, unknown>, editing: value.id });
+		// Its tests are kept beside it (M100), as a Workshop version keeps them.
+		itemTests.set(value.id, draft.tests);
+		modeDraft.replace({
+			file: { ...value } as Record<string, unknown>,
+			editing: value.id,
+			...(draft.tests === undefined ? {} : { tests: draft.tests })
+		});
 	}
 
 	function removeSaved(id: string) {
 		customModes.remove(id);
 		customRules.remove(id);
 		customGames.remove(id);
+		itemTests.set(id, undefined);
 	}
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
@@ -294,7 +319,9 @@
 	}
 	function openOne(m: GameMode | SpecialRule | GameFile) {
 		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
-		if (isOwn(m)) modeDraft.replace({ file: copy, editing: m.id });
+		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
+		if (isOwn(m))
+			modeDraft.replace({ file: copy, editing: m.id, ...(tests === undefined ? {} : { tests }) });
 		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
 	}
 
@@ -327,7 +354,7 @@
 
 <svelte:window onhashchange={openFromHash} />
 
-<Page title={t('modes.builder.heading')}>
+<Page title={t('modes.builder.heading')} wide>
 	{#snippet actions()}
 		<BuilderTools
 			save={{
@@ -347,127 +374,110 @@
 			clearLabel={savedOne ? t('modes.builder.delete') : t('modes.builder.clear')}
 			clearDisabled={!savedOne && isEmptyDraft(draft)}
 			onClear={() => (savedOne ? (deleteOpen = true) : (clearOpen = true))}
-		>
-			<!-- Shares what is saved, so the link always matches a file on this device. -->
-			<IconButton
-				icon="share"
-				label={t('modes.shareFile', { name })}
-				disabled={!isSaved || kind === 'game'}
-				onclick={() => (shareOpen = true)}
-			/>
-		</BuilderTools>
+			more={[
+				// Shares what is saved, so the link always matches a file on this device. In ⋯,
+				// so the title keeps its one row on a phone.
+				{
+					value: 'share',
+					label: t('modes.shareFile', { name }),
+					icon: 'share',
+					disabled: !isSaved || kind === 'game',
+					onSelect: () => (shareOpen = true)
+				}
+			]}
+		/>
 	{/snippet}
 
 	<ErrorBoundary area="modes">
-		<!-- Settings on the left, output on the right (Trevor picked layout B, 2026-11-01); on a
-		     phone, Settings and Output tabs. All in the coding font, with no small caps. -->
-		<div class="builder code-font" data-testid="mode-builder" data-tab={tab}>
+		<div class="designer" data-testid="mode-builder" data-tab={tab}>
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
 					label={t('modes.builder.heading')}
 					tabs={[
 						{ value: 'settings', label: t('modes.builder.settings') },
-						{
-							value: 'output',
-							label: shownIssues.length
-								? t('modes.builder.outputProblems', { count: shownIssues.length })
-								: t('modes.builder.output')
-						}
+						{ value: 'plays', label: t('modes.designer.plays') },
+						{ value: 'output', label: outputLabel }
 					]}
 				>
 					{#snippet panel()}{/snippet}
 				</Tabs>
 			</div>
 			<div class="cols">
-				<div class="settings" bind:this={settingsEl}>
-					<BuilderTable path="details">
-						{#snippet head()}{t('modes.builder.details')}{/snippet}
-						<BuilderRow
-							label={t('modes.builder.game')}
-							name="games"
-							path="games"
-							field="games"
-							labelId="builder-game"
-							onGuide={() => guide({ section: 'top', field: 'games' })}
-						>
-							<Select
-								label={t('modes.builder.game')}
-								labelledBy="builder-game"
-								value={gameChoice}
-								options={gameOptions}
-								placeholder={t('common.none')}
-								onChange={chooseGame}
-							/>
-						</BuilderRow>
-						{#each topFields().filter((f) => f.name !== 'games' && (f.name !== 'version' || kind === 'game')) as field (field.name)}
-							<BuilderField
-								{field}
-								parent="file"
-								path={field.name}
-								value={file[field.name]}
-								onChange={(v) => set([field.name], v)}
-								onGuide={() => guide({ section: 'top', field: field.name })}
-							/>
-						{/each}
-					</BuilderTable>
-					<h2 class="group" data-testid="mode-builder-group-game">
-						{baseGame
-							? t('modes.builder.parts.gameOf', { game: baseGame.name })
-							: t('modes.builder.parts.game')}
-					</h2>
-					{#each GAME_GUIDE_SECTIONS as part (part.part)}
-						<BuilderPart
-							{part}
-							root="game"
-							value={gameParts[part.part]}
-							base={baseGame
-								? { value: baseGame.parts[part.part], game: baseGame.name }
-								: undefined}
-							problems={problemsIn(part.part, 'game')}
-							onChange={(v) => setGamePart(part.part, v)}
-							onGuide={guide}
-						/>
-					{/each}
-					{#each [{ key: 'any', list: groups.any }, { key: 'wholeGame', list: groups.wholeGame }] as const as group (group.key)}
-						<h2 class="group" data-testid="mode-builder-group-{group.key}">
-							{t(`modes.builder.parts.${group.key}`)}
-						</h2>
-						{#each group.list as part (part.part)}
-							<BuilderPart
-								{part}
-								value={partsValue[part.part]}
-								problems={problemsIn(part.part)}
-								onChange={(v) => set(['setup', part.part], v)}
-								onGuide={guide}
-							/>
+				<div class="nav-col">
+					<DesignerNav
+						groups={groups.map((g) => ({ id: g.id, heading: g.heading, sections: g.sections }))}
+						{current}
+						onGo={go}
+						problems={shownIssues.length}
+						onProblems={() => (tab = 'output')}
+					/>
+				</div>
+				<div class="settings code-font" bind:this={settingsEl}>
+					{#each groups as group (group.id)}
+						{#if group.heading}
+							<h2 class="group" data-testid="mode-builder-group-{group.id}">
+								{group.heading}
+							</h2>
+						{/if}
+						{#each group.sections as section (section.id)}
+							<div class="section" data-section={section.id} tabindex="-1">
+								<group.piece.component {designer} {section} />
+							</div>
 						{/each}
 					{/each}
 				</div>
-				<aside class="output" aria-label={t('modes.builder.output')}>
-					<BuilderOutput
-						{kind}
-						because={[...wholeGamePartsOf(file), ...gamePartsOf(file)]}
-						version={typeof file.version === 'number' ? file.version : undefined}
-						{file}
-						sections={parts}
-						issues={shownIssues}
-						onJump={jump}
-					>
-						{#snippet actions()}
-							<Button
-								variant="field"
-								icon="info"
-								disabled={!built || built.kind === 'game'}
-								onclick={() => (inspectOpen = true)}
+				<aside class="side" aria-label={t('modes.designer.plays')}>
+					<div class="side-tabs">
+						<Tabs
+							bind:value={() => sideTab, (v) => (tab = v ?? 'plays')}
+							label={t('modes.designer.plays')}
+							tabs={[
+								{ value: 'plays', label: t('modes.designer.plays') },
+								{ value: 'output', label: outputLabel }
+							]}
+						>
+							{#snippet panel()}{/snippet}
+						</Tabs>
+					</div>
+					{#if sideTab === 'plays'}
+						<GameFlow
+							parts={flowParts}
+							changed={changedParts}
+							current={currentPart}
+							onPick={(part) => go(`game.${part}`)}
+							tested={testedParts}
+							failed={failedParts}
+							{testsLine}
+						/>
+					{:else}
+						<div class="code-font">
+							<BuilderOutput
+								{kind}
+								because={[...wholeGamePartsOf(file), ...gamePartsOf(file)]}
+								version={typeof file.version === 'number' ? file.version : undefined}
+								{file}
+								sections={SETUP_PARTS}
+								issues={shownIssues}
+								clashes={fileClashes}
+								onJump={jump}
 							>
-								{t('modes.builder.inspect')}
-							</Button>
-							<Button variant="field" icon="report" onclick={requestFeature}>
-								{t('modes.builder.request')}
-							</Button>
-						{/snippet}
-					</BuilderOutput>
+								{#snippet actions()}
+									<Button
+										variant="field"
+										icon="info"
+										disabled={!built || built.kind === 'game'}
+										onclick={() => (inspectOpen = true)}
+									>
+										{t('modes.builder.inspect')}
+									</Button>
+									<Button variant="field" icon="report" onclick={requestFeature}>
+										{t('modes.builder.request')}
+									</Button>
+								{/snippet}
+							</BuilderOutput>
+						</div>
+					{/if}
 				</aside>
 			</div>
 		</div>
@@ -535,56 +545,86 @@
 />
 
 <style>
-	.builder {
-		container: builder-page / inline-size;
+	.designer {
+		container: designer / inline-size;
 		font-size: 0.9rem;
 	}
+	/* Wide: nav, editor and How it plays side by side, each scrolling on its own. */
 	.cols {
 		display: grid;
-		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-		gap: var(--space-4);
+		grid-template-columns: 12rem minmax(0, 1fr) minmax(19rem, 27%);
+		gap: var(--space-3);
 		align-items: start;
 	}
+	.nav-col,
+	.side {
+		position: sticky;
+		top: var(--space-3);
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100dvh - var(--app-top, 0rem) - var(--space-6));
+		min-width: 0;
+	}
+	.side {
+		gap: var(--space-2);
+		overflow-y: auto;
+		padding: var(--space-3);
+		border: 1px solid var(--border); /* px-ok: hairline */
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+	}
 	.settings {
-		container: builder / inline-size;
 		display: grid;
 		gap: var(--space-3);
 		min-width: 0;
 	}
-	/* The output stays in view while the settings scroll. */
-	.output {
-		position: sticky;
-		top: var(--space-3);
-		max-height: calc(100dvh - var(--space-6));
-		overflow-y: auto;
-		min-width: 0;
+	.section {
+		scroll-margin-top: var(--space-3);
+		outline: none;
 	}
 	.tabs {
 		display: none;
 	}
-	/* Narrow: one column at a time, chosen by the tabs. */
-	@container builder-page (max-width: 48rem) {
+	/* Narrower: the editor with its nav, or How it plays, or the output, chosen by the tabs. */
+	@container designer (max-width: 64rem) {
 		.tabs {
 			display: block;
 			margin-bottom: var(--space-2);
 		}
+		.side-tabs {
+			display: none;
+		}
 		.cols {
-			grid-template-columns: minmax(0, 1fr);
+			grid-template-columns: 12rem minmax(0, 1fr);
 		}
-		.output {
+		.side {
 			position: static;
+			grid-column: 1 / -1;
 			max-height: none;
+			padding: 0;
+			border: 0;
+			background: none;
 		}
-		[data-tab='settings'] .output,
-		[data-tab='output'] .settings {
+		[data-tab='settings'] .side,
+		[data-tab='plays'] :is(.nav-col, .settings),
+		[data-tab='output'] :is(.nav-col, .settings) {
 			display: none;
 		}
 	}
+	/* A phone: the nav is a Go to drop-down over the editor. */
+	@container designer (max-width: 40rem) {
+		.cols {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.nav-col {
+			position: static;
+			max-height: none;
+		}
+	}
 	/* Outlined for a moment where the output jumped to. */
-	.settings :global([data-flash]),
-	.settings :global(tr[data-flash] > *) {
+	.settings :global([data-flash]) {
 		outline: 2px solid var(--accent); /* px-ok: focus ring */
-		outline-offset: -2px; /* px-ok: focus ring */
+		outline-offset: 2px; /* px-ok: focus ring */
 	}
 	.group {
 		margin: var(--space-2) 0 0;

@@ -64,8 +64,9 @@ import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
-import { roomFile } from './room-files.ts';
+import { roomFile, roomScriptFile } from './room-files.ts';
 import { setRoomArt } from '../src/lib/core/sync/room-art.ts';
+import { setRoomNeeds } from '../src/lib/core/sync/room-needs.ts';
 import { previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import {
@@ -350,7 +351,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
-			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId)) return;
+			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId, message.rules)) return;
 			const joined = join(room, memberId, presentMembers(this.ctx));
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });
@@ -516,7 +517,11 @@ export class Room extends DurableObject<RoomEnv> {
 			case 'script': {
 				// Kept apart from the room, so the table's frequent changes don't resend it.
 				if (!isScript(message.script)) return;
-				const view: ScriptView = { type: 'script', script: message.script };
+				const view: ScriptView = {
+					type: 'script',
+					script: message.script,
+					file: await roomScriptFile(message.script)
+				};
 				await this.ctx.storage.put('script', view);
 				const text = JSON.stringify(view);
 				for (const socket of this.ctx.getWebSockets()) {
@@ -583,6 +588,9 @@ export class Room extends DurableObject<RoomEnv> {
 				break;
 			case 'art':
 				room = setRoomArt(room, message.art);
+				break;
+			case 'needs':
+				room = setRoomNeeds(room, message.needs);
 				break;
 			case 'count-off':
 			case 'end-count-off':

@@ -6,6 +6,8 @@
  * The data is each character's `deathCause` rule (`data/parts/death-cause.ts`). Returns data only; the UI words it. The picker's
  * general causes (executed, the Demon, something else) are `GENERAL_DEATH_CAUSES`.
  */
+import { isDemonType } from '#lib/core/rules/demon-type.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import {
@@ -89,7 +91,7 @@ export function deathCauses(
 		} else if (!rule) {
 			const type = characters.get(id)?.type;
 			if (type !== undefined) {
-				out.push({ characterId: id, kind: type === 'demon' ? 'kills' : 'unknown' });
+				out.push({ characterId: id, kind: isDemonType(game, type) ? 'kills' : 'unknown' });
 			}
 		}
 	}
@@ -119,7 +121,7 @@ export function isExecution(
 export function gameDeathCauses(game: Game, characters: CharacterLookup): DeathCauseOption[] {
 	return deathCauses(game, scriptCharacterIds(game.script), characters, [
 		...charactersInPlay(game),
-		...game.ruleCharacters
+		...ruleCharacterIds(game)
 	]).filter((o) => changedEnough(game, o.characterId, characters));
 }
 
@@ -233,9 +235,9 @@ export function validDeathCauses(
 	const out: ValidDeathCause[] = [general(removed), general(demon)];
 
 	for (const { characterId, kind } of gameDeathCauses(game, characters)) {
-		if (characters.get(characterId)?.type === 'demon') continue;
+		if (isDemonType(game, characters.get(characterId)?.type)) continue;
 		const holders = game.seating.filter((s) => trueCharacter(game, s, characters) === characterId);
-		if (holders.length === 0 && !game.ruleCharacters.includes(characterId)) continue;
+		if (holders.length === 0 && !ruleCharacterIds(game).includes(characterId)) continue;
 
 		/** Who an ability can kill: its own player when it only causes its own death. */
 		const ruleOf = (id: CharacterId): VictimRule | undefined => {
@@ -418,7 +420,7 @@ function registersAs(
 		}
 		const type = world.type(seatId);
 		if (as === 'townsfolk') return type === undefined ? undefined : type === 'townsfolk';
-		const isDemon = babysitter || (type === undefined ? undefined : type === 'demon');
+		const isDemon = babysitter || (type === undefined ? undefined : isDemonType(game, type));
 		if (isDemon === undefined) return undefined;
 		return as === 'demon' ? isDemon : !isDemon;
 	};

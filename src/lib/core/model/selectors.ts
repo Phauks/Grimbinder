@@ -7,7 +7,7 @@
 import type { Alignment, Character, CharacterId, CharacterType } from '#lib/core/data/index.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
+import { joinsGame, typeRole } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from './characters.ts';
 import type {
 	Game,
@@ -32,6 +32,14 @@ export function registersAsDeadToken(reminder: Reminder, characters: CharacterLo
 }
 
 /** The reminders a Fabled or Loric in play holds, in the order they were placed. */
+/**
+ * The Fabled and Loric in play, by character id: the rules the game keeps that belong to a rule
+ * group (M103: Fabled and Loric are rule files), in the order added.
+ */
+export function ruleCharacterIds(game: Pick<Game, 'rules'>): CharacterId[] {
+	return (game.rules ?? []).flatMap((r) => (r.group ? [r.id] : []));
+}
+
 export function ruleReminders(game: Game, characterId: CharacterId): ReminderInstance[] {
 	return game.ruleReminders[characterId] ?? [];
 }
@@ -156,6 +164,14 @@ export function typeJoins(game: Pick<Game, 'script'>, type: string | undefined):
 }
 
 /**
+ * Whether characters of `type` are rules of the game being played, held on the game and never
+ * seated (Clocktower's Fabled and Loric), from its type's role (`typeRole`).
+ */
+export function typeIsRule(game: Pick<Game, 'script'>, type: string | undefined): boolean {
+	return typeRole(rulesetOf(game.script), type) === 'rule';
+}
+
+/**
  * Travellers are known from their character type, whose role in the game is to join beyond the
  * table (`typeJoins`); there is no separate flag.
  */
@@ -261,5 +277,5 @@ export function charactersInPlay(game: Game): CharacterId[] {
  * Storyteller holds (the Plague Doctor's Minion).
  */
 export function boardRuleCount(game: Game): number {
-	return game.ruleCharacters.length + (game.storytellerAbilities?.length ?? 0);
+	return ruleCharacterIds(game).length + (game.storytellerAbilities?.length ?? 0);
 }

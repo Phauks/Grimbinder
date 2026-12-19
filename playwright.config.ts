@@ -41,6 +41,7 @@ const RULE_CHECK_FILES = [
 
 /** Files that only check what is stored, synced or sent between devices, run on the phone alone. */
 const DATA_CHECK_FILES = [
+	'account-keys.e2e.ts',
 	'library-sync.e2e.ts',
 	'role-privacy.e2e.ts',
 	'script-rating.e2e.ts',
@@ -59,6 +60,10 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
+	// A phone that opens the app in a fresh context loads it cold, about 880 module files
+	// through the one local server; on a busy runner its first paint took 7 to 8 s, past the
+	// default 5 s an expect waits, while the rest of the test was fine.
+	expect: { timeout: 10_000 },
 	// The JSON report feeds the flaky-test list in the CI job summary (scripts/flaky-summary.ts).
 	reporter: process.env.CI
 		? [
@@ -73,6 +78,11 @@ export default defineConfig({
 		// the tablet took 158 s instead of 205 s (Trevor, 2026-12-18: animation tests keep them).
 		// A test of an animation turns them back on with `withMotion` (e2e/motion.ts).
 		reducedMotion: 'reduce',
+		// No service worker unless a test asks for one (test.use({ serviceWorkers: 'allow' })):
+		// each new phone or tablet context installed it and stored the whole offline copy,
+		// about 1,300 files, through the one local server while the test ran. A joining phone's
+		// first screen then took 7 to 8 s, and room.e2e.ts on the phone ran 3.9 min, not 3.2.
+		serviceWorkers: 'block',
 		baseURL: `http://localhost:${PORT}`,
 		launchOptions: { executablePath },
 		// Recording a trace costs every test about a sixth of its time (grimoire-day on the tablet:
@@ -120,7 +130,7 @@ export default defineConfig({
 		// ADMINS_TRUST_PREVIEW_SIGN_IN: admin accounts count although local sign-in shows its code.
 		// quiet-server-log: leaves out workerd's report of each browser that hung up mid-reply.
 		// Both configs: the app's DATA binding needs the shared data Worker running beside it.
-		command: `npm run build && npx wrangler dev -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:phone-admin-1@example.com,phone-admin-2@example.com,phone-admin-3@example.com,phone-admin-4@example.com,phone-admin-5@example.com,tablet-admin-1@example.com,tablet-admin-2@example.com,tablet-admin-3@example.com,tablet-admin-4@example.com,tablet-admin-5@example.com --var ADMINS_TRUST_PREVIEW_SIGN_IN:on 2>&1 | node scripts/quiet-server-log.ts --run`,
+		command: `npm run build && npx wrangler dev -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:phone-admin-1@example.com,phone-admin-2@example.com,phone-admin-3@example.com,phone-admin-4@example.com,phone-admin-5@example.com,phone-admin-6@example.com,tablet-admin-1@example.com,tablet-admin-2@example.com,tablet-admin-3@example.com,tablet-admin-4@example.com,tablet-admin-5@example.com,tablet-admin-6@example.com --var ADMINS_TRUST_PREVIEW_SIGN_IN:on 2>&1 | node scripts/quiet-server-log.ts --run`,
 		url: `http://localhost:${PORT}/api/health`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000

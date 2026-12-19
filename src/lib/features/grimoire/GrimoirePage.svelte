@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import type { Communication } from '#lib/core/sync/room-voice.ts';
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
 	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
+	import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
 	import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { twoWay } from '#lib/core/sync/storyteller-chat.ts';
@@ -54,7 +57,34 @@
 		desk.twoWay = twoWay(rules, !!gameCall.call?.view);
 		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
 	});
+	// The room's call talks as the game says (its communication part), and keeps a game's dead
+	// silent when its death part says they may not speak (Werewolf); sent again on reconnect.
+	const callRules = $derived.by(() => {
+		const call = gameCall.call;
+		if (!call?.on || call.status !== 'ready') return '';
+		const ruleset = rulesetOf(grimoire?.open.game.script);
+		return JSON.stringify({ rules: ruleset.communication, deadSpeak: ruleset.death.speak });
+	});
+	$effect(() => {
+		if (!callRules) return;
+		const { rules, deadSpeak } = JSON.parse(callRules) as {
+			rules: Communication;
+			deadSpeak: boolean;
+		};
+		untrack(() =>
+			gameCall.call?.control({
+				type: 'voice-communication',
+				rules,
+				...(deadSpeak ? {} : { deadSpeak: false })
+			})
+		);
+	});
 	watchModeration(() => gameCall.call);
+	// A recording of the call (test builds) gets the game's timeline beside its voices.
+	keepRecordingTimeline(
+		() => gameCall.call,
+		() => grimoire?.open.session.log.entries
+	);
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);
 
