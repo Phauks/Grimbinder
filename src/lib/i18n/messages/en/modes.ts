@@ -246,6 +246,8 @@ export const modes = {
 	'modes.downloadRuleFile': 'Download rule file',
 	'modes.copyRuleFile': 'Copy rule file',
 	'modes.specialRules': 'Special rules',
+	'modes.setupOnly': 'Setup only',
+	'modes.addRule': 'Add rule',
 	'modes.specialRulesTitle': 'Special rules',
 	/**
 	 * Trevor, 2026-12-17: modes and special rules stack in one framework; New game picks both in

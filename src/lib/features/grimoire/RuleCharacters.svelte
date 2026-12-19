@@ -19,6 +19,8 @@
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import { placedLook } from '#lib/features/board/reminders.ts';
 	import { kindOf, type RuleKind } from './rule-stacks.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import InGameSpecialRules from '#lib/features/modes/InGameSpecialRules.svelte';
 
 	/**
 	 * Fabled and Loric are rules of the game, not seats (Trevor, 2026-10-17): the dialogs the
@@ -39,6 +41,12 @@
 
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
+	/** The game's rule characters' types: Clocktower's Fabled and Loric, none in Werewolf. */
+	const ruleTypes = $derived(
+		rulesetOf(game.script)
+			.types.filter((type) => type.role === 'rule')
+			.map((type) => type.id)
+	);
 
 	let ruleOpen = $state(false);
 	let ruleShown = $state<CharacterId | undefined>();
@@ -56,7 +64,7 @@
 	let ruleDetails = $state<Character | undefined>();
 	let ruleDetailsOpen = $state(false);
 
-	/** Picks a Fabled or Loric to add. */
+	/** Picks a rule to add: a Fabled or Loric, or a special rule. */
 	export function add(): void {
 		ruleOpen = true;
 	}
@@ -127,18 +135,29 @@
 	{/if}
 {/snippet}
 
+<!-- One Add rule for every rule (M103, Trevor 2026-12-19 picked A): the game's rule
+     characters (Fabled and Loric), then its special rules as switches. -->
 <CharacterPicker
 	bind:open={ruleOpen}
-	title="Add Fabled or Loric"
+	title={t('modes.addRule')}
 	{characters}
 	script={game.script}
-	types={['fabled', 'loric']}
+	types={ruleTypes}
 	alwaysAll
 	onPick={(characterId) => {
 		ruleOpen = false;
 		grimoire.run({ type: 'AddRuleCharacter', characterId });
 	}}
-/>
+>
+	{#snippet after(query: string)}
+		<InGameSpecialRules
+			{game}
+			ruleset={rulesetOf(game.script)}
+			{query}
+			run={(command) => grimoire.run(command)}
+		/>
+	{/snippet}
+</CharacterPicker>
 
 <!-- eslint-disable-next-line grim/names-as-badges -- the rule character's own details, under its token -->
 <Dialog bind:open={ruleShownOpen} title={ruleShownCharacter?.name ?? ''}>
