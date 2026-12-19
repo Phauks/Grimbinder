@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
-import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { chooseCollection, chooseGame, chooseGameCategory, chooseScript } from './new-game.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -78,7 +78,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 			format: 2,
 			id: 'werewolf-on-the-block',
 			name: 'Werewolf on the block',
-			games: [{ id: 'werewolf', version: 3 }],
+			games: [{ id: 'werewolf', version: 4 }],
 			sources: [],
 			setup: {},
 			game: { day: { kind: 'block', votes: 'sequence' } }
@@ -99,7 +99,7 @@ const botc = JSON.parse(
 );
 const botcParts = Object.fromEntries(
 	Object.entries(botc).filter(
-		([key]) => !['id', 'name', 'version', 'source', 'about'].includes(key)
+		([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
 	)
 );
 
@@ -113,6 +113,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		id: 'no-minions',
 		name: 'No Minions',
 		version: 1,
+		categories: ['Execution games', 'Homebrew games'],
 		sources: [],
 		setup: {},
 		game: { ...botcParts, setup }
@@ -122,6 +123,18 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		game
 	);
 	await page.goto('/new');
+	// Listed under each of its categories, which load the Game drop-down (Trevor, 2026-12-17:
+	// "allow games to be categorized"; 2026-12-18: a drop-down for the category).
+	const listed = async (category: string) => {
+		await chooseGameCategory(page, category);
+		return (
+			await page.getByTestId('new-game-games').locator('[data-part="item"]').allTextContents()
+		).map((o) => o.trim());
+	};
+	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
+	expect(await listed('Execution games')).toContain('No Minions (Custom)');
+	expect(await listed('Execution games')).toContain('Werewolf');
+	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
 	await chooseGame(page, 'No Minions (Custom)');
 	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -129,4 +142,26 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	await pickNumber(page, 'Players', 5);
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody [data-current]')).toHaveText(['4', '0', '0', '1']);
+});
+
+// A starred game is listed under Favourites (Trevor, 2026-12-18: "add a favorites category and
+// a way to delineate a game as a favorite"), kept on the device.
+test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Werewolf');
+	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
+	await star.tap();
+	await expect(page.getByRole('button', { name: 'Take Werewolf off Favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	const favourites = async () => {
+		await chooseGameCategory(page, 'Favourites');
+		await expect(page.getByTestId('new-game-games').locator('[data-part="item"]')).toHaveText([
+			'Werewolf'
+		]);
+	};
+	await favourites();
+	await page.reload();
+	await favourites();
 });

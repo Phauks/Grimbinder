@@ -3,6 +3,8 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { seatFrame, type FrameId } from '#lib/core/frames/index.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
+	import AchievementMedallion from '#lib/features/achievements/AchievementMedallion.svelte';
+	import { setCharacters } from '#lib/features/achievements/set-characters.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import SeatFriendButton from '#lib/features/friends/SeatFriendButton.svelte';
@@ -15,7 +17,7 @@
 	/**
 	 * A player's profile, opened from their avatar on a grim (Trevor, 2026-10-28): about the
 	 * PLAYER, never their character. Their avatar in their laurel beside their tag-line, then a
-	 * row for each thing they have, and nothing for what they don't (Trevor, 2026-11-01: "I
+	 * row for each thing they have (the achievements they show, 2026-12-18), and nothing for what they don't (Trevor, 2026-11-01: "I
 	 * don't see any benefit to showing Laurel None"; the laurel shows itself). The board's
 	 * Storyteller and the town's phones open the same. In a live room, `friend` names the seat
 	 * (or the Storyteller), and Add friend sits beside Close as an icon (plan F2).
@@ -26,7 +28,7 @@
 		avatar: AvatarId;
 		picture?: string;
 		frame?: FrameId;
-		/** Their tag-line and details, as their phone shared them. */
+		/** Their tag-line, details and shown achievements, as their phone shared them. */
 		words?: ProfileWords;
 		friend?: SeatFriendTarget;
 	}
@@ -77,6 +79,21 @@
 					<dd><CharacterPiece template="badge" characterId={token} {character} /></dd>
 				</div>
 			{/if}
+			{#if words?.achievements}
+				<div class="row" data-testid="player-profile-achievements">
+					<dt>{t('achievements.title')}</dt>
+					<dd class="medals">
+						{#each words.achievements as shown, index (index)}
+							{@const character = shown.character
+								? setCharacters(shown.game).get(shown.character)
+								: undefined}
+							<span class="medal" title={shown.set}
+								><AchievementMedallion {character} />{shown.name}</span
+							>
+						{/each}
+					</dd>
+				</div>
+			{/if}
 			{#each words?.details ?? [] as detail, index (index)}
 				<div class="row" data-testid="player-profile-detail">
 					<dt>{detail.label}</dt>
@@ -104,6 +121,18 @@
 		color: var(--on-surface-muted);
 		font-style: italic;
 		overflow-wrap: anywhere;
+	}
+	.medals {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: end;
+		gap: var(--space-2) var(--space-3);
+		padding-block: var(--space-2);
+	}
+	.medal {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
 	}
 	.rows {
 		margin: 0;

@@ -1,11 +1,12 @@
 /**
  * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
  * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
- * rule, script, character, character collection, art pack, background or info token set someone
- * else made is read by the app's own
+ * rule, script, character, character collection, art pack, background, achievements set or info
+ * token set someone else made is read by the app's own
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
+import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
@@ -25,8 +26,9 @@ export const SHARED_KINDS = [
 	'character',
 	'collection',
 	'art-pack',
-	'info-tokens',
-	'background'
+	'background',
+	'achievements',
+	'info-tokens'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];
 
@@ -106,6 +108,13 @@ export function checkSharedFile(
 			// A scene the app already draws and its settings, never a drawing of its own.
 			const read = readBackgroundFile(file);
 			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
+		}
+		case 'achievements': {
+			// Each check is one of the app's own, read field by field; a set never holds code.
+			const read = readAchievementSet(file);
+			return read.ok
+				? { ok: true, file: achievementSetFile(read.set) }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 	}
 }

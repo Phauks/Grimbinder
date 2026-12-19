@@ -6,6 +6,7 @@
  * player's. The picture goes up as one of the room's pictures, once per room.
  */
 import type { PublicStoryteller } from '#lib/core/sync/public-projection.ts';
+import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import { readStored } from '#lib/ui/stored.ts';
@@ -31,6 +32,7 @@ function upload(url: string, code: string): void {
 /** The Storyteller's look for the room `code`, starting the picture's upload if it isn't up. */
 export function storytellerLook(code: string | undefined): PublicStoryteller | undefined {
 	const { avatar, frame, flavour: tagline, details } = playerSettings.current;
+	const achievements = achievementSets.profile;
 	const url = avatarPicture.url;
 	let picture: string | undefined;
 	if (url && code) {
@@ -42,7 +44,8 @@ export function storytellerLook(code: string | undefined): PublicStoryteller | u
 		...(frame ? { frame } : {}),
 		...(picture ? { picture } : {}),
 		...(tagline ? { tagline } : {}),
-		...(details?.length ? { details } : {})
+		...(details?.length ? { details } : {}),
+		...(achievements.length ? { achievements } : {})
 	};
 	return Object.keys(look).length ? look : undefined;
 }

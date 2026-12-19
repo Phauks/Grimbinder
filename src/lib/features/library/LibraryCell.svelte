@@ -49,6 +49,7 @@
 		mode: 'buildMode',
 		rule: 'specialRule',
 		art: 'appearance',
+		achievements: 'achievement',
 		'info-tokens': 'info'
 	};
 </script>

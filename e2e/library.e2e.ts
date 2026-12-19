@@ -522,6 +522,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Game modes',
 		'Special rules',
 		'Art packs',
+		'Achievements',
 		'Info token sets',
 		'Campaigns'
 	]);

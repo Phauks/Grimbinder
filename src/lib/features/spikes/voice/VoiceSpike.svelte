@@ -333,7 +333,19 @@
 					disabled={!call.transcription.available}
 					onChange={(on) => call?.transcribe(on, wordList())}
 				/>
+				<Toggle
+					label="Keep transcripts after the game"
+					checked={call.transcription.kept}
+					disabled={!call.transcription.available}
+					onChange={(on) => call?.keepTranscripts(on)}
+				/>
 			{/if}
+			<!-- Said before anyone opts in: whether what they say outlasts the game. -->
+			<p class="hint" data-testid="voice-transcript-kept">
+				{call.transcription.kept
+					? 'Each device keeps the lines it heard after the game'
+					: 'Lines are forgotten when the game ends'}
+			</p>
 			<Toggle
 				label="Transcribe my voice"
 				checked={call.transcription.me}

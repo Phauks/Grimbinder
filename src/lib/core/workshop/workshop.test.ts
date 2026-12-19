@@ -38,6 +38,15 @@ const mode = {
 	checksum: `sha256-${'0'.repeat(64)}`
 };
 
+const achievements = {
+	kind: 'achievements',
+	format: 1,
+	id: 'milestones',
+	name: 'Milestones',
+	game: 'botc',
+	achievements: [{ id: 'first', name: 'First', check: { kind: 'gamesPlayed', count: 1 } }]
+};
+
 describe('readPublish', () => {
 	it('reads a game mode, trimming its name', () => {
 		expect(readPublish(mode)).toEqual({ ...mode, name: 'Lantern Festival' });
@@ -158,6 +167,11 @@ describe('fitsKind', () => {
 		expect(fitsKind('art-pack', { ...art, pictures: {} })).toBe(false);
 		expect(fitsKind('art-pack', { ...art, kind: 'collection' })).toBe(false);
 	});
+
+	it('takes an achievements set only when the app can read it as one', () => {
+		expect(fitsKind('achievements', achievements)).toBe(true);
+		expect(fitsKind('achievements', { ...achievements, achievements: [] })).toBe(false);
+	});
 });
 
 describe('itemFacets', () => {
@@ -169,6 +183,7 @@ describe('itemFacets', () => {
 		});
 		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
 		expect(itemFacets('art-pack', art)).toEqual({ count: 2 });
+		expect(itemFacets('achievements', achievements)).toEqual({ count: 1 });
 		const cards = [{ id: 'a', text: 'A', group: 'info' }];
 		const set = { kind: 'info-tokens', format: 1, id: 's', name: 'S', game: 'botc', cards };
 		expect(itemFacets('info-tokens', set)).toEqual({ count: 1 });

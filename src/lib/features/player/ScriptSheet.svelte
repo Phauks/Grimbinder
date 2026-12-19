@@ -2,7 +2,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import InfoTokenText from '#lib/features/info-tokens/InfoTokenText.svelte';
-	import { typeTone, type TypeTone } from '#lib/core/data/character-type.ts';
+	import type { TypeTone } from '#lib/core/data/character-type.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character } from '#lib/core/data/index.ts';
@@ -11,7 +11,11 @@
 	import JinxMark from '#lib/features/characters/JinxMark.svelte';
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
-	import { shownType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		gameTypeTone,
+		shownType,
+		typePlural
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { Snippet } from 'svelte';
@@ -174,7 +178,7 @@
 			typePlural(group.type),
 			`play:${group.type}`,
 			list,
-			typeTone(group.type),
+			gameTypeTone(group.type),
 			group.type === 'traveller' && !!playing && !group.characters.some((c) => playing.has(c.id)),
 			group.characters.length
 		)}

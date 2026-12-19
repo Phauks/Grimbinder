@@ -12,6 +12,8 @@ import ph_arrow_clockwise_bold from '~icons/ph/arrow-clockwise-bold';
 import ph_arrow_counter_clockwise_bold from '~icons/ph/arrow-counter-clockwise-bold';
 import ph_arrow_down_bold from '~icons/ph/arrow-down-bold';
 import ph_arrow_left_bold from '~icons/ph/arrow-left-bold';
+import ph_arrow_line_left_bold from '~icons/ph/arrow-line-left-bold';
+import ph_arrow_line_right_bold from '~icons/ph/arrow-line-right-bold';
 import ph_arrow_right_bold from '~icons/ph/arrow-right-bold';
 import ph_arrow_square_out_bold from '~icons/ph/arrow-square-out-bold';
 import ph_arrow_u_down_left_bold from '~icons/ph/arrow-u-down-left-bold';
@@ -20,9 +22,11 @@ import ph_arrow_u_up_right_bold from '~icons/ph/arrow-u-up-right-bold';
 import ph_arrow_up_bold from '~icons/ph/arrow-up-bold';
 import ph_arrows_down_up_bold from '~icons/ph/arrows-down-up-bold';
 import ph_arrows_in_bold from '~icons/ph/arrows-in-bold';
+import ph_arrows_in_line_horizontal_bold from '~icons/ph/arrows-in-line-horizontal-bold';
 import ph_arrows_left_right_bold from '~icons/ph/arrows-left-right-bold';
 import ph_arrows_out_bold from '~icons/ph/arrows-out-bold';
 import ph_arrows_out_cardinal_bold from '~icons/ph/arrows-out-cardinal-bold';
+import ph_arrows_out_line_horizontal_bold from '~icons/ph/arrows-out-line-horizontal-bold';
 import ph_arrows_split_bold from '~icons/ph/arrows-split-bold';
 import ph_bag_simple_bold from '~icons/ph/bag-simple-bold';
 import ph_beer_bottle_bold from '~icons/ph/beer-bottle-bold';
@@ -159,6 +163,7 @@ import ph_map_pin_bold from '~icons/ph/map-pin-bold';
 import ph_map_trifold_bold from '~icons/ph/map-trifold-bold';
 import ph_mask_happy_bold from '~icons/ph/mask-happy-bold';
 import ph_mask_sad_bold from '~icons/ph/mask-sad-bold';
+import ph_medal_bold from '~icons/ph/medal-bold';
 import ph_megaphone_bold from '~icons/ph/megaphone-bold';
 import ph_megaphone_simple_bold from '~icons/ph/megaphone-simple-bold';
 import ph_microphone_bold from '~icons/ph/microphone-bold';
@@ -250,6 +255,7 @@ import ph_trash_bold from '~icons/ph/trash-bold';
 import ph_trash_simple_bold from '~icons/ph/trash-simple-bold';
 import ph_tree_bold from '~icons/ph/tree-bold';
 import ph_triangle_bold from '~icons/ph/triangle-bold';
+import ph_trophy_bold from '~icons/ph/trophy-bold';
 import ph_umbrella_bold from '~icons/ph/umbrella-bold';
 import ph_upload_simple_bold from '~icons/ph/upload-simple-bold';
 import ph_user_bold from '~icons/ph/user-bold';
@@ -287,6 +293,8 @@ const icons: IconMap = {
 	'ph:arrow-counter-clockwise-bold': ph_arrow_counter_clockwise_bold,
 	'ph:arrow-down-bold': ph_arrow_down_bold,
 	'ph:arrow-left-bold': ph_arrow_left_bold,
+	'ph:arrow-line-left-bold': ph_arrow_line_left_bold,
+	'ph:arrow-line-right-bold': ph_arrow_line_right_bold,
 	'ph:arrow-right-bold': ph_arrow_right_bold,
 	'ph:arrow-square-out-bold': ph_arrow_square_out_bold,
 	'ph:arrow-u-down-left-bold': ph_arrow_u_down_left_bold,
@@ -295,9 +303,11 @@ const icons: IconMap = {
 	'ph:arrow-up-bold': ph_arrow_up_bold,
 	'ph:arrows-down-up-bold': ph_arrows_down_up_bold,
 	'ph:arrows-in-bold': ph_arrows_in_bold,
+	'ph:arrows-in-line-horizontal-bold': ph_arrows_in_line_horizontal_bold,
 	'ph:arrows-left-right-bold': ph_arrows_left_right_bold,
 	'ph:arrows-out-bold': ph_arrows_out_bold,
 	'ph:arrows-out-cardinal-bold': ph_arrows_out_cardinal_bold,
+	'ph:arrows-out-line-horizontal-bold': ph_arrows_out_line_horizontal_bold,
 	'ph:arrows-split-bold': ph_arrows_split_bold,
 	'ph:bag-simple-bold': ph_bag_simple_bold,
 	'ph:beer-bottle-bold': ph_beer_bottle_bold,
@@ -434,6 +444,7 @@ const icons: IconMap = {
 	'ph:map-trifold-bold': ph_map_trifold_bold,
 	'ph:mask-happy-bold': ph_mask_happy_bold,
 	'ph:mask-sad-bold': ph_mask_sad_bold,
+	'ph:medal-bold': ph_medal_bold,
 	'ph:megaphone-bold': ph_megaphone_bold,
 	'ph:megaphone-simple-bold': ph_megaphone_simple_bold,
 	'ph:microphone-bold': ph_microphone_bold,
@@ -525,6 +536,7 @@ const icons: IconMap = {
 	'ph:trash-simple-bold': ph_trash_simple_bold,
 	'ph:tree-bold': ph_tree_bold,
 	'ph:triangle-bold': ph_triangle_bold,
+	'ph:trophy-bold': ph_trophy_bold,
 	'ph:umbrella-bold': ph_umbrella_bold,
 	'ph:upload-simple-bold': ph_upload_simple_bold,
 	'ph:user-bold': ph_user_bold,

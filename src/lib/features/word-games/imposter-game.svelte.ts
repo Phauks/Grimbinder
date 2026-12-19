@@ -9,6 +9,8 @@ import {
 	type ImposterGame,
 	type ImposterSetup
 } from '#lib/core/word-games/imposter.ts';
+import { imposterResult } from '#lib/features/history/table-games.ts';
+import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const GAME_KEY = 'grim-games:imposter-game:v1';
@@ -48,6 +50,8 @@ class ImposterStore {
 	}
 
 	set(game: ImposterGame | undefined): void {
+		// A round that ends here goes into History (Trevor, 2026-12-18).
+		keepOnEnd(this.#game, game, imposterResult);
 		this.#game = game;
 		writeStored(GAME_KEY, game);
 	}

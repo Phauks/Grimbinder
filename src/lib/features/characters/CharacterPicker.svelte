@@ -8,7 +8,6 @@
 
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { typeTone } from '#lib/core/data/character-type.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { tick, type Snippet } from 'svelte';
 	import {
@@ -19,6 +18,7 @@
 	} from '#lib/core/data/index.ts';
 	import {
 		gameShowsType,
+		gameTypeTone,
 		shownType,
 		typePlural
 	} from '#lib/features/reference/game-words.svelte.ts';
@@ -244,7 +244,7 @@
 				count={counts ? group.characters.length : undefined}
 				countOpen
 				level={3}
-				tone={typeTone(group.type)}
+				tone={gameTypeTone(group.type)}
 				storageKey="{collapsibleKey}:{group.type}"
 				forceOpen={searching}
 				empty={group.characters.length === 0}

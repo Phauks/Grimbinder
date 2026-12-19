@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import { readAchievementSet, type AchievementSet } from '#lib/core/achievements/index.ts';
 	import {
 		readBackgroundFile,
 		type BackgroundScene
@@ -15,6 +16,7 @@
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
+	import AchievementList from '#lib/features/achievements/AchievementList.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
 	import { saveBackground } from '#lib/features/board/backgrounds.ts';
@@ -30,6 +32,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -38,7 +41,15 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { readInfoTokenSet, type SetCard } from '#lib/core/data/info-token-sets.ts';
 	import SetCards from '#lib/features/info-tokens/SetCards.svelte';
-	import { downloadItem, fetchItemFile, fetchItemPage, setFavourite } from './workshop-api.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import {
+		downloadItem,
+		fetchItemFile,
+		fetchItemPage,
+		setFavourite,
+		setHidden,
+		takeDown
+	} from './workshop-api.ts';
 	import { addDownload, libraryVersion } from './workshop-library.svelte.ts';
 	import { countLabel, gameName, KIND_ICON, playersText, typeName } from './workshop-text.ts';
 
@@ -55,6 +66,8 @@
 	let withNeeds = $state(true);
 	let busy = $state(false);
 	let sharing = $state(false);
+	/** Its author or an admin takes it down, after typing its name. */
+	let takingDown = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
@@ -71,10 +84,10 @@
 				page = await fetchItemPage(id);
 				if (!page) problem = t('workshop.gone');
 				else if (page.item.kind === 'info-tokens') void loadCards();
-				else if (page.item.kind === 'background') {
+				else if (page.item.kind === 'background' && !page.hidden) {
 					const read = readBackgroundFile((await fetchItemFile(id)).file);
 					if (read.ok) scene = read.file.scene;
-				}
+				} else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
 			} catch (e) {
 				problem = errorMessage(e);
 			}
@@ -98,6 +111,36 @@
 		}
 	}
 
+	/** Gone for good; Search no longer lists it. */
+	async function confirmTakeDown() {
+		if (!page) return;
+		busy = true;
+		try {
+			await takeDown(page.item.id);
+			toast(t('workshop.takenDown', { name: page.item.name }));
+			await goto(resolve('/scripts'));
+		} catch (e) {
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
+		}
+	}
+
+	/** An admin hides it after a report, or shows it again (Trevor, 2026-12-18). */
+	async function toggleHidden() {
+		if (!page) return;
+		const hidden = !page.hidden;
+		busy = true;
+		try {
+			await setHidden(page.item.id, hidden);
+			page = { ...page, hidden };
+		} catch (e) {
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
+		}
+	}
+
 	const item = $derived(page?.item);
 
 	/** An info token set's cards, read from its newest file (not counted as a download). */
@@ -108,6 +151,20 @@
 			if (read.ok) setCards = read.set.cards;
 		} catch {
 			// The cards stay "None"; Download says what went wrong.
+		}
+	}
+
+	/**
+	 * An achievements set's own achievements, read from its file uncounted (Trevor, 2026-12-18),
+	 * each with how it is earned as the app words it.
+	 */
+	let achievements = $state.raw<AchievementSet | undefined>();
+	async function loadAchievements(itemId: string) {
+		try {
+			const read = readAchievementSet((await fetchItemFile(itemId)).file);
+			if (read.ok) achievements = read.set;
+		} catch {
+			// The page still shows; the list stays empty.
 		}
 	}
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
@@ -266,6 +323,14 @@
 			disabled={!page}
 			onclick={() => (sharing = true)}
 		/>
+		<!-- Reports go to the admins' inbox, with this page's path (Trevor, 2026-12-18). -->
+		<IconButton
+			icon="report"
+			label={t('workshop.report')}
+			disabled={!page}
+			onclick={() =>
+				reportDialog.show({ kind: 'workshop', title: item ? `${item.name}: ` : undefined })}
+		/>
 	{/snippet}
 	{#snippet side()}
 		<div class="side">
@@ -275,7 +340,7 @@
 				{:else}
 					<Button
 						icon="download"
-						disabled={!item || busy || item.kind === 'game'}
+						disabled={!item || busy || item.kind === 'game' || page?.hidden}
 						onclick={() => (have === undefined ? void download() : (updating = true))}
 					>
 						{have === undefined || !item
@@ -294,18 +359,41 @@
 					<Button
 						variant="accent"
 						icon="quickPlay"
-						disabled={!item || busy || !playable}
+						disabled={!item || busy || !playable || page?.hidden}
 						onclick={() => void play()}>{t('workshop.play')}</Button
 					>
 				{/if}
 			</div>
 			{#if item}{@render facts(item)}{/if}
+			{#if page && (page.mine || account.admin)}
+				<div class="manage" data-testid="workshop-manage">
+					<DeleteButton
+						label={t('workshop.takeDownLabel', { name: page.item.name })}
+						disabled={busy}
+						onclick={() => (takingDown = true)}
+					/>
+					{#if account.admin}
+						<Button
+							icon={page.hidden ? 'show' : 'hide'}
+							disabled={busy}
+							onclick={() => void toggleHidden()}
+							>{page.hidden ? t('workshop.unhide') : t('workshop.hide')}</Button
+						>
+					{/if}
+				</div>
+			{/if}
 		</div>
 	{/snippet}
 
 	{#if problem}
 		<NoneState>{problem}</NoneState>
 	{:else if page}
+		{#if page.hidden}
+			<p class="hidden-note" data-testid="workshop-hidden">
+				<Icon name="hide" />
+				{t('workshop.hiddenNote')}
+			</p>
+		{/if}
 		{#if page.item.kind === 'background'}
 			<PageSection title={t('workshop.preview')}>
 				<div class="backdrop" data-testid="background-preview">
@@ -339,6 +427,16 @@
 			<PageSection title={t('workshop.fact.cards')} count={page.item.count}>
 				{#if setCards}
 					<SetCards cards={setCards} />
+				{:else}
+					<NoneState />
+				{/if}
+			</PageSection>
+		{/if}
+
+		{#if page.item.kind === 'achievements'}
+			<PageSection title={t('achievements.title')} count={page.item.count}>
+				{#if achievements}
+					<AchievementList set={achievements} />
 				{:else}
 					<NoneState />
 				{/if}
@@ -421,6 +519,17 @@
 	</ol>
 </ConfirmDialog>
 
+<ConfirmDialog
+	bind:open={takingDown}
+	title={t('workshop.takeDownTitle', { name: item?.name ?? '' })}
+	danger
+	disabled={busy}
+	confirmPhrase={item?.name ?? ''}
+	onConfirm={() => void confirmTakeDown()}
+>
+	<p>{t('workshop.takeDownText')}</p>
+</ConfirmDialog>
+
 <Dialog bind:open={sharing} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}
@@ -441,6 +550,18 @@
 		color: var(--accent-text, var(--accent));
 		text-decoration: underline;
 		text-underline-offset: 0.15em;
+	}
+	.manage {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.hidden-note {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0 0 var(--space-3);
+		color: var(--on-surface-muted);
 	}
 	.side {
 		display: grid;

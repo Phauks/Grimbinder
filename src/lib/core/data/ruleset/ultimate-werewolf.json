@@ -1,11 +1,14 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 5,
+	"version": 6,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
+	"categories": ["Execution games"],
 	"terms": {
 		"host": "Moderator",
 		"elimination": "Execution",
+		"eliminate": "Execute",
+		"eliminated": "executed",
 		"role": "Role",
 		"board": "Grimoire"
 	},

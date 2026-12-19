@@ -21,8 +21,13 @@ function read(): SpecialRule[] {
 
 let list = $state.raw<SpecialRule[]>(read());
 
-function write(next: SpecialRule[]) {
+/** Account sync's hook (game-files-sync.svelte.ts): told of every change made here. */
+let onChange: ((before: readonly SpecialRule[], next: readonly SpecialRule[]) => void) | undefined;
+
+function write(next: SpecialRule[], { fromAccount = false } = {}) {
+	const before = list;
 	list = next;
+	if (!fromAccount) onChange?.(before, next);
 	// Storage blocked: the rule stays for this visit only.
 	// The stored copy carries the format revision; the list holds what was read.
 	writeStored(KEY, next.map(stampRevision));
@@ -43,6 +48,14 @@ export const customRules = {
 	},
 	remove(id: string): void {
 		write(list.filter((r) => r.id !== id));
+	},
+	/** Shows the account's rules here (account sync); never sent back. */
+	show(next: SpecialRule[]): void {
+		write(next, { fromAccount: true });
+	},
+	/** Account sync follows every change made here. */
+	onChange(listener: (before: readonly SpecialRule[], next: readonly SpecialRule[]) => void): void {
+		onChange = listener;
 	}
 };
 

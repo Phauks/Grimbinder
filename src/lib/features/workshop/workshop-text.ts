@@ -15,8 +15,9 @@ export const KIND_ICON: Record<WorkshopKind, IconSlot> = {
 	character: 'buildCharacter',
 	collection: 'players',
 	'art-pack': 'appearance',
-	'info-tokens': 'info',
-	background: 'boardSettings'
+	background: 'boardSettings',
+	achievements: 'achievement',
+	'info-tokens': 'info'
 };
 
 /** The players an item suits: "7 to 15", one number, or "Any". */
@@ -44,7 +45,8 @@ export function typeName(game: string | undefined, type: string): string {
 
 /** What an item's count counts: an info token set's cards, else characters. */
 export function countLabel(kind: WorkshopKind): string {
-	return kind === 'info-tokens' ? t('workshop.fact.cards') : t('library.characters');
+	if (kind === 'info-tokens') return t('workshop.fact.cards');
+	return kind === 'achievements' ? t('achievements.title') : t('library.characters');
 }
 
 /** An item's count in words: "9 cards", "12 characters". */

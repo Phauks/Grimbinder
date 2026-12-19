@@ -5,13 +5,14 @@
  * builder makes games and modes). A game's scripts are the collections whose scripts play it
  * (`collectionGame`); a game of one's own has none, so it plays a saved script.
  */
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames } from './custom-games.svelte.ts';
+import { favouriteGames } from './favourite-games.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 
 /** The secret word games, each played on its own screen with no script. */
@@ -60,30 +61,114 @@ export const isScriptless = (game: string): boolean =>
 /** A game of one's own is chosen as `own:<id>`, so its id never meets a bundled one's. */
 const OWN = 'own:';
 
-export function gameOptions(): { value: string; label: string }[] {
+/** One game New game can start, with the categories it is listed under. */
+interface ListedGame {
+	value: string;
+	label: string;
+	categories: readonly string[];
+}
+
+/** Every game New game can start, each with its categories. */
+function listedGames(): ListedGame[] {
 	return [
-		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
+		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name, categories: r.categories })),
 		...WORD_GAMES.map((game) => ({
 			value: game,
-			label: t('modes.beta', { name: t(`word-games.${game}`) })
+			label: t('modes.beta', { name: t(`word-games.${game}`) }),
+			categories: [t('modes.game.wordGames')]
 		})),
 		...ELECTION_GAMES.map((game) => ({
 			value: game.id,
-			label: t('modes.beta', { name: game.name })
+			label: t('modes.beta', { name: game.name }),
+			categories: [t('modes.game.electionGames')]
 		})),
 		...TABLE_GAMES.map((game) => ({
 			value: game,
-			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) })
+			label: t('modes.beta', { name: t(TABLE_GAME_NAMES[game]) }),
+			categories: [t('modes.game.oneNightGames')]
 		})),
 		...PARTY_GAMES.map((game) => ({
 			value: game,
-			label: t('modes.beta', { name: t(`${game}.name`) })
+			label: t('modes.beta', { name: t(`${game}.name`) }),
+			categories: [t('modes.game.partyGames')]
 		})),
 		...customGames.list.map((g) => ({
 			value: `${OWN}${g.id}`,
-			label: t('modes.game.own', { name: g.name })
+			label: t('modes.game.own', { name: g.name }),
+			categories: g.categories ?? []
 		}))
 	];
+}
+
+/** The Category drop-down's value that lists every game. */
+export const ALL_GAMES = '';
+
+/** The Category drop-down's value for games listed under no category. */
+const OTHER = 'other:';
+
+/** The Category drop-down's value for the games starred on this device. */
+export const FAVOURITES = 'favourites:';
+
+const key = (category: string) => category.trim().toLowerCase();
+
+/**
+ * New game's Category drop-down (Trevor, 2026-12-17: "allow games to be categorized, word games,
+ * execution games, etc."; 2026-12-18: a drop-down for the category "and then that loads the list
+ * of games"). A game is listed under each of its categories, written in its author's own words;
+ * categories that differ only in case are one, named as first written. All games comes first,
+ * then Favourites once a game is starred (Trevor, 2026-12-18), and Other games, for games with
+ * none, last.
+ */
+export function categoryOptions(): { value: string; label: string }[] {
+	const named = new Map<string, string>();
+	let other = false;
+	for (const game of listedGames()) {
+		if (!game.categories.length) other = true;
+		for (const category of game.categories)
+			if (!named.has(key(category))) named.set(key(category), category.trim());
+	}
+	const starred = gameOptions(FAVOURITES).length > 0;
+	return [
+		{ value: ALL_GAMES, label: t('modes.game.allGames') },
+		...(starred ? [{ value: FAVOURITES, label: t('modes.game.favourites') }] : []),
+		...[...named].map(([value, label]) => ({ value, label })),
+		...(other ? [{ value: OTHER, label: t('modes.game.otherGames') }] : [])
+	];
+}
+
+/** The Game drop-down's games in a category from `categoryOptions`. */
+export function gameOptions(category: string = ALL_GAMES): { value: string; label: string }[] {
+	return listedGames()
+		.filter((game) =>
+			category === ALL_GAMES
+				? true
+				: category === FAVOURITES
+					? favouriteGames.has(game.value)
+					: category === OTHER
+						? !game.categories.length
+						: game.categories.some((c) => key(c) === category)
+		)
+		.map(({ value, label }) => ({ value, label }));
+}
+
+/** The category New game shows for a game: Favourites when starred, its first, else Other games. */
+export function categoryOfGame(game: string): string {
+	if (favouriteGames.has(game)) return FAVOURITES;
+	const found = listedGames().find((g) => g.value === game);
+	if (!found) return ALL_GAMES;
+	return found.categories.length ? key(found.categories[0]) : OTHER;
+}
+
+/**
+ * The versions of a game this device holds, for New game's Version drop-down (Trevor,
+ * 2026-12-18), newest first. A bundled game or one's own has the one version it carries; a
+ * word, election or table game has no version number, so it shows Latest.
+ */
+export function gameVersions(game: string): { value: string; label: string }[] {
+	const version = (rulesetById(game) ?? ownGameOf(game))?.version;
+	return version === undefined
+		? [{ value: 'latest', label: t('modes.game.latest') }]
+		: [{ value: String(version), label: t('modes.game.version', { version }) }];
 }
 
 /** The game of one's own a Game drop-down value names, as the ruleset its scripts carry. */

@@ -9,6 +9,7 @@ export const reports = {
 	'reports.kind.rules': 'Rules or character error',
 	'reports.kind.data': 'Script or data problem',
 	'reports.kind.question': 'Question',
+	'reports.kind.workshop': 'Workshop item',
 	'reports.summary': 'Title',
 	'reports.body': 'Description',
 	'reports.contact': 'Contact (optional)',
