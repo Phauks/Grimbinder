@@ -8,7 +8,7 @@ import type { Script } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { parseJoinRulesText, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
-import type { RoomArt } from './room-art.ts';
+import { ownFilesOf, type OwnFile, type RoomScriptFile } from './own-files.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { RoomState } from './room.ts';
 
@@ -136,13 +136,15 @@ export interface PublicGame {
 	 * The Storyteller's own files the game offers that aren't on the Workshop, which a player
 	 * trusts or not when joining (Trevor, 2026-12-18); left out for none.
 	 */
-	own?: Required<RoomArt>[];
+	own?: OwnFile[];
 }
 
 /** What a listed room says of itself besides its state. */
 export interface PublicGameFacts {
 	host?: string;
 	country?: string;
+	/** The script's file as the room keeps it (own-files.ts). */
+	scriptFile?: RoomScriptFile;
 }
 
 export function publicGame(
@@ -163,7 +165,12 @@ export function publicGame(
 	if (facts.host) game.host = facts.host;
 	if (facts.country) game.country = facts.country;
 	if (room.needs?.length) game.needs = room.needs;
-	if (room.art?.own) game.own = [room.art as Required<RoomArt>];
+	const own = ownFilesOf(
+		room.art,
+		{ name: script?.meta?.name, file: facts.scriptFile },
+		room.needs
+	);
+	if (own.length) game.own = own;
 	const phase = room.public?.corner?.phase;
 	if (phase && phase.kind !== 'setup') game.playing = phase;
 	return game;

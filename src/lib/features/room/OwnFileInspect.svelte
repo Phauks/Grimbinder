@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { ownFilePreview, type RoomArt } from '#lib/core/sync/room-art.ts';
-	import { loadRoomPackText } from '#lib/features/art/art-packs.svelte.ts';
+	import type { OwnFile } from '#lib/core/sync/own-files.ts';
+	import { ownFilePreview } from '#lib/core/sync/room-art.ts';
+	import { loadOwnFileText } from './room-needs.svelte.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -14,18 +15,19 @@
 	 * checksum"): its facts, whether it is unchanged since the Storyteller offered it, and the
 	 * file itself. Nothing it links to is loaded here.
 	 */
-	let { code, file = $bindable() }: { code: string; file: RoomArt | undefined } = $props();
+	let { code, file = $bindable() }: { code: string; file: OwnFile | undefined } = $props();
 
 	/** The file's text once loaded and checked; null when it can't load or doesn't match. */
 	let text = $state<string | null>();
 	let loaded: string | undefined;
 
 	$effect(() => {
-		const hash = file?.hash;
-		if (!hash || loaded === hash) return;
+		const shown = file;
+		const hash = shown?.hash;
+		if (!shown || !hash || loaded === hash) return;
 		loaded = hash;
 		text = undefined;
-		void loadRoomPackText(code, hash).then((got) => {
+		void loadOwnFileText(code, shown).then((got) => {
 			if (loaded === hash) text = got ?? null;
 		});
 	});
@@ -47,7 +49,7 @@
 	{#if file}
 		<dl class="facts" data-testid="own-file-facts">
 			<dt>{t('room.own.kind')}</dt>
-			<dd>{t('workshop.kind.art-pack')}</dd>
+			<dd>{t(`workshop.kind.${file.kind}`)}</dd>
 			<dt>{t('room.own.from')}</dt>
 			<dd>{t('room.own.fromHost')}</dd>
 			{#if file.own}

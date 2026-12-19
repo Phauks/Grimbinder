@@ -64,7 +64,7 @@ import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
-import { roomFile } from './room-files.ts';
+import { roomFile, roomScriptFile } from './room-files.ts';
 import { setRoomArt } from '../src/lib/core/sync/room-art.ts';
 import { setRoomNeeds } from '../src/lib/core/sync/room-needs.ts';
 import { previewResponse } from './room-preview.ts';
@@ -517,7 +517,11 @@ export class Room extends DurableObject<RoomEnv> {
 			case 'script': {
 				// Kept apart from the room, so the table's frequent changes don't resend it.
 				if (!isScript(message.script)) return;
-				const view: ScriptView = { type: 'script', script: message.script };
+				const view: ScriptView = {
+					type: 'script',
+					script: message.script,
+					file: await roomScriptFile(message.script)
+				};
 				await this.ctx.storage.put('script', view);
 				const text = JSON.stringify(view);
 				for (const socket of this.ctx.getWebSockets()) {

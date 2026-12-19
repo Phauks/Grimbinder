@@ -122,6 +122,7 @@ export async function roomPublicGame(
 	]);
 	return publicGame(code, room, script?.script, listing, {
 		...(host ? { host } : {}),
-		...(country ? { country } : {})
+		...(country ? { country } : {}),
+		...(script?.file ? { scriptFile: script.file } : {})
 	});
 }

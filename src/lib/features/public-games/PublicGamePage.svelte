@@ -28,7 +28,7 @@
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
 	import { unanswered, untrusted } from '#lib/features/room/room-needs.svelte.ts';
-	import type { RoomArt } from '#lib/core/sync/room-art.ts';
+	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 
 	/**
 	 * A listed game's own page (Trevor, 2026-12-17, option B): what the host wrote, its facts and
@@ -48,8 +48,8 @@
 	let asking = $state(false);
 	const lacking = $derived(unanswered(code, game?.needs));
 	/** The Storyteller's own files, not on the Workshop, this player hasn't trusted yet. */
-	const own = $derived(game?.own?.flatMap((file) => untrusted(code, file)) ?? []);
-	let inspecting = $state<RoomArt>();
+	const own = $derived(untrusted(code, game?.own));
+	let inspecting = $state<OwnFile>();
 
 	async function load() {
 		try {
