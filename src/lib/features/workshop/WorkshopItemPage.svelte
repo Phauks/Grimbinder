@@ -7,7 +7,6 @@
 		readBackgroundFile,
 		type BackgroundScene
 	} from '#lib/core/backgrounds/background-file.ts';
-	import { pictureHosts } from '#lib/core/workshop/picture-hosts.ts';
 	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
 	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 	import { loadScript } from '#lib/core/data/script.ts';
@@ -18,7 +17,6 @@
 	import {
 		workshopItemHref,
 		type WorkshopItem,
-		type WorkshopKind,
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
@@ -42,6 +40,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PictureHosts from './PictureHosts.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
@@ -81,9 +80,6 @@
 	 * controls in the store as well"), which Download and Use on the board keep.
 	 */
 	let scene = $state.raw<BackgroundScene | undefined>();
-	/** Where a script's, character's or collection's pictures load from (security review W2). */
-	let hosts = $state<string[] | undefined>();
-	const LINKED_PICTURE_KINDS: readonly WorkshopKind[] = ['script', 'character', 'collection'];
 	/** A sound pack's recordings, each played here before downloading. */
 	let sounds = $state.raw<SoundPack | undefined>();
 	/** The recording playing here, by its sound's id. */
@@ -107,9 +103,6 @@
 						measure(read.pack);
 					}
 				} else if (page.item.kind === 'achievements') void loadAchievements(page.item.id);
-				else if (LINKED_PICTURE_KINDS.includes(page.item.kind) && !page.hidden) {
-					hosts = pictureHosts((await fetchItemFile(id)).file);
-				}
 			} catch (e) {
 				problem = errorMessage(e);
 			}
@@ -588,22 +581,7 @@
 				{/each}
 			</ol>
 		</PageSection>
-		{#if LINKED_PICTURE_KINDS.includes(page.item.kind)}
-			<PageSection title={t('workshop.pictureHosts')} count={hosts?.length}>
-				{#if hosts && hosts.length > 0}
-					<ul class="rows" data-testid="workshop-picture-hosts">
-						{#each hosts as host (host)}
-							<li class="row reach">
-								<span class="icon"><Icon name="appearance" /></span>
-								<span class="what"><span class="name">{host}</span></span>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<NoneState />
-				{/if}
-			</PageSection>
-		{/if}
+		<PictureHosts {id} kind={page.item.kind} hidden={page.hidden} />
 	{/if}
 </Page>
 
@@ -717,9 +695,6 @@
 		margin: 0 0 var(--space-2);
 		padding: 0;
 		display: grid;
-	}
-	.row.reach {
-		grid-template-columns: auto minmax(0, 1fr);
 	}
 	.row {
 		display: grid;
