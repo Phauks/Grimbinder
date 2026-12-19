@@ -29,7 +29,9 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       # The runner's own DejaVu, read-only, so the font needs no download (see Prepare container).
       options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
-    timeout-minutes: 15
+    # main lints every file from cold (see Restore lint cache), about 7 of its minutes on
+    # 2026-12-19, so its pushes get longer than a PR, which lints only what it changed.
+    timeout-minutes: ${{ github.event_name == 'push' && 25 || 15 }}
     steps:
       - uses: actions/checkout@v6
       # The container runs as root over a checkout owned by the runner user, so git refuses
