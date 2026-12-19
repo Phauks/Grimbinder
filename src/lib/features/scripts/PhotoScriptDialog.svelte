@@ -8,7 +8,6 @@
 		type GameData,
 		type LoadedScript
 	} from '#lib/core/data/index.ts';
-	import { typeTone } from '#lib/core/data/character-type.ts';
 	import {
 		photoScriptJson,
 		readScriptLines,
@@ -16,7 +15,7 @@
 		type PhotoLineTrace
 	} from '#lib/core/photo/script-photo.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameTypeTone, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Combobox from '#lib/ui/primitives/Combobox.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -403,7 +402,7 @@
 	</div>
 	{#each groups as group (group.type)}
 		<section>
-			<h3 data-type-band={typeTone(group.type)}>{typePlural(group.type)}</h3>
+			<h3 data-type-band={gameTypeTone(group.type)}>{typePlural(group.type)}</h3>
 			<ul>
 				{#each group.characters as c (c.id)}
 					<li data-character={c.id}>

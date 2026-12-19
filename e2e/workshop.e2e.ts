@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { openTheme } from './theme.ts';
 
@@ -295,7 +296,8 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await page.getByRole('searchbox').fill(mark);
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Wolves`) })).toBeVisible();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Sources/ })).toBeDisabled();
+	// Sources is the Scripts kind's filter; the Workshop's own filters take its place.
+	await expect(page.getByRole('button', { name: /^Sources/ })).toHaveCount(0);
 
 	await page.getByRole('combobox', { name: 'Kind' }).tap();
 	await page.getByRole('option', { name: 'Special rules', exact: true }).tap();
@@ -487,6 +489,55 @@ test('an art pack is published from the Library and downloaded into another Libr
 	await expect(row).toHaveAttribute('data-kind', 'art');
 });
 
+// Achievements are their own Workshop kind (Trevor, 2026-12-18), listing each achievement on
+// the item's page with how it is earned.
+test('an achievements set is published, lists its achievements and downloads', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'medals');
+	const stamp = Date.now().toString(36);
+	const name = `Firsts ${stamp}`;
+	const set = {
+		kind: 'achievements',
+		format: 1,
+		id: `firsts-${stamp}`,
+		name,
+		game: 'botc',
+		achievements: [
+			{ id: 'imp', name: 'Imp', check: { kind: 'playedAs', character: 'imp' } },
+			{ id: 'win', name: 'Good wins', check: { kind: 'playedTeam', team: 'good', won: true } }
+		]
+	};
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'firsts.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(set))
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const itemUrl = new URL(author.page.url()).pathname;
+
+	const { page } = await signedIn(browser, 'collector');
+	await page.goto(itemUrl);
+	const listed = page.getByTestId('achievement');
+	await expect(listed).toHaveCount(2);
+	await expect(listed.nth(1)).toContainText(/Win a game on the good team/i);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.goto('/library');
+	const row = page
+		.getByTestId('library-table')
+		.getByRole('button', { name: new RegExp(`^${name}`) });
+	await expect(row).toHaveAttribute('data-kind', 'achievements');
+});
+
 // A download keeps its version until Update, which shows What's new first and replaces the
 // Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
 test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
@@ -573,4 +624,68 @@ test('a background is tried on its page, then used on the board from the Library
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await expect(page.getByTestId('background-preview')).toBeVisible();
+});
+
+// Reports and takedowns (Trevor, 2026-12-18: "allow reporting on each workshop item"; "To delete
+// a workshop item, have people type out the name of the item").
+test('anyone reports an item, an admin hides it, its author takes it down by typing its name', async ({
+	browser
+}, testInfo) => {
+	const author = await signedIn(browser, 'reported');
+	const name = `Loud Wolves ${Date.now() % 100000}`;
+	const published = await post(author.page, '/api/workshop/publish', { ...game, name });
+	expect(published.body.ok).toBe(true);
+	const id: string = published.body.id;
+	const itemPage = `/workshop/${id}`;
+
+	// A player reports it from its page: the form opens as a Workshop item report, named for it.
+	const { page } = await signedIn(browser, 'reporter');
+	await page.goto(itemPage);
+	await page.getByRole('button', { name: 'Report this item' }).tap();
+	const form = page.getByRole('dialog', { name: 'Report' });
+	await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveText(/Workshop item/);
+	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue(`${name}: `);
+	await form.getByRole('textbox', { name: 'Title' }).fill(`${name}: rude about text`);
+	await form.getByRole('textbox', { name: 'Description' }).fill('The About is rude.');
+	await form.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(form.getByTestId('report-sent')).toBeVisible();
+
+	// Nobody but an admin may hide it.
+	expect((await post(page, `/api/workshop/items/${id}/hide`, { hidden: true })).status).toBe(404);
+
+	// An admin hides it from its page.
+	const adminContext = await browser.newContext(testInfo.project.use);
+	const admin = await adminContext.newPage();
+	await signIn(admin, listedAdmin(testInfo, 6));
+	await admin.goto(itemPage);
+	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Hide' }).tap();
+	await expect(admin.getByTestId('workshop-hidden')).toBeVisible();
+
+	// Hidden: gone from Search and from everyone but its author and the admins.
+	const listed = await get(page, '/api/workshop/items');
+	expect(listed.body.items.map((i: { id: string }) => i.id)).not.toContain(id);
+	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(404);
+	expect((await post(page, `/api/workshop/items/${id}/download`)).status).toBe(404);
+	await author.page.goto(itemPage);
+	await expect(author.page.getByTestId('workshop-hidden')).toBeVisible();
+	await expect(author.page.getByRole('button', { name: 'Download' })).toBeDisabled();
+
+	// Shown again, then its author takes it down: Confirm waits for its name.
+	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Show again' }).tap();
+	await expect(admin.getByTestId('workshop-hidden')).toHaveCount(0);
+	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(200);
+
+	await author.page.reload();
+	await author.page.getByRole('button', { name: `Take down ${name}` }).tap();
+	const confirm = author.page.getByRole('alertdialog', { name: `Take down ${name}?` });
+	await expect(confirm.getByTestId('confirm-phrase')).toHaveText(name);
+	const take = confirm.getByRole('button', { name: 'Confirm' });
+	await expect(take).toBeDisabled();
+	await confirm.getByRole('textbox').fill('Loud');
+	await expect(take).toBeDisabled();
+	await confirm.getByRole('textbox').fill(name.toLowerCase());
+	await take.tap();
+	await expect(author.page).toHaveURL(/\/scripts$/);
+	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(404);
+	await adminContext.close();
 });

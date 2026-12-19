@@ -5,6 +5,7 @@
  */
 import { keep, parseKept, type KeptRecording } from '#lib/core/record/kept.ts';
 import { LISTEN_KEY_HEADER, type RecordingListing } from '#lib/core/record/recording.ts';
+import type { VoiceRecording } from '#lib/core/sync/room-voice-protocol.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
@@ -34,6 +35,24 @@ function ask(
 }
 
 /** What this device may play back; none when the recording is gone. */
+/** Recording before the room has said anything: not on, nobody recorded. */
+export const noRecording = (): VoiceRecording => ({
+	available: false,
+	on: false,
+	me: false,
+	speakers: []
+});
+
+/**
+ * What the room says of recording, as the call keeps it; a listen key in it is remembered first,
+ * so a list read when the call's `recording` changes already has it.
+ */
+export function heardRecording(said: VoiceRecording): VoiceRecording {
+	const { available, on, me, speakers, recording } = said;
+	if (recording) rememberRecording(recording);
+	return { available, on, me, speakers, ...(recording && { recording }) };
+}
+
 export async function listRecording(kept: KeptRecording): Promise<RecordingListing | undefined> {
 	const response = await ask(kept);
 	return response.ok ? ((await response.json()) as RecordingListing) : undefined;

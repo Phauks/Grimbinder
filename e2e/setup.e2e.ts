@@ -580,7 +580,7 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 	await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Bag draw' }).tap();
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
-	await page.getByRole('button', { name: 'Storyteller', exact: true }).tap();
+	await page.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await page.getByRole('combobox', { name: 'Bag tile labels' }).tap();
 	await page.getByRole('option', { name: 'Letters' }).tap();
 	await page.keyboard.press('Escape');
@@ -643,7 +643,7 @@ test('with Require a name, the token stays hidden until a name is given', async 
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
 	// Bag draw's own copy of the switch is still on the page while that dialog closes.
 	const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-	await settings.getByRole('button', { name: 'Storyteller', exact: true }).tap();
+	await settings.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await settings.getByText('Require a name before drawing', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
@@ -858,6 +858,7 @@ test('the names come before the token, marking shared names and phones with no n
 test('a player whose phone sleeps stays in the names list', async ({ page, browser }, testInfo) => {
 	// Bug report #3 (2026-10-27): a name left the list while the player's screen was off or the
 	// app was in the background. A closed page drops its connection the same way.
+	test.slow(); // Two phones join the room (about 18 s alone; a busy CI runner passed 30 s).
 	await selectionFor(page, 5);
 	const setup = new URL(page.url()).pathname;
 	await page.goto(setup.replace(/\/setup$/, '/room'));
@@ -1186,7 +1187,7 @@ test(
 			'data-partner',
 			'spy'
 		);
-		await expect(partners('magician')).toHaveAttribute('title', 'Jinxed with Spy');
+		await expect(partners('magician')).toHaveAttribute('title', 'Jinx with Spy');
 		await expect(partners('spy').locator('[data-partner]')).toHaveAttribute(
 			'data-partner',
 			'magician'

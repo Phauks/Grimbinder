@@ -94,6 +94,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-communication'; rules: Communication }
 	/** Transcription for the game, with names a model should spell right (spike). */
 	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
+	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
+	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
 	| { type: 'voice-record'; on: boolean };
 
@@ -176,6 +178,8 @@ export type VoiceServerMessage =
 			type: 'voice-transcribing';
 			available: boolean;
 			on: boolean;
+			/** Each device keeps the lines it heard after the game. */
+			kept: boolean;
 			me: boolean;
 			speakers: string[];
 	  }
@@ -215,6 +219,7 @@ const CLIENT_TYPES = new Set([
 	'voice-spectators',
 	'voice-communication',
 	'voice-transcribe',
+	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
 	'voice-record-me'
@@ -382,6 +387,8 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return m.kind === 'audio' || m.kind === 'video' || m.kind === 'chat'
 				? { type: 'voice-on', on: m.on, kind: m.kind }
 				: null;
+		case 'voice-transcribe-keep':
+			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
 		case 'voice-transcribe':
 			if (typeof m.on !== 'boolean') return null;
 			return m.words === undefined

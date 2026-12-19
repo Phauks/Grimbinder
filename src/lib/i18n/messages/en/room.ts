@@ -515,5 +515,18 @@ export const room = {
 	'room.inbox.consult': 'Consult requested',
 	'room.inbox.picture': 'Reported picture',
 	'room.message.delivered': 'Message delivered to the {Host}',
-	'room.message.notDelivered': 'Message not delivered. Wait a moment and try again.'
+	'room.message.notDelivered': 'Message not delivered. Wait a moment and try again.',
+	'room.needs.title': 'Needs',
+	'room.needs.ask': 'This game uses',
+	'room.needs.version': 'Version {version}',
+	'room.needs.have': 'In your Library',
+	'room.needs.haveOther': 'Version {version} in your Library',
+	'room.needs.missing': 'Not in your Library',
+	'room.needs.offered': 'Offered, yours to pick',
+	'room.needs.addLibrary': 'Add to Library',
+	'room.needs.addSession': 'Add for this Session',
+	'room.needs.added': 'Added to your Library',
+	'room.needs.addFailed': 'Could not add to your Library',
+	'room.needs.versionLater':
+		"{name} version {version} is not the Workshop's newest, so it can be added for this session only."
 } as const;

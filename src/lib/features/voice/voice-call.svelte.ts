@@ -11,7 +11,6 @@ import type {
 	IncomingTrack,
 	LocalTrack,
 	VoiceClientMessage,
-	VoiceRecording,
 	VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
@@ -31,7 +30,8 @@ import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
-import { rememberRecording } from './recordings.ts';
+import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
+import { heardRecording, noRecording } from './recordings.ts';
 
 /** The most transcript lines a device keeps while open (spike). */
 const TRANSCRIPT_KEPT = 500;
@@ -175,11 +175,20 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * Transcription (spike): whether this server can, whether the Storyteller turned it on,
 	 * whether this device's own voice is transcribed, and whose voices are now.
 	 */
-	transcription = $state({ available: false, on: false, me: false, speakers: [] as string[] });
-	/** The lines this device heard live, oldest first; kept only on this device while it's open. */
+	transcription = $state({
+		available: false,
+		on: false,
+		kept: false,
+		me: false,
+		speakers: [] as string[]
+	});
+	/**
+	 * The lines this device heard live, oldest first; on this device only, while it's open, and
+	 * after the game when the Storyteller keeps transcripts (kept-transcripts.ts).
+	 */
 	transcript = $state<TranscriptLine[]>([]);
 	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
-	recording = $state<VoiceRecording>({ available: false, on: false, me: false, speakers: [] });
+	recording = $state(noRecording());
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
 	/**
@@ -320,14 +329,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send(words ? { type: 'voice-transcribe', on, words } : { type: 'voice-transcribe', on });
 	}
 
+	/** The Storyteller's choice: each device keeps the lines it heard after the game, or not. */
+	keepTranscripts(on: boolean): void {
+		this.#send({ type: 'voice-transcribe-keep', on });
+	}
+
 	/** Opts this device's own voice in or out. */
 	transcribeMe(on: boolean): void {
 		this.#send({ type: 'voice-transcribe-me', on });
-	}
-
-	/** The Storyteller's recording switch, or (`me`) this device agreeing to be recorded. */
-	record(on: boolean, me = false): void {
-		this.#send({ type: me ? 'voice-record-me' : 'voice-record', on });
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -751,26 +760,29 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.moves = message.moves;
 				return;
 			case 'voice-transcribing':
+				// Keeps this game's lines on this device after the game, or forgets them.
+				if (this.#code && !(message.kept && this.transcription.kept))
+					this.transcript = keepingTranscript(
+						this.#code,
+						message.kept,
+						this.transcript,
+						this.names
+					);
 				this.transcription = {
 					available: message.available,
 					on: message.on,
+					kept: message.kept,
 					me: message.me,
 					speakers: message.speakers
 				};
 				return;
 			case 'voice-recording':
-				// Remembered first, so a list read when `recording` changes already has it.
-				if (message.recording) rememberRecording(message.recording);
-				this.recording = {
-					available: message.available,
-					on: message.on,
-					me: message.me,
-					speakers: message.speakers,
-					...(message.recording && { recording: message.recording })
-				};
+				this.recording = heardRecording(message);
 				return;
 			case 'voice-transcript':
 				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
+				if (this.transcription.kept && this.#code)
+					keepTranscript(this.#code, [message.line], this.names);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;

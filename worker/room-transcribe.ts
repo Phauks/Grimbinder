@@ -65,12 +65,22 @@ type Sockets = { ws: WebSocket; speaker: string }[];
 
 /** A switch for what the room's Transcriber listens for: transcription or recording. */
 export type ListenSwitch =
-	Extract<VoiceClientMessage, { type: 'voice-transcribe' | 'voice-transcribe-me' }> | RecordMessage;
+	| Extract<
+			VoiceClientMessage,
+			{ type: 'voice-transcribe' | 'voice-transcribe-keep' | 'voice-transcribe-me' }
+	  >
+	| RecordMessage;
+
+const LISTEN_SWITCHES: readonly string[] = [
+	'voice-transcribe',
+	'voice-transcribe-keep',
+	'voice-transcribe-me',
+	'voice-record',
+	'voice-record-me'
+];
 
 export function isListenSwitch(message: VoiceClientMessage): message is ListenSwitch {
-	return ['voice-transcribe', 'voice-transcribe-me', 'voice-record', 'voice-record-me'].includes(
-		message.type
-	);
+	return LISTEN_SWITCHES.includes(message.type);
 }
 
 function send(ws: WebSocket, message: VoiceServerMessage): void {
@@ -82,7 +92,7 @@ export function transcribeAvailable(env: TranscribeRoomEnv): boolean {
 }
 
 export async function loadTranscribe(ctx: DurableObjectState): Promise<TranscribeState> {
-	return (await ctx.storage.get<TranscribeState>(STATE_KEY)) ?? newTranscribeState();
+	return { ...newTranscribeState(), ...(await ctx.storage.get<TranscribeState>(STATE_KEY)) };
 }
 
 /**
@@ -107,6 +117,7 @@ export async function tellTranscribing(
 			type: 'voice-transcribing',
 			available,
 			on: available && state.on,
+			kept: state.kept,
 			me: state.optedIn.includes(speaker),
 			speakers: speakers((stream) => stream.transcribe !== false)
 		});
@@ -131,6 +142,11 @@ export async function transcribeMessage(
 		return recordMessage(ctx, env, speaker, message);
 	if (!transcribeAvailable(env)) return false;
 	const state = await loadTranscribe(ctx);
+	if (message.type === 'voice-transcribe-keep') {
+		if (state.kept === message.on) return false;
+		await ctx.storage.put(STATE_KEY, { ...state, kept: message.on });
+		return true;
+	}
 	const next: TranscribeState =
 		message.type === 'voice-transcribe-me'
 			? optIn(state, speaker, message.on)

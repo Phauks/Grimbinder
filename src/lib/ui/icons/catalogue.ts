@@ -165,6 +165,8 @@ export const ICON_SLOTS = {
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
 	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
+	/** An achievement, and the Workshop's and Library's achievements sets (2026-12-18). */
+	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },
@@ -218,6 +220,15 @@ export const ICON_SLOTS = {
 	openItem: { label: 'Open', choices: ['ph:arrow-square-out', 'ph:frame-corners'] },
 	fullScreen: { label: 'Full screen', choices: ['ph:arrows-out', 'ph:corners-out'] },
 	exitFullScreen: { label: 'Exit full screen', choices: ['ph:arrows-in', 'ph:corners-in'] },
+	/** A laptop's game pane across the screen, apart from Full screen's corners beside it. */
+	paneFullWidth: {
+		label: 'Full width',
+		choices: ['ph:arrows-out-line-horizontal', 'ph:arrow-line-left']
+	},
+	paneBeside: {
+		label: 'Back beside',
+		choices: ['ph:arrows-in-line-horizontal', 'ph:arrow-line-right']
+	},
 	showToPlayer: { label: 'Show to player', choices: ['ph:eye', 'ph:device-mobile'] },
 	/** Covers the whole screen, so a glance at it shows nothing (Trevor, 2026-10-26); a screen
 	 * pulled down over the board (Trevor, 2026-10-27: "I do like projector screen. Feels like a

@@ -9,11 +9,12 @@ import {
 	chooseRulesOnSetup,
 	chooseScript,
 	openCustomSheet,
+	pickOption,
 	openGameInfo,
 	pickScript,
 	toBoard
 } from './new-game.ts';
-import { openSettingsDialog } from './shell.ts';
+import { BOTC_VERSION, openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import { touchDrag } from './touch.ts';
@@ -31,9 +32,7 @@ const modesPanel = (page: Page) => page.getByRole('main');
  */
 async function chooseMode(page: Page, name: string) {
 	const modes = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
-	await page.getByRole('option', { name: betaName(name), exact: true }).tap();
-	await expect(modes).toContainText(betaName(name));
+	await pickOption(page, modes, betaName(name));
 }
 
 /** Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16). */
@@ -134,8 +133,9 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 }) => {
 	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
 	// A window tall enough for every settings card (Game, Host, Players, Visibility, Game mode,
-	// Script; 2026-12-18): a 2880×1800 laptop screen.
-	await page.setViewportSize({ width: 2880, height: 1800 });
+	// Script; 2026-12-18), with the Game card's Category, games list and Version (2026-12-18):
+	// a 3024×1964 laptop screen (14-inch MacBook Pro).
+	await page.setViewportSize({ width: 3024, height: 1964 });
 	await page.goto('/new');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();
@@ -851,7 +851,7 @@ test(
 		await modesPanel(page).getByText('Role Recycling').tap();
 		await expect(recycling).toBeChecked();
 		// Jinxed pairs, as Grimbits' draft tool offers: allowed by default (Trevor, 2026-10-26).
-		const jinxed = modesPanel(page).getByRole('combobox', { name: 'Jinxed pairs' });
+		const jinxed = modesPanel(page).getByRole('combobox', { name: 'Pairs with jinxes' });
 		await expect(jinxed).toHaveText(/Allow/);
 		await jinxed.tap();
 		await page.getByRole('option', { name: 'Less likely', exact: true }).tap();
@@ -1224,7 +1224,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		revision: 8,
 		id: 'tiny-buffet',
 		name: 'Tiny Buffet',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -2561,7 +2561,7 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 		format: 2,
 		id: 'house-rule',
 		name: 'Our House Rule',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/house' }],
 		setup: { text: ['Our house rule.'] }
 	};
@@ -2604,7 +2604,7 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 			format: 2,
 			id: 'tiny-mode',
 			name: 'Tiny Mode',
-			games: [{ id: 'botc', version: 6 }],
+			games: [{ id: 'botc', version: BOTC_VERSION }],
 			sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 			// Dealt from the bag: a whole-game part, so the file is a game mode (2026-11-01).
 			setup: { assignment: { kind: 'bag' }, restricted: { banned: ['pithag'] } }

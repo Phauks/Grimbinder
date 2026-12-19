@@ -12,9 +12,11 @@ import ph_arrow_u_down_left from '~icons/ph/arrow-u-down-left';
 import ph_arrow_up from '~icons/ph/arrow-up';
 import ph_arrows_down_up from '~icons/ph/arrows-down-up';
 import ph_arrows_in from '~icons/ph/arrows-in';
+import ph_arrows_in_line_horizontal from '~icons/ph/arrows-in-line-horizontal';
 import ph_arrows_left_right from '~icons/ph/arrows-left-right';
 import ph_arrows_out from '~icons/ph/arrows-out';
 import ph_arrows_out_cardinal from '~icons/ph/arrows-out-cardinal';
+import ph_arrows_out_line_horizontal from '~icons/ph/arrows-out-line-horizontal';
 import ph_arrows_split from '~icons/ph/arrows-split';
 import ph_beer_stein from '~icons/ph/beer-stein';
 import ph_bell_simple_ringing from '~icons/ph/bell-simple-ringing';
@@ -90,6 +92,7 @@ import ph_map_pin from '~icons/ph/map-pin';
 import ph_map_trifold from '~icons/ph/map-trifold';
 import ph_mask_happy from '~icons/ph/mask-happy';
 import ph_mask_sad from '~icons/ph/mask-sad';
+import ph_medal from '~icons/ph/medal';
 import ph_megaphone from '~icons/ph/megaphone';
 import ph_microphone from '~icons/ph/microphone';
 import ph_microphone_slash from '~icons/ph/microphone-slash';
@@ -171,9 +174,11 @@ const icons: IconMap = {
 	'ph:arrow-up': ph_arrow_up,
 	'ph:arrows-down-up': ph_arrows_down_up,
 	'ph:arrows-in': ph_arrows_in,
+	'ph:arrows-in-line-horizontal': ph_arrows_in_line_horizontal,
 	'ph:arrows-left-right': ph_arrows_left_right,
 	'ph:arrows-out': ph_arrows_out,
 	'ph:arrows-out-cardinal': ph_arrows_out_cardinal,
+	'ph:arrows-out-line-horizontal': ph_arrows_out_line_horizontal,
 	'ph:arrows-split': ph_arrows_split,
 	'ph:beer-stein': ph_beer_stein,
 	'ph:bell-simple-ringing': ph_bell_simple_ringing,
@@ -249,6 +254,7 @@ const icons: IconMap = {
 	'ph:map-trifold': ph_map_trifold,
 	'ph:mask-happy': ph_mask_happy,
 	'ph:mask-sad': ph_mask_sad,
+	'ph:medal': ph_medal,
 	'ph:megaphone': ph_megaphone,
 	'ph:microphone': ph_microphone,
 	'ph:microphone-slash': ph_microphone_slash,

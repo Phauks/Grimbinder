@@ -1,4 +1,5 @@
 import type { FieldSpec } from '#lib/core/data/field-spec.ts';
+import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
 import { FILE_SECTIONS } from './types.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import { GUIDE_SECTIONS, GUIDE_TOP } from './mode-guide.ts';
@@ -19,6 +20,11 @@ export function documentedFields(): Set<string> {
 		else if (spec.kind === 'variants') for (const v of spec.variants) walk(v.spec);
 	};
 	for (const spec of Object.values(SETUP_SPECS)) walk(spec);
+	// A mode's `game` holds parts of its game, each described by its own part file.
+	for (const [part, { spec }] of Object.entries(GAME_PARTS)) {
+		names.add(part);
+		walk(spec);
+	}
 	return names;
 }
 

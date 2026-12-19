@@ -1327,7 +1327,7 @@ test(
 		const settings = page.getByRole('dialog', { name: 'Settings' });
 		await settings
 			.getByRole('navigation', { name: 'Settings sections' })
-			.getByRole('button', { name: 'Storyteller' })
+			.getByRole('button', { name: 'Blood on the Clocktower' })
 			.tap();
 		await settings.getByText('Track nominations', { exact: true }).tap();
 		await settings.getByRole('button', { name: 'Close' }).first().tap();
@@ -1367,7 +1367,7 @@ test(
 		const settings = page.getByRole('dialog', { name: 'Settings' });
 		await settings
 			.getByRole('navigation', { name: 'Settings sections' })
-			.getByRole('button', { name: 'Storyteller' })
+			.getByRole('button', { name: 'Blood on the Clocktower' })
 			.tap();
 		await settings.getByText('Track nominations', { exact: true }).tap();
 		await settings.getByRole('button', { name: 'Close' }).first().tap();

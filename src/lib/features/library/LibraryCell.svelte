@@ -48,7 +48,8 @@
 		collection: 'players',
 		mode: 'buildMode',
 		rule: 'specialRule',
-		art: 'appearance'
+		art: 'appearance',
+		achievements: 'achievement'
 	};
 </script>
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pageAction } from './page-actions.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
@@ -134,7 +135,7 @@ test('changing a setting of a part that is off turns it on, and each setting lin
 
 test('opens a built-in mode as a copy to start from', async ({ page }) => {
 	await page.goto('/build-mode');
-	await page.getByRole('button', { name: 'Open a mode or rule' }).tap();
+	await (await pageAction(page, 'Open a mode or rule')).tap();
 	const open = page.getByTestId('saved-modes');
 	await open.getByText('Whale Buffet', { exact: true }).tap();
 	const builder = page.getByTestId('mode-builder');
@@ -192,6 +193,8 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^None, a new game/ }).tap();
 	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Game parts');
+	// Only a game of one's own is listed under categories (Trevor, 2026-12-17).
+	await expect(builder.getByText('Categories', { exact: true }).first()).toBeVisible();
 	if (await output.isVisible()) await output.tap();
 	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Game, version 1');
 	// Every required part is missing until it is set.

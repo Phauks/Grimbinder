@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	MAX_DETAILS,
 	MAX_DETAIL_LABEL,
+	MAX_SHOWN_ACHIEVEMENTS,
 	MAX_TAGLINE,
 	parseDetails,
 	parseProfileWords,
+	parseShownAchievements,
 	parseTagline,
+	sameAchievements,
 	sameDetails
 } from './index.ts';
 
@@ -47,5 +50,29 @@ describe('profile words', () => {
 		expect(sameDetails(a, [{ label: 'A', text: '1' }])).toBe(true);
 		expect(sameDetails(a, [{ label: 'A', text: '2' }])).toBe(false);
 		expect(sameDetails(a, undefined)).toBe(false);
+	});
+
+	it('keeps shown achievements with a name, set and game, up to the limit', () => {
+		const good = { name: 'Good listener', set: 'Firsts', game: 'botc', character: 'empath' };
+		expect(parseShownAchievements('nope')).toBeUndefined();
+		expect(
+			parseShownAchievements([
+				good,
+				{ name: 'No set', game: 'botc' },
+				{ name: '  Spaced   out ', set: 'Firsts', game: 'werewolf', character: 7 }
+			])
+		).toEqual([good, { name: 'Spaced out', set: 'Firsts', game: 'werewolf' }]);
+		const many = Array.from({ length: MAX_SHOWN_ACHIEVEMENTS + 2 }, () => good);
+		expect(parseShownAchievements(many)).toHaveLength(MAX_SHOWN_ACHIEVEMENTS);
+		expect(parseProfileWords({ achievements: [good] })).toEqual({ achievements: [good] });
+	});
+
+	it('compares shown achievements in order', () => {
+		const a = [{ name: 'A', set: 'S', game: 'botc' }];
+		expect(sameAchievements(undefined, [])).toBe(true);
+		expect(sameAchievements(a, [{ name: 'A', set: 'S', game: 'botc' }])).toBe(true);
+		expect(sameAchievements(a, [{ name: 'A', set: 'S', game: 'botc', character: 'imp' }])).toBe(
+			false
+		);
 	});
 });

@@ -43,6 +43,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -453,9 +454,7 @@
 
 <Page title={dealTitle(gameId)}>
 	{#snippet actions()}
-		<Button variant="danger" icon="reset" onclick={() => (restarting = true)}>
-			{t('modes.deal.restart')}
-		</Button>
+		<IconButton icon="reset" label={t('modes.deal.restart')} onclick={() => (restarting = true)} />
 	{/snippet}
 
 	<BagTiles {slots} {marks} seatLabel={label} onpick={draw} />

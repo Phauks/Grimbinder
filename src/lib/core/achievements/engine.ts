@@ -3,9 +3,9 @@
  * like History's stats, it is worked out again from the records each time, so a changed or
  * new achievement also counts games played before it existed.
  */
-import type { CharacterId, CharacterType } from '#lib/core/data/index.ts';
+import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 import { playerCount, type RecordCharacter } from '#lib/core/stats/index.ts';
-import type { Achievement, Criteria, Earned, GameFacts, LaurelOption, TakenPart } from './types.ts';
+import type { Achievement, AchievementSet, Check, Earned, GameFacts, TakenPart } from './types.ts';
 
 /**
  * Everything the player's seat had during the game, each once: a character or alignment it
@@ -24,10 +24,16 @@ export function charactersOf(game: TakenPart): CharacterId[] {
 }
 
 /** The character types the player's seat had during the game. */
-export function typesOf(game: TakenPart): CharacterType[] {
+export function typesOf(game: TakenPart): string[] {
 	const types = charactersOf(game).map((id) => game.record.characters[id]?.type);
 	// A game without character types (a word game) types its roles by team: none of these.
-	return [...new Set(types.filter((t): t is CharacterType => t !== undefined))];
+	return [...new Set(types.filter((t): t is string => t !== undefined))];
+}
+
+/** The teams (alignments) the player's seat was on during the game. */
+export function teamsOf(game: TakenPart): Alignment[] {
+	const teams = heldBy(game).map((c) => c.alignment);
+	return [...new Set(teams.filter((t) => t !== undefined))];
 }
 
 /** Whether the player's team at the end was the team that won. */
@@ -63,72 +69,58 @@ export function factsHold(facts: GameFacts, game: TakenPart): boolean {
 
 const asPlayer = (game: TakenPart) => game.seatId !== undefined;
 
-/** Whether one game counts towards the criteria. */
-function counts(criteria: Criteria, game: TakenPart): boolean {
-	switch (criteria.kind) {
+/** Whether one game counts towards the check. */
+function counts(check: Check, game: TakenPart): boolean {
+	switch (check.kind) {
 		case 'playedAs':
-			return charactersOf(game).includes(criteria.character);
+			return charactersOf(game).includes(check.character);
 		case 'playedType':
-			return typesOf(game).includes(criteria.type) && (!criteria.won || wonGame(game));
+			return typesOf(game).includes(check.type) && (!check.won || wonGame(game));
+		case 'playedTeam':
+			return teamsOf(game).includes(check.team) && (!check.won || wonGame(game));
 		case 'changed':
-			return changed(game, criteria.what);
+			return changed(game, check.what);
 		case 'inGame':
-			return asPlayer(game) && factsHold(criteria.where, game);
+			return asPlayer(game) && factsHold(check.where, game);
 		case 'gamesPlayed': {
-			if (criteria.as === 'player' && !asPlayer(game)) return false;
-			if (criteria.as === 'storyteller' && asPlayer(game)) return false;
-			return criteria.where === undefined || factsHold(criteria.where, game);
+			if (check.as === 'player' && !asPlayer(game)) return false;
+			if (check.as === 'storyteller' && asPlayer(game)) return false;
+			return check.where === undefined || factsHold(check.where, game);
 		}
 	}
 }
 
-/** How many matching games the criteria need. */
-const needed = (criteria: Criteria) => (criteria.kind === 'gamesPlayed' ? criteria.count : 1);
+/** How many matching games the check needs. */
+const needed = (check: Check) => (check.kind === 'gamesPlayed' ? check.count : 1);
 
 /** Games in the order they ended. */
 const byEnd = (games: readonly TakenPart[]) =>
 	[...games].sort((a, b) => a.record.endedAt - b.record.endedAt);
 
-/** Progress towards one achievement: matching games so far, out of those it needs. */
+/** Only the games of the set's own game count towards it. */
+const ofGame = (set: AchievementSet, games: readonly TakenPart[]) =>
+	games.filter((game) => game.record.game === set.game);
+
+/** Progress towards one of the set's achievements: matching games so far, out of those it needs. */
 export function progress(
+	set: AchievementSet,
 	achievement: Achievement,
 	games: readonly TakenPart[]
 ): { have: number; need: number } {
-	const need = needed(achievement.criteria);
-	const have = games.filter((game) => counts(achievement.criteria, game)).length;
+	const need = needed(achievement.check);
+	const have = ofGame(set, games).filter((game) => counts(achievement.check, game)).length;
 	return { have: Math.min(have, need), need };
 }
 
 /**
- * The achievements earned, each dated by the end of the game that completed it, in the order
- * they were given.
+ * The set's achievements earned, each dated by the end of the game that completed it, in the
+ * set's order.
  */
-export function earned(
-	achievements: readonly Achievement[],
-	games: readonly TakenPart[]
-): Earned[] {
-	const ordered = byEnd(games);
-	return achievements.flatMap((achievement) => {
-		const matching = ordered.filter((game) => counts(achievement.criteria, game));
-		const completing = matching[needed(achievement.criteria) - 1];
+export function earned(set: AchievementSet, games: readonly TakenPart[]): Earned[] {
+	const ordered = byEnd(ofGame(set, games));
+	return set.achievements.flatMap((achievement) => {
+		const matching = ordered.filter((game) => counts(achievement.check, game));
+		const completing = matching[needed(achievement.check) - 1];
 		return completing ? [{ id: achievement.id, earnedAt: completing.record.endedAt }] : [];
 	});
-}
-
-/** Every laurel option the earned achievements unlock, each once. */
-export function unlockedOptions(
-	achievements: readonly Achievement[],
-	earnedList: readonly Earned[]
-): LaurelOption[] {
-	const ids = new Set(earnedList.map((e) => e.id));
-	const seen = new Set<string>();
-	return achievements
-		.filter((achievement) => ids.has(achievement.id))
-		.flatMap((achievement) => achievement.unlocks)
-		.filter((unlock) => {
-			const key = `${unlock.part}:${unlock.option}`;
-			if (seen.has(key)) return false;
-			seen.add(key);
-			return true;
-		});
 }

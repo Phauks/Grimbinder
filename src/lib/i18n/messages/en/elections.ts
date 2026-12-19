@@ -5,7 +5,6 @@
  */
 export const elections = {
 	'elections.game': 'Game',
-	'elections.players': 'Players',
 	'elections.board': 'Board',
 	'elections.pane': 'Game pane',
 	'elections.turn': 'Your turn',
@@ -91,11 +90,6 @@ export const elections = {
 	'elections.playOn': 'Play on',
 	'elections.playOn.own': "Each player's own device",
 	'elections.playOn.shared': 'This device, passed round',
-	'elections.roomCode': 'Room code',
-	'elections.joinLine': 'Players join with this code in Join game, on their own device.',
-	'elections.yourName': 'Your name',
-	'elections.join': 'Join',
-	'elections.problem.offline': 'The room could not be opened.',
 	'elections.watching': 'You are watching: you joined after the deal.',
 	'elections.lobbyWait': 'Waiting for the game to start.'
 } as const;

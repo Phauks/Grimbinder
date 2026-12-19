@@ -11,8 +11,15 @@
 		type ScriptLoadResult
 	} from '#lib/core/data/index.ts';
 	import { addAsCharacters, addAsCollection } from '#lib/features/library/add-as-kind.ts';
-	import { artKey, modeKey, ruleKey } from '#lib/features/library/library-items.ts';
+	import {
+		achievementsKey,
+		artKey,
+		modeKey,
+		ruleKey
+	} from '#lib/features/library/library-items.ts';
+	import { isAchievementsFile, readAchievementSet } from '#lib/core/achievements/index.ts';
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
+	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
 	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
@@ -64,9 +71,21 @@
 		 * no button and no drop target, since adding scripts belongs to the Library.
 		 */
 		button?: boolean;
+		/**
+		 * How the button is drawn: words, an icon on a page's title row (the Library), or not
+		 * at all where a page's ⋯ menu calls `open` (Script builder). Drops still add either way.
+		 */
+		face?: 'words' | 'icon' | 'none';
 	}
 
-	let { onsaved, onadded, onloaded, busy = $bindable(false), button = true }: Props = $props();
+	let {
+		onsaved,
+		onadded,
+		onloaded,
+		busy = $bindable(false),
+		button = true,
+		face = 'words'
+	}: Props = $props();
 
 	let addOpen = $state(false);
 	let checkOpen = $state(false);
@@ -130,6 +149,7 @@
 			const modeKind = modeFileKind(json);
 			if (modeKind) return addMode(json, modeKind);
 			if (isArtPackFile(json)) return addArt(json);
+			if (isAchievementsFile(json)) return addAchievements(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -176,6 +196,19 @@
 		await characterArt.add(read.pack);
 		addOpen = false;
 		onadded?.(artKey(read.pack.id));
+	}
+
+	/** An achievements set goes into this device's sets and opens in the Library (2026-12-18). */
+	function addAchievements(json: unknown) {
+		const read = readAchievementSet(json);
+		if (!read.ok) {
+			error = t(`achievements.problem.${read.problem}`, { where: read.where ?? '' });
+			if (!addOpen) toast(t('scripts.add.failed'), error);
+			return;
+		}
+		achievementSets.add(read.set);
+		addOpen = false;
+		onadded?.(achievementsKey(read.set.id));
 	}
 
 	/** Adds what the kind confirmation settled on. */
@@ -278,7 +311,7 @@
 		addOpen = true;
 	}
 
-	/** Opens Add script from a button the caller draws (the script sheet's +). */
+	/** Opens Add script from a button or menu item the caller draws (the script sheet's +). */
 	export function open(): void {
 		openAdd();
 	}
@@ -351,10 +384,18 @@
 	ondrop={onDrop}
 />
 
-{#if button}
+{#if button && face === 'words'}
 	<Button icon="add" aria-haspopup="dialog" disabled={busy} onclick={openAdd}
 		>{t('scripts.picker.add')}</Button
 	>
+{:else if button && face === 'icon'}
+	<IconButton
+		icon="add"
+		label={t('scripts.picker.add')}
+		aria-haspopup="dialog"
+		disabled={busy}
+		onclick={openAdd}
+	/>
 {/if}
 
 <!-- Not limited to application/json: some iPad and Android file providers don't label

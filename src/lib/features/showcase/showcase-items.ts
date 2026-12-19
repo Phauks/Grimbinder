@@ -220,6 +220,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
+				// Join game's Private tab: Coming up and Schedule (plan M117).
+				id: 'scheduled',
+				icon: 'join',
+				title: 'showcase.scheduled',
+				line: 'showcase.scheduledLine',
+				target: { page: '/join' }
+			},
+			{
 				id: 'groups',
 				icon: 'groups',
 				title: 'showcase.groups',
@@ -247,6 +255,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.art',
 				line: 'showcase.artLine',
 				target: { page: '/library' }
+			},
+			{
+				// Found in Search and added in Settings > Sound (2026-12-18).
+				id: 'sound-packs',
+				icon: 'sound',
+				title: 'showcase.soundPacks',
+				line: 'showcase.soundPacksLine',
+				target: { page: '/scripts' }
 			}
 		]
 	},
@@ -310,11 +326,27 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/history' }
 			},
 			{
+				// Sets from the Workshop, kept in the Library; earned ones show in the Profile
+				// (Trevor, 2026-12-18).
+				id: 'achievements',
+				icon: 'achievement',
+				title: 'showcase.achievements',
+				line: 'showcase.achievementsLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'friends',
 				icon: 'friends',
 				title: 'showcase.friends',
 				line: 'showcase.friendsLine',
 				target: { page: '/friends' }
+			},
+			{
+				id: 'profile',
+				icon: 'profile',
+				title: 'showcase.profile',
+				line: 'showcase.profileLine',
+				target: { page: '/profile' }
 			},
 			{
 				id: 'account',

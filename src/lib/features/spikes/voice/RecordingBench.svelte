@@ -68,14 +68,14 @@
 			label="Recording on"
 			checked={rec.on}
 			disabled={!rec.available}
-			onChange={(on) => call.record(on)}
+			onChange={(on) => call.control({ type: 'voice-record', on })}
 		/>
 	{/if}
 	<Toggle
 		label="Record my voice"
 		checked={rec.me}
 		disabled={!rec.on}
-		onChange={(on) => call.record(on, true)}
+		onChange={(on) => call.control({ type: 'voice-record-me', on })}
 	/>
 	<p class="hint" data-testid="voice-recording">
 		{rec.speakers.length ? `Recording ${rec.speakers.map(nameOf).join(', ')}` : 'Recording None'}
