@@ -42,22 +42,36 @@ export const WORKSHOP_KINDS = [
 ] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
 
-/** The fixed tags an author may pick, as in the public games lobby. */
-export const WORKSHOP_TAGS = [
-	'Beginners welcome',
-	'Experienced only',
-	'Teensy',
-	'Large groups',
-	'Chaotic',
-	'Information heavy',
-	'Homebrew characters',
-	'No night deaths',
-	'Moving',
-	'Still',
-	'Dark',
-	'Calm'
-] as const;
-export type WorkshopTag = (typeof WORKSHOP_TAGS)[number];
+/**
+ * The tags an author may pick, for each kind: words about the item itself, never about a table
+ * or who plays at it (those are the public games lobby's, Trevor 2026-12-18). A kind with none
+ * has no tags yet.
+ */
+export const WORKSHOP_TAGS = {
+	game: ['Hidden roles', 'Word game', 'Party', 'Needs a Storyteller', 'No Storyteller'],
+	'game-mode': ['Beginner friendly', 'Chaotic', 'Information heavy', 'Short games'],
+	'special-rule': ['Beginner friendly', 'Chaotic', 'Information heavy', 'Short games'],
+	script: [
+		'Beginner friendly',
+		'Teensy',
+		'Chaotic',
+		'Information heavy',
+		'Homebrew characters',
+		'No night deaths'
+	],
+	character: ['Beginner friendly', 'Chaotic', 'Information heavy'],
+	collection: [],
+	'art-pack': ['Pixel art', 'Painted', 'Simple'],
+	background: ['Moving', 'Still', 'Dark', 'Calm'],
+	'sound-pack': [],
+	achievements: []
+} as const satisfies Record<WorkshopKind, readonly string[]>;
+export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
+
+/** The tags a kind's items may carry. */
+export function tagsOf(kind: WorkshopKind): readonly WorkshopTag[] {
+	return WORKSHOP_TAGS[kind];
+}
 
 export const MAX_NAME = 60;
 export const MAX_ABOUT = 2000;
@@ -345,7 +359,9 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!Array.isArray(tags) || tags.length > MAX_TAGS || new Set(tags).size !== tags.length) {
 		return undefined;
 	}
-	if (!tags.every((tag) => (WORKSHOP_TAGS as readonly unknown[]).includes(tag))) return undefined;
+	if (!kind || !tags.every((tag) => (tagsOf(kind) as readonly unknown[]).includes(tag))) {
+		return undefined;
+	}
 
 	const needs = body.needs;
 	if (!Array.isArray(needs) || needs.length > MAX_NEEDS || !needs.every(isItemId)) {
