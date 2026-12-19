@@ -30,8 +30,8 @@ on:
       site:
         description: The site the room is on
         type: choice
-        options: [https://grimbinder.com]
-        default: https://grimbinder.com
+        options: [https://themidnightsaloon.com]
+        default: https://themidnightsaloon.com
 
 permissions:
   contents: read
