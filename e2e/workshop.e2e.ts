@@ -1225,11 +1225,14 @@ test('when the app starts, items on Latest update and kept ones stay', async ({ 
 			notes: 'Second.'
 		});
 	}
-	await page.goto('/workshop/updates');
-	const held = page.getByTestId('workshop-updates').getByRole('listitem').filter({
-		hasText: 'Held Rule'
-	});
-	await pickOption(page, held.getByRole('combobox', { name: 'Version' }), 'Keep version 1');
+	// Every page load is an app start, so Held Rule is kept in storage before the next one;
+	// the Updates test picks Keep version on screen.
+	await page.evaluate((id) => {
+		const key = 'grim-games:workshop:downloads:v1';
+		const downloads = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, object>;
+		downloads[id] = { ...downloads[id], kept: true };
+		localStorage.setItem(key, JSON.stringify(downloads));
+	}, ids[1]);
 
 	await page.goto('/');
 	await expect(page.getByText('Updated a Workshop item')).toBeVisible();
