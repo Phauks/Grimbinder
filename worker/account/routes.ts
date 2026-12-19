@@ -41,12 +41,18 @@ import {
 } from '../../src/lib/features/account/account-protocol.ts';
 import {
 	bearerKey,
-	KEY_SCOPES,
-	LIBRARY_DOC_KINDS,
+	DEFAULT_EXPIRY,
+	expiryTime,
+	LIBRARY_PARTS,
 	parseKey,
+	partScope,
+	readExpiry,
+	readItems,
 	readKeyName,
 	readScopes,
+	scopesAllow,
 	type CreateKeyResponse,
+	type KeyExpiry,
 	type KeyScope,
 	type KeysResponse
 } from '../../src/lib/features/account/account-keys.ts';
@@ -189,19 +195,35 @@ export function isKeyRequest(request: Request): boolean {
 	return request.headers.has('Authorization');
 }
 
-/** Who sent a request, and how: a signed-in session, or an account key. */
+/** Who sent a request, and how: a signed-in session, or an API key. */
 export type Requester = {
 	userId: string;
 	user: AccountUserProfile;
 	via: 'session' | 'key';
-	/** What the request may do: every scope for a session, the key's own for a key. */
-	scopes: readonly KeyScope[];
+	/** What the request may do: 'all' for a session, the key's own scopes for a key. */
+	scopes: readonly KeyScope[] | 'all';
+	/** The Workshop items a key is limited to; null for all of them (and for a session). */
+	workshopItems: readonly string[] | null;
 };
 
+/** Whether the requester may do `need`, a part's scope such as 'workshop.items:write'. */
+export function requesterMay(requester: Requester, need: KeyScope): boolean {
+	return requester.scopes === 'all' || scopesAllow(requester.scopes, need);
+}
+
 /**
- * Who may do `scope` with this request: the signed-in user, or the account of a key that
- * carries `scope` (account-keys.ts). A request with a key is judged by the key alone, even if
- * it also has a session cookie.
+ * Whether the requester reaches the Workshop item `id` (a key may be limited to some). For the
+ * Workshop's publish routes, which use it once they take API keys.
+ * @public
+ */
+export function requesterMayItem(requester: Requester, id: string): boolean {
+	return requester.workshopItems === null || requester.workshopItems.includes(id);
+}
+
+/**
+ * Who may do `need` with this request, a part's scope such as 'workshop.items:write': the
+ * signed-in user, or the account of an API key whose scopes allow it (account-keys.ts). A
+ * request with a key is judged by the key alone, even if it also has a session cookie.
  *
  * A key comes in a header that other sites' pages can't send on a user's behalf, so a key
  * request needs no `Origin`; callers still check `sameOriginJson` for session requests that
@@ -210,11 +232,19 @@ export type Requester = {
 export async function getRequester(
 	request: Request,
 	env: AccountEnv,
-	scope: KeyScope
+	need: KeyScope
 ): Promise<Requester | undefined> {
 	if (!isKeyRequest(request)) {
 		const auth = await getUser(request, env);
-		return auth && { userId: auth.userId, user: auth.user, via: 'session', scopes: KEY_SCOPES };
+		return (
+			auth && {
+				userId: auth.userId,
+				user: auth.user,
+				via: 'session',
+				scopes: 'all',
+				workshopItems: null
+			}
+		);
 	}
 	const parts = parseKey(bearerKey(request.headers.get('Authorization')) ?? '');
 	if (!parts) return undefined;
@@ -225,33 +255,39 @@ export async function getRequester(
 		return undefined;
 	}
 	const found = await stub.checkKey(parts.keyId, parts.secret, Date.now());
-	if (!found?.scopes.includes(scope)) return undefined;
-	return { userId: parts.accountId, user: found.user, via: 'key', scopes: found.scopes };
+	if (!found || !scopesAllow(found.scopes, need)) return undefined;
+	return {
+		userId: parts.accountId,
+		user: found.user,
+		via: 'key',
+		scopes: found.scopes,
+		workshopItems: found.items
+	};
 }
 
 /**
- * What a key may do under `/api/account`: read the Library's documents (`library-read`), or
- * change them (`library-write`).
+ * What a key may do under `/api/account`: read the Library's documents (`library.<part>:read`),
+ * or change them (`library.<part>:write`).
  */
 async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 	const url = new URL(request.url);
 	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
 	const kind = docs?.[1] ?? '';
-	if (!docs || !isDocKind(kind) || !LIBRARY_DOC_KINDS.includes(kind)) {
-		return fail(403, 'An account key cannot do this.');
-	}
+	const part = isDocKind(kind) ? LIBRARY_PARTS[kind] : undefined;
+	if (!docs || !part || !isDocKind(kind)) return fail(403, 'An API key cannot do this.');
 	const writing = request.method !== 'GET';
-	const requester = await getRequester(request, env, writing ? 'library-write' : 'library-read');
+	const need = partScope('library', part, writing ? 'write' : 'read');
+	const requester = await getRequester(request, env, need);
 	if (!requester) {
 		return fail(
 			401,
 			writing
-				? 'This key is not valid, or cannot change the Library.'
-				: 'This key is not valid, or cannot read the Library.'
+				? 'This key is not valid, or cannot change this part of the Library.'
+				: 'This key is not valid, or cannot read this part of the Library.'
 		);
 	}
 	// A key that can't read gets no document back, not even the server's copy after a clash.
-	const canRead = requester.scopes.includes('library-read');
+	const canRead = requesterMay(requester, partScope('library', part, 'read'));
 	return handleDocs(request, userStub(env, requester.userId), kind, docs[2], canRead);
 }
 
@@ -295,6 +331,23 @@ async function handleDocs(
 	return fail(404, 'Not found');
 }
 
+/** A key's name, scopes, Workshop items and expiry as sent; `expires` may be left out. */
+function readKeyRequest(
+	body: Record<string, unknown> | undefined
+):
+	| { name: string; scopes: KeyScope[]; items: string[] | null; expires: KeyExpiry | undefined }
+	| undefined {
+	const name = readKeyName(body?.name);
+	const scopes = readScopes(body?.scopes);
+	const items = readItems(body?.items === undefined ? null : body.items);
+	const expires = body?.expires === undefined ? undefined : readExpiry(body.expires);
+	if (!name || !scopes || items === undefined) return undefined;
+	if (body?.expires !== undefined && !expires) return undefined;
+	return { name, scopes, items, expires };
+}
+
+const BAD_KEY = 'An API key needs a name and at least one permission.';
+
 /** `/api/account/keys`: a signed-in session only, never a key. */
 async function handleKeys(
 	request: Request,
@@ -302,21 +355,39 @@ async function handleKeys(
 	path: string
 ): Promise<Response | undefined> {
 	const method = request.method;
+	const now = Date.now();
 	if (path === '/api/account/keys' && method === 'GET') {
-		return json({ keys: await user.listKeys() } satisfies KeysResponse);
+		return json({ keys: await user.listKeys(now) } satisfies KeysResponse);
 	}
 	if (path === '/api/account/keys' && method === 'POST') {
-		const body = await readBody(request, 2_000);
-		const name = readKeyName(body?.name);
-		const scopes = readScopes(body?.scopes);
-		if (!name || !scopes) return fail(400, 'A key needs a name and at least one permission.');
-		const made = await user.createKey(name, scopes, Date.now());
-		if (!made) return fail(409, 'You have as many keys as you can. Revoke one first.');
+		const asked = readKeyRequest(await readBody(request, 10_000));
+		if (!asked) return fail(400, BAD_KEY);
+		const made = await user.createKey(
+			asked.name,
+			asked.scopes,
+			asked.items,
+			expiryTime(asked.expires ?? DEFAULT_EXPIRY, now),
+			now
+		);
+		if (!made) return fail(409, 'You have as many API keys as you can. Revoke one first.');
 		return json(made satisfies CreateKeyResponse);
 	}
-	const revoke = /^\/api\/account\/keys\/([\w-]{1,32})\/revoke$/.exec(path);
-	if (revoke && method === 'POST') {
-		return (await user.revokeKey(revoke[1])) ? json({ ok: true }) : fail(404, 'No such key.');
+	const one = /^\/api\/account\/keys\/([\w-]{1,32})(\/revoke)?$/.exec(path);
+	if (one && one[2] && method === 'POST') {
+		return (await user.revokeKey(one[1])) ? json({ ok: true }) : fail(404, 'No such key.');
+	}
+	if (one && !one[2] && method === 'PUT') {
+		const asked = readKeyRequest(await readBody(request, 10_000));
+		if (!asked) return fail(400, BAD_KEY);
+		const changed = await user.updateKey(
+			one[1],
+			asked.name,
+			asked.scopes,
+			asked.items,
+			asked.expires && expiryTime(asked.expires, now),
+			now
+		);
+		return changed ? json({ info: changed }) : fail(404, 'No such key.');
 	}
 	return undefined;
 }

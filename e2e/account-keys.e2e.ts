@@ -23,7 +23,7 @@ async function signUp(request: APIRequestContext, origin: string): Promise<void>
 	expect(verify.ok()).toBe(true);
 }
 
-test('an account key reaches the Library and nothing else, until revoked @data-check', async ({
+test('an API key reaches the parts of the Library it was given, until revoked @data-check', async ({
 	playwright,
 	baseURL
 }) => {
@@ -46,12 +46,22 @@ test('an account key reaches the Library and nothing else, until revoked @data-c
 	).toBe(400);
 	const made = await session.post('/api/account/keys', {
 		headers: json,
-		data: { name: ' Library agent ', scopes: ['library-read', 'library-write'] }
+		data: {
+			name: ' Library agent ',
+			scopes: ['library:read', 'library:write'],
+			items: null,
+			expires: '30'
+		}
 	});
 	expect(made.ok()).toBe(true);
-	const { key, info } = (await made.json()) as { key: string; info: { id: string; name: string } };
+	const { key, info } = (await made.json()) as {
+		key: string;
+		info: { id: string; name: string; expiresAt: number };
+	};
 	expect(key).toMatch(/^key\./);
+	expect(key.split('.')[2]).toBe(info.id);
 	expect(info.name).toBe('Library agent');
+	expect(info.expiresAt - Date.now()).toBeGreaterThan(29 * 24 * 60 * 60 * 1000);
 
 	// The list never sends the key again.
 	const listed = await (await session.get('/api/account/keys')).text();
@@ -79,7 +89,7 @@ test('an account key reaches the Library and nothing else, until revoked @data-c
 	expect((await agent.get('/api/account/keys')).status()).toBe(403);
 	expect(
 		(
-			await agent.post('/api/account/keys', { data: { name: 'x', scopes: ['library-read'] } })
+			await agent.post('/api/account/keys', { data: { name: 'x', scopes: ['library:read'] } })
 		).status()
 	).toBe(403);
 	expect((await agent.delete('/api/account')).status()).toBe(403);
@@ -103,7 +113,7 @@ test('an account key reaches the Library and nothing else, until revoked @data-c
 			}
 		});
 	};
-	const writer = await keyFor('Writer', ['library-write']);
+	const writer = await keyFor('Writer', ['library.scripts:write']);
 	expect((await writer.get('/api/account/docs/script')).status()).toBe(401);
 	expect(
 		(
@@ -115,13 +125,48 @@ test('an account key reaches the Library and nothing else, until revoked @data-c
 	});
 	expect(clash.status()).toBe(409);
 	expect(await clash.json()).not.toHaveProperty('body');
-	const reader = await keyFor('Reader', ['library-read']);
+	const reader = await keyFor('Reader', ['library.scripts:read']);
 	expect((await reader.get('/api/account/docs/script')).ok()).toBe(true);
+	// A part reaches only itself: scripts, not collections.
+	expect((await reader.get('/api/account/docs/collection')).status()).toBe(401);
+	expect((await writer.get('/api/account/docs/collection')).status()).toBe(401);
 	expect(
 		(
 			await reader.put('/api/account/docs/script/agent-3', { data: { baseRev: 0, body: [script] } })
 		).status()
 	).toBe(401);
+
+	// Editing a key changes what it may do at once, and never its text.
+	const keys = (await (await session.get('/api/account/keys')).json()) as {
+		keys: { id: string; name: string; expiresAt: number | null }[];
+	};
+	const readerId = keys.keys.find((each) => each.name === 'Reader')!.id;
+	const edited = await session.put(`/api/account/keys/${readerId}`, {
+		headers: json,
+		data: { name: 'Collections reader', scopes: ['library.collections:read'], items: null }
+	});
+	expect(edited.ok()).toBe(true);
+	expect(((await edited.json()) as { info: { expiresAt: number } }).info.expiresAt).toBe(
+		keys.keys.find((each) => each.id === readerId)!.expiresAt
+	);
+	expect((await reader.get('/api/account/docs/script')).status()).toBe(401);
+	expect((await reader.get('/api/account/docs/collection')).ok()).toBe(true);
+	// A key can't edit keys, and the server refuses scopes it doesn't serve yet.
+	expect(
+		(
+			await reader.put(`/api/account/keys/${readerId}`, {
+				data: { name: 'x', scopes: ['library:write'], items: null }
+			})
+		).status()
+	).toBe(403);
+	expect(
+		(
+			await session.put(`/api/account/keys/${readerId}`, {
+				headers: json,
+				data: { name: 'x', scopes: ['friends:read'], items: null }
+			})
+		).status()
+	).toBe(400);
 
 	// A wrong secret is refused, as is any key once revoked.
 	const parts = key.split('.');
@@ -140,7 +185,7 @@ test('an account key reaches the Library and nothing else, until revoked @data-c
 	const left = (await (await session.get('/api/account/keys')).json()) as {
 		keys: { name: string }[];
 	};
-	expect(left.keys.map((each) => each.name)).toEqual(['Writer', 'Reader']);
+	expect(left.keys.map((each) => each.name)).toEqual(['Writer', 'Collections reader']);
 
 	await Promise.all([session, agent, writer, reader, forged].map((context) => context.dispose()));
 });

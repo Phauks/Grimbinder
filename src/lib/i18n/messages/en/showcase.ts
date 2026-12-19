@@ -124,5 +124,8 @@ export const showcase = {
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',
-	'showcase.accountLine': 'Your name and picture, kept in step on every device.'
+	'showcase.accountLine': 'Your name and picture, kept in step on every device.',
+	'showcase.apiKeys': 'API keys',
+	'showcase.apiKeysLine':
+		'Let apps, scripts and AI agents work with your Workshop items and Library.'
 } as const;

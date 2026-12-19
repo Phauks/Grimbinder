@@ -1,7 +1,6 @@
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
-import type { NavItem } from '#lib/features/shell/nav.ts';
-import type { GamePage } from '#lib/features/shell/app-frame.ts';
+import type { FramePage } from '#lib/features/shell/app-frame.ts';
 import type { PaneView } from '#lib/features/room/side-pane.svelte.ts';
 
 /**
@@ -10,7 +9,7 @@ import type { PaneView } from '#lib/features/room/side-pane.svelte.ts';
  * or a page of the menu, so the page never shows anything the app doesn't.
  */
 export type ShowcaseTarget =
-	{ demo: 'day' | 'over'; view: PaneView | 'board' } | { page: NavItem['path'] | GamePage };
+	{ demo: 'day' | 'over'; view: PaneView | 'board' } | { page: FramePage };
 
 export interface ShowcaseItem {
 	id: string;
@@ -386,6 +385,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.account',
 				line: 'showcase.accountLine',
 				target: { page: '/account' }
+			},
+			{
+				id: 'api-keys',
+				icon: 'account',
+				title: 'showcase.apiKeys',
+				line: 'showcase.apiKeysLine',
+				target: { page: '/account/api-keys' }
 			}
 		]
 	}

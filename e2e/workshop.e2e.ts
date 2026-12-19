@@ -38,7 +38,12 @@ const game = {
 	notes: 'First version.',
 	listed: true,
 	needs: [],
-	file: { id: 'hidden-wolves', name: 'Hidden Wolves', game: { id: 'hidden-wolves' } }
+	// A game file sets its game's parts; the server reads it as the app does (security review W5).
+	file: {
+		id: 'hidden-wolves',
+		name: 'Hidden Wolves',
+		game: { day: { kind: 'majority', votes: 'together' } }
+	}
 };
 
 const rule = (needs: string[], gameId: string) => ({
@@ -51,7 +56,17 @@ const rule = (needs: string[], gameId: string) => ({
 	notes: 'First version.',
 	listed: true,
 	needs,
-	file: { id: 'silent-wolves', name: 'Silent Wolves', setup: {} }
+	file: {
+		kind: 'special-rule',
+		format: 2,
+		id: 'silent-wolves',
+		name: 'Silent Wolves',
+		// Its file names a game the app plays: a rule is read as one before it is published,
+		// and Workshop games aren't played yet. The item still lists it under its Workshop game.
+		games: [{ id: 'botc', version: 1 }],
+		sources: [],
+		setup: { text: ['Wolves may not speak on the first day.'] }
+	}
 });
 
 test('an author publishes, others download and favourite, needs come along', async ({
