@@ -1,4 +1,5 @@
 /** The character art pack a Storyteller's device offers its room (core/sync/room-art.ts). */
+import { readArtPack } from '../src/lib/core/art/art-pack.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import { MAX_ROOM_ART_BYTES } from '../src/lib/core/sync/room-art.ts';
 import { splitUpload } from '../src/lib/core/sync/room-images.ts';
@@ -42,7 +43,18 @@ export async function roomArt(
 		return new Response('Not the Storyteller', { status: 403 });
 	if (upload.image.length > MAX_ROOM_ART_BYTES) return new Response('Too large', { status: 413 });
 	if ((await sha256(upload.image)) !== hash) return new Response('Wrong hash', { status: 400 });
+	// Only a pack the app's own reader takes is kept: phones are offered nothing else.
+	if (!isArtPack(upload.image)) return new Response('Not an art pack', { status: 422 });
 	await storage.put('art', { hash, bytes: upload.image.slice().buffer } satisfies StoredArt);
 	await touch();
 	return new Response(null, { status: 204 });
+}
+
+function isArtPack(bytes: Uint8Array): boolean {
+	try {
+		const text = new TextDecoder().decode(bytes);
+		return readArtPack(JSON.parse(text), text.length).ok;
+	} catch {
+		return false;
+	}
 }

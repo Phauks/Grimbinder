@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OwnMark from '#lib/features/room/OwnMark.svelte';
 	import { onMount } from 'svelte';
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
@@ -234,7 +235,10 @@
 						<a class="cell" class:lead={column.id === 'name'} href={gameHref(g)}>
 							{#if column.id === 'name'}
 								<span class="two">
-									<span class="title">{g.listing.name}</span>
+									<span class="title-row"
+										><span class="title">{g.listing.name}</span>{#if g.own?.length}<OwnMark
+											/>{/if}</span
+									>
 									<span class="sub">{subline(g)}</span>
 								</span>
 								<span class="figs">
@@ -386,8 +390,16 @@
 		gap: 0.25em;
 		justify-items: start;
 	}
+	.title-row {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
+		min-width: 0;
+		max-width: 100%;
+	}
 	.title {
 		display: block;
+		min-width: 0;
 		font-family: var(--font-heading);
 		color: var(--heading);
 		font-size: 1.05rem;

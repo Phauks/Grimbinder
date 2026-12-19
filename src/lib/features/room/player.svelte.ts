@@ -35,6 +35,7 @@ import { dealtSeats } from '#lib/features/modes/players-line.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { mayLoad } from './room-needs.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 
 const STORAGE_KEY = 'grim-games-room-player';
@@ -235,7 +236,8 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
-					characterArt.offer(this.code, m.art);
+					// A pack not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
+					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
 					this.#sounds.follow(m.public);
 					// No name in this room yet: the Profile's name goes, once.
 					if (!m.me?.name && playerName.current && !this.#offeredName) {
