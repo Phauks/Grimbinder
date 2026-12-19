@@ -1,4 +1,10 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type BrowserContextOptions,
+	type Page
+} from '@playwright/test';
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 
 // Friends' e2e helpers (plan F1): two accounts, each in its own browser. Local runs use the
@@ -11,9 +17,11 @@ export function unique(name: string): string {
 /** A new account with a username, signed in on its own page. */
 export async function signedIn(
 	browser: Browser,
-	name: string
+	name: string,
+	/** Extra context options, such as a service worker for a push test (the config blocks it). */
+	options: BrowserContextOptions = {}
 ): Promise<{ page: Page; username: string }> {
-	const context = await browser.newContext(test.info().project.use);
+	const context = await browser.newContext({ ...test.info().project.use, ...options });
 	const page = await context.newPage();
 	// Sign-in attempts are limited per network address; each account gets its own.
 	const part = () => Math.floor(Math.random() * 254) + 1;

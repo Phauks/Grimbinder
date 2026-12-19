@@ -4,6 +4,9 @@ import { toBoard, chooseScript } from './new-game.ts';
 import { ENDPOINT, fakePush } from './push.ts';
 import { openSettingsDialog } from './shell.ts';
 
+// These tests need the app's service worker, which the config blocks for every other test.
+test.use({ serviceWorkers: 'allow' });
+
 // Back to town on a locked phone (plan U12, Trevor 2026-10-28: "back to town only works while
 // phone is open, can we make it work while closed?"): the phone gives the room its push
 // address, and the room pushes the call to phones not showing the app. A test browser has no
@@ -51,7 +54,10 @@ test('a phone with alerts on gives the room its push address', async ({
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 
-	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phoneContext = await browser.newContext({
+		...testInfo.project.use,
+		serviceWorkers: 'allow'
+	});
 	const phone = await phoneContext.newPage();
 	await fakePush(phone);
 	const sent = sentToRoom(phone);
