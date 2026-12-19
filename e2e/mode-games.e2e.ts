@@ -6,6 +6,8 @@ import {
 	chooseGame,
 	chooseGameCategory,
 	chooseScript,
+	modesAndRules,
+	openModesAndRules,
 	toBoard
 } from './new-game.ts';
 import { chooseExecution, startExecution } from './execution.ts';
@@ -22,19 +24,18 @@ const panel = (page: Page) => page.getByRole('main');
 
 test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await page.goto('/new');
-	const modes = panel(page).getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
+	let picks = await openModesAndRules(page);
 	await expect(
-		page.getByRole('option', { name: 'Sushi Buffet (Beta)', exact: true })
-	).toBeVisible();
-	await page.keyboard.press('Escape');
-	// Werewolf has no modes of its own yet, so only Standard, which changes nothing, is offered.
+		picks.getByRole('checkbox', { name: 'Sushi Buffet (Beta)', includeHidden: true })
+	).toHaveCount(1);
+	await picks.getByRole('button', { name: 'Close' }).tap();
+	// Werewolf has no modes of its own yet: none is offered, and Standard changes nothing.
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
-	await modes.tap();
-	await expect(page.getByRole('option')).toHaveText(['Standard']);
-	await page.keyboard.press('Escape');
+	picks = await openModesAndRules(page);
+	await expect(picks.getByTestId('game-modes')).toHaveText('None');
+	await picks.getByRole('button', { name: 'Close' }).tap();
 	// Standard is the chosen game's own normal rules (Trevor, 2026-12-17: it "still reads as
 	// blood on the clocktower when werewolf game is selected").
 	const about = panel(page).getByTestId('mode-about');
@@ -49,7 +50,8 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/new');
-		await panel(page).getByRole('button', { name: 'Add mode' }).tap();
+		const picks = await openModesAndRules(page);
+		await picks.getByRole('button', { name: 'Add mode' }).tap();
 		const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
 		await dialog.getByTestId('mode-file').fill(
 			JSON.stringify({
@@ -63,13 +65,20 @@ test(
 		);
 		await dialog.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(dialog).toHaveCount(0);
-		const modes = panel(page).getByRole('combobox', { name: 'Game mode' });
-		await expect(modes).toContainText('Later Buffet (Beta, for newer rules)');
-		await panel(page).getByRole('button', { name: 'Inspect Later Buffet' }).tap();
+		await expect(
+			picks.getByRole('checkbox', {
+				name: 'Later Buffet (Beta, for newer rules)',
+				includeHidden: true
+			})
+		).toBeChecked();
+		await picks.getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
 			`Blood on the Clocktower, version ${BOTC_VERSION + 1} (this app plays version ${BOTC_VERSION})`
 		);
+		await inspect.getByRole('button', { name: 'Close' }).first().tap();
+		await picks.getByRole('button', { name: 'Close' }).tap();
+		await expect(modesAndRules(page)).toContainText('Later Buffet');
 	}
 );
 
@@ -80,7 +89,8 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
-	await panel(page).getByRole('button', { name: 'Add mode' }).tap();
+	const picks = await openModesAndRules(page);
+	await picks.getByRole('button', { name: 'Add mode' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
 	await dialog.getByTestId('mode-file').fill(
 		JSON.stringify({
@@ -95,7 +105,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog).toHaveCount(0);
-	await panel(page).getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
+	await picks.getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Werewolf on the block' });
 	const day = inspect.locator('[data-part="game.day"]');
 	await expect(day).toContainText('Day vote');

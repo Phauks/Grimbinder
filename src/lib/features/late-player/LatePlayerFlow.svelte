@@ -1,15 +1,14 @@
 <script lang="ts">
 	/*
-	 * The bag draw's Add late player (Trevor, 2026-10-30): its button and modal. Choose seat
+	 * The bag draw's Add late player (Trevor, 2026-10-30): its modal, started from the draw's ⋯
+	 * (Trevor, 2026-12-18: three header icons at most) through `start` and `usable`. Choose seat
 	 * goes to the grimoire to tap where that player sits, and the modal opens again there
 	 * (LateSeatOnBoard).
 	 */
-	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { fromScript, type Character, type CharacterId } from '#lib/core/data/index.ts';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import type { Game } from '#lib/core/model/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import LateSeatDialog from './LateSeatDialog.svelte';
@@ -32,6 +31,17 @@
 	);
 	const find = (id: CharacterId) => lookup?.get(id) ?? officialData.current?.byId.get(id);
 
+	const canStart = $derived(!!game.bag && !!script && game.pastDays.length === 0);
+	/** Whether a late player can be added now. */
+	export function usable(): boolean {
+		return canStart;
+	}
+	export function start() {
+		if (!canStart) return;
+		lateDraft.start();
+		open = true;
+	}
+
 	function choose(index: number) {
 		lateDraft.placing = index;
 		void goto(latePlayerHref(game.gameId));
@@ -39,16 +49,6 @@
 </script>
 
 <!-- After night 1 starts a late arrival is a Traveller (https://wiki.bloodontheclocktower.com/Travellers). -->
-<IconButton
-	icon="latePlayer"
-	label={t('late-player.button')}
-	disabled={!game.bag || !script || game.pastDays.length > 0}
-	data-testid="late-player"
-	onclick={() => {
-		lateDraft.start();
-		open = true;
-	}}
-/>
 {#if script && officialData.current}
 	<LateSeatDialog
 		bind:open

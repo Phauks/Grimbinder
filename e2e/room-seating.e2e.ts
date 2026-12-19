@@ -1,3 +1,4 @@
+import { pageAction } from './page-actions.ts';
 import { expectOnGrim, openTab } from './tabs.ts';
 import { seatingTools } from './seating.ts';
 import { expectInRoom } from './player-status.ts';
@@ -291,11 +292,10 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await expect(page).toHaveURL(/\/draw$/);
 	const draw = page.url();
-	// The same button in the same place as Character selection's (Trevor, 2026-11-06), on screen
-	// with the draw's other title buttons and none covering another.
-	const seating = page.getByRole('button', { name: 'Seating', exact: true });
-	for (const name of ['Seating', 'Deal', 'Add late player', 'Lock the draw']) {
-		const button = page.getByRole('button', { name, exact: true });
+	// The draw's title buttons are on screen, none covering another; Seating, Add late player
+	// and Bag draw are in its ⋯ (Trevor, 2026-12-18: three icons at most).
+	for (const name of ['Deal', 'Lock the draw', 'More actions']) {
+		const button = page.getByTestId('page-actions').getByRole('button', { name, exact: true });
 		await expect(button).toBeInViewport({ ratio: 1 });
 		const box = (await button.boundingBox())!;
 		const covered = await page.evaluate(
@@ -304,7 +304,7 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 		);
 		expect(covered).toBe(name);
 	}
-	// Six buttons still leave "Draw" its line beside them, never broken mid-word.
+	// "Draw" keeps its line beside them, never broken mid-word.
 	const lines = await page.getByRole('heading', { level: 1, name: 'Draw' }).evaluate((h) => {
 		const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
 		let text = walker.nextNode();
@@ -314,11 +314,7 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 		return range.getClientRects().length;
 	});
 	expect(lines).toBe(1);
-	// And on the line of the buttons (setup.e2e: "Draw keeps its cog and Share on the heading line").
-	const title = (await page.getByRole('heading', { level: 1, name: 'Draw' }).boundingBox())!;
-	const seatingBox = (await seating.boundingBox())!;
-	expect(seatingBox.y + seatingBox.height / 2).toBeGreaterThan(title.y);
-	expect(seatingBox.y + seatingBox.height / 2).toBeLessThan(title.y + title.height);
+	const seating = await pageAction(page, 'Seating');
 	await seating.tap();
 	// Arranging seats is not leaving the draw, so it doesn't ask.
 	await expect(page.getByRole('alertdialog')).toHaveCount(0);

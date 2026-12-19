@@ -7,7 +7,7 @@ import {
 	withRules,
 	type GameMode,
 	type JinxedPairs,
-	type SpecialRule,
+	type StackedPick,
 	type StorytellerRestrictions
 } from '#lib/core/modes/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
@@ -22,7 +22,7 @@ import { saveTownGroup } from './town-groups.ts';
 interface StartInput<G> {
 	modeId: string;
 	/** The special rules chosen on top of the mode. */
-	rules: readonly SpecialRule[];
+	rules: readonly StackedPick[];
 	restrictions: StorytellerRestrictions;
 	data: GameData;
 	loaded: LoadedScript;
@@ -115,7 +115,7 @@ export function setupHref(gameId: GameId): ResolvedPathname {
 
 interface TownsInput<G> {
 	modeId: string;
-	rules: readonly SpecialRule[];
+	rules: readonly StackedPick[];
 	restrictions: StorytellerRestrictions;
 	data: GameData;
 	/** One script per town. */
