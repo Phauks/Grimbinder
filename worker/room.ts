@@ -462,14 +462,9 @@ export class Room extends DurableObject<RoomEnv> {
 			} else if (message.type === 'push') {
 				return setRoomPushAddress(this.ctx.storage, id, message.address);
 			} else if (message.type === 'showing') {
-				// Read again rather than rebuilt: the socket may have joined the call since (`voice`),
-				// and dropping that took the phone out of room chat and the call.
-				const now = ws.deserializeAttachment() as Attachment | null;
-				const showing = message.on === true;
-				ws.serializeAttachment({
-					...(now?.role === 'player' ? now : who),
-					showing
-				} satisfies Attachment);
+				// Read afresh: `voice` may have been set since `who` was read.
+				const now = ws.deserializeAttachment() as Extract<Attachment, { role: 'player' }>;
+				ws.serializeAttachment({ ...now, showing: message.on === true } satisfies Attachment);
 				return;
 			} else return;
 			await this.save(room);

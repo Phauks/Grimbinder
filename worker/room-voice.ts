@@ -581,8 +581,6 @@ async function voiceStep(
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
 			if (message.type === 'voice-ready') {
-				// The socket as it is now: `who` was read before this step waited its turn, and a
-				// `showing` sent meanwhile must not be lost.
 				const now = (ws.deserializeAttachment() as Speaking | null) ?? who;
 				ws.serializeAttachment({ ...now, voice: true } satisfies Attachment);
 				if (!sfu) {
