@@ -32,8 +32,16 @@
 	import { gameStageText, storytellerGames } from './storyteller-games.ts';
 	import { gameModeName } from './game-mode-name.ts';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
-	import { ALL_GAMES, gameName, teamName } from '#lib/features/history/history-games.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import {
+		ALL_GAMES,
+		gameName,
+		teamName,
+		teamSide,
+		winningTeams
+	} from '#lib/features/history/history-games.ts';
+	import { forgetTableRecords, tableRecords } from '#lib/features/history/table-records.ts';
+	import type { GameRecord } from '#lib/core/stats/index.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 
 	// ── Saved games ──
 	let all = $state<SavedGameSummary[]>([]);
@@ -45,20 +53,43 @@
 			.filter((g) => ended[g.gameId])
 			.sort((a, b) => ended[b.gameId].endedAt - ended[a.gameId].endedAt)
 	);
-	const past = $derived(
-		!game || game === ALL_GAMES ? allPast : allPast.filter((g) => g.game === game)
+	/**
+	 * The games played without a board (word, table and election games) beside the board's,
+	 * newest first (Trevor, 2026-12-18). They keep only their record, so they can't be opened.
+	 */
+	let tables = $state.raw<GameRecord[]>([]);
+	const ofGame = (id: string) => !game || game === ALL_GAMES || id === game;
+	const past = $derived(allPast.filter((g) => ofGame(g.game)));
+	type PastRow =
+		| { kind: 'board'; saved: SavedGameSummary; endedAt: number }
+		| { kind: 'table'; record: GameRecord; endedAt: number };
+	const pastRows = $derived(
+		[
+			...past.map((saved): PastRow => ({
+				kind: 'board',
+				saved,
+				endedAt: ended[saved.gameId].endedAt
+			})),
+			...tables
+				.filter((r) => ofGame(r.game))
+				.map((record): PastRow => ({ kind: 'table', record, endedAt: record.endedAt }))
+		].sort((a, b) => b.endedAt - a.endedAt)
 	);
 	/** Each row names its game when the list holds more than one (Trevor, 2026-12-18). */
-	const namesGame = $derived(new Set(past.map((g) => g.game)).size > 1);
+	const namesGame = $derived(
+		new Set(pastRows.map((row) => (row.kind === 'board' ? row.saved.game : row.record.game))).size >
+			1
+	);
 	let unreadable = $state<UnreadableGame[]>([]);
 	let loaded = $state(false);
 	$effect(() => {
-		onCount?.(view === 'active' ? games.length + unreadable.length : past.length);
+		onCount?.(view === 'active' ? games.length + unreadable.length : pastRows.length);
 	});
 
 	async function refresh() {
 		try {
 			({ all, unreadable, ended } = await storytellerGames());
+			if (view === 'previous') tables = tableRecords();
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });
 		}
@@ -68,13 +99,15 @@
 
 	const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-	let deleting = $state<GameId | undefined>();
+	/** The board game, or the record of a game without one, to delete. */
+	let deleting = $state<{ kind: 'board' | 'table'; id: string } | undefined>();
 	let deleteOpen = $state(false);
 	async function confirmDelete() {
 		deleteOpen = false;
 		if (!deleting) return;
 		try {
-			await forget(deleting);
+			if (deleting.kind === 'table') forgetTableRecords([deleting.id]);
+			else await forget(deleting.id);
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });
 		}
@@ -91,6 +124,8 @@
 				? [...games.map((g) => g.gameId), ...unreadable.map((g) => g.gameId)]
 				: past.map((g) => g.gameId);
 		try {
+			if (view === 'previous')
+				forgetTableRecords(pastRows.flatMap((r) => (r.kind === 'table' ? [r.record.gameId] : [])));
 			for (const id of ids) await forget(id);
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });
@@ -105,10 +140,28 @@
 <!-- The mode in its own colour after the script's name, as in the board's corner title. -->
 <!-- Who won, in their team's colour (Trevor, 2026-11-01). -->
 <!-- The winning team in its game's own words (Trevor, 2026-12-18): Villagers won, Evil won. -->
-{#snippet winnerText(saved: SavedGameSummary)}{@const winner =
-		ended[saved.gameId]?.winner}{#if winner}<AlignmentPill
-			alignment={winner}
-			text={t('history.teamWon', { team: teamName(saved.game, winner) })}
+{#snippet winnerText(saved: SavedGameSummary)}{@render wonBy(
+		saved.game,
+		ended[saved.gameId]?.winner
+	)}{/snippet}
+{#snippet wonBy(id: string, winner: string | undefined)}{#if winner}<AlignmentPill
+			alignment={teamSide(id, winner)}
+			text={t('history.teamWon', { team: teamName(id, winner) })}
+		/>{:else}Winner not recorded{/if}{/snippet}
+
+<!-- A game without a board: its team, the sides that won together, or no one. -->
+{#snippet tableWon(record: GameRecord)}{@const teams =
+		winningTeams(record)}{#if teams.length === 1}{@render wonBy(
+			record.game,
+			teams[0]
+		)}{:else if teams.length > 1}<AlignmentPill
+			alignment={undefined}
+			text={t('history.teamWon', {
+				team: intl.list(teams.map((team) => teamName(record.game, team)))
+			})}
+		/>{:else if record.winners}<AlignmentPill
+			alignment={undefined}
+			text={t('history.nobodyWon')}
 		/>{:else}Winner not recorded{/if}{/snippet}
 
 {#snippet modeName(gameId: GameId)}{#if gameModeName(gameId)}<span
@@ -134,7 +187,7 @@
 					<DeleteButton
 						label={`Delete ${game.scriptName ?? 'game'} saved ${when.format(game.savedAt)}`}
 						onclick={() => {
-							deleting = game.gameId;
+							deleting = { kind: 'board', id: game.gameId };
 							deleteOpen = true;
 						}}
 					/>
@@ -152,7 +205,7 @@
 					<DeleteButton
 						label="Delete unreadable game"
 						onclick={() => {
-							deleting = game.gameId;
+							deleting = { kind: 'board', id: game.gameId };
 							deleteOpen = true;
 						}}
 					/>
@@ -162,39 +215,61 @@
 	</section>
 {:else}<section aria-labelledby="past-games">
 		<h2 id="past-games">Games</h2>
-		{#if loaded && past.length === 0}
+		{#if loaded && pastRows.length === 0}
 			<NoneState />
 		{/if}
 		<ul class="games">
-			{#each past as game (game.gameId)}
-				<li>
-					<!-- Opens read-only, to look around; Reopen is on the board (Trevor, 2026-10-17). -->
-					<a class="open" href={resolve('/game/[gameId]', { gameId: game.gameId })}>
-						<ScriptName name={game.scriptName} logo={game.scriptLogo}
-							>{@render modeName(
-								game.gameId
-							)}{#snippet sub()}<!-- One line of text, the pill in it. --><span
-									>{#if namesGame}{gameName(game.game)} ·
-									{/if}{@render winnerText(game)} · {stageText(game)} · {when.format(
-										ended[game.gameId].endedAt
-									)}</span
-								>{/snippet}</ScriptName
-						>
-					</a>
-					<!-- Export opens the board, so its picture is the board itself (Trevor, 2026-10-26). -->
-					<IconButton
-						icon="download"
-						label={`Export ${game.scriptName ?? 'game'} ended ${when.format(ended[game.gameId].endedAt)}`}
-						onclick={() => goto(exportHref(game.gameId))}
-					/>
-					<DeleteButton
-						label={`Delete ${game.scriptName ?? 'game'} ended ${when.format(ended[game.gameId].endedAt)}`}
-						onclick={() => {
-							deleting = game.gameId;
-							deleteOpen = true;
-						}}
-					/>
-				</li>
+			{#each pastRows as row (row.kind === 'board' ? row.saved.gameId : row.record.gameId)}
+				{#if row.kind === 'board'}
+					{@const game = row.saved}
+					<li>
+						<!-- Opens read-only, to look around; Reopen is on the board (Trevor, 2026-10-17). -->
+						<a class="open" href={resolve('/game/[gameId]', { gameId: game.gameId })}>
+							<ScriptName name={game.scriptName} logo={game.scriptLogo}
+								>{@render modeName(
+									game.gameId
+								)}{#snippet sub()}<!-- One line of text, the pill in it. --><span
+										>{#if namesGame}{gameName(game.game)} ·
+										{/if}{@render winnerText(game)} · {stageText(game)} · {when.format(
+											ended[game.gameId].endedAt
+										)}</span
+									>{/snippet}</ScriptName
+							>
+						</a>
+						<!-- Export opens the board, so its picture is the board itself (Trevor, 2026-10-26). -->
+						<IconButton
+							icon="download"
+							label={`Export ${game.scriptName ?? 'game'} ended ${when.format(ended[game.gameId].endedAt)}`}
+							onclick={() => goto(exportHref(game.gameId))}
+						/>
+						<DeleteButton
+							label={`Delete ${game.scriptName ?? 'game'} ended ${when.format(ended[game.gameId].endedAt)}`}
+							onclick={() => {
+								deleting = { kind: 'board', id: game.gameId };
+								deleteOpen = true;
+							}}
+						/>
+					</li>
+				{:else}
+					{@const record = row.record}
+					<!-- Kept only as its record: nothing to open or export (Trevor, 2026-12-18). -->
+					<li data-testid="table-game">
+						<span class="open">
+							<ScriptName name={gameName(record.game)}
+								>{#snippet sub()}<span
+										>{@render tableWon(record)} · {when.format(record.endedAt)}</span
+									>{/snippet}</ScriptName
+							>
+						</span>
+						<DeleteButton
+							label={`Delete ${gameName(record.game)} ended ${when.format(record.endedAt)}`}
+							onclick={() => {
+								deleting = { kind: 'table', id: record.gameId };
+								deleteOpen = true;
+							}}
+						/>
+					</li>
+				{/if}
 			{/each}
 		</ul>
 	</section>{/if}

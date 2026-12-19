@@ -1,9 +1,9 @@
-# Flags open PRs into beta that can't land on their own, with one comment per PR head, so the
+# Flags open PRs into main that can't land on their own, with one comment per PR head, so the
 # Claude thread watching the PR wakes up and fixes it (Trevor, 2026-10-26: "Be better for merge
 # conflicts on these open PRs").
 #
 # Two ways a PR stalls silently:
-# - It conflicts with beta. GitHub then runs no Actions on it, so no CI result ever comes back,
+# - It conflicts with main. GitHub then runs no Actions on it, so no CI result ever comes back,
 #   auto-merge never fires and nothing wakes the owning thread (Oct 25 and Oct 26 sweeps found
 #   every open PR stuck this way).
 # - It is green and mergeable, but auto-merge is off or never fired (#648, Oct 26).
@@ -13,7 +13,7 @@ name: PR upkeep
 
 on:
   push:
-    branches: [beta]
+    branches: [main]
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
@@ -41,15 +41,15 @@ jobs:
             const STUCK_MINUTES = 30;
             const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-            // Right after a push to beta, GitHub still reports each PR's mergeability against
-            // the old beta (#654 read as mergeable seconds after #653 made it conflict), so give
+            // Right after a push to main, GitHub still reports each PR's mergeability against
+            // the old main (#654 read as mergeable seconds after #653 made it conflict), so give
             // it time to recompute.
             if (context.eventName === 'push') await sleep(90000);
 
             const prs = await github.paginate(github.rest.pulls.list, {
-              owner, repo, state: 'open', base: 'beta', per_page: 100
+              owner, repo, state: 'open', base: 'main', per_page: 100
             });
-            core.info(`${prs.length} open PRs into beta`);
+            core.info(`${prs.length} open PRs into main`);
 
             // GitHub works out mergeability lazily: the first read starts it, later reads see it.
             async function read(number) {
@@ -96,8 +96,8 @@ jobs:
                 await commentOnce(
                   pr,
                   'conflict',
-                  'This PR conflicts with `beta`, so GitHub runs no CI on it and auto-merge cannot land it. ' +
-                    'Merge `beta` into this branch (a merge commit, no rebase), resolve the conflicts, run ' +
+                  'This PR conflicts with `main`, so GitHub runs no CI on it and auto-merge cannot land it. ' +
+                    'Merge `main` into this branch (a merge commit, no rebase), resolve the conflicts, run ' +
                     '`npm run verify` and push.'
                 );
                 continue;

@@ -29,21 +29,24 @@ export const MAX_PASSWORD_FAILURES = 10;
  * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
  * every account to accept again at its next sign-in.
  */
-export const PRIVACY_VERSION = '2026-12-03';
+export const PRIVACY_VERSION = '2026-12-18';
 /** Name of the HttpOnly session cookie. */
 export const SESSION_COOKIE = 'gg_session';
 
 /**
- * Kinds of documents kept in a profile. Saved games come later (ROADMAP 0.99). `feedback` is
- * players' feedback on a game the account told, one document per game, which only the room
- * writes (Trevor, 2026-11-16).
+ * Kinds of documents kept in a profile; every kind of data people make gets one (Trevor,
+ * 2026-12-18: "account sync should sync everything"; what is still to come is `SYNC_TODO` in
+ * scripts/lib/stored-keys.ts). `feedback` is players' feedback on a game the account told, one
+ * document per game, which only the room writes (Trevor, 2026-11-16). `game-file` is a game,
+ * game mode or special rule made or added on any device.
  */
 export const DOC_KINDS = [
 	'script',
 	'library-labels',
 	'collection',
 	'settings',
-	'feedback'
+	'feedback',
+	'game-file'
 ] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
 /** A profile document's body as JSON text. Scripts are a few KB. */

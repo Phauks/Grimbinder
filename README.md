@@ -65,7 +65,7 @@ A test names its `source` (the wiki page) and `quote` (the wiki text it encodes,
 
 - `npm run bots -- 482913 --players 15` joins bots to a room you run from your own Storyteller device, until Ctrl+C or `--minutes`. A join link works in place of the code.
 - `npm run bots -- --storyteller --players 40 --seats 15` also fakes the Storyteller: it opens a room, plays a whole game through it, prints each step with ✓ or ✗ and exits 1 if one fails. Players past `--seats` stay spectators.
-- `--site http://localhost:8787` for `npm run preview` (the default is beta), `--flaky` makes phones lock their screen now and then, `--think <ms>` sets the longest pause before a bot answers.
+- `--site http://localhost:8787` for `npm run preview` (the default is the app's own site), `--flaky` makes phones lock their screen now and then, `--think <ms>` sets the longest pause before a bot answers.
 
 Joins count against the room join limit (60 a minute per address, `wrangler.jsonc`), so bots queue for turns. The **Room bots** workflow runs the same script from the Actions tab or the GitHub app, so a room can be filled from a phone.
 
@@ -73,8 +73,9 @@ Joins count against the room join limit (60 a minute per address, `wrangler.json
 
 Cloudflare [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds and deploys straight from this repository, so there is no deploy workflow or API token in GitHub:
 
-- build command `if [ "$WORKERS_CI_BRANCH" = main ] || [ "$WORKERS_CI_BRANCH" = beta ]; then npm run build; else echo "Skipped: only main and beta build"; fi`, deploy command `npx wrangler deploy`: pushes to `main` deploy the `grim-games` Worker (production releases, merged from `beta`);
-- all day-to-day work goes on the `beta` branch. The non-production deploy command is `if [ "$WORKERS_CI_BRANCH" = beta ]; then npx wrangler preview; else echo "Skipped: only beta gets a preview"; fi`, so only `beta` gets a Preview and other branches skip both build and deploy, since each Preview holds its own Durable Object namespaces and the account allows 500. `wrangler preview` creates a [Worker Preview](https://developers.cloudflare.com/workers/previews/) named after the branch on the same Worker, with its own URL and its own Durable Object storage. The `previews` block in `wrangler.jsonc` repeats the bindings and vars previews need.
+- `main` is the one branch (Trevor, 2026-12-18): every change lands on it through a pull request, and every push to it deploys production. The `grim-games` Worker's build command is `if [ "$WORKERS_CI_BRANCH" = main ]; then npm run build; else echo "Skipped: only main builds"; fi` and its deploy command `npx wrangler deploy`;
+- the shared data Worker `grim-games-data` deploys from `main` too, with `npx wrangler deploy -c wrangler.data.jsonc`;
+- other branches build and deploy nothing. The `previews` block in `wrangler.jsonc` is kept for a [Worker Preview](https://developers.cloudflare.com/workers/previews/) made by hand (`npx wrangler preview`), which gets its own URL and its own Durable Object storage on the same Worker.
 
 Nothing deletes a Preview when its branch merges, so a branch Preview that slips through keeps its ten Durable Object namespaces for good. The `Preview cleanup` workflow (`scripts/delete-old-previews.ts`) deletes every Preview except beta's when a PR closes and every six hours. It needs the repository secret `CLOUDFLARE_API_TOKEN`, a Cloudflare API token with Workers Scripts: Edit; without it the workflow does nothing. Run it by hand from the Actions tab, with "dry run" to only list what it would delete.
 
