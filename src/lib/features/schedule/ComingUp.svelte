@@ -42,6 +42,8 @@
 	let busy = $state<Record<string, boolean>>({});
 
 	const signedIn = $derived(account.status === 'signed-in');
+	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
+	const checking = $derived(account.status === 'checking');
 
 	async function load() {
 		try {
@@ -102,7 +104,7 @@
 		<Toggle
 			label={t('schedule.going')}
 			checked={game.role === 'going'}
-			disabled={busy[game.id] || (game.role !== 'going' && game.going >= game.seats)}
+			disabled={checking || busy[game.id] || (game.role !== 'going' && game.going >= game.seats)}
 			onChange={(on) => void going(game, on)}
 		/>
 	{/if}
@@ -110,8 +112,12 @@
 
 <PageSection title={t('schedule.comingUp')} {level} count={games?.length}>
 	{#snippet aside()}
-		<Button variant="quiet" icon="add" onclick={schedule} data-testid="schedule-game"
-			>{t('schedule.schedule')}</Button
+		<Button
+			variant="quiet"
+			icon="add"
+			onclick={schedule}
+			disabled={checking}
+			data-testid="schedule-game">{t('schedule.schedule')}</Button
 		>
 	{/snippet}
 	{#if games?.length}
