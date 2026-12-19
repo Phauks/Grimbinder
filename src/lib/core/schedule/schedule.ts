@@ -1,0 +1,260 @@
+/**
+ * Games scheduled ahead (plan M117; Trevor, 2026-12-18: "allow ppl to schedule games in groups
+ * or on their own accounts, so that ppl can join ... even if the storyteller isn't there right
+ * away, or people don't know who will be there"). Anyone signed in posts a game for a date and
+ * time; people say they're going, so everyone sees who will come; a game can be posted with its
+ * host still needed, and someone going can take it. When the host opens the game, its room
+ * code reaches everyone going. A scheduled game is its own record, not a room: a room needs the
+ * host's device, so it can't wait days ahead.
+ */
+import { PUBLIC_TAGS, type PublicTag } from '#lib/core/sync/public-games.ts';
+
+/** `GET` your games; `POST` a new one. */
+export const SCHEDULE_API = '/api/scheduled';
+/** `POST` a group's games (its code in the body, never the URL). */
+export const SCHEDULE_GROUP_API = '/api/scheduled/group';
+/** `GET` the games anyone may see. */
+export const SCHEDULE_PUBLIC_API = '/api/scheduled/public';
+
+/** What can be done to one game, each `POST` to its path. */
+export const SCHEDULE_ACTIONS = ['edit', 'cancel', 'going', 'host', 'open', 'here'] as const;
+export type ScheduleAction = (typeof SCHEDULE_ACTIONS)[number];
+
+/** A game's id: ten letters and digits, unguessable, so its link is how it is shared. */
+export const SCHEDULE_ID_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+export const SCHEDULE_ID_LENGTH = 10;
+
+export const schedulePath = (id: string) => `${SCHEDULE_API}/${id}`;
+export const scheduleActionPath = (id: string, action: ScheduleAction) =>
+	`${SCHEDULE_API}/${id}/${action}`;
+
+/** The game's id in a path under SCHEDULE_API, and the action if any; undefined otherwise. */
+export function parseSchedulePath(
+	pathname: string
+): { id: string; action?: ScheduleAction } | undefined {
+	const match = pathname.match(/^\/api\/scheduled\/([a-z0-9]{10})(?:\/([a-z]+))?$/);
+	if (!match || ![...match[1]].every((c) => SCHEDULE_ID_ALPHABET.includes(c))) return undefined;
+	if (match[2] === undefined) return { id: match[1] };
+	const action = SCHEDULE_ACTIONS.find((a) => a === match[2]);
+	return action ? { id: match[1], action } : undefined;
+}
+
+export const MAX_SCHEDULE_NAME = 60;
+export const MAX_SCHEDULE_ABOUT = 500;
+export const MAX_SCHEDULE_PLACE = 80;
+/** Games one game may offer ("you don't always know what will be played", Trevor). */
+export const MAX_SCHEDULE_GAMES = 6;
+/** Groups one game may show in. */
+export const MAX_SCHEDULE_GROUPS = 20;
+export const MIN_SCHEDULE_SEATS = 3;
+export const MAX_SCHEDULE_SEATS = 30;
+/** How far ahead a game may be set. */
+export const SCHEDULE_DAYS_AHEAD = 60;
+/** Upcoming games one account may have posted at once. */
+export const MAX_POSTED_GAMES = 20;
+
+/** A game is over this long after it starts: it leaves every list, or moves to its next date. */
+export const SCHEDULE_OVER_AFTER_MS = 6 * 60 * 60 * 1000;
+/** Someone with the game's page open within this long is here now. */
+export const SCHEDULE_HERE_MS = 90 * 1000;
+/** From this long before it starts, the page says who is here. */
+export const SCHEDULE_HERE_FROM_MS = 30 * 60 * 1000;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const SCHEDULE_REPEATS = ['never', 'week', 'fortnight'] as const;
+export type ScheduleRepeat = (typeof SCHEDULE_REPEATS)[number];
+const REPEAT_MS: Record<ScheduleRepeat, number> = {
+	never: 0,
+	week: 7 * DAY_MS,
+	fortnight: 14 * DAY_MS
+};
+
+export const SCHEDULE_LOCATIONS = ['online', 'person'] as const;
+export type ScheduleLocation = (typeof SCHEDULE_LOCATIONS)[number];
+
+/** Visibility: Public, or a group's code. Neither: only its link. */
+export const PUBLIC_VISIBILITY = 'public';
+
+/** What the poster writes; the server keeps it as sent once checked. */
+export interface ScheduleDraft {
+	name: string;
+	/** The games that may be played: ids of the app's games, one at least. */
+	games: string[];
+	/** Who hosts: the poster, or someone still needed. */
+	host: 'me' | 'needed';
+	about: string;
+	tags: PublicTag[];
+	/** When it starts (ms since the epoch). */
+	at: number;
+	repeats: ScheduleRepeat;
+	seats: number;
+	location: ScheduleLocation;
+	/** Where in person; empty online. */
+	place: string;
+	/** `PUBLIC_VISIBILITY` and the group codes it shows in. */
+	visibility: string[];
+}
+
+const GAME_ID = /^[a-z0-9-]{1,40}$/;
+const GROUP_CODE = /^[A-Z0-9]{8}$/;
+
+function text(value: unknown, max: number): string | undefined {
+	if (typeof value !== 'string') return undefined;
+	const trimmed = value.trim();
+	return trimmed.length <= max ? trimmed : undefined;
+}
+
+/** A draft as a device sent it, checked against `now`; undefined when anything is wrong. */
+export function parseDraft(value: unknown, now: number): ScheduleDraft | undefined {
+	if (typeof value !== 'object' || value === null) return undefined;
+	const v = value as Record<string, unknown>;
+	const name = text(v.name, MAX_SCHEDULE_NAME);
+	const about = text(v.about, MAX_SCHEDULE_ABOUT);
+	const place = text(v.place, MAX_SCHEDULE_PLACE);
+	if (!name || about === undefined || place === undefined) return undefined;
+	if (!Array.isArray(v.games) || !v.games.length || v.games.length > MAX_SCHEDULE_GAMES) {
+		return undefined;
+	}
+	if (!v.games.every((g) => typeof g === 'string' && GAME_ID.test(g))) return undefined;
+	const games = [...new Set(v.games as string[])];
+	if (v.host !== 'me' && v.host !== 'needed') return undefined;
+	if (!Array.isArray(v.tags) || !v.tags.every((t) => PUBLIC_TAGS.includes(t))) return undefined;
+	const tags = PUBLIC_TAGS.filter((t) => (v.tags as unknown[]).includes(t));
+	const at = v.at;
+	if (typeof at !== 'number' || !Number.isInteger(at)) return undefined;
+	if (at < now - SCHEDULE_OVER_AFTER_MS || at > now + (SCHEDULE_DAYS_AHEAD + 1) * DAY_MS) {
+		return undefined;
+	}
+	const repeats = SCHEDULE_REPEATS.find((r) => r === v.repeats);
+	const location = SCHEDULE_LOCATIONS.find((l) => l === v.location);
+	if (!repeats || !location) return undefined;
+	const seats = v.seats;
+	if (
+		typeof seats !== 'number' ||
+		!Number.isInteger(seats) ||
+		seats < MIN_SCHEDULE_SEATS ||
+		seats > MAX_SCHEDULE_SEATS
+	) {
+		return undefined;
+	}
+	if (!Array.isArray(v.visibility) || v.visibility.length > MAX_SCHEDULE_GROUPS + 1) {
+		return undefined;
+	}
+	if (
+		!v.visibility.every(
+			(s) => s === PUBLIC_VISIBILITY || (typeof s === 'string' && GROUP_CODE.test(s))
+		)
+	) {
+		return undefined;
+	}
+	const visibility = [...new Set(v.visibility as string[])];
+	return {
+		name,
+		games,
+		host: v.host,
+		about,
+		tags,
+		at,
+		repeats,
+		seats,
+		location,
+		place: location === 'online' ? '' : place,
+		visibility
+	};
+}
+
+/**
+ * The start of the game's current date at `now`: `at` while it isn't over, else, for a game that
+ * repeats, its next date that isn't over; undefined for a game that is over and doesn't repeat.
+ */
+export function currentStart(at: number, repeats: ScheduleRepeat, now: number): number | undefined {
+	if (now < at + SCHEDULE_OVER_AFTER_MS) return at;
+	const step = REPEAT_MS[repeats];
+	if (!step) return undefined;
+	const passed = Math.floor((now - SCHEDULE_OVER_AFTER_MS - at) / step) + 1;
+	return at + passed * step;
+}
+
+/** Whether someone last seen at `seen` counts as here at `now`, for a game starting at `at`. */
+export function isHere(seen: number | undefined, at: number, now: number): boolean {
+	return seen !== undefined && now >= at - SCHEDULE_HERE_FROM_MS && now - seen <= SCHEDULE_HERE_MS;
+}
+
+/** An account as a game names it. */
+export interface ScheduleAccount {
+	id: string;
+	username: string | null;
+	icon: string | null;
+}
+
+/** One person going, and whether they have the page open now. */
+export interface SchedulePerson extends ScheduleAccount {
+	here: boolean;
+}
+
+/** The viewer's part in a game. */
+export type ScheduleRole = 'host' | 'going' | 'not' | 'signed-out';
+
+/** One scheduled game, as a list row shows it. */
+export interface ScheduleSummary {
+	id: string;
+	name: string;
+	games: string[];
+	/** This date's start. */
+	at: number;
+	host: ScheduleAccount | null;
+	going: number;
+	seats: number;
+	/** Whether the host has opened the game's room. */
+	open: boolean;
+	role: ScheduleRole;
+}
+
+/** One scheduled game's page. */
+export interface ScheduleView extends ScheduleSummary {
+	about: string;
+	tags: PublicTag[];
+	repeats: ScheduleRepeat;
+	location: ScheduleLocation;
+	place: string;
+	public: boolean;
+	/** The groups it shows in, by name; codes only for the one who posted it. */
+	groups: { name: string; code?: string }[];
+	postedBy: ScheduleAccount;
+	/** Whether the viewer posted it, so may edit or cancel it. */
+	mine: boolean;
+	people: SchedulePerson[];
+	/** The room's code once the host opened it, for the people going and the host. */
+	room?: string;
+}
+
+/** A list of games, soonest first. */
+export interface ScheduleList {
+	games: ScheduleSummary[];
+}
+
+/** What changing a game answers. */
+export type ScheduleChange =
+	| { ok: true; id: string }
+	| { ok: false; reason: 'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' };
+
+/** The draft of a game for its edit form. */
+export function draftOf(view: ScheduleView): ScheduleDraft {
+	return {
+		name: view.name,
+		games: [...view.games],
+		host: view.host?.id === view.postedBy.id ? 'me' : 'needed',
+		about: view.about,
+		tags: [...view.tags],
+		at: view.at,
+		repeats: view.repeats,
+		seats: view.seats,
+		location: view.location,
+		place: view.place,
+		visibility: [
+			...(view.public ? [PUBLIC_VISIBILITY] : []),
+			...view.groups.flatMap((g) => (g.code ? [g.code] : []))
+		]
+	};
+}

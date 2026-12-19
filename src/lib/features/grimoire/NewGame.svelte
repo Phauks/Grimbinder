@@ -47,6 +47,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { roomMaps } from '#lib/features/board/device-notes.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
+	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
@@ -115,6 +116,10 @@
 		if (compact) carriedNames = readNextGame()?.names;
 		else void findLastSeats();
 		hasRoom = !!roomMaps.read();
+		// A scheduled game's host pressed Open the game (plan M117): its room opens now, so
+		// everyone going can join while the game is chosen.
+		const scheduled = compact ? undefined : takeScheduledHash();
+		if (scheduled) openScheduled(scheduled);
 		// Played from the room vote's screen (Trevor, 2026-10-26), over what Back put back.
 		const voted = takeVotePick();
 		applyVote(voted);
