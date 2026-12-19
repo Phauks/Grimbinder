@@ -70,6 +70,12 @@ describe('readPublish', () => {
 		expect(readPublish({ ...mode, tags: ['Chaotic', 'Chaotic'] })).toBeUndefined();
 	});
 
+	it("refuses a tag that isn't the kind's own, such as a lobby's or a background's", () => {
+		expect(readPublish({ ...mode, tags: ['Beginners welcome'] })).toBeUndefined();
+		expect(readPublish({ ...mode, tags: ['Moving'] })).toBeUndefined();
+		expect(readPublish({ ...mode, tags: ['Short games'] })?.tags).toEqual(['Short games']);
+	});
+
 	it('refuses a name too long or empty', () => {
 		expect(readPublish({ ...mode, name: 'x'.repeat(MAX_NAME + 1) })).toBeUndefined();
 		expect(readPublish({ ...mode, name: '   ' })).toBeUndefined();
@@ -80,6 +86,7 @@ describe('readPublish', () => {
 		const game = {
 			...mode,
 			kind: 'game',
+			tags: [],
 			game: undefined,
 			file: { id: 'hidden-wolves', game: { id: 'hidden-wolves' } }
 		};
@@ -102,12 +109,12 @@ describe('readPublish', () => {
 		// A picture with room after it: its header still reads, and the file is that much bigger.
 		const picture = `${PNG}${'A'.repeat(MAX_FILE)}`;
 		const big = { ...art, pictures: { imp: { default: picture } } };
-		expect(readPublish({ ...mode, kind: 'art-pack', file: big })?.file).toEqual(big);
+		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: big })?.file).toEqual(big);
 		const huge = {
 			...art,
 			pictures: { imp: { default: `${picture}${'A'.repeat(MAX_ART_FILE)}` } }
 		};
-		expect(readPublish({ ...mode, kind: 'art-pack', file: huge })).toBeUndefined();
+		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: huge })).toBeUndefined();
 	});
 
 	it('keeps a tests file beside the file, and leaves it out when there is none', () => {
@@ -146,6 +153,20 @@ describe('fitsKind', () => {
 		expect(fitsKind('special-rule', { id: 'r', game: {} })).toBe(false);
 	});
 
+	it('takes an info token set only when every card reads', () => {
+		const set = {
+			kind: 'info-tokens',
+			format: 1,
+			id: 'cards',
+			name: 'Cards',
+			game: 'werewolf',
+			cards: [{ id: 'a', text: 'Who do you suspect?', group: 'questions' }]
+		};
+		expect(fitsKind('info-tokens', set)).toBe(true);
+		expect(fitsKind('info-tokens', { ...set, cards: [{ id: 'a', text: 'A' }] })).toBe(false);
+		expect(fitsKind('art-pack', set)).toBe(false);
+	});
+
 	it('takes a collection of official ids and whole characters', () => {
 		const lamplighter = { id: 'lamplighter', name: 'Lamplighter', team: 'townsfolk' };
 		expect(fitsKind('collection', { id: 'c', characters: ['imp', lamplighter] })).toBe(true);
@@ -178,6 +199,9 @@ describe('itemFacets', () => {
 		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
 		expect(itemFacets('art-pack', art)).toEqual({ count: 2 });
 		expect(itemFacets('achievements', achievements)).toEqual({ count: 1 });
+		const cards = [{ id: 'a', text: 'A', group: 'info' }];
+		const set = { kind: 'info-tokens', format: 1, id: 's', name: 'S', game: 'botc', cards };
+		expect(itemFacets('info-tokens', set)).toEqual({ count: 1 });
 	});
 });
 

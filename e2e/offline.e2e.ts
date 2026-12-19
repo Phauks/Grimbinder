@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
+// These tests need the app's service worker, which the config blocks for every other test.
+test.use({ serviceWorkers: 'allow' });
+
 /** Paths stored in every cache, by cache name. */
 function cachedPaths(page: Page) {
 	return page.evaluate(async () => {

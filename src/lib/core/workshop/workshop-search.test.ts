@@ -5,7 +5,8 @@ import {
 	filterItems,
 	itemGame,
 	nextWorkshopSort,
-	sortItems
+	sortItems,
+	usedTags
 } from './workshop-search.ts';
 
 function item(over: Partial<WorkshopItem> & Pick<WorkshopItem, 'id' | 'name'>): WorkshopItem {
@@ -60,6 +61,19 @@ const all = [wolves, lantern, pines];
 const names = (items: WorkshopItem[]) => items.map((i) => i.name);
 const gameName = (game: string | undefined) =>
 	game === 'botc' ? 'Blood on the Clocktower' : (game ?? '');
+
+describe('usedTags', () => {
+	it("offers only the tags the chosen kind's items carry, in the kinds' order", () => {
+		expect(usedTags(all)).toEqual(['Chaotic', 'Teensy']);
+		expect(usedTags(all, 'script')).toEqual(['Teensy', 'Chaotic']);
+		expect(usedTags(all, 'game')).toEqual([]);
+	});
+
+	it("leaves out a tag that isn't the kind's own, such as one from an older list", () => {
+		const old = { ...pines, tags: ['Beginners welcome' as never, 'Teensy' as const] };
+		expect(usedTags([old], 'script')).toEqual(['Teensy']);
+	});
+});
 
 describe('filterItems', () => {
 	it('keeps everything with no words or drop-downs set', () => {

@@ -4,6 +4,7 @@ import { APP_NAME } from '#lib/core/brand.ts';
 export const room = {
 	// Storyteller's page
 	'room.title': 'Share',
+	'room.board': '{Board}',
 	// Back to town (plan U2, Trevor's words): the Storyteller's call, and what a phone shows.
 	'room.callTown': 'Back to town',
 	'room.callTownHeard': 'Back to town',
@@ -11,7 +12,6 @@ export const room = {
 	'room.callTownWhat': 'Notify Players to return to their seats.',
 	'room.callTownFailed': 'Couldn’t reach the players’ phones.',
 	// The sound Back to town sends (Trevor, 2026-11-06), with the timer's sound names.
-	'room.back': '{Board}',
 	'room.openingRoom': 'Opening a room…',
 	'room.framedNoRoom':
 		'This game stays on this device, so it has no room. Start a game of your own for players to join.',

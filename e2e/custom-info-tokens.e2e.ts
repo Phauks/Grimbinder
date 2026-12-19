@@ -267,15 +267,11 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 	await page.goto('/info-tokens');
 	const section = (name: string) =>
 		page.locator('section.collapsible').filter({ has: page.getByRole('heading', { name }) });
+	// The table's questions and actions are a card set (Trevor, 2026-12-18), so Blood on the
+	// Clocktower's own cards are all Info.
+	for (const heading of ['Questions', 'Actions'])
+		await expect(section(heading).getByText('None', { exact: true })).toBeVisible();
 	const groups = {
-		Questions: [
-			'Are you sure?',
-			'Did you nominate today?',
-			'Did you vote today?',
-			'Use your ability?',
-			'What are you bluffing?'
-		],
-		Actions: ['Please choose again', 'Select a character', 'Select a player'],
 		Info: [
 			'These are your Minions',
 			'These characters are not in play',
@@ -283,7 +279,6 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 			'This character selected you',
 			'This is the Demon',
 			'This player is',
-			'True/False',
 			'Yes/No',
 			'You are',
 			'Your number is'
@@ -326,13 +321,13 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 	await expect(shown.locator('h2.title')).toHaveCount(0);
 	await shown.getByRole('button', { name: 'Close' }).tap();
 
-	// Short answers fill the screen on one line, the longest too (Trevor, 2026-10-30).
-	await info.getByRole('button', { name: 'True/False', exact: true }).tap();
+	// Short answers fill the screen on one line (Trevor, 2026-10-30).
+	await info.getByRole('button', { name: 'Yes/No', exact: true }).tap();
 	await page.getByRole('combobox', { name: 'Answer' }).tap();
-	await page.getByRole('option', { name: 'False', exact: true }).tap();
+	await page.getByRole('option', { name: 'Yes', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const answer = shown.locator('.detail');
-	await expect(answer).toHaveText('False');
+	await expect(answer).toHaveText('Yes');
 	const view = page.viewportSize()!;
 	const box = (await answer.boundingBox())!;
 	const lineHeight = await answer.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
@@ -466,16 +461,15 @@ test('every section lists its cards A to Z', async ({ page }) => {
 	await page.goto('/info-tokens');
 	// Trevor (2026-10-18): built-in and custom alike, by their words.
 	await expect(page.getByRole('button', { name: 'This is the Demon', exact: true })).toBeVisible();
-	for (const heading of ['Questions', 'Actions', 'Info']) {
-		const names = await page
-			.locator('section.collapsible')
-			.filter({ has: page.getByRole('heading', { name: heading }) })
-			.locator('button.card')
-			.allTextContents();
-		const words = names.map((name) => name.trim());
-		expect(words.length).toBeGreaterThan(1);
-		expect(words).toEqual(
-			[...words].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-		);
-	}
+	// Blood on the Clocktower's own cards are all Info; a card set's join the other sections.
+	const names = await page
+		.locator('section.collapsible')
+		.filter({ has: page.getByRole('heading', { name: 'Info' }) })
+		.locator('button.card')
+		.allTextContents();
+	const words = names.map((name) => name.trim());
+	expect(words.length).toBeGreaterThan(1);
+	expect(words).toEqual(
+		[...words].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+	);
 });

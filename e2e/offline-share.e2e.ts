@@ -4,6 +4,9 @@ import { encodeSharedScript, offlineCode } from '../src/lib/features/scripts/sha
 import { aimCamera, qrSrc } from './camera.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 
+// These tests need the app's service worker, which the config blocks for every other test.
+test.use({ serviceWorkers: 'allow' });
+
 // Offline games (Trevor, 2026-10-26): a Storyteller with no internet gets the script to phones
 // with no internet through a QR code the app's own scanner reads, one code or an animated
 // one, and the phone says the game is offline with only the script.
@@ -23,7 +26,7 @@ const long = [
 
 /** A phone, its camera on `srcs`, scanning on Join game with no internet. */
 async function scanOffline(browser: Browser, testInfo: TestInfo, srcs: string | string[]) {
-	const context = await browser.newContext({ ...testInfo.project.use });
+	const context = await browser.newContext({ ...testInfo.project.use, serviceWorkers: 'allow' });
 	const phone = await context.newPage();
 	await aimCamera(phone, srcs);
 	await phone.goto('/join');
@@ -151,7 +154,7 @@ test(
 		const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 
 		const { url } = await offlineCode('https://grimbinder.com', { json: short });
-		const context = await browser.newContext({ ...testInfo.project.use });
+		const context = await browser.newContext({ ...testInfo.project.use, serviceWorkers: 'allow' });
 		const phone = await context.newPage();
 		await aimCamera(phone, qrSrc(renderSVG(url, { border: 2 })));
 		await phone.goto(`/join/${code}`);
@@ -181,7 +184,7 @@ test("an animated code's frame opened by the camera app opens the scanner in the
 	// game, which opens the scanner with that frame in and shows each piece as it arrives.
 	const code = await offlineCode('https://grimbinder.com', { json: long });
 	const frames = code.frames!;
-	const context = await browser.newContext({ ...testInfo.project.use });
+	const context = await browser.newContext({ ...testInfo.project.use, serviceWorkers: 'allow' });
 	const phone = await context.newPage();
 	await aimCamera(
 		phone,
@@ -212,7 +215,10 @@ test('an offline code names the live room, and the phone joins it once it has in
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 
 	// A phone in the room hands on an offline code, which carries the room.
-	const sharerContext = await browser.newContext({ ...testInfo.project.use });
+	const sharerContext = await browser.newContext({
+		...testInfo.project.use,
+		serviceWorkers: 'allow'
+	});
 	const sharer = await sharerContext.newPage();
 	await sharer.goto(`/join/${code}`);
 	await expect(sharer.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();

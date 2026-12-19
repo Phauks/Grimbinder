@@ -15,5 +15,5 @@
 </script>
 
 <BottomSheet bind:open {title}>
-	<AccountSettings />
+	<AccountSettings inSheet />
 </BottomSheet>

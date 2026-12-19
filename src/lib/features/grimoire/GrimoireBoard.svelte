@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import GuidedStep from '#lib/features/grimoire/night/GuidedStep.svelte';
@@ -1029,6 +1030,7 @@
 	bind:this={infoSheet}
 	bind:open={infoOpen}
 	characters={infoCharacters}
+	game={rulesetOf(game.script).id}
 	inPlay={charactersInPlay(game)}
 	bluffSets={infoBluffSets}
 	onChooseBluffs={() => {

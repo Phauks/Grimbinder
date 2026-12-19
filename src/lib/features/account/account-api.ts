@@ -8,6 +8,7 @@ import type {
 	ApiError,
 	DeviceSession,
 	DocKind,
+	LookupResponse,
 	ProfileDoc,
 	PutDocRequest,
 	SessionInfo,
@@ -64,6 +65,7 @@ export async function call<T>(path: string, method = 'GET', body?: unknown): Pro
 
 export const accountApi = {
 	session: () => call<SessionInfo>('/api/auth/session'),
+	lookup: (email: string) => call<LookupResponse>('/api/auth/lookup', 'POST', { email }),
 	start: (email: string) => call<StartResponse>('/api/auth/start', 'POST', { email }),
 	/** `password` becomes the account's (signing up, or replacing a forgotten one). */
 	verifyCode: (

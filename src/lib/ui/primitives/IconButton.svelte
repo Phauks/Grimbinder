@@ -19,6 +19,11 @@
 		href?: string;
 		/** The link's `rel`; `noopener` unless given (e.g. `noopener noreferrer`). */
 		rel?: string;
+		/**
+		 * `href` is a route of this app, resolved by the caller, opened in this tab (the board
+		 * from Players and Share, Trevor 2026-12-18).
+		 */
+		inApp?: boolean;
 		/** Drawn with the quiet Button's edge, so it reads as something to tap (Trevor, 2026-10-20). */
 		outlined?: boolean;
 	}
@@ -30,20 +35,21 @@
 		face,
 		href,
 		rel = 'noopener',
+		inApp = false,
 		outlined = false,
 		...rest
 	}: Props = $props();
 </script>
 
 {#if href}
-	<!-- External pages only, not app routes. -->
+	<!-- An outside page in a new tab, or an app route the caller resolved (`inApp`). -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<a
 		class="icon-button"
 		data-outlined={outlined || undefined}
 		{href}
-		target="_blank"
-		{rel}
+		target={inApp ? undefined : '_blank'}
+		rel={inApp ? undefined : rel}
 		aria-label={label}
 		title={label}
 		{...rest as HTMLAnchorAttributes}

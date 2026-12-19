@@ -17,7 +17,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { gameName, KIND_ICON, playersText } from './workshop-text.ts';
+	import { countText, gameName, KIND_ICON, playersText } from './workshop-text.ts';
 
 	/**
 	 * Search's Workshop table (Trevor, 2026-12-17, layout A): one lead column, the name over a
@@ -42,7 +42,7 @@
 	function line(item: WorkshopItem): string {
 		const parts = [t(`workshop.kind.${item.kind}`)];
 		if (item.kind !== 'game') parts.push(name(itemGame(item)));
-		if (item.count !== undefined) parts.push(t('library.characterCount', { count: item.count }));
+		if (item.count !== undefined) parts.push(countText(item.kind, item.count));
 		return [...parts, item.author].join(' · ');
 	}
 
