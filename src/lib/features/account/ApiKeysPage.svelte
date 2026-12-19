@@ -254,7 +254,7 @@
 	.keys th,
 	.keys td {
 		padding: var(--space-2);
-		border-top: 1px solid var(--border, rgba(255, 255, 255, 0.12)); /* px-ok: hairline */
+		border-top: 1px solid var(--border); /* px-ok: hairline */
 		text-align: left;
 		white-space: nowrap;
 	}
@@ -312,7 +312,7 @@
 		flex: 1;
 		overflow-wrap: anywhere;
 		padding: var(--space-2);
-		border-radius: var(--radius-sm, 0.5rem);
-		background: var(--surface-2, rgba(255, 255, 255, 0.06));
+		border-radius: var(--radius-sm);
+		background: var(--surface-raised);
 	}
 </style>
