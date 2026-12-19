@@ -6,6 +6,7 @@
  * on replace the character's own (`optionalRule` in a rules block, read by `rulesIn`).
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game } from '#lib/core/model/types.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
@@ -25,7 +26,7 @@ export interface OptionalRuleChoice {
 export function optionalRuleChoices(game: Game, characters: CharacterLookup): OptionalRuleChoice[] {
 	const ids = new Set([
 		...scriptCharacterIds(game.script),
-		...game.ruleCharacters,
+		...ruleCharacterIds(game),
 		...game.seating.flatMap((id) => game.seats[id].characterId ?? [])
 	]);
 	return [...ids].flatMap((characterId) => {

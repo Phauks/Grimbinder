@@ -32,6 +32,14 @@ export function registersAsDeadToken(reminder: Reminder, characters: CharacterLo
 }
 
 /** The reminders a Fabled or Loric in play holds, in the order they were placed. */
+/**
+ * The Fabled and Loric in play, by character id: the rules the game keeps that belong to a rule
+ * group (M103: Fabled and Loric are rule files), in the order added.
+ */
+export function ruleCharacterIds(game: Pick<Game, 'rules'>): CharacterId[] {
+	return (game.rules ?? []).flatMap((r) => (r.group ? [r.id] : []));
+}
+
 export function ruleReminders(game: Game, characterId: CharacterId): ReminderInstance[] {
 	return game.ruleReminders[characterId] ?? [];
 }
@@ -261,5 +269,5 @@ export function charactersInPlay(game: Game): CharacterId[] {
  * Storyteller holds (the Plague Doctor's Minion).
  */
 export function boardRuleCount(game: Game): number {
-	return game.ruleCharacters.length + (game.storytellerAbilities?.length ?? 0);
+	return ruleCharacterIds(game).length + (game.storytellerAbilities?.length ?? 0);
 }

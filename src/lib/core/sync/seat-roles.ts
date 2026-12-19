@@ -10,6 +10,7 @@
  * never shows the truth (https://wiki.bloodontheclocktower.com/Lunatic).
  */
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import {
 	defaultAlignment,
 	isAlignmentId,
@@ -52,7 +53,7 @@ export function seatRoles(game: Game, characters: CharacterLookup): Record<SeatI
 	// A rule character that hides roles (the Tor, https://wiki.bloodontheclocktower.com/Tor):
 	// living players learn nothing; each learns theirs on death (M22).
 	const hidden = [
-		...game.ruleCharacters,
+		...ruleCharacterIds(game),
 		...game.seating.flatMap((s) => game.seats[s]?.characterId ?? [])
 	].some((id) => rulesOf(id, characters)?.hidesRoles === true);
 	for (const seatId of game.seating) {

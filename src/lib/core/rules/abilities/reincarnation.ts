@@ -9,6 +9,7 @@
  * rebirth too, and a living Minion becomes that Demon.
  */
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
@@ -62,7 +63,7 @@ export function rebirthOf(
 	if (!seat?.dead || game.reincarnated?.includes(seatId)) return undefined;
 	const reborn = game.reincarnated?.length ?? 0;
 	const inPlay = [
-		...game.ruleCharacters,
+		...ruleCharacterIds(game),
 		...game.seating.flatMap((id) => trueCharacter(game, id, characters) ?? [])
 	];
 	return inPlay.find((id) => {

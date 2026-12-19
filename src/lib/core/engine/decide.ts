@@ -10,6 +10,7 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { Game } from '#lib/core/model/index.ts';
+import { ruleOfCharacter } from '#lib/core/model/game-rule.ts';
 import { afterExecutionTokens } from '#lib/core/rules/reminders/after-execution.ts';
 import { startingRuleCharacters } from '#lib/core/data/script-rules.ts';
 import type { Command, CommandOf, CommandType } from './commands.ts';
@@ -220,8 +221,8 @@ function createGame(command: CommandOf<'CreateGame'>, ctx: EngineContext, warn: 
 		},
 		// The chosen Fabled and Loric, or the script's own, start in play (script-rules.ts).
 		...startingRules(command, ctx).map((characterId): GameEvent => ({
-			type: 'RuleCharacterAdded',
-			characterId
+			type: 'RuleAdded',
+			rule: ruleOfCharacter(characterOf(ctx, characterId))
 		})),
 		// In the creation entry, so undo never takes the name away.
 		...(storytellerName ? [{ type: 'StorytellerNameSet' as const, name: storytellerName }] : [])

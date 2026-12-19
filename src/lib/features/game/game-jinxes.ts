@@ -5,6 +5,7 @@ import {
 	type GameData,
 	type Jinx
 } from '#lib/core/data/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { charactersInPlay, type Game } from '#lib/core/model/index.ts';
 import { activeJinxes, scriptJinxes, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 
@@ -19,7 +20,7 @@ export interface GameJinxes {
 }
 
 export function gameJinxes(game: Game, data: GameData | undefined): GameJinxes {
-	const inPlay = [...charactersInPlay(game), ...game.ruleCharacters];
+	const inPlay = [...charactersInPlay(game), ...ruleCharacterIds(game)];
 	if (!data) return { jinxes: [], inPlay };
 	const script = fromScript(game.script, data).script;
 	const jinxes = scriptJinxes(

@@ -3,6 +3,7 @@
  * for engine warnings. Rules stay in `#lib/core`; where seats sit is `#lib/ui/seating`.
  */
 import { eliminatedLabel, nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import {
@@ -326,7 +327,7 @@ function tableProblems(
 		if (character.type === 'traveller') travellers += 1;
 		inPlay.push(character);
 	}
-	for (const id of game.ruleCharacters) {
+	for (const id of ruleCharacterIds(game)) {
 		const character = characters.get(id);
 		if (character) inPlay.push(character);
 	}

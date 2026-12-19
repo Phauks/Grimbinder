@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
@@ -46,7 +47,7 @@
 	let rulesGroupOpen = $state(false);
 	let rulesGroupKind = $state<RuleKind>('fabled');
 	const rulesGroup = $derived(
-		game.ruleCharacters.filter((id) => kindOf(id, characters) === rulesGroupKind)
+		ruleCharacterIds(game).filter((id) => kindOf(id, characters) === rulesGroupKind)
 	);
 	const removeRuleLabel = (name: string) => `Remove ${name} from the game`;
 	let ruleRemoveOpen = $state(false);
