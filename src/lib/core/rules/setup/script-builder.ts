@@ -11,12 +11,12 @@ import type { GameData } from '#lib/core/data/game-data.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import {
 	CHARACTER_TYPES,
-	SEATED_TYPES,
 	type CharacterId,
 	type CharacterType,
 	type ScriptMeta
 } from '#lib/core/data/types.ts';
-import type { TypeCounts } from './distribution.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import type { GameMode } from '#lib/core/modes/types.ts';
 
 /** A homebrew character in TPI's script format (`id`, `name`, `team`, `ability`, ...). */
 export type HomebrewEntry = Readonly<Record<string, unknown>>;
@@ -94,34 +94,30 @@ export function builtScriptJson(
 	];
 }
 
-/** A full script, or a Teensyville one for 5 or 6 players. */
-export type ScriptSize = 'full' | 'teensyville';
-
 /**
- * How many of each type a script usually has, shown beside the builder's counts as a guide,
- * never a limit (Trevor, 2026-10-18). Full: 13, 4, 4, 4, as TPI's "Behind the Curtain #6"
- * gives for a full script. Teensyville: 6, 2, 2, 2, from the BotC wiki's Teensyville page
- * (TPI's same post says 1 Demon; the wiki is our rules authority).
+ * How many of each type a script for the game usually has, shown beside the builder's counts as
+ * a guide, never a limit (Trevor, 2026-10-18): the game's `scripts` part, or the chosen game
+ * mode's (Teensyville). Blood on the Clocktower's full script is 13, 4, 4, 4, as TPI's "Behind
+ * the Curtain #6" gives; Teensyville's 6, 2, 2, 2 is from the BotC wiki's Teensyville page.
  */
-const EXPECTED_SCRIPT_COUNTS: Readonly<Record<ScriptSize, Readonly<TypeCounts>>> = {
-	full: { townsfolk: 13, outsider: 4, minion: 4, demon: 4 },
-	teensyville: { townsfolk: 6, outsider: 2, minion: 2, demon: 2 }
-};
+export function usualScriptCounts(
+	ruleset: Ruleset,
+	mode?: GameMode
+): Readonly<Record<string, number>> {
+	return mode?.game?.scripts?.counts ?? ruleset.scripts.counts;
+}
 
 /** The most of one type a script's expected count can be set to. */
 export const MAX_EXPECTED_COUNT = 40;
 
 /**
- * What a script is measured against: the size's usual counts, with any type the builder set
+ * What a script is measured against: the usual counts, with any type the builder set
  * itself in their place (Trevor, 2026-10-26: some scripts have 1 Demon, some 4, some 5 or 6
  * Outsiders or Minions). Still a guide, never a limit.
  */
 export function expectedScriptCounts(
-	size: ScriptSize,
-	set: Readonly<Partial<TypeCounts>> = {}
-): TypeCounts {
-	const usual = EXPECTED_SCRIPT_COUNTS[size];
-	return Object.fromEntries(
-		SEATED_TYPES.map((type) => [type, set[type] ?? usual[type]])
-	) as TypeCounts;
+	usual: Readonly<Record<string, number>>,
+	set: Readonly<Record<string, number>> = {}
+): Record<string, number> {
+	return Object.fromEntries(Object.entries(usual).map(([type, n]) => [type, set[type] ?? n]));
 }

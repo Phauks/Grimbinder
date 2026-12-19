@@ -190,7 +190,7 @@ test('adds a homebrew character from a Homebrew Wiki collection, credited', asyn
 
 	// Back to official characters: the homebrew one stays on the script.
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
-	await page.getByRole('option', { name: 'Official', exact: true }).tap();
+	await page.getByRole('option', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await character(page, 'Imp').tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
@@ -523,16 +523,17 @@ test('Official lists the base three, Carousel, or both', async ({ page }) => {
 
 // Trevor, 2026-10-18: a full or Teensyville script, and the counts each usually has
 // (13/4/4/4 from TPI's "Behind the Curtain #6"; 6/2/2/2 from the wiki's Teensyville page).
-test('the counts show what a full or Teensyville script usually has', async ({ page }) => {
+// Teensyville is a Clocktower game mode (Trevor, 2026-12-18).
+test('the counts show what a Standard or Teensyville script usually has', async ({ page }) => {
 	await page.goto('/build-script');
 	await character(page, 'Chef').tap();
 	await expect(page.getByTestId('expected-townsfolk')).toHaveText('/13');
 	await expect(page.getByTestId('expected-demon')).toHaveText('/4');
 	await expect(page.getByTestId('expected-traveller')).toHaveCount(0);
-	await page.getByText('Teensyville', { exact: true }).tap();
-	await expect(
-		page.getByRole('checkbox', { name: 'Teensyville', includeHidden: true })
-	).toBeChecked();
+	await expect(page.getByTestId('builder-mode')).toHaveText('Standard');
+	await page.getByTestId('builder-mode').tap();
+	await page.getByRole('option', { name: 'Teensyville', exact: true }).tap();
+	await expect(page.getByTestId('builder-mode')).toHaveText('Teensyville');
 	await expect(page.getByTestId('expected-townsfolk')).toHaveText('/6');
 	await expect(page.getByTestId('expected-outsider')).toHaveText('/2');
 	await expect(page.getByTestId('expected-demon')).toHaveText('/2');
@@ -631,15 +632,15 @@ test("builds a script for another game, from that game's own characters", async 
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('builder-game')).toHaveText('Werewolf');
 
-	// Werewolf's types, in its own words, and no Blood on the Clocktower parts.
+	// Werewolf's types, in its own words, and no Blood on the Clocktower parts: no game mode,
+	// usual counts or editions (Trevor, 2026-12-18: they follow the game).
 	const counts = page.getByTestId('builder-counts');
 	await expect(counts.locator('[data-type]')).toHaveText(['Villagers 0', 'Werewolves 0']);
-	await expect(
-		page.getByRole('checkbox', { name: 'Teensyville', includeHidden: true })
-	).toBeDisabled();
-	await expect(page.getByTestId('builder-expected')).toBeDisabled();
+	await expect(page.getByTestId('builder-mode')).toHaveCount(0);
+	await expect(page.getByTestId('builder-expected')).toHaveCount(0);
+	await expect(page.getByRole('combobox', { name: 'Editions' })).toHaveCount(0);
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
-	await expect(page.getByRole('option')).toHaveText(['Official', 'My characters']);
+	await expect(page.getByRole('option')).toHaveText(['Werewolf', 'My characters']);
 	await page.keyboard.press('Escape');
 
 	for (const name of ['Villager', 'Seer', 'Werewolf']) await character(page, name).tap();

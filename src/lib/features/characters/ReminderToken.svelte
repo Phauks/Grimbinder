@@ -4,6 +4,7 @@
 	import type { Alignment, Character, CharacterType, ReminderLabel } from '#lib/core/data/index.ts';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
+	import { gameTypeTone } from '#lib/features/reference/game-words.svelte.ts';
 
 	interface Props {
 		/** The token's text; leave out for "a reminder" when it is not known which. */
@@ -53,6 +54,7 @@
 <span
 	class="reminder"
 	data-type={variant === 'info' ? undefined : type}
+	data-tone={variant === 'info' || !type ? undefined : gameTypeTone(type)}
 	data-alignment={variant === 'info' ? undefined : alignment}
 	data-variant={variant}
 	data-testid="reminder-token"
@@ -139,12 +141,10 @@
 		height: calc(1.5em * var(--inline-reminder-icon, 1));
 		margin: -0.1em 0; /* overlap-ok: an inline token, kept inside the line height */
 	}
-	.reminder[data-type='townsfolk'],
-	.reminder[data-type='outsider'] {
+	.reminder[data-tone='good'] {
 		--rim: var(--good);
 	}
-	.reminder[data-type='minion'],
-	.reminder[data-type='demon'] {
+	.reminder[data-tone='evil'] {
 		--rim: var(--evil);
 	}
 	/*

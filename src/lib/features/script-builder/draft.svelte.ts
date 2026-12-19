@@ -1,4 +1,4 @@
-import type { CharacterId, SeatedType } from '#lib/core/data/types.ts';
+import type { CharacterId } from '#lib/core/data/types.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { VariationOf } from '#lib/features/scripts/saved-scripts.ts';
@@ -58,17 +58,18 @@ class ScriptBuilderDraft {
 		this.#set({ ...this.#draft, description });
 	}
 
-	setTeensyville(teensyville: boolean): void {
+	/** The game mode the script is made for; `undefined` is Standard. */
+	setMode(mode: string | undefined): void {
 		const next: ScriptDraft = { ...this.#draft };
-		if (teensyville) next.teensyville = true;
-		else delete next.teensyville;
-		// A new size brings its own usual counts.
+		if (mode) next.mode = mode;
+		else delete next.mode;
+		// A new mode brings its own usual counts.
 		delete next.expected;
 		this.#set(next);
 	}
 
 	/** Sets how many of a type the script should have; `undefined` goes back to the usual count. */
-	setExpected(type: SeatedType, count: number | undefined): void {
+	setExpected(type: string, count: number | undefined): void {
 		const expected = { ...this.#draft.expected };
 		if (count === undefined) delete expected[type];
 		else expected[type] = count;

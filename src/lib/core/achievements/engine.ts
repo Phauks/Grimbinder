@@ -27,7 +27,7 @@ export function charactersOf(game: TakenPart): CharacterId[] {
 export function typesOf(game: TakenPart): string[] {
 	const types = charactersOf(game).map((id) => game.record.characters[id]?.type);
 	// A game without character types (a word game) types its roles by team: none of these.
-	return [...new Set(types.filter((t): t is CharacterType => t !== undefined))];
+	return [...new Set(types.filter((t): t is string => t !== undefined))];
 }
 
 /** The teams (alignments) the player's seat was on during the game. */

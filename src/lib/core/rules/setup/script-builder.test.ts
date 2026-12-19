@@ -6,7 +6,21 @@ import { describe, expect, it } from 'vitest';
 import { loadScript } from '#lib/core/data/script.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { builtScriptJson, expectedScriptCounts, scriptOrder } from './script-builder.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { TEENSYVILLE } from '#lib/core/modes/library/teensyville.ts';
+import {
+	builtScriptJson,
+	expectedScriptCounts,
+	scriptOrder,
+	usualScriptCounts
+} from './script-builder.ts';
+
+const WEREWOLF = (() => {
+	const ruleset = rulesetById('werewolf');
+	if (!ruleset) throw new Error('no Werewolf');
+	return ruleset;
+})();
 
 const data = committedGameData();
 
@@ -114,14 +128,14 @@ describe('builtScriptJson', () => {
 });
 
 describe('expectedScriptCounts', () => {
-	it("is the size's usual counts when nothing is set", () => {
-		expect(expectedScriptCounts('full')).toEqual({
+	it("is the game's usual counts, or its game mode's, when nothing is set", () => {
+		expect(expectedScriptCounts(usualScriptCounts(BOTC))).toEqual({
 			townsfolk: 13,
 			outsider: 4,
 			minion: 4,
 			demon: 4
 		});
-		expect(expectedScriptCounts('teensyville')).toEqual({
+		expect(expectedScriptCounts(usualScriptCounts(BOTC, TEENSYVILLE))).toEqual({
 			townsfolk: 6,
 			outsider: 2,
 			minion: 2,
@@ -129,14 +143,20 @@ describe('expectedScriptCounts', () => {
 		});
 	});
 
+	it('has none for a game whose scripts have no usual counts', () => {
+		expect(expectedScriptCounts(usualScriptCounts(WEREWOLF))).toEqual({});
+	});
+
 	it('takes a type the builder set in place of the usual one', () => {
 		// Trevor (2026-10-26): some scripts have 1 Demon, some 5 or 6 Outsiders or Minions.
-		expect(expectedScriptCounts('full', { demon: 1, outsider: 6 })).toEqual({
+		expect(expectedScriptCounts(usualScriptCounts(BOTC), { demon: 1, outsider: 6 })).toEqual({
 			townsfolk: 13,
 			outsider: 6,
 			minion: 4,
 			demon: 1
 		});
-		expect(expectedScriptCounts('teensyville', { minion: 0 }).minion).toBe(0);
+		expect(expectedScriptCounts(usualScriptCounts(BOTC, TEENSYVILLE), { minion: 0 }).minion).toBe(
+			0
+		);
 	});
 });

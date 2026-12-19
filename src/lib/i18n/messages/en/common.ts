@@ -9,6 +9,8 @@ export const common = {
 	'common.searchShortcut': 'Search (press /)',
 	'common.searchReminders': 'Search reminders',
 	'common.confirm': 'Confirm',
+	'common.typeBelow': 'To confirm, type:',
+	'common.typeToConfirm': 'Type {phrase} to confirm',
 	'common.none': 'None',
 	'common.putDown': 'Put down',
 	'common.aboutReminder': 'About this reminder',

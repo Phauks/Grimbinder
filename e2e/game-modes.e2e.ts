@@ -9,11 +9,12 @@ import {
 	chooseRulesOnSetup,
 	chooseScript,
 	openCustomSheet,
+	pickOption,
 	openGameInfo,
 	pickScript,
 	toBoard
 } from './new-game.ts';
-import { openSettingsDialog } from './shell.ts';
+import { BOTC_VERSION, openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import { touchDrag } from './touch.ts';
@@ -31,9 +32,7 @@ const modesPanel = (page: Page) => page.getByRole('main');
  */
 async function chooseMode(page: Page, name: string) {
 	const modes = modesPanel(page).getByRole('combobox', { name: 'Game mode' });
-	await modes.tap();
-	await page.getByRole('option', { name: betaName(name), exact: true }).tap();
-	await expect(modes).toContainText(betaName(name));
+	await pickOption(page, modes, betaName(name));
 }
 
 /** Every mode but Standard is marked Beta in the drop-down (Trevor, 2026-12-16). */
@@ -852,7 +851,7 @@ test(
 		await modesPanel(page).getByText('Role Recycling').tap();
 		await expect(recycling).toBeChecked();
 		// Jinxed pairs, as Grimbits' draft tool offers: allowed by default (Trevor, 2026-10-26).
-		const jinxed = modesPanel(page).getByRole('combobox', { name: 'Jinxed pairs' });
+		const jinxed = modesPanel(page).getByRole('combobox', { name: 'Pairs with jinxes' });
 		await expect(jinxed).toHaveText(/Allow/);
 		await jinxed.tap();
 		await page.getByRole('option', { name: 'Less likely', exact: true }).tap();
@@ -1225,7 +1224,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		revision: 8,
 		id: 'tiny-buffet',
 		name: 'Tiny Buffet',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		setup: {
 			pool: { kind: 'all-characters' },
@@ -2562,7 +2561,7 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 		format: 2,
 		id: 'house-rule',
 		name: 'Our House Rule',
-		games: [{ id: 'botc', version: 6 }],
+		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/house' }],
 		setup: { text: ['Our house rule.'] }
 	};
@@ -2605,7 +2604,7 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 			format: 2,
 			id: 'tiny-mode',
 			name: 'Tiny Mode',
-			games: [{ id: 'botc', version: 6 }],
+			games: [{ id: 'botc', version: BOTC_VERSION }],
 			sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 			// Dealt from the bag: a whole-game part, so the file is a game mode (2026-11-01).
 			setup: { assignment: { kind: 'bag' }, restricted: { banned: ['pithag'] } }
