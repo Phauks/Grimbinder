@@ -10,13 +10,24 @@
 	let browser = $state<LibraryBrowser>();
 </script>
 
-<Page title={t('library.heading')} fill={browser?.fills()}>
+<Page
+	title={t('library.heading')}
+	more={[
+		{
+			value: 'new-collection',
+			label: t('library.newCollection'),
+			icon: 'players',
+			onSelect: () => browser?.newCollection()
+		}
+	]}
+	fill={browser?.fills()}
+>
 	{#snippet actions()}
-		<!-- Icon buttons, so the title row stays one row on a phone (Trevor: icon buttons). -->
-		<IconButton
-			icon="players"
-			label={t('library.newCollection')}
-			onclick={() => browser?.newCollection()}
+		<!-- Adding scripts lives here, not on Search (Trevor, 2026-10-17). -->
+		<AddScript
+			face="icon"
+			onsaved={() => browser?.openAdded()}
+			onadded={(key) => browser?.openAdded(key)}
 		/>
 		<PreviewToggle {browser} />
 		<!-- Saves the selected item as a file; rests until one is selected (no reflow). -->
@@ -26,8 +37,6 @@
 			disabled={!browser?.canDownload()}
 			onclick={() => browser?.downloadSelected()}
 		/>
-		<!-- Adding scripts lives here, not on Search (Trevor, 2026-10-17). -->
-		<AddScript onsaved={() => browser?.openAdded()} onadded={(key) => browser?.openAdded(key)} />
 	{/snippet}
 
 	<LibraryBrowser bind:this={browser} />
