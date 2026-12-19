@@ -64,7 +64,8 @@ export const WORKSHOP_TAGS = {
 	'art-pack': ['Pixel art', 'Painted', 'Simple'],
 	background: ['Moving', 'Still', 'Dark', 'Calm'],
 	'sound-pack': [],
-	achievements: []
+	achievements: [],
+	laurel: []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
 
