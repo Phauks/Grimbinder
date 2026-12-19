@@ -11,7 +11,9 @@ import {
 	type ArtPack
 } from './art-pack.ts';
 
-const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+// A real 3 by 2 PNG: a pack's pictures are read for their size.
+const PNG =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGM8wcXFwMDAwMDAxAADABByAOAp6i43AAAAAElFTkSuQmCC';
 const file = (extra: Record<string, unknown> = {}) => ({
 	kind: 'art-pack',
 	format: 1,
@@ -73,7 +75,10 @@ describe('readArtPack', () => {
 describe('isPicture', () => {
 	it('takes https links and data pictures only', () => {
 		expect(isPicture('https://example.test/a.webp')).toBe(true);
-		expect(isPicture('data:image/svg+xml;base64,PHN2Zz4=')).toBe(true);
+		expect(isPicture(PNG)).toBe(true);
+		// SVG, and a picture too big or not what it says it is, are not (security review W3).
+		expect(isPicture('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
+		expect(isPicture('data:image/png;base64,iVBORw0KGgo=')).toBe(false);
 		expect(isPicture('https://exa mple.test/a.png')).toBe(false);
 		expect(isPicture('data:image/png;base64,not base64!')).toBe(false);
 	});

@@ -13,14 +13,18 @@ import {
 	workshopChecksum
 } from './workshop.ts';
 
+// A real 3 by 2 PNG: a Workshop pack holds its pictures, which are read for their size.
+const PNG =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGM8wcXFwMDAwMDAxAADABByAOAp6i43AAAAAElFTkSuQmCC';
+
 const art = {
 	kind: 'art-pack',
 	format: 1,
 	id: 'inked',
 	name: 'Inked',
 	pictures: {
-		imp: { evil: 'https://art.test/imp.png' },
-		chef: { default: 'https://art.test/c.png' }
+		imp: { evil: PNG },
+		chef: { default: PNG }
 	}
 };
 
@@ -95,7 +99,8 @@ describe('readPublish', () => {
 	});
 
 	it('takes an art pack larger than other files, up to its own limit', () => {
-		const picture = `data:image/webp;base64,${'A'.repeat(MAX_FILE)}`;
+		// A picture with room after it: its header still reads, and the file is that much bigger.
+		const picture = `${PNG}${'A'.repeat(MAX_FILE)}`;
 		const big = { ...art, pictures: { imp: { default: picture } } };
 		expect(readPublish({ ...mode, kind: 'art-pack', file: big })?.file).toEqual(big);
 		const huge = {
@@ -150,6 +155,9 @@ describe('fitsKind', () => {
 
 	it('takes an art pack only when the app can read it as one', () => {
 		expect(fitsKind('art-pack', art)).toBe(true);
+		expect(fitsKind('art-pack', { ...art, pictures: { imp: 'https://art.test/imp.png' } })).toBe(
+			false
+		);
 		expect(fitsKind('art-pack', { ...art, pictures: {} })).toBe(false);
 		expect(fitsKind('art-pack', { ...art, kind: 'collection' })).toBe(false);
 	});
