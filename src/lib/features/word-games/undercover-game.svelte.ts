@@ -6,16 +6,10 @@
 import {
 	readUndercover,
 	startUndercover,
-	type UndercoverGame,
 	type UndercoverSetup
 } from '#lib/core/word-games/undercover.ts';
 import { undercoverResult } from '#lib/features/history/table-games.ts';
-import { stampTablePlay } from '#lib/features/history/table-plays.ts';
-import { keepOnEnd } from '#lib/features/history/table-records.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
-
-const GAME_KEY = 'grim-games:undercover-game:v1';
-const SETUP_KEY = 'grim-games:undercover-setup:v1';
+import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 
 const DEFAULT_SETUP: UndercoverSetup = {
 	players: [],
@@ -38,31 +32,10 @@ function readSetup(raw: unknown): UndercoverSetup {
 	};
 }
 
-class UndercoverStore {
-	#game = $state.raw<UndercoverGame | undefined>(readUndercover(readStored(GAME_KEY)));
-
-	get game(): UndercoverGame | undefined {
-		return this.#game;
-	}
-
-	/** The setup New game last started, for the next one. */
-	lastSetup(): UndercoverSetup {
-		return readSetup(readStored(SETUP_KEY));
-	}
-
-	start(setup: UndercoverSetup): void {
-		writeStored(SETUP_KEY, setup);
-		this.set(startUndercover(setup));
-	}
-
-	set(game: UndercoverGame | undefined): void {
-		// A round that ends here goes into History (Trevor, 2026-12-18).
-		keepOnEnd(this.#game, game, undercoverResult);
-		// Still going, it is the device's Last game and in Join game.
-		stampTablePlay('undercover', game, undercoverResult);
-		this.#game = game;
-		writeStored(GAME_KEY, game);
-	}
-}
-
-export const undercover = new UndercoverStore();
+export const undercover = new TableStore({
+	id: 'undercover',
+	read: readUndercover,
+	readSetup,
+	start: startUndercover,
+	result: undercoverResult
+});

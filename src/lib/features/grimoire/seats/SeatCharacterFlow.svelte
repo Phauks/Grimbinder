@@ -4,6 +4,7 @@
 	without a token (the Boffin's, on the Demon).
 -->
 <script lang="ts">
+	import { typeJoins } from '#lib/core/model/selectors.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
@@ -116,7 +117,7 @@
 		if (!seatId) return;
 		const chosen = characters.get(id);
 		// A Traveller needs its alignment chosen, unless the seat already has one.
-		if (chosen?.type === 'traveller' && seat?.alignment === undefined) {
+		if (typeJoins(game, chosen?.type) && seat?.alignment === undefined) {
 			alignmentFor = id;
 			alignmentOpen = true;
 			return;

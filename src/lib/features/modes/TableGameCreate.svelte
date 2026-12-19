@@ -1,0 +1,30 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import type { TableGame } from './table-games.ts';
+
+	/**
+	 * New game's Create for a game played on its own screen, with nothing else to choose (Trevor,
+	 * 2026-12-18: "The point on the new game screen is to select what game to play, not the
+	 * details yet"): any game of it left in play is cleared, and its screen opens on its setup.
+	 */
+	interface Props {
+		game: TableGame;
+	}
+
+	let { game }: Props = $props();
+
+	async function create() {
+		await game.clear?.();
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- screen() resolves it
+		await goto(game.screen());
+	}
+</script>
+
+<Button
+	variant="accent"
+	icon="grimoire"
+	onclick={() => void create()}
+	data-testid="table-game-create">{t('modes.start')}</Button
+>

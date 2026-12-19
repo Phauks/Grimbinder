@@ -8,7 +8,7 @@ import { ONE_NIGHT_PARTY } from '#lib/core/one-night/one-night-party.ts';
 import { TWO_ROOMS } from '#lib/core/two-rooms/two-rooms.ts';
 import type { AnyPartyRules } from './types.ts';
 
-export const PARTY_GAMES: Readonly<Record<string, AnyPartyRules>> = {
+export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
 	[TWO_ROOMS.kind]: TWO_ROOMS,
 	[SECRET_HITLER.kind]: SECRET_HITLER,
 	[AVALON.kind]: AVALON,
@@ -17,4 +17,4 @@ export const PARTY_GAMES: Readonly<Record<string, AnyPartyRules>> = {
 };
 
 export const partyRules = (kind: unknown): AnyPartyRules | undefined =>
-	typeof kind === 'string' && Object.hasOwn(PARTY_GAMES, kind) ? PARTY_GAMES[kind] : undefined;
+	typeof kind === 'string' && Object.hasOwn(PARTY_RULES, kind) ? PARTY_RULES[kind] : undefined;

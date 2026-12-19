@@ -9,6 +9,7 @@ import { stampRevision } from '#lib/core/modes/kept-files.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
+import { errorMessage } from '#lib/features/errors/app-error.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import {
 	WORKSHOP_MINE_API,
@@ -36,12 +37,27 @@ function read(): Record<string, string> {
 let fromItems = $state.raw<Record<string, string>>(read());
 let mine = $state.raw<WorkshopMine | undefined>();
 
+/** How the last `loadMine` went, for My items. */
+class MineLoad {
+	status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+	error = $state('');
+	/** What this account published, newest change first; empty until loaded. */
+	get items(): WorkshopItem[] {
+		return mine?.published ?? [];
+	}
+}
+export const myItems = new MineLoad();
+
 /** Loads this account's items; nothing while signed out. */
 export async function loadMine(): Promise<void> {
 	if (account.status !== 'signed-in') return;
+	myItems.status = 'loading';
 	try {
 		mine = await call<WorkshopMine>(WORKSHOP_MINE_API);
+		myItems.status = 'ready';
 	} catch (e) {
+		myItems.error = errorMessage(e);
+		myItems.status = 'failed';
 		if (!(e instanceof AccountApiError)) reportError(e, { area: 'workshop', notify: false });
 	}
 }

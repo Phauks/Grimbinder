@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeJoins } from '#lib/core/model/selectors.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { DeathCause, SeatId } from '#lib/core/model/index.ts';
 	import { exileSavers, protection } from '#lib/core/rules/abilities/protection.ts';
@@ -47,7 +48,7 @@
 	const characters = $derived(grimoire.open.characters);
 	const seat = $derived(seatId === undefined ? undefined : game.seats[seatId]);
 	const character = $derived(seat?.characterId ? characters.get(seat.characterId) : undefined);
-	const traveller = $derived(character?.type === 'traveller');
+	const traveller = $derived(typeJoins(game, character?.type));
 	const title = $derived(seat && seatId ? seatName(game, seatId) : '');
 
 	let reviveOpen = $state(false);

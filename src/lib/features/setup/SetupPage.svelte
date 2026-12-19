@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
-	import { isRuleType, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
+	import { isRuleType, joinsGame, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
 	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -115,7 +115,9 @@
 		script?.edition && data
 			? data.characters.filter(
 					(c) =>
-						c.type === 'traveller' && c.edition === script.edition && !scriptOrder.includes(c.id)
+						joinsGame(ruleset, c.type) &&
+						c.edition === script.edition &&
+						!scriptOrder.includes(c.id)
 				)
 			: []
 	);
@@ -307,7 +309,7 @@
 		}
 		return of;
 	});
-	const travellers = $derived(ids.filter((id) => lookup(id)?.type === 'traveller').length);
+	const travellers = $derived(ids.filter((id) => joinsGame(ruleset, lookup(id)?.type)).length);
 	const travellerLimits = $derived(
 		travellersInBag ? travellerRange(s.players, travellersInBag) : undefined
 	);
@@ -351,7 +353,7 @@
 	$effect(() => {
 		if (ready && travellersChosenAtStart === undefined)
 			travellersChosenAtStart =
-				travellersInBag > 0 || ids.some((id) => lookup(id)?.type === 'traveller');
+				travellersInBag > 0 || ids.some((id) => joinsGame(ruleset, lookup(id)?.type));
 	});
 
 	// A character the mode or a special rule requires stays chosen, locked, and tapping it
