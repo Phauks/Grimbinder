@@ -207,7 +207,7 @@
 
 	const item = $derived(page?.item);
 
-	/** An info token set's cards, read from its newest file (not counted as a download). */
+	/** An info token set's cards, read from its newest file uncounted (a set has no Players row). */
 	let setCards = $state.raw<SetCard[]>();
 	async function loadCards() {
 		try {
@@ -331,7 +331,6 @@
 			<dt>{countLabel(i.kind)}</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
-		<!-- A set of cards suits any table, so it has no players row. -->
 		{#if i.kind !== 'info-tokens'}
 			<dt>{t('workshop.fact.players')}</dt>
 			<dd>{playersText(i)}</dd>
