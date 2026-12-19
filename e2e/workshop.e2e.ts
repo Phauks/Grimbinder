@@ -970,3 +970,79 @@ test('a new connector needs an https link to another site, then goes to Publish'
 	await dialog.getByRole('button', { name: 'Next' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Publish Club lists' })).toBeVisible();
 });
+
+// API keys (Trevor, 2026-12-19: "Should be able to generate key to access account of app"): a
+// key publishes and lists its account's Workshop items from outside the app, as its scopes and
+// items allow, and never favourites or takes down.
+test('an API key publishes and lists Workshop items as its scopes allow @data-check', async ({
+	browser,
+	playwright,
+	baseURL
+}) => {
+	const author = await signedIn(browser, 'keysmith');
+	const makeKey = async (scopes: string[], items: string[] | null = null) => {
+		const made = await author.page.request.post('/api/account/keys', {
+			data: { name: 'Publisher', scopes, items, expires: '30' },
+			headers: { Origin: origin(author.page) }
+		});
+		expect(made.ok()).toBe(true);
+		const { key } = (await made.json()) as { key: string };
+		const part = () => Math.floor(Math.random() * 254) + 1;
+		// No cookie and no Origin: only the key.
+		return playwright.request.newContext({
+			baseURL,
+			extraHTTPHeaders: {
+				Authorization: `Bearer ${key}`,
+				'CF-Connecting-IP': `10.${part()}.${part()}.${part()}`
+			}
+		});
+	};
+	const publish = async (name: string, id?: string) => {
+		const item = { ...quietRule(name.toLowerCase().replace(' ', '-'), name, []), id };
+		return { ...item, checksum: await workshopChecksum(item.file) };
+	};
+
+	const writer = await makeKey(['workshop.items:write']);
+	const published = await writer.post('/api/workshop/publish', {
+		data: await publish('Keyed Rule')
+	});
+	expect(published.status()).toBe(200);
+	const { id } = (await published.json()) as { id: string };
+	expect((await get(author.page, `/api/workshop/items/${id}`)).body).toMatchObject({
+		item: { name: 'Keyed Rule', author: author.username }
+	});
+	// A new item isn't a new version, and writing doesn't read.
+	expect(
+		(await writer.post('/api/workshop/publish', { data: await publish('Keyed Rule', id) })).status()
+	).toBe(403);
+	expect((await writer.get('/api/workshop/mine')).status()).toBe(403);
+
+	// A key limited to one item: its new versions only, and only it in the list.
+	const other = await writer.post('/api/workshop/publish', { data: await publish('Other Rule') });
+	const otherId = ((await other.json()) as { id: string }).id;
+	const limited = await makeKey(['workshop:write', 'workshop.items:read'], [id]);
+	expect(
+		(
+			await limited.post('/api/workshop/publish', { data: await publish('Keyed Rule', id) })
+		).status()
+	).toBe(200);
+	expect(
+		(
+			await limited.post('/api/workshop/publish', { data: await publish('Other Rule', otherId) })
+		).status()
+	).toBe(403);
+	expect(
+		(await limited.post('/api/workshop/publish', { data: await publish('New Rule') })).status()
+	).toBe(403);
+	const mine = (await (await limited.get('/api/workshop/mine')).json()) as {
+		published: { id: string; version: number }[];
+	};
+	expect(mine.published).toEqual([expect.objectContaining({ id, version: 2 })]);
+
+	// Favourites and taking down stay with the signed-in person.
+	expect(
+		(await limited.post(`/api/workshop/items/${id}/favourite`, { data: { on: true } })).status()
+	).toBe(403);
+	expect((await limited.post(`/api/workshop/items/${id}/remove`)).status()).toBe(403);
+	expect((await get(author.page, `/api/workshop/items/${id}`)).status).toBe(200);
+});
