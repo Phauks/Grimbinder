@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeJoins } from '#lib/core/model/selectors.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterId, SeatedType } from '#lib/core/data/index.ts';
@@ -113,7 +114,7 @@
 		instead !== undefined && (kind === 'a-minion' ? shown.length === 0 : made.length < upTo)
 	);
 	const madeTypes = $derived<readonly SeatedType[]>(
-		madeType && madeType !== 'traveller' ? [madeType as SeatedType] : []
+		madeType && !typeJoins(game, madeType) ? [madeType as SeatedType] : []
 	);
 	const inPlay = $derived(game.seating.flatMap((id) => trueCharacter(game, id, characters) ?? []));
 

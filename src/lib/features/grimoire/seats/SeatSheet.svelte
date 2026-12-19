@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeJoins } from '#lib/core/model/selectors.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -133,7 +134,7 @@
 	const seat = $derived(seatId === undefined ? undefined : game.seats[seatId]);
 	const number = $derived(seatId === undefined ? 0 : game.seating.indexOf(seatId) + 1);
 	const character = $derived(seat?.characterId ? characters.get(seat.characterId) : undefined);
-	const traveller = $derived(character?.type === 'traveller');
+	const traveller = $derived(typeJoins(game, character?.type));
 	const title = $derived(seat ? (seat.playerName ?? t('common.seat', { number })) : '');
 	/** Custom tokens can look alike, so the type shows too (Trevor, 2026-10-22, plan L26). */
 	const metaLine = $derived(seatCharacterLine(character?.type, seat?.alignment, number));

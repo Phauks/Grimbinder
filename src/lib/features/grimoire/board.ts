@@ -3,7 +3,7 @@
  * for engine warnings. Rules stay in `#lib/core`; where seats sit is `#lib/ui/seating`.
  */
 import { eliminatedLabel, nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
-import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
+import { ruleCharacterIds, typeJoins } from '#lib/core/model/selectors.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import {
@@ -39,7 +39,7 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { isRuleType, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
+import { isRuleType, joinsGame, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
 
 /**
  * The types offered for a seat, in script-sheet order: every type a player can have, the
@@ -87,11 +87,12 @@ export function pickerGroups(
  * edition the edition's own Travellers (https://wiki.bloodontheclocktower.com/Travellers).
  */
 export function recommendedTravellers(script: Script, characters: CharacterLookup): CharacterId[] {
-	const out = scriptCharacterIds(script).filter((id) => characters.get(id)?.type === 'traveller');
+	const joins = (type: string | undefined) => joinsGame(rulesetOf(script), type);
+	const out = scriptCharacterIds(script).filter((id) => joins(characters.get(id)?.type));
 	const edition = findEdition(script.meta?.name ?? '')?.id;
 	if (edition) {
 		for (const c of characters.values()) {
-			if (c.type === 'traveller' && c.edition === edition && !out.includes(c.id)) out.push(c.id);
+			if (joins(c.type) && c.edition === edition && !out.includes(c.id)) out.push(c.id);
 		}
 	}
 	return out;
@@ -112,7 +113,7 @@ export function isOrphan(
 	const character = characters.get(seat.characterId);
 	if (!character) return true;
 	return (
-		character.type !== 'traveller' &&
+		!joinsGame(rulesetOf(script), character.type) &&
 		!isOnScript(script, seat.characterId) &&
 		!allowed.has(seat.characterId)
 	);
@@ -322,7 +323,7 @@ function tableProblems(
 	for (const { characterId } of seats) {
 		const character = characterId ? characters.get(characterId) : undefined;
 		if (!character) continue;
-		if (character.type === 'traveller') travellers += 1;
+		if (typeJoins(game, character.type)) travellers += 1;
 		inPlay.push(character);
 	}
 	for (const id of ruleCharacterIds(game)) {
