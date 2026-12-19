@@ -4,6 +4,7 @@ import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme } from './theme.ts';
+import { pickOption } from './new-game.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -308,8 +309,7 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	// Sources is the Scripts kind's filter; the Workshop's own filters take its place.
 	await expect(page.getByRole('button', { name: /^Sources/ })).toHaveCount(0);
 
-	await page.getByRole('combobox', { name: 'Kind' }).tap();
-	await page.getByRole('option', { name: 'Special rules', exact: true }).tap();
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Special rules');
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Wolves`) })).toHaveCount(0);
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
 
@@ -790,4 +790,67 @@ test('an art pack must hold its pictures, and a script page names where its pict
 	const { page } = await signedIn(browser, 'looker');
 	await page.goto(`/workshop/${script.body.id}`);
 	await expect(page.getByTestId('workshop-picture-hosts')).toHaveText('logos.example.org');
+});
+
+// Version locking and a room's own version (Trevor, 2026-12-18): a kept older version downloads
+// by its number, with its own checksum; one whose file is no longer kept doesn't.
+test(
+	'a kept older version downloads by its number',
+	{ tag: '@data-check' },
+	async ({ browser }) => {
+		const author = await signedIn(browser, 'versioner');
+		const first = await post(author.page, '/api/workshop/publish', game);
+		const id: string = first.body.id;
+		const second = await post(author.page, '/api/workshop/publish', {
+			...game,
+			id,
+			notes: 'Second version.',
+			file: { ...game.file, name: 'Hidden Wolves 2' }
+		});
+		expect(second.body).toEqual({ ok: true, id, version: 2 });
+
+		const older = await post(author.page, `/api/workshop/items/${id}/versions/1/download`);
+		expect(older.body).toMatchObject({ id, version: 1, file: game.file });
+		expect(older.body.checksum).toBe(await workshopChecksum(game.file));
+		const look = await get(author.page, `/api/workshop/items/${id}/versions/2/file`);
+		expect(look.body).toMatchObject({ version: 2, file: { name: 'Hidden Wolves 2' } });
+		// Only the download counted.
+		expect((await get(author.page, `/api/workshop/items/${id}`)).body.item.downloads).toBe(1);
+		expect((await post(author.page, `/api/workshop/items/${id}/versions/3/download`)).status).toBe(
+			404
+		);
+	}
+);
+
+// Security review W6 (2026-12-18): a download never silently replaces something else the Library
+// keeps under the same id; it asks first.
+test('a download asks before replacing another rule with the same id', async ({ browser }) => {
+	const author = await signedIn(browser, 'twin');
+	const mark = `${Date.now() % 100000}`;
+	const first = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule(`twin-${mark}`, `First Twin ${mark}`, [])
+	);
+	const second = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule(`twin-${mark}`, `Second Twin ${mark}`, [])
+	);
+
+	const { page } = await signedIn(browser, 'collector');
+	await page.goto(`/workshop/${first.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.goto(`/workshop/${second.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	const ask = page.getByRole('alertdialog', { name: `Replace First Twin ${mark}?` });
+	await expect(ask).toBeVisible();
+	await ask.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });

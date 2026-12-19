@@ -12,6 +12,7 @@ import {
 	type Seat,
 	type SeatId
 } from '#lib/core/model/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { deadVote, publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
@@ -342,7 +343,7 @@ export function publicProjection(
 		...(drawn ? { layout: drawn } : {}),
 		...(corner ? { corner: boardCorner(corner) } : {}),
 		...(rules.length ? { rules: rules.map((r) => ({ ...r })) } : {}),
-		...(game.ruleCharacters.length ? { ruleCharacters: [...game.ruleCharacters] } : {}),
+		...(ruleCharacterIds(game).length ? { ruleCharacters: [...ruleCharacterIds(game)] } : {}),
 		...(clock ? { timer: clock } : {}),
 		...(phase ? { now: phase } : {}),
 		...(look ? { look: parsePublicLook(look) } : {}),

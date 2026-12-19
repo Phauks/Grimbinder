@@ -6,6 +6,7 @@
  * one from an older build goes on a seat the same way.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import {
 	trueCharacter,
 	type CharacterLookup,
@@ -135,9 +136,9 @@ export class ReminderDragging {
 		if (!hit) return undefined;
 		if (hit.dataset.rule) return hit.dataset.rule;
 		const { game } = this.#context();
-		return game.ruleCharacters.includes(reminder.characterId)
+		return ruleCharacterIds(game).includes(reminder.characterId)
 			? reminder.characterId
-			: game.ruleCharacters[0];
+			: ruleCharacterIds(game)[0];
 	};
 
 	cancel() {

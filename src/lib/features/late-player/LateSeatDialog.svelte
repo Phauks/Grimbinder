@@ -10,6 +10,7 @@
 	 * in their own sheet.
 	 */
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { Character, CharacterId, PlayerName } from '#lib/core/data/index.ts';
 	import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
 	import type { Command, TileSpec } from '#lib/core/engine/index.ts';
@@ -112,7 +113,7 @@
 	);
 	const dealt = $derived(drawn.seen.length + drawn.bag.length);
 	const ruleCharacters = $derived([
-		...game.ruleCharacters.filter((id) => !rulesOff.includes(id)),
+		...ruleCharacterIds(game).filter((id) => !rulesOff.includes(id)),
 		...rulesOn
 	]);
 	// A rule character not in play yet whose rules change the setup counts.
@@ -120,7 +121,7 @@
 		official.filter(
 			(c) =>
 				(c.type === 'fabled' || c.type === 'loric') &&
-				!game.ruleCharacters.includes(c.id) &&
+				!ruleCharacterIds(game).includes(c.id) &&
 				rulesOfCharacter(c)?.setupModifier?.ops.some((op) => op.kind === 'delta')
 		)
 	);
@@ -186,7 +187,7 @@
 				...scriptCharacters
 					.filter((c) => c.type === 'fabled' || c.type === 'loric')
 					.map((c) => c.id),
-				...game.ruleCharacters,
+				...ruleCharacterIds(game),
 				...setupRules.map((c) => c.id),
 				...rulesSeen
 			])
@@ -210,7 +211,7 @@
 	function toggle(character: Character) {
 		const id = character.id;
 		if (character.type === 'fabled' || character.type === 'loric') {
-			if (game.ruleCharacters.includes(id))
+			if (ruleCharacterIds(game).includes(id))
 				rulesOff = rulesOff.includes(id) ? rulesOff.filter((r) => r !== id) : [...rulesOff, id];
 			else rulesOn = rulesOn.includes(id) ? rulesOn.filter((r) => r !== id) : [...rulesOn, id];
 			if (!rulesSeen.includes(id)) rulesSeen = [...rulesSeen, id];

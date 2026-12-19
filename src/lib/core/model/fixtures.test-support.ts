@@ -3,6 +3,7 @@
  * helper to run commands. Node only (reads static/data), so excluded from the Worker build.
  */
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
+import type { GameRule } from '#lib/core/model/game-rule.ts';
 import {
 	createGame,
 	dispatch,
@@ -218,3 +219,8 @@ export function castWith(options: { script?: Script; characters?: CharacterLooku
  * steps run in order.
  */
 export const castGame = castWith();
+
+/** Fabled and Loric in play, as the rules a game keeps for them (M103), for a test's game. */
+export function inPlayRules(ids: readonly string[]): GameRule[] {
+	return ids.map((id) => ({ id, name: id, group: 'fabled', setup: {} }));
+}

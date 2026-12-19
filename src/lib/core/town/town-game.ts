@@ -41,7 +41,6 @@ export function townGame(
 			})
 		),
 		seating: seats.map((s) => s.seatId),
-		ruleCharacters: [],
 		bluffs: [],
 		bluffNames: [],
 		fakeEvilInfo: {},

@@ -20,6 +20,13 @@ import {
 	parseSavedFeedback,
 	savedFeedback
 } from '../../../src/lib/core/feedback/index.ts';
+import {
+	keyText,
+	MAX_KEYS,
+	storedScopes,
+	type AccountKey,
+	type KeyScope
+} from '../../../src/lib/features/account/account-keys.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import type { AccountEnv } from '../objects.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
@@ -142,6 +149,15 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			CREATE INDEX IF NOT EXISTS doc_seq_by_seq ON doc_seq (seq);
 			-- Documents saved before the counter existed count as changed at 1.
 			INSERT OR IGNORE INTO doc_seq (kind, id, seq) SELECT kind, id, 1 FROM doc;
+			-- Account keys (account-keys.ts): only a hash of each key's secret is kept.
+			CREATE TABLE IF NOT EXISTS api_key (
+				id TEXT PRIMARY KEY,
+				name TEXT NOT NULL,
+				scopes TEXT NOT NULL,
+				secret_hash TEXT NOT NULL,
+				created_at INTEGER NOT NULL,
+				last_used_at INTEGER
+			);
 			-- Settings profiles were removed (Trevor, 2026-11-09); one 'settings' document replaced them.
 			DELETE FROM doc_seq WHERE kind = 'settings-profile';
 			DELETE FROM doc WHERE kind = 'settings-profile';
@@ -398,6 +414,76 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				...(row.city ? { city: row.city } : {}),
 				...(row.country ? { country: row.country } : {})
 			}));
+	}
+
+	/** Makes a key; its text is returned only now. Undefined when the account has MAX_KEYS. */
+	async createKey(
+		name: string,
+		scopes: KeyScope[],
+		now: number
+	): Promise<{ key: string; info: AccountKey } | undefined> {
+		if (!this.user()) return undefined;
+		const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM api_key').one().n;
+		if (count >= MAX_KEYS) return undefined;
+		const keyId = randomToken(9);
+		const secret = randomToken();
+		this.sql.exec(
+			'INSERT INTO api_key (id, name, scopes, secret_hash, created_at) VALUES (?, ?, ?, ?, ?)',
+			keyId,
+			name,
+			scopes.join(','),
+			await sha256(`key:${secret}`),
+			now
+		);
+		return {
+			key: keyText({ accountId: this.accountId(), keyId, secret }),
+			info: { id: keyId, name, scopes, createdAt: now, lastUsedAt: null }
+		};
+	}
+
+	async listKeys(): Promise<AccountKey[]> {
+		return this.sql
+			.exec<{
+				id: string;
+				name: string;
+				scopes: string;
+				created_at: number;
+				last_used_at: number | null;
+			}>('SELECT id, name, scopes, created_at, last_used_at FROM api_key ORDER BY created_at')
+			.toArray()
+			.map((row) => ({
+				id: row.id,
+				name: row.name,
+				scopes: storedScopes(row.scopes),
+				createdAt: row.created_at,
+				lastUsedAt: row.last_used_at
+			}));
+	}
+
+	/** Whether there was such a key. It stops working at once. */
+	async revokeKey(id: string): Promise<boolean> {
+		return this.sql.exec('DELETE FROM api_key WHERE id = ?', id).rowsWritten > 0;
+	}
+
+	/** The account and the key's scopes, or undefined when the key isn't (or no longer) valid. */
+	async checkKey(
+		keyId: string,
+		secret: string,
+		now: number
+	): Promise<{ user: User; scopes: KeyScope[] } | undefined> {
+		const user = this.user();
+		if (!user) return undefined;
+		const row = this.sql
+			.exec<{ scopes: string; secret_hash: string; last_used_at: number | null }>(
+				'SELECT scopes, secret_hash, last_used_at FROM api_key WHERE id = ?',
+				keyId
+			)
+			.toArray()[0];
+		if (!row || !sameHash(row.secret_hash, await sha256(`key:${secret}`))) return undefined;
+		if (row.last_used_at === null || now - row.last_used_at > SEEN_GRANULARITY_MS) {
+			this.sql.exec('UPDATE api_key SET last_used_at = ? WHERE id = ?', now, keyId);
+		}
+		return { user, scopes: storedScopes(row.scopes) };
 	}
 
 	async endSession(id: string): Promise<void> {

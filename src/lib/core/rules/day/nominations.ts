@@ -5,6 +5,7 @@
  * a dead nominator). Special rules that act on a nomination read them from here.
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { AfterDeath } from '#lib/core/data/parts/after-death.ts';
 import type {
@@ -60,7 +61,7 @@ export function storytellerNominee(game: Game, characters: CharacterLookup): boo
 		)
 	)
 		return true;
-	const ids = new Set<CharacterId>(game.ruleCharacters);
+	const ids = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const entry of game.script.entries)
 		ids.add(entry.kind === 'official' ? entry.id : entry.character.id);
 	for (const seatId of game.seating) {
@@ -394,7 +395,7 @@ export function nomineeChooses(game: Game, characters: CharacterLookup): Charact
 			? [id]
 			: [];
 	});
-	return [...new Set([...game.ruleCharacters.filter(chooses), ...seated])];
+	return [...new Set([...ruleCharacterIds(game).filter(chooses), ...seated])];
 }
 
 /**
@@ -532,7 +533,7 @@ export function storytellerNominates(game: Game, characters: CharacterLookup): C
 		const id = trueCharacter(game, seatId, characters);
 		return id !== undefined && only(id) && abilityState(game, seatId, characters).works ? [id] : [];
 	});
-	return [...new Set([...game.ruleCharacters.filter(only), ...seated])];
+	return [...new Set([...ruleCharacterIds(game).filter(only), ...seated])];
 }
 
 /**

@@ -246,19 +246,31 @@ export function workshopItemHref(id: string): string {
 /** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
 export type WorkshopAction = 'download' | 'file' | 'favourite' | 'remove' | 'hide';
 
-/** The path of one item, or of one of its actions. */
-export function itemPath(id: string, action?: WorkshopAction): string {
-	return `${WORKSHOP_LIST_API}/${id}${action ? `/${action}` : ''}`;
+/** A path below an item: what it does and, for a download or a look, which version. */
+export interface ItemTarget {
+	id: string;
+	action?: WorkshopAction;
+	/** One kept version's file rather than the newest (version locking, Trevor 2026-12-18). */
+	version?: number;
 }
 
-/** The item id and action a path names, for the Worker; undefined for any other path. */
-export function parseItemPath(path: string): { id: string; action?: WorkshopAction } | undefined {
+/** The path of one item, or of one of its actions; a version only goes with a download or file. */
+export function itemPath(id: string, action?: WorkshopAction, version?: number): string {
+	const at = version !== undefined && (action === 'download' || action === 'file');
+	return `${WORKSHOP_LIST_API}/${id}${at ? `/versions/${version}` : ''}${action ? `/${action}` : ''}`;
+}
+
+/** The item id, action and version a path names, for the Worker; undefined for any other path. */
+export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/(download|file|favourite|remove|hide))?$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file)|(?:\/(download|file|favourite|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
-	const action = match[2] as WorkshopAction | undefined;
+	if (match[2]) {
+		return { id: match[1], action: match[3] as WorkshopAction, version: Number(match[2]) };
+	}
+	const action = match[4] as WorkshopAction | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
 }
 
@@ -268,10 +280,17 @@ export function parseItemPath(path: string): { id: string; action?: WorkshopActi
  */
 export const GAME_OPTIONAL_KINDS: readonly WorkshopKind[] = ['background', 'sound-pack', 'laurel'];
 
-/** Plain text of at most `max` characters, trimmed; undefined when it isn't text. */
+/**
+ * Characters that change how text reads without showing: direction overrides and isolates,
+ * and zero-width ones. A name with them could pass for another item's or another author's
+ * (security review W8, 2026-12-18), so item text never keeps them.
+ */
+const HIDDEN_CHARACTERS = /[\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+
+/** Plain text of at most `max` characters, without hidden characters, trimmed; undefined when it isn't text. */
 function text(value: unknown, max: number): string | undefined {
 	if (typeof value !== 'string') return undefined;
-	const trimmed = value.trim();
+	const trimmed = value.replace(HIDDEN_CHARACTERS, '').trim();
 	return trimmed.length <= max ? trimmed : undefined;
 }
 

@@ -5,6 +5,7 @@
  * the whole-game tests; the step names and icons stay with the board (refactor review G1).
  */
 import { isSeatable } from '#lib/core/data/character-type.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { DeadKeepAbilities } from '#lib/core/data/character-rules.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
@@ -68,7 +69,7 @@ export function boardNightSteps(
 	const inPlay: Character[] = [];
 	for (const id of [
 		...game.seating.map((s) => game.seats[s].characterId),
-		...game.ruleCharacters
+		...ruleCharacterIds(game)
 	]) {
 		const c = id ? characters.get(id) : undefined;
 		if (c) inPlay.push(c);

@@ -4,6 +4,7 @@
  * editing a game changes its record.
  */
 import type { Alignment, CharacterId, GameData } from '#lib/core/data/index.ts';
+import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { applyEvent, type SavedGame } from '#lib/core/engine/index.ts';
 import {
 	alignmentOf,
@@ -123,7 +124,7 @@ export function deriveGameRecord(
 	start ??= end;
 	hold(end);
 
-	const mentioned = new Set<CharacterId>(game.ruleCharacters);
+	const mentioned = new Set<CharacterId>(ruleCharacterIds(game));
 	for (const c of [...start.values(), ...end.values(), ...[...held.values()].flat()]) {
 		mentioned.add(c.characterId);
 	}
@@ -157,7 +158,7 @@ export function deriveGameRecord(
 				...(seat.dead && diedOnDay.has(seatId) ? { diedOnDay: diedOnDay.get(seatId) } : {})
 			};
 		}),
-		ruleCharacters: [...game.ruleCharacters],
+		ruleCharacters: [...ruleCharacterIds(game)],
 		dayLog: [...game.pastDays, game.today].map((log, day) => recordDay(log, day)),
 		characters: named
 	};

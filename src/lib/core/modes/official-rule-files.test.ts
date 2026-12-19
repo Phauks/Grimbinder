@@ -4,7 +4,7 @@
  * source as the Fabled or Loric in play is today.
  */
 import { describe, expect, it } from 'vitest';
-import { castGame, gameData } from '#lib/core/model/fixtures.test-support.ts';
+import { castGame, gameData, inPlayRules } from '#lib/core/model/fixtures.test-support.ts';
 import { ruleSources } from '#lib/core/rules/rule-sources.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import type { Character } from '#lib/core/data/types.ts';
@@ -53,11 +53,11 @@ describe('official Fabled and Loric as rule files', () => {
 		const withRules = files.filter((f) => f.rules);
 		expect(withRules.length).toBeGreaterThan(0);
 		const asCharacters = ruleSources(
-			{ ...session.game, ruleCharacters: withRules.map((f) => f.id) },
+			{ ...session.game, rules: inPlayRules(withRules.map((f) => f.id)) },
 			characters,
 			[]
 		);
-		const asFiles = ruleSources({ ...session.game, ruleCharacters: [] }, characters, withRules);
+		const asFiles = ruleSources({ ...session.game, rules: [] }, characters, withRules);
 		expect(asFiles.map(({ id, name, rules }) => ({ id, name, rules }))).toEqual(
 			asCharacters.map(({ id, name, rules }) => ({ id, name, rules }))
 		);
