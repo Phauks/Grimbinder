@@ -124,7 +124,7 @@ export const REMINDERS_DECIDERS: Deciders<
 		const reminder: Reminder = reminderFrom(game, command.reminder);
 		const look = startLook(game, reminder, command.tokenId, command.look);
 		checkReminder(game, reminder, ctx, warn);
-		warnIfNotRuleReminder(reminder, ctx, warn);
+		warnIfNotRuleReminder(game, reminder, ctx, warn);
 		return [
 			{
 				type: 'RuleReminderAdded',
@@ -143,7 +143,7 @@ export const REMINDERS_DECIDERS: Deciders<
 			return [];
 		}
 		const reminder = heldReminder(game, from, command.reminderId);
-		warnIfNotRuleReminder(reminder, ctx, warn);
+		warnIfNotRuleReminder(game, reminder, ctx, warn);
 		return [
 			{
 				type: 'ReminderMovedToRuleCharacter',

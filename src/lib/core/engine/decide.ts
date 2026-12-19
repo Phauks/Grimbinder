@@ -13,6 +13,7 @@ import type { Game } from '#lib/core/model/index.ts';
 import { ruleOfCharacter } from '#lib/core/model/game-rule.ts';
 import { afterExecutionTokens } from '#lib/core/rules/reminders/after-execution.ts';
 import { startingRuleCharacters } from '#lib/core/data/script-rules.ts';
+import { typeIsRule } from '#lib/core/model/selectors.ts';
 import type { Command, CommandOf, CommandType } from './commands.ts';
 import type { EngineContext } from './context.ts';
 import type { GameEvent } from './events.ts';
@@ -234,8 +235,8 @@ function startingRules(command: CommandOf<'CreateGame'>, ctx: EngineContext): Ch
 	const ids = [...new Set(command.ruleCharacters)];
 	for (const id of ids) {
 		const character = characterOf(ctx, id);
-		if (character.type !== 'fabled' && character.type !== 'loric') {
-			refuse('not-rule-character', `${character.name} is not a Fabled or Loric`);
+		if (!typeIsRule(command, character.type)) {
+			refuse('not-rule-character', `${character.name} is not one of the game's rule characters`);
 		}
 	}
 	return ids;
