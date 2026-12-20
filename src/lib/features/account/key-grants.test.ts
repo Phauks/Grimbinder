@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { grantable, grantsOf, scopesOf, summarise } from './key-grants.ts';
+import { grantable, grantsOf, scopesOf, summarise, switchHeld, switchOn } from './key-grants.ts';
 
 describe('API key grants', () => {
 	it('round-trips scopes through the switches', () => {
-		const scopes = [
-			'workshop.items:read',
-			'library:read',
-			'workshop.items:write',
-			'workshop.versions:write'
-		] as const;
+		const scopes = ['workshop.pages:read', 'library:read', 'workshop.items:write'] as const;
 		expect(scopesOf(grantsOf(scopes))).toEqual([
-			'workshop.items:read',
+			'workshop.pages:read',
 			'library:read',
-			'workshop.items:write',
-			'workshop.versions:write'
+			'workshop.items:write'
 		]);
 	});
 
@@ -22,6 +16,19 @@ describe('API key grants', () => {
 		grants.library.all.write = true;
 		grants.library.parts.scripts.write = true;
 		expect(scopesOf(grants)).toEqual(['library:write']);
+	});
+
+	it('lets Write stand for the Read beside it', () => {
+		const grants = grantsOf([]);
+		grants.workshop.parts.items.read = true;
+		grants.workshop.parts.items.write = true;
+		expect(scopesOf(grants)).toEqual(['workshop.items:write']);
+		expect(switchOn(grants, 'workshop', 'items', 'read')).toBe(true);
+		expect(switchHeld(grants, 'workshop', 'items', 'read')).toBe(true);
+		expect(switchHeld(grants, 'workshop', 'items', 'write')).toBe(false);
+		grants.library.all.write = true;
+		expect(switchHeld(grants, 'library', undefined, 'read')).toBe(true);
+		expect(switchOn(grants, 'library', 'scripts', 'read')).toBe(true);
 	});
 
 	it('grants nothing on categories the server does not serve yet', () => {
@@ -34,9 +41,9 @@ describe('API key grants', () => {
 	});
 
 	it('summarises a key by category', () => {
-		expect(summarise(['workshop.items:read', 'workshop:write', 'library.scripts:read'])).toEqual([
-			{ area: 'workshop', read: ['items'], write: 'all' },
-			{ area: 'library', read: ['scripts'], write: [] }
+		expect(summarise(['workshop:write', 'library.scripts:read', 'library.games:write'])).toEqual([
+			{ area: 'workshop', read: [], write: 'all' },
+			{ area: 'library', read: ['scripts'], write: ['games'] }
 		]);
 	});
 });

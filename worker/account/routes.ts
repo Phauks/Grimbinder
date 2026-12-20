@@ -41,21 +41,20 @@ import {
 } from '../../src/lib/features/account/account-protocol.ts';
 import {
 	bearerKey,
-	DEFAULT_EXPIRY,
-	expiryTime,
 	LIBRARY_PARTS,
 	parseKey,
 	partScope,
-	readExpiry,
 	readItems,
 	readKeyName,
+	readKeyTimes,
 	readScopes,
 	scopesAllow,
 	type CreateKeyResponse,
-	type KeyExpiry,
+	type KeyRequest,
 	type KeyScope,
 	type KeysResponse
 } from '../../src/lib/features/account/account-keys.ts';
+import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
 import { BRAND } from '../../src/lib/core/brand.ts';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import {
@@ -206,7 +205,11 @@ export type Requester = {
 	workshopItems: readonly string[] | null;
 };
 
-/** Whether the requester may do `need`, a part's scope such as 'workshop.items:write'. */
+/**
+ * Whether the requester may do `need`, a part's scope such as 'workshop.items:write'. For the
+ * Workshop's routes, which use it once they take API keys.
+ * @public
+ */
 export function requesterMay(requester: Requester, need: KeyScope): boolean {
 	return requester.scopes === 'all' || scopesAllow(requester.scopes, need);
 }
@@ -253,7 +256,12 @@ export async function getRequester(
 	} catch {
 		return undefined;
 	}
-	const found = await stub.checkKey(parts.keyId, parts.secret, Date.now());
+	const found = await stub.checkKey(
+		parts.keyId,
+		parts.secret,
+		Date.now(),
+		request.headers.get('CF-Connecting-IP')
+	);
 	if (!found || !scopesAllow(found.scopes, need)) return undefined;
 	return {
 		userId: parts.accountId,
@@ -285,9 +293,8 @@ async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 				: 'This key is not valid, or cannot read this part of the Library.'
 		);
 	}
-	// A key that can't read gets no document back, not even the server's copy after a clash.
-	const canRead = requesterMay(requester, partScope('library', part, 'read'));
-	return handleDocs(request, userStub(env, requester.userId), kind, docs[2], canRead);
+	// Write includes read, so a writer may have the server's copy back after a clash.
+	return handleDocs(request, userStub(env, requester.userId), kind, docs[2]);
 }
 
 /** `GET /api/account/docs/<kind>` and `PUT /api/account/docs/<kind>/<id>`. */
@@ -295,8 +302,7 @@ async function handleDocs(
 	request: Request,
 	user: DurableObjectStub<AccountUser>,
 	kind: DocKind,
-	id: string | undefined,
-	canRead = true
+	id: string | undefined
 ): Promise<Response> {
 	const method = request.method;
 	if (!id && method === 'GET') return json({ docs: await user.listDocs(kind) });
@@ -318,10 +324,7 @@ async function handleDocs(
 			deleted,
 			Date.now()
 		)) as unknown as PutResult;
-		if (result.ok || result.reason === 'conflict') {
-			const doc = canRead ? result.doc : { ...result.doc, body: undefined };
-			return json(doc, result.ok ? 200 : 409);
-		}
+		if (result.ok || result.reason === 'conflict') return json(result.doc, result.ok ? 200 : 409);
 		return fail(
 			413,
 			result.reason === 'too-large' ? 'This is too large to save.' : 'Your profile is full.'
@@ -330,22 +333,24 @@ async function handleDocs(
 	return fail(404, 'Not found');
 }
 
-/** A key's name, scopes, Workshop items and expiry as sent; `expires` may be left out. */
+/** A key as sent: undefined when any part of it can't be. */
 function readKeyRequest(
-	body: Record<string, unknown> | undefined
-):
-	| { name: string; scopes: KeyScope[]; items: string[] | null; expires: KeyExpiry | undefined }
-	| undefined {
+	body: Record<string, unknown> | undefined,
+	now: number
+): KeyRequest | undefined {
 	const name = readKeyName(body?.name);
 	const scopes = readScopes(body?.scopes);
 	const items = readItems(body?.items === undefined ? null : body.items);
-	const expires = body?.expires === undefined ? undefined : readExpiry(body.expires);
-	if (!name || !scopes || items === undefined) return undefined;
-	if (body?.expires !== undefined && !expires) return undefined;
-	return { name, scopes, items, expires };
+	const addresses = readAddresses(body?.addresses);
+	const times = readKeyTimes(body?.startsAt ?? null, body?.expiresAt ?? null, now);
+	if (!name || !scopes || items === undefined || addresses === undefined || !times) {
+		return undefined;
+	}
+	return { name, scopes, items, addresses, ...times };
 }
 
-const BAD_KEY = 'An API key needs a name and at least one permission.';
+const BAD_KEY =
+	'An API key needs a name, at least one permission, an end after its start, and addresses written as ranges.';
 
 /** `/api/account/keys`: a signed-in session only, never a key. */
 async function handleKeys(
@@ -359,15 +364,9 @@ async function handleKeys(
 		return json({ keys: await user.listKeys(now) } satisfies KeysResponse);
 	}
 	if (path === '/api/account/keys' && method === 'POST') {
-		const asked = readKeyRequest(await readBody(request, 10_000));
+		const asked = readKeyRequest(await readBody(request, 10_000), now);
 		if (!asked) return fail(400, BAD_KEY);
-		const made = await user.createKey(
-			asked.name,
-			asked.scopes,
-			asked.items,
-			expiryTime(asked.expires ?? DEFAULT_EXPIRY, now),
-			now
-		);
+		const made = await user.createKey(asked, now);
 		if (!made) return fail(409, 'You have as many API keys as you can. Revoke one first.');
 		return json(made satisfies CreateKeyResponse);
 	}
@@ -376,16 +375,9 @@ async function handleKeys(
 		return (await user.revokeKey(one[1])) ? json({ ok: true }) : fail(404, 'No such key.');
 	}
 	if (one && !one[2] && method === 'PUT') {
-		const asked = readKeyRequest(await readBody(request, 10_000));
+		const asked = readKeyRequest(await readBody(request, 10_000), now);
 		if (!asked) return fail(400, BAD_KEY);
-		const changed = await user.updateKey(
-			one[1],
-			asked.name,
-			asked.scopes,
-			asked.items,
-			asked.expires && expiryTime(asked.expires, now),
-			now
-		);
+		const changed = await user.updateKey(one[1], asked, now);
 		return changed ? json({ info: changed }) : fail(404, 'No such key.');
 	}
 	return undefined;
