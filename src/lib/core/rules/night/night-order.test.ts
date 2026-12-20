@@ -116,8 +116,34 @@ describe('the 7+ player rule', () => {
 	});
 
 	it('every bundled game has a team that learns itself', () => {
-		expect(noTeamInfo(undefined)).toEqual({ teamInfoFrom: 7 });
-		expect(noTeamInfo({ meta: { ruleset: 'werewolf' } })).toEqual({ teamInfoFrom: 0 });
+		expect(noTeamInfo(undefined)).toMatchObject({ teamInfoFrom: 7 });
+		expect(noTeamInfo({ meta: { ruleset: 'werewolf' } })).toMatchObject({ teamInfoFrom: 0 });
+	});
+
+	// G2 (Dec 19 2026 review): a game's own types learn their team in steps of their own.
+	it("names each game's own team info steps, one per informed group", () => {
+		const ids = (ruleset?: string) =>
+			noTeamInfo(ruleset ? { meta: { ruleset } } : undefined).teamInfo?.map((s) => s.id);
+		expect(ids()).toEqual(['minioninfo', 'demoninfo']);
+		expect(ids('werewolf')).toEqual(['werewolfinfo']);
+		expect(ids('mafia')).toEqual(['mafiosoinfo']);
+		// Ultimate Werewolf's Werewolf team wakes with the Werewolves; its Vampires on their own.
+		expect(ids('ultimate-werewolf')).toEqual(['werewolfinfo', 'vampireinfo']);
+	});
+
+	it("puts a game's own team info step where Minion info goes, in its words", () => {
+		const steps = order({
+			inPlay: [],
+			players: 6,
+			...noTeamInfo({ meta: { ruleset: 'werewolf' } })
+		}).steps;
+		expect(steps.map((s) => s.id)).toEqual(['dusk', 'werewolfinfo', 'dawn']);
+		expect(steps[1]).toMatchObject({
+			kind: 'marker',
+			title: 'Werewolf info',
+			team: 'evil',
+			reminder: 'Wake the Werewolves together. Show them who is on their team.'
+		});
 	});
 
 	it('keeps them below 7 in a game whose team learns itself at any number', () => {

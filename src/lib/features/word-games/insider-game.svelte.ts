@@ -3,19 +3,9 @@
  * so a reload carries on where it was, the clock included, and New game offers the same
  * players again. A record in another format reads as none (never migrated, Trevor 2026-11-10).
  */
-import {
-	readInsider,
-	startInsider,
-	type InsiderGame,
-	type InsiderSetup
-} from '#lib/core/word-games/insider.ts';
+import { readInsider, startInsider, type InsiderSetup } from '#lib/core/word-games/insider.ts';
 import { insiderResult } from '#lib/features/history/table-games.ts';
-import { stampTablePlay } from '#lib/features/history/table-plays.ts';
-import { keepOnEnd } from '#lib/features/history/table-records.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
-
-const GAME_KEY = 'grim-games:insider-game:v1';
-const SETUP_KEY = 'grim-games:insider-setup:v1';
+import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 
 const DEFAULT_SETUP: InsiderSetup = { players: [], list: 'food', seconds: 300 };
 
@@ -32,31 +22,10 @@ function readSetup(raw: unknown): InsiderSetup {
 	};
 }
 
-class InsiderStore {
-	#game = $state.raw<InsiderGame | undefined>(readInsider(readStored(GAME_KEY)));
-
-	get game(): InsiderGame | undefined {
-		return this.#game;
-	}
-
-	/** The setup New game last started, for the next one. */
-	lastSetup(): InsiderSetup {
-		return readSetup(readStored(SETUP_KEY));
-	}
-
-	start(setup: InsiderSetup): void {
-		writeStored(SETUP_KEY, setup);
-		this.set(startInsider(setup));
-	}
-
-	set(game: InsiderGame | undefined): void {
-		// A round that ends here goes into History (Trevor, 2026-12-18).
-		keepOnEnd(this.#game, game, insiderResult);
-		// Still going, it is the device's Last game and in Join game.
-		stampTablePlay('insider', game, insiderResult);
-		this.#game = game;
-		writeStored(GAME_KEY, game);
-	}
-}
-
-export const insider = new InsiderStore();
+export const insider = new TableStore({
+	id: 'insider',
+	read: readInsider,
+	readSetup,
+	start: startInsider,
+	result: insiderResult
+});

@@ -53,6 +53,13 @@ import {
 } from '#lib/core/rules/setup/teensyville.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoFrom, teamLearnsItself } from '#lib/core/data/ruleset/ports.ts';
+import {
+	CLOCKTOWER_TEAM_INFO,
+	teamInfoStep,
+	teamInfoSteps,
+	teamInfoWords,
+	type TeamInfoStep
+} from './team-info.ts';
 
 export interface NightOrderInput {
 	night: Night;
@@ -89,6 +96,11 @@ export interface NightOrderInput {
 	 * Clocktower's 7 when not given.
 	 */
 	teamInfoFrom?: number;
+	/**
+	 * The game's first-night team info steps (`teamInfoSteps`); Clocktower's Minion info and Demon
+	 * info when not given.
+	 */
+	teamInfo?: readonly TeamInfoStep[];
 }
 
 /** Why a step is where it is. */
@@ -101,8 +113,10 @@ export interface NightStep {
 	kind: 'marker' | 'character' | 'custom';
 	/** For character steps, and custom steps about a character. */
 	character?: Character;
-	/** For custom steps: the Storyteller's heading. */
+	/** For custom steps: the Storyteller's heading; for a game's own team info step, its name. */
 	title?: string;
+	/** On a team info step: the alignment whose players learn each other (`team-info.ts`). */
+	team?: string;
 	/** Set when a Storyteller override changed or added this step. */
 	overridden?: 'edited' | 'moved' | 'added';
 	/** What to do: the character's night reminder, or our text for a marker step. */
@@ -193,25 +207,20 @@ export const MARKER_TEXT: Record<NightMarker, { name: string; first: string; oth
 		first: 'Everyone closes their eyes. Night begins.',
 		other: 'Everyone closes their eyes. Night begins.'
 	},
-	// One sentence per thing to do, each card on its own line (Trevor, 2026-11-06: "wake demon,
-	// show them minions, and three characters are the steps"; their cards go on those lines in EvilInfoCards).
-	minioninfo: {
-		name: 'Minion info',
-		first: 'Wake the Minions together. Show them the Demon. Show them the other Minions.',
-		other: 'Wake the Minions together. Show them the Demon. Show them the other Minions.'
-	},
-	demoninfo: {
-		name: 'Demon info',
-		first:
-			'Wake the Demon. Show them their Minions. Show them 3 good characters not in play as bluffs.',
-		other: 'Wake the Demon. Show them their Minions.'
-	},
+	// Clocktower's team info steps' own words (team-info.ts).
+	minioninfo: ownTeamText('minioninfo'),
+	demoninfo: ownTeamText('demoninfo'),
 	dawn: {
 		name: 'Dawn',
 		first: 'Night ends. Wake everyone for the first day.',
 		other: 'Night ends. Wake everyone and announce who died.'
 	}
 };
+
+function ownTeamText(id: string): { name: string; first: string; other: string } {
+	const step = teamInfoStep(CLOCKTOWER_TEAM_INFO, id);
+	return { name: step?.name ?? id, first: step?.first ?? '', other: step?.other ?? '' };
+}
 
 const MARKER_IDS: readonly string[] = NIGHT_MARKERS;
 export function isNightMarker(id: string): id is NightMarker {
@@ -389,22 +398,22 @@ function placeByAbility(
 }
 
 /** The standard order (no custom `_meta` order) for the given steps. */
-function standardOrder(
-	input: NightOrderInput,
-	wanted: readonly Character[],
-	markers: NightMarker[]
-) {
+function standardOrder(input: NightOrderInput, wanted: readonly Character[], markers: string[]) {
 	const { night, sheet } = input;
 	const list = night === 'first' ? sheet.firstNight : sheet.otherNight;
 	const known = [...(input.official?.values() ?? []), ...wanted];
 	const positions = sheetPositions(sheetWithOwnPlaces(list, night, known));
 	const dawnPos = positions.get('dawn') ?? Infinity;
+	// A game's own team info step, which TPI's sheet doesn't list, goes where Minion info does.
+	const teamPos = positions.get('minioninfo') ?? -Infinity;
 	const candidates: Candidate[] = [];
 	let seq = 0;
 	for (const marker of markers) {
 		candidates.push({
 			id: marker,
-			pos: positions.get(marker) ?? (marker === 'dusk' ? -Infinity : dawnPos),
+			pos:
+				positions.get(marker) ??
+				(marker === 'dusk' ? -Infinity : marker === 'dawn' ? dawnPos : teamPos),
 			rank: marker === 'dawn' ? 2 : 0,
 			seq: seq++,
 			placement: 'marker',
@@ -463,11 +472,12 @@ export function actsTonight(character: Character, night: Night): boolean {
  */
 export function noTeamInfo(
 	script: { meta?: { ruleset?: string } } | undefined
-): Pick<NightOrderInput, 'noTeamInfo' | 'teamInfoFrom'> {
+): Pick<NightOrderInput, 'noTeamInfo' | 'teamInfoFrom' | 'teamInfo'> {
 	const ruleset = rulesetOf(script);
-	return teamLearnsItself(ruleset)
-		? { teamInfoFrom: teamInfoFrom(ruleset) }
-		: { noTeamInfo: { game: ruleset.name } };
+	const teamInfo = teamInfoSteps(ruleset);
+	return teamLearnsItself(ruleset) && teamInfo.length > 0
+		? { teamInfoFrom: teamInfoFrom(ruleset), teamInfo }
+		: { noTeamInfo: { game: ruleset.name }, teamInfo };
 }
 
 export function nightOrder(input: NightOrderInput): NightOrder {
@@ -477,21 +487,20 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 	const custom = input.customOrder?.length ? input.customOrder : undefined;
 	const customIds = new Set(custom);
 
-	const markers: NightMarker[] = ['dusk'];
+	const team = input.teamInfo ?? CLOCKTOWER_TEAM_INFO;
+	const teamIds = team.map((s) => s.id);
+	const markers: string[] = ['dusk'];
 	if (night === 'first') {
 		const removedBy = input.wholeSheet ? undefined : evilTeamInfoRemovedBy(input.inPlay);
-		if (input.noTeamInfo) {
-			const reason = `${input.noTeamInfo.game}: no team learns its own players.`;
-			omitted.push({ id: 'minioninfo', reason }, { id: 'demoninfo', reason });
-		} else if (removedBy) {
-			const reason = `${removedBy.name}: no Minion or Demon info.`;
-			omitted.push({ id: 'minioninfo', reason }, { id: 'demoninfo', reason });
-		} else if (hasEvilTeamInfo(input.players, input.inPlay, input.teamInfoFrom))
-			markers.push('minioninfo', 'demoninfo');
+		const leftOut = (reason: string) => omitted.push(...teamIds.map((id) => ({ id, reason })));
+		const none = `no ${teamInfoWords(team)}`;
+		if (input.noTeamInfo) leftOut(`${input.noTeamInfo.game}: no team learns its own players.`);
+		else if (removedBy) leftOut(`${removedBy.name}: ${none}.`);
+		else if (hasEvilTeamInfo(input.players, input.inPlay, input.teamInfoFrom))
+			markers.push(...teamIds);
 		else {
 			const from = input.teamInfoFrom ?? EVIL_INFO_MIN_PLAYERS;
-			const reason = `Fewer than ${from} players (${input.players}): no Minion or Demon info.`;
-			omitted.push({ id: 'minioninfo', reason }, { id: 'demoninfo', reason });
+			leftOut(`Fewer than ${from} players (${input.players}): ${none}.`);
 		}
 	}
 	markers.push('dawn');
@@ -548,11 +557,15 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 	let steps = ordered.map((candidate): NightStep => {
 		const afterDawn = false;
 		if (!candidate.character) {
-			const marker = candidate.id as NightMarker;
+			const marker = candidate.id;
+			const own = teamInfoStep(team, marker);
+			const text = isNightMarker(marker) ? MARKER_TEXT[marker] : own;
 			return {
 				id: marker,
 				kind: 'marker',
-				reminder: MARKER_TEXT[marker][night],
+				...(own && !isNightMarker(marker) ? { title: own.name } : {}),
+				...(own ? { team: own.alignment } : {}),
+				reminder: text?.[night],
 				afterDawn,
 				placement: custom && customIds.has(marker) ? 'custom-order' : 'marker',
 				notes: [
@@ -661,7 +674,7 @@ function applyNightOverrides(
  * note for this step, after its name (the Poppy Grower, Magician, Lunatic, Toymaker,
  * Summoner, Snitch).
  */
-function markerNotes(marker: NightMarker, inPlay: readonly Character[]): string[] {
+function markerNotes(marker: string, inPlay: readonly Character[]): string[] {
 	if (marker !== 'minioninfo' && marker !== 'demoninfo') return [];
 	return uniqueById(inPlay).flatMap((c) => {
 		const note = rulesOfCharacter(c)?.evilInfo?.notes?.[marker];

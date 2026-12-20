@@ -6,7 +6,9 @@
  */
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game } from '#lib/core/model/types.ts';
-import { MARKER_TEXT, type NightStep } from './night-order.ts';
+import { MARKER_TEXT, isNightMarker, type NightStep } from './night-order.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { teamInfoSteps, teamInfoWords, type TeamInfoStep } from './team-info.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
@@ -28,20 +30,28 @@ export function withLateEvilInfoSteps<T extends NightStep>(
 	night: Night
 ): (T | NightStep)[] {
 	if (night === 'first') return [...steps];
-	if (steps.some((s) => s.id === 'minioninfo' || s.id === 'demoninfo')) return [...steps];
+	const team = teamInfoSteps(rulesetOf(game.script));
+	if (team.length === 0 || steps.some((s) => team.some((t) => t.id === s.id))) return [...steps];
 	const by = wokenBy(game, characters);
 	if (!by) return [...steps];
 	const name = characters.get(by)?.name ?? by;
-	const marker = (id: 'minioninfo' | 'demoninfo'): NightStep => ({
-		id,
+	const why = `${name}: its reminder is on, so the ${teamInfoWords(team)} steps happen tonight.`;
+	const marker = (step: TeamInfoStep): NightStep => ({
+		id: step.id,
 		kind: 'marker',
-		reminder: MARKER_TEXT[id].other,
+		...(isNightMarker(step.id) ? {} : { title: step.name }),
+		team: step.alignment,
+		reminder: isNightMarker(step.id) ? MARKER_TEXT[step.id].other : step.other,
 		afterDawn: false,
 		placement: 'marker',
-		notes: [`${name}: its reminder is on, so the Minions and Demon learn each other tonight.`]
+		notes: [
+			isNightMarker(step.id)
+				? `${name}: its reminder is on, so the Minions and Demon learn each other tonight.`
+				: why
+		]
 	});
 	const own = steps.findIndex((s) => s.id === by);
 	// Right after its own step, or after Dusk when it has none tonight.
 	const at = own >= 0 ? own + 1 : Math.max(steps.findIndex((s) => s.id === 'dusk') + 1, 0);
-	return [...steps.slice(0, at), marker('minioninfo'), marker('demoninfo'), ...steps.slice(at)];
+	return [...steps.slice(0, at), ...team.map(marker), ...steps.slice(at)];
 }

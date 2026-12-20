@@ -59,6 +59,15 @@ describe('isOrphan', () => {
 		expect(isOrphan(seat(), tb, characters)).toBe(false);
 	});
 
+	it('flags a Traveller in a game with no type that joins beyond the table (Werewolf)', () => {
+		const werewolf = {
+			...tb,
+			meta: { ...tb.meta, id: '_meta' as const, name: 'TB', ruleset: 'werewolf' }
+		};
+		expect(isOrphan(seat('gunslinger'), werewolf, characters)).toBe(true);
+		expect(recommendedTravellers(werewolf, characters)).toEqual([]);
+	});
+
 	// Trevor, 2026-10-23: a character a special rule put in play (+1) is not flagged.
 	it('does not flag a character a special rule put in play', () => {
 		const allowed = new Set(['zombuul']);

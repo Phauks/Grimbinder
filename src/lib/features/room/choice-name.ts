@@ -1,8 +1,7 @@
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { choiceLabel, type VoteChoice } from '#lib/core/sync/vote-choice.ts';
-import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
-import { gameOptions, isWordGame } from '#lib/features/modes/game-choice.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
+import { gameOptions } from '#lib/features/modes/game-choice.ts';
+import { tableGame } from '#lib/features/modes/table-games.ts';
 
 /** The names a ballot choice's parts are listed by: New game's own choices. */
 export interface ChoiceParts {
@@ -13,10 +12,12 @@ export interface ChoiceParts {
 
 /** A game's name on the ballot: a bundled game's own name, else as New game lists it. */
 export function gameName(id: string): string {
-	if (isWordGame(id)) return t(`word-games.${id}`);
-	const election = ELECTION_GAMES.find((g) => g.id === id);
-	if (election) return election.name;
-	return rulesetById(id)?.name ?? gameOptions().find((o) => o.value === id)?.label ?? id;
+	return (
+		tableGame(id)?.name ??
+		rulesetById(id)?.name ??
+		gameOptions().find((o) => o.value === id)?.label ??
+		id
+	);
 }
 
 /** Whether the ballot's choices are for more than one game. */
