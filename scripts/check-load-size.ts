@@ -21,7 +21,7 @@ export const LIMITS_KB: Readonly<Record<string, number>> = {
 	'/join': 740,
 	'/join/[code]': 740,
 	'/play': 740,
-	'/new': 755,
+	'/new': 725,
 	'/game/[gameId]': 1300
 };
 
