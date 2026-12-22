@@ -120,7 +120,7 @@
 	th {
 		overflow-wrap: break-word;
 		color: var(--on-surface-muted);
-		font-weight: normal;
+		font-weight: var(--text-weight);
 	}
 	.facts th {
 		width: 40%;

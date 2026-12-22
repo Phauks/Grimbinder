@@ -69,6 +69,8 @@ export const ICON_SLOTS = {
 	timer: { label: 'Timer', choices: ['ph:timer', 'ph:hourglass'] },
 	loading: { label: 'Loading', choices: ['ph:circle-notch', 'ph:spinner'] },
 	sound: { label: 'Sound', choices: ['ph:speaker-high', 'ph:bell'] },
+	/** Someone in the call muted on this device alone (Trevor, 2026-12-22). */
+	soundOff: { label: 'Muted for me', choices: ['ph:speaker-slash'] },
 	/** Call moderation (online play, Trevor 2026-12-17): the Storyteller's switches and a camera report. */
 	micOff: { label: 'Muted', choices: ['ph:microphone-slash'] },
 	cameraOff: { label: 'Camera off', choices: ['ph:video-camera-slash'] },

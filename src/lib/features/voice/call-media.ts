@@ -2,7 +2,6 @@
  * Opening this device's microphone and camera for the room's call, and saying plainly what went
  * wrong (online play). What each error means is in core/sync/call-devices.ts.
  */
-import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import {
 	callPlatform,
 	mediaProblem,
@@ -10,7 +9,25 @@ import {
 	type MediaProblem
 } from '#lib/core/sync/call-devices.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
+import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
+
+/** Why voice can't be used, in words. */
+export const UNAVAILABLE: Record<
+	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
+	string
+> = {
+	'not-set-up': 'Voice is not set up on this server.',
+	off: 'The Storyteller has not started voice.',
+	full: 'This call has no room for more spectators.',
+	budget: 'Voice and video are off for now: this month’s allowance is used up.'
+};
+
+/** Said to a browser that can't use the calls' one video format (core/sync/camera-codec.ts). */
+export const NO_CAMERAS =
+	'This browser can only use voice in calls. Update it to send and see cameras.';
+export const CAMERAS_OFF =
+	'Cameras are off for now: this month’s video allowance is nearly used up.';
 
 /** getUserMedia failed: why, and the error it threw. */
 export class MediaOpenError extends Error {
@@ -211,14 +228,3 @@ export function gathered(pc: RTCPeerConnection): Promise<void> {
 		setTimeout(done, GATHER_MS);
 	});
 }
-
-/** Why voice can't be used, in words, by the room's reason. */
-export const UNAVAILABLE: Record<
-	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
-	string
-> = {
-	'not-set-up': 'Voice is not set up on this server.',
-	off: 'The Storyteller has not started voice.',
-	full: 'This call has no room for more spectators.',
-	budget: 'Voice and video are off for now: this month’s allowance is used up.'
-};

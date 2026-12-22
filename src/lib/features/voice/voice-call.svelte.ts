@@ -41,8 +41,10 @@ import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import {
+	CAMERAS_OFF,
 	gathered,
 	MediaOpenError,
+	NO_CAMERAS,
 	openMedia,
 	openTrack,
 	problemText,
@@ -60,10 +62,6 @@ const TRANSCRIPT_KEPT = 500;
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
-
-/** Said to a browser that can't use the calls' one video format (core/sync/camera-codec.ts). */
-const NO_CAMERAS = 'This browser can only use voice in calls. Update it to send and see cameras.';
-const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
@@ -184,6 +182,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly keeper: CallKeeper;
 	/** How this device joined, while it means to be in the call: rejoins join the same way. */
 	#want: { listenOnly: boolean } | undefined;
+	#hushed = false;
 
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
@@ -449,7 +448,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			track.stop();
 			return;
 		}
-		track.enabled = !off;
+		track.enabled = !off && !(kind === 'audio' && this.#hushed);
 		await sendFrom(this.#senders[kind], off ? null : track);
 		if (kind === 'video') void fitPictures(this.#senders.video, track);
 		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
@@ -473,7 +472,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.local = new MediaStream(stream.getAudioTracks());
 		}
 		const sentVideo = video && !this.muted.video ? video : undefined;
-		if (audio) audio.enabled = !this.muted.audio;
+		this.hush();
 		const sending = sendMedia(pc, audio, sentVideo);
 		this.#senders = sending.senders;
 		if (this.muted.audio) await sendFrom(this.#senders.audio, null);
@@ -535,7 +534,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const local = this.local;
 		if (!local) return;
 		if (kind === 'audio') {
-			for (const track of local.getAudioTracks()) track.enabled = !off;
+			this.hush();
 			await sendFrom(senders, off ? null : (local.getAudioTracks()[0] ?? null));
 			// A microphone sending nothing makes the call server wait 8 s for each pull of it.
 			this.#send({ type: 'voice-mic', on: !off });
@@ -556,6 +555,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
 		}
 		this.#send({ type: 'voice-camera', on: !off });
+	}
+
+	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
+	hush(hushed = this.#hushed): void {
+		this.#hushed = hushed;
+		const open = !this.muted.audio && !hushed;
+		for (const track of this.local?.getAudioTracks() ?? []) track.enabled = open;
 	}
 
 	/** Follows what the Storyteller did to this device. */
