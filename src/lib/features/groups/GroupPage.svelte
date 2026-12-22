@@ -22,6 +22,7 @@
 	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
 	import EditRulesSheet from '#lib/features/join-rules/EditRulesSheet.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 	import {
 		formatGroupCode,
@@ -146,6 +147,16 @@
 <Page
 	title={group?.name ?? t('groups.title')}
 	more={[
+		{
+			value: 'report',
+			label: t('reports.content'),
+			disabled: !group,
+			onSelect: () =>
+				reportDialog.show({
+					kind: 'removal',
+					title: t('reports.about.group', { name: group?.name ?? '' })
+				})
+		},
 		{
 			value: 'leave',
 			label: t(owner ? 'groups.delete' : 'groups.leave'),

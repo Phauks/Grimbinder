@@ -58,7 +58,7 @@ test.describe('with a working microphone', () => {
 		await expect(page.getByTestId('call-problem')).toHaveText('');
 
 		// Allowed once, the microphones have their names.
-		const mic = page.getByTestId('call-mic');
+		const mic = page.getByTestId('call-mic-device');
 		await mic.tap();
 		await expect(page.getByRole('option', { name: 'Fake Audio Input 1' })).toBeVisible();
 		await page.getByRole('option', { name: 'Fake Audio Input 1' }).tap();
@@ -66,7 +66,7 @@ test.describe('with a working microphone', () => {
 
 		// Kept for next time.
 		await openCall(page);
-		await expect(page.getByTestId('call-mic')).toHaveText(/Fake Audio Input 1/);
+		await expect(page.getByTestId('call-mic-device')).toHaveText(/Fake Audio Input 1/);
 	});
 });
 

@@ -70,6 +70,8 @@ import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
 import { workshop } from '../workshop.ts';
+import { reportBox } from '../report-box.ts';
+import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import {
 	hashPassword,
@@ -654,6 +656,8 @@ async function setUsername(
  * Account settings, or by an admin (plan S27).
  */
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
+	// The reports it sent.
+	await reportBox(env).forget(userId);
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
 	// It leaves every scheduled game, and the games it posted are cancelled.
@@ -731,6 +735,10 @@ export async function handleAccount(
 		if (icon === undefined) return fail(400, 'Bad icon.');
 		return json({ user: (await user.setIcon(icon))! } satisfies UserResponse);
 	}
+	if (path === '/api/account/adult' && method === 'PUT') {
+		if ((await readBody(request))?.adult !== true) return fail(400, 'Bad answer.');
+		return json({ user: (await user.confirmAdult(Date.now()))! } satisfies UserResponse);
+	}
 	if (path === '/api/account/sessions' && method === 'GET') {
 		return json({ sessions: await user.sessions(auth.sessionId) });
 	}
@@ -750,7 +758,7 @@ export async function handleAccount(
 		const data = {
 			format: EXPORT_FORMAT,
 			version: EXPORT_VERSION,
-			...((await user.exportAll()) as object)
+			...(await accountExport(env, auth.userId))
 		};
 		return json(data, 200, {
 			'Content-Disposition': `attachment; filename="${BRAND.fileSlug}-account.json"`
