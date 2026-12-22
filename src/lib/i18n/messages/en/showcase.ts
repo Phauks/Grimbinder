@@ -13,7 +13,8 @@ export const showcase = {
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character, reminders and death, round the table.',
 	'showcase.night': 'Night order',
-	'showcase.nightLine': 'Each night step in order, with what to show each player.',
+	'showcase.nightLine':
+		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.phoneVotes': 'Nominations and votes from phones',
