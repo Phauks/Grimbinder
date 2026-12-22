@@ -7,6 +7,8 @@ export const infoTokens = {
 	'info-tokens.group.info': 'Info',
 	'info-tokens.custom': 'Custom',
 	'info-tokens.section': 'Section',
+	'info-tokens.font': 'Font',
+	'info-tokens.gameFont': "The game's font",
 	'info-tokens.sets': 'Card sets',
 	'info-tokens.setsFind': 'Find in Workshop',
 	'info-tokens.setsNone': 'No card sets',

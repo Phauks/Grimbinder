@@ -15,7 +15,7 @@
 	import MomentSoundSelect from '#lib/features/sound/MomentSoundSelect.svelte';
 	import { soundName } from '#lib/features/sound/sound-names.svelte.ts';
 	import { canKeepAwake } from './timer-wake-lock.ts';
-	import TimerPerPlayerRow from './TimerPerPlayerRow.svelte';
+	import TimerLengthRow from './TimerLengthRow.svelte';
 	import CallTownConfirm from '#lib/features/room/CallTownConfirm.svelte';
 
 	/**
@@ -233,7 +233,7 @@
 			<MomentSoundSelect moment="timeUp" disabled={soundOff} preview={false} />
 			<VibrateToggle />
 			{@render keepAwake()}
-			<TimerPerPlayerRow game />
+			<TimerLengthRow game />
 		</div>
 	</BottomSheet>
 {:else if !inSheet}
@@ -244,7 +244,7 @@
 			<MomentSoundSelect moment="timeUp" disabled={soundOff} preview={false} />
 			<VibrateToggle />
 			{@render keepAwake()}
-			<TimerPerPlayerRow game />
+			<TimerLengthRow game />
 		</div>
 	</BottomSheet>
 {/if}

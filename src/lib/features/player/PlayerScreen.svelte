@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { useMadeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import type { PublicDay, PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
@@ -78,6 +79,7 @@
 	const townDay = $derived(town?.today ? { seats: town.seats, today: town.today } : day);
 	// Players' phones say the game's own words too.
 	useGameWords(() => rulesetOf(script));
+	useMadeFonts(() => script.meta.fonts);
 </script>
 
 {#if game}

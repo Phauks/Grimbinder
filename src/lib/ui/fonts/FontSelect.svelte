@@ -1,14 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import { FONT_IDS, type FontId } from '#lib/core/data/fonts.ts';
 	import {
-		FONT_IDS,
 		FONT_ROLE_INFO,
 		FONTS,
 		fontsFor,
 		fontStack,
 		loadFont,
-		type FontId,
 		type FontRole
 	} from './catalogue.ts';
 

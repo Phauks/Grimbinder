@@ -136,13 +136,19 @@ test('each player plays on their own phone: the room deals and runs a government
 	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
 	await page.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
 	await expect(other.getByTestId('table-call').getByTestId('call-own-face')).toBeVisible();
+	await expect(other.getByTestId('table-call').getByTestId('call-mic')).toBeVisible();
 	await expect(other.getByTestId('call-switch')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 
-	// The call goes on in the game: your microphone and camera are over the board, and the
-	// opener's switches in its Faces panel.
-	await expect(other.getByTestId('election').getByTestId('call-mic')).toBeVisible();
-	await other.getByTestId('election').getByTestId('call-setup-open').tap();
+	// The call goes on in the game: your microphone and camera are one place, the bottom bar on a
+	// phone and the top bar beside the pane, and the opener's switches in its Faces panel.
+	const phoneBar = testInfo.project.name === 'phone' ? 1 : 0;
+	await expect(other.getByTestId('call-mic')).toBeVisible();
+	await expect(other.getByRole('toolbar', { name: 'Game' }).getByTestId('call-mic')).toHaveCount(
+		1 - phoneBar
+	);
+	await other.getByTestId('call-views').tap();
+	await other.getByTestId('call-setup-open').tap();
 	const setup = other.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
 	await setup.getByRole('button', { name: 'Close' }).tap();

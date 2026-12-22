@@ -1,4 +1,5 @@
-import { FONT_ROLES, isFontFor, type FontId, type FontRole } from '#lib/ui/fonts/catalogue.ts';
+import type { FontId, MadeFonts } from '#lib/core/data/fonts.ts';
+import { FONT_ROLES, isFontFor, type FontRole } from '#lib/ui/fonts/catalogue.ts';
 import {
 	ICON_SETS,
 	ICON_SLOTS,
@@ -28,7 +29,8 @@ import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
 import {
 	DAY_SECONDS_PER_ALIVE,
 	DAY_SECONDS_PER_ALIVE_MAX,
-	DAY_SECONDS_PER_ALIVE_MIN
+	DAY_SECONDS_PER_ALIVE_MIN,
+	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
 import { SETUP_LOOKS, type SetupLook } from '#lib/core/rules/game-phase.ts';
 import { DEFAULT_AMBIENCE, parseAmbience } from '#lib/core/sound/ambience.ts';
@@ -54,6 +56,11 @@ export interface Preferences {
 	 * purpose is kept even when it is the theme's own, so nothing else can replace it.
 	 */
 	fonts: Partial<Record<FontRole, FontId>>;
+	/**
+	 * Whether a script or game shows in the fonts its creator chose (Trevor, 2026-12-22). A font
+	 * picked here always wins over those; off, only this device's fonts show.
+	 */
+	creatorFonts: boolean;
 	textScale: TextScale;
 	/** Extra room between letters, in em; words get a little more (WCAG 1.4.12's ratio). */
 	letterSpacing: number;
@@ -158,6 +165,8 @@ export interface Preferences {
 	timerKeepAwake: boolean;
 	/** The day timer's starting seconds per living player (Trevor, 2026-10-19). */
 	timerPerPlayer: number;
+	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
+	timerMinutes: number;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
@@ -365,6 +374,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	themeId: DEFAULT_THEME_ID,
 	colors: {},
 	fonts: {},
+	creatorFonts: true,
 	textScale: 1,
 	letterSpacing: 0,
 	lineSpacing: 1,
@@ -399,6 +409,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	speaker: '',
 	timerKeepAwake: true,
 	timerPerPlayer: DAY_SECONDS_PER_ALIVE,
+	timerMinutes: 0,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
@@ -431,6 +442,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		themeId: isThemeId(input.themeId) ? input.themeId : DEFAULT_PREFERENCES.themeId,
 		colors: parseColors(input.colors),
 		fonts: parseFonts(input),
+		creatorFonts: input.creatorFonts !== false,
 		textScale: parseScale(input.textScale, TEXT_SCALE, DEFAULT_PREFERENCES.textScale),
 		letterSpacing: parseScale(
 			input.letterSpacing,
@@ -524,7 +536,8 @@ export function parsePreferences(raw: unknown): Preferences {
 			(input.timerPerPlayer as number) >= DAY_SECONDS_PER_ALIVE_MIN &&
 			(input.timerPerPlayer as number) <= DAY_SECONDS_PER_ALIVE_MAX
 				? (input.timerPerPlayer as number)
-				: DEFAULT_PREFERENCES.timerPerPlayer
+				: DEFAULT_PREFERENCES.timerPerPlayer,
+		timerMinutes: timerMinutesOf(input.timerMinutes)
 	};
 }
 
@@ -542,10 +555,25 @@ function parseFonts(input: Record<string, unknown>): Preferences['fonts'] {
 	return fonts;
 }
 
-/** The font for every role: the user's choice, else the theme's. */
-export function resolveFonts(prefs: Preferences, theme: Theme): Record<FontRole, FontId> {
+/** Whether a creator's font shows for this role: the user lets them, and picked none of their own. */
+export const showsMadeFont = (prefs: Preferences, role: FontRole): boolean =>
+	prefs.creatorFonts && prefs.fonts[role] === undefined;
+
+/**
+ * The font for every role: the user's choice, else the one the creator of what is on screen
+ * chose (`made`, while the user lets them), else the theme's.
+ */
+export function resolveFonts(
+	prefs: Preferences,
+	theme: Theme,
+	made: MadeFonts = {}
+): Record<FontRole, FontId> {
+	const creator: Partial<Record<FontRole, FontId>> = made;
 	return Object.fromEntries(
-		FONT_ROLES.map((role) => [role, prefs.fonts[role] ?? theme.fonts[role]])
+		FONT_ROLES.map((role) => [
+			role,
+			(showsMadeFont(prefs, role) ? creator[role] : prefs.fonts[role]) ?? theme.fonts[role]
+		])
 	) as Record<FontRole, FontId>;
 }
 

@@ -9,6 +9,8 @@
  * the Demon", "These characters are not in play" and "You are". The remaining entries are
  * the cards Storytellers commonly use; Trevor reviews the list.
  */
+import type { FontId } from './fonts.ts';
+
 /**
  * What the Storyteller fills in each time a card is shown (Trevor, 2026-10-18): words, a
  * number, or one of a set list of answers.
@@ -56,6 +58,8 @@ export interface InfoToken {
 	characterId?: string;
 	/** Each typed line kept whole when shown, not wrapped to fill the card (a quick card). */
 	nowrap?: true;
+	/** The font its maker chose for its words; the reader's own font wins (Trevor, 2026-12-22). */
+	font?: FontId;
 }
 
 /**
