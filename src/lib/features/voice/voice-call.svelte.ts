@@ -23,6 +23,7 @@ import type {
 } from '#lib/core/sync/room-voice-moderation.ts';
 import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
+import { detectLocalVideoCodecCapabilities, setVideoCodecPreference, type VideoCodec } from '#lib/core/sync/room-voice-codecs.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
@@ -209,6 +210,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** The room's account-wide budget temporarily overrides the local camera preference. */
 	#budgetVideoOff = false;
 	#ice: RTCIceServer[] = [];
+	#roomVideoCodec: VideoCodec = 'vp8';
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
@@ -231,7 +233,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
-			opened: () => this.#send({ type: 'voice-ready' })
+			opened: () => this.#send({ type: 'voice-ready', codecs: detectLocalVideoCodecCapabilities() })
 		});
 	}
 
@@ -500,6 +502,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			}
 		];
 		this.#senders = { audio: sent[0].t.sender, video: sent[1].t.sender };
+		setVideoCodecPreference(sent[1].t, this.#roomVideoCodec, 'send');
 		if (this.muted.audio) await sent[0].t.sender.replaceTrack(null);
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
@@ -706,6 +709,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 				if (this.problem?.startsWith('Cameras are off for now:')) this.problem = undefined;
 				return;
 			}
+			case 'voice-codec': {
+				const changed = this.#roomVideoCodec !== message.codec;
+				this.#roomVideoCodec = message.codec;
+				// A room-wide codec change requires a fresh offer/answer; setParameters cannot
+				// switch codecs outside the negotiated SDP envelope.
+				if (changed && this.status === 'in') this.rejoin();
+				return;
+			}
 			case 'voice-ice':
 				this.#ice = message.iceServers;
 				if (this.status === 'connecting') this.status = 'ready';
@@ -766,6 +777,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 					if (!pc) return;
 					for (const track of message.tracks) this.#incoming[track.mid] = track;
 					await pc.setRemoteDescription({ type: 'offer', sdp: withOpusDtx(message.sdp) });
+					for (const transceiver of pc.getTransceivers()) {
+						if (transceiver.receiver.track.kind === 'video')
+							setVideoCodecPreference(transceiver, this.#roomVideoCodec, 'receive');
+					}
 					await pc.setLocalDescription(await pc.createAnswer());
 					await gathered(pc);
 					this.#send({ type: 'voice-answer', sdp: pc.localDescription?.sdp ?? '' });
