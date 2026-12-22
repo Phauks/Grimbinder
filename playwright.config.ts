@@ -128,7 +128,7 @@ export default defineConfig({
 	// Runs the real Worker (static assets + /api + Durable Object) under workerd.
 	webServer: {
 		// SHARE_LIMITS:off: every test shares one address, so a full run would trip the
-		// share-code rate limits (worker/share.ts) and make share tests flaky.
+		// rate limits on share codes and rooms (worker/rate-limits.ts) and fail whichever test came next.
 		// OTHER_SITES:off: the Worker never asks BotC Scripts and the other script sites, which
 		// refuse CI machines; tests that need their answers fake them with page.route.
 		// ADMIN_EMAILS: admins from the start, as Trevor is in Cloudflare (e2e/reports.e2e.ts).
