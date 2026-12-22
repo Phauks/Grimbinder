@@ -2,15 +2,13 @@ import {
 	ELECTION_EXAMPLE,
 	ELECTION_GUIDE,
 	ELECTION_GUIDE_INTRO,
-	GAME_MODE_FORMAT,
-	GAME_MODE_REVISION,
 	GUIDE_INTRO,
 	FILE_GUIDE_SECTIONS,
 	GUIDE_TOP,
 	MINIMAL_EXAMPLE,
-	gameModeById,
 	type GuideField
-} from '#lib/core/modes/index.ts';
+} from '#lib/core/modes/format-guide.ts';
+import { GAME_MODE_FORMAT, GAME_MODE_REVISION, gameModeById } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { modeLabel } from './labels.ts';
 

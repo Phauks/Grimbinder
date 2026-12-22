@@ -54,7 +54,8 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 		localStorage.setItem(
 			key,
 			JSON.stringify({
-				format: 1,
+				format: 2,
+				game: 'one-night',
 				players: ['Alex', 'Bea', 'Cal'],
 				dealt: [
 					{ role: 'robber' },
@@ -112,7 +113,7 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 
 	// The day: the clock the host set, then the vote.
 	await expect(page.getByTestId('day-clock')).toHaveText('1:00');
-	await page.getByText('No one got two', { exact: true }).tap();
+	await page.getByText('No one got 2', { exact: true }).tap();
 	await page.getByTestId('table-seat-0').tap();
 	// Pausing the clock changes nothing already tapped.
 	await page.getByRole('button', { name: 'Pause' }).tap();
@@ -126,6 +127,35 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	await expect(rows.nth(1).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(2).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(0).getByTestId('winner')).toHaveCount(0);
+});
+
+test('a dead Hunter takes who they were pointing at', async ({ page }) => {
+	await page.goto('/');
+	await page.evaluate((key) => {
+		const roles = ['hunter', 'werewolf', 'villager', 'seer', 'robber', 'drunk'];
+		localStorage.setItem(
+			key,
+			JSON.stringify({
+				format: 2,
+				game: 'one-night',
+				players: ['Alex', 'Bea', 'Cal'],
+				dealt: roles.map((role) => ({ role })),
+				choices: [{}, {}, {}],
+				phase: 'day',
+				done: [false, false, false]
+			})
+		);
+	}, GAME_KEY);
+	await page.goto('/one-night');
+	await page.getByTestId('table-seat-0').tap();
+	await page.getByTestId('vote-done').tap();
+	await expect(page.getByTestId('one-night')).toHaveAttribute('data-phase', 'takes');
+	await expect(page.getByTestId('one-night')).toContainText('Alex was the Hunter.');
+	await expect(page.getByTestId('table-seat-0')).toBeDisabled();
+	await page.getByTestId('table-seat-1').tap();
+	await page.getByTestId('take-them').tap();
+	await expect(page.getByTestId('died')).toHaveText('Died: Alex, Bea.');
+	await expect(page.getByTestId('sides')).toHaveText('The village wins.');
 });
 
 test('each player plays on their own device: the night at once, then everyone votes', async ({
@@ -191,7 +221,7 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await phones[2].getByTestId('vote').tap();
 
 	for (const phone of phones) {
-		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', /done|hunter/);
+		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', /done|takes/);
 		await expect(phone.getByTestId('died')).toHaveText('Died: Alex.');
 		await expect(phone.getByTestId('every-card').locator('tbody tr')).toHaveCount(6);
 	}

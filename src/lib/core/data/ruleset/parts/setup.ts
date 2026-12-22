@@ -27,7 +27,8 @@ export const SETUP_TABLE = about(
 	})
 );
 
-const SPEC = about(
+/** A setup sheet, or the host's own pick of characters. */
+export const SETUP_CHOICE = about(
 	'How characters are dealt.',
 	variants(
 		{
@@ -51,6 +52,6 @@ const SPEC = about(
 );
 
 /** What a game that leaves setup out deals: any counts, for 1 to 20 players. */
-export const FREE_SETUP: SpecValue<typeof SPEC> = { kind: 'free', min: 1, max: 20 };
+export const FREE_SETUP: SpecValue<typeof SETUP_CHOICE> = { kind: 'free', min: 1, max: 20 };
 
-export const SETUP = gamePart(SPEC, FREE_SETUP);
+export const SETUP = gamePart(SETUP_CHOICE, FREE_SETUP);

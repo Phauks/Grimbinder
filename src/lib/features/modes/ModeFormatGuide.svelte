@@ -3,16 +3,14 @@
 		ELECTION_EXAMPLE,
 		ELECTION_GUIDE,
 		ELECTION_GUIDE_INTRO,
-		GAME_MODE_FORMAT,
-		GAME_MODE_REVISION,
 		GUIDE_INTRO,
 		GUIDE_SECTIONS,
 		GUIDE_TOP,
 		MINIMAL_EXAMPLE,
 		RULE_GUIDE_SECTIONS,
-		gameModeById,
 		type GuideField
-	} from '#lib/core/modes/index.ts';
+	} from '#lib/core/modes/format-guide.ts';
+	import { GAME_MODE_FORMAT, GAME_MODE_REVISION, gameModeById } from '#lib/core/modes/index.ts';
 	import { officialRuleFiles } from '#lib/core/modes/official-rule-files.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { tick } from 'svelte';

@@ -1,3 +1,4 @@
+import { modeFileKind } from './file-kind.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	buildParts,
@@ -10,7 +11,6 @@ import {
 	fieldControl,
 	issuesAt,
 	knownType,
-	modeFileKind,
 	newPartValue,
 	partFields,
 	pathText,

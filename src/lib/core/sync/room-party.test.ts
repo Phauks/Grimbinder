@@ -69,6 +69,22 @@ describe('party games in the room', () => {
 		expect(JSON.stringify(hostView(r).party)).not.toContain('"president"');
 	});
 
+	it('goes back to its lobby when the game it holds is in another format', () => {
+		const three = IDS.slice(0, 3);
+		const cards = { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 };
+		let r = openParty(newRoom('hash'), 'one-night');
+		three.forEach((id, i) => (r = setName(join(r, id)!, id, { name: `P${i}` })));
+		r = startParty(r, { setup: { cards }, members: three }, 'g1', random, 0);
+		expect(playerView(r, 'm0').party?.seat).toBe(0);
+		const { party } = r;
+		const old = {
+			...r,
+			party: { ...party!, game: { ...party!.game!, state: { format: 1, players: ['P0'] } } }
+		};
+		expect(playerView(old, 'm0').party).toEqual({ kind: 'one-night', lobby: ['P0', 'P1', 'P2'] });
+		expect(partyAct(old, { memberId: 'm0' }, { type: 'done' }, random, 1)).toBe(old);
+	});
+
 	it('takes moves from seated phones and the host, and drops the rest', () => {
 		const r = started();
 		const begun = partyAct(r, 'host', { type: 'begin' }, random, 10);

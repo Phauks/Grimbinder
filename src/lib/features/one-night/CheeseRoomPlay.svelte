@@ -1,9 +1,6 @@
 <script lang="ts">
-	import type {
-		CheeseAction,
-		CheeseSeatView,
-		CheeseTableView
-	} from '#lib/core/one-night/cheese-party.ts';
+	import type { DiceAction, DiceSeatView, DiceTableView } from '#lib/core/one-night/dice-party.ts';
+	import type { NightRules } from '#lib/core/one-night/rules.ts';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -19,21 +16,23 @@
 	 * sends this phone its own seat only (core/party).
 	 */
 	interface Props {
-		room: PartyRoom<CheeseTableView, CheeseSeatView>;
-		table: CheeseTableView;
+		rules: NightRules;
+		room: PartyRoom<DiceTableView, DiceSeatView>;
+		table: DiceTableView;
 	}
 
-	let { room, table }: Props = $props();
-	const act = (action: CheeseAction) => room.act(action);
+	let { rules, room, table }: Props = $props();
+	const act = (action: DiceAction) => room.act(action);
 	const picks = new SeatPicks();
 </script>
 
-<RoomTable {room} {table} testid="cheese-thief" name={t('one-night.cheeseThief')} {picks}>
+<RoomTable {rules} {room} {table} testid="cheese-thief" {picks}>
 	{#snippet middle()}
-		{#if table.end}<CheeseResult end={table.end} players={table.players} />{/if}
+		{#if table.end}<CheeseResult {rules} end={table.end} players={table.players} />{/if}
 	{/snippet}
 	{#snippet turn(mine)}
 		<CheeseTurn
+			{rules}
 			view={mine}
 			players={table.players}
 			{picks}
@@ -42,6 +41,6 @@
 		/>
 	{/snippet}
 	{#snippet end(end)}
-		<CheeseEnd {end} players={table.players} />
+		<CheeseEnd {rules} {end} players={table.players} />
 	{/snippet}
 </RoomTable>

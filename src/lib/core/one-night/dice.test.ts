@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	awakeAt,
+	DICE_FORMAT,
 	canPeek,
 	chooseFollowers,
 	chooseHour,
@@ -10,23 +11,26 @@ import {
 	followers,
 	learnedBy,
 	needsChoice,
-	nextTurn,
 	peekAt,
-	readCheese,
+	readDice,
 	result,
 	setupProblem,
-	startCheese,
+	startDice,
 	voted,
-	type CheeseGame,
-	type CheeseRole
-} from './cheese-thief.ts';
+	type DiceGame
+} from './dice.ts';
+import { nextTurn } from './night.ts';
+import { nightRules } from './rules.ts';
+
+const RULES = nightRules('cheese-thief');
 
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal'];
 
 /** A game with these roles and dice, in its first round. */
-function table(roles: CheeseRole[], dice: (number | number[])[]): CheeseGame {
+function table(roles: string[], dice: (number | number[])[]): DiceGame {
 	return {
-		format: 1,
+		format: DICE_FORMAT,
+		game: 'cheese-thief',
 		players: NAMES.slice(0, roles.length),
 		roles,
 		dice: dice.map((d) => (Array.isArray(d) ? d : [d])),
@@ -35,21 +39,25 @@ function table(roles: CheeseRole[], dice: (number | number[])[]): CheeseGame {
 		done: roles.map(() => false)
 	};
 }
-const sleepy = (n: number): CheeseRole[] => Array.from({ length: n }, () => 'sleepyhead');
+const sleepy = (n: number): string[] => Array.from({ length: n }, () => 'sleepyhead');
 
 describe('setup', () => {
 	it('plays with 4 to 8 players, the Fall Mouse from 6', () => {
-		expect(setupProblem({ players: NAMES.slice(0, 3), fallMouse: false })).toBe('players');
-		expect(setupProblem({ players: NAMES.slice(0, 5), fallMouse: true })).toBe('fallMouse');
-		expect(setupProblem({ players: NAMES.slice(0, 6), fallMouse: true })).toBe(undefined);
+		expect(setupProblem(RULES, { players: NAMES.slice(0, 3), optional: [] })).toBe('players');
+		expect(setupProblem(RULES, { players: NAMES.slice(0, 5), optional: ['fallmouse'] })).toBe(
+			'optional'
+		);
+		expect(setupProblem(RULES, { players: NAMES.slice(0, 6), optional: ['fallmouse'] })).toBe(
+			undefined
+		);
 	});
 	it('deals one Thief and rolls one die each, two each at 4 players', () => {
-		const five = startCheese({ players: NAMES.slice(0, 5), fallMouse: false });
+		const five = startDice(RULES, { players: NAMES.slice(0, 5), optional: [] });
 		expect(five.roles.filter((r) => r === 'thief')).toHaveLength(1);
 		expect(five.dice.every((d) => d.length === 1 && d[0] >= 1 && d[0] <= 6)).toBe(true);
-		const four = startCheese({ players: NAMES.slice(0, 4), fallMouse: false });
+		const four = startDice(RULES, { players: NAMES.slice(0, 4), optional: [] });
 		expect(four.dice.every((d) => d.length === 2)).toBe(true);
-		const mouse = startCheese({ players: NAMES.slice(0, 6), fallMouse: true });
+		const mouse = startDice(RULES, { players: NAMES.slice(0, 6), optional: ['fallmouse'] });
 		expect(mouse.roles.filter((r) => r === 'fallmouse')).toHaveLength(1);
 	});
 });
@@ -69,7 +77,7 @@ describe('the night', () => {
 
 	it('the Thief takes the cheese whoever is awake, and they see it', () => {
 		const game = table(['thief', ...sleepy(5)], [2, 2, 4, 5, 6, 1]);
-		expect(learnedBy(game, 1)).toEqual([{ kind: 'awake', hour: 2, with: [0], thief: 0 }]);
+		expect(learnedBy(game, 1)).toEqual([{ kind: 'awake', hour: 2, with: [0], taker: 0 }]);
 	});
 
 	it('at 5 players the one Sleepyhead who watched becomes the Follower', () => {
@@ -82,7 +90,7 @@ describe('the night', () => {
 
 	it('at 5 players the Thief chooses when more than one watched', () => {
 		let game = table(['thief', ...sleepy(4)], [2, 2, 2, 5, 6]);
-		expect(followerChoice(game)).toEqual({ seats: [1, 2], count: 1 });
+		expect(followerChoice(game)).toEqual({ seats: [1, 2], count: 1, watchers: true });
 		expect(needsChoice(game, 0)).toBe(true);
 		game = chooseFollowers(game, [2]);
 		expect(followers(game)).toEqual([2]);
@@ -90,7 +98,7 @@ describe('the night', () => {
 
 	it('at 6 the Thief picks one Follower, at 7 and 8 two; at 7 the two know only each other', () => {
 		const six = table(['thief', ...sleepy(5)], [1, 2, 3, 4, 5, 6]);
-		expect(followerChoice(six)).toEqual({ seats: [1, 2, 3, 4, 5], count: 1 });
+		expect(followerChoice(six)).toEqual({ seats: [1, 2, 3, 4, 5], count: 1, watchers: false });
 		const seven = chooseFollowers(table(['thief', ...sleepy(6)], [1, 2, 3, 4, 5, 6, 6]), [2, 5]);
 		expect(learnedBy(seven, 2)).toContainEqual({ kind: 'follower', knows: [5] });
 		const eight = chooseFollowers(table(['thief', ...sleepy(7)], [1, 2, 3, 4, 5, 6, 6, 3]), [2, 5]);
@@ -153,18 +161,22 @@ describe('the vote', () => {
 			[4]
 		);
 	it('the Sleepyheads win when the Thief has the most votes, tied or not', () => {
-		expect(result(voted(six(), [0, 2]))).toEqual({ side: 'sleepyheads', winners: [1, 2, 5] });
+		expect(result(voted(six(), [0, 2]))).toEqual({
+			sides: ['sleepyheads'],
+			roles: [],
+			winners: [1, 2, 5]
+		});
 	});
 	it('otherwise the Thief and the Followers win', () => {
-		expect(result(voted(six(), [1]))).toEqual({ side: 'thief', winners: [0, 4] });
+		expect(result(voted(six(), [1]))).toEqual({ sides: ['thief'], roles: [], winners: [0, 4] });
 	});
 	it('the Fall Mouse wins alone with the most votes', () => {
-		expect(result(voted(six(), [3]))).toEqual({ side: 'fallmouse', winners: [3] });
+		expect(result(voted(six(), [3]))).toEqual({ sides: [], roles: ['fallmouse'], winners: [3] });
 	});
 });
 
 it('reads a saved game of this format only', () => {
 	const game = table(['thief', ...sleepy(3)], [1, 2, 3, 4]);
-	expect(readCheese(JSON.parse(JSON.stringify(game)))).toEqual(game);
-	expect(readCheese({ ...game, format: 2 })).toBeUndefined();
+	expect(readDice(JSON.parse(JSON.stringify(game)))).toEqual(game);
+	expect(readDice({ ...game, format: 1 })).toBeUndefined();
 });

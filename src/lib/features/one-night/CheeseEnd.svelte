@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { CheeseTableView } from '#lib/core/one-night/cheese-party.ts';
+	import type { DiceTableView } from '#lib/core/one-night/dice-party.ts';
+	import { diceOf, type NightRules } from '#lib/core/one-night/rules.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -11,11 +12,12 @@
 	 * wins: CheeseResult). On each player's own device, whom each voted for too.
 	 */
 	interface Props {
-		end: NonNullable<CheeseTableView['end']>;
+		rules: NightRules;
+		end: NonNullable<DiceTableView['end']>;
 		players: readonly string[];
 	}
 
-	let { end, players }: Props = $props();
+	let { rules, end, players }: Props = $props();
 </script>
 
 <table class="cards" data-testid="every-card">
@@ -36,9 +38,9 @@
 				<td
 					><CharacterPiece
 						template="badge"
-						character={roleCharacter('cheese-thief', end.roles[at])}
+						character={roleCharacter(rules, end.roles[at])}
 						interactive={false}
-					/>{#if end.followers.includes(at)}<span class="tag">{t('one-night.followerTag')}</span
+					/>{#if end.followers.includes(at)}<span class="tag">{diceOf(rules).followers?.one}</span
 						>{/if}</td
 				>
 				<td>{end.dice[at].join(', ')}</td>

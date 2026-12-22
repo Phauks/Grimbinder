@@ -21,6 +21,11 @@ export interface PartyRules<Setup, State, Action, SeatView, TableView> {
 	parseSetup(raw: unknown, seats: number): Setup | null;
 	/** A new game: deals, splits the table, starts the clock where the game has one. */
 	start(setup: Setup, names: readonly string[], random: Random, now: number): State;
+	/**
+	 * Whether a stored game is one this build plays. A room keeps its game through a new build, so
+	 * one saved in another format goes back to its lobby; without this every stored game is read.
+	 */
+	reads?(state: unknown): boolean;
 	/** An action as a device sent it, checked for shape only. */
 	parseAction(raw: unknown): Action | null;
 	/** The game after `by` acts, or why it may not (a reason word, shown to no one but tests). */
