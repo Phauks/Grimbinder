@@ -98,7 +98,7 @@ async function unlined(page: Page, screen: string): Promise<string[]> {
 /** The caret's distance from the left of the tab panel, for each caret on the open tab. */
 async function caretInsets(page: Page): Promise<number[]> {
 	return page
-		.getByRole('tabpanel')
+		.locator('[role="tabpanel"][data-state="open"]')
 		.evaluate((panel) =>
 			[...panel.querySelectorAll('[data-caret]')].map((c) =>
 				Math.round(c.getBoundingClientRect().left - panel.getBoundingClientRect().left)

@@ -163,7 +163,8 @@ describe('nextWorkshopSort', () => {
 		expect(favourites).toEqual({ column: 'favourites', descending: true });
 		const turned = nextWorkshopSort(favourites, 'favourites');
 		expect(turned).toEqual({ column: 'favourites', descending: false });
-		expect(nextWorkshopSort(turned, 'favourites')).toEqual(DEFAULT_SORT);
+		expect(nextWorkshopSort(turned, 'favourites')).toBeUndefined();
+		expect(nextWorkshopSort(undefined, 'downloads')).toEqual(DEFAULT_SORT);
 		expect(nextWorkshopSort(DEFAULT_SORT, 'name')).toEqual({ column: 'name', descending: false });
 	});
 });

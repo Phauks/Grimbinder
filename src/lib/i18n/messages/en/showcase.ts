@@ -97,13 +97,17 @@ export const showcase = {
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
+	'showcase.categories': 'Categories',
+	'showcase.categoriesLine': 'The Workshop by game, then by kind of item.',
+	'showcase.charts': 'Charts',
+	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.soundPacks': 'Sound packs',
 	'showcase.soundPacksLine':
-		'Recordings for Dusk, Dawn and every other game moment, from Search or your own files. Settings > Sound plays them.',
+		'Recordings for every moment of a game and the app, from Search or your own files. Settings > Sound edits and plays them.',
 	'showcase.art': 'Character art',
 	'showcase.artLine':
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",

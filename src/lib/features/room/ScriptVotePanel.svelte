@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { roomJoinLink } from './join-link.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { editionLogo, logoInScriptJson } from '#lib/core/data/script-logo.ts';
 	import { editionScript } from '#lib/core/data/index.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
@@ -110,7 +111,7 @@
 	 * only that, for one game (a rules-only vote keeps its keep switches), else the next game.
 	 */
 	function subjectOf(list: VoteChoice[]): StoredVoteSubject | undefined {
-		const games = new Set(list.map((c) => c.game ?? 'botc'));
+		const games = new Set(list.map((c) => c.game ?? MAIN_GAME.id));
 		if (games.size === 1 && list.every(isRulesOnly)) return 'rules';
 		const only = (part: 'script' | 'mode') =>
 			games.size === 1 &&

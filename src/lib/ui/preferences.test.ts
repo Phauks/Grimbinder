@@ -94,6 +94,7 @@ describe('parsePreferences', () => {
 			nightAmbience: 'night-loons',
 			dayAmbience: 'weather-rain-wood',
 			momentSounds: {
+				...DEFAULT_PREFERENCES.momentSounds,
 				dusk: 'none',
 				dawn: 'hand-bell',
 				execution: 'gallows',

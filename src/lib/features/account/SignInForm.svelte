@@ -232,6 +232,8 @@
 				onChange={(on) => (accepted = on)}
 				disabled={busy}
 			/>
+			<a href={resolve('/terms')} target="_blank" rel="noopener">{t('account.privacy.readTerms')}</a
+			>
 			<a href={resolve('/privacy')} target="_blank" rel="noopener">{t('account.privacy.read')}</a>
 		</div>
 		{@render keepSignedIn()}

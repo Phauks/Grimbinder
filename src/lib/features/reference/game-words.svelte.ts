@@ -2,9 +2,9 @@
  * The words of the game being played (Trevor, 2026-12-17: names come from the social deduction
  * game). A screen showing a game names its ruleset here; everything that names a character type
  * reads it, so a Werewolf game says Villagers and Werewolves, never Townsfolk and Demons. With no
- * game open, Blood on the Clocktower's words.
+ * game open, the main game's words.
  */
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import {
 	isRuleType,
 	joinsGame,
@@ -20,9 +20,9 @@ import { typeTone, type TypeTone } from '#lib/core/data/character-type.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 
-let active = $state.raw<Ruleset>(BOTC);
+let active = $state.raw<Ruleset>(MAIN_GAME);
 
-/** The ruleset of the game on screen, or Blood on the Clocktower's. */
+/** The ruleset of the game on screen, or the app's main game's. */
 export function gameRuleset(): Ruleset {
 	return active;
 }
@@ -41,9 +41,9 @@ export function useGameWords(get: () => Ruleset | undefined): void {
 		preferences.game = ruleset.id;
 		return () => {
 			if (active !== ruleset) return;
-			active = BOTC;
-			locale.useGame(BOTC);
-			preferences.game = BOTC.id;
+			active = MAIN_GAME;
+			locale.useGame(MAIN_GAME);
+			preferences.game = MAIN_GAME.id;
 		};
 	});
 }
@@ -140,6 +140,18 @@ export function alignmentLabel(id: string, ruleset: Ruleset = active): string {
 	if (id === 'good') return t('characters.good');
 	if (id === 'evil') return t('characters.evil');
 	return id;
+}
+
+/** Who won, in the game's words: "Good won", "Villagers won". */
+export function teamWonLabel(id: string): string {
+	return t('history.teamWon', { team: alignmentLabel(id) });
+}
+
+/** The teams that can win the game, in its own order, with those `formed` as it was played. */
+export function winningTeamIds(formed: readonly string[] = []): string[] {
+	return active.alignments
+		.filter((a) => a.win.length > 0 || formed.includes(a.id))
+		.map((a) => a.id);
 }
 
 /** A team's name in the middle of a sentence: "3 good alive", "3 villagers alive". */
