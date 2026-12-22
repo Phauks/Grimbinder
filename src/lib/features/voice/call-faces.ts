@@ -68,6 +68,15 @@ function faceOf(call: FacesOf, id: string): CallFace {
 }
 
 /**
+ * The faces of `ids`, in their order, each there even with nothing arriving from it: the people in
+ * a private talk, who may have both microphone and camera off.
+ */
+export function facesFor(call: FacesOf, ids: readonly string[]): CallFace[] {
+	const arriving = new Map(callFaces(call, false).map((face) => [face.id, face]));
+	return ids.map((id) => arriving.get(id) ?? faceOf(call, id));
+}
+
+/**
  * This device's own face, by its name and picture in the room: always there, joined or not,
  * as it carries this device's microphone and camera (OwnFace).
  */

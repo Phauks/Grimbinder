@@ -9,6 +9,7 @@ import { callSettings } from './call-settings.svelte.ts';
 import { facesOf } from './faces-of.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+import { talkNow } from './talks/talk-now.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
@@ -23,6 +24,8 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), false))
 			: NONE
 	);
+	/** The private talk this device is in, while the call is on. */
+	readonly talk = $derived(this.call?.on ? talkNow(this.call.view, this.call.you) : undefined);
 }
 
 const KEY = Symbol('game-call');

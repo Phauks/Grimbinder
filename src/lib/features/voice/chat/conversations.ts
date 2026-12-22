@@ -7,6 +7,7 @@
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { watchedTalk } from '../talks/talk-now.ts';
 
 /** The room chat's id in the list. */
 export const ROOM_CHAT = 'room';
@@ -70,6 +71,9 @@ function inCall(source: ChatSource): boolean {
 function roomTitle(source: ChatSource): { title: string; subtitle: string } {
 	if (inCall(source)) return { title: t('voice.chat.call'), subtitle: t('voice.chat.callWho') };
 	const here = source.view?.here ?? TOWN;
+	const talks = source.view?.talks;
+	if (here === talks?.mine?.id || here === talks?.watching)
+		return { title: t('voice.talk.title'), subtitle: t('voice.talk.only') };
 	const room = source.view?.rooms.find((r) => r.id === here);
 	return room
 		? { title: room.name, subtitle: t('voice.chat.roomWho') }
@@ -81,6 +85,10 @@ function roomPeople(source: ChatSource): string[] {
 	const view = source.view;
 	if (inCall(source)) return [STORYTELLER, ...(view?.call ?? [])];
 	const here = view?.here ?? TOWN;
+	const talk = view?.talks?.mine;
+	if (talk && here === talk.id) return [...talk.people];
+	const watched = watchedTalk(view);
+	if (watched) return [...watched.people];
 	if (here !== TOWN) return [STORYTELLER, ...(view?.people[here] ?? [])];
 	const away = new Set(Object.values(view?.people ?? {}).flat());
 	return [STORYTELLER, ...Object.keys(source.names).filter((id) => !away.has(id))];

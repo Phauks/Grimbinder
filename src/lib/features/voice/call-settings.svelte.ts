@@ -29,11 +29,20 @@ export type FaceSize = (typeof FACE_SIZES)[number];
 export const FACE_SHAPES = ['circle', 'square', 'video'] as const;
 export type FaceShape = (typeof FACE_SHAPES)[number];
 
+/**
+ * How a private talk looks to this device's person (Trevor's pick, 2026-12-22, "A: on the grim",
+ * and "Allow this to be customized as well"): on the board, the rest dimmed, or as big faces
+ * over it, which takes more data.
+ */
+export const TALK_LOOKS = ['grim', 'big'] as const;
+export type TalkLook = (typeof TALK_LOOKS)[number];
+
 export interface CallSettings {
 	/** Faces on the seats unless picked otherwise (Trevor's pick, 2026-12-17: "A"). */
 	view: CameraView;
 	size: FaceSize;
 	shape: FaceShape;
+	talk: TalkLook;
 	/** The microphone starts on: a table where people talk, as they would sitting round it. */
 	mic: boolean;
 	/** The camera starts off until this device turns it on once, then as it was last left. */
@@ -44,6 +53,7 @@ const DEFAULTS: CallSettings = {
 	view: 'seats',
 	size: 'small',
 	shape: 'circle',
+	talk: 'grim',
 	mic: true,
 	camera: false
 };
@@ -54,6 +64,7 @@ function parse(raw: unknown): CallSettings {
 		view: CAMERA_VIEWS.find((view) => view === stored.view) ?? DEFAULTS.view,
 		size: FACE_SIZES.find((size) => size === stored.size) ?? DEFAULTS.size,
 		shape: FACE_SHAPES.find((shape) => shape === stored.shape) ?? DEFAULTS.shape,
+		talk: TALK_LOOKS.find((look) => look === stored.talk) ?? DEFAULTS.talk,
 		mic: stored.mic !== false,
 		camera: stored.camera === true
 	};

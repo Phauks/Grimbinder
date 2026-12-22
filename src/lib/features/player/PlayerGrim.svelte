@@ -17,6 +17,7 @@
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import TalkRow from '#lib/features/voice/talks/TalkRow.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -653,6 +654,7 @@
 	     it off, the same toggle as the picker below (Trevor, 2026-11-10). Then the note, a row
 	     of its own, so the two never read as one. -->
 	<!-- A players-only game: what the town knows about this seat, marked by the player (plan M55). -->
+	<TalkRow seatId={chosen?.seatId} onsent={() => (open = false)} />
 	{#if local && current}<LocalSeatRows notesKey={local} seat={current} />{/if}
 	<div class="row" data-testid="seat-guesses">
 		<span class="row-label">{t('player.grim.guesses')}</span>

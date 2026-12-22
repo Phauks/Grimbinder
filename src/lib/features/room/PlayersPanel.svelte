@@ -26,6 +26,7 @@
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
 	import ShowRolesButton from './ShowRolesButton.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import TalksSection from '#lib/features/voice/talks/TalksSection.svelte';
 	import CallModerationMenu from '#lib/features/voice/moderation/CallModerationMenu.svelte';
 	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
 	import CameraReports from '#lib/features/voice/moderation/CameraReports.svelte';
@@ -205,6 +206,8 @@
 			</ul>
 		{/if}
 	</Collapsible>
+	<!-- Private talks (Trevor, 2026-12-22): kept in place, empty, while the call is on. -->
+	{#if call?.on}<TalksSection {call} />{/if}
 	<!-- Spectators (Trevor, 2026-11-03): phones with no seat. Whether they may message is in
 	     Game settings (Trevor, 2026-11-16). -->
 	<Collapsible

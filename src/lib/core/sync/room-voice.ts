@@ -9,11 +9,13 @@
  * talk privately; those in a room hear and see only each other. By night nobody hears anyone
  * except the Storyteller and the players the Storyteller has called; the Storyteller sees the
  * whole table, as at a real table. The Storyteller can call players by day too, for a private
- * word. Spectators (members with no seat) hear and see Town only.
+ * word. Spectators (members with no seat) hear and see Town, or a private talk they watch.
  */
 
 import { COMMUNICATION } from '#lib/core/data/ruleset/parts/communication.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
+import { endTalks, talkSeenBy, type VoiceTalk } from './room-voice-talk-state.ts';
+import type { TalksView } from './room-voice-talks.ts';
 
 /** Town's room id: everyone is here unless they went somewhere else. */
 export const TOWN = 'town';
@@ -69,6 +71,8 @@ export interface VoiceState {
 	 * having chat on is still a storyteller decision"); chat works with voice and video off too.
 	 */
 	noChat?: true;
+	/** Private talks among players, by invitation (room-voice-talks.ts). */
+	talks?: VoiceTalk[];
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
 	/**
@@ -199,6 +203,10 @@ export function reaches(
 	if (callOpen && (listenerCalled || speakerCalled)) {
 		return listenerCalled && speakerCalled;
 	}
+	// A private talk, by day or night: its people get only each other. No player listens in, nor
+	// the Storyteller; a spectator who watches it gets its people alone, who are told so.
+	const heard = talkSeenBy(voice, listener) ?? talkSeenBy(voice, speaker);
+	if (heard) return heard === talkSeenBy(voice, listener) && heard.people.includes(speaker);
 	if (mode === 'call') return false;
 	// Open. A spectator is in Town, heard there only when the Storyteller allows.
 	if (!st(speaker) && !seatedOf(members, speaker) && !voice.spectatorsSpeak) return false;
@@ -270,10 +278,11 @@ export function moveTo(
 
 /**
  * The Storyteller calls everyone back to Town (Trevor, 2026-12-17: "Storytellers can force all
- * players back to town"). The rooms stay open.
+ * players back to town"). The rooms stay open; private talks end.
  */
 export function allToTown(voice: VoiceState): VoiceState {
-	return Object.keys(voice.at).length ? { ...voice, at: {} } : voice;
+	const next = endTalks(voice);
+	return Object.keys(next.at).length ? { ...next, at: {} } : next;
 }
 
 /** The Storyteller lets players move themselves, or moves them only itself. */
@@ -372,12 +381,13 @@ export function lockRoom(voice: VoiceState, id: string, locked: boolean): VoiceS
 
 /**
  * Day or night. Nightfall sends everyone back to Town and ends the Storyteller's
- * call, as everyone closes their eyes at the table.
+ * call, as everyone closes their eyes at the table. Private talks end either way.
  */
 export function setPhase(voice: VoiceState, phase: VoicePhase): VoiceState {
 	if (voice.phase === phase) return voice;
-	if (phase === 'night') return { ...voice, phase, at: {}, call: undefined };
-	return { ...voice, phase };
+	const next = endTalks(voice);
+	if (phase === 'night') return { ...next, phase, at: {}, call: undefined };
+	return { ...next, phase };
 }
 
 /** The Storyteller talks with `memberIds` apart from everyone (seated members only); empty ends it. */
@@ -396,7 +406,7 @@ export interface VoiceView {
 	rooms: VoiceRoom[];
 	/** Who is in each room besides Town, by room id, as the table could see. */
 	people: Record<string, string[]>;
-	/** Where this member is. */
+	/** Where this member is: Town, a room, or the private talk they are in or watch. */
 	here: string;
 	/** Who the Storyteller is talking with: shown by day only, never at night (eyes are closed). */
 	call?: string[];
@@ -406,6 +416,8 @@ export interface VoiceView {
 	movementLocked?: true;
 	/** How people may talk in this game. */
 	communication: Communication;
+	/** The private talks, as this member may know them (room-voice-talks.ts). */
+	talks?: TalksView;
 }
 
 /**
@@ -427,7 +439,7 @@ export function voiceView(
 		phase: voice.phase,
 		rooms: voice.rooms,
 		people,
-		here: viewer === STORYTELLER ? TOWN : roomOf(voice, viewer),
+		here: talkSeenBy(voice, viewer)?.id ?? (viewer === STORYTELLER ? TOWN : roomOf(voice, viewer)),
 		communication: communicationOf(voice)
 	};
 	if (voice.call && (viewer === STORYTELLER || voice.phase === 'day')) view.call = voice.call;

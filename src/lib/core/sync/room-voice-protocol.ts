@@ -13,6 +13,7 @@ import {
 	type Reaction
 } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
+import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { CallPart, Communication, VoicePhase, VoiceView } from './room-voice.ts';
 import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
@@ -24,6 +25,8 @@ export interface LocalTrack extends PublishedTrack {
 
 /** What a phone or the Storyteller's app may send. */
 export type VoiceClientMessage =
+	/** Private talks, checked and applied apart (room-voice-talks.ts). */
+	| TalkClientMessage
 	/** This device wants voice: the room answers with `voice-ice` and `voice-view`. */
 	| { type: 'voice-ready' }
 	/**
@@ -238,6 +241,7 @@ const okText = (v: unknown): v is string => typeof v === 'string' && v.length <=
 
 const MODES = ['open', 'call', 'off'];
 const PRIVATE_RULES = ['none', 'neighbours', 'anyone'];
+const TALK_RULES: readonly string[] = ['shown', 'hidden', 'off'] satisfies TalkRule[];
 
 function cleanPhaseRules(raw: unknown): Communication['day'] | null {
 	if (typeof raw !== 'object' || raw === null) return null;
@@ -265,11 +269,21 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	const side = r.storyteller as Record<string, unknown> | null | undefined;
 	const way = (v: unknown) => v === 'one-way' || v === 'two-way';
 	if (typeof side !== 'object' || !side || !way(side.inPerson) || !way(side.online)) return null;
+	const talks = (v: unknown) => v === undefined || TALK_RULES.includes(v as string);
+	if (!talks(r.talksDay) || !talks(r.talksNight)) return null;
 	const storyteller = {
 		inPerson: side.inPerson,
 		online: side.online
 	} as Communication['storyteller'];
-	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat, storyteller };
+	return {
+		day,
+		night,
+		...(r.talksDay !== undefined && { talksDay: r.talksDay as TalkRule }),
+		...(r.talksNight !== undefined && { talksNight: r.talksNight as TalkRule }),
+		chatOnMove: r.chatOnMove,
+		spectatorChat: r.spectatorChat,
+		storyteller
+	};
 }
 
 function cleanTracks(raw: unknown): LocalTrack[] | null {

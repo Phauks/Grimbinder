@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-	import { callFaces, ownFace } from './call-faces.ts';
+	import { callFaces, facesFor, ownFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
 	import OwnFace from './OwnFace.svelte';
+	import TalkCentre from './talks/TalkCentre.svelte';
+	import TalkStage from './talks/TalkStage.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
 
 	/**
@@ -13,7 +15,8 @@
 	 * Storyteller's face, who has no seat, and your own with your microphone and camera on it
 	 * ("controls for yourself should be on your video"). On the Storyteller's own board, only
 	 * theirs. Everyone else is on their seat (SeatCamera). Its parent is the board's own box,
-	 * positioned; it moves nothing beneath it. Nothing without a call (a game with no room).
+	 * positioned; it moves nothing beneath it. In a private talk, in any view, the talk instead.
+	 * Nothing without a call (a game with no room).
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
@@ -21,10 +24,19 @@
 	const storyteller = $derived(
 		call && callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER)
 	);
+	const talk = $derived(gameCall?.talk);
+	/** Who in the talk has no seat to be on: the Storyteller. */
+	const seatless = $derived(talk?.others.filter((id) => !call?.seats[id]) ?? []);
 	const own = $derived(call && ownFace(facesOf(call)));
 </script>
 
-{#if call && own && shown}
+{#if call && own && talk && callSettings.current.talk === 'big'}<TalkStage {call} {talk} />
+{:else if call && own && talk}<TalkCentre
+		{call}
+		{talk}
+		faces={shown ? [...facesFor(facesOf(call), seatless), ...(talk.watches ? [] : [own])] : []}
+	/>
+{:else if call && own && shown}
 	<div class="centre" data-testid="board-centre-call">
 		{#if storyteller}
 			<span class="tile"

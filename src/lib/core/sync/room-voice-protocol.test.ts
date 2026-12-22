@@ -106,6 +106,8 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 			night: { ...DEFAULT_COMMUNICATION.night, video: 'all' }
 		};
 		expect(parseVoiceMessage({ type: 'voice-communication', rules: odd })).toBeNull();
+		const whisper = { ...DEFAULT_COMMUNICATION, talksNight: 'whisper' };
+		expect(parseVoiceMessage({ type: 'voice-communication', rules: whisper })).toBeNull();
 	});
 
 	it('carries a game whose dead may not speak, and only that', () => {

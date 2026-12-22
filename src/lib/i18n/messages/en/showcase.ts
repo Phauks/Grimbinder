@@ -22,6 +22,9 @@ export const showcase = {
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
+	'showcase.privateTalks': 'Private talks',
+	'showcase.privateTalksLine':
+		"Players talk apart in an online game's call: tap a seat, then Private talk.",
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',
