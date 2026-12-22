@@ -1,14 +1,17 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
 	 * Where a page sits, on its byline (`Page`'s `subtitle`): the pages above it as links, nearest
-	 * last ("Categories › Werewolf"). The page itself is the title, so it isn't repeated.
+	 * last ("Categories › Werewolf"). The page itself is the title, so it isn't repeated; what it
+	 * is may follow, not a link ("Search › Script").
 	 */
 	interface Props {
 		crumbs: readonly { label: string; href: string }[];
+		children?: Snippet;
 	}
-	let { crumbs }: Props = $props();
+	let { crumbs, children }: Props = $props();
 </script>
 
 <!-- A span, as the byline is a paragraph, which can't hold a `nav`. -->
@@ -18,6 +21,10 @@
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves href -->
 		<a href={crumb.href}><span class="label">{crumb.label}</span></a>
 	{/each}
+	{#if children}
+		<span aria-hidden="true">›</span>
+		<span class="here">{@render children()}</span>
+	{/if}
 </span>
 
 <style>
@@ -46,6 +53,13 @@
 		display: block;
 		overflow: hidden;
 		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.here {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+		min-width: 0;
 		white-space: nowrap;
 	}
 </style>

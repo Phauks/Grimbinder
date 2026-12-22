@@ -249,6 +249,7 @@ test('a download that does not match its checksum is never added', async ({ brow
 	await page.goto(`/workshop/${item.body.id}`);
 	// Its versions show the checksum, for anyone to compare.
 	const sum = (await workshopChecksum(quietRule('summed-rule', 'Summed Rule', []).file)).slice(7);
+	await page.getByRole('tab', { name: 'Versions' }).tap();
 	await expect(page.getByTestId('workshop-checksum')).toContainText(sum);
 
 	// A file changed on the way is refused, and the Library stays as it was.
@@ -304,6 +305,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(itemUrl);
 	await expect(page.getByTestId('workshop-version')).toHaveText('2');
+	await page.getByRole('tab', { name: 'Versions' }).tap();
 	await expect(page.getByTestId('workshop-versions')).toContainText('Whispers allowed.');
 });
 
@@ -1303,4 +1305,39 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await expect(row).toBeVisible();
 	await crumbs.getByRole('link').last().tap();
 	await expect(page.getByRole('link', { name: /^Special rules/ })).toBeVisible();
+});
+
+// The Files tab (round 2, Trevor 2026-12-18): a version's files, looked at without downloading.
+test("an item's Files tab shows each kept version's file without downloading it", async ({
+	browser,
+	page
+}) => {
+	const author = await signedIn(browser, 'filer');
+	const rule = quietRule('filed-rule', 'Filed Rule', []);
+	const { id } = (await post(author.page, '/api/workshop/publish', rule)).body;
+	await post(author.page, '/api/workshop/publish', {
+		...rule,
+		id,
+		notes: 'Second.',
+		file: { ...rule.file, setup: { text: ['Whispers allowed.'] } }
+	});
+
+	await page.goto(`/workshop/${id}`);
+	await expect(page.getByRole('link', { name: 'Search' }).last()).toHaveAttribute(
+		'href',
+		'/scripts'
+	);
+	await page.getByRole('tab', { name: 'Files' }).tap();
+	const files = page.getByTestId('workshop-files');
+	const text = page.getByTestId('workshop-file-text');
+	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
+	await expect(text).toContainText('Whispers allowed.');
+	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+
+	await files.getByRole('combobox', { name: 'Version' }).tap();
+	await page.getByRole('option', { name: /^Version 1 / }).tap();
+	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
+	await expect(text).toContainText('No talking at night.');
+	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+	await expect(page.getByTestId('workshop-downloads')).toHaveText('0');
 });

@@ -16,6 +16,7 @@
 	import { playScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -24,11 +25,14 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import ItemFiles from './ItemFiles.svelte';
+	import ItemNeeds from './ItemNeeds.svelte';
+	import VersionList from './VersionList.svelte';
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import type { KindView } from './kinds/kind-view.ts';
 	import ReplaceDialog from './ReplaceDialog.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
@@ -52,6 +56,9 @@
 	let page = $state.raw<WorkshopPage | undefined>();
 	/** Why the page can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
+	/** Overview, then what the item is made of and what changed (round 2, Trevor 2026-12-18). */
+	type ItemTab = 'overview' | 'files' | 'versions';
+	let tab = $state<ItemTab>('overview');
 	let withNeeds = $state(true);
 	let busy = $state(false);
 	let sharing = $state(false);
@@ -116,6 +123,11 @@
 
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
+	const tabs = $derived<{ value: ItemTab; label: string; count?: number }[]>([
+		{ value: 'overview', label: t('workshop.overview') },
+		{ value: 'files', label: t('workshop.files') },
+		{ value: 'versions', label: t('workshop.versions'), count: page?.versions.length }
+	]);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
 	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
 	/** The versions newer than the Library's, newest first, for Update's What's new. */
@@ -241,19 +253,49 @@
 	</dl>
 {/snippet}
 
+{#snippet panel(which: ItemTab)}
+	{#if page}
+		{@const shown = page}
+		{#if which === 'files'}
+			<ItemFiles item={shown.item} versions={shown.versions} hidden={shown.hidden} />
+		{:else if which === 'versions'}
+			<VersionList versions={shown.versions} testid="workshop-versions" full />
+		{:else}
+			{#if kindPage?.above}
+				<kindPage.above {id} item={shown.item} hidden={shown.hidden} {view} />
+			{/if}
+			<PageSection title={t('workshop.about')}>
+				{#if shown.item.about}
+					<p class="about">{shown.item.about}</p>
+				{:else}
+					<NoneState />
+				{/if}
+			</PageSection>
+
+			{#if kindPage?.below}
+				<kindPage.below {id} item={shown.item} hidden={shown.hidden} {view} />
+			{/if}
+
+			<ItemNeeds needs={shown.needs} bind:withNeeds />
+			<PictureHosts {id} kind={shown.item.kind} hidden={shown.hidden} />
+			{#if kindPage?.end}
+				<kindPage.end {id} item={shown.item} hidden={shown.hidden} {view} />
+			{/if}
+		{/if}
+	{/if}
+{/snippet}
+
 <Page title={item?.name ?? (problem ? t('workshop.gone') : t('workshop.loading'))}>
 	{#snippet subtitle()}
 		<!-- Always there, so the title doesn't move when the item arrives. -->
-		<span class="sub">
+		<Crumbs crumbs={[{ label: t('scripts.heading'), href: resolve('/scripts') }]}>
 			{#if item}
 				<Icon name={kindIcon(item.kind)} />
 				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game' || !item.game
 					? ''
 					: ` · ${itemGameName(item.game)}`}
-			{:else}
-				&nbsp;
 			{/if}
-		</span>
+		</Crumbs>
 	{/snippet}
 	{#snippet actions()}
 		<IconButton
@@ -342,81 +384,7 @@
 				{t('workshop.hiddenNote')}
 			</p>
 		{/if}
-		{#if kindPage?.above}
-			<kindPage.above {id} item={page.item} hidden={page.hidden} {view} />
-		{/if}
-		<PageSection title={t('workshop.about')}>
-			{#if page.item.about}
-				<p class="about">{page.item.about}</p>
-			{:else}
-				<NoneState />
-			{/if}
-		</PageSection>
-
-		{#if kindPage?.below}
-			<kindPage.below {id} item={page.item} hidden={page.hidden} {view} />
-		{/if}
-
-		<PageSection title={t('workshop.needs')} count={page.needs.length}>
-			{#if page.needs.length === 0}
-				<NoneState />
-			{:else}
-				<ul class="rows" data-testid="workshop-needs">
-					{#each page.needs as need (need.id)}
-						{@const there = libraryVersion(need.id) !== undefined}
-						<li class="row">
-							<span class="icon"><Icon name={kindIcon(need.kind)} /></span>
-							<a class="what" href={resolve('/workshop/[id]', { id: need.id })}>
-								<span class="name">{need.name}</span>
-								<span class="muted">{t(`workshop.kind.${need.kind}`)} · {need.author}</span>
-							</a>
-							<span class="state" class:have={there}>
-								{#if there}
-									<Icon name="check" />
-									{t('workshop.inLibrary')}
-								{:else if withNeeds}
-									<Icon name="download" />
-									{t('workshop.needsWith')}
-								{:else}
-									{t('workshop.needsSkipped')}
-								{/if}
-							</span>
-						</li>
-					{/each}
-				</ul>
-				<Toggle
-					label={t('workshop.needsAll')}
-					checked={withNeeds}
-					disabled={missing.length === 0}
-					onChange={(on) => (withNeeds = on)}
-				/>
-			{/if}
-		</PageSection>
-
-		<PageSection title={t('workshop.versions')} count={page.versions.length}>
-			<ol class="rows" data-testid="workshop-versions">
-				{#each page.versions as version, index (version.version)}
-					<li class="version">
-						<span class="vname">
-							{t('workshop.versionName', { version: version.version })}
-							{#if index === 0}<span class="latest">{t('workshop.latest')}</span>{/if}
-						</span>
-						<span class="muted">{date(version.at)}</span>
-						<span class="notes">{version.notes}</span>
-						{#if version.checksum}
-							<span class="muted checksum" data-testid="workshop-checksum">
-								{t('workshop.checksum')}
-								<code>{version.checksum.replace(/^sha256-/, '')}</code>
-							</span>
-						{/if}
-					</li>
-				{/each}
-			</ol>
-		</PageSection>
-		<PictureHosts {id} kind={page.item.kind} hidden={page.hidden} />
-		{#if kindPage?.end}
-			<kindPage.end {id} item={page.item} hidden={page.hidden} {view} />
-		{/if}
+		<Tabs bind:value={tab} {tabs} {panel} label={t('workshop.tabs')} />
 	{/if}
 </Page>
 
@@ -426,15 +394,7 @@
 	description={t('workshop.updateBody', { version: have ?? 0 })}
 	onConfirm={() => void download()}
 >
-	<ol class="rows" data-testid="workshop-whats-new">
-		{#each newer as version (version.version)}
-			<li class="version">
-				<span class="vname">{t('workshop.versionName', { version: version.version })}</span>
-				<span class="muted">{date(version.at)}</span>
-				<span class="notes">{version.notes}</span>
-			</li>
-		{/each}
-	</ol>
+	<VersionList versions={newer} testid="workshop-whats-new" />
 </ConfirmDialog>
 
 <ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />
@@ -459,12 +419,6 @@
 </Dialog>
 
 <style>
-	.sub {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35em;
-		color: var(--on-surface-muted);
-	}
 	.link {
 		color: var(--accent-text, var(--accent));
 		text-decoration: underline;
@@ -520,85 +474,6 @@
 	}
 	.about {
 		margin: 0;
-		max-width: 60ch;
 		white-space: pre-line;
-	}
-	.rows {
-		list-style: none;
-		margin: 0 0 var(--space-2);
-		padding: 0;
-		display: grid;
-	}
-	.row {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: var(--tap-target);
-		padding-block: var(--space-2);
-		border-bottom: var(--card-border);
-	}
-	.icon {
-		font-size: 1.4em;
-		color: var(--heading);
-	}
-	.what {
-		color: inherit;
-		text-decoration: none;
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.3;
-	}
-	.name {
-		color: var(--heading);
-		letter-spacing: 0.04em;
-		text-decoration: none;
-	}
-	.muted {
-		color: var(--on-surface-muted);
-		font-size: 0.9em;
-	}
-	.state {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3em;
-		color: var(--on-surface-muted);
-		white-space: nowrap;
-	}
-	.state.have {
-		color: var(--on-surface);
-	}
-	.version {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		column-gap: var(--space-3);
-		padding-block: var(--space-2);
-		border-bottom: var(--card-border);
-	}
-	.vname {
-		color: var(--heading);
-		letter-spacing: 0.04em;
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
-	}
-	.latest {
-		padding: 0 0.5em;
-		border-radius: var(--radius-full);
-		border: var(--card-border);
-		border-color: var(--accent);
-		color: var(--on-surface);
-		font-size: 0.8em;
-		letter-spacing: 0;
-	}
-	.notes,
-	.checksum {
-		grid-column: 1 / -1;
-	}
-	.checksum code {
-		font-family: var(--font-code);
-		font-size: 0.85em;
-		overflow-wrap: anywhere;
 	}
 </style>
