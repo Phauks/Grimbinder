@@ -1,6 +1,11 @@
 import { parseAvatarId, type AvatarId } from '#lib/core/avatars/index.ts';
 import { parseFrameId, type FrameId } from '#lib/core/frames/index.ts';
-import { parseDetails, parseTagline, type ProfileDetail } from '#lib/core/profile/index.ts';
+import {
+	parseDetails,
+	parsePronouns,
+	parseTagline,
+	type ProfileDetail
+} from '#lib/core/profile/index.ts';
 import { SHEET_BACKGROUNDS, type SheetBackground } from '#lib/ui/themes/sheet-backgrounds.ts';
 import {
 	DEFAULT_REMINDER_LINES,
@@ -24,6 +29,18 @@ export interface PlayerSettings {
 	 * is none: there is no board default (Trevor, 2026-10-27).
 	 */
 	frame?: FrameId;
+	/**
+	 * The player's pronouns in their own words (Trevor, 2026-12-22: "Also users to set
+	 * pronouns"). People in their games see them on their profile.
+	 */
+	pronouns?: string;
+	/** Friends see the pronouns too, and the profile page once it is open to everyone. */
+	sharePronouns: boolean;
+	/**
+	 * Anyone who opens the account's profile page sees the picture, laurel, tag-line and
+	 * details; off, only friends do (Trevor, 2026-12-22: "switches, off at first").
+	 */
+	publicProfile: boolean;
 	/**
 	 * A line of the player's own about themselves (Trevor, 2026-10-28: "I don't really know how
 	 * we're going to use it yet, but I wanted it there"). Shown as "Tag-line" (Trevor,
@@ -247,6 +264,8 @@ export type SheetDensity = (typeof SHEET_DENSITIES)[number];
 const DEFAULTS: PlayerSettings = {
 	print: PRINT_DEFAULTS,
 	avatar: 'initials',
+	sharePronouns: false,
+	publicProfile: false,
 	hideGuesses: false,
 	matchShape: false,
 	townMatchShape: true,
@@ -262,6 +281,9 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 	return {
 		print: readPrint(raw.print),
 		frame: parseFrameId(raw.frame),
+		pronouns: parsePronouns(raw.pronouns),
+		sharePronouns: raw.sharePronouns === true,
+		publicProfile: raw.publicProfile === true,
 		flavour: parseTagline(raw.flavour),
 		details: parseDetails(raw.details),
 		avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,

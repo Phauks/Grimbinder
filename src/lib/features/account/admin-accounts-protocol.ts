@@ -1,12 +1,13 @@
 /**
  * Accounts for admins (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts
  * as a base, and clicking into an account opens a modal for the details"): every account, then
- * sign one out everywhere, remove its username or delete it. Every route answers 404 unless an
+ * sign one out everywhere, remove its username, clear its Profile or delete it. Every route answers 404 unless an
  * admin account asks.
  *
  *   POST   /api/admin/accounts/list                         -> { accounts: AdminAccount[] }
  *   POST   /api/admin/accounts/<id>/sign-out                 -> { account: AdminAccount | null }
  *   POST   /api/admin/accounts/<id>/remove-username          -> { account }
+ *   POST   /api/admin/accounts/<id>/clear-profile            -> { account }
  *   DELETE /api/admin/accounts/<id>                          -> 204
  *
  * No email ever travels in the URL, since Worker logs keep query strings.
@@ -22,6 +23,8 @@ export interface AdminAccount {
 	email: string;
 	username: string | null;
 	hasPassword: boolean;
+	/** Its Profile holds a picture, pronouns, a tag-line or details. */
+	hasProfile: boolean;
 	createdAt: number;
 	/** Devices signed in now. */
 	devices: number;
@@ -39,7 +42,7 @@ export interface AdminAccountResponse {
 	account: AdminAccount | null;
 }
 
-export type AdminAccountAction = 'sign-out' | 'remove-username';
+export type AdminAccountAction = 'sign-out' | 'remove-username' | 'clear-profile';
 
 /** The path of one account, or of an action on it. */
 export function adminAccountPath(id: string, action?: AdminAccountAction): string {
@@ -50,9 +53,10 @@ export function adminAccountPath(id: string, action?: AdminAccountAction): strin
 export function parseAdminAccountPath(
 	pathname: string
 ): { id: string; action?: AdminAccountAction } | undefined {
-	const match = /^\/api\/admin\/accounts\/([a-z0-9-]{1,80})(?:\/(sign-out|remove-username))?$/.exec(
-		pathname
-	);
+	const match =
+		/^\/api\/admin\/accounts\/([a-z0-9-]{1,80})(?:\/(sign-out|remove-username|clear-profile))?$/.exec(
+			pathname
+		);
 	if (!match || !(isWordAccountId(match[1]) || isLegacyAccountId(match[1]))) return undefined;
 	return match[2] ? { id: match[1], action: match[2] as AdminAccountAction } : { id: match[1] };
 }

@@ -31,7 +31,7 @@ function upload(url: string, code: string): void {
 
 /** The Storyteller's look for the room `code`, starting the picture's upload if it isn't up. */
 export function storytellerLook(code: string | undefined): PublicStoryteller | undefined {
-	const { avatar, frame, flavour: tagline, details } = playerSettings.current;
+	const { avatar, frame, pronouns, flavour: tagline, details } = playerSettings.current;
 	const achievements = achievementSets.profile;
 	const url = avatarPicture.url;
 	let picture: string | undefined;
@@ -43,6 +43,7 @@ export function storytellerLook(code: string | undefined): PublicStoryteller | u
 		...(avatar ? { avatar } : {}),
 		...(frame ? { frame } : {}),
 		...(picture ? { picture } : {}),
+		...(pronouns ? { pronouns } : {}),
 		...(tagline ? { tagline } : {}),
 		...(details?.length ? { details } : {}),
 		...(achievements.length ? { achievements } : {})

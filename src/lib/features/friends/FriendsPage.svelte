@@ -206,7 +206,7 @@
 							problem={friends.error}
 							key={(other) => other.id}
 							testid="friend-list"
-							icon={(other) => other.icon}
+							person={(other) => other}
 							label={friendLabel}
 							actions={friendActions}
 						/>
@@ -219,7 +219,7 @@
 							problem={friends.error}
 							key={(other) => other.id}
 							testid="friend-recent"
-							icon={(other) => other.icon}
+							person={(other) => other}
 							label={recentLabel}
 							actions={recentActions}
 						/>

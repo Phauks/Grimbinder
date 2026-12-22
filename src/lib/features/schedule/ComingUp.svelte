@@ -125,7 +125,7 @@
 			items={games}
 			key={(game) => game.id}
 			testid="coming-up"
-			icon={(game) => game.host?.icon ?? null}
+			person={(game) => game.host}
 			{label}
 			{actions}
 		/>
