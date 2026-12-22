@@ -154,7 +154,7 @@
 		>
 			<Icon name={line.icon} />
 			<span
-				>{line.text}{#if line.names}{' '}<b>{line.names}</b>{/if}</span
+				>{line.names ? `${line.text} ` : line.text}{#if line.names}<b>{line.names}</b>{/if}</span
 			>
 		</p>
 	{/each}
