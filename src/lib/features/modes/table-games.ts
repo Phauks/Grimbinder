@@ -46,6 +46,8 @@ export interface TableGame {
 	deaths?: boolean;
 	/** A round can end with no one winning (Insider's word not found). */
 	nobody?: boolean;
+	/** It can be played in a room, each player on their own device, not only on one passed round. */
+	room?: boolean;
 	/** Its own screen. */
 	screen(): string;
 	/**
@@ -58,6 +60,15 @@ export interface TableGame {
 	 * in it is; none for a game with one way to play.
 	 */
 	onOwnDevices?(): Promise<void>;
+	/** The names it last started with, for New game's Keep seats; loads its store, as `clear`. */
+	seats?(): Promise<KeptSeats>;
+}
+
+/** The players a game's setup offers again on this device. */
+export interface KeptSeats {
+	lastPlayers(): readonly string[];
+	/** Its next setup starts with no players, the rest of it as it was. */
+	forgetPlayers(): void;
 }
 
 type TeamOf = [id: string, key: PlainMessageKey, side?: 'good' | 'evil'];
@@ -83,6 +94,8 @@ function make({ name, teams = [], ...rest }: Written): TableGame {
 /** An election game's entry, its name and teams read from its file. */
 function election(id: string, screen: () => string): TableGame {
 	const rules = () => electionRules(id);
+	const store = async () =>
+		(await import('#lib/features/elections/shared-election.svelte.ts')).sharedElection(id);
 	return {
 		id,
 		family: 'election',
@@ -94,21 +107,25 @@ function election(id: string, screen: () => string): TableGame {
 		},
 		rounds: true,
 		deaths: true,
+		room: true,
 		screen,
-		clear: async () =>
-			(await import('#lib/features/elections/shared-election.svelte.ts'))
-				.sharedElection(id)
-				.clear(),
+		clear: async () => (await store()).clear(),
+		seats: store,
 		onOwnDevices: async () =>
 			(await import('#lib/features/elections/play-on.svelte.ts')).playOn.set('own')
 	};
 }
 
-/** Clears a game whose store is `{ set(undefined) }`, loading it first. */
-const clears =
-	<K extends string>(load: () => Promise<Record<K, { set(game: undefined): void }>>, store: K) =>
-	async () =>
-		(await load())[store].set(undefined);
+/** What a game with a store on this device can do with it, each loading the store first. */
+function stored<K extends string>(
+	load: () => Promise<Record<K, KeptSeats & { set(game: undefined): void }>>,
+	store: K
+): Pick<TableGame, 'clear' | 'seats'> {
+	return {
+		clear: async () => (await load())[store].set(undefined),
+		seats: async () => (await load())[store]
+	};
+}
 
 /** Sets a game to each player's own device (one-night/played-on.svelte.ts). */
 const ownDevices = (game: PlayedOnGame) => async () =>
@@ -125,7 +142,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['imposter', 'history.team.imposter', 'evil']
 		],
 		screen: () => resolve('/imposter'),
-		clear: clears(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter')
+		...stored(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter')
 	}),
 	make({
 		id: 'undercover',
@@ -139,7 +156,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		rounds: true,
 		deaths: true,
 		screen: () => resolve('/undercover'),
-		clear: clears(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover')
+		...stored(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover')
 	}),
 	make({
 		id: 'spyfall',
@@ -150,7 +167,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['spy', 'history.team.spy', 'evil']
 		],
 		screen: () => resolve('/spyfall'),
-		clear: clears(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall')
+		...stored(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall')
 	}),
 	make({
 		id: 'insider',
@@ -162,7 +179,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		],
 		nobody: true,
 		screen: () => resolve('/insider'),
-		clear: clears(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider')
+		...stored(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider')
 	}),
 	make({
 		id: 'werewords',
@@ -173,7 +190,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['werewolves', 'history.team.werewolves', 'evil']
 		],
 		screen: () => resolve('/werewords'),
-		clear: clears(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords')
+		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords')
 	}),
 	make({
 		id: 'fake-artist',
@@ -184,10 +201,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['fake', 'history.team.fake', 'evil']
 		],
 		screen: () => resolve('/fake-artist'),
-		clear: clears(
-			() => import('#lib/features/word-games/fake-artist-game.svelte.ts'),
-			'fakeArtist'
-		),
+		...stored(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist'),
 		onOwnDevices: ownDevices('fake-artist')
 	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),
@@ -203,8 +217,9 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		],
 		deaths: true,
 		nobody: true,
+		room: true,
 		screen: () => resolve('/one-night'),
-		clear: clears(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight'),
+		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight'),
 		onOwnDevices: ownDevices('one-night')
 	}),
 	make({
@@ -216,8 +231,9 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['thief', 'history.team.thief', 'evil'],
 			['fallmouse', 'history.team.fallMouse']
 		],
+		room: true,
 		screen: () => resolve('/cheese-thief'),
-		clear: clears(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief'),
+		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief'),
 		onOwnDevices: ownDevices('cheese-thief')
 	}),
 	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.
@@ -225,6 +241,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		id: 'two-rooms',
 		family: 'party',
 		name: 'two-rooms.name',
+		room: true,
 		screen: () => resolve('/two-rooms')
 	})
 ];
