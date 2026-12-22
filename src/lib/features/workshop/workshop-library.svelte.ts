@@ -285,10 +285,9 @@ export function workshopItemOf(
 export function madeOwn(kind: WorkshopKind, ref: string): void {
 	const item = workshopItemOf(kind, ref);
 	if (!item) return;
-	const { [item.id]: _changed, ...rest } = downloads;
+	const { [item.id]: _changed, ...rest } = downloads.all;
 	void _changed;
-	downloads = rest;
-	writeStored(KEY, downloads);
+	downloads.show(rest);
 }
 
 /** One item this device downloaded and still has: its id, kind, version and whether it is kept. */

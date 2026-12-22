@@ -51,13 +51,13 @@
 				to your account if you sign in.
 			</li>
 			<li>
-				Character art packs and sound packs you add, with their pictures and recordings, and a
-				picture you choose for the middle of QR codes. They also go to your account if you sign in,
-				and the art pack you show goes to a live room you share, below.
+				Character art packs you add, with their pictures, and a picture you choose for the middle of
+				QR codes. They also go to your account if you sign in, and the art pack you show goes to a
+				live room you share, below.
 			</li>
 			<li>
-				Sound packs you add or make, with their recordings (IndexedDB). The ones your game uses also
-				go to a live room you share, below.
+				Sound packs you add or make, with their recordings (IndexedDB). They also go to your account
+				if you sign in, and the ones your game uses go to a live room you share, below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
