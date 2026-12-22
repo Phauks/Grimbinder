@@ -102,7 +102,7 @@ export async function assessVideoEncoder(
 	codec: VideoCodec,
 	profile: VideoEncodingProfile,
 	mediaCapabilities: VideoMediaCapabilities | undefined =
-		typeof navigator !== 'undefined' ? navigator.mediaCapabilities : undefined
+		typeof navigator !== 'undefined'\n\t\t\t? (navigator.mediaCapabilities as unknown as VideoMediaCapabilities)\n\t\t\t: undefined
 ): Promise<VideoEncoderAssessment> {
 	const unknown = (reason: VideoEncoderAssessment['reason']): VideoEncoderAssessment => ({
 		codec, supported: false, smooth: false, powerEfficient: false, suitable: false, reason
@@ -136,9 +136,7 @@ export function selectPublisherVideoCodec(
 	preference: readonly VideoCodec[] = ['av1', 'vp9', 'vp8']
 ): VideoCodec {
 	const byCodec = new Map(assessments.map((assessment) => [assessment.codec, assessment]));
-	return preference.find(
-		(codec) => codec === roomCodec && byCodec.get(codec)?.suitable
-	) ?? 'vp8';
+	return preference.find((codec) => codec === roomCodec && byCodec.get(codec)?.suitable);
 }
 
 /** Recognizes only the video codecs Grimbinder is considering. */
