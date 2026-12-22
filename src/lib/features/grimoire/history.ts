@@ -12,7 +12,8 @@ import { describeEntry as describeDayEntry } from '#lib/features/day/day-port.ts
 import { slot, splitSlots } from '#lib/features/characters/slots.ts';
 import { causeCharacter, causeLabel } from './board.ts';
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';
-import type { GamePhase } from '#lib/core/rules/game-phase.ts';
+import { opensWithDay, type GamePhase } from '#lib/core/rules/game-phase.ts';
+import { phaseText } from '#lib/features/game/phase-text.ts';
 import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 
@@ -401,6 +402,20 @@ function describeEvent(
 			return [text('Changed the day reminders')];
 		case 'DayStarted':
 			return [text('Started the day')];
+		case 'DayReopened':
+			return [
+				text(
+					t('day.wentBackTo', {
+						phase: phaseText({
+							kind: event.phase,
+							number:
+								event.phase === 'night' && !(after && opensWithDay(after))
+									? event.days + 1
+									: event.days
+						})
+					})
+				)
+			];
 		case 'PrepValueSet':
 			return [text('Changed the setup notes')];
 		case 'StorytellerPairSet':
@@ -486,6 +501,19 @@ function describeEntry(
 				text(' and '),
 				seatPart(before, b.seatId)
 			];
+	}
+	// The deal, checked before anyone sees theirs (Trevor, 2026-12-22): two swapped, or all
+	// dealt again.
+	if (entry.command === 'MoveDealtTiles') {
+		const moved = entry.events.flatMap((e) => (e.type === 'TileDrawn' ? [e.seatId] : []));
+		return moved.length === 2
+			? [
+					text('Swapped the characters of '),
+					seatName(before, moved[0]),
+					text(' and '),
+					seatName(before, moved[1])
+				]
+			: [text('Dealt the characters again')];
 	}
 	// A note given to the game or a player (Trevor, 2026-11-19) is one line: whose it is now.
 	if (entry.command === 'MoveNote') {
@@ -594,7 +622,8 @@ export type SeatChange =
  * A seat's character and alignment changes, oldest first, from the applied log entries: a
  * Fang Gu jumping into an Outsider, a Snake Charmer swap, a Pit-Hag, a turned alignment.
  * The first character a seat gets is not a change; a character removed and later replaced
- * counts as one change from the old character to the new.
+ * counts as one change from the old character to the new. A deal put right before anyone
+ * sees theirs is no change either: the seat starts with what it ends up with.
  */
 export function seatChanges(
 	entries: readonly LogEntry[],
@@ -613,6 +642,7 @@ export function seatChanges(
 		for (const event of entry.events) {
 			if (!('seatId' in event) || event.seatId !== seatId) continue;
 			if (event.type === 'CharacterAssigned') {
+				if (entry.command === 'MoveDealtTiles') character = alignment = undefined;
 				if (character !== undefined && character !== event.characterId)
 					out.push({ kind: 'character', at: entry.at, from: character, to: event.characterId });
 				character = event.characterId;

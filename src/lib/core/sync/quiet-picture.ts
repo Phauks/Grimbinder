@@ -8,8 +8,11 @@
 /** How long after the last word the picture stays full, so a pause for breath doesn't slow it. */
 export const QUIET_AFTER_MS = 3000;
 
-/** A quiet picture's share of the full one's data and of its pictures a second. */
-const QUIET = { bitrate: 0.3, framerate: 0.5 } as const;
+/**
+ * A quiet picture's share of the full one's data and of its pictures a second. Chrome's VP9 doesn't
+ * go much under 30 kbps at 6 pictures a second (measured 2026-12-22), so asking for less saves nothing.
+ */
+const QUIET = { bitrate: 0.6, framerate: 0.5 } as const;
 
 /** What a device knows of its own voice now. */
 export interface OwnVoice {
