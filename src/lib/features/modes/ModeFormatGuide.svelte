@@ -1,5 +1,8 @@
 <script lang="ts">
 	import {
+		ELECTION_EXAMPLE,
+		ELECTION_GUIDE,
+		ELECTION_GUIDE_INTRO,
 		GAME_MODE_FORMAT,
 		GAME_MODE_REVISION,
 		GUIDE_INTRO,
@@ -52,7 +55,8 @@
 			label: modeLabel('part', p.part)
 		})),
 		{ id: 'full', label: t('modes.guide.full') },
-		{ id: 'rule-token', label: t('modes.guide.ruleToken') }
+		{ id: 'rule-token', label: t('modes.guide.ruleToken') },
+		{ id: 'election', label: t('modes.guide.election') }
 	];
 	// Opens on the overview; on a phone, Back shows the list of sections.
 	let current = $state<string | undefined>('overview');
@@ -84,6 +88,7 @@
 		);
 	}
 	const minimal = JSON.stringify(MINIMAL_EXAMPLE, null, 2);
+	const election = JSON.stringify(ELECTION_EXAMPLE, null, 2);
 	// A Fabled as a rule file (M103): the Angel, built from the official character data.
 	let angel = $state<string>();
 	$effect(() => {
@@ -186,6 +191,26 @@
 						downloadLabel={t('modes.downloadFile')}
 					/>
 				{/if}
+			{:else if current === 'election'}
+				<h3>{t('modes.guide.election')}</h3>
+				{#each ELECTION_GUIDE_INTRO as line (line)}<p>{line}</p>{/each}
+				{#each ELECTION_GUIDE as o (o.path)}
+					<section class="part" data-part={o.path}>
+						<h4><code>{o.path}</code></h4>
+						<p>
+							{o.about}
+							<span class="muted">{o.list ? t('modes.guide.list') : t('modes.guide.object')}</span>
+						</p>
+						{@render fields(o.fields)}
+					</section>
+				{/each}
+				<FileView
+					title={t('modes.guide.electionExample')}
+					text={election}
+					fileName="{ELECTION_EXAMPLE.id}.json"
+					copyLabel={t('modes.copyFile')}
+					downloadLabel={t('modes.downloadFile')}
+				/>
 			{:else if part}
 				<section class="part" data-part={part.part}>
 					<h3>{modeLabel('part', part.part)} <code>{part.part}</code></h3>

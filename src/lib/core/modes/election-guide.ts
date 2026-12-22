@@ -1,0 +1,63 @@
+/**
+ * How to write a whole game of elections (Trevor, 2026-12-22: "Election games first" of every
+ * game in one format), for the format guide: every object of the file's `game`, drawn from the
+ * specs its reader checks (`data/ruleset/election-parts.ts`), so a field added there appears
+ * here with no further work.
+ */
+import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
+import type { FieldSpec } from '#lib/core/data/field-spec.ts';
+import { ELECTION_PARTS } from '#lib/core/data/ruleset/election-parts.ts';
+import { GAME_MODE_REVISION, type GuideField } from './guide-fields.ts';
+import { specFields } from './setup-guide.ts';
+import { GAME_MODE_FORMAT } from './types.ts';
+
+/** One object of the file: where it sits (`game.election.words`), and its fields. */
+export interface GuideObject {
+	path: string;
+	/** Whether the file holds a list of them there. */
+	list: boolean;
+	about: string;
+	fields: GuideField[];
+}
+
+export const ELECTION_GUIDE_INTRO = [
+	'Secret Hitler and Avalon are games of elections: a leader nominates, everyone votes at once, and the chosen players play secret cards. The app deals the roles and runs the game, so nobody hosts it.',
+	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the four parts below: alignments, types, setup and election. The election part is what makes it a game of elections.',
+	'Set policies for cards enacted from a deck, as in Secret Hitler, or quests for teams sent on quests, as in Avalon, and never both.',
+	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.',
+	'Import checks that a table can always finish: for example, that the deck can’t run out and that somebody can always be nominated.'
+];
+
+/** The object `spec` holds, itself or as each entry of a list, and every one inside it. */
+function objects(path: string, spec: FieldSpec): GuideObject[] {
+	const item = spec.kind === 'list' ? spec.of : spec;
+	if (item.kind !== 'object') return [];
+	return [
+		{
+			path,
+			list: spec.kind === 'list',
+			about: spec.about ?? item.about ?? '',
+			fields: specFields(item)
+		},
+		...item.fields.flatMap((f) => objects(`${path}.${f.key}`, f.spec))
+	];
+}
+
+/** Every object of an election game, outermost first, in the order a file is written. */
+export const ELECTION_GUIDE: GuideObject[] = Object.entries(ELECTION_PARTS).flatMap(
+	([part, { spec }]) => objects(`game.${part}`, spec)
+);
+
+const { alignments, types, setup, election, source } = avalon;
+
+/** A whole file to start from: Avalon's own parts. */
+export const ELECTION_EXAMPLE = {
+	kind: 'game',
+	format: GAME_MODE_FORMAT,
+	revision: GAME_MODE_REVISION,
+	id: 'my-avalon',
+	name: 'My Avalon',
+	version: 1,
+	sources: [{ title: 'Avalon’s rules', url: source }],
+	game: { alignments, types, setup, election }
+};

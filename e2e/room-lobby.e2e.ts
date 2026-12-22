@@ -1,0 +1,172 @@
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+
+/**
+ * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
+ * video and audio conferencing available ... And someone can become. Sstoryteller"; "Room should
+ * start as a full game room. Like how storyteller sees it"). CI has no Realtime SFU, so the
+ * microphone and camera are there and off; media itself is tested in Cloudflare.
+ */
+const NAME_KEY = 'grim-games-room-name';
+
+async function named(page: Page, name: string): Promise<Page> {
+	await page.addInitScript(
+		([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
+		[NAME_KEY, name]
+	);
+	return page;
+}
+
+/** Opens this device's Room from Home, and reads its code. */
+async function openRoom(page: Page, name: string): Promise<string> {
+	await named(page, name);
+	await page.goto('/');
+	await page.getByRole('main').getByRole('link', { name: 'New game' }).tap();
+	await expect(page).toHaveURL(/\/room$/);
+	const code = page.getByTestId('room-code').first();
+	await expect(code).toHaveText(/^\s*\d{3} \d{3}\s*$/);
+	await expect(page.getByTestId('room-status')).toHaveText('1 person');
+	return (await code.textContent())!.replace(/\s/g, '');
+}
+
+async function joins(
+	browser: Browser,
+	testInfo: TestInfo,
+	code: string,
+	name: string
+): Promise<Page> {
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await named(await context.newPage(), name);
+	await phone.goto(`/join/${code}`);
+	await expect(phone).toHaveURL(new RegExp(`/room#${code}$`));
+	return phone;
+}
+
+const dialog = (page: Page, name: string | RegExp) =>
+	page.getByRole('alertdialog', { name }).or(page.getByRole('dialog', { name }));
+
+test('people gather in the Room, and one of them becomes the Storyteller and starts the game', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const code = await openRoom(page, 'Ann');
+	// Online to start with, so the call is on: this device's microphone and camera are here.
+	await expect(page.getByTestId('call-controls')).toBeVisible();
+	await expect(page.getByTestId('room-place')).toContainText('Online');
+
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	const cat = await joins(browser, testInfo, code, 'Cat');
+	for (const device of [page, bob, cat]) {
+		await expect(device.getByTestId('room-status')).toHaveText('3 people');
+		for (const [i, name] of ['Ann', 'Bob', 'Cat'].entries())
+			await expect(device.getByTestId(`table-seat-${i}`)).toContainText(name);
+	}
+	// Whoever opened the room chooses the game until there is a Storyteller.
+	await expect(page.getByTestId('room-choose-game')).toBeEnabled();
+	await expect(bob.getByTestId('room-choose-game')).toBeDisabled();
+
+	await bob.getByTestId('room-become').tap();
+	await dialog(bob, 'Become the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
+	for (const device of [page, bob, cat])
+		await expect(device.getByTestId('room-storyteller')).toContainText('Bob');
+	await expect(bob.getByTestId('room-choose-game')).toBeEnabled();
+	// Ann's device stays, as one of the people here.
+	await expect(page).toHaveURL(new RegExp(`/room#${code}$`));
+	await expect(page.getByTestId('room-choose-game')).toBeDisabled();
+	await expect(page.getByTestId('room-become')).toBeDisabled();
+
+	// The game is chosen over the Room, and everyone goes to it, each in a seat of their own.
+	await bob.getByTestId('room-choose-game').tap();
+	await dialog(bob, 'Choose game').getByRole('button', { name: 'Create game' }).tap();
+	await expect(bob).toHaveURL(/\/game\/[\w-]+\/setup$/);
+	// The call is still on while the Storyteller sets the game up.
+	await expect(bob.getByTestId('call-controls')).toBeVisible();
+	for (const device of [page, cat]) await expect(device).toHaveURL(new RegExp(`/join/${code}$`));
+
+	// Back in the Room, the game on is named; changing it brings everyone back.
+	await bob.goto('/room');
+	await expect(bob.getByTestId('room-game')).toHaveText('Trouble Brewing');
+	await bob.getByRole('button', { name: 'Change game' }).tap();
+	await dialog(bob, /Stop the game/)
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	for (const device of [page, cat]) {
+		await expect(device).toHaveURL(new RegExp(`/room#${code}$`));
+		await expect(device.getByTestId('room-storyteller')).toContainText('Bob');
+	}
+});
+
+test('the Storyteller hands over to someone who says yes, and steps down', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	// Two people sit over and under the code, which stays in the middle of the table.
+	await expect(page.getByTestId('table-seat-1')).toBeVisible();
+	const middle = async (testid: string) => {
+		const box = await page.getByTestId(testid).boundingBox();
+		return box ? box.x + box.width / 2 : NaN;
+	};
+	await expect
+		.poll(async () => Math.abs((await middle('room-code')) - (await middle('table-seat-0'))))
+		.toBeLessThan(40); // The copy button sits beside the code.
+	await page.getByTestId('room-become').tap();
+	await dialog(page, 'Become the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(bob.getByTestId('room-storyteller')).toContainText('Ann');
+
+	const ask = async () => {
+		await page.getByRole('tab', { name: 'Players' }).first().tap();
+		await page.getByRole('button', { name: 'More for Bob' }).tap();
+		await page.getByRole('menuitem', { name: 'Make Storyteller' }).tap();
+		await dialog(page, 'Make Bob the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
+	};
+	// No is no: Ann keeps the role.
+	await ask();
+	const asked = dialog(bob, 'Will you be the Storyteller?');
+	await asked.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(page.getByTestId('room-people')).not.toContainText('Asked');
+	await expect(bob.getByTestId('room-storyteller')).toContainText('Ann');
+	// Yes hands it over, and Bob may step down again.
+	await ask();
+	await asked.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(bob.getByTestId('room-storyteller')).toContainText('Bob');
+	await bob.getByRole('button', { name: 'Step down' }).tap();
+	await expect(bob.getByTestId('room-storyteller')).toHaveText('None');
+	await expect(bob.getByTestId('room-choose-game')).toBeEnabled();
+});
+
+test('in person the Room has no call, and a party game starts from it', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	const place = page.getByTestId('room-place');
+	await place.tap();
+	await page.getByRole('option', { name: 'In person with phones' }).tap();
+	// Off for everyone, and Random seats with it: people sit where they sit.
+	await expect(page.getByRole('checkbox', { name: 'Random seats' })).toBeDisabled();
+	// A phone's Session is under More; beside the table the rail holds every view.
+	const more = page.getByRole('tab', { name: 'More' });
+	if (await more.count()) await more.first().tap();
+	await page.getByRole('tab', { name: 'Session' }).tap();
+	await expect(page.getByRole('checkbox', { name: 'Voice', exact: true })).not.toBeChecked();
+	await page
+		.getByRole('tab', { name: /^(Table|Room)$/ })
+		.first()
+		.tap();
+
+	// No Storyteller asked for: the app runs it.
+	await page.getByTestId('room-choose-game').tap();
+	const choose = dialog(page, 'Choose game');
+	await choose.getByTestId('new-game-category').tap();
+	await page.getByRole('option', { name: 'Party games' }).tap();
+	await choose.getByTestId('table-game-create').tap();
+	await expect(page).toHaveURL(/\/two-rooms$/);
+	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
+	for (const name of ['Ann', 'Bob'])
+		await expect(page.getByTestId('two-rooms-lobby')).toContainText(name);
+});

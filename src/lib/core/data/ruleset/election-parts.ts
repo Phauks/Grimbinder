@@ -35,22 +35,32 @@ const CARD = obj({
 	fails: opt(about('Enough of these played sink a quest.', T))
 });
 
+const CARDS = about('The cards of the game.', list(CARD));
+
 const POLICIES = about(
 	'The leader draws cards from a deck and discards one; the partner enacts one of the rest.',
 	obj({
-		cards: list(CARD),
+		cards: CARDS,
 		deck: about('How many of each card the deck holds.', byKey(COUNT)),
 		draw: about('The cards the leader draws.', COUNT),
 		tracks: about(
 			'One for each card: how many enacted fill it, which wins for the card’s side.',
 			list(
 				obj({
-					card: STR,
-					length: COUNT,
+					card: about('The card that fills it.', STR),
+					length: about('How many spaces it has.', COUNT),
 					powers: opt(
 						about(
-							'By table size, smallest first: tables of at most `upTo` players use `spaces`.',
-							list(obj({ upTo: COUNT, spaces: list(oneOf(POWERS)) }))
+							'By table size, smallest first: tables of at most upTo players use its spaces.',
+							list(
+								obj({
+									upTo: about('The most players at the table.', COUNT),
+									spaces: about(
+										`What each space hands the leader once it fills, from the first: ${POWERS.join(', ')}. Spaces past the end of the list hand out nothing.`,
+										list(oneOf(POWERS))
+									)
+								})
+							)
 						)
 					)
 				})
@@ -59,35 +69,57 @@ const POLICIES = about(
 		veto: opt(
 			about(
 				'Once this many of a card are enacted, the partner may ask to veto.',
-				obj({ card: STR, from: NUM })
+				obj({
+					card: about('The card that is counted.', STR),
+					from: about('How many must be enacted.', NUM)
+				})
 			)
 		),
 		electedWin: opt(
 			about(
 				'This role elected partner, once this many of a card are enacted, wins for its side.',
-				obj({ role: STR, card: STR, from: NUM })
+				obj({
+					role: about('The role elected partner.', STR),
+					card: about('The card that is counted.', STR),
+					from: about('How many must be enacted.', NUM)
+				})
 			)
 		),
-		killedWin: opt(about('This role killed wins for a side.', obj({ role: STR, alignment: STR })))
+		killedWin: opt(
+			about(
+				'This role killed wins for a side.',
+				obj({
+					role: about('The role killed.', STR),
+					alignment: about('The side that wins.', STR)
+				})
+			)
+		)
 	})
 );
 
 const QUESTS = about(
 	'The leader picks a team, who may include the leader; each plays one card face down.',
 	obj({
-		cards: list(CARD),
+		cards: CARDS,
 		sizes: about('The team’s size on each quest, by player count.', byKey(NUMS)),
 		moreFails: opt(
 			about(
-				'This quest (from 1) needs more than one failing card at tables of `from` players or more.',
-				obj({ quest: COUNT, from: COUNT, fails: COUNT })
+				'One quest needs more than one failing card at larger tables.',
+				obj({
+					quest: about('Which quest, the first being 1.', COUNT),
+					from: about('The fewest players at the table.', COUNT),
+					fails: about('How many failing cards sink it.', COUNT)
+				})
 			)
 		),
 		wins: about('The quests a side must win.', COUNT),
 		lastChance: opt(
 			about(
 				'Once the other side has won its quests, this role names a player: naming the target role wins.',
-				obj({ role: STR, target: STR })
+				obj({
+					role: about('The role that names a player.', STR),
+					target: about('The role it has to find.', STR)
+				})
 			)
 		)
 	})
@@ -99,10 +131,10 @@ const ELECTION = about(
 		words: about(
 			'The game’s own words for its rounds.',
 			obj({
-				leader: STR,
+				leader: about('The player who nominates.', STR),
 				partner: about('A nominated player’s mark: the partner, or one of the team.', STR),
-				yes: STR,
-				no: STR,
+				yes: about('A vote for.', STR),
+				no: about('A vote against.', STR),
 				round: about('A round’s name, with {number} where its number goes.', STR),
 				failTrack: about('The count of failed votes in a row.', STR),
 				failShort: about('The same where room is short.', STR)
@@ -130,6 +162,7 @@ export const ELECTION_PARTS = {
 			list(
 				obj({
 					...TYPE_FIELDS,
+					alignment: about('The side its players are on.', STR),
 					sees: opt(about('The roles whose players it learns at the start.', STRS)),
 					seesUpTo: opt(
 						about('It learns them only at tables of at most this many players.', COUNT)

@@ -46,6 +46,12 @@ describe('ringRoom', () => {
 		expect(centre).toBeLessThan(520 * 0.82 - 72);
 	});
 
+	it('gives the middle the whole width when nobody sits beside it', () => {
+		for (const count of [0, 1, 2]) expect(ring(count, 800, 700).centre).toBe(768);
+		// Three have two at the sides of the middle.
+		expect(ring(3, 800, 700).centre).toBeLessThan(700);
+	});
+
 	it('has room for 20 on a laptop, with a cap on the token size', () => {
 		expect(ring(20, 960, 840).crowded).toBe(false);
 		expect(ring(5, 2400, 1600).disc).toBe(96);

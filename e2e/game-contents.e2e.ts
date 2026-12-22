@@ -218,3 +218,33 @@ test('its tests play its own characters, or the script of its own a test names',
 	await expect(listed).toHaveCount(1);
 	await expect(listed).toContainText('Farmer');
 });
+
+// Trevor (2026-12-22): creators choose fonts for what they make (M144).
+test('an info token in a game shows in the font its creator chose', async ({ page }) => {
+	await openDesigner(page, { characters: [WOLF, FARMER] });
+	const cards = page.getByTestId('designer-info-tokens');
+	await cards.getByTestId('cards-new').tap();
+	const card = page.getByRole('dialog', { name: 'New info token' });
+	await card.getByRole('textbox', { name: 'Text' }).fill('A letter for you');
+	await card.getByRole('combobox', { name: 'Font', exact: true }).tap();
+	await page.getByRole('option', { name: /^Caveat/ }).tap();
+	await card.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(cards).toContainText('A letter for you');
+	await page.getByRole('button', { name: 'Save', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
+
+	await page.goto('/new');
+	await chooseGame(page, 'Village Wolves (Custom)');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
+
+	await toBoard(page);
+	await openInfoTokens(page);
+	await page
+		.getByRole('dialog', { name: 'Info tokens' })
+		.getByRole('button', { name: 'A letter for you', exact: true })
+		.tap();
+	await expect(
+		page.getByTestId('show-to-player').getByRole('heading', { name: 'A letter for you' })
+	).toHaveCSS('font-family', /Caveat/);
+});
