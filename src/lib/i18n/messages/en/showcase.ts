@@ -118,6 +118,9 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+	'showcase.gameContents': 'A game’s own characters',
+	'showcase.gameContentsLine':
+		'Give your game its characters, scripts and info tokens, from any game, your Library or a file.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
