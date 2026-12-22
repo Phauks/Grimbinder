@@ -1491,6 +1491,8 @@ test('a room tells an app too old for it to update', async ({ page, browser }, t
 						JSON.stringify({ type: 'hello', role: 'player', key: 'a'.repeat(64), protocol: 0 })
 					);
 				ws.onmessage = (event) => done(String(event.data));
+				// A room that hangs up without a word fails here with its reason, not on a timeout.
+				ws.onclose = (event) => done(JSON.stringify(`closed: ${event.code} ${event.reason}`));
 			}),
 		`${new URL(page.url()).origin.replace(/^http/, 'ws')}/api/room/${code}`
 	);
