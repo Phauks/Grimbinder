@@ -453,7 +453,7 @@
 		align-items: center;
 		color: var(--on-surface);
 		font-size: 1rem;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.aside {
 		display: flex;

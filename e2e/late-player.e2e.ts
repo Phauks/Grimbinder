@@ -1,11 +1,12 @@
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pickScript } from './new-game.ts';
-import { pageAction } from './page-actions.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
+import { expectPageAction } from './page-actions.ts';
 import { pickNumber } from './number-select.ts';
 import { clippedBands } from './type-bands.ts';
 import { openPane, storytellerPane } from './players.ts';
+import { dealToEveryone } from './deal.ts';
 
 // Add late player (Trevor, 2026-10-30): someone arrives after the tiles are dealt and joins as
 // one more player instead of a Traveller. Roll suggests who changes; the Storyteller confirms.
@@ -39,16 +40,12 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await expect(page).toHaveURL(/\/draw$/);
 
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(5);
+	await dealToEveryone(page);
 
-	// The draw's ⋯ opens the modal; Choose seat goes to the grimoire to tap the spot, and the
-	// modal comes back with everything kept (Trevor, 2026-10-30).
-	await (await pageAction(page, 'Add late player')).tap();
+	// Session opens the modal; Choose seat goes to the board to tap the spot, and the modal
+	// comes back with everything kept (Trevor, 2026-10-30).
+	await openPane(page, 'Session');
+	await storytellerPane(page).getByTestId('menu-late-player').tap();
 	const sheet = page.getByRole('dialog', { name: 'Add late player' });
 	await expect(sheet.getByTestId('late-player-row')).toHaveCount(1);
 	await expect(sheet.getByTestId('late-player-row')).toContainText('Seat not chosen yet');
@@ -153,12 +150,7 @@ test('Add late player can seat a phone in the room, as the bag draw does', async
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await expect(page).toHaveURL(/\/draw$/);
 	const draw = page.url();
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(5);
+	await dealToEveryone(page);
 
 	// Zed's phone comes in after every tile is dealt, so has no seat.
 	await page.getByRole('button', { name: 'Share', exact: true }).tap();
@@ -173,7 +165,8 @@ test('Add late player can seat a phone in the room, as the bag draw does', async
 	await phone.keyboard.press('Escape');
 
 	// The late player's name is picked from the room's phones, the reveal's own field.
-	await (await pageAction(page, 'Add late player')).tap();
+	await openPane(page, 'Session');
+	await storytellerPane(page).getByTestId('menu-late-player').tap();
 	const sheet = page.getByRole('dialog', { name: 'Add late player' });
 	await sheet.getByRole('combobox', { name: 'Name' }).tap();
 	await page.getByRole('option', { name: 'Zed', exact: true }).tap();
@@ -203,13 +196,7 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await expect(page).toHaveURL(/\/draw$/);
 	const draw = page.url();
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(5);
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await dealToEveryone(page);
 	await expect(page).toHaveURL(/\/game\/[\w-]+(#.*)?$/);
 	await page.keyboard.press('Escape');
 
@@ -226,17 +213,21 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 	await page.goto(draw);
 	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(5);
 	await expect(page.getByRole('button', { name: /^Tile \d$/ })).toHaveCount(1);
-	await page.getByRole('button', { name: 'Deal' }).tap();
+	// The draw's own ⋯ has it too, while tiles are left.
+	await expectPageAction(page, 'Add late player', true);
+	// Players have drawn already, so it asks first; the check has Max's tile alone, as the
+	// others have theirs.
+	await page.getByRole('button', { name: 'Deal to everyone' }).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Deal at random?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(6);
+	const check = page.getByTestId('deal-check');
+	await expect(check.getByRole('button', { name: 'Deal again' })).toBeDisabled();
+	await check.getByRole('button', { name: 'Done' }).tap();
 
 	// Gone once the first night starts: a late arrival is then a Traveller
 	// (https://wiki.bloodontheclocktower.com/Travellers).
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
-	await page.keyboard.press('Escape');
 	await page
 		.getByRole('list', { name: 'Reminder bank' })
 		.locator('..')

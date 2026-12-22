@@ -64,7 +64,6 @@
 				<Collapsible
 					{title}
 					storageKey="{storageKey}-{n.night}"
-					band="fill"
 					count={n.entries.filter((e) => e.kind === 'character').length}
 					>{@render list()}</Collapsible
 				>

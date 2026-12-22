@@ -115,7 +115,7 @@
 		return inDialog && at === 'under' ? undefined : at;
 	});
 	$effect(() => {
-		choice.beside = !!placement;
+		choice.beside = placement;
 	});
 	/**
 	 * A laptop's pane over the whole screen, under the toolbar, for the script at full width
@@ -163,14 +163,14 @@
 	const bar = $derived<
 		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
 	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
-	const labels: Record<View, string> = {
-		script: t('player.tab.script'),
-		night: t('player.tab.night'),
-		day: t('player.tab.day'),
-		chat: t('voice.chat.title'),
-		notes: t('player.tab.notes'),
-		theme: t('settings.theme.title'),
-		session: t('room.pane.session')
+	const faces: Record<View, { label: string; icon: IconSlot }> = {
+		script: { label: t('player.tab.script'), icon: 'script' },
+		night: { label: t('player.tab.night'), icon: 'night' },
+		day: { label: t('player.tab.day'), icon: 'day' },
+		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		notes: { label: t('player.tab.notes'), icon: 'notes' },
+		theme: { label: t('settings.theme.title'), icon: 'appearance' },
+		session: { label: t('room.pane.session'), icon: 'settings' }
 	};
 	// Chat only in a room with one, Day only where the room tells the day, Session only where
 	// there is a way out of the game.
@@ -180,7 +180,11 @@
 				(view) =>
 					(view !== 'chat' || chat) && (view !== 'session' || session) && (view !== 'day' || day)
 			)
-			.map((view) => ({ value: view, label: labels[view] }));
+			.map((view) => ({
+				value: view,
+				...faces[view],
+				count: view === 'chat' ? chatUnread : undefined
+			}));
 </script>
 
 <svelte:window bind:innerHeight={height} />

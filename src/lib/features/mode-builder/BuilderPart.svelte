@@ -269,12 +269,12 @@
 	code {
 		color: var(--on-surface-muted);
 		font-size: 0.8em;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.from {
 		color: var(--on-surface-muted);
 		font-style: italic;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.end {
 		display: inline-flex;

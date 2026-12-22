@@ -162,7 +162,7 @@
 	}
 	.from {
 		color: var(--on-surface-muted);
-		font-weight: normal;
+		font-weight: var(--text-weight);
 		font-size: 0.85rem;
 	}
 </style>

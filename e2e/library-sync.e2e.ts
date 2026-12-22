@@ -109,10 +109,10 @@ const stormFront = [
 
 async function addScript(page: Page, name = 'Storm Front') {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	const json = [{ ...(stormFront[0] as object), name }, ...stormFront.slice(1)];
-	await paste.getByLabel('Script JSON').fill(JSON.stringify(json));
+	await paste.getByLabel('Link or JSON').fill(JSON.stringify(json));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
 }
@@ -157,13 +157,13 @@ test('a script removed from the Library on one device leaves the other too', asy
 	await other.close();
 });
 
-/** Adds a game mode file on New game (Modes and rules, Add mode), as someone pasting one they wrote. */
+/** Adds a game mode file on New game (Modes and rules, Import), as someone pasting one they wrote. */
 async function addMode(page: Page, id: string, name: string) {
 	await page.goto('/new');
 	const picks = await openModesAndRules(page);
-	await picks.getByRole('button', { name: 'Add mode' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
-	await dialog.getByTestId('mode-file').fill(
+	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog.getByTestId('import-text').fill(
 		JSON.stringify({
 			format: 2,
 			id,

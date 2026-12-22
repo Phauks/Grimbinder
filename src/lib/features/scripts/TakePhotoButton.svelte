@@ -11,7 +11,7 @@
 
 	/**
 	 * Take a Photo and Choose a Photo (plan M54): the camera, or a photo already on the device,
-	 * read on the device and reviewed. Both wherever a script is chosen, Add script and /play's
+	 * read on the device and reviewed. Both wherever a script is chosen, Import and /play's
 	 * Choose a script included (Trevor, 2026-11-05: easier to find where a players-only game
 	 * starts from a picture). Separate buttons, because a phone's photo input without `capture`
 	 * opens its photo picker, not the camera (Trevor, 2026-11-06: "take a photo means take a
@@ -25,7 +25,7 @@
 		disabled?: boolean;
 		variant?: 'solid' | 'quiet';
 		/**
-		 * False inside a dialog that closes as the photo opens (Add script): the caller shows the
+		 * False inside a dialog that closes as the photo opens (Import): the caller shows the
 		 * buttons there and calls `take()` or `choose()`, and the inputs and review stay mounted here.
 		 */
 		button?: boolean;
@@ -146,8 +146,8 @@
 <style>
 	.file {
 		position: absolute;
-		width: 1px; /* px-ok: an offscreen file input, as Add script's */
-		height: 1px; /* px-ok: an offscreen file input, as Add script's */
+		width: 1px; /* px-ok: an offscreen file input, as Import's */
+		height: 1px; /* px-ok: an offscreen file input, as Import's */
 		opacity: 0;
 		pointer-events: none;
 	}

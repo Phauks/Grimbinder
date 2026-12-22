@@ -56,7 +56,6 @@
 <Collapsible
 	title={t('room.town.title')}
 	storageKey="players-towns"
-	band="fill"
 	pinned={false}
 	count={towns.length}
 >
@@ -186,7 +185,7 @@
 		display: grid;
 		flex: 1;
 		min-width: 0;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	.name {
 		overflow: hidden;

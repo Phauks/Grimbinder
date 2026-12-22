@@ -6,10 +6,9 @@
  * as a choice", 2026-12-17).
  */
 import { artFor, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
-import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { roomArtPath, type RoomArt } from '#lib/core/sync/room-art.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
-import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { loadRoomFile } from '#lib/features/room/room-file.ts';
 import { deletePack, readPacks, writePack } from './art-store.ts';
 
 /** `none`, `pack:<id>` or `storyteller`. */
@@ -133,27 +132,9 @@ class CharacterArt {
 	}
 }
 
-/**
- * The text of the pack room `code` offers, only when its checksum is `hash`: unchanged since the
- * Storyteller offered it. Undefined when it can't be loaded or doesn't match.
- */
-export async function loadRoomPackText(code: string, hash: string): Promise<string | undefined> {
-	try {
-		const response = await fetchWithTimeout(roomArtPath(code, hash), {
-			timeoutMs: SLOW_FETCH_TIMEOUT_MS
-		});
-		if (!response.ok) return undefined;
-		const bytes = new Uint8Array(await response.arrayBuffer());
-		if ((await sha256Hex(bytes)) !== hash) return undefined;
-		return new TextDecoder().decode(bytes);
-	} catch {
-		return undefined;
-	}
-}
-
 /** The pack room `code` offers, checked against its checksum and read as a pack. */
 export async function loadRoomPack(code: string, hash: string): Promise<ArtPack | undefined> {
-	const text = await loadRoomPackText(code, hash);
+	const text = await loadRoomFile(roomArtPath(code, hash), hash);
 	if (text === undefined) return undefined;
 	try {
 		const read = readArtPack(JSON.parse(text), text.length);

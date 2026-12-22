@@ -189,7 +189,9 @@ jobs:
   e2e-done:
     name: E2E done
     needs: [e2e-plan, e2e]
-    if: always()
+    # Not always(): that also runs in a cancelled run, whose replacement then waits for this job
+    # to get a runner (20 minutes and more on 2026-12-22). In a cancelled run it is cancelled.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

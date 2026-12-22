@@ -30,6 +30,8 @@ import { putRoomImage } from './room-images.ts';
 import { callTownPush } from './call-town-push.svelte.ts';
 import { dealtSeats } from '#lib/features/modes/players-line.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
+import { roomPacks } from '#lib/features/sound/room-packs.svelte.ts';
+import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte.ts';
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { mayLoad, trusted } from './room-needs.svelte.ts';
@@ -199,14 +201,18 @@ export class RoomPlayer {
 	get keepScript(): boolean {
 		return !this.#script?.file?.own && !this.view?.needs?.some((n) => n.kind === 'script');
 	}
-	/** The Storyteller's own files the room offers, not on the Workshop (own-files.ts). */
+	/**
+	 * The Storyteller's own files the room offers, not on the Workshop (own-files.ts); a sound
+	 * pack only on a phone that plays the Storyteller's sounds and doesn't have it.
+	 */
 	get ownFiles(): OwnFile[] {
 		const view = this.view;
 		const sent = this.#script;
 		return ownFilesOf(
 			view?.art,
 			sent && { name: sent.script.meta?.name, file: sent.file },
-			view?.needs
+			view?.needs,
+			storytellerSounds.on ? roomPacks.missing : []
 		);
 	}
 	/** The finished grimoire, once the Storyteller shares it after the game (plan R5). */
@@ -231,7 +237,11 @@ export class RoomPlayer {
 	/** Stops telling the room about Back to town alerts and the app being on screen (plan U12). */
 	readonly #stopPush: () => void;
 	/** The Storyteller's sounds, when Play on includes players' phones (Trevor, 2026-10-30). */
-	readonly sounds = new RoomSounds('phones');
+	readonly sounds = new RoomSounds(
+		'phones',
+		// One not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
+		(pack) => !pack.own || trusted(this.code, pack.hash)
+	);
 
 	/** The room's socket, for online play's call to ride (features/voice). */
 	get voiceSocket(): Pick<RoomSocket, 'send' | 'listenForVoice'> {
@@ -265,6 +275,7 @@ export class RoomPlayer {
 					this.view = m;
 					// A pack not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
 					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
+					this.sounds.offer(this.code, m.soundPacks ?? []);
 					this.sounds.follow(m.public);
 					// No name in this room yet: the Profile's name goes, once.
 					if (!m.me?.name && playerName.current && !this.#offeredName) {

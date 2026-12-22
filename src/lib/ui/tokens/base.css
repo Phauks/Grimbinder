@@ -34,6 +34,9 @@
 	/* One title size for every page and one for its sections (ui/layout/Page.svelte). */
 	--page-title-size: 1.6rem;
 	--section-title-size: 1.1rem;
+	/* How this reader likes text (Settings > Text), written by applyAppearance. */
+	--line-spacing: 1;
+	--text-weight: 400;
 	/*
 	 * Room at the end of a scroll area for its scrollbar. Phones draw the scrollbar over the
 	 * content, so without it the bar covers text and boxes at the right edge (Trevor, 2026-10-19).

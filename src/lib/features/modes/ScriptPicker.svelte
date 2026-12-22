@@ -11,9 +11,13 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
 	import ScriptSourceButton from '#lib/features/scripts/ScriptSourceButton.svelte';
+	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
+	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import { describeSource, sourcePage } from '#lib/features/scripts/saved-scripts.ts';
 	import { botcVersions } from '#lib/features/scripts/botc-versions.svelte.ts';
@@ -41,18 +45,21 @@
 		onChange: (value: ScriptChoice) => void;
 		/**
 		 * Only the collections whose scripts play this game (New game's Game drop-down, Trevor
-		 * 2026-12-17); Saved stays in every game. Left out, every collection.
+		 * 2026-12-17); a script of one's own plays any game. Left out, every collection.
 		 */
 		game?: string;
 		/**
 		 * The scripts as a list under the Collection drop-down, in place of a second drop-down
 		 * (New game, Trevor 2026-12-17: "script becomes a list, because it gets previewed next
-		 * to it").
+		 * to it"), with Collections or Custom above it (Trevor, 2026-12-22, option B): Custom
+		 * has the import box in place of the Collection drop-down, over this device's scripts.
 		 */
 		list?: boolean;
+		/** Something other than a script was imported here: the screen uses it. */
+		onimported?: (added: ImportedForGame) => void;
 	}
 
-	let { label, value, onChange, game, list = false }: Props = $props();
+	let { label, value, onChange, game, list = false, onimported }: Props = $props();
 
 	const editions = OFFICIAL_EDITIONS.map((e) => ({ value: e.id as ScriptChoice, label: e.name }));
 	const isEdition = (v: ScriptChoice) => editions.some((e) => e.value === v);
@@ -61,19 +68,20 @@
 	 * A collection, then a script in it (Trevor, 2026-12-16, option B of "Script collections"):
 	 * two drop-downs side by side, in place of Official or Custom. Starter holds the three
 	 * editions, Saved this device's and the account's scripts; the Collection list ends with
-	 * Find more scripts, which opens the Choose a script sheet.
+	 * Find more scripts, which opens the Choose a script sheet. In a list, Saved is the Custom
+	 * side instead.
 	 */
 	const SAVED = 'saved';
 	const others = $derived(searchableScripts());
 	const bundled = collectionChoices();
+	/** The collections whose scripts play the game; every one for a game made here, with none. */
+	const collections = $derived.by(() => {
+		const played = SCRIPT_COLLECTIONS.filter((c) => collectionGame(c) === game);
+		return played.length > 0 ? played : SCRIPT_COLLECTIONS;
+	});
 	const collectionOptions = $derived([
-		...SCRIPT_COLLECTIONS.filter((c) => game === undefined || collectionGame(c) === game).map(
-			(c) => ({
-				value: c.id,
-				label: t(`modes.collection.${c.id}`)
-			})
-		),
-		{ value: SAVED, label: t('modes.collection.saved') }
+		...collections.map((c) => ({ value: c.id as string, label: t(`modes.collection.${c.id}`) })),
+		...(list ? [] : [{ value: SAVED, label: t('modes.collection.saved') }])
 	]);
 	/** Each collection's scripts, as choices. */
 	function optionsOf(collection: string): ScriptChoiceOption[] {
@@ -88,6 +96,8 @@
 	}
 	/** The collection last chosen, kept while it holds the chosen script (one can be in two). */
 	let pickedCollection = $state<string>();
+	/** The script chosen when Saved was opened with none in it: it stays open until that changes. */
+	let emptySavedOver = $state<ScriptChoice>();
 	function collectionOf(choice: ScriptChoice): string {
 		if (isEdition(choice)) return 'starter';
 		if (choice.startsWith('collection:')) {
@@ -100,7 +110,7 @@
 	const collection = $derived(
 		pickedCollection &&
 			(optionsOf(pickedCollection).some((o) => o.value === value) ||
-				(pickedCollection === SAVED && others.length === 0))
+				(pickedCollection === SAVED && others.length === 0 && emptySavedOver === value))
 			? pickedCollection
 			: collectionOf(value)
 	);
@@ -108,9 +118,56 @@
 		optionsOf(collection).map((o) => ({ value: o.value, label: o.label }))
 	);
 	function chooseCollection(next: string) {
+		openCollection(next, undefined);
+	}
+	/** Opens a collection on the script last chosen in it, else its first. */
+	function openCollection(next: string, last: ScriptChoice | undefined) {
 		pickedCollection = next;
-		const first = optionsOf(next)[0];
-		if (first) onChange(first.value);
+		emptySavedOver = value;
+		const options = optionsOf(next);
+		const script = options.find((o) => o.value === last) ?? options[0];
+		if (script) onChange(script.value);
+	}
+
+	// ── Collections or Custom, over the list ──
+	const side = $derived(collection === SAVED ? 'custom' : 'collections');
+	/** What each side last showed, so going back to it finds it as it was. */
+	let lastCustom: ScriptChoice | undefined;
+	let lastCollection: { id: string; script: ScriptChoice } | undefined;
+	function chooseSide(next: 'collections' | 'custom') {
+		if (next === side) return;
+		if (next === 'custom') {
+			lastCollection = { id: collection, script: value };
+			return openCollection(SAVED, lastCustom);
+		}
+		lastCustom = value;
+		const back = collectionOptions.some((o) => o.value === lastCollection?.id);
+		openCollection(
+			(back ? lastCollection?.id : undefined) ?? collectionOptions[0]?.value ?? 'starter',
+			lastCollection?.script
+		);
+	}
+
+	let importer = $state<ImportBox>();
+	let importing = $state(false);
+	let typed = $state('');
+	async function bringIn(text: string) {
+		if (!text.trim() || importing) return;
+		await importer?.importText(text);
+		// What can't be imported is in the box that opened, with the reason.
+		typed = '';
+	}
+	/** A pasted link or JSON imports at once, with its line breaks, which the field would drop. */
+	function onpaste(event: ClipboardEvent) {
+		const text = event.clipboardData?.getData('text/plain') ?? '';
+		if (!/^\s*(https?:\/\/|[[{])/i.test(text)) return;
+		event.preventDefault();
+		typed = text.trim();
+		void bringIn(text);
+	}
+	function onsaved() {
+		const saved = currentScript.saved;
+		if (saved) picked(`recent:${saved.scriptId}`);
 	}
 	const custom = $derived(!isEdition(value));
 	const known = $derived([...bundled, ...others]);
@@ -175,6 +232,12 @@
 	// The chosen script's source page opens from here (Trevor, 2026-10-22).
 	const shownSource = $derived(custom ? chosen?.source : undefined);
 	let sheetOpen = $state(false);
+	/** Custom lists this device's scripts itself, so its search starts online. */
+	let sheetOnline = $state(false);
+	function findScripts(online: boolean) {
+		sheetOnline = online;
+		sheetOpen = true;
+	}
 	function picked(choice: ScriptChoice) {
 		pickedCollection = undefined;
 		onChange(choice);
@@ -190,7 +253,7 @@
 		action={{
 			value: '__find__',
 			label: t('modes.collection.findMore'),
-			run: () => (sheetOpen = true)
+			run: () => findScripts(false)
 		}}
 		testid="script-collection"
 	/>
@@ -198,7 +261,55 @@
 
 <div class="picker">
 	{#if list}
-		{@render collectionSelect()}
+		<!-- eslint-disable-next-line grim/dropdown-choice -- Trevor picked this pill, 2026-12-22 (option B) -->
+		<ChoiceGroup
+			label={t('modes.scriptSide.label')}
+			hideLabel
+			layout="joined"
+			value={side}
+			options={[
+				{ value: 'collections' as const, label: t('modes.scriptSide.collections') },
+				{ value: 'custom' as const, label: t('modes.scriptSide.custom') }
+			]}
+			onChange={chooseSide}
+			testid="script-side"
+		/>
+		{#if side === 'custom'}
+			<div class="import">
+				<TextField
+					label={t('scripts.import.label')}
+					bind:value={typed}
+					placeholder="https://"
+					inputmode="url"
+					enterkeyhint="go"
+					spellcheck={false}
+					disabled={importing}
+					{onpaste}
+					oncommit={() => void bringIn(typed)}
+					testid="script-import"
+				/>
+				<IconButton
+					icon="uploadFile"
+					label={t('scripts.picker.file')}
+					disabled={importing}
+					onclick={() => importer?.upload()}
+				/>
+				<IconButton
+					icon="photo"
+					label={t('scripts.picker.photo')}
+					disabled={importing}
+					onclick={() => importer?.takePhoto()}
+				/>
+				<IconButton
+					icon="search"
+					label={t('modes.scriptSide.online')}
+					aria-haspopup="dialog"
+					onclick={() => findScripts(true)}
+				/>
+			</div>
+		{:else}
+			{@render collectionSelect()}
+		{/if}
 		<div class="list">
 			<ChoiceGroup
 				{label}
@@ -266,8 +377,19 @@
 	load={() => import('./ScriptChooser.svelte')}
 	bind:open={sheetOpen}
 	{value}
+	online={sheetOnline}
 	onpick={picked}
+	{onimported}
 />
+{#if list}
+	<ImportBox
+		bind:this={importer}
+		bind:busy={importing}
+		button={false}
+		{onsaved}
+		onadded={onimported}
+	/>
+{/if}
 
 <style>
 	.picker {
@@ -287,6 +409,18 @@
 	.list {
 		--choice-list-height: calc(4.5 * (var(--tap-target) + 1px));
 		min-width: 0;
+	}
+	/* In the Collection drop-down's place and height: the field, then three icon buttons. */
+	.import {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+		align-items: end;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+	/* The drop-down's own space under its label, so the two sides are the same height. */
+	.import > :global(.text-field) {
+		gap: var(--space-2);
 	}
 	.hidden {
 		visibility: hidden;

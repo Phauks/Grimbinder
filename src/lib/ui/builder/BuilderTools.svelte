@@ -50,7 +50,7 @@
 		onClear: () => void;
 		/** Icon buttons after Save, e.g. Share. */
 		children?: Snippet;
-		/** The page's own items, first in ⋯ (Script builder's Add script and New character). */
+		/** The page's own items, first in ⋯ (Script builder's Import and New character). */
 		more?: MenuItems;
 	}
 

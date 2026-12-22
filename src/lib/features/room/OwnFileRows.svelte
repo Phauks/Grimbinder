@@ -2,14 +2,14 @@
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
+	import { countText, kindIcon } from '#lib/features/workshop/workshop-text.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 
 	/**
 	 * The Storyteller's own files a game offers that aren't on the Workshop (Trevor, 2026-12-18),
-	 * in the rows of its Needs, dashed: kind, size, pictures held and outside sites linked, and an
+	 * in the rows of its Needs, dashed: kind, size, sounds or pictures held and outside sites linked, and an
 	 * eye to inspect each one. `showState` says "Not on the Workshop" where the list doesn't.
 	 */
 	let {
@@ -26,6 +26,7 @@
 		[
 			t(`workshop.kind.${file.kind}`),
 			file.own && formatBytes(file.own.bytes),
+			file.own?.sounds ? countText('sound-pack', file.own.sounds) : '',
 			file.own?.pictures === 1
 				? t('room.own.onePicture')
 				: file.own?.pictures
