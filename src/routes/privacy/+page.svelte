@@ -194,7 +194,7 @@
 		</p>
 		<p>
 			The site's admins can watch any open room, view-only, to look after the service. They see what
-			the room holds, and the Storyteller and players are not shown that they are watching. While an
+			the room holds, and while they do, everyone's board says that an admin is watching. While an
 			admin watches, the Storyteller's device sends the room the whole grimoire, and it is deleted
 			when they stop.
 		</p>

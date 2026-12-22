@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { adminWatches } from '#lib/features/room/admin-watching.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import type { ScriptMeta } from '#lib/core/data/index.ts';
 	import type { Game } from '#lib/core/model/index.ts';
@@ -110,6 +111,7 @@
 	/** The join code under the script's name (a Board setting, on by default). */
 	const showRoomCode = $derived(!!corner?.joinCode);
 	const roomCode = $derived(givenCode ?? roomHost().code);
+	const adminWatching = $derived(adminWatches(roomCode));
 	/**
 	 * How long the game has run, from Start game to End game (Trevor, 2026-10-23), under the
 	 * join code; "Game time: Setup" until the first night begins (Trevor, 2026-10-24).
@@ -251,19 +253,21 @@
 		bind:clientWidth={titleW}
 		bind:clientHeight={titleH}
 	>
-		<!-- Who watches the view-only grimoire, above the name (Trevor,
+		<!-- An admin watching (Trevor, 2026-12-22), and who watches the view-only grimoire, above the name (Trevor,
 		     2026-10-22); held off the title's own height so the corner's measurements stay as
 		     they are. -->
-		{#if watcherCount > 0}<span class="above"
-				><span
-					class="watchers"
-					role="status"
-					aria-label={t('room.watching', { count: watcherCount })}
-					data-testid="board-watchers"
-					><Icon name="watchers" /><span aria-hidden="true"
-						><CountBadge count={watcherCount} /></span
-					></span
-				></span
+		{#if watcherCount > 0 || adminWatching}<span class="above"
+				>{#if adminWatching}<span class="watchers" role="status" data-testid="board-admin-watching"
+						><Icon name="watchers" />{t('room.adminWatching')}</span
+					>{/if}{#if watcherCount > 0}<span
+						class="watchers"
+						role="status"
+						aria-label={t('room.watching', { count: watcherCount })}
+						data-testid="board-watchers"
+						><Icon name="watchers" /><span aria-hidden="true"
+							><CountBadge count={watcherCount} /></span
+						></span
+					>{/if}</span
 			>{/if}
 		<!-- A mode's name opens its actions (Alternative game modes, Trevor 2026-10-18). -->
 		{#if game}<ModeMenu

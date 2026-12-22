@@ -93,8 +93,8 @@ import {
 	closeSocket,
 	hostConnected,
 	memberSockets,
-	openAdmins,
 	presentMembers,
+	tellAdminWatching,
 	refuseRemoved,
 	send,
 	sendText,
@@ -311,7 +311,7 @@ export class Room extends DurableObject<RoomEnv> {
 			if (script) send(ws, script);
 			send(ws, townView(room));
 			// The Storyteller's device sends the whole grimoire from now on, if it isn't already.
-			this.tellGrimoireWanted();
+			tellAdminWatching(this.ctx);
 			return;
 		}
 		await this.touch();
@@ -340,7 +340,7 @@ export class Room extends DurableObject<RoomEnv> {
 				send(ws, hostView(room, presentMembers(this.ctx)));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
 				await tellTowns(this.ctx, { to: ws });
-				if (openAdmins(this.ctx) > 0) send(ws, { type: 'grimoire-wanted', on: true });
+				tellAdminWatching(this.ctx, { to: ws });
 				await listing.sendListing(this.ctx.storage, ws);
 				return;
 			}
@@ -369,6 +369,7 @@ export class Room extends DurableObject<RoomEnv> {
 			await notePhones(this.ctx.storage, presentMembers(this.ctx).size);
 			const script = await this.ctx.storage.get<ScriptView>('script');
 			if (script) send(ws, script);
+			tellAdminWatching(this.ctx, { to: ws });
 			// A phone joining after the Storyteller shared the finished grimoire gets it too.
 			const reveal = await this.ctx.storage.get<RevealView>('reveal');
 			if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
@@ -709,7 +710,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'host' || who?.role === 'player') {
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
 		}
-		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
+		if (who?.role === 'admin') tellAdminWatching(this.ctx, { going: ws });
 		if (who?.role === 'town') this.ctx.waitUntil(tellTowns(this.ctx, { going: ws }));
 		const env = this.parts;
 		this.ctx.waitUntil(this.load().then((room) => voice.voiceSocketGone(env, ws, room)));
@@ -750,12 +751,6 @@ export class Room extends DurableObject<RoomEnv> {
 	private watchers(room: RoomState, going?: WebSocket): number {
 		const viewers = grimViewersOf(room);
 		return [...presentMembers(this.ctx, going)].filter((id) => viewers.includes(id)).length;
-	}
-
-	/** Tells the Storyteller's device whether an admin wants the whole grimoire now. */
-	private tellGrimoireWanted(going?: WebSocket): void {
-		const on = openAdmins(this.ctx, going) > 0;
-		this.toHosts(JSON.stringify({ type: 'grimoire-wanted', on }));
 	}
 
 	/** Sends the Storyteller's device how many are watching. */

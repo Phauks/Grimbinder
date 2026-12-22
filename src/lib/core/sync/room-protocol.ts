@@ -443,8 +443,13 @@ export type ServerMessage =
 	/** To the Public Town or phones: play, stop, pause or resume soundboard sounds (plan U10). */
 	| ({ type: 'town-sound' } & TownSoundCommand)
 	/**
+	 * To every device in the room: an admin is watching it from Live games now, or stopped
+	 * (Trevor, 2026-12-22). The board's corner says so; older apps ignore it.
+	 */
+	| { type: 'admin-watching'; on: boolean }
+	/**
 	 * To the Storyteller's device: send the whole grimoire while an admin watches from Live
-	 * games (plan J31), or stop. The app shows nothing for it; older apps ignore it.
+	 * games (plan J31), or stop; older apps ignore it.
 	 */
 	| { type: 'grimoire-wanted'; on: boolean }
 	/** To a device taking over: the code is right, and this comes with the room. */
