@@ -268,7 +268,9 @@ async function syncOne(
 			toSpeaker(ctx, speaker, { type: 'voice-closed', mids: closed });
 		}
 		// Keep failed mids in durable state. A durable alarm retries even without another room event;
-		// never tell the client a track stopped until the SFU confirms it.
+		// never tell the client a track stopped until the SFU confirms it. Do not add replacement
+		// subscriptions until every revocation is confirmed, or a move can briefly hear both rooms.
+		if (closeFailed) return true;
 	}
 	if (changes.relayer.length) {
 		await sfu.setLayers(
@@ -364,7 +366,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 				}
 			})
 		);
-		await notePullCleanupRetry(host.ctx, closeResults.some(Boolean) || Object.keys(state.pending).length > 0);
+		await notePullCleanupRetry(host.ctx, closeResults.some(Boolean));
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
