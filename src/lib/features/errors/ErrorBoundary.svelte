@@ -13,13 +13,22 @@
 	}
 
 	let { area, children, fallback }: Props = $props();
+
+	/**
+	 * SvelteKit's `handleError` (hooks.client.ts) sees a crash first and reports it with its
+	 * stack; what reaches here is then a plain object, which would only add a second entry with
+	 * nothing in it ("a non-error value was thrown", tester report, 2026-12-20).
+	 */
+	function report(error: unknown) {
+		if (error instanceof Error) reportError(error, { area });
+	}
 </script>
 
 <!--
 	Keeps a crash in one part of a page from taking the whole app down (and with it a game in
 	progress): the failure is reported and only this part shows a Try again button.
 -->
-<svelte:boundary onerror={(error) => reportError(error, { area })}>
+<svelte:boundary onerror={report}>
 	{@render children()}
 	<!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -- the error is already reported -->
 	{#snippet failed(error, reset)}

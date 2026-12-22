@@ -26,6 +26,8 @@ export interface PartyRoom<Table, Mine> {
 	readonly table: Table | undefined;
 	/** This phone's own seat; none on a phone that joined after the deal. */
 	readonly mine: Mine | undefined;
+	/** The seats the game is waiting for. */
+	readonly waiting: readonly number[];
 	/** When the table last changed here: a clock counts on from then. */
 	readonly received: number;
 	/** Names this phone in the room. */
@@ -100,6 +102,9 @@ export function partyRoom<Table, Mine>(
 		},
 		get mine() {
 			return party?.mine as Mine | undefined;
+		},
+		get waiting() {
+			return party?.waiting ?? [];
 		},
 		get received() {
 			return received;
