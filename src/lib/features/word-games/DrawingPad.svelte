@@ -16,9 +16,11 @@
 		drawer?: number;
 		/** This turn's line, as the scratch pad keeps points; empty until drawn. */
 		line?: number[];
+		/** Told of the line as it is being drawn, for the others to watch. */
+		onlive?: (points: readonly number[]) => void;
 	}
 
-	let { strokes, drawer, line = $bindable([]) }: Props = $props();
+	let { strokes, drawer, line = $bindable([]), onlive }: Props = $props();
 
 	const SIZE = sizeWidth('pen', 5);
 	const asScratch = (seat: number, points: number[]): ScratchStroke => ({
@@ -30,7 +32,7 @@
 
 	const surface: ScratchSurface = {
 		get strokes() {
-			const done = strokes.map((s) => asScratch(s.seat, s.points));
+			const done = strokes.filter((s) => s.points.length).map((s) => asScratch(s.seat, s.points));
 			return drawer !== undefined && line.length ? [...done, asScratch(drawer, line)] : done;
 		},
 		paper: 'parchment',
@@ -44,7 +46,7 @@
 </script>
 
 <div class="pad" data-scratch-paper="parchment">
-	<ScratchCanvas pad={surface} tool="pen" colour={playerInk(drawer ?? 0)} size={SIZE} />
+	<ScratchCanvas pad={surface} tool="pen" colour={playerInk(drawer ?? 0)} size={SIZE} {onlive} />
 </div>
 
 <style>

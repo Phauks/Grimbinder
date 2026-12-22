@@ -30,6 +30,8 @@ export interface PartyRoom<Table, Mine> {
 	readonly mine: Mine | undefined;
 	/** The room's call, the same one every game has (Trevor, 2026-12-22: "We want video and Audio for all games"). */
 	readonly gameCall: GameCall;
+	/** The seats the game is waiting for. */
+	readonly waiting: readonly number[];
 	/** When the table last changed here: a clock counts on from then. */
 	readonly received: number;
 	/** Names this phone in the room. */
@@ -131,6 +133,9 @@ export function partyRoom<Table, Mine>(
 		},
 		get mine() {
 			return party?.mine as Mine | undefined;
+		},
+		get waiting() {
+			return party?.waiting ?? [];
 		},
 		get received() {
 			return received;

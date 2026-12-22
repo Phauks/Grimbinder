@@ -109,16 +109,19 @@
 	>
 		{#snippet centre(wide)}
 			{#if round.phase === 'deal' && seeing !== undefined && card}
-				<SecretCard name={name(seeing)}>
-					{#if card.imposter}
-						<span class="kind">{t('word-games.youAre')}</span>
-						<strong>{t('word-games.imposter')}</strong>
-						{#if card.category}<span class="kind">{card.category}</span>{/if}
-					{:else}
-						<span class="kind">{t('word-games.yourWord')}</span>
-						<strong>{card.word}</strong>
-					{/if}
-				</SecretCard>
+				<!-- The next player's is a new card, so it is never still held. -->
+				{#key seeing}
+					<SecretCard label={t('word-games.holdToSee', { name: name(seeing) })}>
+						{#if card.imposter}
+							<span class="kind">{t('word-games.youAre')}</span>
+							<strong>{t('word-games.imposter')}</strong>
+							{#if card.category}<span class="kind">{card.category}</span>{/if}
+						{:else}
+							<span class="kind">{t('word-games.yourWord')}</span>
+							<strong>{card.word}</strong>
+						{/if}
+					</SecretCard>
+				{/key}
 			{:else if wide && round.grid && (round.phase === 'clues' || round.phase === 'guess')}
 				{@render wordGrid(true)}
 			{:else if round.phase === 'clues' && clue}
