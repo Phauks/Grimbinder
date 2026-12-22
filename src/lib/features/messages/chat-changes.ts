@@ -4,7 +4,12 @@
  * is sent to every open app, so each change is safe to repeat.
  */
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-import type { AccountChat, ChatPerson, OpenedChat } from './messages-protocol.ts';
+import {
+	chatAndChannel,
+	type AccountChat,
+	type ChatPerson,
+	type OpenedChat
+} from './messages-protocol.ts';
 
 const order = (line: ChatLine) => Number(line.id);
 
@@ -33,9 +38,33 @@ export function putEarlier(opened: OpenedChat, page: OpenedChat): OpenedChat {
 	};
 }
 
+/** The chat an id is of, itself or one of its channels; undefined when it has no such channel. */
+export function chatOf(chats: readonly AccountChat[], id: string): AccountChat | undefined {
+	const { chat, channel } = chatAndChannel(id);
+	const found = chats.find((other) => other.id === chat);
+	return !channel || found?.channels?.some((other) => other.id === id) ? found : undefined;
+}
+
+/** `chat` with `count` more lines unread in the channel or chat `id`; none left with 0. */
+function countUnread(chat: AccountChat, id: string, count: number): AccountChat {
+	const add = (unread: number) => (count ? unread + count : 0);
+	if (!chat.channels) return { ...chat, unread: add(chat.unread) };
+	const channels = chat.channels.map((channel) =>
+		channel.id === id ? { ...channel, unread: add(channel.unread) } : channel
+	);
+	return { ...chat, channels, unread: channels.reduce((sum, { unread }) => sum + unread, 0) };
+}
+
+/** The list once the chat or channel `id` is read. */
+export function listRead(chats: readonly AccountChat[], id: string): AccountChat[] {
+	const read = chatOf(chats, id);
+	return chats.map((chat) => (chat === read ? countUnread(chat, id, 0) : chat));
+}
+
 /**
  * The list after `line` in `chat`: a new one is its last line, counted as unread unless it is
- * `me`'s or the chat is on the screen (`shown`), and brings the chat to the top.
+ * `me`'s or the chat is on the screen (`shown`), and brings the chat to the top. In a channel
+ * this account mutes it does neither. Lines count up through all channels of a chat.
  */
 export function listLine(
 	chats: readonly AccountChat[],
@@ -44,17 +73,18 @@ export function listLine(
 	by: ChatPerson,
 	{ me, shown }: { me: string | undefined; shown: boolean }
 ): AccountChat[] {
-	const chat = chats.find((other) => other.id === id);
-	if (!chat) return [...chats];
+	const chat = chatOf(chats, id);
+	if (!chat || chat.channels?.find((channel) => channel.id === id)?.muted) return [...chats];
 	const newest = chat.last;
 	if (newest && order(line) < order(newest)) return [...chats];
 	const isNew = !newest || order(line) > order(newest);
+	const counts = isNew && line.from !== me && !shown;
 	const next: AccountChat = {
-		...chat,
+		...(counts ? countUnread(chat, id, 1) : chat),
 		last: line,
 		lastFrom: isNew ? by : chat.lastFrom,
-		unread: chat.unread + (isNew && line.from !== me && !shown ? 1 : 0)
+		lastIn: id
 	};
-	if (!isNew) return chats.map((other) => (other.id === id ? next : other));
-	return [next, ...chats.filter((other) => other.id !== id)];
+	if (!isNew) return chats.map((other) => (other === chat ? next : other));
+	return [next, ...chats.filter((other) => other !== chat)];
 }

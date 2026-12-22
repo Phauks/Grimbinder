@@ -17,7 +17,7 @@ async function roomWithPhone(page: Page, browser: Browser, testInfo: TestInfo, n
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.goto(board);
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
 	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
 	await closePane(page);
@@ -113,7 +113,7 @@ test('the call knows when it is night', { tag: '@data-check' }, async ({ page })
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	await page.goto(board);
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
 	await expect.poll(() => phase).toBe('night');
 	await openPane(page, 'Night');

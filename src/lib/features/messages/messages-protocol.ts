@@ -39,8 +39,18 @@ export const MESSAGE_ACTIONS = [
 	'leave',
 	/** `{ chat, line }`: blocks who wrote a line, a friend or not. */
 	'block',
-	/** `{ chat, off }`: a group's owner turns its chat off, or on again. */
-	'switch'
+	/** `{ chat, off }`: a group's owner turns its chat off, or on again, in every channel. */
+	'switch',
+	/** `{ chat, name }`: a group's owner adds a channel to its chat. */
+	'add-channel',
+	/** `{ chat, name }`: its owner renames a channel. */
+	'rename-channel',
+	/** `{ chat }`: its owner deletes a channel, with its messages; never the first. */
+	'delete-channel',
+	/** `{ chat, on }`: whether a channel is left out of what you haven't read. Nobody else is told. */
+	'mute',
+	/** `{ chat }`: you know that your yes to a group's chat covers its channels (`tellOfChannels`). */
+	'know-channels'
 ] as const;
 export type MessageAction = (typeof MESSAGE_ACTIONS)[number];
 
@@ -57,6 +67,9 @@ export const MAX_CHAT_PEOPLE = 20;
 /** Chats with several people one account may be in when it starts or joins another. */
 export const MAX_CHATS = 100;
 export const MAX_CHAT_NAME = 60;
+/** Channels in one group's chat, the first included. */
+export const MAX_CHANNELS = 20;
+export const MAX_CHANNEL_NAME = 40;
 /** Lines sent at a time, the newest first asked for. */
 export const LINES_PER_PAGE = 60;
 /** A message is deleted this long after it was sent; the page and the privacy page say so. */
@@ -82,6 +95,20 @@ export interface ChatPerson {
  */
 export type ChatClosed = 'not-friends' | 'same-room' | 'off';
 
+/**
+ * One channel of a group's chat (Trevor, 2026-12-22: "Allow channels in the groups as well"; he
+ * picked rows in the chat list). Every member who said yes to the chat is in all of them.
+ */
+export interface ChatChannel {
+	/** What its lines are opened and sent by, as a chat's id is. The first has the chat's own. */
+	id: string;
+	/** Empty for the first until its owner names it, and for one whose name an admin took down. */
+	name: string;
+	/** Lines from others since you last read it; 0 while you mute it. */
+	unread: number;
+	muted?: true;
+}
+
 /** One chat in the list. */
 export interface AccountChat {
 	id: string;
@@ -101,8 +128,14 @@ export interface AccountChat {
 	/** Its newest line, and who wrote it. */
 	last?: ChatLine;
 	lastFrom?: ChatPerson;
-	/** Lines from others since you last read it. */
+	/** The channel `last` was written in; for a chat without channels, its own id. */
+	lastIn?: string;
+	/** Lines from others since you last read it, in every channel you don't mute. */
 	unread: number;
+	/** A group's, the first one first, once you joined its chat, or for its owner. */
+	channels?: ChatChannel[];
+	/** You said yes before the chat had channels, and haven't been told that it covers them. */
+	tellOfChannels?: true;
 	closed?: ChatClosed;
 	/** You started the group, so you may delete any line and turn the chat off. */
 	owner?: true;
@@ -143,9 +176,20 @@ export function groupChatId(code: string): string {
 	return `g-${code}`;
 }
 
-/** The group's join code in a group chat's id; undefined for any other chat. */
+/** The group's join code in the id of its chat or a channel of it; undefined for any other chat. */
 export function groupOfChat(id: string): string | undefined {
-	return id.startsWith('g-') ? id.slice(2) : undefined;
+	return id.startsWith('g-') ? id.slice(2).split('.')[0] : undefined;
+}
+
+/** A channel's id: its number after the group chat's; the first, 0, has the chat's own. */
+export function channelId(chat: string, channel: number): string {
+	return channel ? `${chat}.${channel}` : chat;
+}
+
+/** The chat an id is of, and which of its channels: 0 for the first, and for any other chat. */
+export function chatAndChannel(id: string): { chat: string; channel: number } {
+	const found = /^(g-[^.]+)\.([1-9]\d{0,8})$/.exec(id);
+	return found ? { chat: found[1], channel: Number(found[2]) } : { chat: id, channel: 0 };
 }
 
 /** A chat's name as stored: one line, trimmed and cut to length; empty for none. */

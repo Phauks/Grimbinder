@@ -141,40 +141,48 @@ test('each player plays on their own phone: the room deals and runs a council', 
 	await page.getByRole('button', { name: 'Create game' }).tap();
 
 	// The call goes on in the game: your microphone and camera are one place, the bottom bar on a
-	// phone and the top bar beside the pane, and the opener's switches in its Faces panel.
+	// phone and the top bar beside the pane, and the opener's switches in the pane's Call view.
 	const phoneBar = testInfo.project.name === 'phone' ? 1 : 0;
 	// The people in the room are beside the game, with nothing for the game to pass.
+	/** Back to the table: a phone's own tab, or the pane's Turn beside a wide one. */
+	const toTable = (device: Page) =>
+		device
+			.getByRole('tab', { name: /^(Table|Turn)$/ })
+			.first()
+			.tap();
+	/** The pane's Call view, under Players in a phone's bar. */
+	const toCall = async (device: Page) => {
+		if (phoneBar)
+			await device
+				.getByRole('tab', { name: /^Players/ })
+				.first()
+				.tap();
+		await device.getByRole('tab', { name: /^Call/ }).tap();
+		return device.getByTestId('call-view');
+	};
 	for (const device of [page, other]) {
 		await device
 			.getByRole('tab', { name: /^Players/ })
 			.first()
 			.tap();
 		await expect(device.getByTestId('table-person').first()).toBeVisible();
-		// Back to the table: a phone's own tab, or the pane's Turn beside a wide one.
-		await device
-			.getByRole('tab', { name: /^(Table|Turn)$/ })
-			.first()
-			.tap();
+		await toTable(device);
 	}
 	await expect(other.getByTestId('call-mic')).toBeVisible();
 	await expect(other.getByRole('toolbar', { name: 'Game' }).getByTestId('call-mic')).toHaveCount(
 		1 - phoneBar
 	);
-	await other.getByTestId('call-views').tap();
-	await other.getByTestId('call-setup-open').tap();
+	const theirs = await toCall(other);
+	await expect(theirs.getByTestId('call-switch')).toHaveCount(0);
+	await theirs.getByTestId('call-setup-open').tap();
 	const setup = other.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
 	await setup.getByRole('button', { name: 'Close' }).tap();
 	await expect(setup).toHaveCount(0);
-	await page.getByTestId('call-views').tap();
-	const switches = page.getByTestId('call-faces-panel').getByTestId('call-switch');
+	await toTable(other);
+	const switches = (await toCall(page)).getByTestId('call-switch');
 	await expect(switches.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
-	await page.keyboard.press('Escape');
-	await expect(switches).toHaveCount(0);
-	await other.getByTestId('call-views').tap();
-	await expect(other.getByTestId('call-faces-panel')).toBeVisible();
-	await expect(other.getByTestId('call-switch')).toHaveCount(0);
-	await other.keyboard.press('Escape');
+	await toTable(page);
 
 	// Every phone shows the board, and only its own role.
 	for (const phone of phones) {

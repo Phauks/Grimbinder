@@ -23,6 +23,7 @@ import {
 	type SpecialRule,
 	type StackedPick
 } from '#lib/core/modes/index.ts';
+import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { draftParts, startingParts } from '#lib/core/elections/edit.ts';
@@ -242,6 +243,8 @@ export class Designer {
 		}))
 	);
 	readonly cards = $derived(gameCards(this.file));
+	/** The fonts the game shows in. */
+	readonly fonts = $derived(readMadeFonts(this.file.fonts) ?? {});
 	/** The game's characters as the app shows them. */
 	readonly cast = $derived(this.characters.map(contentCharacter));
 	/** The game's character types, once the file has them; none in a mode or rule. */

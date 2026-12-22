@@ -18,7 +18,10 @@
 	 * there, Voice and Video are off here and stay in place, disabled.
 	 */
 	interface Props {
-		call: VoiceCall;
+		/** None until the game has a room: the switches keep their place, off. */
+		call: VoiceCall | undefined;
+		/** The room can't be told now (its connection is down): off too, as they were set. */
+		offline?: boolean;
 		/** The three side by side, where there is a line for them (a party game's lobby). */
 		row?: boolean;
 		/**
@@ -27,46 +30,49 @@
 		 */
 		nominations?: boolean;
 	}
-	let { call, row = false, nominations }: Props = $props();
+	let { call, offline = false, row = false, nominations }: Props = $props();
+	const off = $derived(!call || offline);
 	let placing = $state(false);
 </script>
 
 <span class="switches" class:row data-testid="call-switch">
 	<Toggle
 		label={t('voice.call.voice')}
-		checked={call.on && call.voiceOn}
-		disabled={!!call.discord}
-		onChange={(on) => call.control({ type: 'voice-on', on, kind: 'audio' })}
+		checked={!!call?.on && call.voiceOn}
+		disabled={off || !!call?.discord}
+		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'audio' })}
 	/>
 	<Toggle
 		label={t('voice.call.video')}
-		checked={call.on && call.videoOn}
-		disabled={!!call.discord}
-		onChange={(on) => call.control({ type: 'voice-on', on, kind: 'video' })}
+		checked={!!call?.on && call.videoOn}
+		disabled={off || !!call?.discord}
+		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'video' })}
 	/>
 	<Toggle
 		label={t('voice.call.chat')}
-		checked={call.chatOn}
-		onChange={(on) => call.control({ type: 'voice-on', on, kind: 'chat' })}
+		checked={!!call?.chatOn}
+		disabled={off}
+		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'chat' })}
 	/>
 	{#if nominations !== undefined}
 		<Toggle
 			label={t('voice.call.muteOthers')}
-			checked={call.moderation.quietNominations ?? false}
-			disabled={!nominations || !call.on || !call.voiceOn}
-			onChange={(on) => call.control({ type: 'voice-quiet-nominations', on })}
+			checked={call?.moderation.quietNominations ?? false}
+			disabled={off || !nominations || !call?.on || !call.voiceOn}
+			onChange={(on) => call?.control({ type: 'voice-quiet-nominations', on })}
 		/>
 	{/if}
 	<span class="place"
 		><Button
 			variant="quiet"
 			icon="callOpen"
+			disabled={off}
 			onclick={() => (placing = true)}
 			data-testid="call-place-open">{t('voice.discord.change')}</Button
 		></span
 	>
 </span>
-<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />
+{#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
 
 <style>
 	.switches {
