@@ -663,6 +663,23 @@ export class VoiceCall extends CallChat implements KeptCall {
 			// Turned off again while the camera was starting.
 			if (this.muted.video || this.local !== local) return track.stop();
 			await sender.replaceTrack(track);
+			const { width, height } = track.getSettings();
+			if (width && height) {
+				const parameters = sender.getParameters();
+				if (parameters.encodings.length) {
+					parameters.encodings = scaleVideoEncodingLayers(
+						parameters.encodings,
+						width,
+						height,
+						PICTURES
+					);
+					try {
+						await sender.setParameters(parameters);
+					} catch {
+						// Keep the replacement camera even if this browser cannot update live scaling.
+					}
+				}
+			}
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
 		}
 		this.#send({ type: 'voice-camera', on: !off });
