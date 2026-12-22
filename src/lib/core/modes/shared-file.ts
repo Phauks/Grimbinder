@@ -1,8 +1,8 @@
 /**
  * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
  * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
- * rule, script, character, character collection, art pack, background, achievements set, laurel or
- * info token set someone else made is read by the app's own
+ * rule, script, character, character collection, art pack, background, achievements set, laurel,
+ * info token set or theme someone else made is read by the app's own
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
@@ -12,13 +12,21 @@ import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
-import { readGameModeFile, readSpecialRuleFile, upgradeFile } from './kept-files.ts';
+import { readGameContents, typeIdsOf } from './game-contents.ts';
+import {
+	readAnyGameFile,
+	readGameModeFile,
+	readSpecialRuleFile,
+	upgradeFile
+} from './kept-files.ts';
+import { isElectionFile } from './validate.ts';
 
 /** Every kind of file people share, as the Workshop and the Library name them. */
 export const SHARED_KINDS = [
@@ -34,6 +42,7 @@ export const SHARED_KINDS = [
 	'achievements',
 	'laurel',
 	'info-tokens',
+	'theme',
 	'connector'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];
@@ -74,8 +83,16 @@ export function checkSharedFile(
 			if (!up.ok) return up;
 			if (!isObject(up.file) || typeof up.file.id !== 'string' || !isObject(up.file.game))
 				return failed('(file): a game has an id and its game parts');
+			if (isElectionFile(up.file)) {
+				const read = readAnyGameFile(up.file);
+				return read.ok ? { ok: true, file: read.game } : read;
+			}
 			const issues = new Issues();
 			readGameParts(up.file.game, 'game', issues, false);
+			// What it holds: characters as a script writes them, scripts by id, cards as words.
+			readGameContents(up.file, typeIdsOf(up.file.game.types), (path, message) =>
+				issues.add(path, message)
+			);
 			return issues.list.length ? { ok: false, issues: [...issues.list] } : up;
 		}
 		case 'script': {
@@ -135,6 +152,17 @@ export function checkSharedFile(
 			return read.ok
 				? { ok: true, file: laurelFile(read.laurel) }
 				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+		case 'theme': {
+			// Hex colours and the names of the app's own fonts and icons, never CSS or a link.
+			const read = readThemeFile(file);
+			if (read.ok) return { ok: true, file: read.theme };
+			return failed(
+				...(read.clashes?.map(
+					(c) =>
+						`colors: ${c.text.slice(2)} on ${c.background.slice(2)} is ${c.ratio.toFixed(2)}:1, under 4.5:1`
+				) ?? [`${read.where ?? '(file)'}: ${read.problem}`])
+			);
 		}
 		case 'connector': {
 			// A link to a list of scripts our server fetches; each script is checked when listed.

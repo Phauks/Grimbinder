@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { Issues } from '#lib/core/data/validate.ts';
 import { actsTwice as actsTwicePart } from '#lib/core/data/parts/acts-twice.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import type { EngineWarning } from '#lib/core/engine/index.ts';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';

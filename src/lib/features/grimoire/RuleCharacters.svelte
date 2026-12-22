@@ -4,7 +4,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
-	import { rulesOf } from '#lib/core/data/rules/index.ts';
+	import { rulesOf } from '#lib/core/data/rules-of.ts';
 	import { ruleReminders, type ReminderId } from '#lib/core/model/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterDialog from '#lib/features/characters/CharacterDialog.svelte';

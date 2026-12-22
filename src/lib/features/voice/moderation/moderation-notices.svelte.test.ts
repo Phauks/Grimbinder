@@ -17,6 +17,13 @@ describe('what a player is told of the Storyteller moderating them', () => {
 		]);
 	});
 
+	it('says when others are muted for a nomination, and when it is over', () => {
+		expect(moderationNotices({}, { heard: [], quiet: true })).toEqual([
+			'You are muted during this nomination'
+		]);
+		expect(moderationNotices({ heard: [], quiet: true }, {})).toEqual(['You can be heard again']);
+	});
+
 	it("leaves taking out of the call to the call's own place, and tells the Storyteller nothing", () => {
 		expect(moderationNotices({}, { removed: true })).toEqual([]);
 		const storyteller = { all: { muted: ['ann'], cameraOff: [], removed: [] }, reports: [] };

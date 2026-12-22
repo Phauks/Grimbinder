@@ -7,16 +7,17 @@
 		type CheeseAction
 	} from '#lib/core/one-night/cheese-party.ts';
 	import { nextTurn, type CheeseGame } from '#lib/core/one-night/cheese-thief.ts';
-	import WordGameScreen from '#lib/features/word-games/WordGameScreen.svelte';
+	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { cheeseThief } from './cheese-game.svelte.ts';
 	import CheeseEnd from './CheeseEnd.svelte';
 	import CheeseTurn from './CheeseTurn.svelte';
-	import DayClock from './DayClock.svelte';
-	import { passedDoneLabel, phasePills } from './table-words.ts';
+	import CheeseResult from './CheeseResult.svelte';
+	import MostVotesTurn from './MostVotesTurn.svelte';
+	import NightTable from './NightTable.svelte';
+	import { passedDoneLabel, phaseLine } from './table-words.ts';
 	import TurnGate from './TurnGate.svelte';
-	import VoteChips from './VoteChips.svelte';
 
 	/**
 	 * Cheese Thief on one phone passed round (Trevor, 2026-12-18). In the first round each player
@@ -30,7 +31,10 @@
 	}
 
 	let { game }: Props = $props();
-	const seat = $derived(nextTurn(game));
+	/** Whose turn it is in the night. */
+	const seat = $derived(
+		game.phase === 'night' || game.phase === 'learn' ? nextTurn(game) : undefined
+	);
 	const table = $derived(cheeseTableView(game, Date.now()));
 
 	function act(by: number | 'host', action: CheeseAction) {
@@ -39,44 +43,55 @@
 	}
 
 	const doneLabel = $derived(passedDoneLabel(game));
+	const picks = new SeatPicks();
 </script>
 
-<WordGameScreen
+<NightTable
 	testid="cheese-thief"
+	name={t('one-night.cheeseThief')}
+	status={phaseLine(game.phase, { seat, count: game.players.length })}
 	phase={game.phase}
-	pills={phasePills(game.phase, { seat, count: game.players.length })}
+	players={game.players}
+	{picks}
+	acting={seat}
+	clock={game.clock}
+	onrun={(run) => act('host', { type: 'clock', run })}
 >
-	{#if (game.phase === 'night' || game.phase === 'learn') && seat !== undefined}
-		<TurnGate
-			name={game.players[seat]}
-			turn="{game.phase}:{seat}"
-			showLabel={game.phase === 'night' ? t('one-night.showMine') : t('one-night.showSeen')}
-		>
-			<CheeseTurn
-				view={cheeseSeatView(game, seat)}
-				players={game.players}
-				act={(action) => act(seat, action)}
-				{doneLabel}
-			/>
-		</TurnGate>
-	{:else if game.phase === 'day'}
-		{#if game.clock}
-			<DayClock clock={game.clock} onrun={(run) => act('host', { type: 'clock', run })} />
-		{/if}
-		<p class="lead">{t('one-night.talk')}</p>
-		<VoteChips
-			players={game.players}
-			question={t('one-night.cheeseVote')}
-			submitLabel={t('one-night.showCards')}
-			onvote={(seats) => act('host', { type: 'most', seats })}
-		/>
-	{:else if table.end}
-		<CheeseEnd end={table.end} players={game.players} />
-		<div class="actions two">
-			<Button icon="add" href={resolve('/new')}>{t('one-night.newGame')}</Button>
-			<Button variant="accent" onclick={() => cheeseThief.again()} data-testid="play-again"
-				>{t('one-night.playAgain')}</Button
+	{#snippet middle()}
+		{#if table.end}<CheeseResult end={table.end} players={game.players} />{/if}
+	{/snippet}
+	{#snippet turn()}
+		{#if seat !== undefined}
+			<TurnGate
+				name={game.players[seat]}
+				turn="{game.phase}:{seat}"
+				showLabel={game.phase === 'night' ? t('one-night.showMine') : t('one-night.showSeen')}
 			>
-		</div>
-	{/if}
-</WordGameScreen>
+				<CheeseTurn
+					view={cheeseSeatView(game, seat)}
+					players={game.players}
+					{picks}
+					act={(action) => act(seat, action)}
+					{doneLabel}
+				/>
+			</TurnGate>
+		{:else if game.phase === 'day'}
+			<p class="lead">{t('one-night.talk')}</p>
+			<MostVotesTurn
+				{picks}
+				count={game.players.length}
+				question={t('one-night.cheeseVote')}
+				submitLabel={t('one-night.showCards')}
+				onvote={(seats) => act('host', { type: 'most', seats })}
+			/>
+		{:else if table.end}
+			<CheeseEnd end={table.end} players={game.players} />
+			<div class="actions two">
+				<Button icon="add" href={resolve('/new')}>{t('one-night.newGame')}</Button>
+				<Button variant="accent" onclick={() => cheeseThief.again()} data-testid="play-again"
+					>{t('one-night.playAgain')}</Button
+				>
+			</div>
+		{/if}
+	{/snippet}
+</NightTable>

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
 import { withCallService } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 
@@ -48,16 +48,23 @@ test('your microphone and camera are on every tab, and your face on your own sea
 	const phone = await context.newPage();
 	await withCallService(phone);
 	await phone.goto(`/join/${code}`);
+	const mic = phone.getByTestId('call-mic');
+	const camera = phone.getByTestId('call-camera');
+
+	// With no seat, your own face is in the middle, and you only listen; once you sit, it is on
+	// your seat, and you set up what you send.
+	await openTab(phone, 'Grim');
+	const own = phone.getByTestId('board-centre-call').getByTestId('call-own-face');
+	await expect(own).toBeVisible();
+	await expect(mic).toBeDisabled();
+	await expect(camera).toBeDisabled();
+	await takeFirstSeat(phone, 'Ann');
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await setup.getByRole('button', { name: 'Join the call' }).tap();
 	await expect(setup).toHaveCount(0);
-	await openProfile(phone);
-	await setPlayerName(phone, 'Ann');
-	await phone.keyboard.press('Escape');
+	await expect(own).toHaveCount(0);
 
 	// On every tab, big enough to tap, and over no tab.
-	const mic = phone.getByTestId('call-mic');
-	const camera = phone.getByTestId('call-camera');
 	const bar = phone.getByTestId('player-screen-bar');
 	for (const tab of ['Script', 'Chat', 'Grim']) {
 		await openTab(phone, tab);
@@ -84,20 +91,11 @@ test('your microphone and camera are on every tab, and your face on your own sea
 	await mic.tap();
 	await expect(mic).toHaveAccessibleName('Turn microphone off');
 
-	// With no seat, your own face is in the middle; once you sit, it is on your seat.
 	await camera.tap();
 	await expect(camera).toHaveAccessibleName('Turn camera off');
-	const own = phone.getByTestId('board-centre-call').getByTestId('call-own-face');
-	await expect(own).toBeVisible();
-	await phone.getByTestId('grim-seat').first().tap();
-	await phone
-		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
 	await expect(
 		phone.getByTestId('grim-seat').first().getByTestId('seat-camera').locator('video')
 	).toBeVisible();
-	await expect(own).toHaveCount(0);
 	if (process.env.SHOTS) {
 		await phone.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-me.png` });
 		await page.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-st.png` });

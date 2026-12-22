@@ -12,6 +12,10 @@ import {
 } from '../../src/lib/features/account/admin-copies-protocol.ts';
 import type { ProfileDoc, SyncResponse } from '../../src/lib/features/account/account-protocol.ts';
 import { itemPath, type WorkshopPage } from '../../src/lib/core/workshop/workshop.ts';
+import {
+	issuePath,
+	type WorkshopIssueThread
+} from '../../src/lib/core/workshop/workshop-issues.ts';
 import { localAccounts } from '../account/objects.ts';
 import { localReports } from '../report-box.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from '../testing/client.ts';
@@ -185,12 +189,15 @@ describe('a large account', () => {
 });
 
 describe('the Workshop, reports and history', () => {
-	it('an item taken down comes back with its files, versions and favourites', async () => {
+	it('an item taken down comes back with its files, versions and what people wrote', async () => {
 		const author = await signedIn('author@example.com', 'Author');
-		const fan = await signedIn('fan@example.com');
+		const fan = await signedIn('fan@example.com', 'Fan');
 		const { id } = await published(author);
 		await published(author, { id, notes: 'Second' });
 		await fan.post(itemPath(id, 'favourite'), { on: true });
+		await fan.post(itemPath(id, 'review'), { recommend: true, text: 'Good', version: 2 });
+		await fan.post(issuePath(id), { title: 'Typo', text: 'In the name', version: 2 });
+		await author.post(issuePath(id, 1, 'reply'), { text: 'Fixed' });
 		const copy = await take();
 		await author.post(itemPath(id, 'remove'));
 
@@ -203,6 +210,9 @@ describe('the Workshop, reports and history', () => {
 		expect((await restore(copy, { items: [id] })).items).toEqual([id]);
 		const page = (await (await fan.get(itemPath(id))).json()) as WorkshopPage;
 		expect(page).toMatchObject({ favourite: true, item: { version: 2, favourites: 1 } });
+		expect(page.reviews.mine).toMatchObject({ recommend: true, text: 'Good' });
+		const thread = (await (await fan.get(issuePath(id, 1))).json()) as WorkshopIssueThread;
+		expect(thread).toMatchObject({ issue: { title: 'Typo' }, replies: [{ text: 'Fixed' }] });
 		expect(page.versions.map((v) => v.kept)).toEqual([true, true]);
 		for (const version of [1, 2]) {
 			expect((await fan.post(itemPath(id, 'download', version))).status).toBe(200);

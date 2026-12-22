@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
 	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
 	import { oneNight } from './one-night-game.svelte.ts';
 	import OneNightPlay from './OneNightPlay.svelte';
@@ -23,7 +25,12 @@
 {:else if oneNight.game}
 	<OneNightPlay game={oneNight.game} />
 {:else}
-	<OneNightSetup players={names} onstart={(setup) => oneNight.start({ ...setup, players: names })}>
-		{#snippet seats()}<PlayersSection bind:players={names} />{/snippet}
-	</OneNightSetup>
+	<Page title={t('one-night.oneNight')} gameMenu>
+		<OneNightSetup
+			players={names}
+			onstart={(setup) => oneNight.start({ ...setup, players: names })}
+		>
+			{#snippet seats()}<PlayersSection bind:players={names} />{/snippet}
+		</OneNightSetup>
+	</Page>
 {/if}

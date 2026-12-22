@@ -48,6 +48,7 @@ import ph_database from '~icons/ph/database';
 import ph_device_mobile from '~icons/ph/device-mobile';
 import ph_device_tablet from '~icons/ph/device-tablet';
 import ph_door from '~icons/ph/door';
+import ph_door_open from '~icons/ph/door-open';
 import ph_dots_three from '~icons/ph/dots-three';
 import ph_dots_three_vertical from '~icons/ph/dots-three-vertical';
 import ph_download_simple from '~icons/ph/download-simple';
@@ -151,6 +152,8 @@ import ph_swap from '~icons/ph/swap';
 import ph_tag from '~icons/ph/tag';
 import ph_text_aa from '~icons/ph/text-aa';
 import ph_text_t from '~icons/ph/text-t';
+import ph_thumbs_down from '~icons/ph/thumbs-down';
+import ph_thumbs_up from '~icons/ph/thumbs-up';
 import ph_timer from '~icons/ph/timer';
 import ph_translate from '~icons/ph/translate';
 import ph_trash from '~icons/ph/trash';
@@ -216,6 +219,7 @@ const icons: IconMap = {
 	'ph:device-mobile': ph_device_mobile,
 	'ph:device-tablet': ph_device_tablet,
 	'ph:door': ph_door,
+	'ph:door-open': ph_door_open,
 	'ph:dots-three': ph_dots_three,
 	'ph:dots-three-vertical': ph_dots_three_vertical,
 	'ph:download-simple': ph_download_simple,
@@ -319,6 +323,8 @@ const icons: IconMap = {
 	'ph:tag': ph_tag,
 	'ph:text-aa': ph_text_aa,
 	'ph:text-t': ph_text_t,
+	'ph:thumbs-down': ph_thumbs_down,
+	'ph:thumbs-up': ph_thumbs_up,
 	'ph:timer': ph_timer,
 	'ph:translate': ph_translate,
 	'ph:trash': ph_trash,

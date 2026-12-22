@@ -5,7 +5,10 @@
  */
 import * as PARTS from '#lib/core/data/parts/index.ts';
 import type { PartField, Reminders, RuleGroup } from '#lib/core/data/parts/part.ts';
-import { TEXT, uncovered } from '#lib/core/data/field-spec.ts';
+import { saidSpec, TEXT, uncovered, type FieldSpec } from '#lib/core/data/field-spec.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { Issues, isObject } from '#lib/core/data/validate.ts';
 import type { CharacterFields } from './character-builder.ts';
 
@@ -36,17 +39,26 @@ const offered = (key: string) =>
 	!ELSEWHERE.has(key) &&
 	!(PARTS as Record<string, { field?: { official?: true } }>)[key]?.field?.official;
 
-/** Every part the Rules section can add, by label. */
-export const BUILDER_RULES: readonly BuilderRule[] = Object.entries(PARTS)
-	.filter(([key]) => offered(key))
-	.map(([key, part]): BuilderRule => ({
-		key,
-		group: part.group,
-		label: part.label,
-		description: part.description,
-		field: part.field
-	}))
-	.sort((a, b) => a.label.localeCompare(b.label));
+const inWords = new WeakMap<Ruleset, readonly BuilderRule[]>();
+
+/** Every part the Rules section can add, by label, with the types named in the game's words. */
+export function builderRules(ruleset: Ruleset = MAIN_GAME): readonly BuilderRule[] {
+	const known = inWords.get(ruleset);
+	if (known) return known;
+	const say = (text: string) => inTypeWords(text, ruleset);
+	const rules = Object.entries(PARTS)
+		.filter(([key]) => offered(key))
+		.map(([key, part]): BuilderRule => ({
+			key,
+			group: part.group,
+			label: say(part.label),
+			description: say(part.description),
+			field: saidSpec(part.field as FieldSpec, say) as PartField
+		}))
+		.sort((a, b) => a.label.localeCompare(b.label));
+	inWords.set(ruleset, rules);
+	return rules;
+}
 
 /** The rules whose name or description has every word of `query`, in any order. */
 export function findRules(rules: readonly BuilderRule[], query: string): BuilderRule[] {
@@ -58,11 +70,10 @@ export function findRules(rules: readonly BuilderRule[], query: string): Builder
 	});
 }
 
-const BY_KEY = new Map(BUILDER_RULES.map((rule) => [rule.key, rule]));
-
 /** The part `key` names; a key no part has (a typo, `optionalRule`) is edited as text. */
-export function builderRule(key: string): BuilderRule {
-	return BY_KEY.get(key) ?? { key, label: key, description: '', field: TEXT };
+export function builderRule(key: string, ruleset?: Ruleset): BuilderRule {
+	const rule = builderRules(ruleset).find((r) => r.key === key);
+	return rule ?? { key, label: key, description: '', field: TEXT };
 }
 
 /** A row of the Rules section: one key of the block and its value as written. */
@@ -72,10 +83,10 @@ export interface RuleRow {
 }
 
 /** The block's rules in the order written, leaving out those set elsewhere. */
-export function ruleRows(fields: CharacterFields): RuleRow[] {
+export function ruleRows(fields: CharacterFields, ruleset?: Ruleset): RuleRow[] {
 	return Object.entries(fields.rules ?? {})
 		.filter(([key, value]) => offered(key) && value !== undefined)
-		.map(([key, value]) => ({ rule: builderRule(key), value }));
+		.map(([key, value]) => ({ rule: builderRule(key, ruleset), value }));
 }
 
 /** The rules with `key` set to `value` (or removed when undefined), every other key kept. */

@@ -46,7 +46,7 @@ describe('reading a tests file', () => {
 			'tests[0]: unknown field "extra"',
 			expect.stringMatching(/^tests\[0\]\.steps\[0\]: one of the steps dies, /),
 			expect.stringMatching(/^tests\[0\]\.steps\[1\]\.dies: a seat/),
-			'tests[0].steps[2].probe: no probe "nobody" (the probes are the files in probes/)',
+			'tests[0].steps[2].probe: no probe "nobody"',
 			'tests[0].steps[3]: night.steps needs "night"',
 			'tests[0].steps[4]: one of is, matches, includes, contains'
 		]);

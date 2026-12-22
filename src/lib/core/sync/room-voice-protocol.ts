@@ -13,8 +13,9 @@ import {
 	type Reaction
 } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
+import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
-import type { CallPart, Communication, VoicePhase, VoiceView } from './room-voice.ts';
+import type { CallPart, Communication, MediaKind, VoicePhase, VoiceView } from './room-voice.ts';
 import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name and kind. */
@@ -24,6 +25,8 @@ export interface LocalTrack extends PublishedTrack {
 
 /** What a phone or the Storyteller's app may send. */
 export type VoiceClientMessage =
+	/** Private talks, checked and applied apart (room-voice-talks.ts). */
+	| TalkClientMessage
 	/** This device wants voice: the room answers with `voice-ice` and `voice-view`. */
 	| { type: 'voice-ready' }
 	/**
@@ -66,7 +69,9 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
-	/** Transcribe this device's own voice, while the Storyteller has transcription on (spike). */
+	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
+	| { type: 'voice-captions'; on: boolean }
+	/** Caption this device's own voice for the people who hear it and read captions. */
 	| { type: 'voice-transcribe-me'; on: boolean }
 	/** Record this device's own voice, while the Storyteller has recording on (test builds). */
 	| { type: 'voice-record-me'; on: boolean }
@@ -89,7 +94,6 @@ export type VoiceClientMessage =
 	/** Players may move themselves (`free`), or only the Storyteller moves them. */
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
-	| { type: 'voice-spectators'; on: boolean }
 	/**
 	 * How the game lets people talk: its communication part, and whether its dead may speak (its
 	 * death part's `speak`; left out, they may), and the seats that may not speak by day.
@@ -100,9 +104,9 @@ export type VoiceClientMessage =
 			deadSpeak?: boolean;
 			silentSeats?: string[];
 	  }
-	/** Transcription for the game, with names a model should spell right (spike). */
-	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
-	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
+	/** The game's names captions should spell right, such as its script's characters. */
+	| { type: 'voice-caption-words'; words: string[] }
+	/** Each device keeps the lines it heard after the game (`on`), or forgets them (test page). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
 	| { type: 'voice-record'; on: boolean };
@@ -167,6 +171,8 @@ export type VoiceServerMessage =
 			noVoice?: true;
 			noVideo?: true;
 			noChat?: true;
+			/** What this device may not send, as a spectator who only listens or watches. */
+			cantSend?: MediaKind[];
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */
@@ -181,13 +187,14 @@ export type VoiceServerMessage =
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
-	 * Transcription (spike): whether this server can (`available`), whether the Storyteller
-	 * turned it on, whether this device opted in, and whose voices are transcribed now.
+	 * Captions: whether this server can (`available`), whether this device reads them and has
+	 * its own voice captioned (`me`), and everyone who agreed to theirs being. That is their
+	 * choice and nothing of the game, so it never tells who talks to whom.
 	 */
 	| {
 			type: 'voice-transcribing';
 			available: boolean;
-			on: boolean;
+			reading: boolean;
 			/** Each device keeps the lines it heard after the game. */
 			kept: boolean;
 			me: boolean;
@@ -226,9 +233,9 @@ const CLIENT_TYPES = new Set([
 	'voice-all-to-town',
 	'voice-movement',
 	'voice-listen',
-	'voice-spectators',
 	'voice-communication',
-	'voice-transcribe',
+	'voice-captions',
+	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
@@ -255,6 +262,7 @@ const okText = (v: unknown): v is string => typeof v === 'string' && v.length <=
 
 const MODES = ['open', 'call', 'off'];
 const PRIVATE_RULES = ['none', 'neighbours', 'anyone'];
+const TALK_RULES: readonly string[] = ['shown', 'hidden', 'off'] satisfies TalkRule[];
 
 function cleanPhaseRules(raw: unknown): Communication['day'] | null {
 	if (typeof raw !== 'object' || raw === null) return null;
@@ -278,15 +286,29 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	const night = cleanPhaseRules(r.night);
 	if (!day || !night) return null;
 	if (r.chatOnMove !== 'forget' && r.chatOnMove !== 'keep') return null;
-	if (typeof r.spectatorChat !== 'boolean') return null;
+	const { spectatorChat, spectatorVoice, spectatorVideo } = r;
+	if (typeof spectatorChat !== 'boolean') return null;
+	if (typeof spectatorVoice !== 'boolean' || typeof spectatorVideo !== 'boolean') return null;
 	const side = r.storyteller as Record<string, unknown> | null | undefined;
 	const way = (v: unknown) => v === 'one-way' || v === 'two-way';
 	if (typeof side !== 'object' || !side || !way(side.inPerson) || !way(side.online)) return null;
+	const talks = (v: unknown) => v === undefined || TALK_RULES.includes(v as string);
+	if (!talks(r.talksDay) || !talks(r.talksNight)) return null;
 	const storyteller = {
 		inPerson: side.inPerson,
 		online: side.online
 	} as Communication['storyteller'];
-	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat, storyteller };
+	return {
+		day,
+		night,
+		...(r.talksDay !== undefined && { talksDay: r.talksDay as TalkRule }),
+		...(r.talksNight !== undefined && { talksNight: r.talksNight as TalkRule }),
+		chatOnMove: r.chatOnMove,
+		spectatorChat,
+		spectatorVoice,
+		spectatorVideo,
+		storyteller
+	};
 }
 
 function cleanTracks(raw: unknown): LocalTrack[] | null {
@@ -421,11 +443,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				: null;
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
-		case 'voice-transcribe':
-			if (typeof m.on !== 'boolean') return null;
-			return m.words === undefined
-				? { type: 'voice-transcribe', on: m.on }
-				: { type: 'voice-transcribe', on: m.on, words: cleanVocabulary(m.words) };
+		case 'voice-caption-words':
+			return Array.isArray(m.words)
+				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }
+				: null;
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -451,6 +472,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-unseen',
 		'voice-camera',
 		'voice-mic',
+		'voice-captions',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

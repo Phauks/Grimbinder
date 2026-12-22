@@ -1,3 +1,4 @@
+import type { TeamTone } from '#lib/core/data/character-type.ts';
 import type { Snippet } from 'svelte';
 
 /**
@@ -59,8 +60,8 @@ export function resolveTemplate(
  */
 export interface RowMarker {
 	name: string;
-	/** The ring and band's colour: `evil` for the evil team's steps, otherwise `neutral`. */
-	team: 'evil' | 'neutral';
+	/** The ring and band's colour: its team's for a team's own step, otherwise `neutral`. */
+	team: TeamTone | 'neutral';
 	picture: Snippet;
 	/** The ring opens what the step is (the Glossary), named by `infoLabel`. */
 	info?: () => void;

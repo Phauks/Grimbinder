@@ -12,6 +12,9 @@ export const showcase = {
 	'showcase.groupYou': 'You',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character, reminders and death, round the table.',
+	'showcase.stepTalk': 'Talk with who wakes',
+	'showcase.stepTalkLine':
+		'Each night step can message its player, or start a private talk in an online game.',
 	'showcase.goToPhase': 'Any day or night',
 	'showcase.goToPhaseLine':
 		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
@@ -20,17 +23,20 @@ export const showcase = {
 		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
-	'showcase.phoneVotes': 'Votes from phones',
+	'showcase.phoneVotes': 'Nominations and votes from phones',
 	'showcase.phoneVotesLine':
-		'Players raise a hand on their own phone, and the count goes round the table.',
-	'showcase.bluffs': 'Demon bluffs',
-	'showcase.bluffsLine': 'The characters shown to the Demon.',
+		'Players tap someone to nominate them, raise a hand on their own phone, and the count goes round the table.',
+	'showcase.bluffs': '{demon_one} bluffs',
+	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
+	'showcase.privateTalks': 'Private talks',
+	'showcase.privateTalksLine':
+		"Players talk apart in an online game's call: tap a seat, then Private talk.",
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',
@@ -49,6 +55,9 @@ export const showcase = {
 		'One font for the whole app, with size, spacing and bolder text, under Text.',
 	'showcase.over': 'Game over',
 	'showcase.overLine': 'Who won and why, once the game ends.',
+	'showcase.room': 'Room',
+	'showcase.roomLine':
+		'Gather with voice and video before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
@@ -88,6 +97,12 @@ export const showcase = {
 	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
 	'showcase.fakeArtistLine':
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
+	'showcase.headsUp': 'Heads Up!',
+	'showcase.headsUpLine':
+		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own.',
+	'showcase.soundsFishy': 'Sounds Fishy',
+	'showcase.soundsFishyLine':
+		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.joinRules': 'Rules to join',
@@ -113,6 +128,8 @@ export const showcase = {
 	'showcase.categoriesLine': 'The Workshop by game, then by kind of item.',
 	'showcase.charts': 'Charts',
 	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
+	'showcase.reviews': 'Reviews and issues',
+	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
 	'showcase.library': 'Library',
@@ -135,6 +152,9 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+	'showcase.gameContents': 'A game’s own characters',
+	'showcase.gameContentsLine':
+		'Give your game its characters, scripts and info tokens, from any game, your Library or a file.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
@@ -151,6 +171,8 @@ export const showcase = {
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
+	'showcase.sharedThemes': 'Themes to share',
+	'showcase.sharedThemesLine': 'Save your colors as a theme, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

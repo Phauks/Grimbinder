@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { freshInsider, insiderTableView } from '#lib/core/word-games/insider-party.ts';
 	import {
-		canGuess,
-		canPoint,
 		cardOf,
 		found,
 		guesserVote,
@@ -15,22 +14,20 @@
 		timeUp
 	} from '#lib/core/word-games/insider.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
-	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import type { RingSeat, SeatMark } from '#lib/ui/seating/SeatRing.svelte';
 	import { insider } from './insider-game.svelte.ts';
+	import InsiderTable from './InsiderTable.svelte';
 	import PassTurn from './PassTurn.svelte';
+	import RoleCard from './RoleCard.svelte';
 	import SeatVoteTurn from './SeatVoteTurn.svelte';
 	import SecretCard from './SecretCard.svelte';
-	import TableClock from './TableClock.svelte';
-	import InsiderSetup from './InsiderSetup.svelte';
+	import YesNoTurn from './YesNoTurn.svelte';
 
 	/**
 	 * Insider on one phone passed round the table: each player holds to see their role, the
 	 * Master and the Insider the word too; then the phone lies in the middle with the clock while
-	 * the table questions the Master, and records who found the word and the two votes, each a tap on a seat round the table
-	 * (TableGameScreen).
+	 * the table questions the Master, and records who found the word and the two votes, each a tap
+	 * on a seat round the table.
 	 */
 	const game = $derived(insider.game);
 	const round = $derived(game?.round);
@@ -39,36 +36,8 @@
 	let chosen = $state<number | null>();
 
 	const seeing = $derived(game ? nextToSee(game) : undefined);
-	const card = $derived(game && seeing !== undefined ? cardOf(game, seeing) : undefined);
-	const asking = $derived(round?.phase === 'ask');
-	const tappable = $derived(asking || round?.phase === 'point');
-
-	function marksOf(seat: number): SeatMark[] {
-		if (!round) return [];
-		return [
-			...(seat === round.master && round.phase !== 'deal'
-				? [{ text: t('word-games.role.master') }]
-				: []),
-			...(round.phase === 'deal' && seat < round.dealt
-				? [{ text: t('word-games.mark.seen'), kind: 'done' as const }]
-				: []),
-			...(seat === round.guesser ? [{ text: t('word-games.foundIt'), kind: 'done' as const }] : []),
-			...(round.phase === 'done' && seat === round.insider
-				? [{ text: t('word-games.role.insider'), kind: 'now' as const }]
-				: [])
-		];
-	}
-	const seats = $derived.by<RingSeat[]>(() => {
-		if (!game || !round) return [];
-		const offered = asking ? canGuess(game) : canPoint(game);
-		return game.players.map((player, seat) => ({
-			name: player,
-			marks: marksOf(seat),
-			acting: seat === (seeing ?? (round.phase === 'guesser' ? round.guesser : undefined)),
-			picked: tappable ? seat === chosen : undefined,
-			disabled: tappable && !offered.includes(seat)
-		}));
-	});
+	const secret = $derived(game && seeing !== undefined ? cardOf(game, seeing) : undefined);
+	const acting = $derived(seeing ?? (round?.phase === 'guesser' ? round.guesser : undefined));
 
 	function set(next: typeof game) {
 		chosen = undefined;
@@ -76,45 +45,23 @@
 	}
 </script>
 
-{#if !game || !round}
-	<Page title={t('word-games.insider')} gameMenu><InsiderSetup /></Page>
-{:else}
-	<TableGameScreen
-		testid="insider"
-		name={t('word-games.insider')}
-		status={[
-			round.category ?? t('word-games.ownWords'),
-			t('word-games.masterIs', { name: name(round.master) })
-		].join(' · ')}
-		phase={round.phase}
-		{seats}
-		onseat={tappable ? (seat) => (chosen = seat) : undefined}
+{#if game && round}
+	<InsiderTable
+		table={insiderTableView(freshInsider(game), Date.now())}
+		clock={round.clock}
+		acting={acting === undefined ? [] : [acting]}
+		onseat={round.phase === 'ask' || round.phase === 'point'
+			? (seat) => (chosen = seat)
+			: undefined}
+		picked={chosen}
+		ontimeup={() => set(timeUp(game))}
+		onrun={(run) => insider.set(run ? startClock(game, Date.now()) : stopClock(game, Date.now()))}
 	>
-		{#snippet centre()}
-			{#if round.phase === 'deal' && seeing !== undefined && card}
-				<SecretCard label={t('word-games.holdToSee', { name: name(seeing) })}>
-					<span class="kind">{t('word-games.youAre')}</span>
-					<strong>{t(`word-games.role.${card.role}`)}</strong>
-					{#if card.word}<span class="kind">{t('word-games.theWord')}</span><strong
-							>{card.word}</strong
-						>{/if}
+		{#snippet card()}
+			{#if seeing !== undefined && secret}
+				<SecretCard name={name(seeing)}>
+					<RoleCard role={t(`word-games.role.${secret.role}`)} word={secret.word} />
 				</SecretCard>
-			{:else if round.phase === 'ask'}
-				<TableClock
-					clock={round.clock}
-					ontimeup={() => set(timeUp(game))}
-					onrun={(run) =>
-						insider.set(run ? startClock(game, Date.now()) : stopClock(game, Date.now()))}
-					testid="insider-clock"
-				/>
-			{:else if round.phase === 'done' && round.outcome}
-				<p class="who" data-testid="insider-outcome">
-					{t(`word-games.insiderOutcome.${round.outcome}`, {
-						insider: name(round.insider),
-						guesser: round.guesser === undefined ? '' : name(round.guesser),
-						word: round.word
-					})}
-				</p>
 			{/if}
 		{/snippet}
 
@@ -137,13 +84,10 @@
 				/>
 			{:else if round.phase === 'guesser' && round.guesser !== undefined}
 				<p class="lead">{t('word-games.isGuesserInsider', { name: name(round.guesser) })}</p>
-				<p class="who">{t('word-games.mostSayYes')}</p>
-				<div class="actions two">
-					<Button onclick={() => set(guesserVote(game, false))}>{t('word-games.voteNo')}</Button>
-					<Button variant="accent" onclick={() => set(guesserVote(game, true))}
-						>{t('word-games.voteYes')}</Button
-					>
-				</div>
+				<YesNoTurn
+					question={t('word-games.mostSayYes')}
+					onvote={(yes) => set(guesserVote(game, yes))}
+				/>
 			{:else if round.phase === 'point' && round.guesser !== undefined}
 				<p class="lead">{t('word-games.tieBreak', { name: name(round.guesser) })}</p>
 				<SeatVoteTurn
@@ -163,5 +107,5 @@
 				</div>
 			{/if}
 		{/snippet}
-	</TableGameScreen>
+	</InsiderTable>
 {/if}

@@ -1,6 +1,6 @@
 import type { GameId } from '#lib/core/model/index.ts';
 import { labGameId } from '#lib/features/character-lab/lab-store.svelte.ts';
-import { demoGameIds } from '#lib/features/showcase/demo-games.ts';
+import { demoGameIds } from '#lib/features/showcase/demo-game-ids.ts';
 
 /**
  * Whether a saved game is one the app made for one of its own pages, not the person's: the

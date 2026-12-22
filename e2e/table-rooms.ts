@@ -40,9 +40,22 @@ export async function phoneJoins(
 	return phone;
 }
 
+/** Each player holds to see their own card and says they have; what each card said. */
+export async function lookAtCards(phones: readonly Page[]): Promise<string[]> {
+	const cards: string[] = [];
+	for (const phone of phones) {
+		const hold = phone.getByTestId('word-game-card');
+		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
+		cards.push(await phone.getByTestId('word-game-secret').innerText());
+		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
+		await phone.getByRole('button', { name: 'Seen it' }).tap();
+	}
+	return cards;
+}
+
 /** Each player votes on their own phone for the player named. */
 export async function vote(phone: Page, route: string, name: string): Promise<void> {
 	await expect(phone.getByTestId(route)).toHaveAttribute('data-phase', 'day');
-	await phone.getByRole('radiogroup').getByText(name, { exact: true }).tap();
+	await phone.locator('[data-testid^="table-seat-"]').filter({ hasText: name }).tap();
 	await phone.getByTestId('vote').tap();
 }

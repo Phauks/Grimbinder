@@ -24,7 +24,7 @@ import {
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { JinxIndex } from '#lib/core/data/jinxes.ts';
 import { pairKey } from '#lib/core/data/parse.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import type {
 	Alignment,
 	CharacterId,

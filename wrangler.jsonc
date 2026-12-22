@@ -32,7 +32,10 @@
 	"assets": {
 		"directory": "./build",
 		"binding": "ASSETS",
-		"not_found_handling": "single-page-application",
+		// An address with no file reaches the Worker, which answers with the app's page or, for a
+		// build file, a 404 (worker/app-page.ts). Not "single-page-application": that answers a
+		// missing build file with the page too, and browsers kept it for a year (2026-12-22).
+		"not_found_handling": "none",
 		// The service worker too: on a former address the Worker retires it (worker/former-domain.ts).
 		"run_worker_first": ["/api/*", "/service-worker.js"]
 	},
@@ -118,6 +121,9 @@
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
 	"services": [{ "binding": "DATA", "service": "grim-games-data" }],
+	// The last few builds' app files, so the old version and the new can hand out each other's
+	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
+	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
 	// Worker Previews, made by hand with `npx wrangler preview` (see README): each Preview gets
 	// its own URL on this same Worker and its own Durable Object namespaces (the account allows
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.

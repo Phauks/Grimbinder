@@ -20,7 +20,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import ScriptPrintSheet from './ScriptPrintSheet.svelte';
+	import type ScriptPrintSheetType from './ScriptPrintSheet.svelte';
 	import PrintSettingsFields from './PrintSettingsFields.svelte';
 	import { PAPER_MM, playerSettings } from './player-settings.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -57,7 +57,10 @@
 	/** The off-screen sheet is being pictured for a PDF, so it must be visible to the copy. */
 	let capturing = $state(false);
 	let root = $state<HTMLElement>();
-	let sheet = $state<ScriptPrintSheet>();
+	let sheet = $state<ScriptPrintSheetType>();
+
+	/** The sheet itself, downloaded the first time a script is printed. */
+	const loadSheet = () => import('./ScriptPrintSheet.svelte');
 
 	/** Moves the printed sheet to the end of <body>, so print CSS can hide everything else. */
 	function toBody(node: HTMLElement) {
@@ -86,7 +89,7 @@
 	// Our sheet opens its settings beside a live preview first (Trevor, 2026-10-19).
 	let setting = $state(false);
 	const printChoices = $derived(playerSettings.current.print);
-	let preview = $state<ScriptPrintSheet>();
+	let preview = $state<ScriptPrintSheetType>();
 	let previewWidth = $state(0);
 	let previewPage = $state<HTMLElement>();
 	/** The preview is the printed paper at its real size, zoomed down to the space it has. */
@@ -283,15 +286,15 @@
 				style:zoom={previewZoom}
 				data-testid="print-preview"
 			>
-				<ScriptPrintSheet
-					bind:this={preview}
-					{script}
-					{version}
-					{rules}
-					settings={printChoices}
-					{qr}
-					preview
-				/>
+				{#await loadSheet() then { default: ScriptPrintSheet }}<ScriptPrintSheet
+						bind:this={preview}
+						{script}
+						{version}
+						{rules}
+						settings={printChoices}
+						{qr}
+						preview
+					/>{/await}
 			</div>
 		{/if}
 	</section>
@@ -313,7 +316,14 @@
 
 {#if printing && script}
 	<div class="print-root" class:capturing bind:this={root} use:toBody>
-		<ScriptPrintSheet bind:this={sheet} {script} {version} {rules} {qr} settings={printChoices} />
+		{#await loadSheet() then { default: ScriptPrintSheet }}<ScriptPrintSheet
+				bind:this={sheet}
+				{script}
+				{version}
+				{rules}
+				{qr}
+				settings={printChoices}
+			/>{/await}
 	</div>
 {/if}
 

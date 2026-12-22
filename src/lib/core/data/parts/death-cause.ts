@@ -121,10 +121,10 @@ export const deathCause = partWords(
 		'<Causes a death>.victim<Registers as>.as': {
 			label: 'Registers as',
 			names: {
-				demon: 'The Demon',
-				'not-demon': 'Not the Demon',
+				demon: 'The {demon_one}',
+				'not-demon': 'Not the {demon_one}',
 				good: 'Good',
-				townsfolk: 'A Townsfolk'
+				townsfolk: '{townsfolk_A}'
 			}
 		},
 		'<Causes a death>.victim<Registers as>.notSelf': {

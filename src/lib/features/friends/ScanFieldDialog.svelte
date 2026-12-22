@@ -6,7 +6,6 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import QrScanner from '#lib/ui/share/QrScanner.svelte';
 
 	/**
 	 * One field in a dialog, committed by Enter or Confirm, with its refusal kept under it so
@@ -109,7 +108,10 @@
 {/snippet}
 
 <Dialog bind:open={scanning} title={t('share.scan')}>
-	{#if scanning}<QrScanner onRead={scanned} problem={scanProblem} />{/if}
+	{#if scanning}{#await import('#lib/ui/share/QrScanner.svelte') then { default: QrScanner }}<QrScanner
+				onRead={scanned}
+				problem={scanProblem}
+			/>{/await}{/if}
 </Dialog>
 
 <style>

@@ -1,7 +1,7 @@
 /**
  * "Download my data": everything kept for one account, wherever it is kept (Trevor, 2026-12-22,
  * from the GDPR review: a copy of your data is all of it). A new place that stores something
- * under an account adds its part here, and to `deleteAccount` (routes.ts).
+ * under an account adds its part here, and to `deleteAccount` (delete.ts).
  *
  * The account's documents and files, which Import data reads back (import-file.ts), are added as
  * the answer is sent (`exportAccount`, file-routes.ts); the rest is only to read. A key's
@@ -31,10 +31,11 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	// When friends were last on is theirs, and changes by the hour.
 	const { presence, ...ownFriends } = friends;
 	void presence;
-	const [groups, scheduledGames, published, reports] = await Promise.all([
+	const [groups, scheduledGames, published, written, reports] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
 		workshop(env)?.mine(userId),
+		workshop(env)?.written(userId),
 		sentReports(env, userId)
 	]);
 	return {
@@ -49,7 +50,10 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		},
 		groups,
 		scheduledGames,
-		workshop: published ?? { published: [], favourites: [] },
+		workshop: {
+			...(published ?? { published: [], favourites: [] }),
+			...(written ?? { reviews: [], issues: [] })
+		},
 		reports
 	};
 }

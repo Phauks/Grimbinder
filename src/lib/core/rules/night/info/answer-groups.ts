@@ -3,6 +3,8 @@
  * kind, whether only one answer is yes, and which character or characters they are. Read
  * through `nightAnswer` (`answers.ts`).
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { AnswerGroup, Answers } from '#lib/core/data/character-rules.ts';
 import type { DayMark } from '#lib/core/data/parts/day-mark.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
@@ -47,8 +49,8 @@ const EMPTY: Readonly<Record<AnswerGroup['among'], string>> = {
 
 /** What the Storyteller marks for a day mark nobody has set yet. */
 const UNMARKED: Readonly<Record<DayMark, string>> = {
-	'demon-voted': 'Mark whether the Demon voted today',
-	'minion-nominated': 'Mark whether a Minion nominated today'
+	'demon-voted': 'Mark whether the {demon_one} voted today',
+	'minion-nominated': 'Mark whether {minion_a} nominated today'
 };
 
 type BlockRule = Answers & AnswerGroup;
@@ -171,7 +173,12 @@ export function anyAnswer(
 			seatId,
 			characterId,
 			characters,
-			{ kind: 'none', reason: block.mark ? UNMARKED[block.mark] : EMPTY[block.among] },
+			{
+				kind: 'none',
+				reason: block.mark
+					? inTypeWords(UNMARKED[block.mark], rulesetOf(game.script))
+					: EMPTY[block.among]
+			},
 			[],
 			{ facts: matching.map((s) => fact(game, s, characters)) }
 		);

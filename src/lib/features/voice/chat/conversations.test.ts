@@ -57,6 +57,25 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 		expect(library.people).toEqual([STORYTELLER, 'cal', 'ben', 'dee']);
 	});
 
+	it('names a private talk, for those in it and a spectator who watches it', () => {
+		const people = ['ann', 'ben'];
+		const mine = { id: 'talk-1', people, since: 1, invited: [], asking: [] };
+		const watched = { mayWatch: true as const, watching: 'talk-1', others: [mine] };
+		for (const [you, talks] of [
+			['ann', { mine }],
+			['dee', watched]
+		] as const) {
+			const room = conversationsOf({
+				...source,
+				you,
+				chat: [],
+				view: { ...view, here: 'talk-1', talks }
+			})[0];
+			expect(room.title).toBe('Private talk');
+			expect(room.people).toEqual(people.filter((id) => id !== you));
+		}
+	});
+
 	it('has no room chat in a game without typed chat, and a spectators chat only for them', () => {
 		const off = { ...DEFAULT_COMMUNICATION.day, chat: 'off' as const };
 		const silent = { ...view, communication: { ...view.communication, day: off, night: off } };
@@ -66,5 +85,13 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 		expect(conversationsOf({ ...source, canSpectatorChat: true }).map((c) => c.id)).toContain(
 			'spectators'
 		);
+	});
+
+	it('names no Town and no Storyteller in a room that has none (a party game, the Room)', () => {
+		const party = { ...source, noStoryteller: true, canSpectatorChat: true, privateTo: [] };
+		const [room, spectators] = conversationsOf(party);
+		expect([room.title, room.subtitle]).toEqual(['Room', 'Everyone in this room']);
+		expect(room.people).toEqual(['ben', 'dee']);
+		expect([spectators.subtitle, spectators.people]).toEqual(['Everyone watching', []]);
 	});
 });

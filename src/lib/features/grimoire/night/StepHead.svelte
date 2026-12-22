@@ -68,6 +68,8 @@
 		gap: var(--space-2);
 		/* The pane's side inset (StorytellerPane). */
 		margin-inline: var(--pane-gutter, 0rem);
+		/* The drop-down's box stays clear of the band under it. */
+		margin-bottom: var(--space-2);
 	}
 	h2 {
 		margin: 0;

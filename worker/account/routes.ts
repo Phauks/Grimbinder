@@ -65,11 +65,9 @@ import {
 import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
-import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
-import { forgetSchedule } from '../schedule-routes.ts';
-import { endSubscriptions, type PaymentEnv } from '../payments/providers.ts';
-import { workshop } from '../workshop.ts';
-import { reportBox } from '../report-box.ts';
+import type { FriendsEnv } from '../friends/routes.ts';
+import type { PaymentEnv } from '../payments/providers.ts';
+import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
@@ -94,9 +92,8 @@ export type Env = AccountEnv &
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */
 const WRONG_PASSWORD = 'That email and password do not match. Check them, or sign in with a code.';
-/** Why an account with a paid subscription wasn't deleted. */
-export const SUBSCRIPTION_KEPT =
-	'Your subscription could not be cancelled, so your account is still here. Try again in a minute.';
+const USERNAME_RULE = `A username is ${USERNAME_MIN} to ${USERNAME_MAX} letters A-Z, digits, dots, dashes or underscores.`;
+const USERNAME_TAKEN = 'That username is taken.';
 const PASSWORD_RULE = `A password is ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
 
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
@@ -423,9 +420,15 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	if (env.AUTH_STARTS && !(await env.AUTH_STARTS.limit({ key: caller })).success) {
 		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
 	}
-	const email = cleanEmail((await readBody(request))?.email);
+	const body = await readBody(request);
+	const email = cleanEmail(body?.email);
 	if (!email) return fail(400, 'Enter a valid email address.');
-	const result = await emailStub(env, email).start(Date.now());
+	const username = normaliseUsername(body?.username);
+	if (body?.username !== undefined && !username) return fail(400, USERNAME_RULE);
+	if (username && !(await nameStub(env, usernameKey(username)).isFree())) {
+		return fail(409, USERNAME_TAKEN);
+	}
+	const result = await emailStub(env, email).start(Date.now(), username);
 	if (!result.ok) {
 		return fail(429, 'Too many codes for this address. Wait an hour and try again.');
 	}
@@ -495,6 +498,10 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 		await user.setPasswordHash(await hashPassword(password), now);
 		// A new password ends sessions elsewhere, as when it is changed in Account settings.
 		if (!result.created) await user.endAllSessions();
+	}
+	// Someone else may have taken it since the code was sent: the account starts without one.
+	if (result.created && result.username) {
+		await claimUsername(env, result.userId, result.username, null);
 	}
 	return signIn(request, env, url, result.userId, body?.remember !== false, now);
 }
@@ -629,56 +636,31 @@ async function verifyEmailChange(
 	return json({ user: changed.user! } satisfies UserResponse);
 }
 
-/** `PUT /api/account/username`: claims the new name, then frees the old one. */
+/** Claims a username for an account, then frees its old one. Undefined when it is taken. */
+async function claimUsername(
+	env: Env,
+	userId: string,
+	name: string,
+	old: string | null
+): Promise<AccountUserProfile | undefined> {
+	const key = usernameKey(name);
+	const oldKey = old === null ? undefined : usernameKey(old);
+	if (key !== oldKey && !(await nameStub(env, key).claim(userId))) return undefined;
+	const changed = await userStub(env, userId).setUsername(name);
+	if (oldKey !== undefined && oldKey !== key) await nameStub(env, oldKey).release(userId);
+	return changed.user;
+}
+
+/** `PUT /api/account/username`. */
 async function setUsername(
 	request: Request,
 	env: Env,
 	auth: Authenticated & { userId: string }
 ): Promise<Response> {
 	const name = normaliseUsername((await readBody(request))?.username);
-	if (!name) {
-		return fail(
-			400,
-			`A username is ${USERNAME_MIN} to ${USERNAME_MAX} letters A-Z, digits, dots, dashes or underscores.`
-		);
-	}
-	const key = usernameKey(name);
-	const oldKey = auth.user.username === null ? undefined : usernameKey(auth.user.username);
-	if (key !== oldKey) {
-		const claimed = await nameStub(env, key).claim(auth.userId);
-		if (!claimed) return fail(409, 'That username is taken.');
-	}
-	const user = userStub(env, auth.userId);
-	const changed = await user.setUsername(name);
-	if (oldKey !== undefined && oldKey !== key) {
-		await nameStub(env, oldKey).release(auth.userId);
-	}
-	return json({ user: changed.user! } satisfies UserResponse);
-}
-
-/**
- * Deletes an account and everything stored for it, and frees its email and username: from
- * Account settings, or by an admin (plan S27). False, with nothing deleted, when a paid
- * subscription couldn't be ended first.
- */
-export async function deleteAccount(env: Env, url: URL, userId: string): Promise<boolean> {
-	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return false;
-	// The reports it sent.
-	await reportBox(env).forget(userId);
-	// Everyone this account was friends with, asked or blocked forgets it first.
-	await forgetFriends(env, userId);
-	// It leaves every scheduled game, and the games it posted are cancelled.
-	await forgetSchedule(env, userId);
-	// What it published in the Workshop goes too, and its favourites stop counting.
-	await workshop(env)?.forget(userId);
-	const { email, username } = await userStub(env, userId).deleteAccount();
-	if (email) {
-		await emailStub(env, email).forget(userId);
-	}
-	if (username) {
-		await nameStub(env, usernameKey(username)).release(userId);
-	}
-	return true;
+	if (!name) return fail(400, USERNAME_RULE);
+	const user = await claimUsername(env, auth.userId, name, auth.user.username);
+	return user ? json({ user } satisfies UserResponse) : fail(409, USERNAME_TAKEN);
 }
 
 /** Handles `/api/auth/*` and `/api/account/*`. Undefined for any other path. */

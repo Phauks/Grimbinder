@@ -9,7 +9,7 @@ import * as PARTS from '#lib/core/data/parts/index.ts';
 import { RULE_GROUPS } from '#lib/core/data/parts/part.ts';
 import { characterEntry, emptyCharacterFields, type CharacterFields } from './character-builder.ts';
 import {
-	BUILDER_RULES,
+	builderRules,
 	builderRule,
 	findRules,
 	fitsFields,
@@ -25,9 +25,9 @@ function fields(over: Partial<CharacterFields> = {}): CharacterFields {
 }
 const LIT = ['Lit'] as ReminderLabel[];
 
-describe('BUILDER_RULES', () => {
+describe('builderRules', () => {
 	it('lists every part but the three set elsewhere and our own words, by label', () => {
-		const keys = BUILDER_RULES.map((r) => r.key);
+		const keys = builderRules().map((r) => r.key);
 		expect(keys).not.toContain('nightOrder');
 		expect(keys).not.toContain('nightText');
 		// A setup change is the ability's [setup] text, so it does what it says.
@@ -35,14 +35,14 @@ describe('BUILDER_RULES', () => {
 		// Our own wording of an official optional rule is never typed in (M84).
 		expect(keys).not.toContain('optionalRuleText');
 		expect(keys).toHaveLength(Object.keys(PARTS).length - 4);
-		const labels = BUILDER_RULES.map((r) => r.label);
+		const labels = builderRules().map((r) => r.label);
 		expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
 	});
 
 	it('gives every rule fields of its own', () => {
 		expect(builderRule('wish').field).toEqual({ kind: 'true' });
 		expect(builderRule('protects').field.kind).toBe('object');
-		expect(BUILDER_RULES.filter((r) => r.field.kind === 'text')).toEqual([]);
+		expect(builderRules().filter((r) => r.field.kind === 'text')).toEqual([]);
 	});
 
 	it('reads a key no part has as text', () => {
@@ -55,16 +55,16 @@ describe('BUILDER_RULES', () => {
 	});
 
 	it('puts every rule in one of the groups Add a rule has a tab for (M80)', () => {
-		for (const rule of BUILDER_RULES) expect(RULE_GROUPS).toContain(rule.group);
+		for (const rule of builderRules()) expect(RULE_GROUPS).toContain(rule.group);
 		for (const group of RULE_GROUPS) {
-			expect(BUILDER_RULES.some((r) => r.group === group)).toBe(true);
+			expect(builderRules().some((r) => r.group === group)).toBe(true);
 		}
 		expect(builderRule('curses').group).toBe('abilities');
 		expect(builderRule('kills').group).toBe('deaths');
 	});
 
 	it('finds rules by every word typed, in name or description, any case or order', () => {
-		const keys = (query: string) => findRules(BUILDER_RULES, query).map((r) => r.key);
+		const keys = (query: string) => findRules(builderRules(), query).map((r) => r.key);
 		expect(keys('')).toEqual([]);
 		expect(keys('KILL')).toEqual(expect.arrayContaining(['kills', 'redirectsKill']));
 		expect(keys('kill redirect')).toEqual(['redirectsKill']);
@@ -198,7 +198,7 @@ const TYPED_TODO = [
 
 describe('typed settings', () => {
 	it('picks names from lists and leaves out our own words (M84)', () => {
-		const shown = BUILDER_RULES.flatMap((r) => typed(r.field, r.key));
+		const shown = builderRules().flatMap((r) => typed(r.field, r.key));
 		expect(shown.filter((p) => !TYPED_TODO.includes(p))).toEqual([]);
 		expect(TYPED_TODO.filter((p) => !shown.includes(p))).toEqual([]);
 	});

@@ -1,6 +1,7 @@
 /**
  * How Workshop items read in the app, shared by Search's table and an item's own page.
  */
+import { recommendedShare, type WorkshopReviews } from '#lib/core/workshop/workshop-reviews.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 import type { WorkshopItem, WorkshopKind } from '#lib/core/workshop/workshop.ts';
@@ -45,6 +46,7 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 	},
 	laurel: { icon: 'laurel' },
 	'info-tokens': { icon: 'info', ...CARDS },
+	theme: { icon: 'appearance' },
 	connector: { icon: 'connector' }
 };
 
@@ -55,6 +57,17 @@ export const kindIcon = (kind: WorkshopKind): IconSlot => KIND_TEXT[kind].icon;
 export function sinceText(at: number): string {
 	const { value, unit } = sinceUnit(at, Date.now());
 	return intl.relative(value, unit);
+}
+
+/** How an item's reviews went: "91% of 43 reviews recommend it". */
+export function reviewSummary(reviews: WorkshopReviews): string {
+	const share = recommendedShare(reviews);
+	return share === undefined
+		? t('workshop.review.none')
+		: t('workshop.review.summary', {
+				share: intl.number(share, { style: 'percent', maximumFractionDigits: 0 }),
+				count: reviews.count
+			});
 }
 
 /** The players an item suits: "7 to 15", one number, or "Any". */
