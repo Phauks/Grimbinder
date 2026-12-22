@@ -645,8 +645,13 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	/** Keeps one of the account's pictures or sounds; why not, when it can't. */
-	async putFile(hash: string, data: ArrayBuffer, now: number): Promise<FileRefusal | undefined> {
-		return this.files.put(hash, data, now);
+	async putFile(
+		hash: string,
+		data: ArrayBuffer,
+		now: number,
+		room: number
+	): Promise<FileRefusal | undefined> {
+		return this.files.put(hash, data, now, room);
 	}
 
 	async getFile(hash: string): Promise<ArrayBuffer | undefined> {

@@ -1,0 +1,29 @@
+import { expect, test } from '@playwright/test';
+import { listedAdmin, signIn } from './admin.ts';
+import { theMenu } from './shell.ts';
+
+// Plans (Trevor, 2026-12-22): Free Forever beside Pro in one table. Admins only until
+// everything it promises works (core/payments/plans.ts `PLANS_OPEN`).
+
+test('an admin compares the plans, and nobody else sees them yet', async ({ page }, testInfo) => {
+	await page.goto('/plans');
+	await expect(page.getByText('There are no paid plans yet.')).toBeVisible();
+	await expect((await theMenu(page)).getByRole('link', { name: 'Plans' })).toHaveCount(0);
+
+	await signIn(page, listedAdmin(testInfo, 9));
+	await (await theMenu(page)).getByRole('link', { name: 'Plans' }).tap();
+	await expect(page).toHaveURL(/\/plans$/);
+	const table = page.getByRole('table', { name: 'What each plan includes' });
+	const row = (name: string) =>
+		table.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) });
+	await expect(table.getByRole('columnheader', { name: 'Free Forever' })).toContainText('$0');
+	await expect(table.getByRole('columnheader', { name: 'Pro' })).toContainText('$5');
+	await expect(row('Your pictures and sounds').getByRole('cell')).toHaveText(['100 MB', '5 GB']);
+	await expect(row('Voice, video and chat').getByRole('cell')).toHaveText(['Included', 'Included']);
+	// Nothing is on sale yet.
+	await expect(page.getByRole('button', { name: 'Get Pro' })).toBeDisabled();
+	// The table fits the screen it is on.
+	const width = await page.evaluate(() => document.documentElement.clientWidth);
+	const box = (await table.boundingBox())!;
+	expect(box.x + box.width).toBeLessThanOrEqual(width);
+});

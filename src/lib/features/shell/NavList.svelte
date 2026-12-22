@@ -9,11 +9,13 @@
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import {
 		PROFILE_ITEM,
+		PLANS_ITEM,
 		ACCOUNTS_ITEM,
 		APP_ITEMS,
 		FRIENDS_ITEM,
@@ -145,9 +147,9 @@
 				)}{@render link(TEST_ROOM_ITEM)}{@render link(ACCOUNTS_ITEM)}{@render link(
 					SERVER_ITEM,
 					resolve(SERVER_ITEM.path)
-				)}
+				)}{#if !PLANS_OPEN}{@render link(PLANS_ITEM, resolve(PLANS_ITEM.path))}{/if}
 			{/snippet}
-			{@render section('admin', t('shell.navSectionAdmin'), 6, adminItems)}
+			{@render section('admin', t('shell.navSectionAdmin'), PLANS_OPEN ? 6 : 7, adminItems)}
 			<!-- The spike pages, after Admin and for admins only (Trevor, 2026-12-17). -->
 			{#snippet spikeItems()}
 				{#each SPIKE_ITEMS as item (item.id)}{@render link(item, resolve(item.path))}{/each}
@@ -163,9 +165,15 @@
 		{@render section('you', t('shell.navSectionYou'), 3, youItems)}
 		<!-- The app's own pages, where the footer had them (2026-10-23). -->
 		{#snippet appItems()}
+			{#if PLANS_OPEN}{@render link(PLANS_ITEM, resolve(PLANS_ITEM.path))}{/if}
 			{#each APP_ITEMS as item (item.id)}{@render link(item)}{/each}
 		{/snippet}
-		{@render section('app', t('shell.navSectionApp'), APP_ITEMS.length, appItems)}
+		{@render section(
+			'app',
+			t('shell.navSectionApp'),
+			APP_ITEMS.length + (PLANS_OPEN ? 1 : 0),
+			appItems
+		)}
 	</div>
 	<!-- Settings, Full screen and Submit feedback do something rather than go somewhere, so they
 	     are buttons, not menu rows (Trevor, 2026-10-29). -->

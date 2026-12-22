@@ -5,7 +5,14 @@
  */
 import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
-import { endAll, type SubscriptionStore } from '../../src/lib/core/payments/subscriptions.ts';
+import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
+import {
+	currentSubscriptions,
+	endAll,
+	ofProviders,
+	pays,
+	type SubscriptionStore
+} from '../../src/lib/core/payments/subscriptions.ts';
 import { PracticePayments } from './adapters/practice.ts';
 import { StripePayments, type StripePrices } from './adapters/stripe.ts';
 
@@ -70,6 +77,22 @@ export function onSale(
 	providers: readonly PaymentProvider[]
 ): PaymentProvider | undefined {
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
+}
+
+/** How many bytes of pictures and sounds the account may keep, by the plan it has now. */
+export async function fileRoom(
+	env: PaymentEnv,
+	url: URL,
+	account: SubscriptionStore
+): Promise<number> {
+	const providers = paymentProviders(env, url);
+	if (!providers.length) return FILE_ROOM.free;
+	const now = Date.now();
+	// A provider that isn't answering never stops an upload: what it said last still counts.
+	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
+		ofProviders(await account.subscriptions(), providers)
+	);
+	return mine.some((each) => pays(each, now)) ? FILE_ROOM.pro : FILE_ROOM.free;
 }
 
 /**
