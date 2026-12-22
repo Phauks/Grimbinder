@@ -31,6 +31,7 @@
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
+	import { readScriptRules } from '#lib/core/modes/script-files.ts';
 	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -285,7 +286,11 @@
 	/** Parses fetched text, then saves it or asks the Storyteller to check it first. */
 	async function settleScript(fetched: FetchedScript) {
 		// Hand-edited JSON (comments, trailing commas) loads too.
-		const result = loadScriptText(relaxJson(fetched.text), await loadOfficialData());
+		const loaded = loadScriptText(relaxJson(fetched.text), await loadOfficialData());
+		const result = {
+			...loaded,
+			problems: [...loaded.problems, ...readScriptRules(loaded.script?.meta).problems]
+		};
 		logLoaded(result);
 		addOpen = false;
 		const needsCheck = !result.script || result.problems.some((p) => p.severity !== 'info');
