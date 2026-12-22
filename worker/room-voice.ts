@@ -775,6 +775,24 @@ async function voiceStep(
 				tellMirrors(ctx, await loadSfu(ctx), ws);
 				return;
 			}
+			if (message.type === 'voice-codec-overloaded') {
+				const codecState = await loadSfu(ctx);
+				const current = codecState.codecCapabilities?.[speaker];
+				// Only accept a report about the codec currently selected for this room and this
+				// publisher. A stale sample must not remove a codec from a newer negotiation.
+				if (codecState.roomCodec === message.codec && current?.send.includes(message.codec)) {
+					codecState.codecCapabilities = {
+						...codecState.codecCapabilities,
+						[speaker]: {
+							...current,
+							send: current.send.filter((codec) => codec !== message.codec)
+						}
+					};
+					await ctx.storage.put(SFU_KEY, codecState);
+					await refreshRoomCodec(ctx);
+				}
+				return;
+			}
 			if (message.type === 'voice-on') {
 				const next = switchCall(voice, message.on, message.kind);
 				// No voice or video left: transcription's streams stop with the call.
