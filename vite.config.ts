@@ -199,7 +199,14 @@ export default defineConfig({
 		// the files don't point at them, so browsers never download them; and without the
 		// source text, only names and positions, which the public repository already shows.
 		sourcemap: 'hidden',
-		rollupOptions: { output: { sourcemapExcludeSources: true } }
+		rollupOptions: {
+			output: { sourcemapExcludeSources: true },
+			// Core is pure TypeScript: loading one of its files does nothing by itself. Told so, the
+			// bundler gives a screen only the core files it uses, not everything an `index.ts` lists.
+			treeshake: {
+				moduleSideEffects: (id) => (id.includes('/src/lib/core/') ? false : undefined)
+			}
+		}
 	},
 	define: {
 		__BUILD_INFO__: JSON.stringify(buildInfo),

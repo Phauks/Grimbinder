@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import ThemeSheet from '#lib/features/settings/ThemeSheet.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { holdJoinedRoom } from './joined-room.svelte.ts';
 
 	/**
@@ -34,4 +34,4 @@
 	data-testid="you-button"
 	onclick={() => (themeOpen = true)}
 />
-<ThemeSheet bind:open={themeOpen} />
+<LazyDialog load={() => import('#lib/features/settings/ThemeSheet.svelte')} bind:open={themeOpen} />

@@ -11,7 +11,6 @@
 	import PlayerHalf from './PlayerHalf.svelte';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
-	import CharacterDialog from './CharacterDialog.svelte';
 	import { loadOfficialData, officialData } from './game-data.svelte.ts';
 	import { contextCharacters, shownCharacter } from './character-context.ts';
 
@@ -60,7 +59,8 @@
 	const own = $derived(shown?.id() === characterId);
 	const interactive = $derived(tappable && !own);
 	let open = $state(false);
-	// The dialog is only created on first tap: pages like /reference show hundreds of badges.
+	// The dialog is only created, and its code only downloaded, on first tap: pages like
+	// /reference show hundreds of badges, and every page can show one.
 	let used = $state(false);
 
 	onMount(() => void loadOfficialData());
@@ -131,7 +131,11 @@
 		data-character-id={characterId}
 		data-joined={joined}>{@render face()}</span
 	>{/if}{#if character && interactive}
-	{#if used}<CharacterDialog bind:open {character} {alignment} />{/if}
+	{#if used}{#await import('./CharacterDialog.svelte') then { default: CharacterDialog }}<CharacterDialog
+				bind:open
+				{character}
+				{alignment}
+			/>{/await}{/if}
 {/if}
 
 <style>

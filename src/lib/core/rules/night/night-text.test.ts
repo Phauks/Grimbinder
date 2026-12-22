@@ -27,11 +27,11 @@ import {
 	nightTextSegments,
 	nightTextSteps,
 	nightTextStepLines,
-	placeholderProblems,
 	placeholdersFor,
 	stepNightText,
 	type PlaceholderKey
 } from './night-text.ts';
+import { placeholderProblems } from '#lib/core/testing/night-text-check.ts';
 import { nightTextPlain } from '#lib/core/item-tests/plain-text.ts';
 import { MARKER_TEXT } from './night-order.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';

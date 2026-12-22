@@ -14,7 +14,7 @@
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { JinxEffect, JinxRules } from '#lib/core/data/jinx-rules.ts';
 import { flipCondition, subjectOf } from '#lib/core/data/jinx-needs.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import type { CharacterId, Jinx } from '#lib/core/data/types.ts';
 
 export type RulesLookup = ReadonlyMap<CharacterId, { rules?: CharacterRules; edition?: string }>;

@@ -13,8 +13,14 @@
 	 * own (Trevor, 2026-10-29). `onincomplete` holds Build bag back while too few or too many
 	 * are picked (Trevor, 2026-10-30: "disabled until special rules completed").
 	 */
-	let { port, onincomplete }: { port: SetupGamePort; onincomplete: (off: boolean) => void } =
-		$props();
+	interface Props {
+		port: SetupGamePort;
+		/** Another step of the screen shows: kept, since it still holds the bag back. */
+		hidden?: boolean;
+		onincomplete: (off: boolean) => void;
+	}
+
+	let { port, hidden = false, onincomplete }: Props = $props();
 
 	const mode = $derived(port.game ? gameModeOf(port.game) : undefined);
 	const hides = $derived(mode?.setup.pool?.kind === 'script-plus-hidden');
@@ -27,7 +33,7 @@
 </script>
 
 {#if hides && port.game}
-	<section class="off-script" data-testid="setup-off-script">
+	<section class="off-script" {hidden} data-testid="setup-off-script">
 		<Collapsible title={t('modes.extras.box')} level={3} storageKey="setup:off-script">
 			{#snippet aside()}<CountBadge {count} />{/snippet}
 			<OffScriptExtras {port} onchange={(n) => (count = n)} />

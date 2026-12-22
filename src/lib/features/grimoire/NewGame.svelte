@@ -15,7 +15,8 @@
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
-	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { gameStore } from '#lib/features/game/game-store.ts';
+	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -343,8 +344,8 @@
 		return t(compact ? 'modes.newGame.noNames' : 'modes.newGame.noLastGame');
 	});
 	const publicOff = $derived.by(() => {
-		if (table?.room) return t('modes.newGame.notYet');
-		return table || host === 'local' ? t('modes.newGame.oneDevice') : undefined;
+		if (table) return t('modes.newGame.notYet');
+		return host === 'local' ? t('modes.newGame.oneDevice') : undefined;
 	});
 
 	async function findLastSeats() {
@@ -517,7 +518,9 @@
 			description={chosenRuleset?.about ?? ownFile?.about}
 			authors={ownFile?.authors}
 			sources={chosenRuleset
-				? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
+				? chosenRuleset.source
+					? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
+					: []
 				: (ownFile?.sources ?? [])}
 			compact
 			testid="game-about"
@@ -541,9 +544,7 @@
 				     lines are kept, so nothing below moves when the choice changes. -->
 				<p class="host-hint" data-testid="host-hint">
 					{#if table}
-						{t(table.room ? 'modes.newGame.appRuns' : 'modes.newGame.appRunsHere', {
-							game: table.name
-						})}
+						{t('modes.newGame.appRuns', { game: table.name })}
 					{:else if appCannotRun && chosenGame}
 						{t('narrator.hostAppNeedsGame', { game: chosenGame.name })}
 					{:else}

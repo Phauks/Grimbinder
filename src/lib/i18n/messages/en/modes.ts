@@ -38,7 +38,6 @@ export const modes = {
 	'modes.newGame.oneDevice': 'Played on one device',
 	'modes.newGame.notYet': 'Not in this game yet',
 	'modes.newGame.appRuns': 'The app runs {game}. Players can join on their own devices.',
-	'modes.newGame.appRunsHere': 'The app runs {game} on this device, passed round.',
 	'modes.newGame.room': 'Room',
 	'modes.newGame.noRoom': 'None',
 	'modes.newGame.roomMap': 'Room map',

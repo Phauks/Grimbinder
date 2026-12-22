@@ -261,6 +261,9 @@
 {/snippet}
 
 {#snippet marks()}
+	<!-- In a private talk with the Storyteller now (Trevor, 2026-12-22). -->
+	{#if gameCall?.talkingSeats.includes(seat.seatId)}<span class="talking" data-testid="seat-talking"
+		></span>{/if}
 	<!-- Corner marks sit in fixed places, so one appearing never moves anything (Trevor,
 	     2026-10-28: nominations top left, the issue warning top middle, the avatar top right). -->
 	<!-- A tap says what is wrong (SeatIssuesSheet, Trevor 2026-11-15). -->
@@ -377,6 +380,14 @@
 	/* The browser must not take a held finger for a pan, or the drag would be cancelled. */
 	.seat[data-hold-moves] {
 		touch-action: none;
+	}
+	/* The call's green ring, a little outside the seat's own frame. */
+	.talking {
+		position: absolute;
+		inset: calc(-0.35 * var(--u));
+		border: calc(0.25 * var(--u)) solid var(--call-speaking);
+		border-radius: 50%;
+		pointer-events: none;
 	}
 	.mark {
 		--mark: max(1.125 * var(--u), calc(var(--size) * 0.3));

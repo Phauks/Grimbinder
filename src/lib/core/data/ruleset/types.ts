@@ -59,7 +59,10 @@ export type Ruleset = {
 	 * or special rule names the versions it was written for (`modes/games.ts`).
 	 */
 	version: number;
-	/** Where the rules come from. */
+	/**
+	 * The page the rules come from, linked on New game; empty when the app has none to link (the
+	 * Clocktower wiki is never linked, Trevor 2026-12-17).
+	 */
 	source: string;
 	/**
 	 * What the game is, in a line or two: New game shows it under the Game drop-down (Trevor,

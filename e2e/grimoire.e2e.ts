@@ -71,6 +71,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
 import { savedGame } from './saved-game.ts';
+import { buildBag, openStep as openBagStep, setPlayers } from './bag-steps.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -4283,7 +4284,7 @@ test("on a crowded table one seat's reminders never cover another's", async ({ p
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 15);
+	await setPlayers(page, 15);
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(15);
 	for (const [seat, name] of [
@@ -6118,7 +6119,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const count = page.getByTestId('player-count');
-		await pickNumber(page, 'Players', players);
+		await setPlayers(page, players);
 		await expect(count).toContainText(String(players));
 		await toBoard(page);
 		await expect(page.getByTestId('seat')).toHaveCount(players);
@@ -6191,7 +6192,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 7);
+	await setPlayers(page, 7);
 	await toBoard(page);
 	const board = page.url();
 	// Always in place, so the bank never moves: Set up until the tokens are handed out
@@ -6205,9 +6206,10 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await expect(button('Set up')).toBeEnabled();
 	await expect(start).toHaveCount(0);
 	await page.goto(`${new URL(board).pathname}/setup`);
+	await openBagStep(page, 'Characters');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Chef', 'Fortune Teller', 'Poisoner', 'Imp'])
 		await page.getByRole('button', { name, exact: true }).first().tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	for (let n = 1; n <= 7; n++) {
 		await page.getByRole('button', { name: `Tile ${n}`, exact: true }).tap();
 		await page.getByRole('button', { name: 'Confirm' }).tap();
@@ -8024,12 +8026,14 @@ test(
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
+		await openBagStep(page, 'Characters');
 		await page.getByRole('button', { name: 'Add a Loric' }).tap();
 		const loric = page.getByRole('dialog', { name: 'All Loric' });
 		await loric.getByRole('searchbox').fill('Hindu');
 		await loric.getByRole('button', { name: /^Hindu/ }).tap();
 		await page.keyboard.press('Escape');
 		await expect(loric).toBeHidden();
+		await openBagStep(page, 'Players');
 		await page.getByTestId('setup-special-rules').tap();
 		const rules = page.getByRole('dialog', { name: 'Special rules' });
 		const optional = rules.getByTestId('optional-rules');

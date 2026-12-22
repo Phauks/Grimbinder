@@ -1,11 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { addPlayers, createGame, pickOption } from './new-game.ts';
+import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
  * Spyfall (Trevor, 2026-12-17, the third of the secret word family), on one phone passed round
  * the table and then laid in the middle: each player sees the place and their role, or that
  * they are the Spy; the clock runs, whoever answered asks next, and an accusation, the Spy's
- * guess or the turns of accusing once time is up end the round.
+ * guess or the turns of accusing once time is up end the round. The same on each player's own
+ * device, where the room keeps the clock and the votes.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
 
@@ -128,4 +130,85 @@ test('every place is in sight during the questions: under the ring, or a view be
 	if (await view.isVisible()) await view.tap();
 	await expect(places).toBeVisible();
 	await expect(places.locator('li')).not.toHaveCount(0);
+});
+
+/** Everyone joins the host's room, and each looks at their own card; whose is the Spy's. */
+async function ownDevices(
+	page: Page,
+	browser: Browser,
+	testInfo: TestInfo
+): Promise<{ phones: Page[]; spy: number; place: string }> {
+	const code = await hostRoom(page, 'Spyfall (Beta)', 'spyfall');
+	const phones = [page];
+	for (const name of ['Bea', 'Cal'])
+		phones.push(await phoneJoins(browser, testInfo, 'spyfall', code, name));
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	const cards = await lookAtCards(phones);
+	const spy = cards.findIndex((card) => card.includes('Find out the place'));
+	const lines = cards[(spy + 1) % 3].split('\n').map((line) => line.trim());
+	const place = lines.filter(Boolean)[1];
+	for (const phone of phones)
+		await expect(phone.getByTestId('spyfall')).toHaveAttribute('data-phase', 'ask');
+	return { phones, spy, place };
+}
+
+test('on their own devices the question passes on, and most of the table catches the Spy', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const { phones, spy } = await ownDevices(page, browser, testInfo);
+	// The clock runs by itself once everyone has looked, the same on every device.
+	for (const phone of phones)
+		await expect(phone.getByTestId('spyfall-clock')).toHaveText(/^7:\d\d$/);
+	const answered = phones.map((p) => p.getByRole('button', { name: 'They answered' }));
+	const asker = async () => (await Promise.all(answered.map((b) => b.isVisible()))).indexOf(true);
+	await expect.poll(asker).toBeGreaterThanOrEqual(0);
+	const first = await asker();
+	const second = (first + 1) % 3;
+	await seat(phones[first], second).tap();
+	await answered[first].tap();
+	await expect(answered[second]).toBeVisible();
+	// Never straight back to whoever asked.
+	await seat(phones[second], first).tap();
+	await expect(answered[second]).toBeDisabled();
+
+	const [accuser, voter] = [0, 1, 2].filter((i) => i !== spy);
+	await seat(phones[accuser], spy).tap();
+	await phones[accuser].getByRole('button', { name: 'Accuse', exact: true }).tap();
+	await expect(phones[spy].getByTestId('spyfall-accusing')).toHaveText(
+		`${PLAYERS[accuser]} says ${PLAYERS[spy]} is the Spy.`
+	);
+	await expect(phones[spy].getByRole('button', { name: 'Yes', exact: true })).toHaveCount(0);
+	await phones[voter].getByRole('button', { name: 'Yes', exact: true }).tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('spyfall-outcome')).toHaveText(
+			`${PLAYERS[spy]} was the Spy, and was caught.`
+		);
+	await page.getByRole('button', { name: 'Next round' }).tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('spyfall')).toHaveAttribute('data-phase', 'deal');
+});
+
+test('on their own devices the Spy names the place from their own card', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const { phones, spy, place } = await ownDevices(page, browser, testInfo);
+	const phone = phones[spy];
+	const card = phone.getByRole('button', { name: 'Your card' });
+	const know = phone.getByRole('button', { name: 'I know the place' });
+	await expect(card.or(know)).toBeVisible();
+	if (await card.isVisible()) await card.tap();
+	await know.tap();
+	const other = phones[(spy + 1) % 3];
+	await expect(
+		other.getByText(`${PLAYERS[spy]} is the Spy, and is naming the place.`)
+	).toBeVisible();
+	await pickOption(phone, phone.getByTestId('spyfall-guess'), place);
+	await phone.getByRole('button', { name: 'Reveal' }).tap();
+	await expect(other.getByTestId('spyfall-outcome')).toHaveText(
+		`${PLAYERS[spy]} was the Spy and named the place.`
+	);
 });

@@ -35,6 +35,18 @@ export const stoppedClock = (clock: RoundClock, now: number): RoundClock => ({
 /** A whole number from 0 up to, not including, `count`. */
 export const pick = (count: number, random: Random): number => Math.floor(random() * count);
 
+const plain = (text: string) =>
+	text
+		.normalize('NFD')
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]/gu, '');
+
+/** Nothing typed, but for spaces and punctuation. */
+export const isBlank = (text: string): boolean => !plain(text);
+
+/** The same word letter for letter, but for capitals, accents, spaces and punctuation. */
+export const sameWord = (a: string, b: string): boolean => plain(a) === plain(b);
+
 /** The host's typed words, trimmed, without blanks or repeats. */
 export function cleanWords(words: readonly string[]): string[] {
 	const seen = new Set<string>();
@@ -44,9 +56,12 @@ export function cleanWords(words: readonly string[]): string[] {
 }
 
 /** What keeps a table from starting: the player count, or a blank or repeated name. */
-export function playersProblem(players: readonly string[]): 'players' | 'names' | undefined {
+export function playersProblem(
+	players: readonly string[],
+	least = MIN_PLAYERS
+): 'players' | 'names' | undefined {
 	const names = players.map((n) => n.trim());
-	if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) return 'players';
+	if (names.length < least || names.length > MAX_PLAYERS) return 'players';
 	if (names.some((n) => !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length)
 		return 'names';
 	return undefined;

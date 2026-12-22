@@ -4,7 +4,7 @@
  * Legion's players share one step (https://wiki.bloodontheclocktower.com/Legion, How to Run).
  */
 import { describe, expect, it } from 'vitest';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { committedCharacters, committedGameData } from '#lib/core/testing/committed-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { withNightInfo } from '#lib/core/rules/night/info/steps.ts';

@@ -8,7 +8,8 @@ import { Issues } from '../validate.ts';
 import { actsWhenDead } from '#lib/core/rules/abilities/dead-characters.ts';
 import { onDeathTrigger } from '#lib/core/rules/night/night-killers.ts';
 import { reminderPrompt } from '#lib/core/rules/reminders/reminder-prompts.ts';
-import { OFFICIAL_RULES, rulesOf } from './index.ts';
+import { rulesOf } from '../rules-of.ts';
+import { OFFICIAL_RULES } from './index.ts';
 
 const dir = new URL('./', import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith('.json') && !f.endsWith('.tests.json'));

@@ -1,0 +1,230 @@
+{
+	"note": "The questions Sounds Fishy asks (Trevor, 2026-12-22), from Wikidata (CC0). Each part finds facts with one answer about well-known things: ?item is what is asked about, ?a the answer. A fact is kept when its item's English Wikipedia article had at least minViews views in the month, the question doesn't give the answer away, and the English Wikipedia article the game links to says it. `about: answer` links the answer's own article (a pet's) in place of the item's. `named` wants the article to say so where it speaks of the name.",
+	"kinds": [
+		{
+			"id": "names",
+			"name": "Where names come from",
+			"parts": [
+				{
+					"text": "What is the company {s} named after?",
+					"where": [
+						"?item wdt:P31 wd:Q4830453; wdt:P138 ?a.",
+						"?item wdt:P31 wd:Q6881511; wdt:P138 ?a."
+					],
+					"named": true,
+					"minViews": 6000,
+					"size": 40
+				},
+				{
+					"text": "What is the brand {s} named after?",
+					"where": ["?item wdt:P31 wd:Q431289; wdt:P138 ?a."],
+					"named": true,
+					"minViews": 2000,
+					"size": 25
+				},
+				{
+					"text": "What is the band {s} named after?",
+					"where": [
+						"?item wdt:P31 wd:Q215380; wdt:P138 ?a.",
+						"?item wdt:P31 wd:Q5741069; wdt:P138 ?a."
+					],
+					"named": true,
+					"minViews": 8000,
+					"size": 60
+				},
+				{
+					"text": "What is the dish {s} named after?",
+					"common": true,
+					"where": ["?item wdt:P31 wd:Q746549; wdt:P138 ?a."],
+					"named": true,
+					"minLinks": 5,
+					"minViews": 1000,
+					"size": 30
+				},
+				{
+					"text": "What is the dog breed {s} named after?",
+					"common": true,
+					"where": ["?item wdt:P31 wd:Q39367; wdt:P138 ?a."],
+					"named": true,
+					"minLinks": 5,
+					"minViews": 1000,
+					"size": 20
+				},
+				{
+					"text": "What is the mineral {s} named after?",
+					"common": true,
+					"where": ["?item wdt:P31 wd:Q12089225; wdt:P138 ?a."],
+					"named": true,
+					"minViews": 2000,
+					"size": 25
+				},
+				{
+					"text": "What is the element {s} named after?",
+					"common": true,
+					"where": ["?item wdt:P31 wd:Q11344; wdt:P138 ?a."],
+					"named": true,
+					"minViews": 5000,
+					"size": 30
+				},
+				{
+					"text": "What is the programming language {s} named after?",
+					"where": ["?item wdt:P31 wd:Q9143; wdt:P138 ?a."],
+					"named": true,
+					"minViews": 2000,
+					"size": 12
+				},
+				{
+					"text": "What is the city {s} named after?",
+					"where": [
+						"?item wdt:P31 wd:Q515; wdt:P138 ?a.",
+						"?item wdt:P31 wd:Q1093829; wdt:P138 ?a."
+					],
+					"named": true,
+					"minViews": 15000,
+					"size": 60
+				}
+			]
+		},
+		{
+			"id": "pets",
+			"name": "Famous pets",
+			"parts": [
+				{
+					"text": "{s} had a dog. What was it called?",
+					"where": ["?a wdt:P31 wd:Q144; wdt:P127 ?item."],
+					"about": "answer",
+					"minLinks": 5,
+					"minViews": 8000,
+					"size": 40
+				},
+				{
+					"text": "{s} had a cat. What was it called?",
+					"where": ["?a wdt:P31 wd:Q146; wdt:P127 ?item."],
+					"about": "answer",
+					"minViews": 8000,
+					"size": 20
+				},
+				{
+					"text": "{s} had a horse. What was it called?",
+					"where": ["?a wdt:P31 wd:Q726; wdt:P127 ?item."],
+					"about": "answer",
+					"minViews": 8000,
+					"size": 30
+				}
+			]
+		},
+		{
+			"id": "people",
+			"name": "Names people were born with",
+			"parts": [
+				{
+					"text": "What name was {s} born with?",
+					"note": "Only people Wikidata lists as plainly male or female, so nobody's former name is asked for.",
+					"where": [
+						"?item wdt:P106 wd:Q177220; wdt:P1477 ?a. FILTER NOT EXISTS { ?item wdt:P21 ?g. FILTER(?g NOT IN (wd:Q6581097, wd:Q6581072)) }",
+						"?item wdt:P106 wd:Q10800557; wdt:P1477 ?a. FILTER NOT EXISTS { ?item wdt:P21 ?g. FILTER(?g NOT IN (wd:Q6581097, wd:Q6581072)) }"
+					],
+					"words": true,
+					"firstName": true,
+					"minLinks": 30,
+					"minViews": 20000,
+					"size": 100
+				}
+			]
+		},
+		{
+			"id": "places",
+			"name": "Places",
+			"parts": [
+				{
+					"text": "What is the highest point in {s}?",
+					"where": ["?item wdt:P31 wd:Q6256; wdt:P610 ?a."],
+					"minLinks": 100,
+					"minViews": 60000,
+					"size": 40
+				},
+				{
+					"text": "What is the national anthem of {s} called?",
+					"where": ["?item wdt:P31 wd:Q6256; wdt:P85 ?a."],
+					"minLinks": 100,
+					"minViews": 60000,
+					"size": 40
+				},
+				{
+					"text": "What is the state motto of {s}?",
+					"where": ["?item wdt:P31 wd:Q35657; wdt:P1451 ?a."],
+					"words": true,
+					"minViews": 30000,
+					"size": 40
+				},
+				{
+					"text": "What is the nickname of the state {s}?",
+					"where": ["?item wdt:P31 wd:Q35657; wdt:P1449 ?a. FILTER(LANG(?a) = \"en\")"],
+					"words": true,
+					"minViews": 30000,
+					"size": 40
+				},
+				{
+					"text": "What is the nickname of the city {s}?",
+					"where": ["?item wdt:P31 wd:Q1093829; wdt:P1449 ?a. FILTER(LANG(?a) = \"en\")"],
+					"words": true,
+					"minViews": 8000,
+					"size": 40
+				},
+				{
+					"text": "What do you call someone from {s}?",
+					"where": ["?item wdt:P31 wd:Q515; wdt:P1549 ?a. FILTER(LANG(?a) = \"en\")"],
+					"words": true,
+					"keepAlike": true,
+					"minLinks": 60,
+					"minViews": 25000,
+					"size": 40
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"name": "Film, games and mascots",
+			"parts": [
+				{
+					"text": "What was the film {s} called while it was being made?",
+					"where": ["?item wdt:P1638 ?a; wdt:P31 wd:Q11424."],
+					"words": true,
+					"minViews": 8000,
+					"size": 60
+				},
+				{
+					"text": "What was the game {s} called while it was being made?",
+					"where": ["?item wdt:P1638 ?a; wdt:P31 wd:Q7889."],
+					"words": true,
+					"minViews": 2000,
+					"size": 30
+				},
+				{
+					"text": "What is the mascot of {s} called?",
+					"where": ["?item wdt:P822 ?a."],
+					"minViews": 25000,
+					"size": 80
+				}
+			]
+		},
+		{
+			"id": "animals",
+			"name": "Animals in Latin",
+			"parts": [
+				{
+					"text": "What is the scientific name of the {s}?",
+					"common": true,
+					"where": [
+						"?item wdt:P171* wd:Q7377; wdt:P225 ?a; wdt:P105 wd:Q7432.",
+						"?item wdt:P171* wd:Q5113; wdt:P225 ?a; wdt:P105 wd:Q7432."
+					],
+					"words": true,
+					"minLinks": 80,
+					"minViews": 15000,
+					"size": 40
+				}
+			]
+		}
+	]
+}
