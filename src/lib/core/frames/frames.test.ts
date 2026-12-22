@@ -88,7 +88,7 @@ describe('frames', () => {
 		const ring = frameById('ring-minion');
 		expect(ring).toMatchObject({ form: 'ring', colour: 'minion' });
 		expect(ring?.drawing[0].stroke).toBe(LAUREL_COLOURS.minion[0]);
-		expect(frameById('ring')?.drawing[0].stroke).toBe('var(--accent)');
+		expect(frameById('ring')?.drawing[0].stroke).toBe('var(--token-rim)');
 		// Studded ring joined Double ring as its own frame (Trevor, 2026-11-09).
 		expect(frameById('studded-demon')).toMatchObject({ form: 'studded', colour: 'demon' });
 		expect(frameById('double-gold-silver')).toMatchObject({
