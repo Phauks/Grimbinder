@@ -34,7 +34,7 @@
 			<IconButton outlined icon="callRemove" label={t('voice.talk.leave')} onclick={leave} />
 		{:else}
 			<Button icon="add" onclick={invite}>{t('voice.talk.invite')}</Button>
-			<Button icon="callRemove" variant="accent" onclick={leave}>{t('voice.talk.leave')}</Button>
+			<Button icon="callRemove" onclick={leave}>{t('voice.talk.leave')}</Button>
 		{/if}
 	{/if}
 </div>

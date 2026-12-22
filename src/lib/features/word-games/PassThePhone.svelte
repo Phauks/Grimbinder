@@ -27,9 +27,7 @@
 <p class="lead">{t('word-games.passTo')}</p>
 <p class="who"><PlayerBadge {name} /></p>
 <div class="card">
-	{#key name}
-		<SecretCard label={t('word-games.holdToSee', { name })} {children} />
-	{/key}
+	<SecretCard label={t('word-games.holdToSee', { name })} {children} />
 </div>
 <div class="actions">
 	<Button variant="accent" onclick={onseen}

@@ -16,6 +16,9 @@ export const showcase = {
 	'showcase.nightLine': 'Each night step in order, with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
+	'showcase.phoneVotes': 'Votes from phones',
+	'showcase.phoneVotesLine':
+		'Players raise a hand on their own phone, and the count goes round the table.',
 	'showcase.bluffs': 'Demon bluffs',
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
 	'showcase.players': 'Players',
@@ -83,7 +86,7 @@ export const showcase = {
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.joinRules': 'Rules to join',
 	'showcase.joinRulesLine':
-		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining.',
+		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
