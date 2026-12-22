@@ -14,3 +14,7 @@ export const UNAVAILABLE: Record<
 /** Why cameras can't be, while voices go on. */
 export const CAMERAS_OFF =
 	'Cameras are off for now: this month’s video allowance is nearly used up.';
+
+/** Said to a browser that can't use the calls' one video format (core/sync/camera-codec.ts). */
+export const NO_CAMERAS =
+	'This browser can only use voice in calls. Update it to send and see cameras.';

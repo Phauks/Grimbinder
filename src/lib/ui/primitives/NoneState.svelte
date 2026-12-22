@@ -45,7 +45,7 @@
 		padding-inline: var(--none-inset, var(--space-3));
 		color: var(--on-surface-muted);
 		font-style: italic;
-		font-weight: normal;
+		font-weight: var(--text-weight);
 		text-align: start;
 		list-style: none;
 	}

@@ -317,6 +317,12 @@ export type Command =
 	/** The player puts the tile back; it returns to a random place in the bag. */
 	| { type: 'CancelDraw'; tileId: TileId }
 	/**
+	 * Dealt tiles change hands among the seats that hold them, before anyone sees theirs: two
+	 * swapped, or all dealt again (Trevor, 2026-12-22). Each tile brings its character, what
+	 * its player is shown, its alignment and its own reminders to the new seat.
+	 */
+	| { type: 'MoveDealtTiles'; moves: { tileId: TileId; seatId: SeatId }[] }
+	/**
 	 * One more player joins mid-draw instead of as a Traveller (the fair late seat, Trevor,
 	 * 2026-10-30): a seat for them, new characters for the drawn players in `changes`, and
 	 * the tiles still in the bag become `bag`. Each changed player who has confirmed a draw
