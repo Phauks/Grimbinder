@@ -4,12 +4,14 @@ import {
 	boardSound,
 	boardSoundUrl,
 	DEFAULT_MOMENT_SOUNDS,
+	FOLLOW_AFTER_SECONDS,
 	isGameSound,
 	isMadeSound,
+	MADE_SOUND_SECONDS,
 	soundLoops,
 	type SoundMoment
 } from '#lib/core/sound/soundboard.ts';
-import type { TownSoundCommand } from '#lib/core/sync/room-sound.ts';
+import type { SoundFor, TownSoundCommand } from '#lib/core/sync/room-sound.ts';
 import { keepOffline } from '#lib/features/offline/keep-offline.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { ambience } from './ambience.ts';
@@ -37,6 +39,11 @@ import { audio, claimSpeaker, playSound, stopSound, unlockSound, vibrate } from 
  */
 
 type Tone = typeof import('tone');
+
+/** Whose phones a sound is for, and whether it waits for the one playing to end. */
+interface PlayFor extends SoundFor {
+	after?: boolean;
+}
 
 /** Seconds a stopped sound takes to fade out. */
 const FADE = 0.3;
@@ -82,13 +89,19 @@ class Soundboard {
 	 * Sends a command to the devices Play on names, while this device's board has a room;
 	 * false when the room can't be reached.
 	 */
-	town: ((command: TownSoundCommand) => boolean) | undefined;
+	town: ((command: TownSoundCommand, who?: SoundFor) => boolean) | undefined;
 	#voice: Voice | undefined;
 	/** A recording asked for and still loading, so a stop before it loads cancels it. */
 	#pending: string | undefined;
 	#held: Held | undefined;
 	#bus: import('tone').Gain | undefined;
 	#keptOffline = false;
+	/** Sounds waiting for the one playing to end, oldest first. */
+	#next: (() => void)[] = [];
+	/** Ends that wait when the sound playing is a long one, or a made one. */
+	#nextTimer: ReturnType<typeof setTimeout> | undefined;
+	/** When the made sound playing here falls silent, on the page's clock. */
+	#madeUntil = 0;
 	/** Sounds here are heard: they came from the Storyteller, or are a preview in Settings. */
 	#heard = false;
 
@@ -104,13 +117,61 @@ class Soundboard {
 		} else this.play(id);
 	}
 
-	/** Plays a sound in the room, cutting off the one before; `moment` is what it plays for. */
-	play(id: string, moment?: SoundMoment): void {
+	/**
+	 * Plays a sound in the room, cutting off the one before, or with `after` once that one ends;
+	 * `moment` is what it plays for. With `who.members` it is those players' own, on their phones
+	 * alone.
+	 */
+	play(id: string, moment?: SoundMoment, { after = false, ...who }: PlayFor = {}): void {
 		if (!isGameSound(id)) return;
+		this.town?.(
+			{ command: 'play', id, ...(moment ? { moment } : {}), ...(after ? { after } : {}) },
+			who
+		);
+		if (who.members) return;
 		this.#hear(false);
-		this.town?.({ command: 'play', id, ...(moment ? { moment } : {}) });
-		this.#endPause();
-		void this.#play(id);
+		this.#playNow(id, moment, after);
+	}
+
+	#playNow(id: string, moment: SoundMoment | undefined, after: boolean): void {
+		const run = () => {
+			this.#endPause();
+			void this.#play(id, moment);
+		};
+		if (after) return this.#after(run);
+		this.#dropNext();
+		run();
+	}
+
+	/** Runs `run` when the sound playing ends, or `FOLLOW_AFTER_SECONDS` from now if sooner. */
+	#after(run: () => void): void {
+		if (!this.#next.length && this.#left() <= 0) return run();
+		this.#next.push(run);
+		if (this.#next.length === 1) this.#waitForNext();
+	}
+
+	/** The most the sound playing may hold up the next one, in milliseconds. */
+	#left(): number {
+		const longest = FOLLOW_AFTER_SECONDS * 1000;
+		if (this.playing !== undefined) return longest;
+		return Math.min(this.#madeUntil - performance.now(), longest);
+	}
+
+	#waitForNext(): void {
+		clearTimeout(this.#nextTimer);
+		this.#nextTimer = setTimeout(() => this.#runNext(), Math.max(this.#left(), 0));
+	}
+
+	#runNext(): void {
+		clearTimeout(this.#nextTimer);
+		this.#next.shift()?.();
+		if (this.#next.length) this.#waitForNext();
+	}
+
+	/** Forgets what waits: another sound was played or stopped since. */
+	#dropNext(): void {
+		clearTimeout(this.#nextTimer);
+		this.#next = [];
 	}
 
 	/** Plays a sound on this device alone, as chosen in Settings, so it can be heard. */
@@ -124,9 +185,11 @@ class Soundboard {
 	fromStoryteller(command: TownSoundCommand): void {
 		this.#hear(true);
 		if (command.command === 'play') {
-			this.#endPause();
-			void this.#play(command.id, command.moment);
-		} else if (command.command === 'stop') this.#stopHere();
+			this.#playNow(command.id, command.moment, command.after === true);
+			return;
+		}
+		this.#dropNext();
+		if (command.command === 'stop') this.#stopHere();
 		else if (command.command === 'pause') this.#pauseHere();
 		else this.#resumeHere();
 	}
@@ -144,16 +207,22 @@ class Soundboard {
 	}
 
 	async #play(id: string, moment?: SoundMoment): Promise<void> {
+		// Kept silent: what plays now goes on.
+		if (id === 'none') return;
+		// A sound pack's recording is held in its pack. A device without the pack plays the
+		// moment's own default, so a phone or the Town Square isn't silent at Dusk.
+		if (isPackSoundId(id) && moment && !soundPacks.sound(id)) {
+			await soundPacks.load();
+			if (!soundPacks.sound(id)) return this.#play(DEFAULT_MOMENT_SOUNDS[moment]);
+		}
 		this.#stopHere();
 		if (isMadeSound(id)) {
+			this.#madeUntil = performance.now() + MADE_SOUND_SECONDS[id] * 1000;
 			if (this.#heard) playSound(id);
 			return;
 		}
-		// A sound pack's recording is held in its pack. A device without the pack plays the
-		// moment's own default, so a phone or the Town Square isn't silent at Dusk.
 		if (isPackSoundId(id)) await soundPacks.load();
 		const packed = soundPacks.sound(id)?.sound;
-		if (!packed && isPackSoundId(id) && moment) return this.#play(DEFAULT_MOMENT_SOUNDS[moment]);
 		const sound = boardSound(id);
 		const url = packed ? packed.audio : sound && boardSoundUrl(sound);
 		const ctx = audio();
@@ -187,6 +256,7 @@ class Soundboard {
 			if (this.#voice === voice) {
 				this.#voice = undefined;
 				this.#mark();
+				if (this.#next.length) this.#runNext();
 			}
 			// After the fade, so the end isn't cut short.
 			setTimeout(() => player.dispose(), FADE * 1000);
@@ -257,6 +327,7 @@ class Soundboard {
 
 	/** Stops the sound playing, with a short fade. */
 	stop(): void {
+		this.#dropNext();
 		this.town?.({ command: 'stop' });
 		this.#stopHere();
 	}
@@ -266,6 +337,7 @@ class Soundboard {
 		this.#voice = undefined;
 		voice?.player.stop();
 		stopSound();
+		this.#madeUntil = 0;
 		this.#pending = undefined;
 		this.#held = undefined;
 		this.#mark();

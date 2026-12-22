@@ -121,6 +121,14 @@ export function isGameSound(id: unknown): id is string {
 	return isMadeSound(id) || (typeof id === 'string' && !!boardSound(id)) || isPackSoundId(id);
 }
 
+/** How long each made sound rings, in seconds. */
+export const MADE_SOUND_SECONDS: Readonly<Record<MadeSound, number>> = {
+	bell: 3.4,
+	chime: 2.5,
+	clocktower: 16.2,
+	buzzer: 1.4
+};
+
 /** Every sound, made first, as the drop-downs list them. */
 export const GAME_SOUNDS: readonly string[] = [
 	...MADE_SOUNDS,
@@ -132,16 +140,41 @@ export function soundLoops(id: string): boolean {
 	return boardSound(id)?.loop === true;
 }
 
-/** The moments of a game that play a sound by themselves. */
-export const SOUND_MOMENTS = [
-	'dusk',
-	'dawn',
-	'execution',
-	'timeUp',
-	'townCall',
-	'gameEnd'
-] as const;
-export type SoundMoment = (typeof SOUND_MOMENTS)[number];
+/**
+ * The moments that play a sound by themselves, by who hears them (Trevor, 2026-12-22, from a
+ * sound designer's list of events): the whole room; one player, on their own device; and this
+ * device alone, outside a game.
+ */
+export const MOMENT_GROUPS = {
+	everyone: [
+		'gameStart',
+		'dusk',
+		'dawn',
+		'playerDies',
+		'execution',
+		'timerStart',
+		'timeUp',
+		'townCall',
+		'gameEnd',
+		'playerJoins',
+		'playerLeaves'
+	],
+	player: ['youDie', 'youWin', 'youLose', 'chatEnter', 'chatLeave'],
+	app: ['button', 'friendRequest', 'notification']
+} as const;
+export type MomentGroup = keyof typeof MOMENT_GROUPS;
+export type SoundMoment = (typeof MOMENT_GROUPS)[MomentGroup][number];
+/** A moment one player hears, on their own device. */
+export type PlayerMoment = (typeof MOMENT_GROUPS)['player'][number];
+/** A moment outside a game, heard on this device. */
+export type AppMoment = (typeof MOMENT_GROUPS)['app'][number];
+
+/** The groups in the order they are listed. */
+export const MOMENT_GROUP_IDS = Object.keys(MOMENT_GROUPS) as MomentGroup[];
+
+export const SOUND_MOMENTS: readonly SoundMoment[] = MOMENT_GROUP_IDS.flatMap(
+	(group): readonly SoundMoment[] => MOMENT_GROUPS[group]
+);
 
 export function isSoundMoment(value: unknown): value is SoundMoment {
 	return (SOUND_MOMENTS as readonly unknown[]).includes(value);
@@ -150,14 +183,30 @@ export function isSoundMoment(value: unknown): value is SoundMoment {
 /** A moment's sound, or none for a moment kept silent. */
 export type MomentSound = string | 'none';
 
-/** What each moment plays on a new device: every one on (Trevor, 2026-11-19). */
+/**
+ * What each moment plays on a new device: the game's six on (Trevor, 2026-11-19), and those
+ * added for sound packs (2026-12-22) silent until a sound is chosen for them.
+ */
 export const DEFAULT_MOMENT_SOUNDS: Readonly<Record<SoundMoment, MomentSound>> = {
+	gameStart: 'none',
 	dusk: 'temple-bell',
 	dawn: 'morning-bell',
+	playerDies: 'none',
 	execution: 'gallows',
+	timerStart: 'none',
 	timeUp: 'bell',
 	townCall: 'clocktower',
-	gameEnd: 'remembrance-bells'
+	gameEnd: 'remembrance-bells',
+	playerJoins: 'none',
+	playerLeaves: 'none',
+	youDie: 'none',
+	youWin: 'none',
+	youLose: 'none',
+	chatEnter: 'none',
+	chatLeave: 'none',
+	button: 'none',
+	friendRequest: 'none',
+	notification: 'none'
 };
 
 /** How a pack's sound is named wherever a sound is chosen: `pack:<pack id>:<sound id>`. */
@@ -190,32 +239,84 @@ export function parseMomentSounds(raw: unknown): Record<SoundMoment, MomentSound
 	return sounds;
 }
 
-/** The moments the board's own changes start; time up and Back to town come from the timer. */
-export type SoundAction = Extract<SoundMoment, 'dusk' | 'dawn' | 'execution' | 'gameEnd'>;
+/** Whether any of the app's own moments, outside a game, has a sound. */
+export function hasAppSounds(sounds: Readonly<Record<SoundMoment, MomentSound>>): boolean {
+	return MOMENT_GROUPS.app.some((moment) => sounds[moment] !== 'none');
+}
 
-/** What the board knows of the game, for telling which action was just taken. */
+/**
+ * The moments the board's own changes start; time up and Back to town come from the timer, and
+ * people joining and leaving from the room (`peopleMoved`).
+ */
+export type SoundAction = Exclude<
+	(typeof MOMENT_GROUPS)['everyone'][number],
+	'timeUp' | 'townCall' | 'playerJoins' | 'playerLeaves'
+>;
+
+/** What the board knows of the game, for telling which actions were just taken. */
 export interface ActionState {
 	/** Setup, a night or a day. */
 	phase: 'setup' | 'night' | 'day';
 	/** How many executions today's log holds. */
 	executions: number;
 	ended: boolean;
+	/** The seats the town sees as dead. */
+	dead: readonly string[];
+	/** The day timer runs. */
+	timerRunning: boolean;
+	/** The day timer hasn't been started since it was last set. */
+	timerFresh: boolean;
+}
+
+/** Whether `after` holds something `before` doesn't. */
+const gained = (before: readonly string[], after: readonly string[]): boolean =>
+	after.some((id) => !before.includes(id));
+
+/**
+ * The actions that moved the board from one state to the next, in the order their sounds play.
+ * Undoing one is not an action, so fewer executions, a player alive again or a game reopened
+ * play nothing. The game's end is heard alone.
+ *
+ * A death at night is heard when the day begins, after Dawn, so a sound never tells the table
+ * that someone just died in the night: until then `heardDead` still leaves the player out. An
+ * executed player's death is the execution's own sound.
+ */
+export function actionsTaken(before: ActionState, after: ActionState): SoundAction[] {
+	if (after.ended) return before.ended ? [] : ['gameEnd'];
+	if (before.ended) return [];
+	const actions: SoundAction[] = [];
+	const executed = after.executions > before.executions && after.phase === before.phase;
+	if (executed) actions.push('execution');
+	if (after.phase !== before.phase) {
+		if (after.phase === 'night') actions.push(before.phase === 'setup' ? 'gameStart' : 'dusk');
+		else if (after.phase === 'day' && before.phase === 'night') actions.push('dawn');
+	}
+	if (after.phase === 'day' && !executed && gained(before.dead, after.dead))
+		actions.push('playerDies');
+	if (after.timerRunning && !before.timerRunning && before.timerFresh) actions.push('timerStart');
+	return actions;
+}
+
+/** Whether someone joined or left the room, from the people in it before and after. */
+export function peopleMoved(
+	before: readonly string[],
+	after: readonly string[]
+): 'playerJoins' | 'playerLeaves' | undefined {
+	if (gained(before, after)) return 'playerJoins';
+	return gained(after, before) ? 'playerLeaves' : undefined;
+}
+
+/** `after` to compare the next change with: a player who died this night isn't heard yet. */
+export function heardState(before: ActionState | undefined, after: ActionState): ActionState {
+	if (!before || after.phase !== 'night' || after.ended) return after;
+	return { ...after, dead: after.dead.filter((id) => before.dead.includes(id)) };
 }
 
 /**
- * The action that moved the board from one state to the next, if one did: the game ending,
- * an execution, a night beginning (Dusk) or a day beginning (Dawn). Undoing one is not an
- * action, so fewer executions or a game reopened play nothing.
+ * Seconds a sound may hold up the one that follows it, such as a death after Dawn: a longer
+ * recording is cut off, so the second sound still belongs to its moment.
  */
-export function actionTaken(before: ActionState, after: ActionState): SoundAction | undefined {
-	if (after.ended) return before.ended ? undefined : 'gameEnd';
-	if (before.ended) return undefined;
-	if (after.executions > before.executions && after.phase === before.phase) return 'execution';
-	if (after.phase === before.phase) return undefined;
-	if (after.phase === 'night') return 'dusk';
-	if (after.phase === 'day' && before.phase === 'night') return 'dawn';
-	return undefined;
-}
+export const FOLLOW_AFTER_SECONDS = 5;
 
 /**
  * Which devices in the room play the Storyteller's sounds (plan U10). Never the Storyteller's

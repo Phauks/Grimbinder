@@ -10,7 +10,7 @@ import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/pr
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
-import type { TownSoundCommand } from './room-sound.ts';
+import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
 import type {
 	ScriptVoteKind,
@@ -231,7 +231,7 @@ export type ClientMessage =
 	 * Soundboard sounds for the room's devices to play (plan U10): `to` names them, and older
 	 * apps, which send none, reach the Public Town alone.
 	 */
-	| ({ type: 'town-sound'; to?: SoundOutput } & TownSoundCommand)
+	| ({ type: 'town-sound'; to?: SoundOutput } & SoundFor & TownSoundCommand)
 	/** Lets a reported picture stand, or takes that player's picture away for this game. */
 	| { type: 'judge-picture'; hash: string; allow: boolean }
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.

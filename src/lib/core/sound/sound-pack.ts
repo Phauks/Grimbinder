@@ -182,14 +182,45 @@ export function packMoments(pack: SoundPack): Partial<Record<SoundMoment, string
 	return moments;
 }
 
-/** The words in a file name that say which moment a recording suits. */
+/**
+ * The pack's other recordings of the same moment as `soundId`, itself included: a moment with
+ * several plays a different one each time (a sound designer's variations, 2026-12-22).
+ */
+export function soundVariations(
+	pack: SoundPack,
+	soundId: string,
+	moment: SoundMoment
+): readonly PackSound[] {
+	const sound = pack.sounds.find((s) => s.id === soundId);
+	if (!sound) return [];
+	return sound.moment === moment ? pack.sounds.filter((s) => s.moment === moment) : [sound];
+}
+
+/**
+ * The words in a file name that say which moment a recording suits, the most exact first. A
+ * sound designer's names (2026-12-22) put who hears it first: `Player_Death` is heard by the
+ * player who died, `Lobby_Death` by everyone.
+ */
 const MOMENT_WORDS: readonly [RegExp, SoundMoment][] = [
+	[/\bplayer death\b|\byou(r)? (die|death)\b/, 'youDie'],
+	[/\bplayer (victory|win)\b|\byou win\b|\bvictory\b/, 'youWin'],
+	[/\bplayer (defeat|loss)\b|\byou lose\b|\bdefeat\b/, 'youLose'],
+	[/\benter( a)?( private)? chat\b/, 'chatEnter'],
+	[/\b(exit|leave)( a)?( private)? chat\b/, 'chatLeave'],
+	[/\bplayer joins?\b/, 'playerJoins'],
+	[/\bplayer (exits?|leaves?)\b/, 'playerLeaves'],
+	[/\btimer starts?\b/, 'timerStart'],
+	[/\btimer ends?\b|\btime ?up\b/, 'timeUp'],
+	[/\bgame starts?\b/, 'gameStart'],
+	[/\bfriend request\b/, 'friendRequest'],
+	[/\bnotification\b/, 'notification'],
+	[/\bclick\b|\bbutton\b/, 'button'],
 	[/\bdusk\b/, 'dusk'],
 	[/\bdawn\b/, 'dawn'],
 	[/\bexecution\b/, 'execution'],
-	[/\btime ?up\b/, 'timeUp'],
-	[/\btown\b/, 'townCall'],
-	[/\b(game ?)?end\b/, 'gameEnd']
+	[/\btown\b|\badmin ping\b/, 'townCall'],
+	[/\b(game ?)?end\b/, 'gameEnd'],
+	[/\b(player dies|death)\b/, 'playerDies']
 ];
 
 /** A sound's name and id from its file's name: `dusk-bell.ogg` is "Dusk bell", for Dusk. */
@@ -199,6 +230,7 @@ export function soundFromFileName(
 	const words = fileName
 		.replace(/\.[a-z0-9]+$/i, '')
 		.replace(/[-_.]+/g, ' ')
+		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 		.replace(/\s+/g, ' ')
 		.trim();
 	const name = (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, MAX_SOUND_NAME) || 'Sound';

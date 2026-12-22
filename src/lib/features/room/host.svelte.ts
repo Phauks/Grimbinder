@@ -40,6 +40,7 @@ import {
 	type TransferStatus,
 	type SharedGrimoire,
 	type TownEntry,
+	type SoundFor,
 	type TownSoundCommand,
 	type PartyHostView,
 	type TravellerPickHostView,
@@ -437,8 +438,8 @@ export class RoomHost {
 	}
 
 	/** Soundboard sounds on the devices Play on names, never this one; false when offline. */
-	townSound(command: TownSoundCommand, to: SoundOutput): boolean {
-		return this.#socket?.send({ type: 'town-sound', to, ...command }) ?? false;
+	townSound(command: TownSoundCommand, to: SoundOutput, who?: SoundFor): boolean {
+		return this.#socket?.send({ type: 'town-sound', to, ...who, ...command }) ?? false;
 	}
 
 	/** The game that is over (End game), with how, as phones are told (Share grim, R5). */

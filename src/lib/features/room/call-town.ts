@@ -1,5 +1,5 @@
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
-import { preferences } from '#lib/ui/preferences.svelte.ts';
+import { momentSound } from '#lib/features/sound/moment-sounds.svelte.ts';
 import { roomHost } from './host.svelte.ts';
 
 /**
@@ -9,8 +9,7 @@ import { roomHost } from './host.svelte.ts';
  */
 export function callTown(): boolean {
 	if (liveDayTimer.running) liveDayTimer.toggle();
-	const sound = preferences.current.momentSounds.townCall;
-	return roomHost().callTown(sound === 'none' ? undefined : sound);
+	return roomHost().callTown(momentSound('townCall'));
 }
 
 // The day timer reaching 0:00 calls the town itself, with no confirm and, without a room,
