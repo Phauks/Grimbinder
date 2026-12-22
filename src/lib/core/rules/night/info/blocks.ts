@@ -61,6 +61,7 @@ function matcher(spec: BlockSpec, ctx: BlockContext) {
 		return (
 			(!spec.alignment || world.alignment(s) === spec.alignment) &&
 			(!spec.types || (type !== undefined && spec.types.includes(type))) &&
+			!spec.notCharacters?.includes(trueCharacter(game, s, characters) ?? '') &&
 			(!spec.woke || (spec.wokeSeats?.has(s) ?? false)) &&
 			(!spec.differsFromToken || !before.includes(type))
 		);
@@ -131,7 +132,10 @@ export function blockOptions(spec: BlockSpec, ctx: BlockContext): InfoOption[] {
 			});
 		}
 		case 'any-of':
-			return choose(pool(spec, ctx), n).map((seats) => ({ seats, yes: seats.some(match) }));
+			return choose(pool(spec, ctx), n).map((seats) => ({
+				seats,
+				yes: seats.some((s) => match(s) || (spec.neighbours && besides(s, ctx).some(match)))
+			}));
 		case 'character':
 			return characterOptions(spec, ctx, match);
 		case 'same': {
@@ -224,6 +228,10 @@ function distanceOptions(
 	const steps = Math.min(...from.flatMap((a) => to.map((b) => stepsBetween(a, b, n))));
 	return [{ seats: [], number: steps }];
 }
+
+/** A chosen player's living neighbours. */
+const besides = (s: SeatId, { game, characters }: BlockContext) =>
+	aliveNeighbours(game, s, characters);
 
 function neighboursOf({ game, seatId, characters }: BlockContext): SeatId[] {
 	return aliveNeighbours(game, seatId, characters);

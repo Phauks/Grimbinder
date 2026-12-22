@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
  * The Bounty Hunter's "[1 Townsfolk is evil]" (M22,
@@ -53,6 +53,7 @@ test('the Bounty Hunter asks for an evil Townsfolk and tells them', async ({ pag
 
 	// The first night: Starting alignment, right after Dusk.
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	const next = strip.getByRole('button', { name: 'Next step' });

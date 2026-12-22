@@ -3,7 +3,6 @@
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
-	import GuidedStep from '#lib/features/grimoire/night/GuidedStep.svelte';
 	import NightStrip from '#lib/features/grimoire/night/NightStrip.svelte';
 	import HistoryStrip from './HistoryStrip.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -106,7 +105,7 @@
 	import TownPreview from './TownPreview.svelte';
 	import TownPreviewButton from './TownPreviewButton.svelte';
 	import DayPane from './hosting/DayPane.svelte';
-	import NightOrderPane from './hosting/NightOrderPane.svelte';
+	import NightPane from '#lib/features/grimoire/hosting/NightPane.svelte';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
 	import { paneTokens } from './hosting/pane-tokens.ts';
 	import RuleCharacters from './RuleCharacters.svelte';
@@ -845,11 +844,7 @@
 					asleepBy={nw.asleepRule}
 					emptySeatBy={nw.emptySeatRule}
 					attack={nw.attack}
-					onOpen={(step) => {
-						if (!nw.walk) return;
-						nw.guided = { step, night: nw.walk.night };
-						nw.guideOpen = true;
-					}}
+					onOpen={(step) => nw.openStep(step)}
 					onClose={() => (nw.walk = undefined)}
 				/>
 			{/if}
@@ -1080,33 +1075,23 @@
 {/snippet}
 
 {#snippet nightPane()}
-	{#if nw.walk && !ended}
-		<GuidedStep
-			{grimoire}
-			step={nw.guidedStep}
-			night={nw.guided?.night ?? nw.walk.night}
-			steps={nw.guidedSteps}
-			onStep={(step) => nw.open(step)}
-			onNext={() => nw.next() || flow.endHint++}
-			onEndNight={() => (flow.endNightOpen = true)}
-			walkNotes={{ asleepBy: nw.asleepRule, emptySeatBy: nw.emptySeatRule, attack: nw.attack }}
-			onStop={() => (nw.walk = undefined)}
-			onInfoTokens={(token, filled) => {
-				// A card the step's text names opens over the step, which stays as it is.
-				if (token && infoSheet) return infoSheet.openWith(token, filled);
-				infoReturn = undefined;
-				infoOpen = true;
-			}}
-			onChooseBluffs={() => (bluffsOpen = true)}
-			onShowGrimoire={() => (showingGrim = true)}
-			onPlace={(reminder, at) => nw.placeOnBoard(reminder, at)}
-			onDrag={tokens.drag}
-			onClose={() => sidePane.hide()}
-			{onDraw}
-		/>
-	{:else}
-		<NightOrderPane walk={nw} setup={phaseNow.kind === 'setup'} />
-	{/if}
+	<NightPane
+		{grimoire}
+		walk={nw}
+		{flow}
+		ended={!!ended}
+		setup={phaseNow.kind === 'setup'}
+		onDrag={tokens.drag}
+		onInfoTokens={(token, filled) => {
+			// A card the step's text names opens over the step, which stays as it is.
+			if (token && infoSheet) return infoSheet.openWith(token, filled);
+			infoReturn = undefined;
+			infoOpen = true;
+		}}
+		onChooseBluffs={() => (bluffsOpen = true)}
+		onShowGrimoire={() => (showingGrim = true)}
+		{onDraw}
+	/>
 {/snippet}
 
 <!-- The day timer, the toolbar's last button (Trevor, 2026-11-18: "i like it in the very top"),

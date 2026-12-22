@@ -3,7 +3,7 @@ import { paneDay, closePane, closeStep } from './players.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { closeBin, putReminder, putRunReminder } from './reminder-bank.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 // Jinxes on characters already built (L109): the Plague Doctor's ability that goes to a
 // Minion instead of the Storyteller, and the Pit-Hag's jinxes with the Goon, Damsel and Village
@@ -63,6 +63,7 @@ async function walkTo(page: Page, title: string) {
 		if (await ask.isVisible())
 			await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	}
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	const next = strip.getByRole('button', { name: 'Next step' });
@@ -775,6 +776,7 @@ test('the Alchemist-Summoner chooses the Demon on Night 3, the Storyteller the p
 
 	// The Alchemist's own step first, then the step for the Summoner ability they hold.
 	const strip = await walkTo(page, 'Alchemist');
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 	await next.tap();
@@ -871,6 +873,7 @@ test('the Engineer who removes the Summoner gives the Storyteller its ability', 
 	await closeStep(page, step);
 	// The Summoner's step, now the Storyteller's: before the Engineer's on the first night.
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const back = strip.getByRole('button', { name: 'Previous step' });
 	for (let i = 0; i < 10 && (await name.textContent()) !== 'Summoner'; i++) await back.tap();
