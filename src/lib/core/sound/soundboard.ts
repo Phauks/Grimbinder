@@ -151,6 +151,7 @@ export const MOMENT_GROUPS = {
 		'dusk',
 		'dawn',
 		'playerDies',
+		'playerVotes',
 		'execution',
 		'timerStart',
 		'timeUp',
@@ -159,7 +160,7 @@ export const MOMENT_GROUPS = {
 		'playerJoins',
 		'playerLeaves'
 	],
-	player: ['youDie', 'youWin', 'youLose', 'chatEnter', 'chatLeave'],
+	player: ['youVote', 'youDie', 'youWin', 'youLose', 'chatEnter', 'chatLeave'],
 	app: ['button', 'friendRequest', 'notification']
 } as const;
 export type MomentGroup = keyof typeof MOMENT_GROUPS;
@@ -192,6 +193,7 @@ export const DEFAULT_MOMENT_SOUNDS: Readonly<Record<SoundMoment, MomentSound>> =
 	dusk: 'temple-bell',
 	dawn: 'morning-bell',
 	playerDies: 'none',
+	playerVotes: 'none',
 	execution: 'gallows',
 	timerStart: 'none',
 	timeUp: 'bell',
@@ -199,6 +201,7 @@ export const DEFAULT_MOMENT_SOUNDS: Readonly<Record<SoundMoment, MomentSound>> =
 	gameEnd: 'remembrance-bells',
 	playerJoins: 'none',
 	playerLeaves: 'none',
+	youVote: 'none',
 	youDie: 'none',
 	youWin: 'none',
 	youLose: 'none',
@@ -246,11 +249,11 @@ export function hasAppSounds(sounds: Readonly<Record<SoundMoment, MomentSound>>)
 
 /**
  * The moments the board's own changes start; time up and Back to town come from the timer, and
- * people joining and leaving from the room (`peopleMoved`).
+ * people joining and leaving (`peopleMoved`) and votes (vote-sounds.ts) from the room.
  */
 export type SoundAction = Exclude<
 	(typeof MOMENT_GROUPS)['everyone'][number],
-	'timeUp' | 'townCall' | 'playerJoins' | 'playerLeaves'
+	'timeUp' | 'townCall' | 'playerVotes' | 'playerJoins' | 'playerLeaves'
 >;
 
 /** What the board knows of the game, for telling which actions were just taken. */

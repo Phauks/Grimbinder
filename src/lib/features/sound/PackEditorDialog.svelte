@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		soundsFor,
+		MUSIC_SLOTS,
 		withoutSounds,
 		withRecordings,
 		type PackSlot
@@ -17,6 +18,7 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
+	import { madeOwn } from '#lib/features/workshop/workshop-library.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -27,7 +29,7 @@
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
 	import { recordingOf } from './pack-recording.ts';
 	import { PackPlayer } from './pack-player.svelte.ts';
-	import { momentGroupName, momentName } from './sound-names.svelte.ts';
+	import { momentGroupName, slotName } from './sound-names.svelte.ts';
 	import { soundPacks } from './sound-packs.svelte.ts';
 
 	/**
@@ -64,14 +66,13 @@
 		if (open) player.measure(edited.sounds);
 	});
 
-	const columns: readonly (readonly (MomentGroup | 'other')[])[] = [
-		['everyone'],
-		['player', 'app', 'other']
+	type Group = MomentGroup | 'music' | 'other';
+	const columns: readonly (readonly Group[])[] = [
+		['everyone', 'other'],
+		['player', 'app', 'music']
 	];
-	const slotsOf = (group: MomentGroup | 'other'): readonly PackSlot[] =>
-		group === 'other' ? ['other'] : MOMENT_GROUPS[group];
-	const slotName = (slot: PackSlot) =>
-		slot === 'other' ? t('settings.packEditor.other') : momentName(slot);
+	const slotsOf = (group: Group): readonly PackSlot[] =>
+		group === 'other' ? ['other'] : group === 'music' ? MUSIC_SLOTS : MOMENT_GROUPS[group];
 	const filled = $derived(
 		SOUND_MOMENTS.filter((moment) => soundsFor(edited, moment).length > 0).length
 	);
@@ -123,7 +124,10 @@
 	}
 
 	async function save() {
-		if (draft) await soundPacks.add(draft);
+		if (draft) {
+			await soundPacks.add(draft);
+			madeOwn('sound-pack', draft.id);
+		}
 		open = false;
 	}
 
@@ -175,8 +179,8 @@
 					<section>
 						<SettingHeading
 							first={g === 0}
-							title={group === 'other'
-								? t('settings.packEditor.otherGroup')
+							title={group === 'other' || group === 'music'
+								? t(`settings.packEditor.${group}Group`)
 								: momentGroupName(group)}
 						/>
 						<ul>

@@ -8,7 +8,7 @@
  * What the app sends and gets back, and the checks both sides share. The items themselves live
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
-import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
+import { MAX_SOUND_PACK_CHARS, readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
@@ -354,6 +354,7 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 	'sound-pack': {
 		fits: (file) => readSoundPack(file).ok,
 		facets: (file) => listed(file.sounds),
+		maxChars: MAX_SOUND_PACK_CHARS,
 		anyGame: true
 	},
 	achievements: {
