@@ -262,23 +262,17 @@
 	.screen :global(.actions.two > *) {
 		flex: 1 0 auto;
 	}
-	/* On a short phone the buttons stay in reach while the table scrolls behind them. */
+	/* On a phone the buttons stay in reach as a bar of their own above the tabs, so what scrolls
+	   under them never shows between them. */
 	.turn.under :global(.actions) {
 		position: sticky;
-		bottom: var(--space-2);
+		bottom: 0;
+		margin: 0 calc(-1 * var(--space-3));
+		padding: var(--space-2) var(--space-3);
+		background: var(--surface);
 	}
-	/* There they are a bar of their own above the tabs, so what scrolls under them never shows
-	   between them. */
-	@media (max-height: 40rem) {
-		.turn.under :global(.actions) {
-			bottom: 0;
-			margin: 0 calc(-1 * var(--space-3));
-			padding: var(--space-2) var(--space-3);
-			background: var(--surface);
-		}
-		.turn.under {
-			padding-bottom: 0;
-		}
+	.turn.under {
+		padding-bottom: 0;
 	}
 	/* The pane's own inset, inside each view's scroll box, as a player's (PlayerPane). */
 	.pane {

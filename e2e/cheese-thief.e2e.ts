@@ -57,7 +57,7 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 		await page.getByTestId('turn-done').tap();
 	}
 	await turn(page, 'Dee');
-	await page.getByRole('radiogroup').getByText('Alex', { exact: true }).tap();
+	await page.getByTestId('table-seat-0').tap();
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Eli');
 	await page.getByRole('button', { name: 'Done, start the second round' }).tap();
@@ -77,7 +77,7 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 	await turn(page, 'Eli');
 	await page.getByRole('button', { name: 'Done, start the day' }).tap();
 
-	await page.getByTestId('most-votes').getByRole('button', { name: 'Alex' }).tap();
+	await page.getByTestId('table-seat-0').tap();
 	await page.getByTestId('vote-done').tap();
 	await expect(page.getByTestId('sides')).toHaveText('The Sleepyheads win.');
 	const rows = page.getByTestId('every-card').locator('tbody tr');

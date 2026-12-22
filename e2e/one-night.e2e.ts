@@ -76,7 +76,8 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	// First round: Alex robs Cal; Bea and Cal have nothing to do yet.
 	await turn(page, 'Alex');
 	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'robber');
-	await page.getByRole('button', { name: 'Cal', exact: true }).tap();
+	await expect(page.getByTestId('table-seat-0')).toBeDisabled();
+	await page.getByTestId('table-seat-2').tap();
 	await page.getByTestId('swap').tap();
 	await turn(page, 'Bea');
 	await page.getByTestId('turn-done').tap();
@@ -91,7 +92,13 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	);
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Bea');
-	await page.getByRole('radiogroup').getByText('Alex', { exact: true }).tap();
+	// A player or two centre cards, never both: a tap on one undoes the other.
+	await page.getByRole('button', { name: 'Centre 2' }).tap();
+	await page.getByTestId('table-seat-0').tap();
+	await expect(page.getByRole('button', { name: 'Centre 2' })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 	await page.getByTestId('look').tap();
 	// The Seer looks before the Robber moves cards.
 	await expect(page.getByTestId('learned')).toHaveText(/Alex is the Robber\./);
@@ -105,7 +112,8 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 
 	// The day: the clock the host set, then the vote.
 	await expect(page.getByTestId('day-clock')).toHaveText('1:00');
-	await page.getByTestId('most-votes').getByRole('button', { name: 'Alex' }).tap();
+	await page.getByText('No one got two', { exact: true }).tap();
+	await page.getByTestId('table-seat-0').tap();
 	await page.getByTestId('vote-done').tap();
 	await expect(page.getByTestId('died')).toHaveText('Died: Alex.');
 	await expect(page.getByTestId('sides')).toHaveText('The village wins.');

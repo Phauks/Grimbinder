@@ -1,0 +1,56 @@
+<script lang="ts">
+	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Chip from '#lib/ui/primitives/Chip.svelte';
+
+	/**
+	 * The table's vote, recorded on the phone: everyone points at once, then whoever holds it
+	 * taps the seats that got the most votes, everyone tied. With `noOne`, a chip says no one got
+	 * two (One Night: then no one dies).
+	 */
+	interface Props {
+		picks: SeatPicks;
+		/** How many players there are: any of them may be tapped. */
+		count: number;
+		question: string;
+		noOne?: boolean;
+		submitLabel: string;
+		onvote: (seats: number[]) => void;
+	}
+
+	let { picks, count, question, noOne = false, submitLabel, onvote }: Props = $props();
+	let none = $state(false);
+
+	$effect.pre(() =>
+		picks.offer(
+			Array.from({ length: count }, (_, seat) => seat),
+			count
+		)
+	);
+	// A seat tapped says someone did.
+	$effect.pre(() => {
+		if (picks.chosen.length) none = false;
+	});
+</script>
+
+<p class="lead">{question}</p>
+{#if noOne}
+	<div>
+		<Chip
+			pressed={none}
+			onclick={() => {
+				none = !none;
+				picks.chosen = [];
+			}}>{t('one-night.noOneTwo')}</Chip
+		>
+	</div>
+{/if}
+<div class="actions">
+	<Button
+		variant="accent"
+		disabled={!picks.chosen.length && !none}
+		onclick={() => onvote(none ? [] : [...picks.chosen].sort((a, b) => a - b))}
+		data-testid="vote-done">{submitLabel}</Button
+	>
+</div>
