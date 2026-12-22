@@ -158,7 +158,7 @@ export const showcase = {
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
-	'showcase.scriptFonts': 'Fonts for a script',
+	'showcase.scriptFonts': 'Fonts for a script or a game',
 	'showcase.scriptFontsLine':
 		'A style for its titles, character names and rules text, shown to everyone who opens it.',
 	'showcase.buildCharacter': 'Character builder',

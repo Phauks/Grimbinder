@@ -219,9 +219,17 @@ test('its tests play its own characters, or the script of its own a test names',
 	await expect(listed).toContainText('Farmer');
 });
 
-// Trevor (2026-12-22): creators choose fonts for what they make (M144).
-test('an info token in a game shows in the font its creator chose', async ({ page }) => {
+// Trevor (2026-12-22): creators choose fonts for what they make (he picked a style that fills
+// each part, then any part changed).
+test('a game shows in the fonts its creator chose, and so does its info token', async ({
+	page
+}) => {
 	await openDesigner(page, { characters: [WOLF, FARMER] });
+	const fonts = page.getByTestId('designer-fonts');
+	await fonts.getByRole('combobox', { name: 'Style' }).tap();
+	await page.getByRole('option', { name: 'Horror', exact: true }).tap();
+	await expect(fonts.getByText('Village Wolves')).toHaveCSS('font-family', /Creepster/);
+
 	const cards = page.getByTestId('designer-info-tokens');
 	await cards.getByTestId('cards-new').tap();
 	const card = page.getByRole('dialog', { name: 'New info token' });
@@ -237,6 +245,7 @@ test('an info token in a game shows in the font its creator chose', async ({ pag
 	await chooseGame(page, 'Village Wolves (Custom)');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
+	await expect(page.locator('html')).toHaveAttribute('style', /--font-character: 'Creepster'/);
 
 	await toBoard(page);
 	await openInfoTokens(page);
