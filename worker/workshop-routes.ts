@@ -26,6 +26,13 @@ import {
 	readIssue,
 	readReply
 } from '../src/lib/core/workshop/workshop-issues.ts';
+import {
+	readAnswer,
+	readPeopleChange,
+	WORKSHOP_ANSWER_API,
+	WORKSHOP_TEAM_API
+} from '../src/lib/core/workshop/workshop-people.ts';
+import { normaliseUsername, usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { readReview } from '../src/lib/core/workshop/workshop-reviews.ts';
 import {
 	getRequester,
@@ -36,11 +43,13 @@ import {
 	requesterMayItem,
 	sameOriginJson
 } from './account/routes.ts';
+import { nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
-import { fail, json, type FriendsEnv } from './friends/routes.ts';
+import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
 import type { ShareEnv } from './share.ts';
-import { workshop, type WorkshopApi } from './workshop.ts';
+import { workshop, type WorkshopApi } from './workshop-api.ts';
+import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
 import { fileProblem } from './workshop-check.ts';
 
@@ -129,11 +138,18 @@ export async function handleWorkshop(
 	if (path === WORKSHOP_MINE_API && method === 'GET') {
 		const reader = await getRequester(request, env, 'workshop.items:read');
 		if (!reader) return noAccess();
-		const mine = await store.mine(reader.userId);
+		const mine = await store.mine(reader.userId, reader.user.username);
+		const readable = (items: WorkshopMine['published']) =>
+			items.filter((item) => requesterMayItem(reader, item.id));
 		return json({
-			published: mine.published.filter((item) => requesterMayItem(reader, item.id)),
+			published: readable(mine.published),
+			shared: readable(mine.shared),
 			// Favourites are their own part ('workshop.favourites:read').
-			favourites: requesterMay(reader, 'workshop.favourites:read') ? mine.favourites : []
+			favourites: requesterMay(reader, 'workshop.favourites:read') ? mine.favourites : [],
+			// Teams, invitations and who works on what stay with a signed-in session.
+			teams: keyed ? [] : mine.teams,
+			invitations: keyed ? [] : mine.invitations,
+			collaborators: keyed ? {} : mine.collaborators
 		} satisfies WorkshopMine);
 	}
 
@@ -153,6 +169,8 @@ export async function handleWorkshop(
 			await readBody(request, MAX_ART_FILE + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000)
 		);
 		if (!item) return fail(400, 'This cannot be published.');
+		// Publishing as a team is a person's choice on the Publish dialog, never a key's.
+		if (keyed && item.as !== undefined) return noAccess();
 		const mayPublish =
 			item.id === undefined
 				? requesterMay(auth, 'workshop.items:write') && auth.workshopItems === null
@@ -168,11 +186,43 @@ export async function handleWorkshop(
 		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
 	}
 
-	// Favourites, reviews, taking down and hiding stay with a signed-in session, never a key.
+	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
 	if (keyed) return fail(403, 'This key cannot do that.');
 	const auth = await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
 	const accountId = auth.userId;
+
+	if (path === WORKSHOP_TEAM_API && method === 'GET') return json(await store.team(accountId));
+
+	const onTeam = path === WORKSHOP_TEAM_API;
+	if (method === 'POST' && (onTeam || target?.action === 'people')) {
+		if (!auth.user.username) return fail(409, 'Choose a username first.');
+		const change = readPeopleChange(await readBody(request));
+		if (!change || (onTeam && change.action === 'hand-over')) return fail(400, 'Bad request.');
+		const by: Named = { account: accountId, name: auth.user.username };
+		let invitee: Named | undefined;
+		if (change.action === 'invite') {
+			if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
+			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
+				return fail(429, TOO_MANY);
+			}
+			invitee = await findInvitee(env, accountId, change.name);
+		}
+		const changed =
+			target === undefined
+				? await store.changeTeam(by, change, invitee, Date.now())
+				: await store.changePeople(by, target.id, change, invitee, Date.now());
+		return changed === 'gone' ? fail(404, 'This is no longer in the Workshop.') : json(changed);
+	}
+
+	if (path === WORKSHOP_ANSWER_API && method === 'POST') {
+		if (!auth.user.username) return fail(409, 'Choose a username first.');
+		const answer = readAnswer(await readBody(request));
+		if (!answer) return fail(400, 'Bad request.');
+		return (await store.answer(accountId, answer))
+			? json({ ok: true })
+			: fail(404, 'This invitation is gone.');
+	}
 
 	if (target?.action === 'favourite' && method === 'POST') {
 		const on = (await readBody(request))?.on;
@@ -206,7 +256,7 @@ export async function handleWorkshop(
 	}
 
 	if (target?.action === 'remove' && method === 'POST') {
-		// Its author takes it down; an admin may take down any item (Trevor, 2026-12-18).
+		// Its owner or their team takes it down; an admin may take down any item (Trevor, 2026-12-18).
 		const removed =
 			(await store.remove(accountId, target.id)) ||
 			((await isAdmin(env, url, auth.user.email)) &&
@@ -224,6 +274,22 @@ export async function handleWorkshop(
 	}
 
 	return fail(404, 'Not found');
+}
+
+/**
+ * The account an invitation names. Nobody, and an account that can't be asked by this one
+ * (it blocked them, or isn't found by username), read the same, as friend requests do.
+ */
+async function findInvitee(
+	env: WorkshopRoutesEnv,
+	by: string,
+	name: string
+): Promise<Named | undefined> {
+	const username = normaliseUsername(name);
+	const account = username && (await nameStub(env, usernameKey(username)).holder());
+	if (!account || !(await friendBook(env, account).mayBeAskedBy(by))) return undefined;
+	const user = await userStub(env, account).profile();
+	return user?.username ? { account, name: user.username } : undefined;
 }
 
 /**

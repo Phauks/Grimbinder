@@ -57,6 +57,13 @@ describe('readPublish', () => {
 		expect(readPublish(mode)).toEqual({ ...mode, name: 'Lantern Festival' });
 	});
 
+	it('reads the team a new item goes up as, never on a new version', () => {
+		expect(readPublish({ ...mode, as: ' Wildheart ' })?.as).toBe('Wildheart');
+		expect(readPublish({ ...mode, as: '' })).toBeUndefined();
+		expect(readPublish({ ...mode, as: 7 })).toBeUndefined();
+		expect(readPublish({ ...mode, as: 'Wildheart', id: 'k3j4h5g6f7' })).toBeUndefined();
+	});
+
 	it('drops characters that change how text reads without showing', () => {
 		const read = readPublish({
 			...mode,
@@ -226,6 +233,10 @@ describe('item paths', () => {
 	});
 
 	it('answers undefined for other paths', () => {
+		expect(parseItemPath(itemPath('abcdefghij', 'people'))).toEqual({
+			id: 'abcdefghij',
+			action: 'people'
+		});
 		expect(parseItemPath('/api/workshop/items/ABC')).toBeUndefined();
 		expect(parseItemPath('/api/workshop/items/abcdefghij/sell')).toBeUndefined();
 		// One kept version, for a download or a look only.

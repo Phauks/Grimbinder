@@ -9,7 +9,7 @@
 	interface Props {
 		versions: readonly WorkshopVersion[];
 		testid: string;
-		/** Marks the first as the latest and shows each kept version's checksum. */
+		/** Marks the first as the latest, and shows who published each and each kept one's checksum. */
 		full?: boolean;
 	}
 	let { versions, testid, full = false }: Props = $props();
@@ -22,7 +22,11 @@
 				{t('workshop.versionName', { version: version.version })}
 				{#if full && index === 0}<span class="latest">{t('workshop.latest')}</span>{/if}
 			</span>
-			<span class="muted">{intl.date(version.at, { dateStyle: 'medium' })}</span>
+			<span class="muted"
+				>{intl.date(version.at, { dateStyle: 'medium' })}{full && version.by
+					? ` · ${version.by}`
+					: ''}</span
+			>
 			<span class="notes">{version.notes}</span>
 			{#if full && version.checksum}
 				<span class="muted checksum" data-testid="workshop-checksum">
