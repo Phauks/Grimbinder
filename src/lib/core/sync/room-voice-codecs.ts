@@ -57,15 +57,14 @@ export function setVideoCodecPreference(
 			? RTCRtpSender.getCapabilities?.('video')?.codecs
 			: RTCRtpReceiver.getCapabilities?.('video')?.codecs;
 	if (!source?.length || typeof transceiver.setCodecPreferences !== 'function') return false;
-	const preferred = source.filter((codec) => codec.mimeType?.toLowerCase() === `video/${selected}`);
+	const preferred = source.filter(
+		(codec) => codec.mimeType?.toLowerCase() === `video/${selected}`
+	);
 	if (!preferred.length) return false;
-	const payloads = new Set(preferred.map((codec) => codec.payloadType).filter((v): v is number => v !== undefined));
+	// RTCRtpCodecCapability has no payloadType, so an RTX apt parameter cannot be
+	// associated safely with its primary codec. Keep only codec-independent video FEC.
 	const repair = source.filter((codec) => {
 		const mime = codec.mimeType?.toLowerCase();
-		if (mime === 'video/rtx') {
-			const apt = /(?:^|;)\s*apt=(\d+)/i.exec(codec.sdpFmtpLine ?? '');
-			return !!apt && payloads.has(Number(apt[1]));
-		}
 		return mime === 'video/ulpfec' || mime === 'video/red';
 	});
 	transceiver.setCodecPreferences([...preferred, ...repair]);
@@ -73,7 +72,9 @@ export function setVideoCodecPreference(
 }
 
 /** Recognizes only the video codecs Grimbinder is considering. */
-export function supportedVideoCodecs(capabilities: readonly CodecCapability[] | null | undefined): VideoCodec[] {
+export function supportedVideoCodecs(
+	capabilities: readonly CodecCapability[] | null | undefined
+): VideoCodec[] {
 	if (!capabilities) return [];
 	const found = new Set<VideoCodec>();
 	for (const capability of capabilities) {
