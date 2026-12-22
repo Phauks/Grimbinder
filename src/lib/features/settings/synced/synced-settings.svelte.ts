@@ -118,6 +118,12 @@ class SyncedSettings {
 			else this.#push(live());
 			return;
 		}
+		// The page closed after this device was linked but before its settings were kept to send,
+		// so the account still has none. Tried once a page: an account that refuses them stays so.
+		if (pulled && body === undefined && this.#seen === undefined) {
+			this.#push(live());
+			return;
+		}
 		const seen = JSON.stringify(body);
 		if (seen === this.#seen) return;
 		this.#seen = seen;
@@ -155,5 +161,5 @@ class SyncedSettings {
 	}
 }
 
-// Runs once the account starts (account/start.ts imports this module).
+// Runs once the account starts (account/signed-in.ts imports this module).
 new SyncedSettings();

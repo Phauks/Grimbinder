@@ -261,8 +261,10 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 			try {
 				const voice = off ? undefined : await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 				const { pubs } = await loadSfu(host.ctx);
-				if (await reconcileStreams(host.ctx, host.env, sfu, voice, rosterOf(room), pubs))
-					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
+				const roster = rosterOf(room);
+				const names = namesOf(room);
+				if (await reconcileStreams(host.ctx, host.env, sfu, voice, roster, pubs, names))
+					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), names);
 			} catch (error) {
 				console.error('transcribe sync', String(error));
 			}

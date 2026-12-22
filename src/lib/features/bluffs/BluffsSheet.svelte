@@ -3,6 +3,8 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 	import { STANDARD_INFO_TOKENS, type Character, type CharacterId } from '#lib/core/data/index.ts';
 	import {
 		BLUFFS_PER_SET,
@@ -11,8 +13,14 @@
 		type EngineError,
 		type EngineWarning
 	} from '#lib/core/engine/index.ts';
-	import { scriptCharacterIds, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
+	import {
+		ruleCharacterIds,
+		scriptCharacterIds,
+		type CharacterLookup,
+		type Game
+	} from '#lib/core/model/index.ts';
 	import BluffTag from './BluffTag.svelte';
+	import BluffSetTitle from './BluffSetTitle.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { slot } from '#lib/features/characters/slots.ts';
@@ -28,12 +36,13 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import {
+		bluffSetFor,
 		bluffSetLabel,
 		charactersReallyInPlay,
 		DEMON_SET,
-		believerAmong,
 		LUNATIC_SET,
-		lunaticInPlay
+		lunaticInPlay,
+		setBluffs
 	} from './bluffs.ts';
 
 	export type BluffCommand = Extract<
@@ -51,16 +60,6 @@
 		/** Runs a command on the game session (the grimoire board's store). */
 		dispatch: BluffDispatch;
 		/**
-		 * The characters in play when there are no seats yet (setup's Characters screen);
-		 * otherwise each seat's true character.
-		 */
-		inPlay?: readonly CharacterId[];
-		/**
-		 * Opens straight on this set's picker, and closes when it is saved or cancelled: the
-		 * Characters screen's area for the Lunatic's bluffs (M38).
-		 */
-		start?: number;
-		/**
 		 * A spectator's board (Trevor, 2026-11-15: "they should be able to see lunatic bluffs"):
 		 * the sets to read, with nothing to choose, clear or show.
 		 */
@@ -77,8 +76,6 @@
 		game,
 		characters,
 		dispatch,
-		inPlay: given,
-		start,
 		readOnly = false,
 		inline = false
 	}: Props = $props();
@@ -98,10 +95,7 @@
 	 */
 	let wasOpen = false;
 	$effect.pre(() => {
-		if (open && !wasOpen) {
-			editing = undefined;
-			if (start !== undefined) edit(start);
-		}
+		if (open && !wasOpen) editing = undefined;
 		wasOpen = open;
 	});
 
@@ -112,10 +106,8 @@
 			return character ? [character] : [];
 		})
 	);
-	const inPlay = $derived(given ? new Set(given) : charactersReallyInPlay(game, characters));
-	const lunatic = $derived(
-		given ? believerAmong(given, characters) : lunaticInPlay(game, characters)
-	);
+	const inPlay = $derived(charactersReallyInPlay(game, characters));
+	const lunatic = $derived(lunaticInPlay(game, characters));
 	/**
 	 * The sets always there: the Demon's, and the Lunatic's while a Lunatic is in play (Trevor,
 	 * 2026-11-04: made for them, and the Storyteller can still add more). These are cleared,
@@ -128,6 +120,17 @@
 		Array.from({ length: Math.max(fixedSets, game.bluffs.length) }, (_, i) => i)
 	);
 	const label = (set: number) => bluffSetLabel(set, lunatic, game.bluffNames[set]);
+	const ruleset = $derived(rulesetOf(game.script));
+	/** Who a set is shown to, as on the Bluffs step of setup. */
+	const whoFor = (set: number) =>
+		bluffSetFor(set, {
+			script: game.script,
+			inPlay: [...inPlay, ...ruleCharacterIds(game)].flatMap((id) => characters.get(id) ?? []),
+			players: game.seating.filter(
+				(id) => !joinsGame(ruleset, characters.get(game.seats[id].characterId ?? '')?.type)
+			).length,
+			characters
+		});
 	const defaultLabel = (set: number) => bluffSetLabel(set, lunatic);
 
 	/**
@@ -172,12 +175,8 @@
 		return true;
 	}
 
-	function set(index: number, characterIds: CharacterId[]): boolean {
-		// Each set comes after the ones before it, so any missing before it are made empty first.
-		for (let i = game.bluffs.length; i < index; i++)
-			if (!run({ type: 'SetBluffs', set: i, characterIds: [] })) return false;
-		return run({ type: 'SetBluffs', set: index, characterIds });
-	}
+	const set = (index: number, characterIds: CharacterId[]) =>
+		setBluffs(game, index, characterIds).every(run);
 
 	function edit(index: number) {
 		editing = index;
@@ -201,10 +200,9 @@
 		done();
 	}
 
-	/** Back to the sets, or closed when opened on one set. */
+	/** Back to the sets. */
 	function done() {
 		editing = undefined;
-		if (start !== undefined) open = false;
 	}
 
 	/** Shown to the player over the sheet, which stays open under it (Trevor, 2026-10-17). */
@@ -225,7 +223,7 @@
 					<li class="set" data-testid="bluff-set" data-set={label(index)}>
 						<!-- The set's name, then its buttons on the same line (Trevor, 2026-10-19). -->
 						<div class="label-row">
-							<span class="label">{label(index)}</span>
+							<span class="label"><BluffSetTitle who={whoFor(index)} name={label(index)} /></span>
 							{#if !readOnly}<span class="ink"
 									><IconButton
 										icon="edit"

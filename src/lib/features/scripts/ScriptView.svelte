@@ -235,7 +235,7 @@
 		// already shows it is saved); a Library row shows where its script came from.
 		const fromLibrary = !row || row.source === 'recent' || row.source === 'profile';
 		const source = fromLibrary ? (shownSaved?.source ?? rowSource) : rowSource;
-		const page = (source && sourcePage(source, shownSaved?.edition)) ?? row?.page;
+		const page = (source && sourcePage(source)) ?? row?.page;
 		const label = source
 			? describeSource(source)
 			: row

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 /**
  * The app runs the game (Trevor, 2026-12-17: "Having it run the game could be interesting as
@@ -58,7 +58,7 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	// Setup as ever: the characters, then the bag, dealt at random.
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	await pickNumber(page, 'Players', 6);
+	await setPlayers(page, 6);
 	for (const name of [
 		'Werewolf',
 		'Add another Werewolf',
@@ -68,7 +68,7 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 		'Add another Villager'
 	])
 		await page.getByRole('button', { name, exact: true }).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 	// No Storyteller to check the deal, so each player sees theirs on this device straight away.
 	await page.getByRole('button', { name: 'Deal to everyone' }).tap();

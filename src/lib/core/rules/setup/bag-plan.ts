@@ -19,7 +19,7 @@
  * - Fabled and Loric are rule characters and never go in the bag.
  */
 import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type {
 	Character,
 	CharacterId,

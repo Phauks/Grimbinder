@@ -101,7 +101,8 @@ export function partyRoom<Table, Mine>(
 			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
 			const kept = code && acceptedRoomRules(code);
 			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
-		}
+		},
+		false
 	);
 	watchModeration(() => gameCall.call);
 	// The call talks as a party game does, whatever a game in this room before it left behind

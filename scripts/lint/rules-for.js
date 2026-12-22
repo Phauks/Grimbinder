@@ -1,7 +1,7 @@
 /**
  * Lint `grim/rules-for`: game rules and the engine read a character's rules only through
  * `rulesFor` (core/rules/rules-for.ts), which lays the game's optional rules and jinx patches
- * over its block. The static readers in core/data/rules/index.ts (`rulesOf`, `rulesIn`,
+ * over its block. The static readers in core/data/rules-of.ts (`rulesOf`, `rulesIn`,
  * `rulesOfCharacter`) ignore jinx patches, so a jinx that patches a part only worked where its
  * reader happened to be game-aware (refactor review D1, 2026-11-11).
  *
@@ -25,7 +25,7 @@ export const rulesFor = {
 		return {
 			/** @param {any} node */
 			ImportDeclaration(node) {
-				if (!/\/data\/rules\/index\.ts$/.test(String(node.source.value))) return;
+				if (!/\/data\/rules-of\.ts$/.test(String(node.source.value))) return;
 				for (const s of node.specifiers) {
 					const name = s.type === 'ImportSpecifier' ? s.imported.name : undefined;
 					if (name && STATIC_READERS.has(name)) {

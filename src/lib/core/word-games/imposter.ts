@@ -182,6 +182,10 @@ export function seen(game: ImposterGame): ImposterGame {
 	return withRound(game, { dealt, ...(dealt >= game.players.length ? { phase: 'clues' } : {}) });
 }
 
+/** Each player's own device: all have looked at their card, so the clues begin. */
+export const allSeen = (game: ImposterGame): ImposterGame =>
+	withRound(game, { dealt: game.players.length, phase: 'clues' });
+
 /** Whose clue is now, and in which clue round (from 1), while clues are given. */
 export function clueTurn(game: ImposterGame): { seat: number; round: number } | undefined {
 	const { round, players } = game;

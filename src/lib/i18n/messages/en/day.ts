@@ -250,6 +250,8 @@ export const day = {
 	'day.announce.revived': '{name}, in seat {seat}, is alive.',
 	'day.announce.revivedUnnamed': 'The player in seat {seat} is alive.',
 	'day.announce.backToLife': 'brought back to life',
+	'day.announce.diedInRound': '{name}, in seat {seat}, died.',
+	'day.announce.diedInRoundUnnamed': 'The player in seat {seat} died.',
 	'day.announce.nobody': 'Nobody died in the night.',
 	'day.announce.dont': 'Don’t announce',
 	'day.announce.private': '{character}, {how}',

@@ -48,8 +48,6 @@ export interface TableGame {
 	deaths?: boolean;
 	/** A round can end with no one winning (Insider's word not found). */
 	nobody?: boolean;
-	/** It can be played in a room, each player on their own device, not only on one passed round. */
-	room?: boolean;
 	/** Its own screen. */
 	screen(): string;
 	/**
@@ -115,7 +113,6 @@ function election(id: string, screen: () => string): TableGame {
 		},
 		rounds: true,
 		deaths: true,
-		room: true,
 		screen,
 		clear: async () => (await store()).clear(),
 		seats: store
@@ -205,6 +202,23 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		screen: () => resolve('/fake-artist'),
 		...stored(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist')
 	}),
+	make({
+		id: 'heads-up',
+		family: 'word',
+		name: 'word-games.heads-up',
+		// Everyone plays for themselves, so there is one team and no side to win.
+		teams: [['players', 'history.team.players']],
+		screen: () => resolve('/heads-up'),
+		...stored(() => import('#lib/features/word-games/heads-up-game.svelte.ts'), 'headsUp')
+	}),
+	make({
+		id: 'sounds-fishy',
+		family: 'word',
+		name: 'word-games.sounds-fishy',
+		teams: [['players', 'history.team.players']],
+		screen: () => resolve('/sounds-fishy'),
+		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy')
+	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),
 	election('avalon', () => resolve('/avalon')),
 	make({
@@ -218,7 +232,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		],
 		deaths: true,
 		nobody: true,
-		room: true,
 		screen: () => resolve('/one-night'),
 		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight')
 	}),
@@ -231,7 +244,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['thief', 'history.team.thief', 'evil'],
 			['fallmouse', 'history.team.fallMouse']
 		],
-		room: true,
 		screen: () => resolve('/cheese-thief'),
 		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief')
 	}),
@@ -240,7 +252,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		id: 'two-rooms',
 		family: 'party',
 		name: 'two-rooms.name',
-		room: true,
 		screen: () => resolve('/two-rooms')
 	})
 ];

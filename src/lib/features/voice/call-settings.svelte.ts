@@ -56,6 +56,12 @@ export interface CallSettings {
 	camera: boolean;
 	/** Voice and video set-up was shown once here (CallSetup), so the call is joined unasked. */
 	ready: boolean;
+	/** Shows captions of what this device hears (Trevor, 2026-12-22: "enabled per user"). */
+	captions: boolean;
+	/** Agrees to its owner's voice being captioned for the people who hear them. */
+	captionMe: boolean;
+	/** Its owner signs, so their picture never slows while their microphone is quiet. */
+	signs: boolean;
 	/** Heard all the time, or only while held (push-to-talk.svelte.ts). */
 	talk: 'open' | 'push';
 	talkKey: TalkKey;
@@ -69,6 +75,9 @@ const DEFAULTS: CallSettings = {
 	mic: true,
 	camera: false,
 	ready: false,
+	captions: false,
+	captionMe: false,
+	signs: false,
 	talk: 'open',
 	talkKey: { code: 'KeyV', label: 'V' }
 };
@@ -90,6 +99,9 @@ function parse(raw: unknown): CallSettings {
 		mic: stored.mic !== false,
 		camera: stored.camera === true,
 		ready: stored.ready === true,
+		captions: stored.captions === true,
+		captionMe: stored.captionMe === true,
+		signs: stored.signs === true,
 		talk: stored.talk === 'push' ? 'push' : 'open',
 		talkKey: parseKey(stored.talkKey)
 	};

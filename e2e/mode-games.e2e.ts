@@ -294,6 +294,10 @@ test('a game with no nights shows Round and History, and End Round starts the ne
 	};
 	await endRound('Round 1');
 	await expect(phase).toHaveText('Round 2');
+	// With no night, nobody can have died in one.
+	await openPane(page);
+	await expect(pane.getByTestId('announcements')).toBeAttached();
+	await expect(pane).not.toContainText('in the night');
 	await endRound('Round 2');
 	await expect(phase).toHaveText('Round 3');
 	// The way to another round lists rounds alone, never a night.

@@ -14,7 +14,7 @@
  */
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type {
 	SeatFilter,

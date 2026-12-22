@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest';
 // timer)"). These guard the seams where the two sides could drift apart again.
 const source = (path: string) => readFileSync(`src/lib/features/${path}`, 'utf8');
 const joinPanel = source('room/JoinPanel.svelte');
+/** What a phone shows once it is in a room, which /play hands JoinPanel. */
+const roomRow = source('room/RoomRow.svelte');
+const playerRoom = source('player/PlayerRoom.svelte');
 const playerView = source('player/PlayerView.svelte');
 const boardView = source('grimoire/BoardPlayerView.svelte');
 const screen = source('player/PlayerScreen.svelte');
@@ -17,7 +20,9 @@ const cover = source('grimoire/GrimCoverActions.svelte');
 describe("Storyteller's player view parity", () => {
 	it('renders the same row over the tabs and the same tabs as /play', () => {
 		expect(boardView).toContain('<PlayerStatusRow');
-		expect(joinPanel).toContain('<PlayerStatusRow');
+		expect(roomRow).toContain('<PlayerStatusRow');
+		expect(playerRoom).toContain('Room={RoomRow}');
+		expect(joinPanel).toMatch(/<Room\b/);
 	});
 
 	it('draws the tabs through PlayerScreen on both sides, never set up by either host', () => {
@@ -38,8 +43,10 @@ describe("Storyteller's player view parity", () => {
 	it("keeps the phone's public status pieces inside the shared row", () => {
 		// Anything /play draws from the table's state belongs in PlayerStatusRow, which the
 		// Storyteller's view renders too: not straight in the phone's own room row.
-		expect(joinPanel).not.toMatch(/from '#lib\/features\/day\//);
-		expect(joinPanel).not.toMatch(/public\?\.(now|timer)\b/);
+		for (const phone of [joinPanel, roomRow]) {
+			expect(phone).not.toMatch(/from '#lib\/features\/day\//);
+			expect(phone).not.toMatch(/public\?\.(now|timer)\b/);
+		}
 	});
 
 	it('shows the shared final grimoire and the end of the game as phones do', () => {
@@ -50,15 +57,16 @@ describe("Storyteller's player view parity", () => {
 		expect(grim).toContain('finalGrimoireOf(town, player');
 		// "Game over" over the tabs: both sides hand the row the ended game, and the row alone
 		// says it (playerStatus ranks it with everything else, Trevor 2026-11-16).
-		for (const host of [joinPanel, boardView]) {
+		for (const host of [roomRow, boardView]) {
 			expect(host).toMatch(/<PlayerStatusRow[^]*?\bover=/);
 			expect(host).not.toContain('gameOverText(');
 		}
+		expect(joinPanel).not.toContain('gameOverText(');
 	});
 
 	it('opens Your character from the status line on both sides, never a row of its own', () => {
 		// Trevor, 2026-10-30: the draw reached phones only; 2026-11-03: no button of its own.
-		for (const host of [joinPanel, boardView]) {
+		for (const host of [roomRow, boardView]) {
 			expect(host).toContain('<YourCharacter');
 			expect(host).toMatch(/<PlayerStatusRow[^]*?\bcharacter=/);
 		}

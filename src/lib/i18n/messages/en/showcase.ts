@@ -94,6 +94,12 @@ export const showcase = {
 	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
 	'showcase.fakeArtistLine':
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
+	'showcase.headsUp': 'Heads Up!',
+	'showcase.headsUpLine':
+		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own.',
+	'showcase.soundsFishy': 'Sounds Fishy',
+	'showcase.soundsFishyLine':
+		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.joinRules': 'Rules to join',

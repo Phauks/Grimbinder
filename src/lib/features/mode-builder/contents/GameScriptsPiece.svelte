@@ -1,11 +1,6 @@
 <script lang="ts">
-	import {
-		copiedEntry,
-		copyable,
-		freeId,
-		readSource,
-		type GameScript
-	} from '#lib/core/modes/index.ts';
+	import { copiedEntry, copyable, readSource } from '#lib/core/modes/game-copy.ts';
+	import { freeId, type GameScript } from '#lib/core/modes/index.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import LibraryBrowser from '#lib/features/library/LibraryBrowser.svelte';
