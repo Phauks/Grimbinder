@@ -2,13 +2,13 @@
 	/**
 	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
 	 * room), Players the player's own Notes
-	 * and, in online play, the game's Chat after them, so Players still opens on the notes;
+	 * and, in online play, the game's Chat and Call after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
 		game: ['script', 'night', 'day'],
-		players: ['notes', 'chat'],
+		players: ['notes', 'chat', 'call'],
 		more: ['theme', 'session']
 	} as const;
 	type Subject = keyof typeof PLAYER_PANE;
@@ -28,6 +28,8 @@
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CallView from '#lib/features/voice/CallView.svelte';
+	import { callTrouble } from '#lib/features/voice/call-state.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
@@ -160,30 +162,42 @@
 		tab = current();
 	}
 
-	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
+	/** One mark on Call while something stops this device from being heard or seen. */
+	const trouble = $derived(callTrouble(gameCall?.call) ? 1 : 0);
+	type Mark = { label: string; icon: IconSlot; count?: number; warn?: boolean };
+	const subjects = $derived<({ value: Subject } & Mark)[]>([
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
-		{ value: 'players', label: t('room.players.title'), icon: 'players', count: chatUnread },
+		{
+			value: 'players',
+			label: t('room.players.title'),
+			icon: 'players',
+			count: chatUnread + trouble,
+			warn: trouble > 0
+		},
 		{ value: 'more', label: t('room.pane.more'), icon: 'more' }
 	]);
-	const bar = $derived<
-		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
-	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
+	const bar = $derived<({ value: Subject | 'board' } & Mark)[]>([
+		{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' },
+		...subjects
+	]);
 	const faces = $derived<Record<View, { label: string; icon: IconSlot }>>({
 		script: { label: t('player.tab.script'), icon: 'script' },
 		night: { label: phaseTab('night'), icon: 'night' },
 		day: { label: phaseTab('day'), icon: 'day' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('player.tab.notes'), icon: 'notes' },
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },
 		session: { label: t('room.pane.session'), icon: 'settings' }
 	});
-	// Chat only in a room with one, Day only where the room tells the day, Session only where
+	// Chat and Call only in a room with one, Day only where the room tells the day, Session only where
 	// there is a way out of the game, Night only in a game that has nights.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
 					(view !== 'chat' || chat) &&
+					(view !== 'call' || gameCall?.call) &&
 					(view !== 'session' || session) &&
 					(view !== 'day' || day) &&
 					(view !== 'night' || gameHasNights())
@@ -191,7 +205,8 @@
 			.map((view) => ({
 				value: view,
 				...faces[view],
-				count: view === 'chat' ? chatUnread : undefined
+				count: view === 'chat' ? chatUnread : view === 'call' ? trouble : undefined,
+				warn: view === 'call'
 			}));
 </script>
 
@@ -296,6 +311,8 @@
 							{@render day?.()}
 						{:else if view === 'chat'}
 							{@render chat?.()}
+						{:else if view === 'call'}
+							<CallView />
 						{:else}
 							<PlayerSheet
 								{view}

@@ -86,8 +86,6 @@ export const ICON_SLOTS = {
 	/** Pins a face first among the call's faces, several at once (Trevor, 2026-12-17). */
 	pinFace: { label: 'Pin', choices: ['ph:push-pin'] },
 	unpinFace: { label: 'Unpin', choices: ['ph:push-pin-slash'] },
-	/** Where this device shows the call's faces (Trevor, 2026-12-17: "We need options, alternative views"). */
-	cameraView: { label: 'Where faces show', choices: ['ph:squares-four', 'ph:sidebar-simple'] },
 	/**
 	 * Back to town (plan U2): the Storyteller calls the players back, on the day timer (Trevor,
 	 * 2026-11-01). Its own icon, not the timer's sound.

@@ -22,7 +22,7 @@
 		subjects: { value: S; label: string; icon: IconSlot; count?: number; warn?: boolean }[];
 		/**
 		 * A subject's views, in order; one with no views shows nothing. What waits in a view is
-		 * counted in the rail; on a phone its subject counts it, in the bar.
+		 * counted on it; on a phone its subject counts it too, in the bar.
 		 */
 		views: (
 			subject: S
@@ -85,7 +85,7 @@
 		{:else}
 			<Tabs
 				bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
-				tabs={own.map(({ value, label }) => ({ value, label }))}
+				tabs={own.map(({ value, label, count, warn }) => ({ value, label, count, warn }))}
 				label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
 				dense
 				{panel}

@@ -133,8 +133,8 @@ test("in the game, the Storyteller moderates from Players; a reported camera wai
 	const alex = await joinAs(browser, testInfo, code, 'Alex');
 	const bea = await joinAs(browser, testInfo, code, 'Bea');
 
-	// The call starts from More's Session; with no SFU in CI it is on, though not set up.
-	const session = await openPane(page, 'Session');
+	// The call starts from the pane's Call view; with no SFU in CI it is on, though not set up.
+	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
 	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
 	await closePane(page);
