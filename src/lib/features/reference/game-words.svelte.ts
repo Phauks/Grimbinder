@@ -5,7 +5,13 @@
  * game open, the main game's words.
  */
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
-import { shownTypeOf, typeOrder, typeWord } from '#lib/core/data/ruleset/ports.ts';
+import {
+	isRuleType,
+	joinsGame,
+	shownTypeOf,
+	typeOrder,
+	typeWord
+} from '#lib/core/data/ruleset/ports.ts';
 import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
@@ -112,6 +118,21 @@ export function typePlural(type: CharacterType): string {
 /** Whether the game has this character type at all (Werewolf has no Travellers or Fabled). */
 export function gameHasType(type: CharacterType): boolean {
 	return active.types.some((t) => t.id === type);
+}
+
+/** Whether the game's characters of this type join beyond the table (Travellers). */
+export function typeJoinsGame(type: CharacterType | undefined): boolean {
+	return joinsGame(active, type);
+}
+
+/** The game's type that joins beyond the table (Travellers), if it has one. */
+export function gameJoinsType(): CharacterType | undefined {
+	return typeOrder(active).find((type) => joinsGame(active, type));
+}
+
+/** Whether this type is one of the game's rules, never seated (Fabled, Loric). */
+export function gameRuleType(type: CharacterType | undefined): boolean {
+	return isRuleType(active, type);
 }
 
 /**

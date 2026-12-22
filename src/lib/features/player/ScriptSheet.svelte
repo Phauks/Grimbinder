@@ -12,8 +12,10 @@
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
 	import {
+		gameJoinsType,
 		gameTypeTone,
 		shownType,
+		typeJoinsGame,
 		typePlural
 	} from '#lib/features/reference/game-words.svelte.ts';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
@@ -93,9 +95,11 @@
 			.map((p) => p.playerName ?? t('common.seat', { number: p.seatNumber }));
 	const density = $derived(fixed ?? 'normal');
 	// In a game the Travellers section stays, with None, until one comes into play.
-	const groups = $derived(groupByType(characters, playing ? 'traveller' : undefined, shownType));
+	const groups = $derived(
+		groupByType(characters, playing ? gameJoinsType() : undefined, shownType)
+	);
 	const travellerNote = (c: Character) =>
-		c.type === 'traveller' && recommended
+		typeJoinsGame(c.type) && recommended
 			? t(recommended.has(c.id) ? 'player.recommended' : 'player.notRecommended')
 			: undefined;
 	const names = $derived(characters.map((c) => c.name));
@@ -179,7 +183,7 @@
 			`play:${group.type}`,
 			list,
 			gameTypeTone(group.type),
-			group.type === 'traveller' && !!playing && !group.characters.some((c) => playing.has(c.id)),
+			typeJoinsGame(group.type) && !!playing && !group.characters.some((c) => playing.has(c.id)),
 			group.characters.length
 		)}
 	{/each}
