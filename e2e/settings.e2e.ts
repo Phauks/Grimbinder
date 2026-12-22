@@ -551,6 +551,24 @@ test('the font list scrolls with the Text section, under its sticky name row', a
 	}
 });
 
+// Trevor (2026-12-22) picked "Themes first, styles later": more built-in themes. A light one
+// colours the whole app, and is kept on this device.
+test('a theme colours the whole app at once and is still there after a reload', async ({
+	page
+}) => {
+	await page.goto('/');
+	const html = page.locator('html');
+	const dialog = await openSettings(page, 'Theme');
+	await dialog.getByText('Daylight', { exact: true }).tap();
+	await expect(html).toHaveAttribute('data-theme', 'daylight');
+	expect(await html.evaluate((el) => getComputedStyle(el).colorScheme)).toBe('light');
+	await page.reload();
+	await expect(html).toHaveAttribute('data-theme', 'daylight');
+	const again = await openSettings(page, 'Theme');
+	await (await resetButton(again, 'Theme')).tap();
+	await expect(html).toHaveAttribute('data-theme', 'grimoire');
+});
+
 test('every theme colour is its own setting, warns on low contrast, and Reset Theme puts them back', async ({
 	page
 }) => {
