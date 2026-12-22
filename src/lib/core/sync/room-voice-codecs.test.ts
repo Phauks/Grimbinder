@@ -55,7 +55,7 @@ describe('per-device video encoder suitability', () => {
 			{ codec: 'vp9' as const, supported: true, smooth: true, powerEfficient: true, suitable: true, reason: 'suitable' as const }
 		];
 		expect(selectPublisherVideoCodec('vp9', assessments)).toBe('vp9');
-		expect(selectPublisherVideoCodec('av1', assessments)).toBe('vp8');
+		expect(selectPublisherVideoCodec('av1', assessments)).toBeUndefined();
 	});
 });
 
