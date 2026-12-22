@@ -7,15 +7,18 @@
 
 	/**
 	 * What people think of an item, and saying so yourself, apart from Download and Play
-	 * (Trevor, 2026-12-18): its reviews and favourites, then Review, Favourite and New issue.
+	 * (Trevor, 2026-12-18): its reviews and favourites, then Review, Favourite, Collect
+	 * and New issue.
 	 */
 	interface Props {
 		page: WorkshopPage;
 		onReview: () => void;
 		onFavourite: () => void;
+		/** Adds it to one of your collections. */
+		onCollect: () => void;
 		onIssue: () => void;
 	}
-	let { page, onReview, onFavourite, onIssue }: Props = $props();
+	let { page, onReview, onFavourite, onCollect, onIssue }: Props = $props();
 </script>
 
 <PageSection title={t('workshop.feedback')}>
@@ -37,6 +40,10 @@
 			aria-pressed={page.favourite}
 			aria-label={page.favourite ? t('workshop.unfavourite') : t('workshop.favourite')}
 			onclick={onFavourite}>{t('workshop.favourite')}</Button
+		>
+		<!-- A collection never holds another. -->
+		<Button icon="bundle" disabled={page.hidden || page.item.kind === 'bundle'} onclick={onCollect}
+			>{t('workshop.collect')}</Button
 		>
 		<Button icon="report" disabled={page.hidden} onclick={onIssue}>{t('workshop.issue.new')}</Button
 		>

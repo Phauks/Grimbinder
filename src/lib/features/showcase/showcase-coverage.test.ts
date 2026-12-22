@@ -26,6 +26,7 @@ function routes(dir = 'src/routes'): string[] {
 const NOT_FEATURES: Record<string, string> = {
 	'/': 'Home, where every visit starts',
 	'/features': 'the Features page itself',
+	'/faq': 'about the app, not a feature of it',
 	'/about': 'about the app, not a feature of it',
 	'/credits': 'about the app, not a feature of it',
 	'/support': 'about the app, not a feature of it',

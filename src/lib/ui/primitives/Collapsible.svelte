@@ -106,6 +106,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from './CountBadge.svelte';
+	import { useLook } from '#lib/ui/themes/look.ts';
 	import type { TypeTone } from '#lib/core/data/character-type.ts';
 
 	interface Props {
@@ -209,6 +210,10 @@
 		children
 	}: Props = $props();
 
+	const look = useLook();
+	/** The theme's heading style; a type's band and a row with its own label keep theirs. */
+	const style = $derived(tone || band || label ? undefined : look.current.headings);
+
 	// Open by default; a section closed before stays closed. Read again if the key changes.
 	let open = $derived(
 		!startClosed && (storageKey ? readOpen(storageKey, defaultOpen) : defaultOpen)
@@ -264,6 +269,7 @@
 	class="collapsible"
 	data-open={shown ? '' : undefined}
 	data-pinned={pinned ? '' : undefined}
+	data-style={style}
 >
 	<div
 		bind:this={head}
@@ -411,6 +417,37 @@
 	   (Trevor, 2026-11-18: "eyeball in players should match color of text in row"). */
 	.head[data-type-band] .aside :global(.icon-button) {
 		color: var(--on-type-band);
+	}
+	/* The theme's other heading styles (core/themes/styles.ts), in place of the line above.
+	   Ruled: a line from the words to the end of the row. */
+	.collapsible:is([data-style='ruled'], [data-style='band']):not(:first-child) {
+		border-top-color: transparent;
+	}
+	.collapsible[data-style='ruled'] > .head .toggle::after {
+		content: '';
+		flex: 1;
+		min-width: var(--space-4);
+		height: 1px;
+		margin-inline: var(--space-2);
+		background: linear-gradient(90deg, var(--heading), transparent);
+	}
+	/* Band: a soft fill behind the row, under any fill it has while pinned. */
+	.collapsible[data-style='band'] > .head {
+		isolation: isolate;
+	}
+	.collapsible[data-style='band'] > .head .toggle {
+		color: var(--collapsible-heading, var(--heading-on-band));
+	}
+	.collapsible[data-style='band']:not([data-pinned]) > .head {
+		position: relative;
+	}
+	.collapsible[data-style='band'] > .head::before {
+		content: '';
+		position: absolute;
+		inset: calc(0.125 * var(--u)) calc(-1 * var(--space-2));
+		z-index: var(--z-under);
+		border-radius: var(--radius-sm);
+		background: var(--surface-selected);
 	}
 	.toggle[aria-disabled='true'] {
 		cursor: default;

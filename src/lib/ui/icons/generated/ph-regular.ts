@@ -66,6 +66,7 @@ import ph_gavel from '~icons/ph/gavel';
 import ph_gear from '~icons/ph/gear';
 import ph_ghost from '~icons/ph/ghost';
 import ph_git_diff from '~icons/ph/git-diff';
+import ph_grid_four from '~icons/ph/grid-four';
 import ph_hammer from '~icons/ph/hammer';
 import ph_hand_arrow_up from '~icons/ph/hand-arrow-up';
 import ph_hand_palm from '~icons/ph/hand-palm';
@@ -125,6 +126,7 @@ import ph_projector_screen from '~icons/ph/projector-screen';
 import ph_push_pin from '~icons/ph/push-pin';
 import ph_push_pin_slash from '~icons/ph/push-pin-slash';
 import ph_puzzle_piece from '~icons/ph/puzzle-piece';
+import ph_question from '~icons/ph/question';
 import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
@@ -142,6 +144,7 @@ import ph_speaker_high from '~icons/ph/speaker-high';
 import ph_speaker_slash from '~icons/ph/speaker-slash';
 import ph_square from '~icons/ph/square';
 import ph_squares_four from '~icons/ph/squares-four';
+import ph_stack from '~icons/ph/stack';
 import ph_stamp from '~icons/ph/stamp';
 import ph_star from '~icons/ph/star';
 import ph_star_half from '~icons/ph/star-half';
@@ -237,6 +240,7 @@ const icons: IconMap = {
 	'ph:gear': ph_gear,
 	'ph:ghost': ph_ghost,
 	'ph:git-diff': ph_git_diff,
+	'ph:grid-four': ph_grid_four,
 	'ph:hammer': ph_hammer,
 	'ph:hand-arrow-up': ph_hand_arrow_up,
 	'ph:hand-palm': ph_hand_palm,
@@ -296,6 +300,7 @@ const icons: IconMap = {
 	'ph:push-pin': ph_push_pin,
 	'ph:push-pin-slash': ph_push_pin_slash,
 	'ph:puzzle-piece': ph_puzzle_piece,
+	'ph:question': ph_question,
 	'ph:scroll': ph_scroll,
 	'ph:shapes': ph_shapes,
 	'ph:share-network': ph_share_network,
@@ -313,6 +318,7 @@ const icons: IconMap = {
 	'ph:speaker-slash': ph_speaker_slash,
 	'ph:square': ph_square,
 	'ph:squares-four': ph_squares_four,
+	'ph:stack': ph_stack,
 	'ph:stamp': ph_stamp,
 	'ph:star': ph_star,
 	'ph:star-half': ph_star_half,

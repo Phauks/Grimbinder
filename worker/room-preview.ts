@@ -1,4 +1,5 @@
 /** What the join screen sees of a room before joining it (worker/room.ts, plain HTTP). */
+import { rulesetOf } from '../src/lib/core/data/ruleset/index.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import {
 	isRemovedProbe,
@@ -21,4 +22,18 @@ export async function previewResponse(
 	const removed = !!room && (await isRemovedProbe(room, code, probe));
 	const joinRules = room && (await listingJoinRules(storage));
 	return Response.json(roomPreview(room, script?.script, removed, joinRules));
+}
+
+/**
+ * The game this room plays, for its link's preview (link-preview.ts): a game's own name, or the
+ * id of one the app brings; neither before a game is chosen. Undefined with no room open.
+ */
+export async function linkGame(
+	storage: DurableObjectStorage,
+	room: RoomState | undefined
+): Promise<{ id?: string; name?: string } | undefined> {
+	if (!room) return undefined;
+	if (room.party) return room.party.file ? { name: room.party.file.name } : { id: room.party.kind };
+	const script = await storage.get<ScriptView>('script');
+	return script ? { name: rulesetOf(script.script).name } : {};
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import harbour from '#lib/core/themes/harbour.fixture.json' with { type: 'json' };
-import { THEME_COLORS, themeClashes } from '#lib/core/themes/theme-colors.ts';
+import { styleTokens, THEME_COLORS, themeClashes } from '#lib/core/themes/theme-colors.ts';
 import { readThemeFile, type ThemeFile } from '#lib/core/themes/theme-file.ts';
-import { parsePreferences } from '#lib/ui/preferences.ts';
+import { parsePreferences, resolveStyles } from '#lib/ui/preferences.ts';
 import { COLOR_TOKENS } from './colors.ts';
 import { THEMES } from './registry.ts';
 import { shownColors, themeOfFile } from './shared-theme.ts';
@@ -24,9 +24,22 @@ describe('a shared theme', () => {
 	});
 
 	it("uses the app's own font and icons for ones this build doesn't have", () => {
-		const theme = themeOfFile({ ...file, font: 'gone', icons: 'gone' });
+		const theme = themeOfFile({ ...file, font: 'gone', icons: 'gone', tabs: 'gone' });
 		expect(theme.fonts.body).toBe('atkinson-hyperlegible-next');
 		expect(theme.iconSet).toBe('ph-regular');
+		expect(theme.styles).toEqual({});
+	});
+
+	it('is drawn in the styles it names, under any a person picked', () => {
+		const theme = themeOfFile({ ...file, buttons: 'pill', headings: 'band' });
+		expect(resolveStyles(parsePreferences({}), theme)).toEqual({
+			buttons: 'pill',
+			tabs: 'soft',
+			headings: 'band'
+		});
+		const own = parsePreferences({ styles: { buttons: 'raised', tabs: 'nope' } });
+		expect(own.styles).toEqual({ buttons: 'raised' });
+		expect(resolveStyles(own, theme)).toMatchObject({ buttons: 'raised', headings: 'band' });
 	});
 
 	it('sets a title-only font on titles alone', () => {
@@ -39,6 +52,8 @@ describe('a shared theme', () => {
 	it.each(THEMES.map((theme) => [theme.id, theme] as const))('can be saved from %s', (_, theme) => {
 		const colors = shownColors(theme, { '--focus': '#ffffff' });
 		expect(themeClashes(colors)).toEqual([]);
+		// Every style reads in it as drawn, with no colour of its own.
+		expect(styleTokens(colors)).toEqual({});
 		const read = readThemeFile({ ...file, colors });
 		expect(read.ok).toBe(true);
 		if (read.ok) expect(themeOfFile(read.theme).colorScheme).toBe(theme.colorScheme);
