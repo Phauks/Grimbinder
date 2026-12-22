@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import PlayedOn from '#lib/features/one-night/PlayedOn.svelte';
+	import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PlayersSection from './PlayersSection.svelte';
 	import SetupProblem from './SetupProblem.svelte';
@@ -17,14 +18,18 @@
 		onstart: () => void;
 		/** The game's own choices: its words, rounds or clock. */
 		children?: Snippet;
+		/** The game, once it can be played on each player's own device. */
+		game?: PlayedOnGame;
+		/** Who plays, in place of the names typed here: the room's lobby. */
+		seats?: Snippet;
 	}
 
-	let { players = $bindable(), problem, onstart, children }: Props = $props();
+	let { players = $bindable(), problem, onstart, children, game, seats }: Props = $props();
 </script>
 
 <div class="setup" data-testid="word-game-setup">
-	<PlayedOn />
-	<PlayersSection bind:players />
+	<PlayedOn {game} />
+	{#if seats}{@render seats()}{:else}<PlayersSection bind:players />{/if}
 	{@render children?.()}
 	<SetupProblem {problem} {onstart} label={t('word-games.start')} />
 </div>
