@@ -57,7 +57,7 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
-		'Gather with voice and video before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
+		'Gather with voice and video, or a link to your Discord call, before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
@@ -164,6 +164,9 @@ export const showcase = {
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts and info tokens, from any game, your Library or a file.',
+	'showcase.electionDesigner': 'Make an election game',
+	'showcase.electionDesignerLine':
+		'Start from Secret Hitler or Avalon, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

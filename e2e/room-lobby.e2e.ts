@@ -137,6 +137,58 @@ test('the Storyteller hands over to someone who says yes, and steps down', async
 	await expect(bob.getByTestId('room-choose-game')).toBeEnabled();
 });
 
+// Trevor, 2026-12-22, picked "Call on Discord": the room's link on every device, and no call here.
+test('the Room talks on Discord, in the game too, and comes back to the app', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	for (const device of [page, bob]) await expect(device.getByTestId('call-mic')).toBeVisible();
+	await expect(bob.getByTestId('room-call')).toHaveText('In app');
+	await expect(bob.getByTestId('room-call-change')).toBeDisabled();
+
+	const link = 'https://discord.gg/aB3xyz';
+	const change = page.getByTestId('room-call-change');
+	const call = dialog(page, 'Call');
+	const field = call.getByTestId('call-link');
+	const save = call.getByRole('button', { name: 'Save' });
+	await change.tap();
+	await expect(field).toBeDisabled();
+	await call.getByTestId('call-where').tap();
+	await page.getByRole('option', { name: 'Discord', exact: true }).tap();
+	await field.fill('https://example.com/aB3xyz');
+	await expect(save).toBeDisabled();
+	await field.fill('discord.gg/aB3xyz');
+	await save.tap();
+	for (const device of [page, bob]) {
+		await expect(device.getByTestId('room-call')).toHaveText('Discord');
+		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
+		await expect(device.getByTestId('call-mic')).toHaveCount(0);
+	}
+
+	// A game keeps it.
+	await page.getByTestId('room-choose-game').tap();
+	const choose = dialog(page, 'Choose game');
+	await choose.getByTestId('new-game-category').tap();
+	await page.getByRole('option', { name: 'Party games' }).tap();
+	await choose.getByTestId('table-game-create').tap();
+	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
+	for (const device of [page, bob])
+		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
+
+	// Back in the app from the game's own call switches.
+	await page.getByTestId('call-place-open').first().tap();
+	await call.getByTestId('call-where').tap();
+	await page.getByRole('option', { name: 'In app' }).tap();
+	await save.tap();
+	for (const device of [page, bob]) {
+		await expect(device.getByTestId('call-discord')).toHaveCount(0);
+		await expect(device.getByTestId('call-mic').first()).toBeVisible();
+	}
+});
+
 test('in person the Room has no call, and a party game starts from it', async ({
 	page,
 	browser

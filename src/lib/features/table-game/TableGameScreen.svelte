@@ -240,7 +240,7 @@
 		overTop="var(--board-toolbar-height)"
 		scroll
 		{pane}
-		barMiddle={call?.on ? callButtons : undefined}
+		barMiddle={call?.reachable ? callButtons : undefined}
 		testid="{testid}-screen"
 	>
 		<div class="table">
@@ -252,7 +252,7 @@
 				</div>
 				{#if call}
 					<span class="tools">
-						{#if wide && call.on}<CallControls {call} />{/if}
+						{#if wide && call.reachable}<CallControls {call} />{/if}
 						<CameraViewMenu />
 					</span>
 				{/if}

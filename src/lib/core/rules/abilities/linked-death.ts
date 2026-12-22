@@ -2,10 +2,13 @@
  * Players who die together (`linkedDeath` in a rules block): when a player carrying that
  * character's reminder dies, every other living player carrying it dies too. Cupid's Lovers in
  * Ultimate Werewolf (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook). A
- * suggestion: the board offers the deaths, and the Storyteller may leave them.
+ * suggestion: the board offers the deaths, and the Storyteller may leave them. With `takes: 'self'`, the
+ * reminder's character's own player dies instead, and takes nobody with them: the Dire Wolf when
+ * their companion dies (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles).
  */
 import type { CharacterId, ReminderLabel } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
+import { trueCharacter } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
@@ -32,9 +35,11 @@ export function linkedDeaths(
 			(id) =>
 				id !== seatId &&
 				!game.seats[id].dead &&
-				game.seats[id].reminders.some(
-					(r) => r.characterId === reminder.characterId && r.label.toLowerCase() === label
-				)
+				(link.takes === 'self'
+					? trueCharacter(game, id, characters) === reminder.characterId
+					: game.seats[id].reminders.some(
+							(r) => r.characterId === reminder.characterId && r.label.toLowerCase() === label
+						))
 		);
 		if (seatIds.length > 0)
 			return { characterId: reminder.characterId, token: link.token, seatIds };
