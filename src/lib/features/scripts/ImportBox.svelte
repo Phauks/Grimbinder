@@ -40,7 +40,7 @@
 	import { modeFileKind, type FileKind } from '#lib/core/modes/file-kind.ts';
 	import { readScriptRules } from '#lib/core/modes/script-files.ts';
 	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
-	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -576,7 +576,10 @@
 	{/snippet}
 </Dialog>
 
-{#if guide}<ModeFormatGuide bind:open={guideOpen} />{/if}
+{#if guide}<LazyDialog
+		load={() => import('#lib/features/modes/ModeFormatGuide.svelte')}
+		bind:open={guideOpen}
+	/>{/if}
 
 <!-- The guessed kind, with why (Trevor, 2026-10-22: "show guess with a dropdown, show reason
      for choice"). -->
