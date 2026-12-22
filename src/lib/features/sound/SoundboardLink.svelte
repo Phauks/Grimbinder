@@ -2,6 +2,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import RoomPeopleSounds from './RoomPeopleSounds.svelte';
+	import { whenOffered } from './room-offer.svelte.ts';
 	import { soundboard } from './soundboard.svelte.ts';
 
 	/**
@@ -14,8 +15,10 @@
 	// and never sound here (Trevor, 2026-10-30).
 	$effect(() => {
 		if (!roomHost().code) return;
-		soundboard.town = (command, who) =>
-			roomHost().townSound(command, preferences.current.soundOutput, who);
+		// A pack's sound waits until the room has its pack, so the devices can load it.
+		soundboard.town = whenOffered((command, who) =>
+			roomHost().townSound(command, preferences.current.soundOutput, who)
+		);
 		return () => (soundboard.town = undefined);
 	});
 

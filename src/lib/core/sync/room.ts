@@ -35,6 +35,7 @@ import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
+import type { RoomSoundPack } from './room-sound-packs.ts';
 import type { RoomNeed } from './room-needs.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
 import {
@@ -148,6 +149,8 @@ export interface RoomState {
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
 	art?: RoomArt;
+	/** The sound packs the game's moments play, kept for its devices (room-sound-packs.ts). */
+	soundPacks?: RoomSoundPack[];
 	/** The Workshop items the Storyteller's game uses, at its versions (room-needs.ts). */
 	needs?: RoomNeed[];
 	/** A game with no Storyteller the room runs itself (room-party.ts), or its lobby. */
@@ -375,6 +378,7 @@ export function playerView(
 	if (room.choosing) view.choosing = true;
 	if (room.seatingOpen) view.seatingOpen = true;
 	if (room.art) view.art = room.art;
+	if (room.soundPacks) view.soundPacks = room.soundPacks;
 	if (room.needs) view.needs = room.needs;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
@@ -432,6 +436,7 @@ export function playerView(
 export function townView(room: RoomState): TownView {
 	const view: TownView = { type: 'town-view' };
 	if (room.public) view.public = room.public;
+	if (room.soundPacks) view.soundPacks = room.soundPacks;
 	if (room.gameId) view.gameId = room.gameId;
 	if (room.ended && room.ended.gameId === room.gameId) {
 		const { gameId: _game, ...ended } = room.ended;

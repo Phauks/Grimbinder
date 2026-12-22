@@ -119,7 +119,7 @@ test('a grimoire Live games cannot show says so, and the next one shows', async 
 	const adminContext = await browser.newContext({ ...testInfo.project.use });
 	const admin = await adminContext.newPage();
 	await admin.goto('/live-games');
-	await signIn(admin, listedAdmin(testInfo, 3));
+	await signIn(admin, listedAdmin(testInfo, 8));
 	// The first grimoire the room passes on arrives broken; the rest as sent.
 	let broken = false;
 	await admin.routeWebSocket(/\/api\/admin\//, (ws) => {

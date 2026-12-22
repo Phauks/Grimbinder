@@ -32,7 +32,6 @@
 
 <div class="player-day" data-testid="player-day">
 	<Collapsible
-		band="fill"
 		title={t('player.day.nominations')}
 		storageKey="player.day.nominations"
 		count={today.nominations.length}
@@ -50,7 +49,6 @@
 		</ol>
 	</Collapsible>
 	<Collapsible
-		band="fill"
 		title={t('day.execution')}
 		storageKey="player.day.executions"
 		count={today.executions.length}

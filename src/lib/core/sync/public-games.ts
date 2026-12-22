@@ -168,7 +168,8 @@ export function publicGame(
 	const own = ownFilesOf(
 		room.art,
 		{ name: script?.meta?.name, file: facts.scriptFile },
-		room.needs
+		room.needs,
+		room.soundPacks
 	);
 	if (own.length) game.own = own;
 	const phase = room.public?.corner?.phase;

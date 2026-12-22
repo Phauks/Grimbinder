@@ -24,7 +24,15 @@ import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.t
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
 import { tonight } from '#lib/core/rules/night/board-steps.ts';
 import { pendingSetup, type TrayItem } from '#lib/features/board/setup-tray.ts';
-import { gameNightNumber, opensWithDay } from '#lib/core/rules/game-phase.ts';
+import {
+	gameNightNumber,
+	nightNumber,
+	opensWithDay,
+	phaseDays,
+	type PlayedPhase
+} from '#lib/core/rules/game-phase.ts';
+import { appliedEntries } from '#lib/core/engine/index.ts';
+import { phaseStart } from './phase-start.ts';
 
 /** What the phase flow reads from the board, fresh on each call. */
 export interface PhaseFlowContext {
@@ -282,6 +290,43 @@ export class PhaseFlow {
 				? resolve('/game/[gameId]/draw', { gameId: game.gameId })
 				: resolve('/game/[gameId]/setup', { gameId: game.gameId })
 		);
+	}
+
+	/** The night or day picked in the Day or Night view's drop-down, while it asks. */
+	goingTo = $state<PlayedPhase>();
+	/** It is already played, so its board can be put back. */
+	goingEarlier = $state(false);
+
+	/** Where the board of an earlier night or day is in the game's history, if it is known. */
+	phaseCursor(phase: PlayedPhase): number | undefined {
+		const { grimoire, game } = this.#context();
+		const starts = {
+			game: gameStarts.read(game.gameId),
+			nights: nightStarts.read(game.gameId)
+		};
+		return phaseStart(appliedEntries(grimoire.open.session.log), phase, starts, opensWithDay(game));
+	}
+
+	/**
+	 * Goes to any night or day (Trevor, 2026-12-22, "A: Drop-down on Day and Night"), forward or
+	 * back. `putBack` puts the board back as it was then; otherwise it stays as it is.
+	 */
+	goTo(phase: PlayedPhase, putBack: boolean): void {
+		const { grimoire, game, nw, setDayOpen, hand } = this.#context();
+		const cursor = putBack ? this.phaseCursor(phase) : undefined;
+		hand.putDown();
+		this.cancelPick();
+		if (liveDayTimer.running) liveDayTimer.toggle();
+		const dayFirst = opensWithDay(game);
+		if (!grimoire.goToPhase(phase, cursor)) return;
+		nw.walk = undefined;
+		// The nights after it are still to come, so they begin again (History's stages).
+		const night = nightNumber(phaseDays(phase, dayFirst), dayFirst);
+		nightStarts.forgetAfter(game.gameId, phase.kind === 'night' ? night : night - 1);
+		if (phase.kind === 'day') return setDayOpen(true);
+		nightStarts.start(game.gameId, night);
+		setDayOpen(false);
+		if (preferences.current.assistance.nightWalkthrough) nw.run(putBack);
 	}
 
 	/** Ends the night; `then` runs once the day has started (the timer's Start the day?). */
