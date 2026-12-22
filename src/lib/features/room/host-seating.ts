@@ -81,7 +81,7 @@ export function removeFromRoom(
  * applied: a seat the Storyteller has since changed back (by renaming or undoing) stays as it
  * is until the player changes it again or moves seat.
  */
-export function applySeats(
+function applySeats(
 	game: OpenGame,
 	before: readonly RoomMember[],
 	after: readonly RoomMember[]
@@ -104,5 +104,21 @@ export function applySeats(
 			...(member.avatar ? { avatar: member.avatar } : {}),
 			...(member.frame ? { frame: member.frame } : {})
 		});
+	}
+}
+
+/**
+ * The phones' looks on their way to the board. The room says each once, sometimes before this
+ * device has loaded the game, so what changed waits here until a game is on the table.
+ */
+export class SeatedPhones {
+	#applied: readonly RoomMember[] = [];
+
+	/** Called with every answer from the room and with every game put on the table. */
+	apply(game: OpenGame | undefined, members: readonly RoomMember[]): void {
+		if (!game) return;
+		const before = this.#applied;
+		this.#applied = members;
+		applySeats(game, before, members);
 	}
 }
