@@ -122,7 +122,7 @@ test('an art pack and your picture reach another device, and a delete there come
 	await other.getByRole('button', { name: 'Delete Inked' }).tap();
 	await other
 		.getByRole('alertdialog', { name: 'Delete Inked?' })
-		.getByRole('button', { name: 'Delete' })
+		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(async () => {
 		await lookNow(page);

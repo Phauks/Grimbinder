@@ -144,10 +144,10 @@ export function followList<T>(o: FollowOptions<T>): SyncedList<T> {
 	/** Items both have and that differ, for a kind that merges them on joining. */
 	function clashes(account: readonly T[]): T[] {
 		if (!o.mergeOnJoin) return [];
-		const theirs = new Map(account.map((item) => [o.docId(item), state(item).sig]));
+		const theirs = Object.fromEntries(account.map((item) => [o.docId(item), state(item).sig]));
 		return o.current().filter((item) => {
 			const { id, sig } = state(item);
-			return theirs.has(id) && theirs.get(id) !== sig;
+			return id in theirs && theirs[id] !== sig;
 		});
 	}
 
