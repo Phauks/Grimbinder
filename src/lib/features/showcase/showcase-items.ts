@@ -410,6 +410,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
+				id: 'ai-use',
+				icon: 'info',
+				title: 'showcase.aiUse',
+				line: 'showcase.aiUseLine',
+				target: { page: '/scripts' }
+			},
+			{
 				id: 'library',
 				icon: 'library',
 				title: 'showcase.library',

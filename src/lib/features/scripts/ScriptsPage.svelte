@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
 	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import type { AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import type { WorkshopTag } from '#lib/core/workshop/workshop.ts';
 	import { usedTags } from '#lib/core/workshop/workshop-search.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -12,7 +13,7 @@
 		type SearchKind
 	} from '#lib/features/workshop/search-kind.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
-	import { gameOptions, kindOptions } from '#lib/features/workshop/workshop-options.ts';
+	import { aiOptions, gameOptions, kindOptions } from '#lib/features/workshop/workshop-options.ts';
 	import WorkshopTable from '#lib/features/workshop/WorkshopTable.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -41,6 +42,7 @@
 	let tags = $state<WorkshopTag[]>([]);
 	/** Characters' Type: `<game>:<type>`, or `any`. */
 	let typeChoice = $state('any');
+	let ai = $state<AiUse | 'any'>('any');
 
 	const scripts = $derived(kind === 'script');
 
@@ -76,6 +78,7 @@
 		kind: kind === 'all' ? undefined : kind,
 		game: game === 'all' ? undefined : game,
 		tags: pickedTags,
+		...(ai === 'any' ? {} : { ai }),
 		...(pickedType === 'any'
 			? {}
 			: {
@@ -162,6 +165,14 @@
 					disabled={kind !== 'character'}
 					onChange={(value) => (typeChoice = value)}
 				/>{/if}
+			<Select
+				label={t('workshop.ai')}
+				hideLabel
+				value={ai}
+				options={aiOptions()}
+				disabled={scripts}
+				onChange={(value) => (ai = value)}
+			/>
 		</div>
 	{/snippet}
 	<!-- Share links only: adding scripts is the Library's (Trevor, 2026-10-17). -->
@@ -176,20 +187,27 @@
 </Page>
 
 <style>
-	/* The search box, then Kind, Game, Tags and Type; on a phone the box takes its own row, then two
-	   drop-downs a row so their words fit. */
+	/* The search box, then Kind, Game, Tags, Type and AI use: one row on a laptop, two rows of
+	   three on a tablet, and on a phone the box and AI use on rows of their own with two drop-downs
+	   a row between them, so their words fit. */
 	.filters {
 		flex: 1 1 100%;
 		display: grid;
-		grid-template-columns: minmax(12rem, 1fr) repeat(4, minmax(0, 12rem));
+		grid-template-columns: minmax(12rem, 1.6fr) repeat(5, minmax(0, 1fr));
 		align-items: center;
 		gap: var(--space-2);
+	}
+	@media (max-width: 80rem) {
+		.filters {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 	@media (max-width: 44rem) {
 		.filters {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-		.filters > :global(:first-child) {
+		.filters > :global(:first-child),
+		.filters > :global(:last-child) {
 			grid-column: 1 / -1;
 		}
 	}

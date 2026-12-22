@@ -1,5 +1,6 @@
 /** The drop-downs above the Workshop's lists (Search, Charts, Categories). */
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { AI_USES, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 import { WORKSHOP_CHARTS, type WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
 import { WORKSHOP_KINDS } from '#lib/core/workshop/workshop.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -20,6 +21,13 @@ export function gameOptions(): { value: string; label: string }[] {
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
 		...workshopList.games.map((g) => ({ value: g.id, label: g.name }))
 	];
+}
+
+export function aiOptions(): { value: AiUse | 'any'; label: string }[] {
+	return (['any', ...AI_USES] as const).map((use) => ({
+		value: use,
+		label: t(`workshop.ai.${use}`)
+	}));
 }
 
 export function chartOptions(): { value: WorkshopChart; label: string }[] {
