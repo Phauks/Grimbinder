@@ -133,8 +133,8 @@ jobs:
       # The runner's own DejaVu, read-only, so the font needs no download (see Prepare container).
       options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
     # One job per area of e2e/areas.ts that the plan picked (a slow area over several), so a red
-    # check names what broke. The areas are sized to about 10 minutes each. Branch rules require "E2E done", not these jobs, so
-    # the list can change.
+    # check names what broke. The areas are sized to about 10 minutes each. Branch rules require
+    # "E2E done", not these jobs, so the list can change.
     timeout-minutes: 40
     strategy:
       fail-fast: false
