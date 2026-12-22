@@ -42,7 +42,7 @@ function listedGames(): ListedGame[] {
 			categories: [t(FAMILY_CATEGORY[game.family])]
 		})),
 		...customGames.list.map((g) => ({
-			value: `${OWN_GAME}${g.id}`,
+			value: ownGameValue(g.id),
 			label: t('modes.game.own', { name: g.name }),
 			categories: g.categories ?? []
 		}))
@@ -120,6 +120,9 @@ export function gameVersions(game: string): { value: string; label: string }[] {
 		: [{ value: String(version), label: t('modes.game.version', { version }) }];
 }
 
+/** The Game drop-down value of a game of one's own. */
+export const ownGameValue = (id: string): string => `${OWN_GAME}${id}`;
+
 /** The id of the game of one's own a Game drop-down value names; undefined for any other. */
 export function ownGameIdOf(choice: string): string | undefined {
 	return choice.startsWith(OWN_GAME) ? choice.slice(OWN_GAME.length) : undefined;
@@ -134,7 +137,7 @@ export function ownGameOf(choice: string): Ruleset | undefined {
 /** The game a script choice plays: its own game's or collection's, else the app's main game. */
 export function gameOfChoice(choice: ScriptChoice): string {
 	const own = ownGameFile(choice);
-	if (own) return `${OWN_GAME}${own.id}`;
+	if (own) return ownGameValue(own.id);
 	const found = SCRIPT_COLLECTIONS.find(
 		(c) =>
 			'scripts' in c &&
