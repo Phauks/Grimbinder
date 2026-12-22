@@ -167,12 +167,37 @@ export class Sfu {
 		return track.adapterId;
 	}
 
-	/** Stops streaming to the adapters' endpoints; closing a closed one is fine. */
-	async closeAdapters(adapterIds: string[]): Promise<void> {
-		if (!adapterIds.length) return;
-		await this.#call('POST', '/adapters/websocket/close', {
-			tracks: adapterIds.map((adapterId) => ({ adapterId }))
-		});
+	/**
+	 * Stops streaming to the adapters' endpoints. Cloudflare accepts at most four adapter
+	 * entries per close request; keep each result so callers only forget streams that really
+	 * stopped. A missing per-adapter result is treated as a failure, not a successful close.
+	 */
+	async closeAdapters(adapterIds: string[]): Promise<{ closed: string[]; failed: string[] }> {
+		const closed: string[] = [];
+		const failed: string[] = [];
+		for (let i = 0; i < adapterIds.length; i += 4) {
+			const batch = adapterIds.slice(i, i + 4);
+			try {
+				const json = await this.#call<{
+					tracks?: { adapterId?: string; errorCode?: string }[];
+				}>('POST', '/adapters/websocket/close', {
+					tracks: batch.map((adapterId) => ({ adapterId }))
+				});
+				const results = new Map((json.tracks ?? []).map((track) => [track.adapterId, track]));
+				for (const adapterId of batch) {
+					const result = results.get(adapterId);
+					if (result && !result.errorCode) closed.push(adapterId);
+					else {
+						failed.push(adapterId);
+						console.error('SFU adapter close failed', adapterId, result?.errorCode ?? 'missing result');
+					}
+				}
+			} catch (error) {
+				failed.push(...batch);
+				console.error('SFU adapter close request failed', String(error));
+			}
+		}
+		return { closed, failed };
 	}
 }
 
