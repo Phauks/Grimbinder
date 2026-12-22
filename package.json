@@ -43,6 +43,7 @@
 		"export:reminder-placeholders": "node scripts/export-reminder-placeholders.ts"
 	},
 	"devDependencies": {
+		"@cloudflare/vitest-plugin": "1.4.11",
 		"@eslint/js": "^10.0.1",
 		"@iconify-json/noto": "1.2.10",
 		"@iconify-json/ph": "1.2.2",

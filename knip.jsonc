@@ -1,12 +1,20 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	// Run by `npm run lint:knip`: files, exports and dependencies nothing uses.
-	"entry": ["worker/data-service.ts!", "scripts/*.ts", "scripts/lint/*.js", "e2e/**/*.ts"],
+	// worker/testing/worker.ts is named by path in vitest-project.ts.
+	"entry": [
+		"worker/data-service.ts!",
+		"worker/testing/worker.ts",
+		"scripts/*.ts",
+		"scripts/lint/*.js",
+		"e2e/**/*.ts"
+	],
 	"project": [
 		"src/**/*.{ts,svelte}!",
 		"!src/**/*.test-support.ts!",
 		"!src/lib/core/testing/**!",
 		"worker/**/*.ts!",
+		"!worker/testing/**!",
 		"scripts/**/*.{ts,js}",
 		"e2e/**/*.ts"
 	],

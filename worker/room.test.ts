@@ -1,0 +1,220 @@
+import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
+import { describe, expect, it } from 'vitest';
+import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
+import type { SeatId } from '../src/lib/core/model/index.ts';
+import type { HostView, PlayerView } from '../src/lib/core/sync/room-protocol.ts';
+import {
+	Device,
+	memberId,
+	newKey,
+	openRoom,
+	RoomPhone,
+	testEnv,
+	type FromRoom
+} from './testing/client.ts';
+
+const SEATS = ['s1', 's2'] as SeatId[];
+const GAME = 'game-1';
+
+/** The table as the Storyteller's device publishes it. */
+const table = (dead = false) =>
+	({
+		seats: SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead }))
+	}) as unknown as PublicGameState;
+
+const view = (phone: RoomPhone) => phone.last('player-view') as unknown as PlayerView | undefined;
+const hostView = (phone: RoomPhone) => phone.last('host-view') as unknown as HostView;
+const roomObject = (code: string) => testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code));
+
+/** A room with a game on the table and a phone in each of its seats. */
+async function seatedRoom() {
+	const { code, host } = await openRoom();
+	const phones = await Promise.all(SEATS.map(() => RoomPhone.connect(code, 'player')));
+	await Promise.all(phones.map((p) => p.until(() => view(p), 'joining')));
+	host.send({ type: 'publish', gameId: GAME, state: table() });
+	for (const [i, phone] of phones.entries()) {
+		phone.send({ type: 'request', name: `Player ${i + 1}` });
+		await phone.until(() => view(phone)?.me.name, 'its name');
+		host.send({ type: 'seat', memberId: await memberId(phone.key), seatId: SEATS[i] });
+		await phone.until(() => view(phone)?.me.seatId === SEATS[i], 'a seat');
+	}
+	return { code, host, phones };
+}
+
+/** Everything a phone was ever sent, to search for what it must not know. */
+const heard = (phone: RoomPhone) => JSON.stringify(phone.messages);
+
+describe('opening and joining a room', () => {
+	it('needs the key it was opened with to be its Storyteller', async () => {
+		const { code, host } = await openRoom();
+		const other = await RoomPhone.connect(code, 'host');
+		await other.until(() => other.closed, 'being refused');
+		expect(other.last('refused')?.reason).toBe('not-host');
+		expect(other.last('host-view')).toBeUndefined();
+		expect(host.closed).toBeUndefined();
+	});
+
+	it('refuses a code with no room, and an app too old to talk to it', async () => {
+		const nobody = await RoomPhone.connect('000000', 'player');
+		await nobody.until(() => nobody.closed, 'being refused');
+		expect(nobody.last('refused')?.reason).toBe('no-room');
+
+		const { code } = await openRoom();
+		const old = await RoomPhone.connect(code, 'player');
+		old.sendRaw(JSON.stringify({ type: 'hello', role: 'player', key: old.key, protocol: 0 }));
+		await old.until(() => old.last('refused'), 'being refused');
+		expect(old.last('refused')?.reason).toBe('too-old');
+	});
+
+	it('refuses to open one under a code in use', async () => {
+		const { code } = await openRoom();
+		expect(await roomObject(code).open('0'.repeat(64), code)).toBe(false);
+	});
+
+	it('says nothing about who holds which key', async () => {
+		const { host, phones } = await seatedRoom();
+		for (const phone of phones) {
+			for (const other of [host, ...phones]) {
+				if (other !== phone) expect(heard(phone)).not.toContain(other.key);
+			}
+			expect(heard(phone)).not.toContain('hostKeyHash');
+		}
+	});
+});
+
+describe('what each phone is sent', () => {
+	it('is its own character, never another seat', async () => {
+		const { host, phones } = await seatedRoom();
+		const roles = { s1: { characterId: 'imp' }, s2: { characterId: 'chef' } };
+		host.send({ type: 'roles', gameId: GAME, show: true, roles } as never);
+		await Promise.all(phones.map((p) => p.until(() => view(p)?.role, 'a character')));
+		expect(view(phones[0])?.role?.characterId).toBe('imp');
+		expect(view(phones[1])?.role?.characterId).toBe('chef');
+		expect(heard(phones[0])).not.toContain('chef');
+		expect(heard(phones[1])).not.toContain('imp');
+	});
+
+	it('is the grimoire only with Grim view, and no longer once it is taken back', async () => {
+		const { host, phones } = await seatedRoom();
+		const [viewer, other] = phones;
+		const share = (secret: string) =>
+			host.send({ type: 'grim-view', grimoire: { saved: { secret } } });
+		share('before anyone');
+		host.send({ type: 'grim-viewers', members: [await memberId(viewer.key)] });
+		await viewer.until(() => view(viewer)?.grimView, 'Grim view');
+		share('for the viewer');
+		await viewer.until(() => heard(viewer).includes('for the viewer'), 'the grimoire');
+		host.send({ type: 'grim-viewers', members: [] });
+		await viewer.until(() => !view(viewer)?.grimView, 'Grim view to end');
+		share('after');
+		host.send({ type: 'publish', gameId: GAME, state: table(true) });
+		await viewer.until(() => view(viewer)?.public?.seats[0].dead, 'the next change');
+		expect(heard(viewer)).not.toMatch(/before anyone|after/);
+		expect(heard(other)).not.toContain('secret');
+	});
+
+	it('is the finished grimoire only once the game is over', async () => {
+		const { host, phones } = await seatedRoom();
+		const reveal = (secret: string) =>
+			host.send({ type: 'reveal', gameId: GAME, grimoire: { saved: { secret } } });
+		reveal('too soon');
+		host.send({ type: 'game-over', gameId: GAME });
+		reveal('at the end');
+		const [phone] = phones;
+		await phone.until(() => phone.last('reveal'), 'the finished grimoire');
+		expect(heard(phone)).not.toContain('too soon');
+	});
+
+	it('leaves characters and keys out of what a Public Town and a spectator get', async () => {
+		const { code, host } = await seatedRoom();
+		const town = await RoomPhone.connect(code, 'town');
+		const spectator = await RoomPhone.connect(code, 'player');
+		const roles = { s1: { characterId: 'imp' }, s2: { characterId: 'chef' } };
+		host.send({ type: 'roles', gameId: GAME, show: true, roles } as never);
+		host.send({ type: 'publish', gameId: GAME, state: table(true) });
+		const dead = (m?: FromRoom) => (m as unknown as PlayerView)?.public?.seats[0].dead;
+		await town.until(() => dead(town.last('town-view')), 'the table');
+		await spectator.until(() => dead(spectator.last('player-view')), 'the table');
+		for (const phone of [town, spectator]) {
+			expect(heard(phone)).not.toMatch(/imp"|chef"|host-view/);
+		}
+	});
+});
+
+describe('what a phone may change', () => {
+	it("is nothing of the Storyteller's", async () => {
+		const { code, host, phones } = await seatedRoom();
+		const [phone, other] = phones;
+		const otherId = await memberId(other.key);
+		phone.send({ type: 'publish', gameId: 'mine', state: table(true) });
+		phone.send({ type: 'grim-viewers', members: [await memberId(phone.key)] });
+		phone.send({ type: 'remove', memberId: otherId });
+		phone.send({ type: 'unseat', memberId: otherId });
+		phone.send({ type: 'game-over', gameId: GAME });
+		phone.send({ type: 'open-transfer', codeHash: '0'.repeat(64), bringGame: true });
+		phone.send({ type: 'close' });
+		phone.send({ type: 'request', name: 'Done' });
+		await phone.until(() => view(phone)?.me.name === 'Done', 'its own change');
+		const now = view(phone)!;
+		expect(now).toMatchObject({ gameId: GAME, takenSeats: SEATS });
+		expect(now.public?.seats[0].dead).toBe(false);
+		expect(now.grimView).toBeUndefined();
+		expect(now.ended).toBeUndefined();
+		expect(other.closed).toBeUndefined();
+		expect(hostView(host).transfer).toBeUndefined();
+		expect((await new Device().get(`/api/room/${code}`)).status).toBe(200);
+	});
+
+	it('is dropped when it is too large or not a message', async () => {
+		const { phones } = await seatedRoom();
+		const [phone] = phones;
+		phone.sendRaw(JSON.stringify({ type: 'request', name: 'Big', pad: 'x'.repeat(70_000) }));
+		phone.sendRaw('not json');
+		phone.sendRaw('{"type":"nonsense"}');
+		phone.send({ type: 'request', name: 'Small' });
+		await phone.until(() => view(phone)?.me.name === 'Small', 'its name');
+		expect(heard(phone)).not.toContain('Big');
+	});
+
+	it('is nothing once removed, until let back in', async () => {
+		const { code, host, phones } = await seatedRoom();
+		const [phone] = phones;
+		const id = await memberId(phone.key);
+		host.send({ type: 'remove', memberId: id });
+		await phone.until(() => phone.closed, 'being removed');
+		const again = await RoomPhone.connect(code, 'player', phone.key);
+		await again.until(() => again.closed, 'being turned away');
+		expect(view(again)).toBeUndefined();
+		host.send({ type: 'let-back-in', memberId: id });
+		await host.until(() => !hostView(host).removed?.length, 'being let back in');
+		const back = await RoomPhone.connect(code, 'player', phone.key);
+		await back.until(() => view(back), 'joining again');
+	});
+});
+
+describe('keeping and ending a room', () => {
+	it('keeps the game when its object is evicted, as on every deploy', async () => {
+		const { code, phones } = await seatedRoom();
+		await evictDurableObject(roomObject(code));
+		const back = await RoomPhone.connect(code, 'player', phones[0].key);
+		await back.until(() => view(back), 'joining again');
+		expect(view(back)).toMatchObject({ gameId: GAME, me: { seatId: SEATS[0] } });
+	});
+
+	it('ends for everyone when the Storyteller closes it', async () => {
+		const { code, host, phones } = await seatedRoom();
+		host.send({ type: 'close' });
+		await Promise.all(phones.map((p) => p.until(() => p.closed, 'the room to close')));
+		expect(phones[0].last('closed')).toBeDefined();
+		const late = await RoomPhone.connect(code, 'player', newKey());
+		await late.until(() => late.closed, 'being refused');
+		expect(late.last('refused')?.reason).toBe('no-room');
+	});
+
+	it('is deleted after a day without anyone', async () => {
+		const { code, phones } = await seatedRoom();
+		expect(await runDurableObjectAlarm(roomObject(code))).toBe(true);
+		await phones[0].until(() => phones[0].closed, 'the room to expire');
+		expect(await roomObject(code).liveGame(code)).toBeUndefined();
+	});
+});
