@@ -1,0 +1,155 @@
+/**
+ * Messages between accounts, outside any game (Trevor, 2026-12-22: "improve messaging
+ * functionality between accounts outside of games. Allow multi user conversations"): what the
+ * app and the Worker (`worker/messages/`) send each other. He picked a page of its own, with
+ * friends' chats and a chat for each group.
+ *
+ *   GET  /api/messages            -> 200 MessagesResponse
+ *   POST /api/messages/<action>   one of MESSAGE_ACTIONS, its body below
+ *   GET  /api/messages/live       a WebSocket that sends LiveEvent
+ *
+ * Chat ids and words travel in bodies, never in an address.
+ */
+import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+
+export const MESSAGES_API = '/api/messages';
+export const MESSAGES_LIVE_API = `${MESSAGES_API}/live`;
+
+/** What an account may do, as `POST /api/messages/<action>`. */
+export const MESSAGE_ACTIONS = [
+	/** `{ ids, name? }`: a chat with one friend, or a new one with several. -> StartedChat */
+	'start',
+	/** `{ chat, before? }`: its newest lines, or those before a line. -> OpenedChat */
+	'open',
+	/** `{ chat, text, replyTo? }` -> SentLine */
+	'send',
+	/** `{ chat, line, text }`: your own line. */
+	'edit',
+	/** `{ chat, line }`: your own line, for everyone; a group's owner, any line in its chat. */
+	'delete',
+	/** `{ chat, line, emoji, on }` */
+	'react',
+	/** `{ chat, at }`: read up to then. Nobody else is told. */
+	'read',
+	/** `{ chat, join }`: whether you join a chat a friend asked you into. */
+	'answer',
+	/** `{ chat, ids }`: asks more of your friends into a chat with several people. */
+	'add',
+	/** `{ chat }`: leaves a chat with several people. */
+	'leave',
+	/** `{ chat, line }`: blocks who wrote a line, a friend or not. */
+	'block',
+	/** `{ chat, off }`: a group's owner turns its chat off, or on again. */
+	'switch'
+] as const;
+export type MessageAction = (typeof MESSAGE_ACTIONS)[number];
+
+export function isMessageAction(value: string): value is MessageAction {
+	return (MESSAGE_ACTIONS as readonly string[]).includes(value);
+}
+
+export function messageActionApi(action: MessageAction): string {
+	return `${MESSAGES_API}/${action}`;
+}
+
+/** People in one chat with several friends, you included. A group's chat holds its members. */
+export const MAX_CHAT_PEOPLE = 20;
+/** Chats with several people one account may be in when it starts or joins another. */
+export const MAX_CHATS = 100;
+export const MAX_CHAT_NAME = 60;
+/** Lines sent at a time, the newest first asked for. */
+export const LINES_PER_PAGE = 60;
+/** A message is deleted this long after it was sent; the page and the privacy page say so. */
+export const MESSAGE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+/** `ChatLine.scope` of these lines; a game's own chats have others (room-chat.ts). */
+export const ACCOUNT_SCOPE = 'account';
+
+/** `pair`: two friends; `several`: friends who joined; `group`: a group's members. */
+export type ChatKind = 'pair' | 'several' | 'group';
+
+/** Someone in a chat, as the app shows them: never their email. */
+export interface ChatPerson {
+	id: string;
+	/** Null when the account has no username. */
+	username: string | null;
+	icon: string | null;
+}
+
+/**
+ * Why nobody can write in a chat now: its two people aren't friends (one who was blocked sees
+ * just this), they are in the same room now, where the game's own rules on talking hold, or the
+ * group's owner turned the chat off.
+ */
+export type ChatClosed = 'not-friends' | 'same-room' | 'off';
+
+/** One chat in the list. */
+export interface AccountChat {
+	id: string;
+	kind: ChatKind;
+	/** Its name; empty for a pair, and for several people who gave it none. */
+	name: string;
+	/** Everyone else in it. For a group, none: only its owner sees who its members are. */
+	people: ChatPerson[];
+	/** How many are in it, you included; for a group, how many joined its chat. */
+	members: number;
+	/** Those of `people` who were asked and haven't joined yet; never sent for a group. */
+	waiting?: string[];
+	/** You haven't said yes to it: nothing said in it is sent to you. */
+	notJoined?: true;
+	/** The friend who asked you into it. A group's members may join its chat without that. */
+	askedBy?: ChatPerson;
+	/** Its newest line, and who wrote it. */
+	last?: ChatLine;
+	lastFrom?: ChatPerson;
+	/** Lines from others since you last read it. */
+	unread: number;
+	closed?: ChatClosed;
+	/** You started the group, so you may delete any line and turn the chat off. */
+	owner?: true;
+}
+
+export interface MessagesResponse {
+	/** The newest first. */
+	chats: AccountChat[];
+}
+
+export interface StartedChat extends MessagesResponse {
+	chat: string;
+}
+
+export interface OpenedChat {
+	/** Oldest first. */
+	lines: ChatLine[];
+	/** Everyone who wrote or reacted in `lines`. */
+	people: ChatPerson[];
+	/** There are earlier lines. */
+	more: boolean;
+}
+
+export interface SentLine {
+	line: ChatLine;
+}
+
+/** What an open app is told as it happens. */
+export type LiveEvent =
+	/** A line that is new, edited or reacted to, as it is now, and who wrote it or reacted. */
+	| { type: 'line'; chat: string; line: ChatLine; by: ChatPerson }
+	| { type: 'deleted'; chat: string; line: string }
+	/** The chats or the people in them changed: ask for the list again. */
+	| { type: 'list' };
+
+/** A group's chat, by the group's join code. */
+export function groupChatId(code: string): string {
+	return `g-${code}`;
+}
+
+/** The group's join code in a group chat's id; undefined for any other chat. */
+export function groupOfChat(id: string): string | undefined {
+	return id.startsWith('g-') ? id.slice(2) : undefined;
+}
+
+/** A chat's name as stored: one line, trimmed and cut to length; empty for none. */
+export function normaliseChatName(value: unknown): string {
+	if (typeof value !== 'string') return '';
+	return value.trim().replace(/\s+/g, ' ').slice(0, MAX_CHAT_NAME);
+}

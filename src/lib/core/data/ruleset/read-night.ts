@@ -43,7 +43,7 @@ export function readNight(
 }
 
 /** A one night game's parts, read under `path` as `readGameParts` reads a board game's. */
-function readNightParts(raw: unknown, path: string, issues: Issues): NightParts | undefined {
+export function readNightParts(raw: unknown, path: string, issues: Issues): NightParts | undefined {
 	const parts = readParts(NIGHT_PARTS, raw, path, issues, true) as NightParts | undefined;
 	if (!parts) return undefined;
 	const before = issues.list.length;

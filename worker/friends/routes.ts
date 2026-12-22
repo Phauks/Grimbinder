@@ -56,12 +56,24 @@ export interface FriendsEnv extends AccountEnv, PushEnv {
 }
 
 /** What reaching friend books needs: not the rooms. */
-type BookEnv = Pick<FriendsEnv, 'FRIEND_BOOKS' | 'DATA'>;
+export type BookEnv = Pick<FriendsEnv, 'FRIEND_BOOKS' | 'DATA'>;
 
 /** An account's friend book: the shared data Worker's when bound, else this Worker's own. */
 export function friendBook(env: BookEnv, accountId: string): DurableObjectStub<FriendBook> {
 	if (env.DATA) return remote(env.DATA, 'friends', accountId);
 	return env.FRIEND_BOOKS.get(env.FRIEND_BOOKS.idFromName(accountId));
+}
+
+/**
+ * Whether either of two accounts blocks the other. Asked before one may reach the other; never
+ * tell either which of them it was. The one check for it: ask it, don't build another.
+ */
+export async function eitherBlocks(env: BookEnv, a: string, b: string): Promise<boolean> {
+	const [mine, theirs] = await Promise.all([
+		friendBook(env, a).relationTo(b),
+		friendBook(env, b).relationTo(a)
+	]);
+	return mine.blocked || theirs.blocked;
 }
 
 export function json(body: unknown, status = 200): Response {
@@ -285,6 +297,14 @@ async function friendState(
 	return { state: answer.outcome === 'friends' ? 'friends' : 'requested' };
 }
 
+/** Blocks another account, whoever checked that this one may: the friendship and requests end. */
+export async function blockAccount(env: BookEnv, me: string, other: string): Promise<void> {
+	await friendBook(env, me).block(other, Date.now());
+	const theirs = friendBook(env, other);
+	await theirs.drop(me);
+	await theirs.blockedBy(me, true);
+}
+
 /** Runs one action on another account already on this account's book. */
 async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
 	const mine = friendBook(env, accountId);
@@ -303,9 +323,7 @@ async function act(env: FriendsEnv, accountId: string, action: string, other: st
 			await (action === 'cancel' ? mine.cancel(other) : mine.unfriend(other));
 			return theirs().drop(accountId);
 		case 'block':
-			await mine.block(other, now);
-			await theirs().drop(accountId);
-			return theirs().blockedBy(accountId, true);
+			return blockAccount(env, accountId, other);
 		case 'unblock':
 			await mine.unblock(other);
 			return theirs().blockedBy(accountId, false);

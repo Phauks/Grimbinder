@@ -7,6 +7,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -32,11 +33,11 @@
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
-			in. Voice, video and room chat in online play are passed on, never recorded or stored. On test copies
-			of the app, if you turn on Caption my voice, what you say is turned into text that only the people
-			who heard you receive (below), and if you agree to be recorded, what you say is kept for 30 days
-			for the people who heard you (below). The app also counts games and errors without saying who or
-			which device they came from (below).
+			in, with the messages you write to friends and groups. Voice, video and room chat in online play
+			are passed on, never recorded or stored. On test copies of the app, if you turn on Caption my voice,
+			what you say is turned into text that only the people who heard you receive (below), and if you
+			agree to be recorded, what you say is kept for 30 days for the people who heard you (below). The
+			app also counts games and errors without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -455,6 +456,39 @@
 			</li>
 		</ul>
 	</PageSection>
+	<PageSection title="Messages">
+		<p>
+			With an account you can write to a friend, to several friends together, and in the chat of a
+			group you are in. This is apart from room chat, which we don't keep. Our server keeps:
+		</p>
+		<ul>
+			<li>
+				Each message: who wrote it, its words, when, what it said before each edit, and who reacted
+				to it. They are deleted a year after they were sent. Deleting your own message deletes it
+				for everyone at once, and from Cloudflare's own history of our storage within 30 days.
+			</li>
+			<li>
+				Who is in each chat, who asked them, the name you gave it, and when you last opened it, to
+				count what is new to you. Nobody else is shown when you read something.
+			</li>
+		</ul>
+		<p>
+			Only the people in a chat can read it. You join a chat with several people, or a group's chat,
+			only if you say yes, and you can leave it. Someone asked in later sees only what is sent from
+			then on; someone who joins a group's chat also sees its earlier messages. A group's owner can
+			delete any message in its chat and turn the chat off. You can block whoever wrote a message,
+			and then you don't see what they write.
+		</p>
+		<p>
+			The app gives its admins no way to open a chat. They read a message only when someone reports
+			it, and can delete that message. Messages are encrypted on their way to and from our server
+			and in its storage, but not end to end.
+		</p>
+		<p>
+			"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote. Deleting
+			your account deletes everything you wrote, in every chat, and your chats with one friend.
+		</p>
+	</PageSection>
 	<PageSection title="Reports">
 		<p>
 			"Submit feedback", "Report a problem" and the problem log open a report form in the app.
@@ -485,7 +519,8 @@
 			</li>
 			<li>
 				When you report a chat message, its words and who sent it, and the room's code, only if you
-				leave them in.
+				leave them in. A report of a message between accounts always goes with that message's words,
+				so an admin can check it and delete it.
 			</li>
 			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses
@@ -536,7 +571,7 @@
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version and
 				synced data, but not its pictures and sounds. It never holds passwords, sign-in sessions,
-				API keys, friends or groups.
+				API keys, friends, groups or messages.
 			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
@@ -611,8 +646,8 @@
 		<ul>
 			<li>
 				<strong>To give you what you asked for</strong> (a contract with you): your account and what it
-				syncs, live rooms, calls and chat, friends, groups, scheduled and public games, and what you publish
-				or share.
+				syncs, live rooms, calls and chat, friends, messages, groups, scheduled and public games, and
+				what you publish or share.
 			</li>
 			<li>
 				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, transcription
@@ -641,8 +676,10 @@
 			>. It has data centres around the world, so your data may be kept or handled outside your
 			country, including in the United States. For people in the EU and the UK, that agreement
 			covers those moves with the EU-US Data Privacy Framework, its UK extension and the EU's
-			standard contract terms. Apart from what you share or publish yourself, and the other services
-			named on this page, we give your data to nobody else unless the law makes us.
+			standard contract terms. An email you send to <SupportEmail /> goes through Cloudflare to our mailbox
+			at Google, where we keep it for as long as we need it to deal with what you wrote. Apart from what
+			you share or publish yourself, and the other services named on this page, we give your data to nobody
+			else unless the law makes us.
 		</p>
 	</PageSection>
 	<PageSection title="Your rights">
@@ -660,12 +697,11 @@
 		</p>
 		<p>
 			The Account page does much of this straight away. For the rest, or to complain about how we
-			handled your data, use Submit feedback and leave a way to reach you. We answer within one
-			month. If you aren't happy with the answer, you can complain to your country's data protection
-			authority: in the UK, the <a
-				href="https://ico.org.uk/make-a-complaint/"
-				target="_blank"
-				rel="noopener">Information Commissioner's Office</a
+			handled your data, write to <SupportEmail />, or use Submit feedback and leave a way to reach
+			you. We answer within one month. If you aren't happy with the answer, you can complain to your
+			country's data protection authority: in the UK, the
+			<a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener"
+				>Information Commissioner's Office</a
 			>; in the EU,
 			<a
 				href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
@@ -676,8 +712,8 @@
 	</PageSection>
 	<PageSection title="Changes">
 		<p>
-			We will update this page before the app starts sending or storing anything new. Questions can
-			be asked through Submit feedback.
+			We will update this page before the app starts sending or storing anything new. Send questions
+			to <SupportEmail /> or through Submit feedback.
 		</p>
 	</PageSection>
 </Page>

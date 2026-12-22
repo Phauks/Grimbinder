@@ -195,6 +195,8 @@ export const voice = {
 	'voice.chat.edit': 'Edit',
 	'voice.chat.editing': 'Editing your message',
 	'voice.chat.stopEditing': 'Stop editing',
+	'voice.chat.delete': 'Delete',
+	'voice.chat.earlier': 'Earlier messages',
 	'voice.chat.edited': 'Edited',
 	'voice.chat.history': 'Edit history',
 	'voice.chat.historyNow': '{time}, now',

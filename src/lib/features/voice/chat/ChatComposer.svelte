@@ -26,6 +26,8 @@
 		/** Whom it goes to, for the field's name: "Message Ann". */
 		to: string;
 		canSend: boolean;
+		/** Why nothing can be written, in place of "Chat is closed now". */
+		closed?: string;
 		people: readonly Mentionable[];
 		/** What it answers or changes, above the field. */
 		about?: { icon: IconSlot; title: string; text: string; cancel: string };
@@ -43,6 +45,7 @@
 		value = $bindable(''),
 		to,
 		canSend,
+		closed,
 		people,
 		about,
 		problem,
@@ -54,6 +57,9 @@
 	}: Props = $props();
 	const asks = $derived(consultable && consult && !editing);
 
+	const placeholder = $derived(
+		canSend ? t('voice.chat.messageTo', { name: to }) : (closed ?? t('voice.chat.closed'))
+	);
 	const query = $derived(canSend ? mentionQuery(value) : undefined);
 	const choices = $derived(query === undefined ? [] : mentionChoices(people, query));
 
@@ -98,9 +104,9 @@
 	{/if}
 	<div class="say" bind:this={say}>
 		<TextField
-			label={canSend ? t('voice.chat.messageTo', { name: to }) : t('voice.chat.closed')}
+			label={placeholder}
 			hideLabel
-			placeholder={canSend ? t('voice.chat.messageTo', { name: to }) : t('voice.chat.closed')}
+			{placeholder}
 			bind:value
 			maxlength={MAX_CHAT_TEXT}
 			enterkeyhint="send"
