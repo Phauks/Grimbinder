@@ -29,7 +29,10 @@ describe('per-device video encoder suitability', () => {
 	});
 
 	it('keeps VP8 as baseline and excludes advanced codecs with unknown performance', async () => {
-		const capabilities = { send: ['av1', 'vp9', 'vp8'], receive: ['av1', 'vp9', 'vp8'] };
+		const capabilities = {
+			send: ['av1', 'vp9', 'vp8'] as ('av1' | 'vp9' | 'vp8')[],
+			receive: ['av1', 'vp9', 'vp8'] as ('av1' | 'vp9' | 'vp8')[]
+		};
 		const result = await assessLocalVideoCodecCapabilities(profile, capabilities, {
 			encodingInfo: async (configuration) => ({
 				supported: (configuration as { video: { contentType: string } }).video.contentType !== 'video/AV1',
