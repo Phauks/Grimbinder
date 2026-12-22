@@ -9,6 +9,7 @@ import {
 	selectRoomVideoCodec,
 	isRoomTrackCompatible,
 	shouldCaptureRoomVideo,
+	videoLayerScale,
 	supportedVideoCodecs,
 	type VideoCodecParticipant,
 	type VideoCodecTransceiver
@@ -109,6 +110,20 @@ describe('per-device video encoder suitability', () => {
 		];
 		expect(selectPublisherVideoCodec('vp9', assessments)).toBe('vp9');
 		expect(selectPublisherVideoCodec('av1', assessments)).toBeUndefined();
+	});
+});
+
+describe('orientation-aware simulcast scaling', () => {
+	it('fits landscape and portrait sources within correspondingly rotated layer bounds', () => {
+		expect(videoLayerScale(1920, 1080, 640, 480)).toBe(3);
+		expect(videoLayerScale(1080, 1920, 640, 480)).toBe(3);
+		expect(videoLayerScale(480, 640, 640, 480)).toBe(1);
+		expect(videoLayerScale(640, 480, 640, 480)).toBe(1);
+	});
+
+	it('does not upscale small sources and tolerates unavailable track dimensions', () => {
+		expect(videoLayerScale(320, 240, 640, 480)).toBe(1);
+		expect(videoLayerScale(undefined, undefined, 640, 480)).toBe(1);
 	});
 });
 
