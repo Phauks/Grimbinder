@@ -22,7 +22,7 @@
 		fonts: MadeFonts;
 		/** The made thing's name, set in its Titles font. */
 		title: string;
-		/** Its characters; the first two show. */
+		/** Its characters; the first one shows, so on a phone the choices stay in view under it. */
 		characters: readonly Character[];
 		onChange: (fonts: MadeFonts) => void;
 	}
@@ -65,9 +65,7 @@
 	<figure style={preview} aria-label={t('fonts.preview')} data-testid="fonts-preview">
 		<div class="words">
 			<p class="title">{title}</p>
-			{#each characters.slice(0, 2) as character (character.id)}
-				<CharacterPiece template="row" {character} />
-			{/each}
+			{#if characters[0]}<CharacterPiece template="row" character={characters[0]} />{/if}
 		</div>
 		{#if characters[0]}<CharacterToken character={characters[0]} size={104} />{/if}
 	</figure>

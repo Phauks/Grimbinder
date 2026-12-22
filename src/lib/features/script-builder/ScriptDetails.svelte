@@ -6,6 +6,7 @@
 	import { scriptModes, STANDARD } from '#lib/core/modes/registry.ts';
 	import type { Character } from '#lib/core/data/types.ts';
 	import MadeFontsDialog from '#lib/features/fonts/MadeFontsDialog.svelte';
+	import { styleOf } from '#lib/features/fonts/font-styles.ts';
 	import { FONTS } from '#lib/ui/fonts/catalogue.ts';
 	import ScriptNameFields from '#lib/features/scripts/ScriptNameFields.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -45,12 +46,14 @@
 	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
 	let expectedOpen = $state(false);
 	let fontsOpen = $state(false);
-	/** The chosen fonts by name, or that there are none. */
-	const fontNames = $derived(
-		[...new Set(Object.values(d.fonts ?? {}))].map((font) => FONTS[font].family).join(', ') ||
-			t('fonts.reader')
-	);
-
+	/** The fonts' style, or a mix's fonts by name. */
+	const fontNames = $derived.by(() => {
+		const fonts = d.fonts ?? {};
+		const names = [...new Set(Object.values(fonts))].map((font) => FONTS[font].family);
+		if (!names.length) return t('fonts.reader');
+		const style = styleOf(fonts);
+		return style ? t(style.label) : names.join(', ');
+	});
 	/** A game picked while characters are on the script, waiting to be confirmed. */
 	let gameChange = $state<string>();
 	let gameChangeOpen = $state(false);
