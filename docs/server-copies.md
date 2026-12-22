@@ -7,7 +7,7 @@ The shared data Worker (`grim-games-data`) copies its data to the R2 bucket `gri
 | Part         | In the copy                                                            | Never in it                                               |
 | ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------- |
 | Accounts     | email, username, icon, accepted privacy version, every synced document | password, sign-in sessions, API keys, pictures and sounds |
-| Workshop     | items, versions, favourites                                            | the files: they stay in their bucket (see below)          |
+| Workshop     | items, versions, favourites, reviews, issues                           | the files: they stay in their bucket (see below)          |
 | Reports      | every report                                                           |                                                           |
 | Game history | games, rooms and ratings, which name nobody                            |                                                           |
 
@@ -23,7 +23,7 @@ It only adds. It deletes nothing, so anything made since the copy stays.
 
 - **A deleted account** comes back with its documents, email and username. Nobody is signed in to it; its owner signs in with an emailed code. It stays away when another account uses its email now, and comes back without its username when someone else has that. Put one back only when its owner asks: people who deleted their account meant to.
 - **An account that is still here** gets back the documents it no longer has. With `replace`, for a release that broke documents, every document that was in the copy goes back to how it was.
-- **A Workshop item** comes back when its author has an account, with the versions and favourites it had. One an admin took down for a reason should stay down.
+- **A Workshop item** comes back when its author has an account, with the versions, favourites, reviews and issues it had. One an admin took down for a reason should stay down.
 - **Reports and games** come back where they are gone.
 
 To undo a restore, use the copy taken just before it: with `replace` for documents, or by deleting again what came back.
