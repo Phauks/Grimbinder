@@ -24,6 +24,7 @@ import { registersAsDead, trueCharacter } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { gainedAbilities } from '#lib/core/rules/abilities/gained-abilities.ts';
+import { keptFrom } from './kept-from.ts';
 
 /** One working ability that changes how the table votes. */
 export interface TableVoting {
@@ -71,13 +72,16 @@ export function tableRule(
  * Whether a seat may vote on a nomination under the table's rules: always, unless a
  * `voters: "self-and-dead"` rule works and they are neither dead (as they register: an
  * apparently dead Zombuul votes, the Voudon page's example) nor that rule's own player.
- * `by` names the character that stops them.
+ * Nor may a player whose reminder keeps them from voting (`keepsFrom`: one Ultimate Werewolf's
+ * Old Hag sent away). `by` names the character that stops them.
  */
 export function mayVote(
 	game: Game,
 	seatId: SeatId,
 	characters: CharacterLookup
 ): { ok: true } | { ok: false; by: CharacterId } {
+	const kept = keptFrom(game, seatId, 'voting', characters);
+	if (kept) return { ok: false, by: kept.characterId };
 	if (registersAsDead(game, seatId, characters)) return { ok: true };
 	const limits = tableVoting(game, characters).filter((t) => t.rule.voters === 'self-and-dead');
 	if (limits.length === 0 || limits.some((t) => t.seatId === seatId)) return { ok: true };

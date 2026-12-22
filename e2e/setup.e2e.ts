@@ -1405,7 +1405,7 @@ test('the Demon bluffs are chosen on the Characters screen, not the Draw', async
 	await noSidewaysScroll(page);
 	// The Draw screen has none.
 	await page.getByRole('button', { name: 'Build bag' }).tap();
-	await expect(page.getByRole('heading', { name: 'Draw', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Pick a tile', level: 1 })).toBeVisible();
 	await expect(page.getByTestId('setup-bluffs')).toHaveCount(0);
 });
 
@@ -1550,7 +1550,7 @@ test('Draw keeps its buttons on the heading line', async ({ page }) => {
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
-	const heading = page.getByRole('heading', { name: 'Draw', level: 1 });
+	const heading = page.getByRole('heading', { name: 'Pick a tile', level: 1 });
 	await expect(heading).toBeVisible();
 	const title = (await heading.boundingBox())!;
 	const buttons = page.locator('main header').getByRole('button');
@@ -1654,7 +1654,7 @@ async function lockedDraw(page: Page) {
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
-	await expect(page.getByRole('heading', { name: 'Draw', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Pick a tile', level: 1 })).toBeVisible();
 	await lockDraw(page);
 }
 
@@ -1699,7 +1699,7 @@ test("the page's end clears the bottom bar on the setup steps", async ({ page })
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
-	await expect(page.getByRole('heading', { name: 'Draw', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Pick a tile', level: 1 })).toBeVisible();
 	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 	const end = await page.locator('.app-body').boundingBox();
 	const bar = await page.locator('.setup-nav').boundingBox();
@@ -1750,7 +1750,7 @@ test('the locked draw goes into history only after the PIN sheet has gone', asyn
 	await selectionFor(page, 5);
 	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
 	await page.getByRole('button', { name: 'Build bag' }).tap();
-	await expect(page.getByRole('heading', { name: 'Draw', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Pick a tile', level: 1 })).toBeVisible();
 	// Cancelled, Lock the draw leaves no entry of its own behind.
 	await page.getByTestId('draw-lock').tap();
 	await page
@@ -1839,7 +1839,7 @@ test('a locked draw asks for the PIN to unlock and shows tokens only while held'
 	await expect(pin.getByTestId('pin-message')).toHaveText('Wrong PIN.');
 	await expect(page.getByTestId('draw-lock')).toHaveAttribute('aria-pressed', 'true');
 	await pin.getByLabel('PIN', { exact: true }).fill('2468');
-	await expect(title).toHaveText('Draw');
+	await expect(title).toHaveText('Pick a tile');
 	await page.locator('.setup-nav').getByRole('link', { name: 'Characters' }).tap();
 	// Unlocked, tiles still in the bag ask the usual question.
 	await page

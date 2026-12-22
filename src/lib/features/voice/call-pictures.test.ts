@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
 
-const [large, small] = PICTURES;
+const [small, large] = PICTURES;
 
 describe('how much a camera picture is shrunk', () => {
 	it('sends an upright phone the same number of pixels as one lying down', () => {
@@ -30,14 +30,14 @@ describe('a camera turned on or switched mid-call', () => {
 	} as unknown as MediaStreamTrack;
 
 	it('has both pictures sized to it', async () => {
-		const encodings = PICTURES.map(({ rid }) => ({ rid, scaleResolutionDownBy: 1 }));
-		const setParameters = vi.fn(async () => {});
-		await fitPictures(
-			{ getParameters: () => ({ encodings }) as unknown as RTCRtpSendParameters, setParameters },
-			track
-		);
-		expect(encodings.map((e) => e.scaleResolutionDownBy)).toEqual([2, 1280 / 240]);
-		expect(setParameters).toHaveBeenCalledOnce();
+		const senders = PICTURES.map(() => {
+			const encodings = [{ scaleResolutionDownBy: 1 }];
+			const getParameters = () => ({ encodings }) as unknown as RTCRtpSendParameters;
+			return { encodings, getParameters, setParameters: vi.fn(async () => {}) };
+		});
+		await fitPictures(senders, track);
+		expect(senders.map((s) => s.encodings[0].scaleResolutionDownBy)).toEqual([1280 / 240, 2]);
+		for (const { setParameters } of senders) expect(setParameters).toHaveBeenCalledOnce();
 	});
 
 	it('is still sent when the browser refuses the new sizes', async () => {
@@ -46,7 +46,7 @@ describe('a camera turned on or switched mid-call', () => {
 			getParameters: () => ({ encodings: [] }) as unknown as RTCRtpSendParameters,
 			setParameters: () => Promise.reject(new Error('no'))
 		};
-		await expect(fitPictures(refuses, track)).resolves.toBeUndefined();
+		await expect(fitPictures([refuses], track)).resolves.toBeUndefined();
 		warn.mockRestore();
 	});
 });

@@ -40,7 +40,7 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description: stri
 	nightWalkthrough: {
 		label: 'Walk me through the night',
 		description:
-			'One character at a time with their Storyteller text. Off shows the whole night as a checklist.'
+			'Tonight as a checklist to tick off, with who wakes marked on the board. Off shows the night order alone.'
 	},
 	nightAnswers: {
 		label: 'Work out night answers',

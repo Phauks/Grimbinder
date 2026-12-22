@@ -17,8 +17,8 @@
 	 * picked "A: Middle of the bottom bar"), and in the top bar where the pane is beside the
 	 * board. Before this device is in the call they set how it joins; in it they turn each on and
 	 * off, and either way are remembered for the next game. Each stays in place, disabled, while
-	 * the Storyteller has the call's voice or video off (CallSwitch), and says Joining until this
-	 * device is in. One that is off is filled, so a glance tells; the microphone has a green ring
+	 * the Storyteller has the call's voice or video off (CallSwitch) or in a browser that can't send
+	 * cameras in calls (send-media.ts), and says Joining until this device is in. One that is off is filled, so a glance tells; the microphone has a green ring
 	 * while this device is heard, as a talking face.
 	 *
 	 * With push to talk on, the microphone is held to talk instead.

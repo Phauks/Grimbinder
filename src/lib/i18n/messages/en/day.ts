@@ -324,6 +324,10 @@ export const day = {
 	'day.wishSave': 'Save',
 	'day.wishDeclinedNote': 'A declined wish lets them wish again.',
 	'day.wishAgain': 'A wish of theirs was already granted.',
+	// Tonight's checklist, the pane's Night tab.
+	'day.nightChecklist': 'All steps',
+	'day.nightStepDone': '{step} done',
+	'day.endNight': 'End night',
 	// A death that takes other players with it (Cupid's Lovers, `linkedDeath`).
 	'day.linkedDeath.title': 'Mark them dead too?',
 	'day.linkedDeath.died': 'Died',
