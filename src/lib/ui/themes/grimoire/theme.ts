@@ -29,6 +29,7 @@ export const grimoire: Theme = {
 		'--palette-blood-600': '#a3301f',
 		'--palette-blood-400': '#c4523d',
 		'--palette-gold-400': '#e7c873',
+		'--palette-gold-600': '#957537',
 		'--palette-arcane-600': '#5c3d8a',
 		'--palette-plum-700': '#563463',
 		'--palette-grass-400': '#6fb862',
@@ -48,8 +49,10 @@ export const grimoire: Theme = {
 		'--on-surface-muted': 'var(--palette-parchment-500)',
 		'--heading': 'var(--palette-gold-400)',
 		'--border': 'rgb(239 226 196 / 0.2)',
-		'--accent': 'var(--palette-blood-700)',
-		'--on-accent': 'var(--palette-parchment-100)',
+		// The main action, a chosen thing and a switch that is on: brass. Red means only the evil team
+		// and danger (Trevor, 2026-12-22, who picked the raised buttons).
+		'--accent': 'var(--palette-gold-400)',
+		'--on-accent': 'var(--palette-leather-950)',
 		'--focus': 'var(--palette-gold-400)',
 		// The team, Fabled and Loric colours are the same in every theme (team-colors.ts).
 		...FIXED_COLORS,
@@ -78,7 +81,7 @@ export const grimoire: Theme = {
 		'--button': 'var(--palette-leather-500)',
 		'--on-button': 'var(--palette-parchment-200)',
 		'--button-edge': 'var(--palette-parchment-700)',
-		'--accent-edge': 'var(--palette-blood-400)',
+		'--accent-edge': 'var(--palette-gold-600)',
 		// Destructive actions: a red fill with the other buttons' text colour (Trevor,
 		// 2026-10-22: red text on the dark menu was hard to read).
 		'--danger': 'var(--palette-blood-600)',
