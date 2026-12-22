@@ -62,7 +62,7 @@
 		margin-bottom: var(--space-1);
 		font-size: 1.05rem;
 		font-weight: 700;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 		color: var(--heading);
 	}
 	dd,
