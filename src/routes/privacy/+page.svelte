@@ -7,6 +7,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -683,8 +684,10 @@
 			>. It has data centres around the world, so your data may be kept or handled outside your
 			country, including in the United States. For people in the EU and the UK, that agreement
 			covers those moves with the EU-US Data Privacy Framework, its UK extension and the EU's
-			standard contract terms. Apart from what you share or publish yourself, and the other services
-			named on this page, we give your data to nobody else unless the law makes us.
+			standard contract terms. An email you send to <SupportEmail /> goes through Cloudflare to our mailbox
+			at Google, where we keep it for as long as we need it to deal with what you wrote. Apart from what
+			you share or publish yourself, and the other services named on this page, we give your data to nobody
+			else unless the law makes us.
 		</p>
 	</PageSection>
 	<PageSection title="Your rights">
@@ -702,12 +705,11 @@
 		</p>
 		<p>
 			The Account page does much of this straight away. For the rest, or to complain about how we
-			handled your data, use Submit feedback and leave a way to reach you. We answer within one
-			month. If you aren't happy with the answer, you can complain to your country's data protection
-			authority: in the UK, the <a
-				href="https://ico.org.uk/make-a-complaint/"
-				target="_blank"
-				rel="noopener">Information Commissioner's Office</a
+			handled your data, write to <SupportEmail />, or use Submit feedback and leave a way to reach
+			you. We answer within one month. If you aren't happy with the answer, you can complain to your
+			country's data protection authority: in the UK, the
+			<a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener"
+				>Information Commissioner's Office</a
 			>; in the EU,
 			<a
 				href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
@@ -718,8 +720,8 @@
 	</PageSection>
 	<PageSection title="Changes">
 		<p>
-			We will update this page before the app starts sending or storing anything new. Questions can
-			be asked through Submit feedback.
+			We will update this page before the app starts sending or storing anything new. Send questions
+			to <SupportEmail /> or through Submit feedback.
 		</p>
 	</PageSection>
 </Page>

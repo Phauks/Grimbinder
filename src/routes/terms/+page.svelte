@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -87,8 +88,8 @@
 	<PageSection title="Ask for something to be removed">
 		<p>
 			Anyone can ask, with or without an account. Use Report on a message, profile, group, public
-			game or Workshop item, or the button here. Say what it is, where it is, what is wrong with it
-			and how to reach you. Only the site's admins can read these reports.
+			game or Workshop item, or the button here, or write to <SupportEmail />. Say what it is, where
+			it is, what is wrong with it and how to reach you. Only the site's admins can read these.
 		</p>
 		<Button icon="report" align="start" onclick={() => reportDialog.show({ kind: 'removal' })}
 			>Report something</Button
@@ -141,8 +142,9 @@
 	</PageSection>
 	<PageSection title="Contact">
 		<p>
-			Use "Submit feedback" in the menu, or the button above, to reach the people who run {BRAND.domain}.
-			Leave a way to contact you if you want an answer.
+			To reach the people who run {BRAND.domain}, write to <SupportEmail />, or use "Submit
+			feedback" in the menu or the button above and leave a way to contact you if you want an
+			answer.
 		</p>
 	</PageSection>
 </Page>

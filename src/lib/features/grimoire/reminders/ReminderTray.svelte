@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import SheetHandle from '#lib/ui/primitives/SheetHandle.svelte';
 	import ReminderGroups from './ReminderGroups.svelte';
+	import { fadeMore } from '#lib/ui/fade-more.ts';
 	import { escapeCloses, pressedOutside } from './bin-dismiss.ts';
 
 	/**
@@ -259,21 +260,6 @@
 		}
 		return out;
 	});
-	/** More tokens off either end of the row: its edge fades (Trevor, 2026-10-19). */
-	let more = $state({ start: false, end: false });
-	function measure() {
-		if (!row) return;
-		const { scrollLeft, clientWidth, scrollWidth } = row;
-		more = { start: scrollLeft > 1, end: scrollLeft + clientWidth < scrollWidth - 1 };
-	}
-	$effect(() => {
-		void items;
-		if (!row) return;
-		const observer = new ResizeObserver(measure);
-		observer.observe(row);
-		measure();
-		return () => observer.disconnect();
-	});
 </script>
 
 {#snippet binToken(entry: T)}{@render item(entry, false)}{/snippet}
@@ -333,12 +319,8 @@
 			class="row"
 			bind:this={row}
 			aria-label={label}
-			data-more-start={more.start || undefined}
-			data-more-end={more.end || undefined}
-			onscroll={(e) => {
-				scrolled = e.currentTarget.scrollLeft;
-				measure();
-			}}
+			{@attach fadeMore('x')}
+			onscroll={(e) => (scrolled = e.currentTarget.scrollLeft)}
 		>
 			{#each items as entry, i (entry.key)}
 				{@const f = flags?.(entry.item) ?? {}}
@@ -556,26 +538,6 @@
 	}
 	.row::-webkit-scrollbar {
 		display: none;
-	}
-	/* More tokens past an edge: that edge fades out, drawn over nothing so nothing moves. */
-	.row {
-		--fade: calc(1.5 * var(--u));
-		--shown: rgb(0 0 0); /* colour-ok: a mask's opacity, not a colour */
-	}
-	.row[data-more-start] {
-		mask-image: linear-gradient(to right, transparent, var(--shown) var(--fade));
-	}
-	.row[data-more-end] {
-		mask-image: linear-gradient(to left, transparent, var(--shown) var(--fade));
-	}
-	.row[data-more-start][data-more-end] {
-		mask-image: linear-gradient(
-			to right,
-			transparent,
-			var(--shown) var(--fade),
-			var(--shown) calc(100% - var(--fade)),
-			transparent
-		);
 	}
 	/* The walked-through step's reminders, at the front: a ring that hugs the round token. */
 	li.now > :global(.reminder) {

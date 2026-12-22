@@ -28,8 +28,9 @@
  * checks one part of the answer by its path ("0.reminder", "@imp", "-1" for the last item,
  * "length" for a list's length).
  *
- * A game of elections (Secret Hitler, Avalon) uses the same format with steps and probes of its
- * own, and no script (`elections.ts`).
+ * A game of elections (Secret Hitler, Avalon) and a one night game (One Night, Cheese Thief) use
+ * the same format with steps and probes of their own, and no script (`elections.ts`,
+ * `one-night.ts`).
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import { PROBES, type ProbeId } from './probes/index.ts';
@@ -89,7 +90,8 @@ export function isCheck<S extends string, P extends string>(
 
 /**
  * What the tests of one kind of game may use: what can happen in it, and what a check may ask.
- * A game on the board has `STEPS` and `PROBES`; a game of elections its own (`elections.ts`).
+ * A game on the board has `STEPS` and `PROBES`; a game of elections and a one night game
+ * their own (`elections.ts`, `one-night.ts`).
  */
 export interface TestKit<S extends string, P extends string> {
 	steps: Record<S, { check(value: unknown, seats: number): string | undefined }>;
