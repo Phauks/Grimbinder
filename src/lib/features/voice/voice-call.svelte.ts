@@ -28,7 +28,7 @@ import {
 	setVideoCodecPreference,
 	shouldCaptureRoomVideo,
 	videoLayerScale,
-	scaleVideoEncodingLayers,
+	updateVideoSenderLayerScale,
 	type LocalVideoCodecCapabilities,
 	type VideoCodec
 } from '#lib/core/sync/room-voice-codecs.ts';
@@ -520,21 +520,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 			// dimensions into the replacement track.
 			const { width, height } = track.getSettings();
 			if (width && height) {
-				const parameters = sender.getParameters();
-				if (parameters.encodings.length) {
-					parameters.encodings = scaleVideoEncodingLayers(
-						parameters.encodings,
-						width,
-						height,
-						PICTURES
-					);
-					// replaceTrack has already succeeded; a browser that rejects a live scale update
-					// should keep the new camera rather than interrupting voice/device switching.
-					try {
-						await sender.setParameters(parameters);
-					} catch {
-						// Runtime stats and the existing bitrate/frame-rate caps remain in force.
-					}
+				// replaceTrack has already succeeded; a browser that rejects a live scale update
+				// should keep the new camera rather than interrupting voice/device switching.
+				try {
+					await updateVideoSenderLayerScale(sender, width, height, PICTURES);
+				} catch {
+					// Runtime stats and the existing bitrate/frame-rate caps remain in force.
 				}
 			}
 		}
@@ -669,19 +660,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 			await sender.replaceTrack(track);
 			const { width, height } = track.getSettings();
 			if (width && height) {
-				const parameters = sender.getParameters();
-				if (parameters.encodings.length) {
-					parameters.encodings = scaleVideoEncodingLayers(
-						parameters.encodings,
-						width,
-						height,
-						PICTURES
-					);
-					try {
-						await sender.setParameters(parameters);
-					} catch {
-						// Keep the replacement camera even if this browser cannot update live scaling.
-					}
+				try {
+					await updateVideoSenderLayerScale(sender, width, height, PICTURES);
+				} catch {
+					// Keep the replacement camera even if this browser cannot update live scaling.
 				}
 			}
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
@@ -866,10 +848,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.#videoOrientationSamples < 2) return;
 		this.#encoderStatsPending = true;
 		try {
-			const parameters = sender.getParameters();
-			if (!parameters.encodings.length) return;
-			parameters.encodings = scaleVideoEncodingLayers(parameters.encodings, width, height, PICTURES);
-			await sender.setParameters(parameters);
+			await updateVideoSenderLayerScale(sender, width, height, PICTURES);
 			if (pc === this.#pc && sender === this.#senders.video) {
 				this.#videoOrientationApplied = dimensions;
 				this.#videoOrientationPending = undefined;
