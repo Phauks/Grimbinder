@@ -319,11 +319,12 @@ function affordable<T extends { speaker: string; track: string }>(
 
 /** Tells every device in the call that the data limit changed what it receives. */
 function tellLevel(ctx: DurableObjectState, state: SfuState, level: BudgetLevel): void {
-	if (level === 'ok') return;
 	const message: VoiceServerMessage =
 		level === 'stop'
 			? { type: 'voice-unavailable', reason: 'budget' }
-			: { type: 'voice-cameras-off' };
+			: level === 'ok'
+				? { type: 'voice-cameras-on' }
+				: { type: 'voice-cameras-off' };
 	for (const speaker of Object.keys(state.pubs)) toSpeaker(ctx, speaker, message);
 }
 
