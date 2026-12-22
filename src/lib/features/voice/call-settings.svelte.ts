@@ -38,6 +38,13 @@ export type FaceShape = (typeof FACE_SHAPES)[number];
 export const TALK_LOOKS = ['grim', 'big'] as const;
 export type TalkLook = (typeof TALK_LOOKS)[number];
 
+/**
+ * What takes the noise out of this device's voice (Trevor, 2026-12-22, voice-cleaner.ts): our own
+ * speech model, the browser's own removal, or nothing.
+ */
+export const NOISE_REMOVALS = ['strong', 'standard', 'off'] as const;
+export type NoiseRemoval = (typeof NOISE_REMOVALS)[number];
+
 /** The key held to talk: `code` is its place on the keyboard, `label` what is printed on it. */
 export interface TalkKey {
 	code: string;
@@ -62,6 +69,8 @@ export interface CallSettings {
 	captionMe: boolean;
 	/** Its owner signs, so their picture never slows while their microphone is quiet. */
 	signs: boolean;
+	/** The browser's own unless picked otherwise: Strong takes more of the battery. */
+	noise: NoiseRemoval;
 	/** Heard all the time, or only while held (push-to-talk.svelte.ts). */
 	talk: 'open' | 'push';
 	talkKey: TalkKey;
@@ -78,6 +87,7 @@ const DEFAULTS: CallSettings = {
 	captions: false,
 	captionMe: false,
 	signs: false,
+	noise: 'standard',
 	talk: 'open',
 	talkKey: { code: 'KeyV', label: 'V' }
 };
@@ -102,6 +112,7 @@ function parse(raw: unknown): CallSettings {
 		captions: stored.captions === true,
 		captionMe: stored.captionMe === true,
 		signs: stored.signs === true,
+		noise: NOISE_REMOVALS.find((noise) => noise === stored.noise) ?? DEFAULTS.noise,
 		talk: stored.talk === 'push' ? 'push' : 'open',
 		talkKey: parseKey(stored.talkKey)
 	};

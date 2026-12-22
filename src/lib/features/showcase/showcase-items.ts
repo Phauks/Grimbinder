@@ -185,6 +185,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/room' }
 			},
 			{
+				id: 'noise-removal',
+				icon: 'mic',
+				title: 'showcase.noise',
+				line: 'showcase.noiseLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'new',
 				icon: 'add',
 				title: 'showcase.newGame',

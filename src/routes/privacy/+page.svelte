@@ -254,7 +254,8 @@
 		<p>
 			Online play is off until the Storyteller turns it on for their live room. Then you choose
 			whether to join the call with your microphone, with your camera too, or to listen only. You
-			can turn your microphone or camera off at any time.
+			can turn your microphone or camera off at any time. Strong noise removal, if you pick it, runs
+			on your device; no sound is sent anywhere for it.
 		</p>
 		<p>
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes

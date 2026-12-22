@@ -117,6 +117,26 @@ describe('the microphone while others are muted for a nomination', () => {
 	});
 });
 
+describe('the voice that is sent', () => {
+	it('is the microphone while it is on, and nothing while it is off', async () => {
+		await call.join({ mic: true, camera: false });
+		const mic = call.local?.getAudioTracks()[0];
+		expect(call.voice.stream?.getAudioTracks()).toEqual([mic]);
+		call.mute('audio', true);
+		await expect.poll(() => call.voice.stream).toBeUndefined();
+		expect(mic?.readyState).toBe('live');
+		call.mute('audio', false);
+		await expect.poll(() => call.voice.stream?.getAudioTracks()).toEqual([mic]);
+	});
+
+	it('ends as it was last asked for, however fast that changes', async () => {
+		await call.join({ mic: true, camera: false });
+		for (const off of [true, false, true, false, true]) call.mute('audio', off);
+		await expect.poll(() => call.voice.stream).toBeUndefined();
+		expect(call.muted.audio).toBe(true);
+	});
+});
+
 describe('a connection too many tracks have come and gone on', () => {
 	it('is left for a new one, keeping the camera, not answered', async () => {
 		await call.join({ mic: true, camera: true });
