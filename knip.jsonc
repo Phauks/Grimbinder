@@ -11,7 +11,7 @@
 	],
 	"project": [
 		"src/**/*.{ts,svelte}!",
-		"!src/**/*.test-support.ts!",
+		"!src/**/*.test-support.{ts,svelte}!",
 		"!src/lib/core/testing/**!",
 		"worker/**/*.ts!",
 		"!worker/testing/**!",

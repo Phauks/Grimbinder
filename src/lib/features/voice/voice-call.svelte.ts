@@ -7,11 +7,12 @@
 import { moveOnto } from '#lib/ui/drag-reorder.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { ROOM_PROTOCOL, type ClientMessage, type ServerMessage } from '#lib/core/sync/room.ts';
-import type {
-	IncomingTrack,
-	LocalTrack,
-	VoiceClientMessage,
-	VoiceServerMessage
+import {
+	FULL_OFFER,
+	type IncomingTrack,
+	type LocalTrack,
+	type VoiceClientMessage,
+	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
@@ -27,8 +28,15 @@ import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
+import {
+	gathered,
+	MediaOpenError,
+	openMedia,
+	openTrack,
+	problemText,
+	thisPlatform
+} from './call-media.ts';
 import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
-import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -49,7 +57,6 @@ const UNAVAILABLE: Record<
 	full: 'This call has no room for more spectators.',
 	budget: 'Voice and video are off for now: this month’s allowance is used up.'
 };
-
 const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
@@ -66,22 +73,6 @@ export interface RemoteMedia {
 const VOICE_BITRATE = 24_000;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
-
-/** How long to wait for ICE candidates before sending an offer or answer anyway. */
-const GATHER_MS = 1500;
-
-function gathered(pc: RTCPeerConnection): Promise<void> {
-	if (pc.iceGatheringState === 'complete') return Promise.resolve();
-	return new Promise((resolve) => {
-		const done = () => {
-			pc.removeEventListener('icegatheringstatechange', check);
-			resolve();
-		};
-		const check = () => pc.iceGatheringState === 'complete' && done();
-		pc.addEventListener('icegatheringstatechange', check);
-		setTimeout(done, GATHER_MS);
-	});
-}
 
 export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
@@ -199,7 +190,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#chain: Promise<void> = Promise.resolve();
 	readonly #role: 'host' | 'player';
 	/** The room's code, for where its pictures load from. */
-	readonly #code: string | undefined;
+	readonly code: string | undefined;
 	/** Where this device's words go now (room-chat.ts chatScope). */
 	#scope: string | undefined;
 
@@ -211,7 +202,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		super();
 		this.#role = role;
 		this.keeper = new CallKeeper(this);
-		this.#code = code;
+		this.code = code;
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
@@ -236,6 +227,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
+	}
+
+	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
+	get cameraSender(): RTCRtpSender | undefined {
+		return this.status === 'in' && !this.muted.video ? this.#senders.video : undefined;
 	}
 
 	// Faces this device can't see now (Trevor, 2026-12-18: "I wanna reduce that"): the room
@@ -719,7 +715,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.pictures = Object.fromEntries(
 					Object.entries(message.pictures ?? {}).map(([speaker, hash]) => [
 						speaker,
-						this.#code ? roomImagePath(this.#code, hash) : ''
+						this.code ? roomImagePath(this.code, hash) : ''
 					])
 				);
 				this.seats = message.seats ?? {};
@@ -745,6 +741,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				});
 				return;
 			case 'voice-offer':
+				if (message.sdp.length > FULL_OFFER) return this.keeper.signal({ type: 'connection-full' });
 				this.#queue(async () => {
 					const pc = this.#pc;
 					if (!pc) return;
@@ -760,13 +757,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'voice-transcribing':
 				// Keeps this game's lines on this device after the game, or forgets them.
-				if (this.#code && !(message.kept && this.transcription.kept))
-					this.transcript = keepingTranscript(
-						this.#code,
-						message.kept,
-						this.transcript,
-						this.names
-					);
+				if (this.code && !(message.kept && this.transcription.kept))
+					this.transcript = keepingTranscript(this.code, message.kept, this.transcript, this.names);
 				this.transcription = {
 					available: message.available,
 					on: message.on,
@@ -780,8 +772,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'voice-transcript':
 				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
-				if (this.transcription.kept && this.#code)
-					keepTranscript(this.#code, [message.line], this.names);
+				if (this.transcription.kept && this.code)
+					keepTranscript(this.code, [message.line], this.names);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;

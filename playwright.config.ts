@@ -51,7 +51,8 @@ const DATA_CHECK_FILES = [
 	'invite-push.e2e.ts',
 	'report-offline.e2e.ts',
 	'game-result.e2e.ts',
-	'room-names.e2e.ts'
+	'room-names.e2e.ts',
+	'no-official-data.e2e.ts'
 ];
 export default defineConfig({
 	testDir: 'e2e',
@@ -61,6 +62,9 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
+	// CI's machines have 4 cores, where Playwright's default is half: 3 ran the Scripts area in 15
+	// minutes instead of 20, and 4 were no faster but timed out more often (2026-12-22).
+	workers: process.env.CI ? 3 : undefined,
 	// A phone that opens the app in a fresh context loads it cold, about 880 module files
 	// through the one local server; on a busy runner its first paint took 7 to 8 s, past the
 	// default 5 s an expect waits, while the rest of the test was fine.
@@ -124,14 +128,14 @@ export default defineConfig({
 	// Runs the real Worker (static assets + /api + Durable Object) under workerd.
 	webServer: {
 		// SHARE_LIMITS:off: every test shares one address, so a full run would trip the
-		// share-code rate limits (worker/share.ts) and make share tests flaky.
+		// rate limits on share codes and rooms (worker/rate-limits.ts) and fail whichever test came next.
 		// OTHER_SITES:off: the Worker never asks BotC Scripts and the other script sites, which
 		// refuse CI machines; tests that need their answers fake them with page.route.
 		// ADMIN_EMAILS: admins from the start, as Trevor is in Cloudflare (e2e/reports.e2e.ts).
 		// ADMINS_TRUST_PREVIEW_SIGN_IN: admin accounts count although local sign-in shows its code.
 		// quiet-server-log: leaves out workerd's report of each browser that hung up mid-reply.
 		// Both configs: the app's DATA binding needs the shared data Worker running beside it.
-		command: `npm run build && npx wrangler dev -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:phone-admin-1@example.com,phone-admin-2@example.com,phone-admin-3@example.com,phone-admin-4@example.com,phone-admin-5@example.com,phone-admin-6@example.com,tablet-admin-1@example.com,tablet-admin-2@example.com,tablet-admin-3@example.com,tablet-admin-4@example.com,tablet-admin-5@example.com,tablet-admin-6@example.com --var ADMINS_TRUST_PREVIEW_SIGN_IN:on 2>&1 | node scripts/quiet-server-log.ts --run`,
+		command: `npm run build && npx wrangler dev -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:phone-admin-1@example.com,phone-admin-2@example.com,phone-admin-3@example.com,phone-admin-4@example.com,phone-admin-5@example.com,phone-admin-6@example.com,phone-admin-7@example.com,tablet-admin-1@example.com,tablet-admin-2@example.com,tablet-admin-3@example.com,tablet-admin-4@example.com,tablet-admin-5@example.com,tablet-admin-6@example.com,tablet-admin-7@example.com --var ADMINS_TRUST_PREVIEW_SIGN_IN:on 2>&1 | node scripts/quiet-server-log.ts --run`,
 		url: `http://localhost:${PORT}/api/health`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000

@@ -80,7 +80,7 @@ export async function describe(env: FriendsEnv, entries: BookEntry[]): Promise<F
 	return found.filter((account) => account !== undefined);
 }
 
-async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResponse> {
+export async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResponse> {
 	const book = await friendBook(env, accountId).contents(Date.now());
 	const [friends, incoming, outgoing, blocked, recent, invites, presence, showPresence] =
 		await Promise.all([

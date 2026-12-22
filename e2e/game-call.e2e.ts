@@ -60,6 +60,17 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
+	// The cog beside them opens this phone's voice and video set-up, and warns while something is
+	// wrong; there is no first-call set-up in the way here, as the call can't start.
+	await expect(phone.getByTestId('call-setup')).toHaveCount(0);
+	await centre.getByRole('button', { name: 'Voice and video, needs attention' }).tap();
+	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
+	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
+	await expect(setup.getByTestId('call-check')).toBeEnabled();
+	await expect(setup.getByTestId('call-problem')).toHaveText('Voice is not set up on this server.');
+	await setup.getByRole('button', { name: 'Close' }).tap();
+	await expect(setup).toHaveCount(0);
+
 	// Chat is part of the game too: in the Players of a player's pane and of the Storyteller's.
 	await openTab(phone, 'Chat');
 	await expect(phone.getByTestId('chat-panel')).toBeVisible();

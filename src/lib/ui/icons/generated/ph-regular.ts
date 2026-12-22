@@ -31,6 +31,7 @@ import ph_caret_down from '~icons/ph/caret-down';
 import ph_caret_left from '~icons/ph/caret-left';
 import ph_caret_right from '~icons/ph/caret-right';
 import ph_caret_up from '~icons/ph/caret-up';
+import ph_chart_bar from '~icons/ph/chart-bar';
 import ph_chat_text from '~icons/ph/chat-text';
 import ph_check from '~icons/ph/check';
 import ph_check_circle from '~icons/ph/check-circle';
@@ -127,6 +128,7 @@ import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
 import ph_shield from '~icons/ph/shield';
+import ph_shield_check from '~icons/ph/shield-check';
 import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
@@ -196,6 +198,7 @@ const icons: IconMap = {
 	'ph:caret-left': ph_caret_left,
 	'ph:caret-right': ph_caret_right,
 	'ph:caret-up': ph_caret_up,
+	'ph:chart-bar': ph_chart_bar,
 	'ph:chat-text': ph_chat_text,
 	'ph:check': ph_check,
 	'ph:check-circle': ph_check_circle,
@@ -292,6 +295,7 @@ const icons: IconMap = {
 	'ph:shapes': ph_shapes,
 	'ph:share-network': ph_share_network,
 	'ph:shield': ph_shield,
+	'ph:shield-check': ph_shield_check,
 	'ph:shuffle': ph_shuffle,
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,

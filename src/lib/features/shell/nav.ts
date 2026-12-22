@@ -16,6 +16,8 @@ export interface NavItem {
 		| '/history'
 		| '/scripts'
 		| '/library'
+		| '/workshop/categories'
+		| '/workshop/charts'
 		| '/workshop/updates'
 		| '/workshop/mine'
 		| '/build-script'
@@ -39,7 +41,8 @@ export interface NavItem {
 		| '/support'
 		| '/changelog'
 		| '/roadmap'
-		| '/privacy';
+		| '/privacy'
+		| '/terms';
 	label: MessageKey;
 	icon: IconSlot;
 }
@@ -85,6 +88,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		label: 'shell.navSectionWorkshop',
 		items: [
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
+			{
+				id: 'categories',
+				path: '/workshop/categories',
+				label: 'shell.navCategories',
+				icon: 'categories'
+			},
+			{ id: 'charts', path: '/workshop/charts', label: 'shell.navCharts', icon: 'charts' },
 			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
 			{ id: 'my-items', path: '/workshop/mine', label: 'shell.navMyItems', icon: 'publish' },
 			// Everything the user has saved or made (Trevor, 2026-10-16).
@@ -240,7 +250,8 @@ export const APP_ITEMS: readonly NavItem[] = [
 	{ id: 'support', path: '/support', label: 'shell.support', icon: 'support' },
 	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },
 	{ id: 'roadmap', path: '/roadmap', label: 'shell.roadmap', icon: 'forward' },
-	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' }
+	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' },
+	{ id: 'terms', path: '/terms', label: 'shell.terms', icon: 'glossary' }
 ];
 
 /** The item a page belongs to: its own path or anything under it. */
