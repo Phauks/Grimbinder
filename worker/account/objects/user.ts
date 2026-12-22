@@ -38,6 +38,9 @@ import { USER_TABLES } from './user-tables.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
 import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
 
+/** Names one document. */
+type DocKey = { kind: string; id: string };
+
 /** A row of `api_keys`, as listed. */
 type KeyRow = {
 	id: string;
@@ -684,10 +687,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	/**
-	 * The documents after `after`, up to about MAX_SYNC_BYTES of them, for "Download my data".
-	 * Empty once all have been read.
+	 * The documents after `after`, up to about MAX_SYNC_BYTES of them, for "Download my data":
+	 * their JSON, and the last one's key to go on from. Undefined once all have been read.
 	 */
-	async exportDocs(after?: { kind: string; id: string }): Promise<ProfileDoc[]> {
+	async exportDocs(after?: DocKey): Promise<{ json: string; last: DocKey } | undefined> {
 		const rows = this.sql.exec<DocRow>(
 			`SELECT kind, id, rev, updated_at, deleted, body FROM doc
 			 WHERE deleted = 0 AND (kind, id) > (?, ?) ORDER BY kind, id`,
@@ -701,7 +704,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			bytes += row.body?.length ?? 0;
 			if (bytes > MAX_SYNC_BYTES) break;
 		}
-		return docs;
+		const last = docs.at(-1);
+		return last && { json: JSON.stringify(docs), last: { kind: last.kind, id: last.id } };
 	}
 
 	/**

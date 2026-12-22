@@ -59,7 +59,15 @@ export async function handleFile(
 export function exportAccount(user: DurableObjectStub<AccountUser>, account: object): Response {
 	// Named and versioned, so Import can tell it apart and read older files (import-file.ts).
 	const head = JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, ...account });
-	return new Response(ReadableStream.from(exportParts(user, head)), {
+	const parts = exportParts(user, head);
+	const body = new ReadableStream<Uint8Array>({
+		async pull(out) {
+			const { done, value } = await parts.next();
+			if (done) out.close();
+			else out.enqueue(value);
+		}
+	});
+	return new Response(body, {
 		headers: {
 			'Content-Type': 'application/json',
 			'Cache-Control': 'no-store',
@@ -75,11 +83,11 @@ async function* exportParts(
 	const encoder = new TextEncoder();
 	yield encoder.encode(`${head.slice(0, -1)},"docs":[`);
 	let comma = '';
-	for (let docs = await user.exportDocs(); docs.length > 0;) {
-		yield encoder.encode(comma + JSON.stringify(docs).slice(1, -1));
+	let part = await user.exportDocs();
+	while (part) {
+		yield encoder.encode(comma + part.json.slice(1, -1));
 		comma = ',';
-		const { kind, id } = docs[docs.length - 1];
-		docs = await user.exportDocs({ kind, id });
+		part = await user.exportDocs(part.last);
 	}
 	yield encoder.encode('],"files":{');
 	comma = '';
