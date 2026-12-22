@@ -298,7 +298,8 @@ function boardLayout(layout: PublicSeatLayout): PublicSeatLayout | undefined {
 	};
 }
 
-function appearsDead(seat: Seat, characters: CharacterLookup | undefined): boolean {
+/** Whether the town sees the seat's player as dead. */
+export function appearsDead(seat: Seat, characters: CharacterLookup | undefined): boolean {
 	if (seat.dead) return true;
 	return (
 		characters !== undefined && seat.reminders.some((r) => registersAsDeadToken(r, characters))

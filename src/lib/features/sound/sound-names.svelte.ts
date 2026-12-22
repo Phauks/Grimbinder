@@ -2,6 +2,7 @@ import {
 	boardSound,
 	GAME_SOUNDS,
 	isMadeSound,
+	type MomentGroup,
 	type SoundMoment
 } from '#lib/core/sound/soundboard.ts';
 import { isPackSoundId, packSoundId } from '#lib/core/sound/sound-pack.ts';
@@ -34,6 +35,11 @@ export function soundOptions(withNone: boolean): { value: string; label: string 
 		value,
 		label: soundName(value)
 	}));
+}
+
+/** A group of moments' heading: whose they are, and who hears them. */
+export function momentGroupName(group: MomentGroup): string {
+	return t(`settings.momentGroup.${group}`);
 }
 
 /** A moment's name, as its row is labelled. */
