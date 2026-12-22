@@ -23,7 +23,7 @@ import {
 } from './account/objects.ts';
 import { localReports, ReportBox, type ReportBoxEnv } from './report-box.ts';
 import { localShare, SharedScript, type ShareEnv } from './share.ts';
-import type { DataCall, DataKind } from './shared-data.ts';
+import type { DataAnswer, DataCall, DataKind } from './shared-data.ts';
 import * as copies from './copies/copies.ts';
 import type { RestoreRequest } from '../src/lib/features/account/admin-copies-protocol.ts';
 import { FriendBook } from './friends/book.ts';
@@ -111,6 +111,19 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 			(...args: unknown[]) => Promise<unknown>
 		>;
 		return stub[method](...args);
+	}
+
+	/** Several calls at once, each answered or refused on its own (shared-data.ts `send`). */
+	async callAll(requests: DataCall[]): Promise<DataAnswer[]> {
+		return Promise.all(
+			requests.map(async (request): Promise<DataAnswer> => {
+				try {
+					return { ok: true, value: await this.call(request) };
+				} catch (error) {
+					return { ok: false, error };
+				}
+			})
+		);
 	}
 
 	listCopies() {

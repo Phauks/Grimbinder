@@ -6,6 +6,7 @@ import { boardSeat, putReminder } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 import { pickExecuted, startExecution, toDayOne } from './execution.ts';
 import { closePane, openPane, paneDay } from './players.ts';
+import { leaveChecklist, walkName, walkNext, walkThrough } from './night-step.ts';
 
 /**
  * Werewolf as a second game (Trevor, 2026-12-17: "Begin move to implement as alt game type"):
@@ -350,4 +351,32 @@ test('the Doppelganger is offered the role of the player they chose once that pl
 	await expect(boardSeat(page, 2)).toHaveAttribute('aria-label', /Werewolf/);
 	// A Werewolf still lives, so the game goes on.
 	await expect(page.getByRole('alertdialog', { name: 'End game?' })).toBeHidden();
+});
+
+/**
+ * Every Werewolf role chooses the night's player with the others, so the step is there though
+ * nobody was dealt a plain Werewolf (the same rulebook, Lone Wolf: "wakes with them every night
+ * to choose a victim").
+ */
+test('a Wolf Cub and a Lone Wolf wake together as the Werewolves', async ({ page }) => {
+	await castGame(page, ['Wolf Cub', 'Lone Wolf', 'Seer']);
+	await page
+		.getByRole('list', { name: 'Reminder bank' })
+		.locator('..')
+		.getByRole('button', { name: 'Start game', exact: true })
+		.tap();
+	const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
+	await expect(walkThrough(page).or(ask)).toBeVisible();
+	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await leaveChecklist(page);
+	for (let i = 0; i < 5 && (await walkName(page).textContent()) !== 'Werewolf'; i++)
+		await walkNext(page).tap();
+	await expect(walkName(page)).toHaveText('Werewolf');
+	await expect(walkThrough(page)).toContainText('Seat 1');
+	await expect(walkThrough(page)).toContainText('Seat 2');
+	await page.screenshot({ path: `test-results/shared-wolves-${test.info().project.name}.png` });
+	// Their Dead reminder is in the bank and marks the player dead at once, as a Werewolf's does.
+	await putReminder(page, 'Dead', 5);
+	await expect(boardSeat(page, 5)).toHaveAttribute('aria-label', /dead/);
+	await page.screenshot({ path: `test-results/shared-kill-${test.info().project.name}.png` });
 });

@@ -851,7 +851,7 @@
 				{
 					"probe": "night.steps",
 					"night": "other",
-					"is": ["dusk", "bodyguard", "lonewolf", "werewolf", "seer", "dawn"]
+					"is": ["dusk", "bodyguard", "werewolf", "seer", "dawn"]
 				}
 			]
 		},
@@ -1931,7 +1931,18 @@
 					"includes": {
 						"reason": "registers",
 						"target": "@3",
-						"characterIds": ["werewolf", "wolfcub", "lonewolf"]
+						"characterIds": [
+							"werewolf",
+							"wolfcub",
+							"lonewolf",
+							"wolfman",
+							"dreamwolf",
+							"bigbadwolf",
+							"whitewolf",
+							"fruitbrute",
+							"blackwolf",
+							"direwolf"
+						]
 					}
 				}
 			]
@@ -2129,6 +2140,409 @@
 						"into": "demon",
 						"characterId": "werewolf"
 					}
+				}
+			]
+		},
+		{
+			"name": "the Werewolves still choose a player when only another Werewolf role was dealt",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lone Wolf",
+			"quote": "The Lone Wolf counts as a Werewolf and wakes with them every night to choose a victim.",
+			"cast": ["lonewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 0,
+					"night": "other",
+					"is": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 2,
+					"night": "other",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "with no plain Werewolf dealt, the Werewolves' tokens still mark their choices",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lone Wolf",
+			"quote": "The Lone Wolf counts as a Werewolf and wakes with them every night to choose a victim.",
+			"cast": [
+				"lonewolf",
+				"wolfcub",
+				"seer",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"reminder": [3, "werewolf", "Dead"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "werewolf", "Two Kills"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "nightKill",
+					"seat": 0,
+					"character": "werewolf",
+					"matches": {
+						"max": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "the Wolf Man wakes with the Werewolves, and the Seer sees a Villager",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Wolf Man",
+			"quote": "The exact opposite of a lycan.",
+			"cast": ["wolfman", "seer", "werewolf", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "wokeTonight",
+					"seat": 0,
+					"night": "other",
+					"is": true
+				},
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "seer",
+					"includes": {
+						"seats": ["@0"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "the Dream Wolf sleeps until another Werewolf dies",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Dream Wolf",
+			"quote": "If a werewolf dies, you replace them (you're not allowed to wake up until a werewolf dies.)",
+			"cast": [
+				"werewolf",
+				"dreamwolf",
+				"wolfcub",
+				"seer",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "wokeTonight",
+					"seat": 1,
+					"night": "other",
+					"is": false
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 1,
+					"night": "other",
+					"is": false
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 1,
+					"night": "other",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "a lone Dream Wolf wakes once the other Werewolf is dead",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Dream Wolf",
+			"quote": "If a werewolf dies, you replace them (you're not allowed to wake up until a werewolf dies.)",
+			"cast": ["wolfcub", "dreamwolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 0
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "wolfcub", "dreamwolf", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Big Bad Wolf may kill both players beside them, once the Leprechaun has chosen",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Big Bad Wolf",
+			"quote": "If the werewolves target is beside you, you can kill any combination of your adjacent players.",
+			"cast": [
+				"werewolf",
+				"bigbadwolf",
+				"leprechaun",
+				"seer",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "leprechaun", "bigbadwolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [1, 2, null, null, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the White Wolf also wakes alone after the first night",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), White Wolf",
+			"quote": "Every other night, wake up alone as well as with the wolves, and kill anyone.",
+			"cast": ["werewolf", "whitewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "whitewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the White Wolf only wins as the last player alive",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), White Wolf",
+			"quote": "Wakes up every night with the werewolves.",
+			"cast": ["whitewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@0"]
+				}
+			]
+		},
+		{
+			"name": "the Fruit Brute with No Appetite kills nobody",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Fruit Brute",
+			"quote": "If you are the last wolf left alive, you lose your appetite and cannot feed,",
+			"cast": ["fruitbrute", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "nightKill",
+					"seat": 0,
+					"character": "werewolf",
+					"matches": {
+						"max": 1
+					}
+				},
+				{
+					"reminder": [0, "fruitbrute", "No Appetite"]
+				},
+				{
+					"probe": "nightKill",
+					"seat": 0,
+					"character": "werewolf",
+					"matches": {
+						"max": 0
+					}
+				}
+			]
+		},
+		{
+			"name": "a player the Black Wolf silenced can't speak",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Black Wolf",
+			"quote": "A spell caster and a werewolf combined.",
+			"cast": ["blackwolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "blackwolf", "seer", "dawn"]
+				},
+				{
+					"reminder": [2, "blackwolf", "Silenced"]
+				},
+				{
+					"probe": "keptFrom",
+					"seat": 2,
+					"is": ["speaking"]
+				}
+			]
+		},
+		{
+			"name": "the Dire Wolf dies with their companion, who does not die with them",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Dire Wolf",
+			"quote": "You die if they die, but if you die they don't die.",
+			"cast": ["direwolf", "seer", "villager", "villager", "villager", "werewolf"],
+			"steps": [
+				{
+					"reminder": [1, "direwolf", "Companion"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [0], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "the companion lives on when the Dire Wolf dies",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Dire Wolf",
+			"quote": "You die if they die, but if you die they don't die.",
+			"cast": ["direwolf", "seer", "villager", "villager", "villager", "werewolf"],
+			"steps": [
+				{
+					"reminder": [1, "direwolf", "Companion"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "Nostradamus wins alone when alive and right about the winning team",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Nostradamus",
+			"quote": "If that team wins AND you are alive at the end of the game, you get a solo win.",
+			"cast": ["werewolf", "nostradamus", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [1, "nostradamus", "Werewolves Win"]
+				},
+				{
+					"probe": "ownWinners",
+					"winner": "evil",
+					"is": ["@1"]
+				},
+				{
+					"probe": "ownWinners",
+					"winner": "good",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"winner": "evil",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "a Nostradamus who was wrong still wins with the Villagers",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Nostradamus",
+			"quote": "For the rest of the game you are a villager.",
+			"cast": ["werewolf", "nostradamus", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [1, "nostradamus", "Werewolves Win"]
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@1", "@2", "@3", "@4", "@5"]
+				}
+			]
+		},
+		{
+			"name": "the Bogeyman wins once everyone else who wakes at night is dead",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Bogeyman",
+			"quote": "You win if all the night-active players are dead.",
+			"cast": ["wolfcub", "bogeyman", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				}
+			]
+		},
+		{
+			"name": "the Bogeyman is asked right after the Werewolves",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Bogeyman",
+			"quote": "If the wolves can't decide who to kill, you'll do it for them.",
+			"cast": ["werewolf", "bogeyman", "leprechaun", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "bogeyman", "leprechaun", "seer", "dawn"]
 				}
 			]
 		}

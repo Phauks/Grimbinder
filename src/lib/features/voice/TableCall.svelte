@@ -20,7 +20,7 @@
 	const faces = $derived(call?.on ? callFaces(facesOf(call), false) : []);
 </script>
 
-{#if call && (call.on || gameCall?.holdsSwitches)}
+{#if call && (call.reachable || gameCall?.holdsSwitches)}
 	<div class="table-call" data-testid="table-call">
 		{#if gameCall?.holdsSwitches}<CallSwitch {call} row />{/if}
 		{#if call.on}
@@ -37,6 +37,8 @@
 				<li><OwnFace {call} face={ownFace(facesOf(call))} /></li>
 			</ul>
 			<span class="yours"><CallControls {call} /><CallSetupButton /></span>
+		{:else if call.discord}
+			<span class="yours"><CallControls {call} /></span>
 		{/if}
 	</div>
 {/if}

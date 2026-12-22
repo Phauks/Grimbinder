@@ -12,6 +12,7 @@ import {
 	type ChatMessage,
 	type Reaction
 } from './room-chat.ts';
+import { discordLink } from './call-link.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
@@ -78,6 +79,8 @@ export type VoiceClientMessage =
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
+	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
+	| { type: 'voice-discord'; link?: string }
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
@@ -171,6 +174,8 @@ export type VoiceServerMessage =
 			noVoice?: true;
 			noVideo?: true;
 			noChat?: true;
+			/** The room's call is on Discord, at this link: a button on every phone. */
+			discord?: string;
 			/** What this device may not send, as a spectator who only listens or watches. */
 			cantSend?: MediaKind[];
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
@@ -222,6 +227,7 @@ const CLIENT_TYPES = new Set([
 	'voice-mic',
 	'voice-mirror',
 	'voice-on',
+	'voice-discord',
 	'voice-phase',
 	'voice-open-room',
 	'voice-close-room',
@@ -441,6 +447,11 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return m.kind === 'audio' || m.kind === 'video' || m.kind === 'chat'
 				? { type: 'voice-on', on: m.on, kind: m.kind }
 				: null;
+		case 'voice-discord': {
+			if (m.link === undefined) return { type: 'voice-discord' };
+			const link = discordLink(m.link);
+			return link ? { type: 'voice-discord', link } : null;
+		}
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
 		case 'voice-caption-words':

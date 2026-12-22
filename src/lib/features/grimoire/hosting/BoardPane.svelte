@@ -101,7 +101,7 @@
 		onChoose={(chosen) => sidePane.choose(chosen)}
 		locked={hidden}
 		foot={gameCall?.captioned ? captions : undefined}
-		barMiddle={!watching && gameCall?.call?.on ? callButtons : undefined}
+		barMiddle={!watching && gameCall?.call?.reachable ? callButtons : undefined}
 		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
 	>
 </div>

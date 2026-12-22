@@ -10,7 +10,7 @@ import { rulesFor } from '#lib/core/rules/rules-for.ts';
  * ups ... if duplicate characters", e.g. Village Idiots; picked "Build as shown" 2026-11-13).
  * Each copy has its own id, so it is ticked on its own, and its own seat, so its answers and
  * its band (the seat and its alignment) are that player's. Not for a character whose players
- * share one step (`oneNightStep`: Legion), one whose step wakes the players it marks, or a step
+ * share one step (`oneNightStep`: Legion; `typeNightStep`: Ultimate Werewolf's Werewolves), one whose step wakes the players it marks, or a step
  * already for one seat (a changed character's, a second wake, a pretended character's).
  */
 export function withCopySteps<T extends NightStep>(
@@ -20,6 +20,7 @@ export function withCopySteps<T extends NightStep>(
 ): (T | NightStep)[] {
 	return steps.flatMap((step): (T | NightStep)[] => {
 		const character = step.character;
+		const rules = character && rulesFor(game, character.id, characters);
 		if (
 			step.kind !== 'character' ||
 			!character ||
@@ -28,7 +29,8 @@ export function withCopySteps<T extends NightStep>(
 			step.pretend ||
 			step.gained ||
 			step.storytellerAbility ||
-			rulesFor(game, character.id, characters)?.oneNightStep ||
+			rules?.oneNightStep ||
+			rules?.typeNightStep ||
 			wakesMarked(game, character.id, characters)
 		)
 			return [step];

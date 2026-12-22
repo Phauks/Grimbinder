@@ -10,12 +10,13 @@ import { keepsAbilityWhenDead } from '#lib/core/rules/abilities/dead-characters.
 import { livesWhileDead } from '#lib/core/rules/game-end/game-end-helpers.ts';
 import { actsTonight } from './night-order.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
+import { typeStepsOf } from './type-step.ts';
 import { wakeConditionMet } from './wakes-when.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
 /**
  * Whether `seatId` woke tonight by their own ability, for the Chambermaid: their character
- * has a step tonight, they still have their ability (alive, kept by another's token, or
+ * has a step tonight (its own, or one its type shares, `typeNightStep`), they still have their ability (alive, kept by another's token, or
  * living on by their own), and its own condition for waking holds (`wakesWhen`: a used
  * Seamstress no longer wakes). A player woken to be asked counts though they decline. A step
  * the Storyteller runs alone tonight (`staysAsleep`: the Gossip's kill) is no waking, nor is
@@ -30,7 +31,14 @@ export function wokeTonight(
 ): boolean {
 	const id = trueCharacter(game, seatId, characters);
 	const character = id === undefined ? undefined : characters.get(id);
-	if (id === undefined || !character || !actsTonight(character, night)) return false;
+	if (id === undefined || !character) return false;
+	const acts =
+		actsTonight(character, night) ||
+		typeStepsOf(game, seatId, characters).some((shared) => {
+			const c = characters.get(shared);
+			return !!c && actsTonight(c, night);
+		});
+	if (!acts) return false;
 	if (
 		game.seats[seatId].dead &&
 		!keepsAbilityWhenDead(game, seatId, characters) &&

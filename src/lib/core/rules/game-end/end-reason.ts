@@ -13,6 +13,7 @@ import { aliveForEnd, aliveNonTravellers, carrying } from './game-end-helpers.ts
 import { gameEnds, type GameEnd, type GameEndOptions } from './game-end.ts';
 import { linkedTeams, teamPlayedFor } from './linked-team.ts';
 import { isExecution } from '#lib/core/rules/abilities/death-causes.ts';
+import { wakesOtherNights } from '#lib/core/rules/night/type-step.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
 /** `demon-dead` is the Demon's execution (saved under its first name, so old games still read). */
@@ -136,9 +137,10 @@ export function joinsWinners(game: Game, characters: CharacterLookup, winner: Al
 /**
  * The players who win on their own as the game stands (`gameEnd.winsAlone`), whichever team
  * won: Ultimate Werewolf's Tanner once dead. In seating order. Asked once the game is over.
- * Not a player who left for a linked team (`linkedTeams`): they win only with that.
+ * Not a player who left for a linked team (`linkedTeams`): they win only with that. `winner` is
+ * the team that won, for a player who predicted it (`predicts`).
  */
-export function ownWinners(game: Game, characters: CharacterLookup): SeatId[] {
+export function ownWinners(game: Game, characters: CharacterLookup, winner?: Alignment): SeatId[] {
 	const linked = new Set(linkedTeams(game, characters).flatMap((t) => t.seats));
 	return game.seating.filter((seatId) => {
 		const characterId = trueCharacter(game, seatId, characters);
@@ -153,6 +155,14 @@ export function ownWinners(game: Game, characters: CharacterLookup): SeatId[] {
 			const barred: readonly string[] = rule.noneAlive;
 			if (others.some((id) => barred.includes(typeOf(game, id, characters) ?? ''))) return false;
 		}
+		if (rule.noneWaking && others.some((id) => wakesOtherNights(game, id, characters)))
+			return false;
+		if (rule.predicts) {
+			const named = Object.entries(rule.predicts).filter(([label]) =>
+				carrying(game, characterId, label).includes(seatId)
+			);
+			if (winner === undefined || !named.some(([, team]) => team === winner)) return false;
+		}
 		if (rule.token && rule.marked) {
 			const marked = carrying(game, characterId, rule.token);
 			if (rule.marked === 'all-living') return others.every((id) => marked.includes(id));
@@ -165,7 +175,7 @@ export function ownWinners(game: Game, characters: CharacterLookup): SeatId[] {
 
 /**
  * Whether this player won a game `winner` won: named among `alsoWon`, or on that team, unless
- * their character only ever wins on its own (`gameEnd.winsAlone`).
+ * their character only ever wins on its own (`gameEnd.winsAlone` without `orWithTeam`).
  */
 export function playerWon(
 	game: Game,
@@ -178,7 +188,7 @@ export function playerWon(
 	const team = teamPlayedFor(game, seatId, characters);
 	if (team !== alignmentOf(game, seatId)) return team === winner;
 	const rules = winRules(game, seatId, characters);
-	if (rules?.winsAlone) return false;
+	if (rules?.winsAlone && !rules.winsAlone.orWithTeam) return false;
 	return rules?.alwaysWinsWith === winner || team === winner;
 }
 

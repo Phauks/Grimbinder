@@ -281,6 +281,12 @@
 				play off deletes these too.
 			</li>
 			<li>
+				If the room's call is on Discord instead, the room holds the Discord link and gives it to
+				everyone in the room. The app connects to Discord only when you open the link, and what
+				happens there is up to Discord. Bringing the call back to the app, or closing the room,
+				deletes the link.
+			</li>
+			<li>
 				Our server limits how fast one person can send chat messages; it keeps the recent times in
 				memory only.
 			</li>

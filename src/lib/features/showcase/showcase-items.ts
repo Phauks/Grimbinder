@@ -455,6 +455,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
+				// A game of elections, changed on its own board in the Game designer.
+				id: 'election-designer',
+				icon: 'nominator',
+				title: 'showcase.electionDesigner',
+				line: 'showcase.electionDesignerLine',
+				target: { page: '/build-mode' }
+			},
+			{
 				// A game's own tests, run in the Game designer (M100).
 				id: 'game-tests',
 				icon: 'check',

@@ -3,7 +3,8 @@
  *
  * Another account is reached only by its exact username, never listed or searched by part
  * of a name. After that, the app names it by its id, and every action checks the id is
- * already on this account's book, so an id alone can't be used to reach anyone.
+ * already on this account's book, so an id alone can't be used to reach anyone. Block also takes
+ * a username, whose profile anyone can open.
  */
 import {
 	friendActionApi,
@@ -19,7 +20,8 @@ import {
 	type SeatFriendState,
 	type FriendAccount,
 	type FriendsResponse,
-	type RequestResponse
+	type RequestResponse,
+	type WaitingCounts
 } from '../../src/lib/features/friends/friends-protocol.ts';
 import {
 	normaliseUsername,
@@ -35,7 +37,7 @@ import type { Room } from '../room.ts';
 import type { GamePlayer } from '../../src/lib/features/friends/friend-rules.ts';
 import type { BookEntry, FriendBook, RecentEntry } from './book.ts';
 import type { FriendGroup } from './group.ts';
-import { handleGroups, leaveGroups } from './groups.ts';
+import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
 import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
@@ -95,7 +97,7 @@ export async function describe(env: FriendsEnv, entries: BookEntry[]): Promise<F
 export async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResponse> {
 	const mine = friendBook(env, accountId);
 	const book = await mine.contents(Date.now());
-	const [friends, incoming, outgoing, blocked, recent, invites, presence, showPresence] =
+	const [friends, incoming, outgoing, blocked, recent, invites, presence, showPresence, counts] =
 		await Promise.all([
 			describe(env, book.friends),
 			describe(env, book.incoming),
@@ -104,7 +106,8 @@ export async function contents(env: FriendsEnv, accountId: string): Promise<Frie
 			recentPlayers(env, accountId, book),
 			friendInvites(env, accountId),
 			friendsPresence(env, book.friends),
-			showsPresence(env, accountId)
+			showsPresence(env, accountId),
+			waitingCounts(env, accountId)
 		]);
 	// Rows for accounts deleted since go, so nothing is kept about them.
 	const shown = new Set([...friends, ...incoming, ...outgoing, ...blocked].map(({ id }) => id));
@@ -119,8 +122,18 @@ export async function contents(env: FriendsEnv, accountId: string): Promise<Frie
 		recent,
 		invites,
 		presence,
-		showPresence
+		showPresence,
+		counts
 	};
+}
+
+/** What else waits for an answer, for the menu's counts: the lists themselves load with their pages. */
+async function waitingCounts(env: FriendsEnv, accountId: string): Promise<WaitingCounts> {
+	const [scripts, groupRequests] = await Promise.all([
+		friendBook(env, accountId).inbox(),
+		requestsToAnswer(env, accountId)
+	]);
+	return { scripts: scripts.length, groupRequests };
 }
 
 /**
@@ -394,8 +407,22 @@ export async function handleFriends(
 
 	const action = path.slice(FRIENDS_API.length + 1);
 	if (method === 'POST' && isFriendAction(action) && path === friendActionApi(action)) {
-		const other = (await readBody(request))?.id;
-		if (typeof other !== 'string' || !(await friendBook(env, accountId).knows(other))) {
+		const body = await readBody(request);
+		if (action === 'block' && body?.username !== undefined) {
+			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
+				return fail(429, 'Too many tries. Wait a minute and try again.');
+			}
+			const username = normaliseUsername(body.username);
+			const named = username && (await nameStub(env, usernameKey(username)).holder());
+			if (!named || named === accountId) return fail(404, 'Not found');
+			await act(env, accountId, action, named);
+			return json(await contents(env, accountId));
+		}
+		const other = body?.id;
+		if (typeof other !== 'string') return fail(404, 'Not found');
+		const mine = friendBook(env, accountId);
+		// Someone from Recent players can be blocked with nothing else between you.
+		if (!(await mine.knows(other)) && !(action === 'block' && (await mine.playedWith(other)))) {
 			return fail(404, 'Not found');
 		}
 		await act(env, accountId, action, other);
