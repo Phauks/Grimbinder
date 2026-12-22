@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Alignment } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { trueCharacter, type SeatId } from '#lib/core/model/index.ts';
 	import {
 		detectedEndReason,
@@ -53,13 +55,13 @@
 	});
 
 	/** A Winner option: a team, or a team and one player who wins with it too (`team:seatId`). */
-	const TEAMS: Alignment[] = ['good', 'evil'];
+	const teams = $derived(rulesetOf(game.script).alignments.map((a) => a.id));
 	const winners = $derived([
-		...TEAMS.flatMap((team) => [
-			{ value: team as string, label: team === 'good' ? 'Good' : 'Evil' },
+		...teams.flatMap((team) => [
+			{ value: team, label: alignmentLabel(team) },
 			...joinsWinners(game, characters, team).map((id) => ({
 				value: `${team}:${id}`,
-				label: team === 'good' ? 'Good' : 'Evil'
+				label: alignmentLabel(team)
 			}))
 		]),
 		{ value: 'none', label: 'Not recorded' }
@@ -69,7 +71,7 @@
 	);
 	function pickWinner(value: string) {
 		const [team, seatId] = value.split(':');
-		winner = team === 'good' || team === 'evil' ? team : undefined;
+		winner = team && teams.includes(team) ? team : undefined;
 		alsoWon = winner && seatId ? [seatId as SeatId] : [];
 	}
 
@@ -85,10 +87,10 @@
 	);
 </script>
 
-<!-- Good and Evil in their team colours (Trevor, 2026-11-01). -->
+<!-- Each team in its colour (Trevor, 2026-11-01), every team the game has (2026-12-22). -->
 {#snippet winnerLabel(option: { value: string; label: string })}
 	{@const [team, joined] = option.value.split(':') as [string, SeatId | undefined]}
-	{#if team === 'good' || team === 'evil'}
+	{#if teams.includes(team)}
 		<span class="winner"
 			><AlignmentPill alignment={team} text={option.label} />{#if joined}{@const as = trueCharacter(
 					game,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
@@ -608,13 +609,7 @@
 	};
 	// Reopening puts it back in Join game.
 	let reopenOpen = $state(false);
-	const endedText = $derived(
-		ended?.winner === 'good'
-			? 'Good won'
-			: ended?.winner === 'evil'
-				? 'Evil won'
-				: 'Winner not recorded'
-	);
+	const endedText = $derived(winnerText(ended?.winner));
 	/** Share grim (R5) while the room is connected, and changing or stopping it (2026-11-16). */
 	const shareGrim = $derived(
 		!watching && roomHost().status === 'open' && roomHost().ended?.gameId === game.gameId

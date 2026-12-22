@@ -9,6 +9,7 @@
  * Election games are data (core/elections), so their names and teams come from their files; only
  * their screens are named here.
  */
+import type { TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
 import { electionRules } from '#lib/core/elections/rules.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
@@ -25,11 +26,11 @@ export const FAMILY_CATEGORY: Readonly<Record<TableFamily, PlainMessageKey>> = {
 	party: 'modes.game.partyGames'
 };
 
-/** A team in its game's words, in the good or evil colour when it is one of those sides. */
+/** A team in its game's words, in its colour when it has one. */
 export interface TableTeam {
 	id: string;
 	name: string;
-	side?: 'good' | 'evil';
+	side?: TeamTone;
 }
 
 export interface TableGame {

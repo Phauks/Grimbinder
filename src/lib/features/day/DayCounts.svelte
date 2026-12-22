@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { alignmentWord } from '#lib/features/reference/game-words.svelte.ts';
+	import type { Alignment } from '#lib/core/data/index.ts';
+	import {
+		alignmentWord,
+		gameRuleset,
+		gameTeamTone
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import {
 		blockThreshold,
 		deadVote,
@@ -35,12 +40,13 @@
 	const teams = $derived(livingByTeam(g));
 	const ghostVotes = $derived(ghostVotesLeft(g, game.characters));
 	const aliveLabel = $derived(t('day.aliveLabel', { count: teams.alive, total: g.seating.length }));
-	const goodLabel = $derived(
-		t('day.teamLabel', { count: teams.good, team: alignmentWord('good') })
-	);
-	const evilLabel = $derived(
-		t('day.teamLabel', { count: teams.evil, team: alignmentWord('evil') })
-	);
+	const teamLabel = (team: Alignment) =>
+		t('day.teamLabel', { count: teams[team] ?? 0, team: alignmentWord(team) });
+	/**
+	 * The game's teams when it has more than good and evil's two halves (Trevor, 2026-12-22:
+	 * the alive counts include every team), as Ultimate Werewolf's Vampires.
+	 */
+	const many = $derived(gameRuleset().alignments.length > 2 ? gameRuleset().alignments : []);
 	const ghostLabel = $derived(t('day.ghostVotesLabel', { count: ghostVotes }));
 	/** Players to exile a Traveller, while a living one is in play (Trevor, 2026-10-28). */
 	const exile = $derived(exileThreshold(g, game.characters));
@@ -85,33 +91,58 @@
 	     on its blue half, living of all in the middle, evil on its red half (Trevor, 2026-11-17, "B
 	     Folded into living"; 2026-11-18: "we had a previous box which was like 10/12", with no
 	     heart); each part still its own tap. -->
-	<span class="teams">
-		<CountBadge
-			kind="good"
-			pressed={marked('good')}
-			label={goodLabel}
-			testid="alive-good"
-			onclick={() => openCount('good', goodLabel)}>{teams.good}</CountBadge
-		>
-		<CountBadge
-			kind="alive"
-			pressed={marked('alive')}
-			label={aliveLabel}
-			testid="alive-count"
-			onclick={() => openCount('alive', aliveLabel)}
-			>{t('day.aliveBadge', {
-				count: teams.alive,
-				total: g.seating.length
-			})}</CountBadge
-		>
-		<CountBadge
-			kind="evil"
-			pressed={marked('evil')}
-			label={evilLabel}
-			testid="alive-evil"
-			onclick={() => openCount('evil', evilLabel)}>{teams.evil}</CountBadge
-		>
-	</span>
+	{#if many.length > 0}
+		<!-- With a third team, one segment for all and one for each team, in its colour. -->
+		<span class="segments">
+			<CountBadge
+				kind="alive"
+				pressed={marked('alive')}
+				label={aliveLabel}
+				testid="alive-count"
+				onclick={() => openCount('alive', aliveLabel)}
+				>{t('day.aliveBadge', { count: teams.alive, total: g.seating.length })}</CountBadge
+			>
+			{#each many as team (team.id)}
+				<CountBadge
+					kind="team"
+					tone={gameTeamTone(team.id)}
+					pressed={marked(`team:${team.id}`)}
+					label={teamLabel(team.id)}
+					testid="alive-{team.id}"
+					onclick={() => openCount(`team:${team.id}`, teamLabel(team.id))}
+					>{teams[team.id] ?? 0}</CountBadge
+				>
+			{/each}
+		</span>
+	{:else}
+		<span class="teams">
+			<CountBadge
+				kind="good"
+				pressed={marked('team:good')}
+				label={teamLabel('good')}
+				testid="alive-good"
+				onclick={() => openCount('team:good', teamLabel('good'))}>{teams.good}</CountBadge
+			>
+			<CountBadge
+				kind="alive"
+				pressed={marked('alive')}
+				label={aliveLabel}
+				testid="alive-count"
+				onclick={() => openCount('alive', aliveLabel)}
+				>{t('day.aliveBadge', {
+					count: teams.alive,
+					total: g.seating.length
+				})}</CountBadge
+			>
+			<CountBadge
+				kind="evil"
+				pressed={marked('team:evil')}
+				label={teamLabel('evil')}
+				testid="alive-evil"
+				onclick={() => openCount('team:evil', teamLabel('evil'))}>{teams.evil}</CountBadge
+			>
+		</span>
+	{/if}
 	<!-- None in a game whose dead don't vote (Werewolf, Trevor 2026-12-17). -->
 	{#if deadVote(g)}
 		<CountBadge
@@ -204,6 +235,32 @@
 		flex: none;
 		padding: 0 var(--space-1);
 	}
+	/* One pill cut into segments, each its own tap; the ends round with the pill. */
+	.segments {
+		display: flex;
+		flex: 1 1 auto;
+		min-width: 0;
+		min-height: var(--tap-target);
+	}
+	.segments > :global(.badge) {
+		flex: 1 1 0;
+		border-width: 0;
+		border-radius: 0;
+	}
+	.segments > :global(.badge.alive) {
+		flex: 1 0 auto;
+		background: var(--surface-selected);
+		color: var(--on-surface);
+	}
+	.segments > :global(.badge:first-child) {
+		border-start-start-radius: var(--radius-full);
+		border-end-start-radius: var(--radius-full);
+		padding-inline-start: var(--space-2);
+	}
+	.segments > :global(.badge:last-child) {
+		border-start-end-radius: var(--radius-full);
+		border-end-end-radius: var(--radius-full);
+	}
 	.counts {
 		container-type: inline-size;
 		display: flex;
@@ -219,12 +276,14 @@
 		font-size: 0.8rem;
 	}
 	.counts[data-compact] > :global(.badge),
-	.counts[data-compact] > .teams > :global(.badge) {
+	.counts[data-compact] > .teams > :global(.badge),
+	.counts[data-compact] > .segments > :global(.badge) {
 		flex: none;
 		font-size: inherit;
 		padding: 0 var(--space-2);
 	}
-	.counts[data-compact] > .teams {
+	.counts[data-compact] > .teams,
+	.counts[data-compact] > .segments {
 		flex: none;
 	}
 </style>

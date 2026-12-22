@@ -510,6 +510,7 @@ export const modes = {
 	'modes.field.types.nightKill': 'Kills at night',
 	'modes.field.alignments.id': 'Alignment id',
 	'modes.field.alignments.name': 'Shown as',
+	'modes.field.alignments.colour': 'Colour',
 	'modes.field.alignments.informed': 'Learn each other',
 	'modes.field.alignments.informedFrom': 'Learn each other from this many players',
 	'modes.field.alignments.win': 'Wins when',

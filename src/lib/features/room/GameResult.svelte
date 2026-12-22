@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { defaultAlignment, type Character } from '#lib/core/data/index.ts';
+	import { startsOn } from '#lib/features/reference/game-words.svelte.ts';
+	import { type Character } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -51,9 +52,7 @@
 			officialData.current?.characters.find((c) => c.id === characterId)
 		);
 	});
-	const alignment = $derived(
-		end?.alignment ?? (character ? defaultAlignment(character.type) : undefined)
-	);
+	const alignment = $derived(end?.alignment ?? (character ? startsOn(character) : undefined));
 	const won = $derived(!!alignment && alignment === winner);
 	const url = $derived(result && id ? `${location.origin}${recapPagePath(id)}` : undefined);
 	const text = $derived.by(() => {

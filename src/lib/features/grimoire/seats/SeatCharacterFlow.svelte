@@ -9,6 +9,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 	import { charactersInPlay, trueCharacter, type SeatId } from '#lib/core/model/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesOf } from '#lib/core/data/rules/index.ts';
 	import { abilityGivers } from '#lib/core/rules/abilities/gained-abilities.ts';
 	import { barredAbilities, jinxedPartners } from '#lib/core/rules/jinxes/jinxes.ts';
@@ -47,6 +49,9 @@
 	const number = $derived(seatId === undefined ? 0 : game.seating.indexOf(seatId) + 1);
 	const character = $derived(seat?.characterId ? characters.get(seat.characterId) : undefined);
 	const title = $derived(seat ? (seat.playerName ?? t('common.seat', { number })) : '');
+
+	/** The game's teams, every one a seat may be on. */
+	const teams = $derived(rulesetOf(game.script).alignments.map((a) => a.id));
 
 	let pickerOpen = $state(false);
 	let alignmentFor = $state<CharacterId | undefined>();
@@ -284,6 +289,20 @@
 			<!-- Often chosen later: the night order asks for it first (Trevor, 2026-10-16). -->
 			<Button variant="quiet" onclick={() => pickAlignment(undefined)}>Decide later</Button>
 		</div>
+	{:else if teams.length > 2}
+		<!-- More than two teams: each other team is a button (Trevor, 2026-12-22). -->
+		<ChangeList>
+			<dt>Now</dt>
+			<dd>
+				<SeatBadge {game} {characters} {seatId} /> is <AlignmentPill alignment={seat?.alignment} />
+			</dd>
+			<dt>Becomes</dt>
+			<dd class="choices becomes">
+				{#each teams.filter((team) => team !== seat?.alignment) as team (team)}
+					<Button onclick={() => pickAlignment(team)}><AlignmentPill alignment={team} /></Button>
+				{/each}
+			</dd>
+		</ChangeList>
 	{:else}
 		{@const next = seat?.alignment === 'evil' ? 'good' : 'evil'}
 		<ChangeList>
@@ -300,8 +319,8 @@
 		</ChangeList>
 		<div class="choices">
 			{#if seat?.alignment === undefined}
-				<Button onclick={() => pickAlignment('good')}>Good</Button>
-				<Button onclick={() => pickAlignment('evil')}>Evil</Button>
+				<Button onclick={() => pickAlignment('good')}>{alignmentLabel('good')}</Button>
+				<Button onclick={() => pickAlignment('evil')}>{alignmentLabel('evil')}</Button>
 			{:else}
 				<ModalActions
 					onCancel={() => (alignmentOpen = false)}
@@ -341,5 +360,8 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		margin-top: var(--space-3);
+	}
+	.choices.becomes {
+		margin-top: 0;
 	}
 </style>

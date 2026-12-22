@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
+	import { teamWinsText } from '#lib/features/reference/game-words.svelte.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
 	import { untrack } from 'svelte';
@@ -121,8 +122,6 @@
 	/** The character a seat is shown as: its true character, else the one on its token. */
 	const shownAs = (id: SeatId): CharacterId | undefined =>
 		trueCharacter(game, id, characters) ?? game.seats[id]?.characterId;
-
-	const teamText = (team: Alignment) => (team === 'good' ? 'Good wins' : 'Evil wins');
 </script>
 
 {#snippet seat(id: SeatId, characterId?: CharacterId)}
@@ -275,7 +274,7 @@
 					{/if}
 				</div>
 				{#if end.ruleName && !OWN_WORDING}<span class="rule">{end.ruleName}</span>{/if}
-				<AlignmentPill alignment={end.winner} text={teamText(end.winner)} />
+				<AlignmentPill alignment={end.winner} text={teamWinsText(end.winner)} />
 			</li>
 			{#if end.flippedBy?.seatId && !OWN_WORDING}
 				<li class="hold" data-rule="invert-winner">

@@ -3,6 +3,7 @@
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { tick } from 'svelte';
+	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
 	import { endedGames, type EndedGame } from '#lib/features/board/device-notes.ts';
@@ -101,10 +102,7 @@
 		<dd>{phase}</dd>
 		<dt>Becomes</dt>
 		<dd>
-			<AlignmentPill
-				alignment={winner}
-				text={`Game over: ${winner === 'good' ? 'Good won' : winner === 'evil' ? 'Evil won' : 'Winner not recorded'}`}
-			/>
+			<AlignmentPill alignment={winner} text={`Game over: ${winnerText(winner)}`} />
 		</dd>
 	</dl>
 	<div class="winner">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { teamTone } from '#lib/core/data/character-type.ts';
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 	import { teamWins } from '#lib/features/modes/win-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -89,7 +90,6 @@
 			line: phase.runs === 'night' ? nightLine : dayLine
 		}))
 	);
-	const sideOf = (team: string) => (team === 'good' || team === 'evil' ? team : 'other');
 </script>
 
 {#snippet node(part: string, icon: IconSlot, title: string, line: string, testid: string)}
@@ -139,7 +139,8 @@
 				<li>
 					<button
 						type="button"
-						class="team {sideOf(team.id)}"
+						class="team"
+						data-team={teamTone(team.id, { alignments: parts.alignments })}
 						data-testid="flow-team"
 						aria-current={current === 'alignments' || undefined}
 						onclick={() => onPick('alignments')}
@@ -254,8 +255,11 @@
 		padding: 0;
 		list-style: none;
 	}
-	.team {
+	/* A team whose file gives it no colour. */
+	.team:not([data-team]) {
 		--team: var(--accent);
+	}
+	.team {
 		display: grid;
 		gap: var(--space-2);
 		width: 100%;
@@ -270,10 +274,10 @@
 		text-align: start;
 		cursor: pointer;
 	}
-	.team.good {
+	.team[data-team='good'] {
 		--team: var(--good);
 	}
-	.team.evil {
+	.team[data-team='evil'] {
 		--team: var(--evil);
 	}
 	.team-top {
