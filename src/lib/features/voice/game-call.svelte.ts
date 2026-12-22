@@ -4,10 +4,12 @@
  * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
  */
 import { getContext, setContext, untrack } from 'svelte';
+import { TOWN } from '#lib/core/sync/room-voice.ts';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { facesOf } from './faces-of.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
+import type { RoomConduct } from './chat/conversations.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
@@ -17,26 +19,33 @@ export class GameCall {
 	call = $state.raw<VoiceCall>();
 	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
 	player = $state.raw<RoomPlayer>();
+	/** The rules of conduct this device goes by in the room, when it has any (its chats show them). */
+	readonly conduct: RoomConduct | undefined;
 	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
 			? seatFaces(callFaces(facesOf(this.call), false))
 			: NONE
 	);
+
+	constructor(conduct: () => RoomConduct | undefined) {
+		this.conduct = $derived(conduct());
+	}
 }
 
 const KEY = Symbol('game-call');
 
 /**
  * Follows the room `socket` (with its code): a call while there is one, a new one when it changes (a Room transfer), none
- * once it goes. Call from a component's setup; its descendants find it with `gameCallOf`.
+ * once it goes; `conduct` is the room's rules for its chats. Call from a component's setup; its descendants find it with `gameCallOf`.
  */
 export function followGameCall(
 	socket: () =>
 		{ socket: VoiceSocket; code: string; player?: RoomPlayer; desk?: StorytellerDesk } | undefined,
-	role: 'host' | 'player'
+	role: 'host' | 'player',
+	conduct: () => RoomConduct | undefined
 ): GameCall {
-	const held = new GameCall();
+	const held = new GameCall(conduct);
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();
@@ -58,6 +67,17 @@ export function followGameCall(
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
 		void call.join(untrack(() => callSettings.current));
+	});
+	// Going into a private chat, by day or called by the Storyteller, and out of it, has the
+	// player's own sounds (a sound designer's list, 2026-12-22).
+	let inChat = false;
+	$effect(() => {
+		const call = held.call;
+		const view = call?.on ? call.view : undefined;
+		const now = !!view && (view.called === true || view.here !== TOWN);
+		if (now === inChat) return;
+		inChat = now;
+		if (view) untrack(() => held.player?.sounds.privateChat(now));
 	});
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {
