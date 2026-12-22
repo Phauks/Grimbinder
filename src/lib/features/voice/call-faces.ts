@@ -84,11 +84,14 @@ export function ownFace(call: FacesOf): CallFace {
 /**
  * The faces on the board's seats (the On the seats view, Trevor's pick 2026-12-17: "A"), by
  * seat id: everyone else seated. Your own face, with your microphone and camera on it, and the
- * Storyteller's, who has no seat, sit in the middle of the board instead (BoardCentreCall).
+ * Storyteller's, who has no seat, sit in the middle of the board instead (BoardCentreCall). With
+ * `own` (a game with no Storyteller) yours is on your seat too.
  */
-export function seatFaces(faces: readonly CallFace[]): ReadonlyMap<string, CallFace> {
+export function seatFaces(faces: readonly CallFace[], own = false): ReadonlyMap<string, CallFace> {
 	return new Map(
-		faces.flatMap((face) => (face.seatId && !face.you ? [[face.seatId, face] as const] : []))
+		faces.flatMap((face) =>
+			face.seatId && (own || !face.you) ? [[face.seatId, face] as const] : []
+		)
 	);
 }
 

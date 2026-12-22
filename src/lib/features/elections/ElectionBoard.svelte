@@ -6,6 +6,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import { DEFAULT_SEAT_LAYOUT, seatPoints } from '#lib/ui/seating/seat-layout.ts';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import ElectionTracks from './ElectionTracks.svelte';
 
 	/**
@@ -83,7 +84,9 @@
 				data-testid="election-seat-{seat}"
 				data-acting={table.waitingOn.includes(seat) || undefined}
 			>
-				<SeatDisc size={disc} {name} number={seat + 1} dead={table.dead[seat]} />
+				<SeatDisc size={disc} {name} number={seat + 1} dead={table.dead[seat]}>
+					{#snippet camera(covers)}<SeatCamera seatId={String(seat)} {covers} />{/snippet}
+				</SeatDisc>
 				<span class="marks">
 					{#each marksOf(seat) as mark (mark.text)}
 						<span class="mark" data-kind={mark.kind}

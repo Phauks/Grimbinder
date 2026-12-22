@@ -212,6 +212,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** One offer or answer at a time on the connection. */
 	#chain: Promise<void> = Promise.resolve();
 	readonly #role: 'host' | 'player';
+	readonly #switches: VoiceSocket;
 	/** The room's code, for where its pictures load from. */
 	readonly #code: string | undefined;
 	/** Where this device's words go now (room-chat.ts chatScope). */
@@ -219,10 +220,18 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/**
 	 * The call of the room `socket` is open to, as the Storyteller (`host`) or a player: it rides
-	 * that socket, so the device stays one member with one socket (room-socket.svelte.ts).
+	 * that socket, so the device stays one member with one socket (room-socket.svelte.ts). A
+	 * device that opened its room and plays in it too (a party game) has two: it talks as the
+	 * player, and turns the call on and off as the room's host, over `switches`.
 	 */
-	constructor(socket: VoiceSocket, role: 'host' | 'player', code?: string) {
+	constructor(
+		socket: VoiceSocket,
+		role: 'host' | 'player',
+		code?: string,
+		switches: VoiceSocket = socket
+	) {
 		super();
+		this.#switches = switches;
 		this.#role = role;
 		this.keeper = new CallKeeper(this);
 		this.#code = code;
@@ -290,7 +299,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** Storyteller and player controls that change the voice room, sent as they are. */
 	control(message: VoiceClientMessage): void {
-		this.#send(message);
+		this.#switches.send(message as unknown as ClientMessage);
 	}
 
 	/** The Storyteller mutes, turns off the camera of, or takes out of the call `member` (or undoes it). */

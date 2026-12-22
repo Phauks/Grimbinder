@@ -17,10 +17,20 @@ export class GameCall {
 	call = $state.raw<VoiceCall>();
 	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
 	player = $state.raw<RoomPlayer>();
-	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
+	/**
+	 * This device turns the call on and off in a game with no Storyteller: it opened the room.
+	 * (A Storyteller's switches are in More's Session.)
+	 */
+	holdsSwitches = $state(false);
+	/**
+	 * Your own face goes on your seat with everyone else's: a game with no Storyteller, whose
+	 * table's middle is the game's own. Its microphone and camera are in the top bar then.
+	 */
+	ownOnSeat = false;
+	/** Everyone else's face by their seat (yours too, `ownOnSeat`), while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
-			? seatFaces(callFaces(facesOf(this.call), false))
+			? seatFaces(callFaces(facesOf(this.call), this.ownOnSeat), this.ownOnSeat)
 			: NONE
 	);
 }
@@ -33,19 +43,30 @@ const KEY = Symbol('game-call');
  */
 export function followGameCall(
 	socket: () =>
-		{ socket: VoiceSocket; code: string; player?: RoomPlayer; desk?: StorytellerDesk } | undefined,
-	role: 'host' | 'player'
+		| {
+				socket: VoiceSocket;
+				code: string;
+				player?: RoomPlayer;
+				desk?: StorytellerDesk;
+				/** The room's own socket, on the device that opened it while it also plays (a party game). */
+				switches?: VoiceSocket;
+		  }
+		| undefined,
+	role: 'host' | 'player',
+	ownOnSeat = false
 ): GameCall {
 	const held = new GameCall();
+	held.ownOnSeat = ownOnSeat;
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
-		const call = new VoiceCall(current.socket, role, current.code);
+		const call = new VoiceCall(current.socket, role, current.code, current.switches);
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
 		held.call = call;
 		held.player = current.player;
+		held.holdsSwitches = !!current.switches;
 		return () => {
 			call.stop();
 			if (held.call === call) held.call = undefined;
