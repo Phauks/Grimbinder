@@ -596,6 +596,42 @@ test('every theme colour is its own setting, warns on low contrast, and Reset Th
 	await expect(warning).toHaveCount(0);
 });
 
+// Trevor (2026-12-22, picked "A: Buttons, tabs and headings"): mixed freely, kept in a saved theme.
+test('buttons, tabs and headings each take a style of their own, kept when saved as a theme', async ({
+	page
+}) => {
+	await page.goto('/');
+	const dialog = await openSettings(page, 'Theme');
+	const save = dialog.getByRole('button', { name: 'Save theme' });
+	const styles = async () => [
+		await save.evaluate((el) => getComputedStyle(el).clipPath !== 'none'),
+		await dialog
+			.getByRole('button', { name: 'Styles', exact: true })
+			.evaluate((el) => getComputedStyle(el, '::after').content !== 'none')
+	];
+	await expect(save).toBeDisabled();
+	expect(await styles()).toEqual([false, false]);
+	await dialog.getByText('Plate', { exact: true }).tap();
+	await dialog.getByText('Ruled', { exact: true }).tap();
+	expect(await styles()).toEqual([true, true]);
+
+	await save.tap();
+	const naming = page.getByRole('dialog', { name: 'Save theme' });
+	await naming.getByRole('textbox', { name: 'Name' }).fill('Engraved');
+	await naming.getByRole('button', { name: /^(Save|Confirm)$/ }).tap();
+	await expect(naming).toBeHidden();
+	// The styles are the theme's own now, so nothing is left to save or put back.
+	await expect(save).toBeDisabled();
+	await expect(await resetButton(dialog, 'Buttons')).toBeDisabled();
+	expect(await styles()).toEqual([true, true]);
+	await page.reload();
+	await openSettings(page, 'Theme');
+	expect(await styles()).toEqual([true, true]);
+
+	await dialog.getByText('Grimoire', { exact: true }).tap();
+	expect(await styles()).toEqual([false, false]);
+});
+
 // Trevor (2026-10-19): two thumbs on the screen zoomed the whole app by accident. Pinch to zoom
 // is off by default and a switch in Settings > Text turns it back on (back from Board, 2026-11-18).
 test('a pinch never zooms the app unless Pinch to zoom is on', async ({ page }) => {
