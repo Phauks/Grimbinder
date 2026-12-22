@@ -17,6 +17,7 @@
 		achievementsKey,
 		artKey,
 		bundleKey,
+		clockKey,
 		laurelKey,
 		themeKey,
 		cardSetKey,
@@ -33,6 +34,8 @@
 	import { isThemeFile, readThemeFile } from '#lib/core/themes/theme-file.ts';
 	import { themeProblem } from '#lib/features/themes/theme-text.ts';
 	import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
+	import { isClockFile, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
+	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { isLaurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -187,6 +190,7 @@
 			if (isBundleFile(json)) return addBundle(json);
 			if (isInfoTokenSetFile(json)) return addCards(json);
 			if (isThemeFile(json)) return addTheme(json);
+			if (isClockFile(json)) return addClock(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -285,6 +289,18 @@
 		libraryThemes.add(read.theme);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: themeKey(read.theme.id) });
+	}
+
+	/** A nomination clock goes into this device's clocks and opens in the Library (2026-12-22). */
+	async function addClock(json: unknown) {
+		const read = readClockFile(json);
+		if (!read.ok) {
+			fail([t(`nomination-clock.problem.${read.problem}`, { where: read.where ?? '' })]);
+			return;
+		}
+		await nominationClocks.add(read.clock);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: clockKey(read.clock.id) });
 	}
 
 	/** A collection of Workshop items goes into this device's own and opens in the Library. */

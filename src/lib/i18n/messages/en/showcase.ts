@@ -184,6 +184,9 @@ export const showcase = {
 	'showcase.sharedThemes': 'Themes to share',
 	'showcase.sharedThemesLine':
 		'Save your colors and styles as a theme, or use one from the Workshop.',
+	'showcase.nominationClocks': 'Nomination clocks',
+	'showcase.nominationClocksLine':
+		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

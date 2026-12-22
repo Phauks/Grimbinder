@@ -14,6 +14,7 @@ import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
+import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
@@ -71,6 +72,7 @@ export const WORKSHOP_TAGS = {
 	laurel: [],
 	'info-tokens': [],
 	theme: ['Dark', 'Light', 'Colourful', 'Calm'],
+	'nomination-clock': ['Painted', 'Simple', 'Dark', 'Light'],
 	connector: []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
@@ -318,7 +320,7 @@ interface KindRules {
 	facets?(file: Record<string, unknown>): WorkshopFacets;
 	/**
 	 * It fits any game, so it may name a game or none: a background fits any board, a sound pack
-	 * any game's moments, a laurel any seat and a theme the whole app.
+	 * any game's moments, a laurel any seat, a theme the whole app and a nomination clock any board.
 	 */
 	anyGame?: true;
 	/** The largest file a version may hold, when not `MAX_FILE`. */
@@ -404,6 +406,11 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		facets: (file) => listed(file.cards)
 	},
 	theme: { fits: (file) => readThemeFile(file).ok, anyGame: true },
+	'nomination-clock': {
+		fits: (file) => readClockFile(file).ok,
+		maxChars: MAX_CLOCK_CHARS,
+		anyGame: true
+	},
 	connector: { fits: (file) => readConnectorFile(file).ok }
 };
 

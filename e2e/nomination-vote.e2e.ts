@@ -1,34 +1,10 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { demoRoom, join } from './demo-room.ts';
 import { openSoundSettings } from './board-menu.ts';
 import { closePane, openPane, paneButton } from './players.ts';
 
 // Votes on nominations from players' phones (plan M133; Trevor's pick for players, 2026-12-17:
 // "B", on the board; the Storyteller taps the clock, his pick of 2026-12-22, "F"). What a phone may send and see is room-nomination-vote.test.ts's.
-
-/** The demo game on its second day (Features), with a room open: its board, and its code. */
-async function demoRoom(page: Page): Promise<string> {
-	await page.goto('/features');
-	const demo = () => page.evaluate(() => localStorage.getItem('grim-games:showcase:v1'));
-	await expect.poll(demo).toContain('day');
-	const { day: id } = JSON.parse((await demo())!) as { day: string };
-	await page.goto(`/game/${id}/room`);
-	const share = page.getByTestId('share-code');
-	await expect(share).toHaveText(/^\d{3} \d{3}$/);
-	const code = (await share.textContent())!.replace(/\s/g, '');
-	await page.goto(`/game/${id}`);
-	await expect(page.getByTestId('seat')).toHaveCount(8);
-	return code;
-}
-
-async function join(browser: Browser, use: object, code: string, name: string): Promise<Page> {
-	const phone = await (await browser.newContext(use)).newPage();
-	await phone.goto(`/join/${code}`);
-	await openProfile(phone);
-	await setPlayerName(phone, name);
-	await phone.keyboard.press('Escape');
-	return phone;
-}
 
 const seat = (page: Page, number: number) => page.getByTestId('seat').nth(number - 1);
 

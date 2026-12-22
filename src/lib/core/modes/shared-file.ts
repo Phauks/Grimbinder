@@ -2,7 +2,7 @@
  * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
  * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
  * rule, script, character, character collection, art pack, background, achievements set, laurel,
- * info token set or theme someone else made is read by the app's own
+ * info token set, theme or nomination clock someone else made is read by the app's own
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
@@ -13,6 +13,7 @@ import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
+import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
@@ -155,6 +156,13 @@ export function checkSharedFile(
 						`colors: ${c.text.slice(2)} on ${c.background.slice(2)} is ${c.ratio.toFixed(2)}:1, under 4.5:1`
 				) ?? [`${read.where ?? '(file)'}: ${read.problem}`])
 			);
+		}
+		case 'nomination-clock': {
+			// Two pictures held in the file, hex colours and numbers; nothing in a clock is run.
+			const read = readClockFile(file);
+			return read.ok
+				? { ok: true, file: read.clock }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 		case 'connector': {
 			// A link to a list of scripts our server fetches; each script is checked when listed.

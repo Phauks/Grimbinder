@@ -11,6 +11,8 @@ import BackgroundSection from './BackgroundSection.svelte';
 import { BackgroundView } from './background-view.svelte.ts';
 import { bundleFacts } from './bundle-facts.ts';
 import BundleSection from './BundleSection.svelte';
+import ClockSection from './ClockSection.svelte';
+import { ClockView } from './clock-view.svelte.ts';
 import type { KindPage } from './kind-view.ts';
 import LaurelSection from './LaurelSection.svelte';
 import { LaurelView } from './laurel-view.svelte.ts';
@@ -34,5 +36,6 @@ export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
 	laurel: { view: () => new LaurelView(), above: LaurelSection },
 	'info-tokens': { below: CardsSection },
 	theme: { view: () => new ThemeView(), above: ThemeSection },
+	'nomination-clock': { view: () => new ClockView(), above: ClockSection },
 	connector: { end: ConnectorSection }
 };
