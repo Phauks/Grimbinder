@@ -508,8 +508,10 @@
 				turned it on are sent anything.
 			</li>
 			<li>
-				Blocking someone is not shown to them. Requests are limited per account using Cloudflare's
-				rate limiter.
+				Blocking someone is not shown to them. So that deleting an account also clears blocks of it,
+				we keep a hidden list with each account of who blocked it. It is used for nothing else, and
+				Download my data leaves it out to protect the person who blocked. Requests are limited per
+				account using Cloudflare's rate limiter.
 			</li>
 			<li>
 				Deleting your account removes it from everyone's friends, requests, blocks and recent
