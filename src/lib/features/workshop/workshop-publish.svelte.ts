@@ -43,6 +43,14 @@ class MineLoad {
 	get teams(): readonly string[] {
 		return mine?.teams ?? [];
 	}
+	/** Other accounts' items it was added to, to download or test. */
+	get given(): readonly WorkshopItem[] {
+		return mine?.given ?? [];
+	}
+	/** Its item's newest version, a beta that waits for its release or not. */
+	newest(item: WorkshopItem): number {
+		return mine?.betas[item.id] ?? item.version;
+	}
 	/** Who one of its items can be handed over to. */
 	collaborators(id: string): readonly string[] {
 		return mine?.collaborators[id] ?? [];

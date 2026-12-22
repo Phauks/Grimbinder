@@ -388,6 +388,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// The Share window on an item's page (Trevor, 2026-12-22, mockups-13).
+				id: 'private-sharing',
+				icon: 'share',
+				title: 'showcase.privateSharing',
+				line: 'showcase.privateSharingLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				id: 'library',
 				icon: 'library',
 				title: 'showcase.library',

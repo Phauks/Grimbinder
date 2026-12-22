@@ -1,5 +1,6 @@
 /** One item's row in the Workshop (worker/workshop.ts), and the item the app sees. */
 import type { WorkshopItem } from '../src/lib/core/workshop/workshop.ts';
+import type { WorkshopAccess } from '../src/lib/core/workshop/workshop-share.ts';
 
 export interface ItemRow extends Record<string, SqlStorageValue> {
 	id: string;
@@ -17,12 +18,27 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	downloads: number;
 	favourites: number;
 	listed: number;
+	/** 1 when only the people added to it may open it; `listed` is 0 then. */
+	people_only: number;
+	beta_code: string | null;
+	code_uses: number;
 	needs: string;
 	/** `WorkshopFacets` as JSON, from the newest file. */
 	facets: string;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
 }
+
+/** Who an item shows to, as its row keeps it. */
+export function accessOf(row: ItemRow): WorkshopAccess {
+	return row.people_only === 1 ? 'people' : row.listed === 1 ? 'everyone' : 'link';
+}
+
+/** What `accessOf` reads back: the row's `listed` and `people_only`. */
+export const accessColumns = (access: WorkshopAccess): [number, number] => [
+	access === 'everyone' ? 1 : 0,
+	access === 'people' ? 1 : 0
+];
 
 export function toItem(row: ItemRow): WorkshopItem {
 	return {
@@ -39,7 +55,7 @@ export function toItem(row: ItemRow): WorkshopItem {
 		updated: row.updated,
 		downloads: row.downloads,
 		favourites: row.favourites,
-		listed: row.listed === 1,
+		access: accessOf(row),
 		needs: JSON.parse(row.needs),
 		...JSON.parse(row.facets)
 	};

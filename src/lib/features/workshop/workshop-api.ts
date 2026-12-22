@@ -1,6 +1,6 @@
 /**
  * The app's side of the Workshop (src/lib/core/workshop/workshop.ts): reading items, which
- * needs no account, and favourites, reviews, issues, taking an item down and hiding it, which do.
+ * needs no account, and favourites, reviews, issues, sharing and taking an item down, which do.
  */
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import {
@@ -29,8 +29,22 @@ import {
 	WORKSHOP_TEAM_API,
 	type WorkshopPerson
 } from '#lib/core/workshop/workshop-people.ts';
+import {
+	BETA_CODE_HEADER,
+	type BetaCode,
+	type ShareChange,
+	type ShareResult,
+	type WorkshopAccess
+} from '#lib/core/workshop/workshop-share.ts';
 import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { betaCodes } from './workshop-downloads.svelte.ts';
+
+/** A call about item `id`, with the beta code entered for it here, which may be what opens it. */
+function callItem<T>(id: string, path: string, method?: string, body?: unknown): Promise<T> {
+	const code = betaCodes.get(id);
+	return call<T>(path, method, body, code ? { [BETA_CODE_HEADER]: code } : {});
+}
 
 /** Every item listed in Search, most downloaded first. */
 export async function fetchItems(): Promise<WorkshopItem[]> {
@@ -40,7 +54,7 @@ export async function fetchItems(): Promise<WorkshopItem[]> {
 /** An item's page; undefined when it was taken down. */
 export async function fetchItemPage(id: string): Promise<WorkshopPage | undefined> {
 	try {
-		return await call<WorkshopPage>(itemPath(id));
+		return await callItem<WorkshopPage>(id, itemPath(id));
 	} catch (e) {
 		if (e instanceof AccountApiError && e.status === 404) return undefined;
 		throw e;
@@ -60,7 +74,7 @@ async function checked(download: WorkshopDownload): Promise<WorkshopDownload> {
 
 /** The newest version's file, or a kept older one's, not counted: a script's details in Search. */
 export async function fetchItemFile(id: string, version?: number): Promise<WorkshopDownload> {
-	return checked(await call<WorkshopDownload>(itemPath(id, 'file', version)));
+	return checked(await callItem<WorkshopDownload>(id, itemPath(id, 'file', version)));
 }
 
 /**
@@ -68,7 +82,7 @@ export async function fetchItemFile(id: string, version?: number): Promise<Works
  * locking and a room's own version; counted as one download.
  */
 export async function downloadItem(id: string, version?: number): Promise<WorkshopDownload> {
-	return checked(await call<WorkshopDownload>(itemPath(id, 'download', version), 'POST'));
+	return checked(await callItem<WorkshopDownload>(id, itemPath(id, 'download', version), 'POST'));
 }
 
 /** Adds the item to the account's favourites, or takes it off; its new count. */
@@ -76,40 +90,40 @@ export function setFavourite(
 	id: string,
 	on: boolean
 ): Promise<{ favourite: boolean; favourites: number }> {
-	return call(itemPath(id, 'favourite'), 'POST', { on });
+	return callItem(id, itemPath(id, 'favourite'), 'POST', { on });
 }
 
 /** Posts the account's review of an item, or changes the one it has; the item's reviews after it. */
 export function postReview(id: string, review: WorkshopReviewRequest): Promise<WorkshopReviews> {
-	return call(itemPath(id, 'review'), 'POST', { ...review });
+	return callItem(id, itemPath(id, 'review'), 'POST', { ...review });
 }
 
 /** Deletes a review: its writer's own, or any for an admin. */
 export function removeReview(id: string, review: string): Promise<WorkshopReviews> {
-	return call(itemPath(id, 'remove-review'), 'POST', { review });
+	return callItem(id, itemPath(id, 'remove-review'), 'POST', { review });
 }
 
 /** One issue opened, with its replies. */
 export function fetchIssue(id: string, n: number): Promise<WorkshopIssueThread> {
-	return call(issuePath(id, n));
+	return callItem(id, issuePath(id, n));
 }
 
 export function openIssue(id: string, issue: WorkshopIssueRequest): Promise<WorkshopIssueThread> {
-	return call(issuePath(id), 'POST', { ...issue });
+	return callItem(id, issuePath(id), 'POST', { ...issue });
 }
 
 export function replyToIssue(id: string, n: number, text: string): Promise<WorkshopIssueThread> {
-	return call(issuePath(id, n, 'reply'), 'POST', { text });
+	return callItem(id, issuePath(id, n, 'reply'), 'POST', { text });
 }
 
 /** Closes an issue or opens it again: who works on the item, whoever opened it, or an admin. */
 export function setIssueOpen(id: string, n: number, open: boolean): Promise<WorkshopIssueThread> {
-	return call(issuePath(id, n, 'state'), 'POST', { open });
+	return callItem(id, issuePath(id, n, 'state'), 'POST', { open });
 }
 
 /** Deletes an issue, or one of its replies: its writer's own, or any for an admin. */
 export async function removeFromIssue(id: string, n: number, reply?: string): Promise<void> {
-	await call(issuePath(id, n, 'remove'), 'POST', reply === undefined ? {} : { reply });
+	await callItem(id, issuePath(id, n, 'remove'), 'POST', reply === undefined ? {} : { reply });
 }
 
 /** Who is there after a change; throws why it was refused. */
@@ -120,7 +134,36 @@ function peopleAfter(result: PeopleResult): WorkshopPerson[] {
 
 /** Invites or removes a collaborator, or hands the item over to one; its collaborators after it. */
 export async function changePeople(id: string, change: PeopleChange): Promise<WorkshopPerson[]> {
-	return peopleAfter(await call<PeopleResult>(itemPath(id, 'people'), 'POST', { ...change }));
+	return peopleAfter(
+		await callItem<PeopleResult>(id, itemPath(id, 'people'), 'POST', { ...change })
+	);
+}
+
+/** Changes who an item shows to, or its beta code; its sharing after it. */
+export async function shareItem(
+	id: string,
+	change: ShareChange
+): Promise<{ access: WorkshopAccess; betaCode: BetaCode }> {
+	const result = await callItem<ShareResult>(id, itemPath(id, 'share'), 'POST', { ...change });
+	if (!result.ok) throw new Error(t('workshop.share.needsPrivate'));
+	return result;
+}
+
+/** Releases a beta version to everyone who can see the item. */
+export async function releaseVersion(id: string, version: number): Promise<void> {
+	await callItem(id, itemPath(id, 'release'), 'POST', { version });
+}
+
+/** Enters an item's beta code, kept on this device once it works; false when it doesn't. */
+export async function enterBetaCode(id: string, code: string): Promise<boolean> {
+	try {
+		await call(itemPath(id, 'code'), 'POST', { code });
+	} catch (e) {
+		if (e instanceof AccountApiError && e.status === 404) return false;
+		throw e;
+	}
+	betaCodes.set(id, code);
+	return true;
 }
 
 /** The people on the signed-in account's team, invited ones too. */
@@ -140,12 +183,12 @@ export async function answerInvitation(answer: InvitationAnswer): Promise<void> 
 
 /** Takes an item down for good: whoever manages it, or an admin. */
 export async function takeDown(id: string): Promise<void> {
-	await call(itemPath(id, 'remove'), 'POST', {});
+	await callItem(id, itemPath(id, 'remove'), 'POST', {});
 }
 
 /** An admin hides an item after a report, or shows it again. */
 export async function setHidden(id: string, hidden: boolean): Promise<void> {
-	await call(itemPath(id, 'hide'), 'POST', { hidden });
+	await callItem(id, itemPath(id, 'hide'), 'POST', { hidden });
 }
 
 /**
@@ -153,5 +196,5 @@ export async function setHidden(id: string, hidden: boolean): Promise<void> {
  * holds (`worker/workshop-connector.ts`); each is checked like any script before it is listed.
  */
 export function fetchConnectorScripts(id: string, version?: number): Promise<ConnectorList> {
-	return call<ConnectorList>(itemPath(id, 'connector', version));
+	return callItem<ConnectorList>(id, itemPath(id, 'connector', version));
 }
