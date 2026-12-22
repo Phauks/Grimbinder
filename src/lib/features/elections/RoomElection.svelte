@@ -4,6 +4,7 @@
 	import { electionRules } from '#lib/core/elections/rules.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -71,6 +72,7 @@
 	{/if}
 {/snippet}
 
+<GameCallSound />
 {#if rules && table}
 	<ElectionScreen {rules} {table} {turn} />
 {:else if rules}
