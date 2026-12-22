@@ -6,8 +6,12 @@
  * `room.ts` so each stays a readable size.
  */
 import type { AnyPartyRules, Actor, Random } from '#lib/core/party/types.ts';
-import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
-import { partyRules, readPartyFile, rulesOfParty } from '#lib/core/party/registry.ts';
+import {
+	partyRules,
+	readPartyFile,
+	rulesOfParty,
+	type PartyFile
+} from '#lib/core/party/registry.ts';
 import { closeLobby } from './room-lobby.ts';
 import type { RoomState } from './room.ts';
 import type { Communication } from './room-voice.ts';
@@ -30,7 +34,7 @@ export interface RoomParty {
 	/** The game, by its kind in the registry, or its file's id. */
 	kind: string;
 	/** The file the game is played from, when it isn't one the app brings. */
-	file?: ElectionRules;
+	file?: PartyFile;
 	/** The game being played; none while the lobby gathers players. */
 	game?: {
 		gameId: string;
@@ -55,7 +59,7 @@ export type PartyMessage =
 export interface PartyPlayerView {
 	kind: string;
 	/** The game's file, when the app doesn't bring the game, so a phone without it can show it. */
-	file?: ElectionRules;
+	file?: PartyFile;
 	/** In the lobby: the players who joined so far, by name. */
 	lobby?: string[];
 	gameId?: string;
@@ -70,7 +74,7 @@ export interface PartyPlayerView {
 /** What the host's device sees: the lobby's members with their ids, so it can start. */
 export interface PartyHostView {
 	kind: string;
-	file?: ElectionRules;
+	file?: PartyFile;
 	lobby?: { memberId: string; name: string }[];
 	gameId?: string;
 	table?: unknown;
