@@ -59,8 +59,11 @@ during a real call using outbound-rtp stats:
 - `framesEncoded`, `framesPerSecond`, `framesDropped`, and `totalEncodeTime`, where exposed.
 - `bytesSent` and `targetBitrate` to distinguish encoder limitations from network adaptation.
 
-Sample periodically and compare deltas, not lifetime counters. Require sustained overload over
-multiple samples before downgrading to avoid codec flapping. First reduce the publishing profile
+Sample periodically and compare deltas, not lifetime counters. The current pure health helper
+separates `qualityLimitationReason: cpu` from `bandwidth`, and its hysteresis helper requires
+three consecutive CPU-limited samples before recommending a codec downgrade. Missing samples
+reset the streak. This is policy groundwork; the periodic sampler and automatic profile changes
+are not wired yet. First reduce the publishing profile
 (frame rate/resolution/bitrate); if overload persists, request the next codec the room can
 negotiate. A publisher cannot independently change codec while the room is on a single shared
 codec. Per-publisher codec choice becomes possible only with a later multi-codec publication and
