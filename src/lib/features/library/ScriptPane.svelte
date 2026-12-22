@@ -23,7 +23,9 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
+	import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import { loadScriptText, type GameData } from '#lib/core/data/index.ts';
+	import { scriptGame } from '#lib/core/data/script-game.ts';
 	import { chooseScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
 	import { relaxJson } from '#lib/features/scripts/relaxed-json.ts';
@@ -187,15 +189,6 @@
 	// Any saved script opens in the Script builder (Trevor, 2026-10-17); a profile-only script
 	// has no copy on this device yet, so Edit stays there but disabled.
 	const editable = $derived(row.listing.saved);
-
-	/** The game a script plays: its `_meta.ruleset`, else Blood on the Clocktower. */
-	function scriptGame(json: unknown[]): string {
-		const meta = json.find(
-			(entry): entry is { id: string; ruleset?: unknown } =>
-				typeof entry === 'object' && entry !== null && (entry as { id?: unknown }).id === '_meta'
-		);
-		return typeof meta?.ruleset === 'string' ? meta.ruleset : 'botc';
-	}
 </script>
 
 <ItemPane bind:open title={row.listing.row.name || t('common.none')} {inline}>
@@ -282,7 +275,7 @@
 		itemKey={row.key}
 		file={editable.json}
 		name={editable.name}
-		game={scriptGame(editable.json)}
+		game={scriptGame(editable.json) ?? DEFAULT_GAME}
 		from={downloadedAs}
 	/>
 {/if}

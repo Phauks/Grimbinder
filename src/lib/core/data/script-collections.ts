@@ -8,6 +8,7 @@
  */
 import collections from './script-collections.json' with { type: 'json' };
 import type { OfficialEditionId } from './script.ts';
+import { scriptGame } from './script-game.ts';
 
 /** A community script, as BotC Scripts publishes it, with its number for its source page. */
 interface CommunityScript {
@@ -61,11 +62,8 @@ export function collectionScripts(collection: ScriptCollection): readonly Collec
  */
 export function collectionGame(collection: ScriptCollection): string {
 	for (const script of collectionScripts(collection)) {
-		for (const entry of script.json) {
-			if (typeof entry !== 'object' || entry === null) continue;
-			const { id, ruleset } = entry as { id?: unknown; ruleset?: unknown };
-			if (id === '_meta' && typeof ruleset === 'string') return ruleset;
-		}
+		const game = scriptGame(script.json);
+		if (game) return game;
 	}
 	return 'botc';
 }
@@ -79,15 +77,6 @@ export function canonical(value: unknown): string {
 			.map((k) => `${JSON.stringify(k)}:${canonical((value as Record<string, unknown>)[k])}`)
 			.join(',')}}`;
 	return JSON.stringify(value);
-}
-
-/** The game a bundled script plays (its `_meta.ruleset`), if it names one. */
-function scriptGame(json: readonly unknown[]): string | undefined {
-	const meta = json.find(
-		(e): e is { id: string; ruleset: string } =>
-			typeof e === 'object' && e !== null && (e as { id?: unknown }).id === '_meta'
-	);
-	return typeof meta?.ruleset === 'string' ? meta.ruleset : undefined;
 }
 
 /** The bundled scripts that play `game`, as JSON. */

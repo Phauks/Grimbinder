@@ -5,22 +5,15 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { fetchJson } from '#lib/ui/fetch.ts';
 	import AddFriendDialog from './AddFriendDialog.svelte';
-	import FriendRows from './FriendRows.svelte';
-	import { scriptOpenHref } from './friend-links.ts';
-	import {
-		profileApi,
-		type ProfileResponse,
-		type PublishedScript
-	} from './friend-scripts-protocol.ts';
+	import { profileApi, type ProfileResponse } from './friend-scripts-protocol.ts';
+	import ProfileItems from './ProfileItems.svelte';
 	import { friends } from './friends.svelte.ts';
 
 	/**
-	 * Someone's profile (plan F10): their username, profile icon and the scripts they publish,
+	 * Someone's profile (plan F10): their username, profile icon and what they publish by game,
 	 * and how many games they've played (F11), which anyone can open without signing in (Trevor, 2026-10-30: "instead of having to
 	 * login, they can just point at their profile"). Signed in, Add friend asks them.
 	 */
@@ -58,12 +51,6 @@
 	);
 </script>
 
-{#snippet scriptLabel(script: PublishedScript)}{script.name}{/snippet}
-
-{#snippet scriptActions(script: PublishedScript)}
-	<Button variant="accent" href={scriptOpenHref(script.hash)}>{t('friends.scripts.open')}</Button>
-{/snippet}
-
 <Page title={profile?.username ?? username}>
 	<!-- Always there, so the page doesn't move when the count arrives (plan F11). -->
 	{#snippet subtitle()}<span data-testid="profile-games"
@@ -84,19 +71,11 @@
 		{/if}
 	{/snippet}
 	<ErrorBoundary area="friends">
-		<PageSection title={t('friends.profile.scripts')}>
-			{#if profile}
-				<FriendRows
-					items={profile.scripts}
-					key={(script) => script.hash}
-					testid="profile-page-scripts"
-					label={scriptLabel}
-					actions={scriptActions}
-				/>
-			{:else}
-				<p class="muted" role="status">{problem || t('friends.loading')}</p>
-			{/if}
-		</PageSection>
+		{#if profile}
+			<ProfileItems username={profile.username} scripts={profile.scripts} {own} />
+		{:else}
+			<p class="muted" role="status">{problem || t('friends.loading')}</p>
+		{/if}
 	</ErrorBoundary>
 </Page>
 
