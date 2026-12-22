@@ -17,6 +17,7 @@
  * - `connection`: its connection to the SFU changed state (RTCPeerConnectionState).
  * - `network`: the browser says the network changed or came back (`online`, Network Information).
  * - `shown`: the app came back on screen after being hidden.
+ * - `connection-full`: too many tracks have come and gone on it (`FULL_OFFER`).
  * - `grace-over`: the wait after `disconnected` or `network` ran out.
  */
 export type CallSignal =
@@ -24,6 +25,7 @@ export type CallSignal =
 	| { type: 'connection'; state: RTCPeerConnectionStateName }
 	| { type: 'network' }
 	| { type: 'shown' }
+	| { type: 'connection-full' }
 	| { type: 'grace-over' };
 
 /** RTCPeerConnection.connectionState, named here so core needs no DOM types. */
@@ -76,6 +78,8 @@ export function rejoinDelay(attempt: number): number {
 export function recover(signal: CallSignal, now: CallCondition): CallAction {
 	if (!now.wanted) return 'none';
 	switch (signal.type) {
+		case 'connection-full':
+			return 'rejoin';
 		case 'socket-back':
 			// The room dropped this phone's session when the socket closed.
 			return 'rejoin';

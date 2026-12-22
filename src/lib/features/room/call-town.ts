@@ -1,5 +1,7 @@
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
-import { preferences } from '#lib/ui/preferences.svelte.ts';
+import { momentSound } from '#lib/features/sound/moment-sounds.svelte.ts';
+import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+import { soundboard } from '#lib/features/sound/soundboard.svelte.ts';
 import { roomHost } from './host.svelte.ts';
 
 /**
@@ -9,10 +11,16 @@ import { roomHost } from './host.svelte.ts';
  */
 export function callTown(): boolean {
 	if (liveDayTimer.running) liveDayTimer.toggle();
-	const sound = preferences.current.momentSounds.townCall;
-	return roomHost().callTown(sound === 'none' ? undefined : sound);
+	const sound = momentSound('townCall');
+	if (sound && soundPacks.trial) soundboard.play(sound, 'townCall', { after: true });
+	return roomHost().callTown(sound);
 }
 
 // The day timer reaching 0:00 calls the town itself, with no confirm and, without a room,
 // nothing said (Trevor, 2026-11-15: "If timer goes down to 0, should activate back to town").
-liveDayTimer.onTimeUp(() => void callTown());
+liveDayTimer.onTimeUp(() => {
+	// The room's devices ring by themselves (room-sounds.svelte.ts); a pack being tried rings here.
+	const sound = soundPacks.trial && momentSound('timeUp');
+	if (sound) soundboard.play(sound, 'timeUp');
+	callTown();
+});

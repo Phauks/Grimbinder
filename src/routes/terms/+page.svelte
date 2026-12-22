@@ -1,0 +1,132 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
+	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+
+	// The rules for using the app, and how to have something removed (Trevor, 2026-12-22, from the
+	// GDPR review). It says what the EU's Digital Services Act asks of a host in its terms (what is
+	// not allowed, how reports are handled, a reason for every removal) and the 48 hours of the US
+	// TAKE IT DOWN Act. Accepted with the privacy policy, so it shares that page's version.
+	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+</script>
+
+<svelte:head>
+	<title>Terms · {APP_NAME}</title>
+</svelte:head>
+
+<Page title="Terms">
+	{#snippet subtitle()}Last updated {updated}{/snippet}
+	<PageSection title="Using the app">
+		<p>
+			{APP_NAME} is free. You can run and join games without an account. Using it means you agree to these
+			terms, and the <a href={resolve('/privacy')}>privacy policy</a> says what we store and why.
+		</p>
+		<ul>
+			<li>You must be 13 or over to make an account.</li>
+			<li>
+				You must be 18 or over to list a public game or join one, because they put you in a room
+				with people you don't know.
+			</li>
+			<li>
+				Keep your sign-in codes, password and API keys to yourself. Tell us if someone else has used
+				your account.
+			</li>
+		</ul>
+	</PageSection>
+	<PageSection title="What you make and share">
+		<p>
+			What you make stays yours: scripts, characters, games, pictures and anything else. When you
+			share or publish something, you let us store it and show it to the people you shared it with,
+			and let them use it in their games, for as long as it is shared. Only share what you made or
+			have permission to share.
+		</p>
+	</PageSection>
+	<PageSection title="What is not allowed">
+		<p>In names, pictures, chat, calls, groups, public games and the Workshop, don't:</p>
+		<ul>
+			<li>Harass, threaten or stalk anyone, or attack people for who they are.</li>
+			<li>
+				Share anything sexual that involves someone under 18. We remove it and report it to the
+				authorities.
+			</li>
+			<li>
+				Share intimate pictures or video of someone without their consent, including ones made or
+				changed by a computer.
+			</li>
+			<li>Share someone's private details, or record a call without telling everyone in it.</li>
+			<li>Pretend to be someone else in a way that misleads people.</li>
+			<li>Share what the law forbids, or what someone else owns, without permission.</li>
+			<li>Send spam, or try to break, overload or get around the limits of the app.</li>
+		</ul>
+	</PageSection>
+	<PageSection title="Ask for something to be removed">
+		<p>
+			Anyone can ask, with or without an account. Use Report on a message, profile, group, public
+			game or Workshop item, or the button here. Say what it is, where it is, what is wrong with it
+			and how to reach you. Only the site's admins can read these reports.
+		</p>
+		<Button icon="report" align="start" onclick={() => reportDialog.show({ kind: 'removal' })}
+			>Report something</Button
+		>
+		<ul>
+			<li>
+				Intimate pictures or video shared without consent: we remove them, and any copies we know
+				of, within 48 hours of a valid request. For that, include your name as a signature, where
+				the picture is, a line saying you believe in good faith that the person in it did not agree
+				to it being shared, and how to reach you. Someone you trust can ask for you.
+			</li>
+			<li>
+				Work you own: say what the work is, where the copy is, and that you own it or act for the
+				owner.
+			</li>
+			<li>Anything else: a person reads each report and decides.</li>
+		</ul>
+		<p>
+			If someone is in danger, contact the emergency services first. Chat and calls are not stored,
+			so a report about them needs to say what happened.
+		</p>
+	</PageSection>
+	<PageSection title="What we may do">
+		<p>
+			When something breaks these terms, we may remove it, remove a username, end a public listing,
+			or close the account, depending on how serious it is and whether it keeps happening. A person
+			decides, never a program alone. We tell you what we did and why when we have a way to reach
+			you, unless the law stops us, and you can answer with a report if you think we got it wrong.
+			We then look at it again.
+		</p>
+		<p>
+			A Storyteller or a group's owner runs their own room or group: they can remove people from it
+			and set rules of their own.
+		</p>
+	</PageSection>
+	<PageSection title="What we can and can't promise">
+		<p>
+			The app is made by a very small team and offered as it is. It may stop working, change or lose
+			something, so keep an export of anything you would miss. As far as the law allows, we are not
+			responsible for losses from using it. Nothing here takes away rights the law gives you where
+			you live.
+		</p>
+	</PageSection>
+	<PageSection title="Changes and leaving">
+		<p>
+			When these terms change in a way that matters, the date above changes and we ask everyone with
+			an account to accept them again. You can stop at any time, and delete your account on the
+			<a href={resolve('/account')}>Account</a> page.
+		</p>
+	</PageSection>
+	<PageSection title="Contact">
+		<p>
+			Use "Submit feedback" in the menu, or the button above, to reach the people who run {BRAND.domain}.
+			Leave a way to contact you if you want an answer.
+		</p>
+	</PageSection>
+</Page>

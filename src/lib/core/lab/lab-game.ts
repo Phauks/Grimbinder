@@ -30,7 +30,7 @@ import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 
 /**
  * The lab's characters: the official data, plus any custom characters made on this device
@@ -180,7 +180,7 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 	const typeOf = (id: CharacterId) => character(id)?.type;
 	const wanted = [...setup.locked, ...(setup.opponent ? [setup.opponent] : [])];
 	const ruleCharacters = wanted.filter(
-		(id) => typeRole(setup.ruleset ?? BOTC, typeOf(id)) === 'rule'
+		(id) => typeRole(setup.ruleset ?? MAIN_GAME, typeOf(id)) === 'rule'
 	);
 	const notDealt = (id: CharacterId) => {
 		const c = character(id);

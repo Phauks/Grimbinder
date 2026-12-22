@@ -41,6 +41,24 @@ export async function signedIn(
 	return { page, username };
 }
 
+/** Answers the question an account's first public game asks (Trevor, 2026-12-22). */
+export async function sayAdult(page: Page) {
+	const asked = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	await expect(asked.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await asked.getByText('I am 18 or over', { exact: true }).tap();
+	await asked.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(asked).toBeHidden();
+}
+
+/** The same answer without the screen, for tests about something else. */
+export async function adult(page: Page) {
+	const answer = await page.request.put('/api/account/adult', {
+		headers: { Origin: new URL(page.url()).origin },
+		data: { adult: true }
+	});
+	expect(answer.ok()).toBe(true);
+}
+
 export async function sendRequest(page: Page, username: string) {
 	await page.getByRole('button', { name: 'Add friend' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Add friend' });

@@ -1,5 +1,6 @@
 import { ambienceMix } from '#lib/core/sound/ambience.ts';
 import {
+	hearsSound,
 	isSoundMoment,
 	parseSoundOutput,
 	type SoundMoment,
@@ -17,9 +18,10 @@ import {
 export type TownSoundCommand =
 	/**
 	 * Plays this sound, cutting off the one playing. `moment` is the game moment it plays for,
-	 * whose default sound a device plays when it doesn't have this one's sound pack.
+	 * whose default sound a device plays when it doesn't have this one's sound pack. With `after`
+	 * it waits for the one playing to end (`FOLLOW_AFTER_SECONDS` at most), as a death after Dawn.
 	 */
-	| { command: 'play'; id: string; moment?: SoundMoment }
+	| { command: 'play'; id: string; moment?: SoundMoment; after?: true }
 	/** Stops whatever plays. */
 	| { command: 'stop' }
 	| { command: 'pause' }
@@ -46,7 +48,8 @@ export function parseTownSound(raw: unknown): TownSoundCommand | null {
 			return {
 				command: 'play',
 				id: message.id,
-				...(isSoundMoment(message.moment) ? { moment: message.moment } : {})
+				...(isSoundMoment(message.moment) ? { moment: message.moment } : {}),
+				...(message.after === true ? { after: true as const } : {})
 			};
 		case 'stop':
 		case 'pause':
@@ -55,6 +58,35 @@ export function parseTownSound(raw: unknown): TownSoundCommand | null {
 		default:
 			return null;
 	}
+}
+
+/**
+ * Which players a sound is for, by member id (Trevor, 2026-12-22: "Player sounds are only heard
+ * by the player it affects"): `members` alone hear it, or everyone Play on names but `except`,
+ * who hear their own instead.
+ */
+export interface SoundFor {
+	members?: readonly string[];
+	except?: readonly string[];
+}
+
+const memberIds = (value: unknown): string[] | undefined =>
+	Array.isArray(value) ? value.filter((id) => typeof id === 'string') : undefined;
+
+/**
+ * Whether a device in the room is sent a sound: as Play on says (`to`; an app that names none
+ * reaches the town), and only the players it is for.
+ */
+export function soundReaches(
+	message: { to?: unknown; members?: unknown; except?: unknown },
+	device: { role: string; memberId?: string } | null
+): boolean {
+	const output = parseSoundOutput(message.to) ?? 'town';
+	const members = memberIds(message.members);
+	if (device?.role === 'town') return !members && hearsSound(output, 'town');
+	if (device?.role !== 'player' || !hearsSound(output, 'phones')) return false;
+	const id = device.memberId ?? '';
+	return members ? members.includes(id) : !memberIds(message.except)?.includes(id);
 }
 
 /**
@@ -69,12 +101,15 @@ export interface PublicSound {
 	ambience?: { id: string; level: number };
 	/** What the day timer plays when it runs out; left out for none. */
 	timerSound?: string;
+	/** What a player's own phone plays as they enter or leave a private chat; left out for none. */
+	chatEnter?: string;
+	chatLeave?: string;
 }
 
 /** The sounds in a public table as anyone sent them; undefined when missing or malformed. */
 export function parsePublicSound(raw: unknown): PublicSound | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
-	const { on, ambience, timerSound } = raw as Record<string, unknown>;
+	const { on, ambience, timerSound, chatEnter, chatLeave } = raw as Record<string, unknown>;
 	const output = parseSoundOutput(on);
 	if (!output) return undefined;
 	const sound: PublicSound = { on: output };
@@ -89,6 +124,8 @@ export function parsePublicSound(raw: unknown): PublicSound | undefined {
 			sound.ambience = { id, level: Math.min(1, Math.max(0, level)) };
 	}
 	if (isSoundId(timerSound)) sound.timerSound = timerSound;
+	if (isSoundId(chatEnter)) sound.chatEnter = chatEnter;
+	if (isSoundId(chatLeave)) sound.chatLeave = chatLeave;
 	return sound;
 }
 

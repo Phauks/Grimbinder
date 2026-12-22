@@ -6,9 +6,10 @@
  * (`collectionGame`); a game of one's own has none, so it plays a saved script.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
-import { gameFileRuleset } from '#lib/core/modes/index.ts';
+import { gameFileRuleset, type GameFile } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
@@ -121,22 +122,26 @@ export function ownGameIdOf(choice: string): string | undefined {
 	return choice.startsWith(OWN) ? choice.slice(OWN.length) : undefined;
 }
 
+/** The game of one's own a Game drop-down value names, as its file, which says what it is. */
+export function ownGameFileOf(choice: string): GameFile | undefined {
+	const id = ownGameIdOf(choice);
+	return id === undefined ? undefined : customGames.list.find((g) => g.id === id);
+}
+
 /** The game of one's own a Game drop-down value names, as the ruleset its scripts carry. */
 export function ownGameOf(choice: string): Ruleset | undefined {
-	if (!choice.startsWith(OWN)) return undefined;
-	const id = choice.slice(OWN.length);
-	const file = customGames.list.find((g) => g.id === id);
+	const file = ownGameFileOf(choice);
 	return file ? gameFileRuleset(file) : undefined;
 }
 
-/** The game a script choice plays: its collection's, else Blood on the Clocktower. */
+/** The game a script choice plays: its collection's, else the app's main game. */
 export function gameOfChoice(choice: ScriptChoice): string {
 	const found = SCRIPT_COLLECTIONS.find(
 		(c) =>
 			'scripts' in c &&
 			c.scripts.some((s) => choice === `collection:${'scriptId' in s ? s.scriptId : s.id}`)
 	);
-	return found ? collectionGame(found) : 'botc';
+	return found ? collectionGame(found) : MAIN_GAME.id;
 }
 
 /** The first script a game offers, chosen when the game is picked. */
