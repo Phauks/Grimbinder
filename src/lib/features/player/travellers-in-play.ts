@@ -2,6 +2,7 @@ import type { CharacterId } from '#lib/core/data/index.ts';
 import type { Game } from '#lib/core/model/index.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 import { gameModeOf } from '#lib/features/modes/game-mode.ts';
+import { typeJoins } from '#lib/core/model/selectors.ts';
 
 /** A Traveller the town knows is in play, and who plays it. */
 export interface TravellerInPlay {
@@ -23,11 +24,11 @@ function travellersArePublic(game: Pick<Game, 'gameId' | 'rules'>): boolean {
  * The same test for players' phones (the room) and the Storyteller's copy of their script.
  */
 export function publicTravellerTest(
-	game: Pick<Game, 'gameId' | 'rules'>,
+	game: Pick<Game, 'gameId' | 'rules' | 'script'>,
 	characters: ReadonlyMap<CharacterId, { type: string }>
 ): (id: CharacterId) => boolean {
 	const shown = travellersArePublic(game);
-	return (id) => shown && characters.get(id)?.type === 'traveller';
+	return (id) => shown && typeJoins(game, characters.get(id)?.type);
 }
 
 /** The Travellers on the public table, as the players' script shows them. */

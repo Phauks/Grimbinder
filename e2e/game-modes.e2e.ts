@@ -1930,7 +1930,7 @@ test('every game gets the same New game cards, off where the game cannot use the
 	await page.goto('/new');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	const hostChoice = page.getByRole('combobox', { name: 'Host' });
-	const roomMap = page.getByRole('checkbox', { name: 'Room map' });
+	const room = page.getByRole('combobox', { name: 'Room', exact: true });
 	const isPublic = page.getByRole('checkbox', { name: 'Public', exact: true });
 	for (const [game, how, unlisted] of [
 		[
@@ -1951,12 +1951,11 @@ test('every game gets the same New game cards, off where the game cannot use the
 		await expect(page.getByTestId('game-about')).toBeVisible();
 		await expect(hostChoice).toBeDisabled();
 		await expect(page.getByTestId('host-hint')).toHaveText(how);
-		// No game of it yet, so no players to keep; it has no board for a room map.
-		// Each says why beside it (Trevor, 2026-12-22, option B).
+		// No game of it yet, so no players to keep; it has no board for a room.
+		// Each switch says why beside it (Trevor, 2026-12-22, option B).
 		await expect(keepSeats).toBeDisabled();
 		await expect(keepSeats).toHaveAccessibleDescription('No last game yet');
-		await expect(roomMap).toBeDisabled();
-		await expect(roomMap).toHaveAccessibleDescription('Needs a board');
+		await expect(room).toBeDisabled();
 		await expect(isPublic).toBeDisabled();
 		await expect(isPublic).toHaveAccessibleDescription(unlisted);
 	}
@@ -1965,7 +1964,6 @@ test('every game gets the same New game cards, off where the game cannot use the
 	await expect(hostChoice).toBeEnabled();
 	await expect(isPublic).toBeEnabled();
 	await expect(isPublic).toHaveAccessibleDescription('');
-	await expect(roomMap).toHaveAccessibleDescription('No saved room yet');
 	// The listing is there to edit only while the game is Public.
 	await expect(page.getByRole('button', { name: 'Public listing' })).toHaveCount(0);
 	await page.goto('/');
