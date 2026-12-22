@@ -5,6 +5,7 @@
 		gamePartsOf,
 		GAME_MODES,
 		clashes,
+		isNightFile,
 		SPECIAL_RULES,
 		STANDARD,
 		wholeGamePartsOf,
@@ -353,7 +354,8 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all,
+		// The designer has no parts for a one night game yet.
+		...customGames.all.filter((game) => !isNightFile(game)),
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,

@@ -3,6 +3,7 @@
  * one's data in src/lib/core/data/), and the scripts they play on. Never imported by app code,
  * so no tests file reaches the app's build.
  */
+import { NIGHT_GAMES, type NightRules } from '#lib/core/one-night/rules.ts';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
 import { testScript } from '#lib/core/model/fixtures.test-support.ts';
@@ -16,17 +17,22 @@ export const BUNDLED_TESTS: Record<string, unknown> = import.meta.glob(
 	{ eager: true, import: 'default' }
 );
 
+const gameId = (path: string) => /\/ruleset\/(.+)\.tests\.json$/.exec(path)?.[1] ?? '';
+
 /** The rules of the game of elections a tests file is beside; nothing for any other file. */
-export function electionOf(path: string): ElectionRules | undefined {
-	return electionRules(/\/ruleset\/(.+)\.tests\.json$/.exec(path)?.[1] ?? '');
-}
+export const electionOf = (path: string): ElectionRules | undefined => electionRules(gameId(path));
+
+/** The rules of the one night game a tests file is beside; nothing for any other file. */
+export const nightOf = (path: string): NightRules | undefined =>
+	NIGHT_GAMES.find((game) => game.id === gameId(path));
 
 /**
- * The tests files of characters and of games played on the board. A game of elections has steps
- * and probes of its own (`ELECTION_KIT`), so its files are apart.
+ * The tests files of characters and of games played on the board. A game of elections and a one
+ * night game have steps and probes of their own (`ELECTION_KIT`, `NIGHT_KIT`), so their files are
+ * apart.
  */
 export const BOARD_TESTS: Record<string, unknown> = Object.fromEntries(
-	Object.entries(BUNDLED_TESTS).filter(([path]) => !electionOf(path))
+	Object.entries(BUNDLED_TESTS).filter(([path]) => !electionOf(path) && !nightOf(path))
 );
 
 /** The tests files of games of elections. */

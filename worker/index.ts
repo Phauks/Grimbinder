@@ -36,6 +36,7 @@ import {
 	type MirroredSource
 } from './mirror.ts';
 import { endOldData } from './time-limits.ts';
+import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
 import { isWorldCupYear, worldCupSource } from './world-cups.ts';
 import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
@@ -49,6 +50,7 @@ export {
 	SharedRecap,
 	SharedScript
 };
+export { AccountLine } from './messages/line.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';
@@ -66,7 +68,8 @@ export interface Env
 		MirrorEnv,
 		TranscribeRoutesEnv,
 		PaymentRoutesEnv,
-		RecordEnv {
+		RecordEnv,
+		MessagesRoutesEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
@@ -177,6 +180,8 @@ export default {
 		if (profile) return profile;
 		const friends = await handleFriends(request, env, url);
 		if (friends) return friends;
+		const messages = await handleMessages(request, env, url, (p) => ctx.waitUntil(p));
+		if (messages) return messages;
 		const payments = await handlePayments(request, env, url);
 		if (payments) return payments;
 		const account = await handleAccount(request, env, url);
