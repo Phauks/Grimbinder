@@ -3,7 +3,7 @@
  * public table and asks the Storyteller for a name and a seat. The phone's key is its own
  * secret, kept on the device, so it is the same member when it comes back.
  */
-import { acceptedRoomRules } from '#lib/features/join-rules/accepted.ts';
+import { acceptedRoomRules, forgetRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
@@ -175,6 +175,7 @@ export function leaveLastRoom(): void {
 /** Forgets the last room when it is `code` (it closed, or refused this phone). */
 export function forgetRoom(code: string): void {
 	forgetRecentRoom(code);
+	forgetRoomRules(code);
 	if (lastRoom() !== code) return;
 	writeStoredText(LAST_ROOM_KEY, undefined);
 	setTable(code, {});
@@ -303,7 +304,7 @@ export class RoomPlayer {
 				} else if (m.type === 'unreveal') {
 					if (this.revealed?.gameId === m.gameId) this.revealed = undefined;
 				} else if (m.type === 'call-town') {
-					hearGameSound(m.sound, { buzz: true });
+					hearGameSound(m.sound, 'townCall', { buzz: true });
 					toast(t('room.callTownHeard'));
 				} else if (m.type === 'town-sound') {
 					const command = parseTownSound(m);
@@ -533,6 +534,6 @@ export class RoomPlayer {
 }
 
 function withAccepted(code: string): { rules?: number } {
-	const at = acceptedRoomRules(code);
+	const at = acceptedRoomRules(code)?.rules.at;
 	return at === undefined ? {} : { rules: at };
 }

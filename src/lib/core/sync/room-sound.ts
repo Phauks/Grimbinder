@@ -1,5 +1,10 @@
 import { ambienceMix } from '#lib/core/sound/ambience.ts';
-import { parseSoundOutput, type SoundOutput } from '#lib/core/sound/soundboard.ts';
+import {
+	isSoundMoment,
+	parseSoundOutput,
+	type SoundMoment,
+	type SoundOutput
+} from '#lib/core/sound/soundboard.ts';
 
 /**
  * The Storyteller's sounds played in the room (plan U10, Trevor 2026-10-27: "Soundboard should
@@ -10,18 +15,25 @@ import { parseSoundOutput, type SoundOutput } from '#lib/core/sound/soundboard.t
  */
 
 export type TownSoundCommand =
-	/** Plays this sound, cutting off the one playing. */
-	| { command: 'play'; id: string }
+	/**
+	 * Plays this sound, cutting off the one playing. `moment` is the game moment it plays for,
+	 * whose default sound a device plays when it doesn't have this one's sound pack.
+	 */
+	| { command: 'play'; id: string; moment?: SoundMoment }
 	/** Stops whatever plays. */
 	| { command: 'stop' }
 	| { command: 'pause' }
 	| { command: 'resume' };
 
-/** The longest sound id kept; the device playing it knows the ids. */
-const ID_MAX = 64;
+/** The longest sound id kept: a pack's sound, `pack:<pack id>:<sound id>`, 60 characters each. */
+const ID_MAX = 126;
 
-function soundId(value: unknown): value is string {
-	return typeof value === 'string' && value.length > 0 && value.length <= ID_MAX;
+/**
+ * Whether a value may be a sound's id, the app's own or a pack's; the device playing it knows
+ * which sounds it has.
+ */
+export function isSoundId(value: unknown): value is string {
+	return typeof value === 'string' && value.length <= ID_MAX && /^[a-z0-9:-]+$/.test(value);
 }
 
 /** A town sound command as anyone sent it; anything malformed is null and ignored. */
@@ -30,7 +42,12 @@ export function parseTownSound(raw: unknown): TownSoundCommand | null {
 	const message = raw as Record<string, unknown>;
 	switch (message.command) {
 		case 'play':
-			return soundId(message.id) ? { command: 'play', id: message.id } : null;
+			if (!isSoundId(message.id)) return null;
+			return {
+				command: 'play',
+				id: message.id,
+				...(isSoundMoment(message.moment) ? { moment: message.moment } : {})
+			};
 		case 'stop':
 		case 'pause':
 		case 'resume':
@@ -71,7 +88,7 @@ export function parsePublicSound(raw: unknown): PublicSound | undefined {
 		)
 			sound.ambience = { id, level: Math.min(1, Math.max(0, level)) };
 	}
-	if (soundId(timerSound)) sound.timerSound = timerSound;
+	if (isSoundId(timerSound)) sound.timerSound = timerSound;
 	return sound;
 }
 
