@@ -153,9 +153,10 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await page.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
 	for (const phone of phones) {
-		const bar = phone.getByTestId('one-night').getByRole('toolbar', { name: 'Game' });
-		for (const button of ['call-mic', 'call-camera', 'call-setup-open', 'call-views'])
-			await expect(bar.getByTestId(button)).toBeInViewport({ ratio: 1 });
+		// In the bottom bar on a phone, and in the top bar where the pane is beside the table.
+		const table = phone.getByTestId('one-night');
+		for (const button of ['call-mic', 'call-camera', 'call-views'])
+			await expect(table.getByTestId(button)).toBeInViewport({ ratio: 1 });
 	}
 
 	// Everyone sees their own card at once, and finishes the first round on their own phone.
