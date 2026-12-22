@@ -60,7 +60,7 @@ async function pretendCamera(page: Page, picture: string) {
 
 async function takeAPhoto(page: Page) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
 	await page.getByRole('button', { name: 'Take a Photo', exact: true }).tap();
 	return page.getByRole('dialog', { name: 'Take a Photo' });
 }
