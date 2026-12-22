@@ -2,9 +2,9 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { SeatedType } from '#lib/core/data/types.ts';
 	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
-	import { shownGroups } from '#lib/core/data/ruleset/ports.ts';
+	import { joinsGame, shownGroups, typeOrder } from '#lib/core/data/ruleset/ports.ts';
 	import { type SetupAnalysis } from '#lib/core/rules/setup/setup.ts';
-	import { gameHasType, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { typeTone } from '#lib/core/data/character-type.ts';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
@@ -27,6 +27,10 @@
 	}
 
 	let { analysis, travellers, travellerLimits, game = false, maxPlayers }: Props = $props();
+	/** The game's type that joins beyond the table (Travellers), if it has one. */
+	const joinsType = $derived(
+		typeOrder(analysis.ruleset).find((type) => joinsGame(analysis.ruleset, type))
+	);
 
 	const travellersOk = $derived(
 		travellerLimits
@@ -155,16 +159,16 @@
 			{/if}
 		</button>
 	{/each}
-	{#if gameHasType('traveller')}
+	{#if joinsType !== undefined}
 		<div
 			class="cell"
-			data-type="traveller"
-			data-type-band="traveller"
+			data-type={joinsType}
+			data-type-band={typeTone(joinsType, analysis.ruleset)}
 			data-ok={game || travellersOk ? '' : undefined}
 		>
-			<span class="label">{typePlural('traveller')}</span>
+			<span class="label">{typePlural(joinsType)}</span>
 			<span class="value"
-				><span class="chosen" data-testid="count-traveller">{travellers}</span>{#if !game}<span
+				><span class="chosen" data-testid="count-{joinsType}">{travellers}</span>{#if !game}<span
 						class="of">/ {travellersExpected}</span
 					>{/if}</span
 			>

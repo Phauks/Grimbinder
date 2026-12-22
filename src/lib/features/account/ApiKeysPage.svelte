@@ -80,10 +80,19 @@
 				];
 				return `${areaName(area)}: ${what.join('; ')}`;
 			})
+			.concat(key.addresses ? [t('api-keys.onlyFromList', { list: intl.list(key.addresses) })] : [])
 			.join(' · ');
 	}
-	const expires = (key: AccountKey) =>
-		key.expiresAt === null ? t('api-keys.never') : intl.date(key.expiresAt);
+	/** "Now to Apr 4, 2027": from its first day (or now, once started) through its last. */
+	function active(key: AccountKey): string {
+		const from =
+			key.startsAt !== null && key.startsAt > Date.now()
+				? intl.date(key.startsAt)
+				: t('api-keys.now');
+		return key.expiresAt === null
+			? t('api-keys.activeNever', { from })
+			: t('api-keys.activeRange', { from, to: intl.date(key.expiresAt - 1) });
+	}
 	const lastUsed = (key: AccountKey) =>
 		key.lastUsedAt === null
 			? t('api-keys.never')
@@ -92,9 +101,7 @@
 		[
 			shortKey(key),
 			access(key),
-			key.expiresAt === null
-				? t('api-keys.neverExpires')
-				: t('api-keys.expiresOn', { date: expires(key) }),
+			active(key),
 			key.lastUsedAt === null
 				? t('api-keys.neverUsed')
 				: t('api-keys.lastUsed', { date: lastUsed(key) })
@@ -138,7 +145,7 @@
 							<th scope="col">{t('api-keys.colName')}</th>
 							<th scope="col">{t('api-keys.colKey')}</th>
 							<th scope="col">{t('api-keys.colAccess')}</th>
-							<th scope="col">{t('api-keys.colExpires')}</th>
+							<th scope="col">{t('api-keys.colActive')}</th>
 							<th scope="col">{t('api-keys.colLastUsed')}</th>
 							<th scope="col"><span class="sr">{t('api-keys.colActions')}</span></th>
 						</tr>
@@ -149,7 +156,7 @@
 								<th scope="row">{key.name}</th>
 								<td><code class="id">{shortKey(key)}</code></td>
 								<td class="what">{access(key)}</td>
-								<td>{expires(key)}</td>
+								<td>{active(key)}</td>
 								<td>{lastUsed(key)}</td>
 								<td>
 									<div class="row-actions">

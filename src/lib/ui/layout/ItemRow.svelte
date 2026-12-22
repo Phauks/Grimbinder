@@ -1,0 +1,124 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+
+	/**
+	 * One item in a list of rows (a list item, so put it in a `ul`): its kind's icon, its name
+	 * over a muted line of facts, a short state at the end and any buttons after it. The name
+	 * and line are a link (`href`) or a button (`onclick`) to the item. A game's Needs on a
+	 * Workshop item and in a room use it.
+	 */
+	interface Props {
+		icon: IconSlot;
+		name: string;
+		/** The muted line under the name, cut short with an ellipsis. */
+		line: string;
+		href?: string;
+		onclick?: () => void;
+		/** A dashed line under the row, for an item that is only offered here. */
+		dashed?: boolean;
+		/** The state at the end, muted unless `have`. */
+		state?: Snippet;
+		have?: boolean;
+		/** Buttons after the state. */
+		end?: Snippet;
+	}
+
+	let {
+		icon,
+		name,
+		line,
+		href,
+		onclick,
+		dashed = false,
+		state,
+		have = false,
+		end
+	}: Props = $props();
+</script>
+
+{#snippet what()}
+	<span class="name">{name}</span>
+	<span class="muted">{line}</span>
+{/snippet}
+
+<li class="row" class:dashed class:ended={!!end}>
+	<span class="icon"><Icon name={icon} /></span>
+	{#if href}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves href -->
+		<a class="what" {href}>{@render what()}</a>
+	{:else if onclick}
+		<button type="button" class="what" {onclick}>{@render what()}</button>
+	{:else}
+		<span class="what">{@render what()}</span>
+	{/if}
+	<span class="state" class:have>{@render state?.()}</span>
+	{@render end?.()}
+</li>
+
+<style>
+	.row {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: var(--tap-target);
+		padding-block: var(--space-2);
+		border-bottom: var(--card-border);
+	}
+	.row.ended {
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+	}
+	.row.dashed {
+		border-bottom-style: dashed;
+	}
+	.icon {
+		font-size: 1.4em;
+		color: var(--heading);
+	}
+	.what {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	a.what {
+		color: inherit;
+		text-decoration: none;
+	}
+	button.what {
+		all: unset;
+		cursor: pointer;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	button.what:focus-visible {
+		outline: 0.2em solid var(--focus);
+		outline-offset: 0.15em;
+	}
+	.name {
+		color: var(--heading);
+		letter-spacing: 0.04em;
+	}
+	.muted {
+		color: var(--on-surface-muted);
+		font-size: 0.9em;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.state {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3em;
+		color: var(--on-surface-muted);
+		font-size: 0.9em;
+		white-space: nowrap;
+	}
+	.state.have {
+		color: var(--on-surface);
+	}
+</style>

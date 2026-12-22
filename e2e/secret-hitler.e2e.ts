@@ -39,7 +39,7 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	// Nothing but the game on New game (Trevor, 2026-12-18).
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
-	await page.getByTestId('election-create').tap();
+	await page.getByTestId('table-game-create').tap();
 	await expect(page).toHaveURL(/\/secret-hitler$/);
 	// Each player's own device is the first choice; this table passes one round.
 	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();

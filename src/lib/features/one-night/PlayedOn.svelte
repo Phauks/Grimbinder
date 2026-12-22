@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { TableGame } from '#lib/features/modes/game-choice.ts';
+	import type { OneNightTitle } from './roles.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -14,7 +14,7 @@
 	 * word games play on one phone for now.
 	 */
 	interface Props {
-		game?: TableGame;
+		game?: OneNightTitle;
 	}
 
 	let { game }: Props = $props();

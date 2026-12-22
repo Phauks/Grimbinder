@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
+	import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -154,7 +156,7 @@
 						: 'dead'
 				: '',
 			// A Traveller has no starting alignment: always say it, or that it is not set yet.
-			character?.type === 'traveller'
+			joinsGame(gameRuleset(), character?.type)
 				? (seat.alignment ?? 'alignment not set')
 				: shifted
 					? `${seat.alignment}`

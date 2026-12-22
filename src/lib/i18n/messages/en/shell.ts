@@ -40,6 +40,7 @@ export const shell = {
 	'shell.navScripts': 'Search',
 	'shell.navLibrary': 'Library',
 	'shell.navUpdates': 'Updates',
+	'shell.navMyItems': 'My items',
 	'shell.navBuildScript': 'Script builder',
 	'shell.navBuildCharacter': 'Character builder',
 	'shell.navBuildMode': 'Game designer',

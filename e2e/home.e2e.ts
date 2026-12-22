@@ -24,6 +24,7 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 	await expect(places).toHaveText([
 		'Search',
 		'Updates',
+		'My items',
 		'Library',
 		'Script builder',
 		'Character builder',

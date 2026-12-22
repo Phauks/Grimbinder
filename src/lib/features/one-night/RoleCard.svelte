@@ -2,11 +2,11 @@
 	import type { CheeseRole } from '#lib/core/one-night/cheese-thief.ts';
 	import type { OneNightRole } from '#lib/core/one-night/one-night.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { roleCharacter, type TableGame } from './roles.ts';
+	import { roleCharacter, type OneNightTitle } from './roles.ts';
 
 	/** A player's card on their turn: a line above it, then the role on its token with its ability. */
 	interface Props {
-		game: TableGame;
+		game: OneNightTitle;
 		role: OneNightRole | CheeseRole;
 		lead: string;
 	}

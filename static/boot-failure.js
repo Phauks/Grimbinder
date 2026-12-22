@@ -4,7 +4,7 @@
 // game state. A file, not inline, so the Content Security Policy needs no hash for it.
 (function () {
 	// Copied from src/lib/core/brand.ts by `npm run brand:sync`, since this file can't import it.
-	var APP_NAME = 'Grimbinder'; // brand: name
+	var APP_NAME = 'The Midnight Saloon'; // brand: name
 	var REPOSITORY_URL = 'https://github.com/Phauks/Grimbinder'; // brand: repository
 	var errors = [];
 	var BUILD = (document.currentScript && document.currentScript.dataset.build) || '';

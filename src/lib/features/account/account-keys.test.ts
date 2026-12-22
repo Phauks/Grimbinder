@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { randomAccountId } from './account-id.ts';
 import {
 	bearerKey,
-	expiryTime,
 	GRANTABLE_SCOPES,
 	keyText,
 	LIBRARY_PARTS,
 	parseKey,
-	readExpiry,
 	readItems,
 	readKeyName,
+	readKeyTimes,
 	readScopes,
 	scopesAllow,
 	storedScopes
@@ -69,7 +68,11 @@ describe('account keys', () => {
 
 	it('lets a category scope cover every part of it, apart for reading and writing', () => {
 		expect(scopesAllow(['workshop:write'], 'workshop.versions:write')).toBe(true);
-		expect(scopesAllow(['workshop:write'], 'workshop.versions:read')).toBe(false);
+		// Write includes read, so a key can always see what it changes.
+		expect(scopesAllow(['workshop:write'], 'workshop.versions:read')).toBe(true);
+		expect(scopesAllow(['library.scripts:write'], 'library.scripts:read')).toBe(true);
+		expect(scopesAllow(['library.scripts:write'], 'library.games:read')).toBe(false);
+		expect(scopesAllow(['workshop.items:read'], 'workshop.items:write')).toBe(false);
 		expect(scopesAllow(['workshop.items:write'], 'workshop.items:write')).toBe(true);
 		expect(scopesAllow(['workshop.items:write'], 'workshop.versions:write')).toBe(false);
 		expect(scopesAllow(['library:read'], 'workshop.items:read')).toBe(false);
@@ -84,11 +87,13 @@ describe('account keys', () => {
 		expect(readItems(['not an id'])).toBeUndefined();
 	});
 
-	it('ends a key after the chosen days, or never', () => {
-		expect(expiryTime('30', 0)).toBe(30 * 24 * 60 * 60 * 1000);
-		expect(expiryTime('never', 5)).toBeNull();
-		expect(readExpiry('90')).toBe('90');
-		expect(readExpiry(90)).toBeUndefined();
+	it('starts a key now or later, and ends it after now and its start, or never', () => {
+		expect(readKeyTimes(null, null, 100)).toEqual({ startsAt: null, expiresAt: null });
+		expect(readKeyTimes(200, 300, 100)).toEqual({ startsAt: 200, expiresAt: 300 });
+		expect(readKeyTimes(null, 100, 100)).toBeUndefined();
+		expect(readKeyTimes(300, 200, 100)).toBeUndefined();
+		expect(readKeyTimes('200', null, 100)).toBeUndefined();
+		expect(readKeyTimes(1.5, null, 100)).toBeUndefined();
 	});
 
 	it('trims a name and refuses an empty or long one', () => {

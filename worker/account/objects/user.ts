@@ -25,11 +25,26 @@ import {
 	MAX_KEYS,
 	storedScopes,
 	type AccountKey,
+	type KeyRequest,
 	type KeyScope
 } from '../../../src/lib/features/account/account-keys.ts';
+import { addressAllowed } from '../../../src/lib/features/account/key-addresses.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import type { AccountEnv } from '../objects.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
+
+/** A row of `api_keys`, as listed. */
+type KeyRow = {
+	id: string;
+	name: string;
+	scopes: string;
+	items: string | null;
+	addresses: string | null;
+	created_at: number;
+	starts_at: number | null;
+	expires_at: number | null;
+	last_used_at: number | null;
+};
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
@@ -150,15 +165,19 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			-- Documents saved before the counter existed count as changed at 1.
 			INSERT OR IGNORE INTO doc_seq (kind, id, seq) SELECT kind, id, 1 FROM doc;
 			-- API keys (account-keys.ts): only a hash of each key's secret is kept. items is a JSON
-			-- list of Workshop item ids, or NULL for all of them.
+			-- list of Workshop item ids and addresses one of address ranges, each NULL for all.
+			-- Keys in the earlier tables are not carried over (no migrations).
 			DROP TABLE IF EXISTS api_key;
-			CREATE TABLE IF NOT EXISTS account_key (
+			DROP TABLE IF EXISTS account_key;
+			CREATE TABLE IF NOT EXISTS api_keys (
 				id TEXT PRIMARY KEY,
 				name TEXT NOT NULL,
 				scopes TEXT NOT NULL,
 				items TEXT,
+				addresses TEXT,
 				secret_hash TEXT NOT NULL,
 				created_at INTEGER NOT NULL,
+				starts_at INTEGER,
 				expires_at INTEGER,
 				last_used_at INTEGER
 			);
@@ -422,76 +441,61 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Makes a key; its text is returned only now. Undefined when the account has MAX_KEYS. */
 	async createKey(
-		name: string,
-		scopes: KeyScope[],
-		items: string[] | null,
-		expiresAt: number | null,
+		asked: KeyRequest,
 		now: number
 	): Promise<{ key: string; info: AccountKey } | undefined> {
 		if (!this.user()) return undefined;
 		this.dropExpiredKeys(now);
-		const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM account_key').one().n;
+		const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM api_keys').one().n;
 		if (count >= MAX_KEYS) return undefined;
 		const keyId = randomToken(9);
 		const secret = randomToken();
 		this.sql.exec(
-			`INSERT INTO account_key (id, name, scopes, items, secret_hash, created_at, expires_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO api_keys (id, name, scopes, items, addresses, secret_hash, created_at,
+			   starts_at, expires_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			keyId,
-			name,
-			scopes.join(','),
-			items && JSON.stringify(items),
+			asked.name,
+			asked.scopes.join(','),
+			asked.items && JSON.stringify(asked.items),
+			asked.addresses && JSON.stringify(asked.addresses),
 			await sha256(`key:${secret}`),
 			now,
-			expiresAt
+			asked.startsAt,
+			asked.expiresAt
 		);
 		return {
 			key: keyText({ accountId: this.accountId(), keyId, secret }),
-			info: { id: keyId, name, scopes, items, createdAt: now, expiresAt, lastUsedAt: null }
+			info: { ...asked, id: keyId, createdAt: now, lastUsedAt: null }
 		};
 	}
 
-	/**
-	 * Changes a key's name, scopes and items, and its end date unless `expiresAt` is undefined.
-	 * The key's text stays the same. Undefined when there is no such key.
-	 */
-	async updateKey(
-		id: string,
-		name: string,
-		scopes: KeyScope[],
-		items: string[] | null,
-		expiresAt: number | null | undefined,
-		now: number
-	): Promise<AccountKey | undefined> {
+	/** Changes everything about a key but its text. Undefined when there is no such key. */
+	async updateKey(id: string, asked: KeyRequest, now: number): Promise<AccountKey | undefined> {
 		this.dropExpiredKeys(now);
 		const changed = this.sql.exec(
-			'UPDATE account_key SET name = ?, scopes = ?, items = ? WHERE id = ?',
-			name,
-			scopes.join(','),
-			items && JSON.stringify(items),
+			`UPDATE api_keys SET name = ?, scopes = ?, items = ?, addresses = ?, starts_at = ?,
+			   expires_at = ?
+			 WHERE id = ?`,
+			asked.name,
+			asked.scopes.join(','),
+			asked.items && JSON.stringify(asked.items),
+			asked.addresses && JSON.stringify(asked.addresses),
+			asked.startsAt,
+			asked.expiresAt,
 			id
 		).rowsWritten;
 		if (!changed) return undefined;
-		if (expiresAt !== undefined) {
-			this.sql.exec('UPDATE account_key SET expires_at = ? WHERE id = ?', expiresAt, id);
-		}
 		return (await this.listKeys(now)).find((key) => key.id === id);
 	}
 
 	async listKeys(now: number): Promise<AccountKey[]> {
 		this.dropExpiredKeys(now);
 		return this.sql
-			.exec<{
-				id: string;
-				name: string;
-				scopes: string;
-				items: string | null;
-				created_at: number;
-				expires_at: number | null;
-				last_used_at: number | null;
-			}>(
-				`SELECT id, name, scopes, items, created_at, expires_at, last_used_at
-				 FROM account_key ORDER BY created_at`
+			.exec<KeyRow>(
+				`SELECT id, name, scopes, items, addresses, created_at, starts_at, expires_at,
+				   last_used_at
+				 FROM api_keys ORDER BY created_at`
 			)
 			.toArray()
 			.map((row) => ({
@@ -499,7 +503,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				name: row.name,
 				scopes: storedScopes(row.scopes),
 				items: row.items === null ? null : (JSON.parse(row.items) as string[]),
+				addresses: row.addresses === null ? null : (JSON.parse(row.addresses) as string[]),
 				createdAt: row.created_at,
+				startsAt: row.starts_at,
 				expiresAt: row.expires_at,
 				lastUsedAt: row.last_used_at
 			}));
@@ -507,37 +513,41 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Whether there was such a key. It stops working at once. */
 	async revokeKey(id: string): Promise<boolean> {
-		return this.sql.exec('DELETE FROM account_key WHERE id = ?', id).rowsWritten > 0;
+		return this.sql.exec('DELETE FROM api_keys WHERE id = ?', id).rowsWritten > 0;
 	}
 
 	/** An ended key is gone, like a revoked one. */
 	private dropExpiredKeys(now: number): void {
-		this.sql.exec('DELETE FROM account_key WHERE expires_at IS NOT NULL AND expires_at <= ?', now);
+		this.sql.exec('DELETE FROM api_keys WHERE expires_at IS NOT NULL AND expires_at <= ?', now);
 	}
 
 	/**
 	 * The account, the key's scopes and its Workshop items (null for all), or undefined when the
-	 * key isn't (or no longer) valid.
+	 * key isn't valid: unknown, ended, not started yet, or used from an address it doesn't
+	 * allow (`address` is where the request came from).
 	 */
 	async checkKey(
 		keyId: string,
 		secret: string,
-		now: number
+		now: number,
+		address: string | null
 	): Promise<{ user: User; scopes: KeyScope[]; items: string[] | null } | undefined> {
 		const user = this.user();
 		if (!user) return undefined;
 		this.dropExpiredKeys(now);
 		const row = this.sql
-			.exec<{
-				scopes: string;
-				items: string | null;
-				secret_hash: string;
-				last_used_at: number | null;
-			}>('SELECT scopes, items, secret_hash, last_used_at FROM account_key WHERE id = ?', keyId)
+			.exec<KeyRow & { secret_hash: string }>(
+				`SELECT scopes, items, addresses, starts_at, secret_hash, last_used_at
+				 FROM api_keys WHERE id = ?`,
+				keyId
+			)
 			.toArray()[0];
 		if (!row || !sameHash(row.secret_hash, await sha256(`key:${secret}`))) return undefined;
+		if (row.starts_at !== null && now < row.starts_at) return undefined;
+		const addresses = row.addresses === null ? null : (JSON.parse(row.addresses) as string[]);
+		if (addresses && !addressAllowed(address, addresses)) return undefined;
 		if (row.last_used_at === null || now - row.last_used_at > SEEN_GRANULARITY_MS) {
-			this.sql.exec('UPDATE account_key SET last_used_at = ? WHERE id = ?', now, keyId);
+			this.sql.exec('UPDATE api_keys SET last_used_at = ? WHERE id = ?', now, keyId);
 		}
 		return {
 			user,

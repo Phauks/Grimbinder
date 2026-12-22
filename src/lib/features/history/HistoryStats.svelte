@@ -40,7 +40,7 @@
 		teamSide,
 		type GameChoice
 	} from './history-games.ts';
-	import { tableGame } from './table-games.ts';
+	import { tableGame } from '#lib/features/modes/table-games.ts';
 	import { matchesText, nextSort, sortRows } from './stat-rows.ts';
 
 	interface Props {

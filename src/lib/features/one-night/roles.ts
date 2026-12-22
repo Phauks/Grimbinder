@@ -6,10 +6,10 @@
 import type { Character, CharacterType } from '#lib/core/data/types.ts';
 import type { CheeseRole } from '#lib/core/one-night/cheese-thief.ts';
 import type { OneNightRole } from '#lib/core/one-night/one-night.ts';
-import type { TableGame } from '#lib/features/modes/game-choice.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
-export type { TableGame };
+/** The two One Night games, by their id in New game's Game drop-down. */
+export type OneNightTitle = 'one-night' | 'cheese-thief';
 
 const TYPES: Partial<Record<OneNightRole | CheeseRole, CharacterType>> = {
 	werewolf: 'demon',
@@ -22,7 +22,7 @@ const TYPES: Partial<Record<OneNightRole | CheeseRole, CharacterType>> = {
 /** The role's name, in the game's own words. */
 export const roleName = (role: OneNightRole | CheeseRole): string => t(`one-night.role.${role}`);
 
-export function roleCharacter(game: TableGame, role: OneNightRole | CheeseRole): Character {
+export function roleCharacter(game: OneNightTitle, role: OneNightRole | CheeseRole): Character {
 	return {
 		id: role,
 		name: roleName(role),

@@ -52,21 +52,49 @@ export function grantsOf(scopes: readonly KeyScope[]): Grants {
 }
 
 /**
+ * Whether a switch shows on: its own, its category's, or (for Read) the Write beside it, since
+ * write includes read. `part` undefined is the category's own switch.
+ */
+export function switchOn(
+	grants: Grants,
+	area: KeyArea,
+	part: KeyPart | undefined,
+	access: KeyAccess
+): boolean {
+	const own = (a: KeyAccess) =>
+		grants[area].all[a] || (part !== undefined && grants[area].parts[part][a]);
+	return own(access) || (access === 'read' && own('write'));
+}
+
+/** Whether a switch is held by another one that covers it (its category's, or Write's). */
+export function switchHeld(
+	grants: Grants,
+	area: KeyArea,
+	part: KeyPart | undefined,
+	access: KeyAccess
+): boolean {
+	if (part !== undefined && grants[area].all[access]) return true;
+	return access === 'read' && switchOn(grants, area, part, 'write');
+}
+
+/**
  * The scopes the switches grant, in dialog order: a category switch alone stands for its parts,
- * and switches on categories the server doesn't serve yet grant nothing.
+ * Write for the Read beside it, and switches on categories the server doesn't serve yet grant
+ * nothing.
  */
 export function scopesOf(grants: Grants): KeyScope[] {
 	const scopes: KeyScope[] = [];
 	for (const access of ACCESSES) {
 		for (const area of AREAS) {
 			if (!grantable(area, access)) continue;
-			const { all, parts } = grants[area];
-			if (all[access]) {
-				scopes.push(areaScope(area, access));
+			if (grants[area].all[access]) {
+				if (!switchHeld(grants, area, undefined, access)) scopes.push(areaScope(area, access));
 				continue;
 			}
 			for (const part of partsOf(area)) {
-				if (parts[part]?.[access]) scopes.push(partScope(area, part, access));
+				if (grants[area].parts[part][access] && !switchHeld(grants, area, part, access)) {
+					scopes.push(partScope(area, part, access));
+				}
 			}
 		}
 	}
@@ -76,6 +104,7 @@ export function scopesOf(grants: Grants): KeyScope[] {
 /** One category's access in a key's scopes: its whole category, or the parts named. */
 export interface AreaSummary {
 	area: KeyArea;
+	/** What it may only read; what it may write it may read too. */
 	read: 'all' | KeyPart[];
 	write: 'all' | KeyPart[];
 }
@@ -86,10 +115,15 @@ export function summarise(scopes: readonly KeyScope[]): AreaSummary[] {
 	const summary: AreaSummary[] = [];
 	for (const area of AREAS) {
 		const { all, parts } = grants[area];
-		const pick = (access: KeyAccess): 'all' | KeyPart[] =>
-			all[access] ? 'all' : partsOf(area).filter((part) => parts[part][access]);
-		const read = pick('read');
-		const write = pick('write');
+		const write: 'all' | KeyPart[] = all.write
+			? 'all'
+			: partsOf(area).filter((part) => parts[part].write);
+		const read: 'all' | KeyPart[] =
+			write === 'all'
+				? []
+				: all.read
+					? 'all'
+					: partsOf(area).filter((part) => parts[part].read && !parts[part].write);
 		if (read.length === 0 && write.length === 0) continue;
 		summary.push({ area, read, write });
 	}

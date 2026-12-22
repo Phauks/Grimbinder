@@ -4,7 +4,6 @@
  * (core/party), sending every phone only what its seat may see.
  */
 import type { Actor, PartyRules } from '../party/types.ts';
-import { stoppedClock } from '../word-games/table.ts';
 import {
 	canPeek,
 	CHEESE_MAX_PLAYERS,
@@ -32,15 +31,8 @@ import {
 	type CheeseRole,
 	type CheeseSetup
 } from './cheese-thief.ts';
-import { withClock } from './day-clock.ts';
-import {
-	clockView,
-	fairVote,
-	isPlaces,
-	mostVoted,
-	seatNames,
-	type ClockView
-} from './table-votes.ts';
+import { clockView, isPlaces, seatNames, type ClockView } from './table-votes.ts';
+import { tableDay } from './table-day.ts';
 
 export type CheeseTableSetup = Omit<CheeseSetup, 'players'>;
 
@@ -57,18 +49,8 @@ export type CheeseAction =
 	| { type: 'most'; seats: number[] }
 	| { type: 'clock'; run: boolean };
 
-const isSeat = (game: CheeseGame, seat: unknown): seat is number =>
-	Number.isInteger(seat) && (seat as number) >= 0 && (seat as number) < game.players.length;
-
-function finish(game: CheeseGame, seat: number, now: number): CheeseGame {
-	const next = finished(game, seat);
-	return next.phase === 'day' && game.phase !== 'day' ? withClock(next, true, now) : next;
-}
-
-function closeVote(game: CheeseGame, most: number[], now: number): CheeseGame {
-	const stopped = game.clock ? { ...game, clock: stoppedClock(game.clock, now) } : game;
-	return voted(stopped, most);
-}
+const day = tableDay<CheeseGame>({ finished, voted, noOne: false });
+const { isSeat } = day;
 
 /** The first round's choices as `seat` may make them, or why not. */
 function nightChoices(
@@ -105,40 +87,21 @@ export function cheeseAct(
 	action: CheeseAction,
 	now: number
 ): CheeseGame | string {
-	if (action.type === 'clock') {
-		if (by !== 'host') return 'host';
-		if (game.phase !== 'day' || !game.clock) return 'phase';
-		return withClock(game, action.run, now);
-	}
-	if (action.type === 'most') {
-		if (by !== 'host') return 'host';
-		if (game.phase !== 'day') return 'phase';
-		const seats = [...new Set(action.seats)];
-		if (!seats.length || !seats.every((s) => isSeat(game, s))) return 'target';
-		return closeVote(game, seats, now);
-	}
+	if (action.type === 'clock' || action.type === 'most') return day.host(game, by, action, now);
 	if (by === 'host' || !isSeat(game, by)) return 'seat';
 	const done = game.done[by];
 	switch (action.type) {
 		case 'night': {
 			if (game.phase !== 'night' || done) return 'phase';
 			const next = nightChoices(game, by, action);
-			return typeof next === 'string' ? next : finish(next, by, now);
+			return typeof next === 'string' ? next : day.finish(next, by, now);
 		}
 		case 'done': {
 			if (game.phase !== 'learn' || done) return 'phase';
-			return finish(game, by, now);
+			return day.finish(game, by, now);
 		}
-		case 'vote': {
-			if (game.phase !== 'day') return 'phase';
-			if (!fairVote(game.players.length, by, action.seat)) return 'target';
-			const votes = (game.votes ?? game.players.map(() => null)).map((v, s) =>
-				s === by ? action.seat : v
-			);
-			const most = mostVoted(votes, false);
-			const next = { ...game, votes };
-			return most ? closeVote(next, most, now) : next;
-		}
+		case 'vote':
+			return day.vote(game, by, action.seat, now);
 	}
 }
 

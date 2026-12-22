@@ -58,11 +58,7 @@
 		gameOfChoice,
 		gameOptions,
 		gameVersions,
-		isElectionGame,
-		isPartyGame,
 		isScriptless,
-		isTableGame,
-		isWordGame,
 		ownGameIdOf,
 		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
@@ -77,10 +73,8 @@
 		type VersionOption
 	} from '#lib/features/workshop/game-versions.ts';
 	import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
-	import ElectionCreate from '#lib/features/elections/ElectionCreate.svelte';
-	import CreateTableGame from '#lib/features/one-night/CreateTableGame.svelte';
-	import CreateWordGame from '#lib/features/word-games/CreateWordGame.svelte';
-	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
+	import { tableGame } from '#lib/features/modes/table-games.ts';
+	import TableGameCreate from '#lib/features/modes/TableGameCreate.svelte';
 
 	interface Props {
 		/** In a sheet over the board (Game info's New game): the seat count of the game it
@@ -164,9 +158,12 @@
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
 	 * the first row): one of the bundled games, whose collections the script picker then lists,
-	 * or a secret word game, which has its own setup in place of the script and game mode.
+	 * or a game played on its own screen, which has its own setup in place of the script and
+	 * game mode.
 	 */
 	let game = $state('botc');
+	/** The game played on its own screen that is picked; none for a game with a board. */
+	const table = $derived(tableGame(game));
 	/** The category picked in New game, kept while it lists the game (a room vote can change it). */
 	let pickedCategory = $state<string | undefined>();
 	const category = $derived(
@@ -454,20 +451,11 @@
 <!-- The page's title is the route's (Page); this is its content. -->
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
-	{#if isTableGame(game)}
-		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
-		<CreateTableGame {game} />
-	{:else if isElectionGame(game)}
+	{#if table}
 		<!-- New game only picks the game; who plays and on what comes on its own screen (Trevor,
 		     2026-12-18: "select what game to [play], not the details yet"). -->
 		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
-		<ElectionCreate {game} />
-	{:else if isPartyGame(game)}
-		<PageSection title={t('modes.game')} card>{@render gameSelect()}</PageSection>
-		<SetupProblem problem={undefined} onstart={() => void goto(resolve('/two-rooms'))} />
-	{:else if isWordGame(game)}
-		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
-		<CreateWordGame {game} />
+		<TableGameCreate game={table} />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
