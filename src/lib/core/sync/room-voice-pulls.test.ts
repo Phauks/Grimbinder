@@ -105,6 +105,36 @@ describe('camera pictures: small tiles and one spotlight face', () => {
 		const want = wantedTracks(newVoiceState(), members, publications, 'ann', 'ann');
 		expect(want.filter((t) => t.layer === LAYERS.large)).toEqual([]);
 	});
+
+	it('closes subscriptions on a move to another room and restores them on return', () => {
+		const together = moveTo(
+			moveTo(openRoom(newVoiceState(), 'lib', 'Library'), members, 'ann', 'lib', true),
+			members,
+			'bob',
+			'lib',
+			true
+		);
+		const listening = wantedTracks(together, members, publications, 'ann');
+		const have: Pull[] = listening
+			.filter((track) => track.speaker === 'bob')
+			.map((track, index) => ({
+				speaker: track.speaker,
+				track: track.track,
+				mid: String(index + 1),
+				...(track.layer && { layer: track.layer })
+			}));
+		expect(have.map((pull) => pull.track)).toEqual(['mic', 'cam']);
+
+		const apart = moveTo(together, members, 'bob', 'town', true);
+		const away = pullChanges(have, wantedTracks(apart, members, publications, 'ann'));
+		expect(away.add).toEqual([]);
+		expect(away.close.map((pull) => pull.track)).toEqual(['mic', 'cam']);
+
+		const returned = moveTo(apart, members, 'bob', 'lib', true);
+		const back = pullChanges([], wantedTracks(returned, members, publications, 'ann'));
+		expect(back.close).toEqual([]);
+		expect(back.add.map((track) => track.track)).toEqual(['mic', 'cam']);
+	});
 });
 
 describe('tracks that send nothing are not asked for', () => {
