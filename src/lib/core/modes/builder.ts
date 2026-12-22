@@ -15,7 +15,7 @@ import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { CONTENT_FIELDS } from './game-contents.ts';
 import { currentGame } from './games.ts';
-import { fileKind, type FileKind } from './file-kind.ts';
+import type { FileKind } from './file-kind.ts';
 
 /** What the builder makes: a game mode, or a special rule that stacks on one (`fileKind`). */
 export type BuildKind = FileKind;
@@ -65,6 +65,7 @@ export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'list of characters',
 	'list of scripts',
 	'list of info tokens',
+	'list of modes and rules',
 	// The rules block is a character's (`data/parts/`); the builder's Rules section is M62.
 	'rules block',
 	'{ afterDay, together, winner }',

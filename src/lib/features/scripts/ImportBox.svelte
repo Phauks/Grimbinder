@@ -37,7 +37,7 @@
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
-	import { modeFileKind } from '#lib/core/modes/file-kind.ts';
+	import { modeFileKind, type FileKind } from '#lib/core/modes/file-kind.ts';
 	import { readScriptRules } from '#lib/core/modes/script-files.ts';
 	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';

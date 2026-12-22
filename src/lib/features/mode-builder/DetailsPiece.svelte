@@ -28,18 +28,23 @@
 	const HOSTED_ONLY = new Set(['rules', 'unconfirmed']);
 	const file = $derived(designer.file);
 	const fields = $derived(topFields().filter((f) => shownTop(f.name)));
-	const gameOptions = $derived([
-		...BASE_GAMES.map((g) => ({
-			value: g.id,
-			label: g.name,
-			description: t('modes.builder.gameVersion', { version: g.version })
-		})),
-		{
-			value: NEW_GAME,
-			label: t('modes.builder.newGame'),
-			description: t('modes.builder.newGameAbout')
-		}
-	]);
+	// A mode or rule in a game is for that game alone.
+	const gameOptions = $derived.by(() => {
+		const holder = designer.holder;
+		if (holder) return [{ value: holder.id, label: holder.name || t('common.none') }];
+		return [
+			...BASE_GAMES.map((g) => ({
+				value: g.id,
+				label: g.name,
+				description: t('modes.builder.gameVersion', { version: g.version })
+			})),
+			{
+				value: NEW_GAME,
+				label: t('modes.builder.newGame'),
+				description: t('modes.builder.newGameAbout')
+			}
+		];
+	});
 </script>
 
 <BuilderTable path="details">

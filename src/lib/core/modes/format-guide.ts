@@ -5,12 +5,7 @@
  * uses isn't described here.
  */
 
-export {
-	GAME_MODE_REVISION,
-	type GuideField,
-	type GuideKind,
-	type GuideSection
-} from './guide-fields.ts';
+export type { GuideField, GuideKind, GuideSection } from './guide-fields.ts';
 export * from './mode-guide.ts';
 export * from './rule-guide.ts';
 export * from './game-guide.ts';
