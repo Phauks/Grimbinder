@@ -79,6 +79,7 @@ import {
 import { recordReaders } from './room-record.ts';
 import { closeRetiredSessions } from './room-voice-cleanup.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
+import { selectRoomVideoCodec, type VideoCodec, type VideoCodecParticipant } from '../src/lib/core/sync/room-voice-codecs.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
 interface SfuState {
@@ -96,6 +97,10 @@ interface SfuState {
 	spotlight?: Record<string, string>;
 	/** Faces each device can't see now, by speaker id (`voice-unseen`). */
 	unseen?: Record<string, Unseen>;
+	/** Speakers' advertised video encoder/decoder capabilities, retained across session replacement. */
+	codecCapabilities?: Record<string, { send: VideoCodec[]; receive: VideoCodec[] }>;
+	/** The codec currently negotiated by this room's active participants. */
+	roomCodec?: VideoCodec;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
 }
@@ -695,6 +700,28 @@ async function voiceStep(
 		try {
 			if (message.type === 'voice-ready') {
 				ws.serializeAttachment({ ...who, voice: true } satisfies Attachment);
+				const codecState = await loadSfu(ctx);
+				const advertised = message.codecs ?? { send: ['vp8'], receive: ['vp8'] };
+				codecState.codecCapabilities = {
+					...codecState.codecCapabilities,
+					[speaker]: advertised
+				};
+				const participants: VideoCodecParticipant[] = Object.keys(codecState.pubs).map((member) => {
+					const capabilities = codecState.codecCapabilities?.[member] ?? {
+						send: ['vp8'] as VideoCodec[],
+						receive: ['vp8'] as VideoCodec[]
+					};
+					return { send: capabilities.send, receive: capabilities.receive };
+				});
+				participants.push({ send: advertised.send, receive: advertised.receive });
+				const selected = selectRoomVideoCodec(participants) ?? 'vp8';
+				const codecChanged = codecState.roomCodec !== selected;
+				codecState.roomCodec = selected;
+				await ctx.storage.put(SFU_KEY, codecState);
+				if (codecChanged) {
+					for (const socket of voiceSockets(ctx))
+						send(socket.ws, { type: 'voice-codec', codec: selected });
+				} else send(ws, { type: 'voice-codec', codec: selected });
 				if (!sfu) {
 					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
