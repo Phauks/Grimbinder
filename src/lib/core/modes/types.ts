@@ -5,6 +5,7 @@
  * every section it leaves out stays standard. Each section's shape, and so its type here, is
  * its spec in `setup-spec.ts`.
  */
+import type { HeldFile } from './held-files.ts';
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
@@ -232,7 +233,7 @@ interface GameFileHeader {
  * A whole game of one's own, made in the Mode builder (Trevor, 2026-12-17: games and modes "are
  * the same", one builder for both): the same header as a mode, its version, and every part of
  * the game (`data/ruleset/parts/`), and what it holds: its characters, scripts and info token
- * cards (`game-contents.ts`). It may also set setup sections and a rules block, as a mode does.
+ * cards (`game-contents.ts`), its modes and rules (`held-files.ts`). It may also set setup sections and a rules block, as a mode does.
  * The app labels a file a game when it sets `game` and names no game it changes (`fileKind`).
  */
 export interface GameFile extends GameFileHeader, GameContents {
@@ -240,6 +241,8 @@ export interface GameFile extends GameFileHeader, GameContents {
 	game: GameParts;
 	setup: ModeSetup;
 	rules?: FileRules;
+	/** The game modes and special rules it comes with, listed for it on New game. */
+	modesAndRules?: HeldFile[];
 }
 
 /**

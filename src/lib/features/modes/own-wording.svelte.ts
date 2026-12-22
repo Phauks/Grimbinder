@@ -1,6 +1,10 @@
-import { specialRuleById, type GameMode, type SpecialRule } from '#lib/core/modes/index.ts';
+import {
+	gameModeById,
+	specialRuleById,
+	type GameMode,
+	type SpecialRule
+} from '#lib/core/modes/index.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
-import { customModes } from './custom-modes.svelte.ts';
 import { aboutApproved } from './approved-about.ts';
 
 /**
@@ -11,9 +15,9 @@ import { aboutApproved } from './approved-about.ts';
 export function showsOwnWording(mode: GameMode | SpecialRule): boolean {
 	return (
 		(mode.kind === 'special-rule'
-			? // Added here, or brought by a script.
+			? // Added here, or brought by a script or a game.
 				!specialRuleById(mode.id)
-			: customModes.list.some((m) => m.id === mode.id)) || preferences.current.ownWording
+			: !gameModeById(mode.id)) || preferences.current.ownWording
 	);
 }
 
