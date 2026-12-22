@@ -26,6 +26,7 @@ import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import {
 	assessLocalVideoCodecCapabilities,
 	setVideoCodecPreference,
+	shouldCaptureRoomVideo,
 	type LocalVideoCodecCapabilities,
 	type VideoCodec
 } from '#lib/core/sync/room-voice-codecs.ts';
@@ -405,7 +406,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			try {
 				const opened = await openMedia({
 					audio: true,
-					video: camera && this.#roomVideoCodec !== undefined,
+					video: shouldCaptureRoomVideo(this.#roomVideoCodec, camera),
 					mic: this.keeper.deviceFor('audio'),
 					camera: this.keeper.deviceFor('video')
 				});
@@ -463,29 +464,32 @@ export class VoiceCall extends CallChat implements KeptCall {
 		}
 		this.#queue(async () => {
 			let stream = kept;
+			let openedStream = false;
+			let openedVideo: MediaStreamTrack | undefined;
 			if (!stream) {
 				stream = (
 					await openMedia({
 						audio: true,
-						video: this.#roomVideoCodec !== undefined && !this.muted.video,
+						video: shouldCaptureRoomVideo(this.#roomVideoCodec, !this.muted.video),
 						mic: this.keeper.deviceFor('audio'),
 						camera: this.keeper.deviceFor('video')
 					})
 				).stream;
+				openedStream = true;
 			} else if (
-				this.#roomVideoCodec !== undefined &&
-				!this.muted.video &&
+				shouldCaptureRoomVideo(this.#roomVideoCodec, !this.muted.video) &&
 				!stream.getVideoTracks().length
 			) {
 				// A previous no-common-codec session deliberately released the camera. Reacquire
 				// it only after this room has a usable codec again, without reopening the mic.
-				const video = await openTrack('video', this.keeper.deviceFor('video'));
-				if (video) stream = new MediaStream([...stream.getTracks(), video]);
+				openedVideo = (await openTrack('video', this.keeper.deviceFor('video'))) ?? undefined;
+				if (openedVideo) stream = new MediaStream([...stream.getTracks(), openedVideo]);
 			}
 			if (pc === this.#pc) await this.#publish(pc, stream);
-			// Another rejoin started meanwhile: let go of tracks opened only for this one.
-			else if (stream !== kept && stream !== this.local)
-				for (const track of stream.getTracks()) track.stop();
+			// Another rejoin started meanwhile: preserve kept microphone tracks, stopping only
+			// resources opened exclusively for this stale attempt.
+			else if (openedStream) for (const track of stream.getTracks()) track.stop();
+			else openedVideo?.stop();
 		});
 	}
 
