@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { untrack, type Component } from 'svelte';
+	import { untrack, type Component, type Snippet } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -257,7 +257,10 @@
 <GlossaryPopover />
 <!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
 {#snippet characterBadge(id: string)}<CharacterPiece template="badge" characterId={id} />{/snippet}
-{#snippet toastText(text: string)}<Sentence {text} fill={characterBadge} />{/snippet}
+{#snippet toastText(text: string, badge?: Snippet<[string]>)}<Sentence
+		{text}
+		fill={badge ?? characterBadge}
+	/>{/snippet}
 <Toaster describe={toastText} />
 <InstallDialog />
 <AdultDialog />
