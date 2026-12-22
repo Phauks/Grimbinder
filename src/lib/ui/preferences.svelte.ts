@@ -1,5 +1,5 @@
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
-import { getTheme } from '#lib/ui/themes/registry.ts';
+import { themeById } from '#lib/ui/themes/library-themes.svelte.ts';
 import {
 	DEFAULT_PREFERENCES,
 	parsePreferences,
@@ -32,7 +32,7 @@ class PreferencesStore {
 	/** The game on screen, by its id (`useGameWords`); Blood on the Clocktower elsewhere. */
 	game = $state(DEFAULT_GAME);
 	current = $derived(preferencesFor(this.#stored, this.game));
-	theme = $derived(getTheme(this.current.themeId));
+	theme = $derived(themeById(this.current.themeId));
 
 	/** Everything saved, each game's own settings apart: what the account keeps. */
 	get stored(): Preferences {

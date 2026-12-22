@@ -26,7 +26,8 @@ const allowed = [
 	'src/lib/ui/themes/',
 	'src/lib/assets/',
 	'src/app.html',
-	'src/lib/core/backgrounds/'
+	'src/lib/core/backgrounds/',
+	'src/lib/core/themes/'
 ];
 // Token files define the shared mixes; board backgrounds, seat frames and laurels are pictures,
 // not theme colours.

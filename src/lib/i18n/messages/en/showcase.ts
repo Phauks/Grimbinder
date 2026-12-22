@@ -148,6 +148,8 @@ export const showcase = {
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
+	'showcase.sharedThemes': 'Themes to share',
+	'showcase.sharedThemesLine': 'Save your colors as a theme, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

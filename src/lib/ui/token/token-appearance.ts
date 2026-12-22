@@ -1,5 +1,5 @@
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
-import { contrastRatio, resolveToken } from '#lib/ui/themes/contrast.ts';
+import { contrastRatio, resolveToken } from '#lib/core/themes/contrast.ts';
 import type { CssVariable, Theme } from '#lib/ui/themes/types.ts';
 
 /**

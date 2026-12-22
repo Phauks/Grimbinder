@@ -13,7 +13,9 @@
 		type ColorGroup,
 		type ColorToken
 	} from '#lib/ui/themes/colors.ts';
-	import { getTheme, THEMES } from '#lib/ui/themes/registry.ts';
+	import { allThemes, themeById } from '#lib/ui/themes/library-themes.svelte.ts';
+	import SaveThemeDialog from '#lib/features/themes/SaveThemeDialog.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 	import AnimationsSetting from '../AnimationsSetting.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
@@ -32,6 +34,8 @@
 	const colors = $derived(preferences.current.colors);
 	const groups = Object.entries(COLOR_GROUPS) as [ColorGroup, readonly ColorToken[]][];
 	const name = (token: ColorToken) => t(`settings.color.${token.slice(2)}` as PlainMessageKey);
+
+	let saving = $state(false);
 
 	function setColor(token: ColorToken, value: string | undefined) {
 		const next = { ...colors };
@@ -57,11 +61,11 @@
 	label={t('settings.theme')}
 	value={theme.id}
 	defaultValue={DEFAULT_PREFERENCES.themeId}
-	options={THEMES.map((option) => ({ value: option.id, label: option.name }))}
+	options={allThemes().map((option) => ({ value: option.id, label: option.name }))}
 	onChange={(themeId) => preferences.update({ themeId })}
 >
 	{#snippet item(option)}
-		{@const look = getTheme(option.value)}
+		{@const look = themeById(option.value)}
 		<span class="theme">
 			<span
 				class="swatch"
@@ -74,6 +78,18 @@
 		</span>
 	{/snippet}
 </SettingChoice>
+<!-- The colours changed below, kept as a theme in the Library, from where it can be shared
+     (Trevor, 2026-12-22). In place but disabled until one is changed. -->
+<div class="save">
+	<Button
+		icon="appearance"
+		disabled={Object.keys(colors).length === 0}
+		onclick={() => (saving = true)}
+	>
+		{t('themes.save')}
+	</Button>
+</div>
+<SaveThemeDialog bind:open={saving} />
 <AnimationsSetting />
 {#each groups as [group, tokens] (group)}
 	{#if flat}
@@ -102,6 +118,9 @@
 {/snippet}
 
 <style>
+	.save {
+		padding-block: var(--space-2);
+	}
 	.theme {
 		display: flex;
 		align-items: center;

@@ -4,7 +4,7 @@ import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
-import { openTheme } from './theme.ts';
+import { openTheme, saveTheme } from './theme.ts';
 import { chooseGame, pickOption } from './new-game.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
@@ -618,6 +618,49 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 			)
 		)
 		.toBe(oliveFrame('demon'));
+});
+
+// Themes are Workshop items (Trevor, 2026-12-22, who picked "Themes first, styles later"): made
+// from a person's own colours in Settings, then anyone's to use.
+test('own colours are saved as a theme, published and used by someone else', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'painter');
+	const name = `Harbour ${Date.now().toString(36)}`;
+	const accent = '#7fd1c4';
+	await saveTheme(author.page, name, { group: 'Accents and buttons', name: 'Accent', to: accent });
+	const settings = author.page.getByRole('dialog', { name: 'Settings' });
+	// It is the theme in use, and its colours are no longer changes of the person's own.
+	await expect(settings.getByRole('radio', { name })).toBeChecked();
+	await expect(settings.getByRole('button', { name: 'Save as a theme' })).toBeDisabled();
+
+	await author.page.goto('/library');
+	// The first tap picks a row, the second opens it.
+	const row = author.page.getByTestId('library-table').getByRole('button', { name, exact: true });
+	await expect(row).toHaveAttribute('data-kind', 'theme');
+	await row.tap();
+	await row.tap();
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await expect(opened.getByTestId('theme-preview')).toBeVisible();
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const itemUrl = new URL(author.page.url()).pathname;
+
+	const { page } = await signedIn(browser, 'visitor');
+	await page.goto(itemUrl);
+	await expect(page.getByTestId('theme-preview')).toBeVisible();
+	const shown = () =>
+		page.evaluate(() => document.documentElement.style.getPropertyValue('--accent').trim());
+	expect(await shown()).not.toBe(accent);
+	await page.getByRole('button', { name: 'Use as your theme' }).tap();
+	await expect.poll(shown).toBe(accent);
+	await page.reload();
+	await expect.poll(shown).toBe(accent);
 });
 
 // A download keeps its version until Update, which shows What's new first and replaces the
