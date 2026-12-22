@@ -22,7 +22,8 @@ describe('settings for one game', () => {
 			...defaults,
 			trackNominations: true,
 			setupForPlayers: 'town' as const,
-			timerPerPlayer: 45
+			timerPerPlayer: 45,
+			timerMinutes: 5
 		};
 		expect(parseGameSettings(stored, defaults)).toEqual(stored);
 	});
@@ -37,6 +38,7 @@ describe('settings for one game', () => {
 				trackNominations: true,
 				setupForPlayers: 'noon',
 				timerPerPlayer: 9999,
+				timerMinutes: 7,
 				slotMachine: 'yes'
 			},
 			defaults

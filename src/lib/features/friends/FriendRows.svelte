@@ -2,14 +2,20 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
 	 * A list of rows about accounts (plan F1, F9, F10): the Friends page's lists, Send to a
 	 * friend and a profile's scripts. Each row is an account's profile icon (when it has one),
-	 * its text and its actions at the end; an empty list says "None" (Trevor's UI rules).
+	 * its text and its actions at the end; an empty list says "None" (Trevor's UI rules). Still
+	 * loading, it says so on a line as tall as "None", so the buttons under it don't move from
+	 * under a finger as the lists arrive.
 	 */
 	interface Props {
-		items: readonly T[];
+		/** None while the list is still loading. */
+		items: readonly T[] | undefined;
+		/** Why the list could not load, in place of "Loading…". */
+		problem?: string;
 		key: (item: T) => string | number;
 		testid: string;
 		/** The account whose profile icon leads the row; none for a row with no icon. */
@@ -18,10 +24,12 @@
 		actions?: Snippet<[T]>;
 	}
 
-	let { items, key, testid, icon, label, actions }: Props = $props();
+	let { items, problem, key, testid, icon, label, actions }: Props = $props();
 </script>
 
-{#if items.length === 0}
+{#if !items}
+	<p class="loading">{problem || t('friends.loading')}</p>
+{:else if items.length === 0}
 	<NoneState testid="{testid}-none" />
 {:else}
 	<ul class="rows" data-testid={testid}>
@@ -36,6 +44,14 @@
 {/if}
 
 <style>
+	/* One row tall, as "None" is. */
+	.loading {
+		display: flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		margin: 0;
+		color: var(--on-surface-muted);
+	}
 	.rows {
 		margin: 0;
 		padding: 0;

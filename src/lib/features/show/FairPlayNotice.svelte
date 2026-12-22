@@ -70,6 +70,7 @@
 	<button
 		type="button"
 		class="short"
+		data-on-board
 		bind:this={anchor}
 		aria-haspopup="dialog"
 		aria-expanded={open}
@@ -106,7 +107,8 @@
 		color: var(--on-surface-muted);
 		font: inherit;
 		font-size: 0.85rem;
-		text-shadow: inherit;
+		/* Straight on the board, as the corner's name: the same halo and no band. */
+		text-shadow: 0 0 0.3em var(--surface);
 		pointer-events: auto;
 		cursor: pointer;
 		--icon-size: 0.9em;

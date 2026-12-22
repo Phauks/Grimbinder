@@ -1,6 +1,7 @@
 /**
  * Custom grimoire backgrounds (Trevor, 2026-10-16). The Storyteller picks an image from the
- * device; it is shrunk and kept in IndexedDB on this device, and uploaded only to a live room
+ * device; it is shrunk and kept in IndexedDB on this device, and uploaded only to the person's
+ * own account when they are signed in (features/library/media-sync.svelte.ts) and to a live room
  * the game is shared in, for the table's grims (features/room/room-images.ts). A choice
  * belongs to one game or is the default for every game; a game's own choice wins.
  *
@@ -10,6 +11,7 @@
 import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
 import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
+import { mediaChanged } from '#lib/ui/media-index.ts';
 import { unpackPicture } from '#lib/ui/picked-picture.ts';
 
 export type BackgroundChoice =
@@ -34,7 +36,8 @@ const keyOf = (scope: BackgroundScope) =>
 
 const choices = idbStore(DB_NAME, STORE);
 
-function parse(raw: unknown): BackgroundChoice | undefined {
+/** A stored choice, or undefined when this build doesn't read it. */
+export function parseBackground(raw: unknown): BackgroundChoice | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
 	const value = raw as { kind?: unknown; image?: unknown; id?: unknown };
 	if (value.kind === 'none' || value.kind === 'script') return { kind: value.kind };
@@ -55,7 +58,7 @@ function parse(raw: unknown): BackgroundChoice | undefined {
 export async function readBackground(
 	scope: BackgroundScope
 ): Promise<BackgroundChoice | undefined> {
-	return parse(await choices.run('readonly', (store) => store.get(keyOf(scope))));
+	return parseBackground(await choices.run('readonly', (store) => store.get(keyOf(scope))));
 }
 
 /** A game's background: its own choice, else the default, else none. */
@@ -67,12 +70,27 @@ export async function backgroundFor(gameId: string): Promise<BackgroundChoice> {
 
 export async function saveBackground(scope: BackgroundScope, choice: BackgroundChoice) {
 	await choices.run('readwrite', (store) => store.put(choice, keyOf(scope)));
+	mediaChanged(backgroundRef(scope));
 }
 
 /** Forgets a game's own choice, so it follows the default again. */
 export async function clearBackground(scope: BackgroundScope) {
 	await choices.run('readwrite', (store) => store.delete(keyOf(scope)));
+	mediaChanged(backgroundRef(scope));
 }
+
+/** What a scope's choice is called in the media index. */
+export const backgroundRef = (scope: BackgroundScope) => `background:${keyOf(scope)}`;
+
+/** Every scope with a choice of its own. */
+export async function backgroundScopes(): Promise<BackgroundScope[]> {
+	const keys = await choices.run('readonly', (store) => store.getAllKeys());
+	return keys.map((key) => scopeOf(String(key)));
+}
+
+/** The scope a stored key names. */
+export const scopeOf = (key: string): BackgroundScope =>
+	key === 'default' ? 'default' : { gameId: key.slice('game:'.length) };
 
 /**
  * Shrinks a picked image to at most `side` (`MAX_SIDE`) on its longest side, as a JPEG, or as

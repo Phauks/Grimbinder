@@ -15,6 +15,11 @@ export const DAY_SECONDS_PER_ALIVE_MIN = 15;
 export const DAY_SECONDS_PER_ALIVE_MAX = 60;
 /** The times its drop-down offers (Trevor, 2026-10-30: a drop-down, not a typed number). */
 export const DAY_SECONDS_PER_ALIVE_CHOICES = [15, 20, 25, 30, 35, 40, 45, 50, 55, 60] as const;
+/** The fixed lengths, in minutes, the same drop-down offers in place of a time per player. */
+export const DAY_TIMER_MINUTES_CHOICES = [3, 5, 8, 10, 15] as const;
+/** A saved fixed length, or 0 (a time per living player) for anything the drop-down lacks. */
+export const timerMinutesOf = (raw: unknown): number =>
+	DAY_TIMER_MINUTES_CHOICES.find((minutes) => minutes === raw) ?? 0;
 /**
  * Counting down shows the time left and stops at 0:00; counting up shows the time used
  * from 0:00 and keeps going past the target (Trevor, 2026-10-17: "count up or down").
@@ -34,10 +39,19 @@ export interface DayTimer {
 	startedAt?: number;
 }
 
-/** A new timer: by default 30 seconds per living player (at least one step). */
-export function dayTimer(alive: number, secondsPerAlive = DAY_SECONDS_PER_ALIVE): DayTimer {
+/**
+ * A new timer: by default 30 seconds per living player (at least one step), or `minutes`
+ * however many live (a tester found a time per player too rigid; Trevor, 2026-12-22).
+ */
+export function dayTimer(
+	alive: number,
+	secondsPerAlive = DAY_SECONDS_PER_ALIVE,
+	minutes = 0
+): DayTimer {
 	return {
-		durationMs: Math.max(DAY_TIMER_STEP_MS, alive * secondsPerAlive * 1000),
+		durationMs: minutes
+			? minutes * 60_000
+			: Math.max(DAY_TIMER_STEP_MS, alive * secondsPerAlive * 1000),
 		elapsedMs: 0
 	};
 }

@@ -13,6 +13,7 @@
  * script with no internet, so it knows the rest of the game is not coming to it.
  */
 import { fromBase64Url, toBase64Url } from '#lib/core/codes/base64url.ts';
+import { deflateJson, inflateJson, TooLargeError } from '#lib/core/codes/deflate.ts';
 import { fountainFrames } from '#lib/core/codes/qr-frames.ts';
 import type { BotcScriptsRef } from './botcscripts-api.ts';
 import { normaliseShareCode } from './share-codes-api.ts';
@@ -42,34 +43,13 @@ export class SharedLinkError extends Error {
 	}
 }
 
-async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream) {
-	const output = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);
-	const reader = output.getReader();
-	const chunks: Uint8Array[] = [];
-	let total = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		total += value.length;
-		if (total > MAX_BYTES) {
-			await reader.cancel();
-			throw new SharedLinkError('tooLarge');
-		}
-		chunks.push(value);
-	}
-	const out = new Uint8Array(total);
-	let offset = 0;
-	for (const chunk of chunks) {
-		out.set(chunk, offset);
-		offset += chunk.length;
-	}
-	return out;
-}
-
 /** A script's JSON, deflated: what `#s=` carries, in base64. */
 async function deflateScript(json: unknown): Promise<Uint8Array> {
-	const bytes = new TextEncoder().encode(JSON.stringify(json));
-	return pipe(bytes, new CompressionStream('deflate-raw'));
+	try {
+		return await deflateJson(json, MAX_BYTES);
+	} catch (error) {
+		throw error instanceof TooLargeError ? new SharedLinkError('tooLarge') : error;
+	}
 }
 
 /** The hash payload (without `#s=`) for a script's JSON. */
@@ -86,14 +66,12 @@ export async function decodeSharedScript(payload: string): Promise<unknown> {
 	} catch (error) {
 		throw new SharedLinkError('damaged', { cause: error });
 	}
-	let text: string;
 	try {
-		text = new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw')));
+		return await inflateJson(bytes, MAX_BYTES);
 	} catch (error) {
-		if (error instanceof SharedLinkError) throw error;
+		if (error instanceof TooLargeError) throw new SharedLinkError('tooLarge');
 		throw new SharedLinkError('damaged', { cause: error });
 	}
-	return JSON.parse(text);
 }
 
 /** What a share link points at. */

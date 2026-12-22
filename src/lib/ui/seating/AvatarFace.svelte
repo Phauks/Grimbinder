@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { initialsOf, type AvatarId } from '#lib/core/avatars/index.ts';
 
 	/**
@@ -6,7 +7,8 @@
 	 * (Trevor, 2026-10-23: "Initials for now"). Sized to the token, so it reads on a small
 	 * corner mark and a full seat alike. `picture` (a link) is the player's own picture
 	 * (Trevor, 2026-10-27), shown in place of the initials while it loads. A character the
-	 * player picked stays in their Profile, never on a seat (Trevor, 2026-11-03).
+	 * player picked stays in their Profile, never on a seat (Trevor, 2026-11-03). With no name
+	 * and no picture yet, a figure, so it never reads as a blank token.
 	 */
 	interface Props {
 		avatar: AvatarId;
@@ -16,6 +18,7 @@
 
 	let { avatar, name, picture }: Props = $props();
 	let failed = $state<string>();
+	const initials = $derived(initialsOf(name));
 </script>
 
 <span
@@ -28,9 +31,11 @@
 			alt=""
 			draggable="false"
 			onerror={() => (failed = picture)}
-		/>{:else}<svg viewBox="0 0 100 100" aria-hidden="true"
+		/>{:else if !initials}<span class="nobody"><Icon name="account" /></span>{:else}<svg
+			viewBox="0 0 100 100"
+			aria-hidden="true"
 			><text x="50" y="50" font-size="42" text-anchor="middle" dominant-baseline="central"
-				>{initialsOf(name)}</text
+				>{initials}</text
 			></svg
 		>{/if}</span
 >
@@ -50,6 +55,14 @@
 		height: 100%;
 		border-radius: 50%;
 		object-fit: cover;
+	}
+	.nobody {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		opacity: 0.55;
+		--icon-size: 62%;
 	}
 	svg {
 		display: block;

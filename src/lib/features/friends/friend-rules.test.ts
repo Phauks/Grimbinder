@@ -71,8 +71,13 @@ describe('receiving a friend request', () => {
 		expect(planReceive({ ...NO_RELATION, friend: true }, empty)).toBe('ignore');
 	});
 
+	it('silently drops a request asked again after it was declined', () => {
+		expect(planReceive({ ...NO_RELATION, declined: true }, empty)).toBe('ignore');
+	});
+
 	it('makes friends when both asked', () => {
 		expect(planReceive({ ...NO_RELATION, outgoing: true }, empty)).toBe('friends');
+		expect(planReceive({ ...NO_RELATION, outgoing: true, declined: true }, empty)).toBe('friends');
 	});
 
 	it('drops new requests once full, but keeps one already waiting', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import TimerPerPlayerRow from '#lib/features/day/TimerPerPlayerRow.svelte';
+	import TimerLengthRow from '#lib/features/day/TimerLengthRow.svelte';
 	import { SETUP_LOOKS } from '#lib/core/rules/game-phase.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ASSIST_LABELS } from '#lib/ui/assistance.ts';
@@ -15,8 +15,9 @@
 	/**
 	 * One game's settings (Trevor, 2026-10-28), the same rows in the start flow's Game settings
 	 * step and in the board's Game settings: each changes this game only. Settings › each game's tab
-	 * holds the same rows as the default for new games. Day and Bag draw are tabs, so the
-	 * dialog fits a phone without a long scroll (Trevor, 2026-10-29).
+	 * holds the same rows as the default for new games. Day, Players' phones and Bag draw
+	 * are tabs, so the dialog fits a phone without a long scroll (Trevor, 2026-10-29) and what
+	 * only changes players' screens is apart from what changes the game (2026-12-22).
 	 */
 	let { gameId }: { gameId: string } = $props();
 
@@ -24,9 +25,10 @@
 	/** The open game's room: whether its spectators may message (Trevor, 2026-11-16: in Game settings). */
 	const host = roomHost();
 	const call = gameCallOf();
-	type Tab = 'day' | 'bag';
+	type Tab = 'day' | 'phones' | 'bag';
 	const tabs: { value: Tab; label: string }[] = [
 		{ value: 'day', label: t('settings.groupDay') },
+		{ value: 'phones', label: t('settings.groupPhones') },
 		{ value: 'bag', label: t('settings.groupSetup') }
 	];
 	let tab = $state<Tab>('day');
@@ -42,6 +44,8 @@
 					checked={values.trackNominations}
 					onChange={(trackNominations) => gameSettings.set(gameId, { trackNominations })}
 				/>
+				<TimerLengthRow game />
+			{:else if shown === 'phones'}
 				<SettingToggle
 					label={t('day.dayForPlayers')}
 					description={t('day.dayForPlayersHelp')}
@@ -56,7 +60,6 @@
 					disabled={!host.code}
 					onChange={(phoneVotes) => gameSettings.set(gameId, { phoneVotes })}
 				/>
-				<TimerPerPlayerRow game />
 				<SettingSelect
 					label={t('day.setupForPlayers')}
 					value={values.setupForPlayers}

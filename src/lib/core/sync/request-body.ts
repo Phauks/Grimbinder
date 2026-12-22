@@ -5,16 +5,16 @@
  */
 
 /**
- * The body as text, or undefined once it is longer than `maxBytes`: refused by its
+ * The body's bytes, or undefined once it is longer than `maxBytes`: refused by its
  * `Content-Length` before reading, else as soon as more than that has arrived.
  */
-export async function readCappedText(
+export async function readCappedBytes(
 	request: Request,
 	maxBytes: number
-): Promise<string | undefined> {
+): Promise<Uint8Array<ArrayBuffer> | undefined> {
 	const declared = Number(request.headers.get('Content-Length') ?? 0);
 	if (declared > maxBytes) return undefined;
-	if (!request.body) return '';
+	if (!request.body) return new Uint8Array(0);
 	const reader = request.body.getReader();
 	const chunks: Uint8Array[] = [];
 	let total = 0;
@@ -34,5 +34,14 @@ export async function readCappedText(
 		bytes.set(chunk, at);
 		at += chunk.byteLength;
 	}
-	return new TextDecoder().decode(bytes);
+	return bytes;
+}
+
+/** The body as text, or undefined once it is longer than `maxBytes`, as `readCappedBytes`. */
+export async function readCappedText(
+	request: Request,
+	maxBytes: number
+): Promise<string | undefined> {
+	const bytes = await readCappedBytes(request, maxBytes);
+	return bytes && new TextDecoder().decode(bytes);
 }

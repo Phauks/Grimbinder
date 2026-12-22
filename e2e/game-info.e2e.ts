@@ -153,3 +153,18 @@ test('the board corner and Game info name the game being played, with an eye', a
 	await toBoard(page);
 	await expect(page.getByTestId('board-game')).toHaveText('Blood on the Clocktower');
 });
+
+// A tester couldn't tell what the numbers on the tokens are (Trevor, 2026-12-22).
+test('Game info says what the numbers on the tokens mean', async ({ page }) => {
+	await page.goto('/new');
+	await pickScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const info = await openGameInfo(page);
+	await info.getByTestId('info-tokens').tap();
+	const numbers = page.getByRole('dialog', { name: 'Numbers on tokens' });
+	await expect(numbers.getByTestId('token-numbers')).toContainText('First night order');
+	await expect(numbers.locator('[data-token-face]')).toBeVisible();
+	await numbers.getByRole('button', { name: 'Close' }).tap();
+	await expect(numbers).toBeHidden();
+});
