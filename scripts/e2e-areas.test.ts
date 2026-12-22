@@ -4,6 +4,7 @@ import { E2E_AREAS } from '../e2e/areas.ts';
 import {
 	areaById,
 	areasForFile,
+	buildEnv,
 	matrix,
 	plannedAreas,
 	planSummary,
@@ -47,13 +48,18 @@ describe('e2e areas', () => {
 		expect(planSummary([])).toContain('Skipped: None');
 	});
 
-	it("runs only the areas of a PR's own feature folders, message files and e2e files", () => {
+	it("runs the areas of a PR's own feature folders, message files and e2e files, and the deployed build", () => {
 		const files = [
 			'src/lib/features/room/RoomView.svelte',
 			'src/lib/i18n/messages/en/day.ts',
 			'e2e/glossary.e2e.ts'
 		];
-		expect(plannedAreas(files).areas.map((a) => a.id)).toEqual(['rooms', 'day', 'scripts']);
+		expect(plannedAreas(files).areas.map((a) => a.id)).toEqual([
+			'rooms',
+			'day',
+			'deployed',
+			'scripts'
+		]);
 		expect(planSummary(files)).toContain('Skipped: Grimoire board; Characters, rules and setup');
 	});
 
@@ -79,9 +85,8 @@ describe('e2e areas', () => {
 
 	it('gives each part of an area its own job', () => {
 		expect(matrix([areaById('board'), areaById('day')])).toEqual([
-			{ area: 'board', part: 1, of: 3, label: 'Grimoire board 1 of 3' },
-			{ area: 'board', part: 2, of: 3, label: 'Grimoire board 2 of 3' },
-			{ area: 'board', part: 3, of: 3, label: 'Grimoire board 3 of 3' },
+			{ area: 'board', part: 1, of: 2, label: 'Grimoire board 1 of 2' },
+			{ area: 'board', part: 2, of: 2, label: 'Grimoire board 2 of 2' },
 			{ area: 'day', part: 1, of: 1, label: 'Day and game flow' }
 		]);
 	});
@@ -98,6 +103,12 @@ describe('e2e areas', () => {
 		expect(playwrightArgs(areaById('day'), '1/1', []).some((a) => a.startsWith('--shard'))).toBe(
 			false
 		);
+	});
+
+	it('tests the deployed build in one area and the app as one file in the others', () => {
+		expect(E2E_AREAS.filter((a) => a.deployedBuild).map((a) => a.id)).toEqual(['deployed']);
+		expect(buildEnv(areaById('deployed'))).toEqual({});
+		expect(buildEnv(areaById('rooms'))).toEqual({ E2E_ONE_FILE: '1' });
 	});
 
 	it('refuses an unknown area', () => {
