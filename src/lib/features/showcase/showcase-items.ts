@@ -115,6 +115,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'players' }
 			},
 			{
+				id: 'raise-hand',
+				icon: 'callHand',
+				title: 'showcase.raiseHand',
+				line: 'showcase.raiseHandLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
 				id: 'notes',
 				icon: 'notes',
 				title: 'showcase.notes',
@@ -394,6 +401,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.privateSharing',
 				line: 'showcase.privateSharingLine',
 				target: { page: '/workshop/mine' }
+			},
+			{
+				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
+				id: 'ai-use',
+				icon: 'info',
+				title: 'showcase.aiUse',
+				line: 'showcase.aiUseLine',
+				target: { page: '/scripts' }
 			},
 			{
 				id: 'library',

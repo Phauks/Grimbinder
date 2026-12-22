@@ -184,7 +184,7 @@ export const settings = {
 	'settings.boldText': 'Bolder text',
 	'settings.creatorFonts': 'Fonts from creators',
 	'settings.creatorFontsHelp':
-		'A script or an info token may bring its own fonts. A font you pick here always wins; off, everything shows in yours.',
+		'A game, a script or an info token may bring its own fonts. A font you pick here always wins; off, everything shows in yours.',
 	'settings.textSize': 'Text size',
 	'settings.textSizeHelp':
 		'Changes the size of text only; buttons, icons and spacing stay the same.',

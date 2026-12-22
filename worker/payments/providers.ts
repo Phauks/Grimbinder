@@ -3,10 +3,18 @@
  * site until Trevor sets them, there are no payments at all: worker/payments/routes.ts answers
  * 404 and nobody can buy anything.
  */
+import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
-import { endAll, type SubscriptionStore } from '../../src/lib/core/payments/subscriptions.ts';
+import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
+import {
+	currentSubscriptions,
+	endAll,
+	ofProviders,
+	pays,
+	type SubscriptionStore
+} from '../../src/lib/core/payments/subscriptions.ts';
 import { PracticePayments } from './adapters/practice.ts';
-import { StripePayments } from './adapters/stripe.ts';
+import { StripePayments, type StripePrices } from './adapters/stripe.ts';
 
 export interface PaymentEnv {
 	/**
@@ -17,8 +25,14 @@ export interface PaymentEnv {
 	/** Secrets: Stripe's API key and its webhook endpoint's signing secret. */
 	STRIPE_KEY?: string;
 	STRIPE_NOTICE_SECRET?: string;
-	/** Stripe's price for each plan we name, such as `monthly=price_123,yearly=price_456`. */
+	/**
+	 * Stripe's price for each plan we name, such as `monthly=price_123,yearly=price_456`. A
+	 * second one after a slash, `monthly=price_123/price_789`, is the same plan at the price that
+	 * covers the payment fees.
+	 */
 	STRIPE_PRICES?: string;
+	/** What Stripe takes from a payment, as `7.1%+30`: a share, and cents. */
+	STRIPE_FEES?: string;
 	/** `on` sells through Managed Payments, where Stripe is the seller and handles sales tax. */
 	STRIPE_MANAGED?: string;
 }
@@ -26,13 +40,13 @@ export interface PaymentEnv {
 /** One for as long as the local server runs, which is how long it remembers. */
 let practice: PracticePayments | undefined;
 
-function pricesOf(setting = ''): Map<string, string> {
-	return new Map(
-		setting
-			.split(',')
-			.map((pair) => pair.split('=').map((part) => part.trim()))
-			.filter((pair): pair is [string, string] => Boolean(pair[0] && pair[1]))
-	);
+function pricesOf(setting = ''): Map<string, StripePrices> {
+	const prices = new Map<string, StripePrices>();
+	for (const pair of setting.split(',')) {
+		const [plan, plain, covering] = pair.split(/[=/]/).map((part) => part.trim());
+		if (plan && plain) prices.set(plan, { plain, covering: covering || undefined });
+	}
+	return prices;
 }
 
 /** Every provider this Worker can talk to, on sale or not. */
@@ -44,6 +58,7 @@ export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 				key: env.STRIPE_KEY,
 				noticeSecret: env.STRIPE_NOTICE_SECRET,
 				prices: pricesOf(env.STRIPE_PRICES),
+				fees: readFees(env.STRIPE_FEES ?? ''),
 				managed: env.STRIPE_MANAGED === 'on'
 			})
 		);
@@ -62,6 +77,31 @@ export function onSale(
 	providers: readonly PaymentProvider[]
 ): PaymentProvider | undefined {
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
+}
+
+/** Whether the account pays now; no while payments are switched off. */
+export async function paysNow(
+	env: PaymentEnv,
+	url: URL,
+	account: SubscriptionStore
+): Promise<boolean> {
+	const providers = paymentProviders(env, url);
+	if (!providers.length) return false;
+	const now = Date.now();
+	// A provider that isn't answering takes nothing away: what it said last still counts.
+	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
+		ofProviders(await account.subscriptions(), providers)
+	);
+	return mine.some((each) => pays(each, now));
+}
+
+/** How many bytes of pictures and sounds the account may keep, by the plan it has now. */
+export async function fileRoom(
+	env: PaymentEnv,
+	url: URL,
+	account: SubscriptionStore
+): Promise<number> {
+	return (await paysNow(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
 }
 
 /**

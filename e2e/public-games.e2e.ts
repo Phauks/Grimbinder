@@ -140,6 +140,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 			about: '',
 			game: 'botc',
 			tags: [],
+			ai: [],
 			notes: 'First version.',
 			access: 'link',
 			needs: [],

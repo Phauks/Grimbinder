@@ -122,7 +122,7 @@
 	small {
 		margin-top: 0.3em;
 		font-size: 0.8rem;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	h3 {
 		margin: 0 0 0.15em;

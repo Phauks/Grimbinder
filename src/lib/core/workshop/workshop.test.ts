@@ -36,6 +36,7 @@ const mode = {
 	game: 'botc',
 	players: { min: 7, max: 15 },
 	tags: ['Chaotic'],
+	ai: ['words'],
 	notes: 'First version.',
 	access: 'everyone',
 	needs: ['abcdefghij'],
@@ -55,6 +56,12 @@ const achievements = {
 describe('readPublish', () => {
 	it('reads a game mode, trimming its name', () => {
 		expect(readPublish(mode)).toEqual({ ...mode, name: 'Lantern Festival' });
+	});
+
+	it('needs to know whether AI was used, and which parts it made', () => {
+		expect(readPublish({ ...mode, ai: [] })?.ai).toEqual([]);
+		expect(readPublish({ ...mode, ai: undefined })).toBeUndefined();
+		expect(readPublish({ ...mode, ai: ['everything'] })).toBeUndefined();
 	});
 
 	it('reads the team a new item goes up as, never on a new version', () => {

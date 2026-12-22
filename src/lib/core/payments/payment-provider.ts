@@ -9,8 +9,10 @@
  * - a notice only says "look at this subscription again". Notices come late, twice and out of
  *   order (docs.stripe.com/webhooks#event-ordering), so what a subscription is worth always
  *   comes from `find`, never from the notice;
- * - what a plan costs, and in which currency, is set at the provider. The app knows plans by name.
+ * - what a plan costs, and in which currency, is set at the provider. The app knows plans by name
+ *   and reads their prices from `offers`.
  */
+import type { CoveredPrice } from './covered-fees.ts';
 
 /**
  * - `waiting`: nothing paid yet, or paused; it may still start.
@@ -32,14 +34,50 @@ export interface FoundSubscription {
 	paidUntil: number;
 	/** It stops at `paidUntil` instead of renewing. */
 	cancels: boolean;
+	/** It is paid at the price that covers the payment fees (covered-fees.ts). */
+	coversFees: boolean;
 	/** Who pays, by the provider's own id, for `managePage`. */
 	customerId: string | undefined;
+}
+
+/** A plan on sale, with what it costs before any sales tax. */
+export interface PlanOffer {
+	/** Our name for the plan. */
+	plan: string;
+	/** In the currency's smallest unit (cents). */
+	amount: number;
+	/** Three letters, such as `USD`. */
+	currency: string;
+	every: 'month' | 'year';
+	/** The price that covers the payment fees too; missing when this plan has none. */
+	covering?: CoveredPrice;
+}
+
+/** The newest payment taken for a subscription, for giving it back (refunds.ts). */
+export interface LastPayment {
+	/** The provider's own id for it. */
+	id: string;
+	paidAt: number;
+	/** All that was paid, sales tax included, in the currency's smallest unit (cents). */
+	paid: number;
+	/** Three letters, such as `USD`. */
+	currency: string;
+	/**
+	 * How much of it has gone back already, whoever sent it. All of it while the person disputes
+	 * it with their bank: the bank decides then, and must not pay it back a second time.
+	 */
+	refunded: number;
+	/** The time it paid for (ms since 1970). */
+	from: number;
+	until: number;
 }
 
 export interface CheckoutOrder {
 	accountId: string;
 	/** One of the provider's `plans`. */
 	plan: string;
+	/** Buy it at its `covering` price. Throws when it has none. */
+	coversFees: boolean;
 	/** Where the provider sends the person afterwards, paid or not. */
 	returnTo: string;
 }
@@ -59,14 +97,28 @@ export interface PaymentProvider {
 	readonly id: string;
 	/** The plans on sale, by our names. */
 	readonly plans: readonly string[];
+	/** Those plans with their prices. */
+	offers(): Promise<PlanOffer[]>;
 	/** Starts a purchase and answers with the address of the page to pay on. */
 	checkout(order: CheckoutOrder): Promise<string>;
 	/** Checks a message sent to us, from its headers and its body exactly as it arrived. */
 	readNotice(headers: Headers, body: string, now: number): Promise<Notice>;
 	/** The subscription as it is now; undefined when the provider has none by that id. */
 	find(subscriptionId: string): Promise<FoundSubscription | undefined>;
+	/**
+	 * Moves to the plan's covering price or back, from the next renewal: nothing is charged or
+	 * given back now. Done already is fine.
+	 */
+	coverFees(subscriptionId: string, covers: boolean): Promise<void>;
 	/** Stops renewing at the end of the time paid for, or ends it now. Done already is fine. */
 	cancel(subscriptionId: string, when: 'period-end' | 'now'): Promise<void>;
+	/** The newest payment that took any money; undefined when none has. */
+	lastPayment(subscriptionId: string): Promise<LastPayment | undefined>;
+	/**
+	 * Sends `amount` of a payment back to where it came from. Asked again with the same
+	 * `payment`, it gives nothing back a second time. The subscription goes on.
+	 */
+	refund(payment: LastPayment, amount: number): Promise<void>;
 	/** A page to change the card or see receipts, from a provider that has one. */
 	managePage?(customerId: string, returnTo: string): Promise<string>;
 }

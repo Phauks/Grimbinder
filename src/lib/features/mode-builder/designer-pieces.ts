@@ -7,6 +7,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { Designer } from './designer.svelte.ts';
 import DetailsPiece from './DetailsPiece.svelte';
+import FontsPiece from './FontsPiece.svelte';
 import PartPiece from './PartPiece.svelte';
 import TestsPiece from './TestsPiece.svelte';
 import ElectionPiece from './elections/ElectionPiece.svelte';
@@ -118,6 +119,7 @@ function partSections(
 
 const groups = buildParts();
 
+const FONT_PATHS = ['fonts:', 'fonts.'];
 const CONTENT_PATHS = CONTENT_FIELDS.flatMap((field) => [`${field}[`, `${field}:`]);
 
 /** One kind of thing a game holds; no section in a mode or rule. */
@@ -152,10 +154,26 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 				code: true,
 				problems: d.election
 					? d.shownIssues.filter((i) => !sectionOf(splitIssue(i).path)).length
-					: d.shownIssues.length - countIn(d, ['setup.', 'game.', ...CONTENT_PATHS])
+					: d.shownIssues.length - countIn(d, ['setup.', 'game.', ...FONT_PATHS, ...CONTENT_PATHS])
 			}
 		],
 		component: DetailsPiece
+	},
+	{
+		// A game of its own shows in its creator's fonts, as a script can (Trevor, 2026-12-22).
+		id: 'fonts',
+		sections: (d) =>
+			d.kind === 'game' && !d.election
+				? [
+						{
+							id: 'fonts',
+							label: t('fonts.title'),
+							icon: 'fonts',
+							problems: countIn(d, FONT_PATHS)
+						}
+					]
+				: [],
+		component: FontsPiece
 	},
 	{
 		// What a game of its own holds (Trevor, 2026-12-18); a mode or rule changes a game, so it

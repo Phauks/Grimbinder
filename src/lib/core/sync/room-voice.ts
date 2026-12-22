@@ -76,6 +76,8 @@ export interface VoiceState {
 	discord?: string;
 	/** Private talks among players, by invitation (room-voice-talks.ts). */
 	talks?: VoiceTalk[];
+	/** Who has a hand up to speak, first in line first (room-voice-hands.ts). */
+	hands?: string[];
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
 	/**
@@ -154,6 +156,7 @@ export function switchCall(
 		delete next[FLAGS[part]];
 		if (part !== 'chat') delete next.discord;
 	} else next[FLAGS[part]] = true;
+	if (next.noVoice && next.noVideo) delete next.hands;
 	return next.noVoice && next.noVideo && next.noChat && !next.discord ? undefined : next;
 }
 
@@ -163,7 +166,9 @@ export function callOnDiscord(voice: VoiceState | undefined, link?: string): Voi
 	delete next.noVoice;
 	delete next.noVideo;
 	delete next.discord;
-	return link ? { ...next, noVoice: true, noVideo: true, discord: link } : next;
+	if (!link) return next;
+	delete next.hands;
+	return { ...next, noVoice: true, noVideo: true, discord: link };
 }
 
 /** Where `who` is: a room id, or Town. */
@@ -195,7 +200,7 @@ export function silenced(voice: VoiceState, members: readonly VoiceMember[], who
 }
 
 /** Whether the game keeps these two in different places, out of each other's hearing. */
-function apart(members: readonly VoiceMember[], a: string, b: string): boolean {
+export function apart(members: readonly VoiceMember[], a: string, b: string): boolean {
 	const placeOf = (who: string) => members.find((member) => member.memberId === who)?.place;
 	const [one, other] = [placeOf(a), placeOf(b)];
 	return one !== undefined && other !== undefined && one !== other;
@@ -443,11 +448,12 @@ export function lockRoom(voice: VoiceState, id: string, locked: boolean): VoiceS
 
 /**
  * Day or night. Nightfall sends everyone back to Town and ends the Storyteller's
- * call, as everyone closes their eyes at the table. Private talks end either way.
+ * call, as everyone closes their eyes at the table. Private talks end either way, and raised
+ * hands go down.
  */
 export function setPhase(voice: VoiceState, phase: VoicePhase): VoiceState {
 	if (voice.phase === phase) return voice;
-	const next = endTalks(voice);
+	const next = { ...endTalks(voice), hands: undefined };
 	if (phase === 'night') return { ...next, phase, at: {}, call: undefined };
 	return { ...next, phase };
 }

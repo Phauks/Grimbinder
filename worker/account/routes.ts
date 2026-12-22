@@ -71,6 +71,7 @@ import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
+import { fileRoom } from '../payments/providers.ts';
 import { exportAccount, handleFile, sameOriginFile } from './file-routes.ts';
 import {
 	hashPassword,
@@ -735,7 +736,9 @@ export async function handleAccount(
 		return exportAccount(user, await accountExport(env, auth.userId));
 	}
 	if (path.startsWith(FILES_PATH)) {
-		return file ? handleFile(request, user, file) : fail(400, 'Bad file.');
+		return file
+			? handleFile(request, user, file, () => fileRoom(env, url, user))
+			: fail(400, 'Bad file.');
 	}
 	if (path === '/api/account' && method === 'DELETE') {
 		if (!(await deleteAccount(env, url, auth.userId))) return fail(502, SUBSCRIPTION_KEPT);

@@ -3,6 +3,7 @@
  * mode dialog and the Mode builder (format-guide.ts). One format for both since 2026-11-01
  * (Trevor: "One format, auto-labelled").
  */
+import { FONT_IDS } from '#lib/core/data/fonts.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { currentGame } from './games.ts';
@@ -142,6 +143,14 @@ export const GUIDE_TOP: GuideField[] = [
 		required: false,
 		about:
 			'A game of your own only: the game modes and special rules it comes with, each a file like this one without games, since it belongs to the game. New game lists them under the game.'
+	},
+	{
+		name: 'fonts',
+		type: 'object',
+		required: false,
+		about:
+			'A game of your own only: the fonts it shows in, { "heading": …, "character": …, "ability": … } for titles, character names and rules text, each one of the app’s fonts by its id. Leave a part out for the reader’s own font, which wins wherever they picked one.',
+		values: FONT_IDS
 	},
 	{
 		name: 'game',

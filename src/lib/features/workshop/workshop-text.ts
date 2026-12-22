@@ -1,6 +1,7 @@
 /**
  * How Workshop items read in the app, shared by Search's table and an item's own page.
  */
+import { aiUse, type AiStatement } from '#lib/core/workshop/workshop-ai.ts';
 import { recommendedShare, type WorkshopReviews } from '#lib/core/workshop/workshop-reviews.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
@@ -73,6 +74,14 @@ export function reviewSummary(reviews: WorkshopReviews): string {
 				share: intl.number(share, { style: 'percent', maximumFractionDigits: 0 }),
 				count: reviews.count
 			});
+}
+
+/** What an item says about AI: "No AI used", "AI used: words, pictures" or "Not stated". */
+export function aiText(ai: AiStatement | undefined): string {
+	const use = aiUse(ai);
+	if (!ai || use !== 'used') return t(`workshop.ai.${use}`);
+	const parts = ai.parts.map((part) => t(`workshop.ai.${part}`).toLocaleLowerCase());
+	return t('workshop.ai.madeList', { parts: parts.join(', ') });
 }
 
 /** The players an item suits: "7 to 15", one number, or "Any". */

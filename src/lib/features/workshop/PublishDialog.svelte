@@ -11,6 +11,7 @@
 		type WorkshopKind,
 		type WorkshopTag
 	} from '#lib/core/workshop/workshop.ts';
+	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -24,6 +25,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import type { WorkshopAccess } from '#lib/core/workshop/workshop-share.ts';
 	import { accessOptions } from './access-text.ts';
+	import AiUseField from './AiUseField.svelte';
 	import NeedsUsername from './NeedsUsername.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
@@ -76,6 +78,9 @@
 	let notes = $state('');
 	let tags = $state<WorkshopTag[]>([]);
 	let access = $state<WorkshopAccess>('everyone');
+	/** Whether AI was used, which every publish says (Trevor, 2026-12-22, mockups-14 A). */
+	let use = $state<AiUse>();
+	let made = $state<AiPart[]>([]);
 	/** A new version may go to the item's beta testers alone until it is released. */
 	let beta = $state(false);
 	let busy = $state(false);
@@ -112,6 +117,10 @@
 				description = last.about;
 				tags = last.tags.filter((tag) => tagsOf(kind).includes(tag));
 				access = last.access;
+				if (last.ai) {
+					use = aiUse(last.ai);
+					made = last.ai.parts;
+				}
 			}
 			ready = true;
 		});
@@ -125,8 +134,15 @@
 
 	const signedIn = $derived(account.status === 'signed-in');
 	const named = $derived(Boolean(account.user?.username));
+	const ai = $derived(answeredParts(use, made));
 	const ok = $derived(
-		ready && signedIn && named && !busy && title.trim().length > 0 && notes.trim().length > 0
+		ready &&
+			signedIn &&
+			named &&
+			!busy &&
+			title.trim().length > 0 &&
+			notes.trim().length > 0 &&
+			ai !== undefined
 	);
 
 	function toggle(tag: WorkshopTag) {
@@ -147,7 +163,7 @@
 	}
 
 	async function publish() {
-		if (!ok) return;
+		if (!ok || !ai) return;
 		busy = true;
 		try {
 			const { id, version } = await publishItem(
@@ -159,6 +175,7 @@
 					about: description.trim(),
 					...(game ? { game } : {}),
 					tags,
+					ai,
 					notes: notes.trim(),
 					access,
 					...(earlier && beta ? { beta } : {}),
@@ -223,6 +240,8 @@
 				{/each}
 			</div>
 		</fieldset>
+		<!-- An admin's correction stays through new versions. -->
+		<AiUseField bind:use bind:made disabled={earlier?.ai?.admin} />
 		<TextField
 			label={t('workshop.publish.notes')}
 			bind:value={notes}

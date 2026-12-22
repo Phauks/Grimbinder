@@ -7,8 +7,6 @@ export const FILES_PATH = '/api/account/files/';
 
 /** One file at most: the largest pack the app reads (1.9 million characters), or a picture. */
 export const MAX_FILE_BYTES = 6_000_000;
-/** Every file of one account together. */
-export const MAX_FILES_BYTES = 100_000_000;
 
 /** Why the account didn't keep a file. */
 export type FileRefusal = 'too-large' | 'full' | 'wrong-hash' | 'unavailable';

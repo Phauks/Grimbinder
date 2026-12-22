@@ -30,7 +30,9 @@ const FILE_REFUSED: Record<FileRefusal, [status: number, error: string]> = {
 export async function handleFile(
 	request: Request,
 	user: DurableObjectStub<AccountUser>,
-	hash: string
+	hash: string,
+	/** The most bytes this account may keep. */
+	room: () => Promise<number>
 ): Promise<Response> {
 	if (request.method === 'GET') {
 		const bytes = await user.getFile(hash);
@@ -47,7 +49,9 @@ export async function handleFile(
 	}
 	if (request.method !== 'PUT') return fail(405, 'Method not allowed');
 	const bytes = await readCappedBytes(request, MAX_FILE_BYTES);
-	const refused = bytes ? await user.putFile(hash, bytes.buffer, Date.now()) : 'too-large';
+	const refused = bytes
+		? await user.putFile(hash, bytes.buffer, Date.now(), await room())
+		: 'too-large';
 	return refused ? fail(...FILE_REFUSED[refused]) : json({ ok: true });
 }
 
