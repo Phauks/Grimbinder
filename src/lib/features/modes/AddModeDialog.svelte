@@ -59,7 +59,7 @@
 		}
 		open = false;
 		if ('rule' in result) onaddedrule?.(result.rule);
-		else onadded(result.mode);
+		else if ('mode' in result) onadded(result.mode);
 	}
 
 	async function onFile(event: Event) {

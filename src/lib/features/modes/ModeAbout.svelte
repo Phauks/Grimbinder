@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import type { GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
+	import type { GameFile, GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { shownAbout } from './own-wording.svelte.ts';
 	import AboutRows from './AboutRows.svelte';
@@ -12,8 +12,8 @@
 	 * only where a source names them. `compact` keeps each row but the description to one line.
 	 */
 	interface Props {
-		/** A game mode or a special rule: both carry the same About. */
-		mode: GameMode | SpecialRule;
+		/** A game mode, a special rule or a game of one's own: all carry the same About. */
+		mode: GameMode | SpecialRule | GameFile;
 		compact?: boolean;
 	}
 
@@ -34,13 +34,13 @@
 </script>
 
 <AboutRows
-	description={shownAbout(mode)}
+	description={mode.kind === 'game' ? mode.about : shownAbout(mode)}
 	authors={mode.authors}
 	sources={mode.sources}
 	{compact}
 	testid="mode-about"
 >
-	{#if !compact}
+	{#if !compact && mode.kind !== 'game'}
 		<!-- The games it is written for, each at the version of its rules (Trevor, 2026-12-17). -->
 		<div class="row">
 			<dt>{t('modes.games')}</dt>
@@ -49,7 +49,7 @@
 			</dd>
 		</div>
 	{/if}
-	{#if !compact && mode.aliases?.length}
+	{#if !compact && 'aliases' in mode && mode.aliases?.length}
 		<div class="row">
 			<dt>{t('modes.aliases')}</dt>
 			<dd>{mode.aliases.join(', ')}</dd>
