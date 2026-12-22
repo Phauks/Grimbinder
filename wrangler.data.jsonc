@@ -18,8 +18,12 @@
 	// Accounts' pictures and sounds (worker/account/objects/files.ts) are apart: they are private.
 	"r2_buckets": [
 		{ "binding": "WORKSHOP_FILES", "bucket_name": "grim-games-workshop" },
-		{ "binding": "ACCOUNT_FILES", "bucket_name": "grim-games-accounts" }
+		{ "binding": "ACCOUNT_FILES", "bucket_name": "grim-games-accounts" },
+		// The nightly copies of everything else, each kept 30 days (worker/copies/).
+		{ "binding": "COPIES", "bucket_name": "grim-games-copies" }
 	],
+	// 09:00 UTC, the middle of the night in North America.
+	"triggers": { "crons": ["0 9 * * *"] },
 	"durable_objects": {
 		"bindings": [
 			{ "name": "ACCOUNT_USERS", "class_name": "AccountUser" },

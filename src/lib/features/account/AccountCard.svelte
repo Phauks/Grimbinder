@@ -24,7 +24,7 @@
 	{#if user}
 		<Button variant="quiet" icon="account" onclick={onOpen}>{t('account.title')}</Button>
 	{:else}
-		<Button variant="accent" icon="account" onclick={onOpen}>{t('account.signIn.title')}</Button>
+		<Button variant="accent" icon="account" onclick={onOpen}>{t('account.signIn.orUp')}</Button>
 	{/if}
 </div>
 

@@ -201,11 +201,17 @@ test('if the app cannot start, a plain screen shows the error with Reload and Re
 }) => {
 	// Simulates a broken deploy: the app's entry chunk fails to load.
 	await page.route('**/_app/immutable/entry/**', (route) => route.abort());
+	const counted = page.waitForRequest('**/api/counts');
 	await page.goto('/');
 	const screen = page.locator('#boot-failure');
 	await expect(screen).toBeVisible({ timeout: 15_000 });
 	await expect(screen.getByRole('heading')).toHaveText(`${APP_NAME} couldn't start`);
 	await expect(screen).toContainText('v0.0.1 · ');
+	// Counted by its kind only, so a build that can't start shows on the admins' Server page.
+	expect((await counted).postDataJSON()).toMatchObject({
+		kind: 'error',
+		error: { area: 'boot', name: 'FileNotLoaded', place: '', handled: false }
+	});
 	for (const name of ['Reload', 'Load the latest version']) {
 		const button = screen.getByRole('button', { name });
 		expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);

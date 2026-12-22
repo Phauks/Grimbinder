@@ -57,6 +57,7 @@ export const shell = {
 	'shell.navGameHistory': 'Game history',
 	'shell.navTestRoom': 'Test room',
 	'shell.navAccounts': 'Accounts',
+	'shell.navServer': 'Server',
 	'shell.navSectionSpikes': 'Spikes',
 	'shell.navSpikeVoice': 'Voice',
 	'shell.changelog': 'Changelog',

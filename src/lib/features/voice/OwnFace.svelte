@@ -1,17 +1,15 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { CallFace } from './call-faces.ts';
-	import CallControls from './CallControls.svelte';
 	import CallFaceView from './CallFaceView.svelte';
-	import CallSetupButton from './CallSetupButton.svelte';
+	import { callWaiting } from './call-state.ts';
 	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
-	 * This device's own face, with its microphone and camera on it (Trevor, 2026-12-17: "audio
-	 * and video controls for yourself should be on your video, not separate places"). The same
-	 * in every view: the middle of the board, or the column beside it.
+	 * This device's own face, where it has no seat to show on: the middle of the board, or last
+	 * in the column beside it. Its microphone and camera are the game screen's own (CallControls
+	 * in the phone's bottom bar or the top bar; Trevor, 2026-12-22, "A: Middle of the bottom bar").
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -23,16 +21,6 @@
 	const gameCall = gameCallOf();
 	const player = $derived(gameCall?.player);
 	let naming = $state(false);
-	// Said on your face until you are in, so a call that takes a moment never looks stuck.
-	const waiting = $derived(
-		!call.on || call.moderation.removed
-			? undefined
-			: call.status === 'connecting' || call.status === 'joining'
-				? t('voice.call.joining')
-				: call.keeper.reconnecting
-					? t('voice.health.reconnecting')
-					: undefined
-	);
 </script>
 
 <span class="own" data-testid="call-own-face">
@@ -40,24 +28,14 @@
 		{face}
 		speaking={call.speaking.includes(face.id)}
 		onRename={player ? () => (naming = true) : undefined}
-		{waiting}
+		waiting={callWaiting(call)}
 	/>
-	<span class="controls"><CallControls {call} /><CallSetupButton /></span>
 </span>
 {#if player}<PlayerNameDialog bind:open={naming} {player} />{/if}
 
 <style>
 	.own {
 		display: grid;
-		gap: var(--space-1);
 		inline-size: 100%;
-	}
-	/* Under the face, outside its frame, so they never cover it or your name (Trevor,
-	   2026-12-17: "need better placement of controls"; mockup A). */
-	.controls {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-		justify-content: center;
 	}
 </style>
