@@ -104,7 +104,7 @@ describe('browser codec preference application', () => {
 		expect(detectLocalVideoCodecCapabilities()).toEqual({ send: ['vp9', 'vp8'], receive: ['vp8'] });
 	});
 
-	it('sets only the selected codec and its matching RTX repair codec', () => {
+	it('sets only the selected primary codec and generic video FEC codecs', () => {
 		const codecs = [
 			{ mimeType: 'video/VP8', payloadType: 96 },
 			{ mimeType: 'video/rtx', payloadType: 97, sdpFmtpLine: 'apt=96' },
@@ -116,7 +116,7 @@ describe('browser codec preference application', () => {
 		const setCodecPreferences = vi.fn();
 		const transceiver = { setCodecPreferences } as unknown as RTCRtpTransceiver;
 		expect(setVideoCodecPreference(transceiver, 'vp9', 'send')).toBe(true);
-		expect(setCodecPreferences).toHaveBeenCalledWith([codecs[2], codecs[3], codecs[4]]);
+		expect(setCodecPreferences).toHaveBeenCalledWith([codecs[2], codecs[4]]);
 	});
 
 	it('does not silently claim a codec was applied when it is unavailable', () => {
