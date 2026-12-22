@@ -1,17 +1,8 @@
 <script lang="ts">
-	import {
-		cardCount,
-		CENTRE_CARDS,
-		mostOf,
-		ONE_NIGHT_MAX_PLAYERS,
-		ONE_NIGHT_MIN_PLAYERS,
-		ONE_NIGHT_ROLES,
-		setupProblem,
-		type OneNightRole,
-		type OneNightSetup
-	} from '#lib/core/one-night/one-night.ts';
+	import { cardCount, mostOf, setupProblem, type CardSetup } from '#lib/core/one-night/cards.ts';
+	import { cardsOf, type NightRules } from '#lib/core/one-night/rules.ts';
 	import type { Snippet } from 'svelte';
-	import type { OneNightTableSetup } from '#lib/core/one-night/one-night-party.ts';
+	import type { CardTableSetup } from '#lib/core/one-night/cards-party.ts';
 	import CharacterChoice from '#lib/features/setup/CharacterChoice.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -28,38 +19,40 @@
 	 * the day clock, then the deal.
 	 */
 	interface Props {
+		rules: NightRules;
 		players: readonly string[];
 		seats: Snippet;
 		/** Why the game can't start beyond its setup, such as a room that didn't open. */
 		problem?: string;
-		onstart: (setup: OneNightTableSetup) => void;
+		onstart: (setup: CardTableSetup) => void;
 	}
 
-	let { players, seats, problem: roomProblem, onstart }: Props = $props();
+	let { rules, players, seats, problem: roomProblem, onstart }: Props = $props();
 	const last = oneNight.lastSetup();
-	let cards = $state<Partial<Record<OneNightRole, number>>>({ ...last.cards });
+	let cards = $state<Record<string, number>>({ ...last.cards });
 	let clockSeconds = $state(last.clockSeconds ?? 0);
 
-	const setup = $derived<OneNightSetup>({ players, cards, clockSeconds });
-	const problem = $derived(roomProblem ? undefined : setupProblem(setup));
-	const need = $derived(players.length + CENTRE_CARDS);
-	const count = $derived(cardCount(cards));
-	const characters = $derived(ONE_NIGHT_ROLES.map((role) => roleCharacter('one-night', role)));
+	const setup = $derived<CardSetup>({ players, cards, clockSeconds });
+	const problem = $derived(roomProblem ? undefined : setupProblem(rules, setup));
+	const centre = $derived(cardsOf(rules).centre);
+	const need = $derived(players.length + centre);
+	const count = $derived(cardCount(rules, cards));
+	const characters = $derived(rules.types.map((type) => roleCharacter(rules, type.id)));
 
-	const copies = (role: OneNightRole) => cards[role] ?? 0;
-	const setCopies = (role: OneNightRole, n: number) =>
-		(cards = { ...cards, [role]: Math.max(0, Math.min(mostOf(role), n)) });
+	const copies = (role: string) => cards[role] ?? 0;
+	const setCopies = (role: string, n: number) =>
+		(cards = { ...cards, [role]: Math.max(0, Math.min(mostOf(rules, role), n)) });
 
 	const problemText = $derived(
 		roomProblem ??
 			(problem === 'players'
 				? t('one-night.problem.players', {
-						game: t('one-night.oneNight'),
-						least: ONE_NIGHT_MIN_PLAYERS,
-						most: ONE_NIGHT_MAX_PLAYERS
+						game: rules.name,
+						least: rules.setup.min,
+						most: rules.setup.max
 					})
 				: problem === 'cards'
-					? t('one-night.problem.cards', { need })
+					? t('one-night.problem.cards', { need, centre })
 					: problem
 						? t(`word-games.problem.${problem}`)
 						: undefined)
@@ -73,14 +66,14 @@
 			>{t('one-night.cardCount', { count, need })}</span
 		>{/snippet}
 	<ul class="cards">
-		{#each ONE_NIGHT_ROLES as role, i (role)}
+		{#each rules.types as { id: role }, i (role)}
 			<li>
 				<CharacterChoice
 					character={characters[i]}
 					copies={copies(role)}
-					duplicates={mostOf(role) > 1}
+					duplicates={mostOf(rules, role) > 1}
 					info={false}
-					canAdd={copies(role) < mostOf(role)}
+					canAdd={copies(role) < mostOf(rules, role)}
 					onToggle={() => setCopies(role, copies(role) ? 0 : 1)}
 					onAddCopy={() => setCopies(role, copies(role) + 1)}
 					onRemoveCopy={() => setCopies(role, copies(role) - 1)}

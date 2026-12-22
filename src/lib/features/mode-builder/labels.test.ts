@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildParts, GAME_GUIDE_SECTIONS, partFields, topFields } from '#lib/core/modes/index.ts';
+import { buildParts, partFields, topFields } from '#lib/core/modes/builder.ts';
+import { GAME_GUIDE_SECTIONS } from '#lib/core/modes/format-guide.ts';
 import { ELECTION_FORMS } from '#lib/core/item-tests/election-forms.ts';
 import {
 	CHECK_FORMS,

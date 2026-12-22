@@ -22,7 +22,9 @@ test('New game picks Cheese Thief, and its own screen sets it up and deals', asy
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/cheese-thief$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee', 'Eli']);
-	await expect(page.getByTestId('cheese-followers')).toHaveText('The Thief gains one Follower.');
+	await expect(page.getByTestId('cheese-followers')).toHaveText(
+		'The Cheese Thief gains 1 Follower.'
+	);
 	// The Fall Mouse needs six players.
 	await expect(
 		page.getByRole('checkbox', { name: /Fall Mouse/, includeHidden: true })
@@ -37,7 +39,8 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 		localStorage.setItem(
 			key,
 			JSON.stringify({
-				format: 1,
+				format: 2,
+				game: 'cheese-thief',
 				players: ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'],
 				roles: ['thief', 'sleepyhead', 'sleepyhead', 'sleepyhead', 'sleepyhead'],
 				dice: [[3], [3], [5], [2], [4]],
@@ -63,7 +66,7 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 	await page.getByRole('button', { name: 'Done, start the second round' }).tap();
 
 	await turn(page, 'Alex');
-	await expect(page.getByTestId('learned')).toContainText('Your Followers: Bea.');
+	await expect(page.getByTestId('learned')).toContainText('Your Follower: Bea.');
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Bea');
 	await expect(page.getByTestId('learned')).toContainText('Alex took the cheese.');
@@ -96,8 +99,9 @@ test('each player plays on their own device: the hours chosen at once, then ever
 	for (const name of ['Bea', 'Cal', 'Dee'])
 		phones.push(await phoneJoins(browser, testInfo, 'cheese-thief', code, name));
 	await expect(page.getByTestId('cheese-followers')).toHaveText(
-		'At 4 players everyone rolls two dice, and the Thief has no Followers.'
+		'The Cheese Thief gains no Followers.'
 	);
+	await expect(page.getByText('At 4 players everyone rolls two dice.')).toBeVisible();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
 
 	// Each sees their own role and two dice; a Sleepyhead picks the hour they wake at.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ELECTION_GUIDE, GUIDE_SECTIONS } from '#lib/core/modes/index.ts';
+import { ELECTION_GUIDE, GUIDE_SECTIONS } from '#lib/core/modes/format-guide.ts';
 import { guideText } from './guide-export.ts';
 
 describe('guideText', () => {

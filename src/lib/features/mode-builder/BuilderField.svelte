@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { fieldControl, type GuideField } from '#lib/core/modes/index.ts';
+	import { fieldControl } from '#lib/core/modes/builder.ts';
+	import { type GuideField } from '#lib/core/modes/format-guide.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { fieldLabel, modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';

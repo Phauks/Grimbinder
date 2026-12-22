@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GuideField } from '#lib/core/modes/index.ts';
+	import type { GuideField } from '#lib/core/modes/format-guide.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import BuilderField from './BuilderField.svelte';
 	import BuilderTable from './BuilderTable.svelte';
