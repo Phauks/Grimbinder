@@ -47,6 +47,8 @@ export interface CallSettings {
 	mic: boolean;
 	/** The camera starts off until this device turns it on once, then as it was last left. */
 	camera: boolean;
+	/** Voice and video set-up was shown once here (CallSetup), so the call is joined unasked. */
+	ready: boolean;
 }
 
 const DEFAULTS: CallSettings = {
@@ -55,7 +57,8 @@ const DEFAULTS: CallSettings = {
 	shape: 'circle',
 	talk: 'grim',
 	mic: true,
-	camera: false
+	camera: false,
+	ready: false
 };
 
 function parse(raw: unknown): CallSettings {
@@ -66,7 +69,8 @@ function parse(raw: unknown): CallSettings {
 		shape: FACE_SHAPES.find((shape) => shape === stored.shape) ?? DEFAULTS.shape,
 		talk: TALK_LOOKS.find((look) => look === stored.talk) ?? DEFAULTS.talk,
 		mic: stored.mic !== false,
-		camera: stored.camera === true
+		camera: stored.camera === true,
+		ready: stored.ready === true
 	};
 }
 

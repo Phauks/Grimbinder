@@ -89,6 +89,7 @@
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
+	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 
 	// A reading page for players, not a grimoire (Trevor, 2026-10-16): no seats or controls.
 
@@ -625,6 +626,7 @@
 		art={callRoom?.view?.art}
 	/>{/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} />{/if}
+<CallSetup {gameCall} />
 
 <!-- Overlays go beside the Page, not inside it. -->
 <!-- Leaving the script asks first (Trevor, 2026-10-19), but a room's link, a typed code and a

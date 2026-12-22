@@ -70,6 +70,11 @@ export const voice = {
 	'voice.talk.watching': { one: '{count} watching', other: '{count} watching' },
 	'voice.talk.watchedBy': 'Watched by {names}',
 	'voice.talk.only': 'The people in it, and anyone watching',
+	// Voice and video set-up (CallSetup): before the first call, then from the cog on your face.
+	'voice.setup.title': 'Voice and video',
+	'voice.setup.trouble': 'Voice and video, needs attention',
+	'voice.setup.join': 'Join the call',
+	'voice.setup.again': 'Join again',
 	// The call's upkeep (CallHealth): devices, Mirror my camera, the microphone check.
 	'voice.health.mic': 'Microphone',
 	'voice.health.camera': 'Camera',
