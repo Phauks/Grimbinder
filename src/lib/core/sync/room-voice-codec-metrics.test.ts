@@ -149,13 +149,13 @@ describe('adaptive video encoding profile', () => {
 
 
 describe('runtime codec recovery hysteresis', () => {
-	it('requires 120 consecutive healthy VP8 samples before probing', () => {
+	it('requires 12 consecutive healthy VP8 samples before probing', () => {
 		const first = updateCodecRecoveryState(0, true);
-		const beforeThreshold = updateCodecRecoveryState(118, true);
-		const atThreshold = updateCodecRecoveryState(119, true);
+		const beforeThreshold = updateCodecRecoveryState(10, true);
+		const atThreshold = updateCodecRecoveryState(11, true);
 		expect(first).toEqual({ stableSamples: 1, shouldAttempt: false });
-		expect(beforeThreshold).toEqual({ stableSamples: 119, shouldAttempt: false });
-		expect(atThreshold).toEqual({ stableSamples: 120, shouldAttempt: true });
+		expect(beforeThreshold).toEqual({ stableSamples: 11, shouldAttempt: false });
+		expect(atThreshold).toEqual({ stableSamples: 12, shouldAttempt: true });
 	});
 
 	it('resets the healthy period when VP8 stability is interrupted', () => {
