@@ -36,6 +36,7 @@ import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
+import { nominationVote } from '#lib/i18n/messages/en/nomination-vote.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
@@ -94,6 +95,7 @@ export const en = {
 	...wordGames,
 	...oneNight,
 	...elections,
+	...nominationVote,
 	...narrator,
 	...voice,
 	...workshop,
