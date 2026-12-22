@@ -251,6 +251,28 @@ export function videoLayerScale(
 	return Math.max(1, width / boundedWidth, height / boundedHeight);
 }
 
+export interface VideoSimulcastLayer {
+	rid: string;
+	width: number;
+	height: number;
+}
+
+/** Recomputes per-layer camera scaling after a camera/device change, preserving sender settings. */
+export function scaleVideoEncodingLayers<T extends { rid?: string; scaleResolutionDownBy?: number }>(
+	encodings: readonly T[],
+	width: number | undefined,
+	height: number | undefined,
+	layers: readonly VideoSimulcastLayer[]
+): T[] {
+	if (!width || !height) return encodings.map((encoding) => ({ ...encoding }));
+	return encodings.map((encoding, index) => {
+		const layer = layers.find((candidate) => candidate.rid === encoding.rid) ?? layers[index];
+		return layer
+			? { ...encoding, scaleResolutionDownBy: videoLayerScale(width, height, layer.width, layer.height) }
+			: { ...encoding };
+	});
+}
+
 /** Whether opening camera capture can produce video useful to this room. */
 export function shouldCaptureRoomVideo(
 	roomCodec: VideoCodec | undefined,
