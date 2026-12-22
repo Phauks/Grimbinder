@@ -178,12 +178,19 @@ async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 /** Recalculates the common codec after a participant leaves; each room is independent. */
 async function refreshRoomCodec(ctx: DurableObjectState): Promise<void> {
 	const state = await loadSfu(ctx);
-	const participants: VideoCodecParticipant[] = Object.keys(state.pubs).map((speaker) => {
+	// Include listen-only sockets too: they still decode everyone else's video and can force
+	// a downgrade even though they have no publisher session in state.pubs.
+	const participants: VideoCodecParticipant[] = voiceSockets(ctx).map(({ speaker }) => {
 		const capabilities = state.codecCapabilities?.[speaker] ?? {
 			send: ['vp8'] as VideoCodec[],
 			receive: ['vp8'] as VideoCodec[]
 		};
-		return { send: capabilities.send, receive: capabilities.receive };
+		const sendsVideo = (state.pubs[speaker]?.tracks ?? []).some((track) => track.kind === 'video');
+		return {
+			send: capabilities.send,
+			receive: capabilities.receive,
+			sendsVideo
+		};
 	});
 	const selected = selectRoomVideoCodec(participants) ?? 'vp8';
 	if (state.roomCodec === selected) return;
@@ -561,7 +568,14 @@ async function drop(
 ): Promise<void> {
 	const state = await loadSfu(host.ctx);
 	const publication = state.pubs[speaker];
-	if (!publication) return;
+	if (!publication) {
+		if (refreshCodec) {
+			delete state.codecCapabilities?.[speaker];
+			await host.ctx.storage.put(SFU_KEY, state);
+			await refreshRoomCodec(host.ctx);
+		}
+		return;
+	}
 	const mids = [
 		...publication.tracks.flatMap((track) => (track.mid ? [track.mid] : [])),
 		...(state.pulls[speaker] ?? []).map((pull) => pull.mid),
@@ -573,6 +587,7 @@ async function drop(
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
 	delete state.dirty[speaker];
+	if (refreshCodec) delete state.codecCapabilities?.[speaker];
 	delete state.spotlight?.[speaker];
 	delete state.unseen?.[speaker];
 	const wasMirrored = state.mirrored?.[speaker];
