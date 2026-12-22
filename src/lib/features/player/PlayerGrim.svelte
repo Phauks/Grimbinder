@@ -70,7 +70,7 @@
 	import SeatNotesDialog from '#lib/ui/notes/SeatNotesDialog.svelte';
 	import { deleteSeatNote, saveSeatNote, seatNotes } from './seat-notes.svelte.ts';
 	import SeatNotesRow from './SeatNotesRow.svelte';
-	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { typeJoinsGame, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { matchesShape } from './MatchShapeButton.svelte';
 	import PlayerGrimTools from './PlayerGrimTools.svelte';
 	import GenericGuessGrid from './GenericGuessGrid.svelte';
@@ -384,7 +384,7 @@
 		if (!chosen) return;
 		if (!local) return guess(characterId);
 		const seatId = chosen.seatId;
-		const traveller = pickable.find((c) => c.id === characterId)?.type === 'traveller';
+		const traveller = typeJoinsGame(pickable.find((c) => c.id === characterId)?.type);
 		const next = traveller && current?.traveller !== characterId ? characterId : undefined;
 		if (traveller || current?.traveller)
 			saveLocalTown(local, setTraveller(localTown(local), seatId, next));

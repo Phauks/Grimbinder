@@ -64,11 +64,11 @@ export interface Publication {
 	 * Tracks the SFU refused as sending no data (`empty_track_error`), by name: not asked for
 	 * again until `until`, or until the device turns that track back on.
 	 */
-	empty?: Record<string, EmptyTrack>;
+	empty?: Record<string, Retry>;
 }
 
-/** A track the SFU called empty: when it may be asked for again, and how often it was empty. */
-export interface EmptyTrack {
+/** Something to ask the SFU again: when, and how often it was refused. */
+export interface Retry {
 	until: number;
 	tries: number;
 }
@@ -103,14 +103,42 @@ export function markEmpty(publication: Publication, track: string, now: number):
  * still has timed tries left. Without one, the next join, switch or move asks again.
  */
 export function nextEmptyRetry(
-	publications: Readonly<Record<string, Publication>>
+	publications: Readonly<Record<string, Publication>>,
+	now: number
 ): number | undefined {
-	const times = Object.values(publications).flatMap((p) =>
-		Object.values(p.empty ?? {})
-			.filter((e) => e.tries <= EMPTY_TIMED_TRIES)
-			.map((e) => e.until)
+	return soonest(
+		Object.values(publications).flatMap((p) => Object.values(p.empty ?? {})),
+		EMPTY_TIMED_TRIES,
+		now
 	);
+}
+
+/**
+ * The first of `retries` still to come. One already due was looked at by the sync that just
+ * ran: if it is still there, nobody wants it now, and a timer for it would never stop.
+ */
+function soonest(retries: Retry[], timedTries: number, now: number): number | undefined {
+	const times = retries.filter((r) => r.tries <= timedTries && r.until > now).map((r) => r.until);
 	return times.length ? Math.min(...times) : undefined;
+}
+
+/** How long before the SFU is asked again to stop a track; each failure after doubles it. */
+export const UNCLOSED_RETRY_MS = 5_000;
+/** Failures after which the room stops asking on its own; every other change still asks. */
+export const UNCLOSED_TIMED_TRIES = 5;
+
+/** The SFU didn't stop everything a device may no longer receive at `now`: when to ask again. */
+export function unclosedAgain(before: Retry | undefined, now: number): Retry {
+	const tries = (before?.tries ?? 0) + 1;
+	return { until: now + UNCLOSED_RETRY_MS * 2 ** (tries - 1), tries };
+}
+
+/** When the room should next ask again on its own to stop what is still being sent. */
+export function nextUnclosedRetry(
+	unclosed: Readonly<Record<string, Retry>>,
+	now: number
+): number | undefined {
+	return soonest(Object.values(unclosed), UNCLOSED_TIMED_TRIES, now);
 }
 
 /**

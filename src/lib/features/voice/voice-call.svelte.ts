@@ -34,6 +34,7 @@ import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
+import { fitPictures } from './call-pictures.ts';
 import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
@@ -59,6 +60,7 @@ const UNAVAILABLE: Record<
 
 /** Said to a browser that can't use the calls' one video format (core/sync/camera-codec.ts). */
 const NO_CAMERAS = 'This browser can only use voice in calls. Update it to send and see cameras.';
+const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
@@ -99,7 +101,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	voiceOn = $state(true);
 	videoOn = $state(true);
-	/** What the Storyteller's switch turned off here, to turn on again when it is back on. */
+	/** This month's data is nearly used up (voice-limits.ts), so no phone's camera is on. */
+	camerasOff = $state(false);
+	/** What the room (either of these) turned off here, to turn on again when it is back on. */
 	#offByRoom: MediaKind[] = [];
 	names = $state<Record<string, string>>({});
 	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
@@ -349,10 +353,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.status = 'joining';
 		this.problem = undefined;
 		// What the call doesn't carry starts off, and comes on with it.
+		this.#offByRoom = [];
 		if (mic && !this.voiceOn) this.#offByRoom.push('audio');
-		if (camera && !this.videoOn) this.#offByRoom.push('video');
+		if (camera && !this.canShow) this.#offByRoom.push('video');
 		mic &&= this.voiceOn;
-		camera &&= this.videoOn && this.cameras;
+		camera &&= this.canShow;
 		this.muted = { audio: !mic, video: !camera };
 		if (!this.cameras && this.videoOn) this.problem = NO_CAMERAS;
 		try {
@@ -449,6 +454,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		}
 		track.enabled = !off;
 		await sendFrom(this.#senders[kind], off ? null : track);
+		if (kind === 'video') void fitPictures(this.#senders.video, track);
 		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
 		for (const t of old) t.stop();
 		const others = this.local?.getTracks().filter((t) => t.kind !== kind) ?? [];
@@ -486,15 +492,17 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.muted.audio) this.#send({ type: 'voice-mic', on: false });
 	}
 
-	/**
-	 * Turns this device's microphone or camera on or off, without leaving. One the Storyteller
-	 * turned off stays off (the room sends it to nobody anyway).
-	 */
-	/** The Storyteller turned `kind` on or off for the call: off here too, and back on after. */
-	#carry(kind: MediaKind, on: boolean): void {
-		const was = kind === 'audio' ? this.voiceOn : this.videoOn;
-		if (kind === 'audio') this.voiceOn = on;
-		else this.videoOn = on;
+	/** Cameras can be on here: the Storyteller's switch is, there is data, and this browser can. */
+	get canShow(): boolean {
+		return this.videoOn && !this.camerasOff && this.cameras;
+	}
+
+	/** The room changed whether the call carries `kind`: off here too, and back on after. */
+	#carry(kind: MediaKind, change: () => void): void {
+		const carried = () => (kind === 'audio' ? this.voiceOn : this.canShow);
+		const was = carried();
+		change();
+		const on = carried();
 		if (was === on || !this.local) return;
 		if (!on && !this.muted[kind]) {
 			this.#offByRoom.push(kind);
@@ -505,9 +513,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 		}
 	}
 
+	/**
+	 * Turns this device's microphone or camera on or off, without leaving. One the Storyteller
+	 * turned off stays off (the room sends it to nobody anyway).
+	 */
 	mute(kind: MediaKind, muted: boolean): void {
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
-		const carried = kind === 'audio' ? this.voiceOn : this.videoOn && this.cameras;
+		const carried = kind === 'audio' ? this.voiceOn : this.canShow;
 		const off = muted || held === true || !carried;
 		this.muted = { ...this.muted, [kind]: off };
 		void this.#switch(kind, off).catch((error) => {
@@ -543,6 +555,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			// Turned off again while the camera was starting.
 			if (this.muted.video || this.local !== local) return track.stop();
 			await sendFrom(senders, track);
+			void fitPictures(senders, track);
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
 		}
 		this.#send({ type: 'voice-camera', on: !off });
@@ -662,7 +675,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 				}
 				return;
 			case 'voice-cameras-off':
-				this.problem = 'Cameras are off for now: this month’s video allowance is nearly used up.';
+				this.problem = CAMERAS_OFF;
+				this.#carry('video', () => (this.camerasOff = true));
+				return;
+			case 'voice-cameras-on':
+				if (this.problem === CAMERAS_OFF) this.problem = undefined;
+				this.#carry('video', () => (this.camerasOff = false));
 				return;
 			case 'voice-ice':
 				this.#ice = message.iceServers;
@@ -697,8 +715,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 					])
 				);
 				this.seats = message.seats ?? {};
-				this.#carry('audio', media && !message.noVoice);
-				this.#carry('video', media && !message.noVideo);
+				this.#carry('audio', () => (this.voiceOn = media && !message.noVoice));
+				this.#carry('video', () => (this.videoOn = media && !message.noVideo));
 				this.chatAllowed(message);
 				this.#rescope(message.view);
 				return;

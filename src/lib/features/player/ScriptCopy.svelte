@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeJoinsGame } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
@@ -72,7 +73,7 @@
 	const listed = $derived(data ? sheetCharacters(script, data) : []);
 	/** The script's recommended Travellers, marked as such on their rows. */
 	const recommended = $derived(
-		new Set(listed.filter((c) => c.type === 'traveller').map((c) => c.id))
+		new Set(listed.filter((c) => typeJoinsGame(c.type)).map((c) => c.id))
 	);
 	// In a game the Travellers are the ones in play (`gameSheetCharacters`).
 	// The jinxes-only character (the Djinn) only when Settings > Player asks (Trevor, 2026-11-16).
