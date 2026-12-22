@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { dealtTypes, distribution, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
-	import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { dealtRange, freeSetup } from '#lib/core/data/ruleset/ports.ts';
 	import { typeTone } from '#lib/core/data/character-type.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -29,7 +29,7 @@
 		ruleset?: Ruleset;
 	}
 
-	let { players, onPick, maxPlayers, printed = false, ruleset = BOTC }: Props = $props();
+	let { players, onPick, maxPlayers, printed = false, ruleset = MAIN_GAME }: Props = $props();
 	const tooMany = (n: number) => maxPlayers !== undefined && n > maxPlayers;
 
 	const rows = $derived(distribution(ruleset));

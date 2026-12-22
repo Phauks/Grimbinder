@@ -2,9 +2,9 @@
  * The words of the game being played (Trevor, 2026-12-17: names come from the social deduction
  * game). A screen showing a game names its ruleset here; everything that names a character type
  * reads it, so a Werewolf game says Villagers and Werewolves, never Townsfolk and Demons. With no
- * game open, Blood on the Clocktower's words.
+ * game open, the main game's words.
  */
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { shownTypeOf, typeOrder, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -14,9 +14,9 @@ import { typeTone, type TypeTone } from '#lib/core/data/character-type.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 
-let active = $state.raw<Ruleset>(BOTC);
+let active = $state.raw<Ruleset>(MAIN_GAME);
 
-/** The ruleset of the game on screen, or Blood on the Clocktower's. */
+/** The ruleset of the game on screen, or the app's main game's. */
 export function gameRuleset(): Ruleset {
 	return active;
 }
@@ -35,9 +35,9 @@ export function useGameWords(get: () => Ruleset | undefined): void {
 		preferences.game = ruleset.id;
 		return () => {
 			if (active !== ruleset) return;
-			active = BOTC;
-			locale.useGame(BOTC);
-			preferences.game = BOTC.id;
+			active = MAIN_GAME;
+			locale.useGame(MAIN_GAME);
+			preferences.game = MAIN_GAME.id;
 		};
 	});
 }

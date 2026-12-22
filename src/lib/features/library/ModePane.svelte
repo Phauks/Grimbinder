@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import type { GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
@@ -93,7 +94,7 @@
 		file={modeJson(mode)}
 		name={mode.name}
 		about={mode.about}
-		game={mode.games[0]?.id ?? 'botc'}
+		game={mode.games[0]?.id ?? MAIN_GAME.id}
 	/>
 {/if}
 <ConfirmDialog
