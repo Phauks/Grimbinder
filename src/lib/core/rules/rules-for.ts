@@ -5,7 +5,7 @@
  * own" (`data/jinx-rules.ts`), so a jinx can change anything a rules block can say.
  */
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
-import { rulesIn } from '#lib/core/data/rules/index.ts';
+import { rulesIn } from '#lib/core/data/rules-of.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';

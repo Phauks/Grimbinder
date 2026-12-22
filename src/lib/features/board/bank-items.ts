@@ -17,7 +17,7 @@ import {
 	type ReminderId,
 	type SeatId
 } from '#lib/core/model/index.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { matchesReminderSearch } from '#lib/features/characters/character-search.ts';
 import {
 	borrowedAbilities,

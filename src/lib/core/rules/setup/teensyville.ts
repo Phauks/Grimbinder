@@ -8,7 +8,7 @@
  * "Demon Info"), unless a character such as the Toymaker restores them
  * (https://wiki.bloodontheclocktower.com/Toymaker).
  */
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import type { TypeCounts } from './distribution.ts';
 import { SEATED_TYPES } from '#lib/core/data/types.ts';

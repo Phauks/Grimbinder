@@ -1535,6 +1535,8 @@ test('the keyboard focus ring on a character token is round, around the token', 
 	await selectionFor(page, 5);
 	const info = page.getByRole('button', { name: 'About the Chef' });
 	await info.tap();
+	// The character's page downloads the first time one opens; Escape closes it once it shows.
+	await expect(page.getByRole('dialog', { name: 'Chef' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(info).toBeFocused();
 	// The token is the script's ring (Trevor, 2026-10-28): the button is the round ring itself.

@@ -187,12 +187,26 @@
 		});
 		watch.observe(document.body, { childList: true, subtree: true });
 	}
+	// The browser keeps the times of 250 files unless asked for more, and a page can load more.
+	if (performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(2000);
+	/**
+	 * A slow connection still bringing the app's files hasn't failed (the loading sign in app.html
+	 * shows meanwhile), so the screen waits until none has arrived for 15 seconds.
+	 */
+	function showOnceQuiet() {
+		if (booted()) return;
+		var last = performance.getEntriesByType('resource').reduce(function (latest, entry) {
+			return Math.max(latest, entry.responseEnd);
+		}, 0);
+		if (errors.length || performance.now() - last >= 15000) show();
+		else setTimeout(showOnceQuiet, 1000);
+	}
 	if (storageBlocked) addEventListener('DOMContentLoaded', show);
 	// Give the app time to load its chunks on a slow connection; sooner once it has failed.
 	addEventListener('load', function () {
 		setTimeout(function () {
 			if (errors.length) show();
 		}, 3000);
-		setTimeout(show, 10000);
+		setTimeout(showOnceQuiet, 10000);
 	});
 })();

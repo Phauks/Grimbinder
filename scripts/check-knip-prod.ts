@@ -18,7 +18,6 @@ import { fileURLToPath } from 'node:url';
  * (Trevor's pick): seams the night steps should use.
  */
 export const TESTS_ONLY_TODO: readonly string[] = [
-	'src/lib/core/data/game-data.ts: checkScriptSchema',
 	'src/lib/core/modes/builder.ts: issuesAt',
 	'src/lib/core/modes/builder.ts: knownType',
 	'src/lib/core/rules/day/day-timer.ts: dayTimers.reset',
@@ -28,7 +27,6 @@ export const TESTS_ONLY_TODO: readonly string[] = [
 	'src/lib/core/rules/night/info/answers.ts: answerCauses',
 	'src/lib/core/rules/night/info/picker.ts: truthfulFirst',
 	'src/lib/core/rules/night/night-text.ts: SHOW_DIFFERS_FROM_SOURCE',
-	'src/lib/core/rules/night/night-text.ts: placeholderProblems',
 	'src/lib/core/rules/setup/setup-reminders.ts: placeableSetupReminders',
 	'src/lib/features/board/reminders.ts: canAddCopy',
 	'src/lib/features/offline/chunk-renames.ts: describeChunks',

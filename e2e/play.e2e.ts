@@ -82,6 +82,7 @@ test('the player view is a reading page, with no Storyteller controls', async ({
 	// Script, night order, the town and notes only (Trevor, 2026-10-16: "nothing close to ...
 	// controls"; 2026-10-19: a Grim tab of what the town knows). The live room is a row over
 	// the tabs, not a tab (plan J12).
+	// The tabs download beside the page, so its title can show before them.
 	await expect(page.getByRole('tab').first()).toBeVisible();
 	const onRow = await page.getByRole('tab').allTextContents();
 	const more = page.getByRole('button', { name: 'More tabs' });
