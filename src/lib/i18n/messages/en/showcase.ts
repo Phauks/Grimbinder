@@ -12,6 +12,9 @@ export const showcase = {
 	'showcase.groupYou': 'You',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character, reminders and death, round the table.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',

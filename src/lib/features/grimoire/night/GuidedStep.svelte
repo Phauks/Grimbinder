@@ -62,7 +62,7 @@
 	import { trueCharacter } from '#lib/core/model/index.ts';
 	import { infoTokensNamedIn, type InfoToken } from '#lib/core/data/info-tokens.ts';
 	import ShowToPlayer from '#lib/features/show/ShowToPlayer.svelte';
-	import type { ComponentProps } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import StepWalkNotes from './StepWalkNotes.svelte';
 	import type { ShownInfoCard } from '#lib/features/show/shown.ts';
 	import ShowToPlayerButton from '#lib/features/show/ShowToPlayerButton.svelte';
@@ -91,6 +91,8 @@
 		grimoire: Grimoire;
 		step: NightStep | undefined;
 		night: Night;
+		/** The head's night, a drop-down to any other (StepHead). */
+		phase?: Snippet;
 		/**
 		 * Info tokens, for the steps that show the player something; with a token, opened
 		 * straight at that card (one the step's text names, Trevor 2026-10-19), with the
@@ -132,6 +134,7 @@
 		grimoire,
 		step,
 		night,
+		phase,
 		onInfoTokens,
 		onChooseBluffs,
 		onDraw,
@@ -408,6 +411,7 @@
 		>{/if}
 	<StepHead
 		{night}
+		{phase}
 		noShow={!step?.character}
 		tonight={!!onNext}
 		{onList}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import GuidedStep from '#lib/features/grimoire/night/GuidedStep.svelte';
 	import NightChecklist from '#lib/features/grimoire/night/NightChecklist.svelte';
 	import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.ts';
@@ -21,9 +21,11 @@
 		ended: boolean;
 		/** Before Start game. */
 		setup: boolean;
+		/** The head's night or day, a drop-down to any other (PhaseSelect); none before Start game. */
+		phase?: Snippet;
 	}
 
-	let { grimoire, walk, flow, ended, setup, onDrag, ...step }: Props = $props();
+	let { grimoire, walk, flow, ended, setup, phase, onDrag, ...step }: Props = $props();
 	const endNight = () => (flow.endNightOpen = true);
 	/** A phone's pane gives way to the board, however it was opened: the bar's tab or the strip. */
 	function toBoard(placing: boolean): boolean {
@@ -37,6 +39,7 @@
 		{grimoire}
 		{walk}
 		night={walk.walk.night}
+		{phase}
 		onPlace={(on, reminder, at) => toBoard(walk.placeFromList(on, reminder, at))}
 		onDone={() => flow.endHint++}
 		onEndNight={endNight}
@@ -47,6 +50,7 @@
 		{...step}
 		{grimoire}
 		step={walk.guidedStep}
+		{phase}
 		night={walk.guided?.night ?? walk.walk.night}
 		steps={walk.guidedSteps}
 		onStep={(next) => walk.open(next)}
@@ -59,5 +63,15 @@
 		onClose={() => sidePane.hide()}
 	/>
 {:else}
+	{#if phase}<header>{@render phase()}</header>{/if}
 	<NightOrderPane {walk} {setup} />
 {/if}
+
+<style>
+	/* The pane's side inset (StorytellerPane), as a step's head. */
+	header {
+		display: flex;
+		margin-inline: var(--pane-gutter, 0rem);
+		padding-block-end: var(--space-2);
+	}
+</style>

@@ -36,6 +36,20 @@ const named = (s: GameSession, name: string) =>
 	s.game.seating.find((id) => s.game.seats[id].playerName === name)!;
 
 describe('historyItems', () => {
+	it('says which night or day the game went back to', () => {
+		const session = play(
+			() => ({ type: 'NewDay' }),
+			() => ({ type: 'NewDay' }),
+			() => ({ type: 'GoToDay', days: 1, phase: 'night' }),
+			() => ({ type: 'GoToDay', days: 0, phase: 'night' })
+		);
+		const items = historyItems(session.log.entries, session.log.cursor, characters);
+		expect(items.slice(0, 2).map((i) => i.parts)).toEqual([
+			[{ kind: 'text', text: 'Went back to Night 1' }],
+			[{ kind: 'text', text: 'Went back to Night 2' }]
+		]);
+	});
+
 	// Trevor (2026-10-18): drawing a token and confirming it are one line, and one step.
 	it('words a confirmed draw as one line saying which token the seat drew', () => {
 		const tile = (s: GameSession) => s.game.bag!.order[0];

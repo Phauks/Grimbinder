@@ -83,6 +83,7 @@ export type ErrorCode =
 	| 'invalid-look'
 	| 'invalid-counts-up'
 	| 'invalid-day-tally'
+	| 'invalid-day'
 	| 'invalid-effect'
 	| 'invalid-wish'
 	| 'invalid-spoke'
