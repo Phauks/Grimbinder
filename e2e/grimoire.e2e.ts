@@ -5916,7 +5916,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	const pane = await openPane(page);
 	const tabs = (rail: string) =>
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
-	const game = ['Day', 'Night', 'Bluffs', 'History'];
+	const game = ['Day', 'Night', 'Bluffs', 'Script', 'History'];
 	const players = [/^\s*Players/, /^\s*Chat/, 'Notes'];
 	const more = ['Seats', 'Sounds', 'Theme', 'Session'];
 	if (await paneIsSheet(page)) {
