@@ -26,11 +26,13 @@ from WebRTC stats snapshots. It does not itself schedule sampling or upload tele
 - Every participant publishing video must support the selected encoder.
 - Every participant receiving video, including listen-only participants, must support the decoder.
 - A participant with no video sender still constrains decoding if they receive other people's video.
-- VP8 is the compatibility fallback. VP9-before-AV1 is an experiment order, not a claim that VP9
-  is always faster or more efficient.
+- VP8 is selected only when every active video sender and receiver supports it. VP9-before-AV1
+  is an experiment order, not a claim that VP9 is always faster or more efficient.
+- If no codec is common, the room disables video subscriptions and clients omit their video
+  transceiver. Audio continues on Opus. When membership or capabilities change, the room
+  recalculates the codec and connected clients renegotiate, allowing video to return.
 - If capability APIs are missing, the client advertises VP8 as its conservative baseline.
-- A no-common-codec state is currently resolved to VP8 by the room policy; a future hardening step
-  should explicitly disable video while preserving Opus if a peer genuinely cannot use VP8.
+- A no-common-codec state is represented explicitly; it must never be coerced to VP8.
 
 ## Per-device encoder suitability
 
