@@ -19,6 +19,7 @@
 	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 	import AnimationsSetting from '../AnimationsSetting.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
+	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 
 	interface Props {
 		/**
@@ -80,15 +81,17 @@
 </SettingChoice>
 <!-- The colours changed below, kept as a theme in the Library, from where it can be shared
      (Trevor, 2026-12-22). In place but disabled until one is changed. -->
-<div class="save">
-	<Button
-		icon="appearance"
-		disabled={Object.keys(colors).length === 0}
-		onclick={() => (saving = true)}
-	>
-		{t('themes.save')}
-	</Button>
-</div>
+<SettingRow label={t('themes.yours')}>
+	{#snippet control()}
+		<Button
+			icon="appearance"
+			disabled={Object.keys(colors).length === 0}
+			onclick={() => (saving = true)}
+		>
+			{t('themes.save')}
+		</Button>
+	{/snippet}
+</SettingRow>
 <SaveThemeDialog bind:open={saving} />
 <AnimationsSetting />
 {#each groups as [group, tokens] (group)}
@@ -118,9 +121,6 @@
 {/snippet}
 
 <style>
-	.save {
-		padding-block: var(--space-2);
-	}
 	.theme {
 		display: flex;
 		align-items: center;
